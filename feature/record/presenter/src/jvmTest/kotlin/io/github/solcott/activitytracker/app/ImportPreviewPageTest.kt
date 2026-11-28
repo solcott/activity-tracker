@@ -68,14 +68,17 @@ class ImportPreviewPageTest {
             val cut = awaitUntil { state -> state.trim?.applied == true && state.time() != wholeTime }
 
             cut.type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RUN)))
+            // The flag and the page update in separate frames, so wait for both rather than asserting on the first frame either shows.
             val retyped = awaitUntil { state ->
-                state.type.selected.sport == Sport.RUN && state.page?.hero.orEmpty().any { it.key == FigureKey.AvgPace }
+                state.type.selected.sport == Sport.RUN &&
+                    state.page?.hero.orEmpty().any { it.key == FigureKey.AvgPace } &&
+                    state.trim?.applied == true &&
+                    state.time() == cut.time()
             }
             assertEquals(true, retyped.trim?.applied)
-            assertEquals(cut.time(), retyped.time())
 
             retyped.eventSink(ImportActivityEvent.FilePicked("again.fit", bytes))
-            val again = awaitUntil { state -> state.trim?.applied == false && state.page != null }
+            val again = awaitUntil { state -> state.trim?.applied == false && state.time() == wholeTime }
             assertEquals(wholeTime, again.time())
             cancelAndIgnoreRemainingEvents()
         }
