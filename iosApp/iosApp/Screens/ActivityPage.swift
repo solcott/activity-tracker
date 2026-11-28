@@ -612,6 +612,8 @@ private struct ActivityHeader: View {
                         SportIcon(card.type)
                     }
                     .foregroundStyle(.tint)
+                    // The device gives way first, as the shared header's weighted device text does.
+                    .layoutPriority(1)
                     if let device = texts.deviceLine(activity: activity) {
                         Text(device).foregroundStyle(.secondary).lineLimit(1)
                     }
