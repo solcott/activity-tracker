@@ -144,7 +144,7 @@ object ActivityPageTexts {
 
     /**
      * What recorded it, beside the [typeLine] ("· Garmin Edge 840"), or on its own when there's no type line; null when the record names no
-     * device. A combined activity's is its main recording's.
+     * device. A combined activity's is a watch or bike computer's over the app's.
      */
     fun deviceLine(activity: ActivityView): AppText? {
         val device = activity.record.device?.let(AppText::written) ?: return null

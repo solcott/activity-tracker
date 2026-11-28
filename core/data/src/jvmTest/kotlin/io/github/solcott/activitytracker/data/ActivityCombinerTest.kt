@@ -218,6 +218,19 @@ class ActivityCombinerTest {
     }
 
     @Test
+    fun aWatchNamesTheDeviceOverTheApp() {
+        val phone = member("phone", "09:00", "10:00", record = { it.copy(device = "Activity Tracker for Android") }, track = true)
+        val watch = member("watch", "09:01", "10:00", every = 2, record = { it.copy(device = "Fenix 7s") }, track = true)
+        assertEquals("Fenix 7s", ActivityCombiner.combine(uri("phone"), listOf(phone, watch), now).record.device)
+        val unnamed = member("watch", "09:01", "10:00", every = 2, track = true)
+        assertEquals(
+            "Activity Tracker for Android",
+            ActivityCombiner.combine(uri("phone"), listOf(phone, unnamed), now).record.device,
+            "the app when nothing else names a device",
+        )
+    }
+
+    @Test
     fun aNullSampleFallsThroughToTheNextMember() {
         val watch =
             member("watch", "09:00", "09:10", streams = { d -> d.copy(heartRate = d.time.map { t -> if (t in 100..200) null else 150 }) })
