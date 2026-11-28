@@ -274,7 +274,9 @@ data class ActivityDraft(
         /** The categories a GPS recording ([fromRecording]) has data in, offered before it has any: its start, its map and its speed. */
         val RECORDED_CATEGORIES: List<String> = listOf(DetailCategory.START_TIME, DetailCategory.SPEED, DetailCategory.MAP)
 
-        /** A recording in the app; its UTC offset is [zone]'s (this device's) at the start. */
+        /**
+         * A recording in the app; its UTC offset is [zone]'s (this device's) at the start, and its device the app ([inAppRecorderName]).
+         */
         fun fromRecording(
             result: RecordingResult,
             type: ActivityType,
@@ -299,6 +301,7 @@ data class ActivityDraft(
                 route = samples,
                 gpx = gpxOf(samples, title, type.sport),
                 streams = StreamBuilder.fromLocations(samples, startedAt),
+                device = inAppRecorderName,
             )
         }
 

@@ -358,6 +358,14 @@ class ActivityDraftTest {
     }
 
     @Test
+    fun aRecordingNamesTheAppAsItsDevice() {
+        val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)
+        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null)
+
+        assertEquals(inAppRecorderName, draft.toRecord(start).device, "null on desktop and web, which can't record")
+    }
+
+    @Test
     fun theDescriptionStartsFromTheFilesNotes() {
         val draft = ActivityDraft.fromImport(imported(emptyList()).copy(description = "Turtle at the wall"), ActivityType(Sport.DIVE), null)
         assertEquals("Turtle at the wall", draft.description)
