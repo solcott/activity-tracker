@@ -63,6 +63,7 @@ fun fakeActivityRecord(
     polyline: String? = Fixed.POLYLINE,
     description: String? = null,
     utcOffset: Int? = MDT_OFFSET_MINUTES,
+    device: String? = null,
 ): ActivityRecord =
     ActivityRecord(
         sport = sport,
@@ -77,6 +78,7 @@ fun fakeActivityRecord(
         avgSpeed = distance?.let { d -> movingTime?.let { t -> d * MM_PER_M / t } },
         polyline = polyline,
         utcOffset = utcOffset,
+        device = device,
     )
 
 fun fakeActivity(

@@ -605,13 +605,20 @@ private struct ActivityHeader: View {
             }
             Text(texts.heading(activity: activity)).font(.title2.weight(.semibold))
             if let type = texts.typeLine(activity: activity) {
-                Label {
-                    Text(type)
-                } icon: {
-                    SportIcon(card.type)
+                HStack(spacing: 6) {
+                    Label {
+                        Text(type)
+                    } icon: {
+                        SportIcon(card.type)
+                    }
+                    .foregroundStyle(.tint)
+                    if let device = texts.deviceLine(activity: activity) {
+                        Text(device).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 .font(.subheadline)
-                .foregroundStyle(.tint)
+            } else if let device = texts.deviceLine(activity: activity) {
+                Text(device).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             if let site = texts.diveSite(activity: activity) {
                 if texts.opensDiveSite(activity: activity) {

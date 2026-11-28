@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -335,6 +336,7 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
         }
         StartLine(state.page.start)
         Text(ActivityPageTexts.heading(activity).string(), style = MaterialTheme.typography.headlineSmall)
+        val device = ActivityPageTexts.deviceLine(activity)
         ActivityPageTexts.typeLine(activity)?.let { type ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
@@ -343,8 +345,9 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                device?.let { DeviceText(it.string(), Modifier.weight(1f, fill = false)) }
             }
-        }
+        } ?: device?.let { DeviceText(it.string()) }
         DiveSiteLine(state, Modifier.padding(top = 2.dp))
         record.description?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
         Recordings(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) })
@@ -453,5 +456,18 @@ private fun LikeCount(state: ActivityDetailPage) {
         filled = activity.viewer?.like != null,
         iconLabel = ActivityPageTexts.like.string(),
         onIconClick = if (state.isOwn) null else ({ state.eventSink(ActivityDetailEvent.ToggleLike) }),
+    )
+}
+
+/** What recorded the activity, muted beside its type (or alone under an untitled heading), cut short when it doesn't fit. */
+@Composable
+private fun DeviceText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }

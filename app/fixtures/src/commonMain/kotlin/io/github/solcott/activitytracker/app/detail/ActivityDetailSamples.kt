@@ -37,7 +37,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 object ActivityDetailSamples {
-    val activity: ActivityView = fakeActivity()
+    val activity: ActivityView = fakeActivity(record = fakeActivityRecord(device = "Garmin Edge 840"))
 
     /** A page of [activity] as someone else sees it, with one comment, one segment effort and one athlete it was done with. */
     val page: ActivityDetailPage

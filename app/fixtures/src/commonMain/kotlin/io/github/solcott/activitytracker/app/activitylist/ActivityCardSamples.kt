@@ -56,7 +56,7 @@ object ActivityCardSamples {
         )
 
     /** Bob's titled public ride with a route, 3 likes and a comment. */
-    val ride: ActivityView = fakeActivity(rkey = "3kcardride", author = bob)
+    val ride: ActivityView = fakeActivity(rkey = "3kcardride", author = bob, record = fakeActivityRecord(device = "Garmin Edge 840"))
 
     /** The same ride, liked by the viewer. */
     val liked: ActivityView =

@@ -42,7 +42,14 @@ object FeedSamples {
                 rkey = "3kactivity2",
                 author = fakeProfileBasic(Fixed.BOB),
                 record =
-                    fakeActivityRecord(sport = Sport.RUN, title = "Lunch Run", distance = 8_200, movingTime = 2_460, elevationGain = 60),
+                    fakeActivityRecord(
+                        sport = Sport.RUN,
+                        title = "Lunch Run",
+                        distance = 8_200,
+                        movingTime = 2_460,
+                        elevationGain = 60,
+                        device = "Activity Tracker for Android",
+                    ),
                 likeCount = 0,
                 commentCount = 0,
             ),

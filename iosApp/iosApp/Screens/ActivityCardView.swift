@@ -64,7 +64,7 @@ struct ActivityCardView: View {
                     .accessibilityLabel(content.badgeDescription().map { Text($0) } ?? Text(badge))
             }
         } lines: {
-            clock.text(content.start(now: clock.now, zone: clock.kotlinZone))
+            clock.text(content.startLine(now: clock.now, zone: clock.kotlinZone))
             if let together = content.together() {
                 Text(together)
             }

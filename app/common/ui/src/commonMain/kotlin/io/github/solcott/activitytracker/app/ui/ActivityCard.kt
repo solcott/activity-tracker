@@ -51,7 +51,7 @@ fun ActivityCard(
             // A blurred avatar is revealed on the athlete's profile, which a tap here opens.
             AuthorHeader(activity.author, onClick = onAuthorClick, beside = { VisibilityBadge(activity.visibilityOrPublic) }) {
                 Text(
-                    content.start(LocalClock.current.now(), LocalTimeZone.current).string(),
+                    content.startLine(LocalClock.current.now(), LocalTimeZone.current).string(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
