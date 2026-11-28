@@ -98,6 +98,15 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** Its start on its own clock, beside [now]'s day; [zone] is the viewer's, for a start with no offset. */
     fun start(now: Instant, zone: TimeZone): AppText = StartText.of(record, now, zone)
 
+    /** What recorded it, as its record names it (a combined activity's main recording's device); null when it names none. */
+    fun device(): AppText? = record.device?.let(AppText::written)
+
+    /** The line under the author: its [start], then its [device] when it names one ("Today at 7:12 AM · Garmin Edge 840"). */
+    fun startLine(now: Instant, zone: TimeZone): AppText {
+        val start = start(now, zone)
+        return device()?.let { AppText.named("card_start_device", start, it) } ?: start
+    }
+
     /** Whom it was done with (feed/group-activities); null for no one. */
     fun together(): AppText? = togetherWith(activity.group.orEmpty())
 

@@ -154,4 +154,14 @@ class ActivityPageTextsTest {
         val NOW: Instant = Instant.parse("2026-06-01T18:00:00Z")
         val ASKED = setOf(ActivityMenuAction.Split, ActivityMenuAction.Export, ActivityMenuAction.Delete)
     }
+
+    @Test
+    fun theDeviceSitsBesideTheTypeOrAloneUnderAnUntitledHeading() {
+        val titled = ActivityDetailSamples.activity
+        assertEquals(AppText.named("detail_device_after_type", AppText.written("Garmin Edge 840")), ActivityPageTexts.deviceLine(titled))
+        val untitled = titled.copy(record = titled.record.copy(title = null))
+        assertEquals(AppText.written("Garmin Edge 840"), ActivityPageTexts.deviceLine(untitled))
+        assertNull(ActivityPageTexts.deviceLine(titled.copy(record = titled.record.copy(device = null))))
+        assertAllExist(listOfNotNull(ActivityPageTexts.deviceLine(titled)))
+    }
 }

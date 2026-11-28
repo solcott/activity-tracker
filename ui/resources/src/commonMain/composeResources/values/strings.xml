@@ -402,6 +402,8 @@
         <item quantity="other">%1$d comments</item>
     </plurals>
     <string name="activity_card_counts">%1$s · %2$s</string>
+    <string name="card_start_device">%1$s · %2$s</string>
+    <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
     <string name="login_intro">Sign in with your ATProto account. Your activities are stored in your own repository.</string>

@@ -1112,6 +1112,17 @@
         }
       }
     },
+    "card_start_device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "card_with_one" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3319,6 +3330,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recorded with"
+          }
+        }
+      }
+    },
+    "detail_device_after_type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %1$@"
           }
         }
       }

@@ -142,6 +142,15 @@ object ActivityPageTexts {
     fun typeLine(activity: ActivityView): AppText? =
         if (activity.record.title != null) LabelText.activityType(activity.record.activityType) else null
 
+    /**
+     * What recorded it, beside the [typeLine] ("· Garmin Edge 840"), or on its own when there's no type line; null when the record names no
+     * device. A combined activity's is its main recording's.
+     */
+    fun deviceLine(activity: ActivityView): AppText? {
+        val device = activity.record.device?.let(AppText::written) ?: return null
+        return if (typeLine(activity) != null) AppText.named("detail_device_after_type", device) else device
+    }
+
     /** The author, by the name the app shows them. */
     fun author(activity: ActivityView): AppText = AppText.written(activity.author.shownName)
 
