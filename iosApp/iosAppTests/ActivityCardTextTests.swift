@@ -41,6 +41,9 @@ struct ActivityCardTextTests {
         #expect(
             try read(content.start(now: clock.now, zone: clock.kotlinZone))
                 == "Yesterday at \(time("2026-05-31T07:00:00Z", offsetMinutes: -360))")
+        #expect(
+            try read(content.startLine(now: clock.now, zone: clock.kotlinZone))
+                == "Yesterday at \(time("2026-05-31T07:00:00Z", offsetMinutes: -360)) · Garmin Edge 840")
         let stats = content.stats(units: .Metric).map { (read($0.label) ?? "", read($0.value) ?? "") }
         #expect(stats.map(\.0) == ["Distance", "Time", "Speed"])
         #expect(stats[1].1 == "1:00:00")
@@ -64,6 +67,8 @@ struct ActivityCardTextTests {
         let untitled = try card("untitled")
         #expect(read(untitled.title()) == "Run")
         #expect(untitled.typeDescription() == nil)
+        let untitledStart = read(untitled.start(now: clock.now, zone: clock.kotlinZone))
+        #expect(read(untitled.startLine(now: clock.now, zone: clock.kotlinZone)) == untitledStart, "no device, no separator")
         #expect(!untitled.hasRoute)
         #expect(read(try card("group").together()) == "with Carol and 2 others")
     }
