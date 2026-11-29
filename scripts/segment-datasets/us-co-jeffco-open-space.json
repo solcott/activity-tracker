@@ -1,0 +1,22 @@
+{
+  "id": "us-co-jeffco-open-space",
+  "title": "Open Space Trails in Jefferson County 2020",
+  "service": {"type": "socrata", "host": "data.colorado.gov", "dataset": "3ka2-m6zm"},
+  "license": "public-domain",
+  "attribution": "Jefferson County",
+  "key": "objectid",
+  "name": "trail_name",
+  "open": {
+    "ride": {"user_type": ["Multi Use", "Bikes Only"]},
+    "run": {"user_type": ["Multi Use", "Hiker Only", "No Bikes"]},
+    "hike": {"user_type": ["Multi Use", "Hiker Only", "No Bikes"]}
+  },
+  "closed": {
+    "ride": {"user_type": ["Hiker Only", "No Bikes"]},
+    "run": {"user_type": ["Bikes Only"]},
+    "hike": {"user_type": ["Bikes Only"]}
+  },
+  "attributes": {
+    "difficulty": {"field": "trail_diff", "values": {"Least Difficult": "easy", "More Difficult": "moderate", "Most Difficult": "difficult"}}
+  }
+}
