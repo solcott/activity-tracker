@@ -60,6 +60,14 @@ The All data page SHALL show a table with one row per metric that has an average
 - **WHEN** a viewer opens All data for a ride with heart rate, power, speed and cadence
 - **THEN** a table lists heart rate, power, speed and cadence, each with its average and maximum
 
+#### Scenario: Wide window
+- **WHEN** the same ride is shown 900dp wide
+- **THEN** the activity page shows no avg/max table, and All data in the side pane has it
+
+#### Scenario: Phone
+- **WHEN** the same ride is shown 390dp wide
+- **THEN** there is no avg/max table on the page, and each card's strip or headline shows its average and maximum
+
 #### Scenario: Temperature range
 - **WHEN** a ride whose temperature samples run from 16 to 27 °C and average 19.24 °C is opened in All data by a viewer using imperial units
 - **THEN** the table has Avg, Min and Max columns, its temperature row reads 66.6 °F, 60.8 °F and 80.6 °F, and its other rows leave Min empty
