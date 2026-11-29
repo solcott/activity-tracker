@@ -2,12 +2,18 @@ package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.api.NameMatch
 import io.github.solcott.activitytracker.appview.api.servedToAll
+import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
+import io.github.solcott.activitytracker.appview.db.ImportQuality
+import io.github.solcott.activitytracker.appview.db.LineKind
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
+import io.github.solcott.activitytracker.appview.db.SegmentLineFits
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.segments.CORRECTIONS
+import io.github.solcott.activitytracker.appview.segments.DetailCorrections
 import io.github.solcott.activitytracker.appview.segments.ProposalState
 import io.github.solcott.activitytracker.appview.segments.SegmentElevation
 import io.github.solcott.activitytracker.appview.segments.SegmentPin
@@ -15,9 +21,12 @@ import io.github.solcott.activitytracker.appview.segments.SegmentPins
 import io.github.solcott.activitytracker.appview.segments.listedProposal
 import io.github.solcott.activitytracker.appview.segments.servedElevation
 import io.github.solcott.activitytracker.appview.segments.tallies
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -30,6 +39,7 @@ import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
@@ -126,9 +136,32 @@ data class ImporterRun(
 )
 
 /**
+ * One dataset's quality as the quality job last computed it (segments/trail-data-quality): its fit over its fitted lines, how many lines
+ * have none, and its corrections per detail. No athlete counts.
+ */
+data class DatasetScore(
+    val dataset: String,
+    val fitM: Int?,
+    val fittedLines: Int,
+    val unfittedLines: Int,
+    val corrections: List<DetailCorrections>,
+    val computedAt: Long,
+)
+
+/** A region's latest import quality report, as the importer sent it with its run. */
+data class RegionQuality(val region: String, val revision: String, val finishedAt: Long, val report: SegmentQualityReport)
+
+/** One of a dataset's published segments with a fit, served signed out: its fit and its served name. */
+data class FittedSegment(val uri: String, val name: String, val status: String, val fitM: Int)
+
+/** A page of a dataset's worst-fitting segments and the cursor to the next, null at the end. */
+data class FittedSegments(val rows: List<FittedSegment>, val cursor: String?)
+
+/**
  * Every read the Segments admin page makes (admin/segment-tools), in one place so its privacy is reviewable: each `select` names its
  * columns, none reads `segments.record`, an effort row, a track or a vote by voter, and names are read only under the serving rules.
  */
+@Suppress("TooManyFunctions") // One read per section of the page, kept together so their privacy is reviewed together.
 class SegmentAdminQueries(
     private val db: Database,
     private val pins: SegmentPins,
@@ -171,6 +204,61 @@ class SegmentAdminQueries(
             },
             page.lastOrNull()?.takeIf { rows.size > PAGE_SIZE }?.get(Segments.uri),
         )
+    }
+
+    /** Every dataset's quality as last computed, by dataset (segments/trail-data-quality): aggregates only, no athlete counts. */
+    suspend fun datasetScores(): List<DatasetScore> = db.tx {
+        DatasetQualityRows.select(
+                DatasetQualityRows.dataset,
+                DatasetQualityRows.fitM,
+                DatasetQualityRows.fittedLines,
+                DatasetQualityRows.unfittedLines,
+                DatasetQualityRows.corrections,
+                DatasetQualityRows.computedAt,
+            )
+            .orderBy(DatasetQualityRows.dataset to SortOrder.ASC)
+            .map {
+                DatasetScore(
+                    it[DatasetQualityRows.dataset],
+                    it[DatasetQualityRows.fitM],
+                    it[DatasetQualityRows.fittedLines],
+                    it[DatasetQualityRows.unfittedLines],
+                    runCatching { AtJson.decodeFromString(CORRECTIONS, it[DatasetQualityRows.corrections]) }.getOrDefault(emptyList()),
+                    it[DatasetQualityRows.computedAt],
+                )
+            }
+    }
+
+    /** Each region's latest import quality report, by region; one that no longer decodes is left out. */
+    suspend fun importQuality(): List<RegionQuality> = db.tx {
+        ImportQuality.select(ImportQuality.region, ImportQuality.revision, ImportQuality.finishedAt, ImportQuality.report)
+            .orderBy(ImportQuality.region to SortOrder.ASC)
+            .mapNotNull { row ->
+                runCatching { AtJson.decodeFromString(SegmentQualityReport.serializer(), row[ImportQuality.report]) }
+                    .getOrNull()
+                    ?.let { RegionQuality(row[ImportQuality.region], row[ImportQuality.revision], row[ImportQuality.finishedAt], it) }
+            }
+    }
+
+    /**
+     * Up to [PAGE_SIZE] of [dataset]'s published segments with a fit, worst first, after [cursor] (`<fit>:<uri>`): only segments served
+     * signed out, never a staged candidate.
+     */
+    suspend fun worstFitted(dataset: String, cursor: String? = null): FittedSegments = db.tx {
+        var where = (SegmentLineFits.dataset eq dataset) and (SegmentLineFits.lineKind eq LineKind.SEGMENT) and servedSignedOut()
+        val after = cursor?.split(':', limit = 2)?.takeIf { it.size == 2 }?.let { (fit, uri) -> fit.toIntOrNull()?.let { it to uri } }
+        after?.let { (fit, uri) ->
+            where = where and ((SegmentLineFits.fitM less fit) or ((SegmentLineFits.fitM eq fit) and (Segments.uri greater uri)))
+        }
+        val rows =
+            SegmentLineFits.join(Segments, JoinType.INNER, SegmentLineFits.lineId, Segments.uri)
+                .select(Segments.uri, Segments.currentName, Segments.status, SegmentLineFits.fitM)
+                .where(where)
+                .orderBy(SegmentLineFits.fitM to SortOrder.DESC, Segments.uri to SortOrder.ASC)
+                .limit(PAGE_SIZE + 1)
+                .map { FittedSegment(it[Segments.uri], it[Segments.currentName], it[Segments.status], it[SegmentLineFits.fitM]) }
+        val page = rows.take(PAGE_SIZE)
+        FittedSegments(page, page.lastOrNull()?.takeIf { rows.size > PAGE_SIZE }?.let { "${it.fitM}:${it.uri}" })
     }
 
     /** The segment page's state for [uri], or null when it isn't indexed. */

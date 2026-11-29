@@ -115,6 +115,12 @@ class SegmentPasses(
         return NamingChange(after.filter { (proposal, state) -> before[proposal] != state })
     }
 
+    /** Queues the `quality` job now (segments/trail-data-quality), for an operator who wants datasets' quality recomputed at once. */
+    suspend fun queueQuality() {
+        val now = clock.now().toEpochMilliseconds()
+        db.tx { jobs.enqueueQuality(now) }
+    }
+
     /**
      * Recomputes [uri]'s effort-derived elevation now and queues its terrain sampling, which [SegmentJobs.enqueueElevation] does only with
      * terrain tiles; false when it isn't indexed.
