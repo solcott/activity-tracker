@@ -337,7 +337,7 @@ For OSM data, the features a candidate's id follows SHALL be its ways and its en
 - **THEN** the candidates that follow it get new ids
 
 ### Requirement: A candidate holds what a segment needs
-Each candidate SHALL hold its id, region, sport group, kind, name, line, length in metres, source, licence, whether it is one-way, its climb when it has one (`uphill` or `downhill`), and its trail attributes when any are known (`segments/trail-attributes`). An OSM candidate SHALL have `source` `osm`, `license` `ODbL-1.0` and the ids of the OSM ways it follows. An agency candidate SHALL have `source` `agency`, `license` `CC0-1.0`, an attribution naming its agency, and the feature ids it follows. Its line SHALL be encoded as a `feed.segment` line is, stay within 1 m of the trail, and fit a `feed.segment` record.
+Each candidate SHALL hold its id, region, sport group, kind, name, line, length in metres, source, licence, whether it is one-way, its climb when it has one (`uphill` or `downhill`), and its trail attributes when any are known (`segments/trail-attributes`). An OSM candidate SHALL have `source` `osm`, `license` `ODbL-1.0` and the ids of the OSM ways it follows. An agency candidate SHALL have `source` `agency`, the feature ids it follows, and its dataset's licence and attribution: `CC0-1.0` and its agency's name for the Forest Service, Park Service and BLM, and its mapping's for a mapped dataset. Its line SHALL be encoded as a `feed.segment` line is, stay within 1 m of the trail, and fit a `feed.segment` record.
 
 #### Scenario: Candidate written
 - **WHEN** an extract gives a candidate for a 2 km ride trail
@@ -366,6 +366,10 @@ Each candidate SHALL hold its id, region, sport group, kind, name, line, length 
 #### Scenario: Candidate with no attribute data
 - **WHEN** an extract gives a candidate whose ways carry none of the tags trail attributes read
 - **THEN** its entry holds no trail attributes
+
+#### Scenario: Mapped dataset candidate written
+- **WHEN** Draper City's trails give a candidate for the Oak Vista Trail
+- **THEN** its entry holds `source` `agency`, `license` `CC-BY-4.0`, the attribution "Draper City GIS Division" and the feature id `us-ut-draper:TC_7`
 
 ### Requirement: Candidates don't duplicate one another
 When two candidates of one sport group and kind duplicate each other, by the test the AppView uses for segments, the importer SHALL keep one, in this order of preference:
@@ -477,7 +481,7 @@ A span ending at a junction SHALL be named `<trail> → <junction>`, and one sta
 - **THEN** it is named after "Bonneville Shoreline", without its section
 
 ### Requirement: Agency datasets are read as GeoJSON text sequences
-The importer SHALL read each agency dataset as a GeoJSON text sequence of features in WGS 84, named with its kind: the Forest Service's National Forest System trails (`usfs`), the National Park Service's public trails (`nps`) or the Bureau of Land Management's public managed trails (`blm`).
+The importer SHALL read each agency dataset as a GeoJSON text sequence of features in WGS 84, named with its kind: the Forest Service's National Forest System trails (`usfs`), the National Park Service's public trails (`nps`) or the Bureau of Land Management's public managed trails (`blm`), or a mapped dataset (`segments/trail-datasets`), named by its dataset id.
 
 #### Scenario: Unknown kind
 - **WHEN** an operator gives an agency dataset of a kind the importer doesn't know
@@ -486,6 +490,10 @@ The importer SHALL read each agency dataset as a GeoJSON text sequence of featur
 #### Scenario: BLM dataset
 - **WHEN** an operator extracts `us-utah` from a Geofabrik extract and BLM's managed trails for the same area
 - **THEN** the candidates file holds BLM trail candidates with `source` `agency`, `license` `CC0-1.0` and the attribution "Bureau of Land Management"
+
+#### Scenario: Mapped dataset
+- **WHEN** an operator extracts `us-utah` with Draper City's trails as the mapped dataset `us-ut-draper`
+- **THEN** the candidates file holds Draper trail candidates with `source` `agency`, `license` `CC-BY-4.0` and the attribution "Draper City GIS Division"
 
 ### Requirement: Agency features become lines of the trail network
 Each LineString in an agency dataset, and each part of a MultiLineString, SHALL be one line of the trail network. A feature with no stable feature id, or whose geometry isn't a line, SHALL be skipped and counted in the run's report.

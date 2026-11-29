@@ -136,7 +136,7 @@ A segment's effective details SHALL be, for each detail, its latest adopted valu
 - **THEN** its view's `trail` holds only that surface
 
 ### Requirement: Each served detail says where it came from
-The segment view SHALL carry, for each detail in its `trail`, its source: `community` with the number of distinct riders whose up votes adopted it, else the importer's recorded source for that attribute (`osm`, `usfs`, `nps` or `blm`), else `imported`.
+The segment view SHALL carry, for each detail in its `trail`, its source: `community` with the number of distinct riders whose up votes adopted it, else the importer's recorded source for that attribute (`osm`, `usfs`, `nps`, `blm` or `local`), else `imported`.
 
 #### Scenario: Imported from the Forest Service
 - **WHEN** an importer segment's width came from Forest Service data
@@ -145,6 +145,10 @@ The segment view SHALL carry, for each detail in its `trail`, its source: `commu
 #### Scenario: Older record
 - **WHEN** an importer segment's record holds no sources
 - **THEN** its view's sources give `imported` for each of its details
+
+#### Scenario: Imported from a mapped dataset
+- **WHEN** an importer segment's dog rule came from Draper City's trails
+- **THEN** its view's sources give `local` for dog
 
 ### Requirement: Confirmations and doubts are served
 For each detail in effect, `getSegment` SHALL serve the number of distinct riders whose counted confirmation says "still right" in the last 365 days. Once at least 2 riders have confirmed, it SHALL also serve the month of the latest. It SHALL flag a detail as may-have-changed when, in the last 90 days, at least 3 riders said "changed" and they outnumber those who said "still right".
@@ -183,7 +187,7 @@ A suggestion whose record or author's account carries `!hide` or `!takedown` SHA
 - **THEN** the segment's dogs value is "Dogs on leash" again
 
 ### Requirement: Each Trail details row shows its source
-On the Segment page each Trail details row SHALL show its source under its value: "OpenStreetMap", "Forest Service", "Park Service", "BLM" or "Imported", or a "Community · N riders" badge. A row with open suggestions SHALL add "N suggestions". A may-have-changed detail SHALL read "Riders report this may have changed". Above the cards, the page SHALL show when the details were last confirmed, by month, if served.
+On the Segment page each Trail details row SHALL show its source under its value: "OpenStreetMap", "Forest Service", "Park Service", "BLM", "Local trail data" or "Imported", or a "Community · N riders" badge. A row with open suggestions SHALL add "N suggestions". A may-have-changed detail SHALL read "Riders report this may have changed". Above the cards, the page SHALL show when the details were last confirmed, by month, if served.
 
 #### Scenario: Community row
 - **WHEN** a segment's surface is a community value adopted by 12 riders
@@ -192,6 +196,10 @@ On the Segment page each Trail details row SHALL show its source under its value
 #### Scenario: Pending suggestion
 - **WHEN** a segment's dogs value has 1 open suggestion
 - **THEN** its Dogs row shows "1 suggestion"
+
+#### Scenario: Detail from a mapped dataset
+- **WHEN** a segment's served sources give `local` for dog
+- **THEN** its Dogs row shows "Local trail data" under its value
 
 ### Requirement: Tapping a detail opens its sheet
 For a signed-in rider, tapping a Trail details row SHALL open a sheet with the value, its source and confirmation count, "Still right" and "It's changed", the detail's open suggestions with agree and disagree and their totals, and, for a regular outside the detail's cooldown, "Suggest a different value". "It's changed" SHALL record a changed vote and, for a regular, open the suggest picker. Maintained by and Website rows SHALL NOT open a sheet.

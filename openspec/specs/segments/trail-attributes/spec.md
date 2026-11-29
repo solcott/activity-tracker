@@ -247,7 +247,7 @@ The Trail page SHALL show its Trail details folded to one line: up to three valu
 - **THEN** the native Trail page shows the same folded line and unfolds the same cards
 
 ### Requirement: Trail attributes record their sources
-`feed.defs#trailAttributes` SHALL accept an optional `sources` object, naming for any attribute it holds where it came from: `osm`, `usfs`, `nps` or `blm`. The importer SHALL fill it for each attribute it writes with the source whose ways or features give that attribute along the most of the line. The candidates and paths file formats SHALL carry it, and their versions SHALL go up.
+`feed.defs#trailAttributes` SHALL accept an optional `sources` object, naming for any attribute it holds where it came from: `osm`, `usfs`, `nps`, `blm`, or `local` for a mapped dataset (`segments/trail-datasets`), whose own name the record's attribution gives. The importer SHALL fill it for each attribute it writes with the source whose ways or features give that attribute along the most of the line. The candidates and paths file formats SHALL carry it, and their versions SHALL go up.
 
 #### Scenario: Mixed sources
 - **WHEN** a candidate's surface comes from 1.2 km of Forest Service features and 0.3 km of OSM ways
@@ -256,6 +256,10 @@ The Trail page SHALL show its Trail details folded to one line: up to three valu
 #### Scenario: Old record
 - **WHEN** a segment's `trail` has no `sources`
 - **THEN** it is served as before, its details' sources being `imported`
+
+#### Scenario: Mapped dataset source
+- **WHEN** a candidate's dog rule comes from Draper City's trails
+- **THEN** its `sources` give `local` for dog, and the Segment page names the source "Local trail data"
 
 ### Requirement: The Trail page rolls segment details up
 On the Trail page, a detail SHALL read "Varies along the trail" when any of the path's served segments has a community value for it (`segments/trail-detail-suggestions`) that differs from the path's own. The row SHALL say on how many segments riders changed it, and list those segments with their values and sources, each opening its Segment page. Surface SHALL keep the path's percents above that list.

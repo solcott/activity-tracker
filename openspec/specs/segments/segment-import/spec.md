@@ -124,6 +124,10 @@ A segment the importer publishes SHALL be a `feed.segment` in the service accoun
 - **WHEN** `publish` publishes a candidate whose check returns no trail attributes
 - **THEN** its `feed.segment` has no `trail`
 
+#### Scenario: Mapped dataset segment written
+- **WHEN** `publish` publishes a ridden candidate from Draper City's trails
+- **THEN** its `feed.segment` has `source` `agency`, `license` `CC-BY-4.0` and the attribution "Draper City GIS Division"
+
 ### Requirement: Publishing never doubles or rewrites a segment
 `publish` SHALL write a segment only where the service account has no record under that candidate's id. Running `publish` again, or running it before the AppView has indexed an earlier run's segments, SHALL leave each published segment as it is. A candidate the duplicate check finds only its own published segment for SHALL be reported as already published, not as a duplicate.
 
@@ -219,11 +223,11 @@ Neither `stage` nor `publish` SHALL change or delete a segment once it's publish
 - **THEN** the second run renames nothing
 
 ### Requirement: Region presets fetch an import's inputs
-The repository SHALL keep a preset for each importable region, naming its OpenStreetMap extract, its bounding box, the agency datasets that cover it and its language. Fetching a region SHALL download the extract, filtered to the features the importer reads, each named agency's trails that touch the box, and the terrain tiles covering the box. Importing a region by its id alone SHALL fetch its inputs and then extract (with that terrain), stage, publish and refine it.
+The repository SHALL keep a preset for each importable region, naming its OpenStreetMap extract, its bounding box, the agency datasets and mapped datasets (`segments/trail-datasets`) that cover it and its language. Fetching a region SHALL download the extract, filtered to the features the importer reads, each named agency's trails and mapped dataset's features that touch the box, and the terrain tiles covering the box. Importing a region by its id alone SHALL fetch its inputs and then extract (with that terrain), stage, publish and refine it.
 
 #### Scenario: Import Utah by name
 - **WHEN** an operator runs the import script with only `us-utah`
-- **THEN** it fetches Utah's OpenStreetMap extract, its Forest Service, Park Service and BLM trails and the terrain tiles over its box, and then extracts with that terrain, stages, publishes and refines `us-utah`
+- **THEN** it fetches Utah's OpenStreetMap extract, its Forest Service, Park Service and BLM trails, Draper City's trails and the terrain tiles over its box, and then extracts with that terrain, stages, publishes and refines `us-utah`
 
 #### Scenario: Extract unchanged
 - **WHEN** an operator fetches a region again and Geofabrik's extract hasn't changed
