@@ -75,8 +75,8 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
 
 /**
  * Stages [file] as one run (segments/segment-import): every candidate in batches of [SegmentCandidates.MAX_BATCH] under one revision, then
- * the finish that removes the region's candidates of earlier runs and sends the run's quality report, when the file has one. A failed batch throws before the finish, so a partial run never removes
- * anything; staging the whole file again replaces it.
+ * the finish that removes the region's candidates of earlier runs and sends the run's quality report, when the file has one. A failed batch
+ * throws before the finish, so a partial run never removes anything; staging the whole file again replaces it.
  */
 internal suspend fun stage(clients: Clients, file: CandidatesFile, clock: Clock = Clock.System): StageResult {
     val revision = REVISION.format(clock.now().toJavaInstant())

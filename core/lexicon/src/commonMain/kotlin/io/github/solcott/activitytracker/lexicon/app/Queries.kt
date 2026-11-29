@@ -979,14 +979,16 @@ object PutSegmentCandidates {
 }
 
 /**
- * `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision], and stores the run's
- * quality report when given.
+ * `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision], and stores the
+ * run's quality report when given.
  */
 object FinishSegmentCandidates {
     /** [quality] replaces the region's earlier report; null leaves it in place. */
     @Serializable data class Input(val region: String, val revision: String, val quality: SegmentQualityReport? = null)
 
-    /** [qualityStored] says whether a given report was stored (one over [SegmentQualityReport.MAX_BYTES] isn't); null when none was given. */
+    /**
+     * [qualityStored] says whether a given report was stored (one over [SegmentQualityReport.MAX_BYTES] isn't); null when none was given.
+     */
     @Serializable data class Output(val removed: Int, val qualityStored: Boolean? = null)
 
     val method = XrpcProcedure(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())

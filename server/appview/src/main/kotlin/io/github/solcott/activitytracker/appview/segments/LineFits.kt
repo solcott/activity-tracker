@@ -41,12 +41,13 @@ internal const val DATASET_AGENCY = "agency"
  */
 internal fun passFit(piece: List<TimedPoint>, passes: List<SegmentPass>, line: List<GeoPoint>): Int? =
     medianOf(
-        passes.flatMap { pass ->
-            piece
-                .filter { it.t >= pass.start && it.t <= pass.end }
-                .map { SegmentGeometry.distanceToLineMeters(GeoPoint(it.lat, it.lng), line) }
-        },
-    )?.let(::wholeMeters)
+            passes.flatMap { pass ->
+                piece
+                    .filter { it.t >= pass.start && it.t <= pass.end }
+                    .map { SegmentGeometry.distanceToLineMeters(GeoPoint(it.lat, it.lng), line) }
+            },
+        )
+        ?.let(::wholeMeters)
 
 /**
  * A line's fit from each athlete's recorded distances: the median of each athlete's median, in whole metres, so an athlete counts once
@@ -150,10 +151,12 @@ internal fun JdbcTransaction.datasetsOf(lines: Collection<String>): Map<String, 
     val (segments, candidates) = lines.partition(::isSegmentLine)
     val sources = mutableMapOf<String, String>()
     if (segments.isNotEmpty()) {
-        Segments.select(Segments.uri, Segments.record).where { Segments.uri inList segments }.forEach { row ->
-            sources[row[Segments.uri]] =
-                runCatching { AtJson.decodeFromString(SegmentRecord.serializer(), row[Segments.record]).source }.getOrDefault("")
-        }
+        Segments.select(Segments.uri, Segments.record)
+            .where { Segments.uri inList segments }
+            .forEach { row ->
+                sources[row[Segments.uri]] =
+                    runCatching { AtJson.decodeFromString(SegmentRecord.serializer(), row[Segments.record]).source }.getOrDefault("")
+            }
     }
     if (candidates.isNotEmpty()) {
         SegmentCandidateRows.select(SegmentCandidateRows.id, SegmentCandidateRows.dataSource)

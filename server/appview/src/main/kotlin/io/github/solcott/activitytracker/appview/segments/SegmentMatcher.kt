@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.db.Activities
-import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
 import io.github.solcott.activitytracker.appview.db.DiveSiteCells
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
@@ -76,7 +75,6 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -138,6 +136,9 @@ class SegmentMatcher(
     private val pairing = GroupPairing(db, blobs, clock)
     private val pathTerrain = terrain?.let { PathTerrainSampler(db, it) }
 
+    /** Line fit and dataset quality (segments/trail-data-quality): the refit step of each round, and the `quality` job. */
+    val quality = DatasetQualityPasses(db, jobs, clock, activeAthletes, segmentImporter)
+
     /**
      * Runs until cancelled: the one-off backfills, then the due jobs, waking on each enqueue or every [POLL_INTERVAL], and the status pass,
      * then the naming pass and the pruning of old failed jobs, on start and every [STATUS_INTERVAL]. Each round is reported to [worker]: a
@@ -159,11 +160,11 @@ class SegmentMatcher(
                     guard("Updating segment names") { updateNames() }
                     guard("Updating trail details") { updateTrailDetails() }
                     guard("Pruning failed segment jobs") { pruneFailedJobs() }
-                    guard("Queueing dataset quality") { queueQualityIfStale() }
+                    guard("Queueing dataset quality") { quality.queueQualityIfStale() }
                     statusesAt = now
                 }
                 guard("Running segment jobs") { runDue() }
-                guard("Refitting imported lines") { refitLines() }
+                guard("Refitting imported lines") { quality.refitLines() }
             }
             withTimeoutOrNull(POLL_INTERVAL) { jobs.wakeups.receive() }
         }
@@ -234,23 +235,6 @@ class SegmentMatcher(
     /** The trail detail adoption pass ([TrailDetailAdoption]), run after the naming pass. Exposed for tests. */
     suspend fun updateTrailDetails() = passes.updateTrailDetails()
 
-    /**
-     * Recomputes every imported line's fit and each dataset's quality ([computeDatasetQuality]), the `quality` job. Exposed for tests.
-     */
-    suspend fun computeQuality() {
-        val now = clock.now().toEpochMilliseconds()
-        db.tx { computeDatasetQuality(segmentImporter, activeAthletes, now) }
-    }
-
-    /** Queues the `quality` job when datasets' quality is a day old or was never computed, so it's recomputed at least daily. */
-    suspend fun queueQualityIfStale() {
-        val now = clock.now().toEpochMilliseconds()
-        db.tx {
-            val latest = DatasetQualityRows.select(DatasetQualityRows.computedAt.max()).firstOrNull()?.get(DatasetQualityRows.computedAt.max())
-            if (latest == null || now - latest >= QUALITY_MAX_AGE_MS) jobs.enqueueQuality(now)
-        }
-    }
-
     /** Queues a `track` job for each held track that was never matched (has no cells), such as those from before matching existed. */
     suspend fun backfill() {
         val now = clock.now().toEpochMilliseconds()
@@ -319,20 +303,6 @@ class SegmentMatcher(
         }
     }
 
-    /**
-     * Refits every line marked since (segments/trail-data-quality), [REFIT_BATCH] at a time: a line's fit is kept only from [activeAthletes]
-     * distinct athletes. Returns how many were refitted. Exposed for tests.
-     */
-    suspend fun refitLines(): Int {
-        var refitted = 0
-        while (true) {
-            val n = db.tx { refitMarkedLines(activeAthletes, REFIT_BATCH) }
-            refitted += n
-            if (n < REFIT_BATCH) return refitted
-            yield()
-        }
-    }
-
     /** Runs every due job, [BATCH] at a time, oldest first, and returns how many ran. Exposed for tests. */
     suspend fun runDue(): Int {
         var ran = 0
@@ -378,7 +348,7 @@ class SegmentMatcher(
                 SegmentJobs.SITE -> matchSite(job.subject)
                 SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
                 SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
-                SegmentJobs.QUALITY -> computeQuality()
+                SegmentJobs.QUALITY -> quality.computeQuality()
             }
             done(job)
         } catch (e: CancellationException) {
@@ -574,7 +544,14 @@ class SegmentMatcher(
                             (Segments.status inList LIVE_STATUSES)
                     }
                     .withDistinct()
-                    .map { MatchLine(it[Segments.uri], it[Segments.line], it[Segments.kind], segmentImporter.isImporter(it[Segments.authorDid])) }
+                    .map {
+                        MatchLine(
+                            it[Segments.uri],
+                            it[Segments.line],
+                            it[Segments.kind],
+                            segmentImporter.isImporter(it[Segments.authorDid]),
+                        )
+                    }
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
         val visibility = effortVisibility(activityTiers(activity))
         val startedOn = startedOn(activity)
@@ -864,7 +841,6 @@ class SegmentMatcher(
 
         private val STATUS_INTERVAL = 1.hours
         private const val BATCH = 20
-        private const val REFIT_BATCH = 500
         private const val SECONDS_PER_MINUTE = 60
         private const val MILLIS_PER_SECOND = 1000L
         private val POLL_INTERVAL = 2.seconds

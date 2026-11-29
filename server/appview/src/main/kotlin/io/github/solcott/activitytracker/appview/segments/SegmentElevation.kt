@@ -73,8 +73,8 @@ internal fun JdbcTransaction.deleteEfforts(where: SegmentEfforts.() -> Op<Boolea
 
 /**
  * Replaces the efforts [where] selects with those [insert] writes, which returns the segments they're on, and recomputes the effort
- * elevation of every segment either set was on once, after both ([deleteEfforts]); the fit of every imported line the deleted efforts gave a
- * distance to is dropped and both sets' lines are marked for refitting ([markLinesForRefit]).
+ * elevation of every segment either set was on once, after both ([deleteEfforts]); the fit of every imported line the deleted efforts gave
+ * a distance to is dropped and both sets' lines are marked for refitting ([markLinesForRefit]).
  */
 internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boolean>, insert: () -> Collection<String>) {
     val segments =

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentClimb
@@ -77,9 +78,10 @@ internal data class CandidateEntry(
 private val json = Json { explicitNulls = false }
 
 /**
- * Reads [pbf], if given, and each of the [agency] datasets, and writes [region]'s candidates from all of them to [out] and the run's quality
- * report beside it ([QualityReport.fileFor]), logging a summary line per dataset, how many each sport group got, how many OSM candidates of each group agency closures left out, how many agency features were skipped, and when
- * [words] has no list for the region's language.
+ * Reads [pbf], if given, and each of the [agency] datasets, and writes [region]'s candidates from all of them to [out] and the run's
+ * quality report beside it ([QualityReport.fileFor]), logging a summary line per dataset, how many each sport group got, how many OSM
+ * candidates of each group agency closures left out, how many agency features were skipped, and when [words] has no list for the region's
+ * language.
  */
 @Suppress("LongParameterList") // The inputs, the region and the two outputs.
 internal fun extract(
@@ -110,11 +112,7 @@ internal fun extract(
     for ((rules, n) in agencyData?.leftOut.orEmpty()) println("Left out $n ${rules.kind} features by their mapping")
     for (line in unmatchedReport(agencyData)) println(line)
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
-    val quality = QualityReport.of(data, agency, agencyData, tread)
-    val qualityFile = QualityReport.fileFor(out)
-    QualityReport.write(qualityFile, quality)
-    for (dataset in quality.datasets) println(QualityReport.summary(dataset))
-    println("Wrote the run's quality report to $qualityFile")
+    writeQuality(QualityReport.of(data, agency, agencyData, tread), out)
     paths?.let { file ->
         val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence), matcher)
         file.bufferedWriter().use { writePaths(it, region, entries) }
@@ -122,6 +120,14 @@ internal fun extract(
         println("Wrote ${entries.size} paths for $region to $file: ${kinds.entries.joinToString { (k, n) -> "$n $k" }}")
     }
     if (!words.known) println("No generic words for the language '${words.language}': names are kept as their source has them")
+}
+
+/** Writes [quality] beside the candidates file [out] (segments/trail-data-quality), logging a summary line per dataset. */
+private fun writeQuality(quality: SegmentQualityReport, out: File) {
+    val file = QualityReport.fileFor(out)
+    QualityReport.write(file, quality)
+    for (dataset in quality.datasets) println(QualityReport.summary(dataset))
+    println("Wrote the run's quality report to $file")
 }
 
 /** One line per mapped field whose values its mapping doesn't list, with how many features held each (segments/trail-datasets). */

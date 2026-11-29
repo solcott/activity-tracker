@@ -82,8 +82,7 @@ internal object AgencyReader {
                         read == null -> skipped.merge(rules, 1, Int::plus)
                         else -> {
                             features += read
-                            val edited = (rules as? MappedRules)?.editDateField?.let { field -> json?.let { propertiesOf(it)[field] } }
-                            editDate(edited)?.let { editDates.getOrPut(rules) { mutableListOf() } += it }
+                            editDateOf(rules, json)?.let { editDates.getOrPut(rules) { mutableListOf() } += it }
                         }
                     }
                 }
@@ -117,6 +116,10 @@ internal object AgencyReader {
         for (value in rules.unmatched(properties)) unmatched.getOrPut(rules) { java.util.TreeMap() }.merge(value, 1, Int::plus)
         return true
     }
+
+    /** A mapped feature's edit date ([MappedRules.editDateField]); null without one, or for a dataset whose mapping names none. */
+    private fun editDateOf(rules: AgencyRules, json: JsonObject?): Long? =
+        (rules as? MappedRules)?.editDateField?.let { field -> json?.let { editDate(propertiesOf(it)[field]) } }
 
     /** One way per line of the trail [features], in order, their points snapped together by [snapper]. */
     private fun waysOf(features: List<Feature>, snapper: PointSnapper): List<OsmWay> {
@@ -243,21 +246,32 @@ internal class PointSnapper {
 
 /**
  * A feature's edit date field read as epoch milliseconds: a number (milliseconds, as ArcGIS gives dates, or seconds when it's too small to
- * be those), an ISO-8601 instant, or a date and optional time with `-` or `/` and a space or `T`, taken as UTC; null when it's none of them.
+ * be those), an ISO-8601 instant, or a date and optional time with `-` or `/` and a space or `T`, taken as UTC; null when it's none of
+ * them.
  */
 internal fun editDate(value: String?): Long? {
-    val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    text.toLongOrNull()?.let { n -> return if (n < SECONDS_UNTIL) n * MILLIS_PER_SECOND else n }
-    runCatching { return Instant.parse(text).toEpochMilliseconds() }
-    val match = DATE_TIME.matchEntire(text) ?: return null
-    val (y, mo, d, h, mi, sec) = match.destructured
+    val text = value?.trim().orEmpty()
+    val number = text.toLongOrNull()
+    return when {
+        text.isEmpty() -> null
+        number != null -> if (number < SECONDS_UNTIL) number * MILLIS_PER_SECOND else number
+        else -> runCatching { Instant.parse(text).toEpochMilliseconds() }.getOrNull() ?: DATE_TIME.matchEntire(text)?.let(::utcMillis)
+    }
+}
+
+/** A [DATE_TIME] match as UTC epoch milliseconds; null when it isn't a real date and time. */
+private fun utcMillis(match: MatchResult): Long? {
+    val parts = match.groupValues.drop(1).map { it.ifEmpty { "0" }.toInt() }
+    val (year, month, day) = parts
+    val (hour, minute, second) = parts.drop(TIME_FIELDS)
     return runCatching {
-            java.time.LocalDateTime.of(y.toInt(), mo.toInt(), d.toInt(), h.ifEmpty { "0" }.toInt(), mi.ifEmpty { "0" }.toInt(), sec.ifEmpty { "0" }.toInt())
-                .toInstant(java.time.ZoneOffset.UTC)
-                .toEpochMilli()
-        }
+        java.time.LocalDateTime.of(year, month, day, hour, minute, second).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+    }
         .getOrNull()
 }
+
+/** How many of [DATE_TIME]'s groups are the date, before the time's. */
+private const val TIME_FIELDS = 3
 
 /** `yyyy-mm-dd` or `yyyy/mm/dd`, then an optional `hh:mm[:ss]` after a space or `T`, and anything after (a fraction or zone, ignored). */
 private val DATE_TIME = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?.*)?""")

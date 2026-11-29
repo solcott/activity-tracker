@@ -116,7 +116,13 @@ class SegmentCandidatesSerializationTest {
         val output = AtJson.decodeFromString(FinishSegmentCandidates.Output.serializer(), """{"removed":0,"qualityStored":false}""")
         assertEquals(false, output.qualityStored)
         // A candidate from an older importer names no dataset.
-        assertNull(AtJson.decodeFromString(SegmentCandidate.serializer(), """{"id":"a","sport":"ride","name":"A","line":"x","source":"osm","license":"ODbL-1.0"}""").dataset)
+        assertNull(
+            AtJson.decodeFromString(
+                    SegmentCandidate.serializer(),
+                    """{"id":"a","sport":"ride","name":"A","line":"x","source":"osm","license":"ODbL-1.0"}""",
+                )
+                .dataset,
+        )
     }
 
     @Test

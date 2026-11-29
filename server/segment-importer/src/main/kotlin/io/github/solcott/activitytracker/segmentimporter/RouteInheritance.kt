@@ -17,7 +17,8 @@ internal object RouteInheritance {
         val ways =
             data.ways.map { way ->
                 val more = inherited[way.id]?.filterKeys { key -> !has(way.tags, key) }
-                if (more.isNullOrEmpty() || way.rules !== TrailTags) way else OsmWay(way.id, way.tags + more, way.nodes, way.rules, way.editedAt)
+                if (more.isNullOrEmpty() || way.rules !== TrailTags) way
+                else OsmWay(way.id, way.tags + more, way.nodes, way.rules, way.editedAt)
             }
         return OsmData(ways, data.relations, data.coords, data.timestamp, data.agencyLines, data.nodes)
     }

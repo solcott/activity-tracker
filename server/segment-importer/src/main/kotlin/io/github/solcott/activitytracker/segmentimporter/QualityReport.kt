@@ -23,9 +23,10 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * An import run's quality report (segments/trail-data-quality), built from the run's data with every dataset loaded: per dataset its
- * features, completeness per detail, freshness and suspect lines, and agreement where OSM and a dataset share tread ([SharedTread.agreement],
- * filled while candidates are cut, so build this after them).
+ * features, completeness per detail, freshness and suspect lines, and agreement where OSM and a dataset share tread
+ * ([SharedTread.agreement], filled while candidates are cut, so build this after them).
  */
+@Suppress("TooManyFunctions") // Building, summarising, writing and reading the report, and the line tests it counts by.
 internal object QualityReport {
     /** Lines longer than this with fewer than [MIN_POINTS_PER_KM] points per kilometre are sparse. */
     const val SPARSE_OVER_M = 500.0
@@ -49,31 +50,30 @@ internal object QualityReport {
         val trailWays = data.ways.filter(::isTrailWay)
         val byDataset = trailWays.groupBy { datasetOf(it.rules) }
         val suspects = SuspectLines(data, trailWays)
-        val datasets =
-            buildList {
-                    if (DATASET_OSM in byDataset) add(DATASET_OSM)
-                    agency.map { it.rules.kind }.forEach { if (it !in this) add(it) }
-                }
-                .map { dataset ->
-                    val ways = byDataset[dataset].orEmpty()
-                    val rules = agency.firstOrNull { it.rules.kind == dataset }
-                    val counts = suspects.counts(ways)
-                    DatasetQuality(
-                        dataset = dataset,
-                        features = featuresOf(ways).size,
-                        completeness = completeness(ways, rules?.rules).ifEmpty { null },
-                        lastEdited = rules?.let(::layerEdited),
-                        medianEdited =
-                            if (rules == null) medianInstant(ways.mapNotNull { it.editedAt })
-                            else medianInstant(agencyData?.editDates?.get(rules.rules).orEmpty()),
-                        sparseLines = counts.sparse,
-                        spikes = counts.spikes,
-                        missedJunctions = counts.missedJunctions,
-                    )
-                }
+        val datasets = buildList {
+            if (DATASET_OSM in byDataset) add(DATASET_OSM)
+            agency.map { it.rules.kind }.forEach { if (it !in this) add(it) }
+        }
+            .map { dataset ->
+                val ways = byDataset[dataset].orEmpty()
+                val rules = agency.firstOrNull { it.rules.kind == dataset }
+                val counts = suspects.counts(ways)
+                DatasetQuality(
+                    dataset = dataset,
+                    features = featuresOf(ways).size,
+                    completeness = completeness(ways, rules?.rules).ifEmpty { null },
+                    lastEdited = rules?.let(::layerEdited),
+                    medianEdited =
+                        if (rules == null) medianInstant(ways.mapNotNull { it.editedAt })
+                        else medianInstant(agencyData?.editDates?.get(rules.rules).orEmpty()),
+                    sparseLines = counts.sparse,
+                    spikes = counts.spikes,
+                    missedJunctions = counts.missedJunctions,
+                )
+            }
         val agreement =
             tread.agreement.map { (key, meters) ->
-                DatasetAgreement(key.first, DATASET_OSM, key.second, meters[0].roundToLong(), meters[1].roundToLong())
+                DatasetAgreement(key.dataset, DATASET_OSM, key.detail, meters[0].roundToLong(), meters[1].roundToLong())
             }
         return SegmentQualityReport(datasets, agreement.ifEmpty { null })
     }
@@ -102,8 +102,9 @@ internal object QualityReport {
         way.rules is AgencyRules || (!way.rules.excluded(way.tags) && way.rules.wayGroups(way.tags).isNotEmpty())
 
     /** Each feature's first way: an agency feature's parts are one feature; each OSM way is one. */
-    private fun featuresOf(ways: List<OsmWay>): List<OsmWay> =
-        ways.distinctBy { way -> way.tags[AgencyRules.KEY]?.substringBefore('#') ?: way.id.toString() }
+    private fun featuresOf(ways: List<OsmWay>): List<OsmWay> = ways.distinctBy { way ->
+        way.tags[AgencyRules.KEY]?.substringBefore('#') ?: way.id.toString()
+    }
 
     /**
      * Per detail, how many features gave it, for the details any feature gave and those [rules]' mapping maps, in [TrailDetail.all] order.
@@ -152,7 +153,8 @@ internal object QualityReport {
         private class Stretch(val way: OsmWay, val a: GeoPoint, val b: GeoPoint)
 
         private val coords = data.coords
-        private val degree = HashMap<Long, Int>().apply { for (way in data.ways) for (node in way.nodes.distinct()) merge(node, 1, Int::plus) }
+        private val degree =
+            HashMap<Long, Int>().apply { for (way in data.ways) for (node in way.nodes.distinct()) merge(node, 1, Int::plus) }
         private val cells: Map<Long, List<Stretch>> by lazy {
             buildMap<Long, MutableList<Stretch>> {
                 for (way in trailWays) {
@@ -175,9 +177,10 @@ internal object QualityReport {
                 if (points.size < 2) continue
                 if (isSparse(points)) sparse++
                 if (hasSpike(points)) spikes++
-                missed += listOf(way.nodes.first() to points, way.nodes.last() to points.asReversed()).count { (node, fromEnd) ->
-                    degree[node] == 1 && missesJunction(way, fromEnd)
-                }
+                missed +=
+                    listOf(way.nodes.first() to points, way.nodes.last() to points.asReversed()).count { (node, fromEnd) ->
+                        degree[node] == 1 && missesJunction(way, fromEnd)
+                    }
             }
             return Counts(sparse, spikes, missed)
         }
@@ -198,8 +201,7 @@ internal object QualityReport {
         }
 
         /** The point [APPROACH_BACK_M] along [fromEnd] from its first point, or its last when it's shorter. */
-        private fun pointBack(fromEnd: List<GeoPoint>): GeoPoint =
-            SegmentGeometry.pointAlong(fromEnd, APPROACH_BACK_M) ?: fromEnd.last()
+        private fun pointBack(fromEnd: List<GeoPoint>): GeoPoint = SegmentGeometry.pointAlong(fromEnd, APPROACH_BACK_M) ?: fromEnd.last()
     }
 
     /** Whether a line over [SPARSE_OVER_M] has fewer than [MIN_POINTS_PER_KM] points per kilometre. */
@@ -232,30 +234,29 @@ internal object QualityReport {
 }
 
 /** [facts]' value for each [TrailDetail] it gives, comparable with `==`; the season is one detail, its three fields together. */
-internal fun detailValues(facts: WayFacts): Map<String, Any> =
-    buildMap {
-            put(TrailDetail.SURFACE, facts.surface)
-            put(TrailDetail.SMOOTHNESS, facts.smoothness)
-            put(TrailDetail.SAC_SCALE, facts.sacScale)
-            put(TrailDetail.MTB_SCALE, facts.mtbScale)
-            put(TrailDetail.MTB_SCALE_IMBA, facts.mtbScaleImba)
-            put(TrailDetail.MTB_SCALE_UPHILL, facts.mtbScaleUphill)
-            put(TrailDetail.PISTE_DIFFICULTY, facts.pisteDifficulty)
-            put(TrailDetail.PISTE_GROOMING, facts.pisteGrooming)
-            put(TrailDetail.TRAIL_CLASS, facts.trailClass)
-            put(TrailDetail.DIFFICULTY, facts.difficulty)
-            put(TrailDetail.VISIBILITY, facts.visibility)
-            put(TrailDetail.WIDTH, facts.widthCm)
-            put(TrailDetail.GRADE, facts.gradePercent)
-            put(TrailDetail.LIT, facts.lit)
-            put(TrailDetail.DOG, facts.dog)
-            put(TrailDetail.HORSE, facts.horse)
-            put(TrailDetail.WHEELCHAIR, facts.wheelchair)
-            if (facts.seasonal != null || facts.seasons != null || facts.open != null) {
-                put(TrailDetail.SEASON, Triple(facts.seasonal, facts.seasons, facts.open))
-            }
-            put(TrailDetail.OPERATOR, facts.operator)
-            put(TrailDetail.WEBSITE, facts.website)
-        }
-        .filterValues { it != null }
-        .mapValues { checkNotNull(it.value) }
+internal fun detailValues(facts: WayFacts): Map<String, Any> = buildMap {
+    put(TrailDetail.SURFACE, facts.surface)
+    put(TrailDetail.SMOOTHNESS, facts.smoothness)
+    put(TrailDetail.SAC_SCALE, facts.sacScale)
+    put(TrailDetail.MTB_SCALE, facts.mtbScale)
+    put(TrailDetail.MTB_SCALE_IMBA, facts.mtbScaleImba)
+    put(TrailDetail.MTB_SCALE_UPHILL, facts.mtbScaleUphill)
+    put(TrailDetail.PISTE_DIFFICULTY, facts.pisteDifficulty)
+    put(TrailDetail.PISTE_GROOMING, facts.pisteGrooming)
+    put(TrailDetail.TRAIL_CLASS, facts.trailClass)
+    put(TrailDetail.DIFFICULTY, facts.difficulty)
+    put(TrailDetail.VISIBILITY, facts.visibility)
+    put(TrailDetail.WIDTH, facts.widthCm)
+    put(TrailDetail.GRADE, facts.gradePercent)
+    put(TrailDetail.LIT, facts.lit)
+    put(TrailDetail.DOG, facts.dog)
+    put(TrailDetail.HORSE, facts.horse)
+    put(TrailDetail.WHEELCHAIR, facts.wheelchair)
+    if (facts.seasonal != null || facts.seasons != null || facts.open != null) {
+        put(TrailDetail.SEASON, Triple(facts.seasonal, facts.seasons, facts.open))
+    }
+    put(TrailDetail.OPERATOR, facts.operator)
+    put(TrailDetail.WEBSITE, facts.website)
+}
+    .filterValues { it != null }
+    .mapValues { checkNotNull(it.value) }

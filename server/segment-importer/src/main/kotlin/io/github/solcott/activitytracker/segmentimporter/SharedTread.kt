@@ -7,6 +7,9 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.ceil
 import kotlin.math.max
 
+/** What [SharedTread.agreement] counts by: an agency or mapped [dataset]'s kind, and a [TrailDetail]. */
+internal data class AgreementKey(val dataset: String, val detail: String)
+
 /** A piece of a trail's edge, [meters] long, along [lent], the other source's way on the same tread, or along none. */
 internal class TreadPiece(val meters: Double, val lent: OsmWay?)
 
@@ -36,11 +39,11 @@ internal class SharedTread(data: OsmData) {
         field = sortedMapOf<String, Double>()
 
     /**
-     * Where OSM and each agency dataset share tread and both give a detail, by (dataset kind, detail): the shared metres and those where the
-     * two values agree (segments/trail-data-quality), counted for the trails [piecesOf] was asked to count.
+     * Where OSM and each agency dataset share tread and both give a detail, by (dataset kind, detail): the shared metres and those where
+     * the two values agree (segments/trail-data-quality), counted for the trails [piecesOf] was asked to count.
      */
-    val agreement: Map<Pair<String, String>, DoubleArray>
-        field = sortedMapOf<Pair<String, String>, DoubleArray>(compareBy({ it.first }, { it.second }))
+    val agreement: Map<AgreementKey, DoubleArray>
+        field = sortedMapOf<AgreementKey, DoubleArray>(compareBy({ it.dataset }, { it.detail }))
 
     private val waysById by lazy { data.ways.associateBy { it.id } }
     private val factsCache = HashMap<Pair<Long, String>, Map<String, Any>>()
@@ -95,7 +98,12 @@ internal class SharedTread(data: OsmData) {
                 // Counted from the dataset's side only, and each edge once whichever groups' trails follow it, so shared metres are the
                 // dataset's.
                 val edge = edgeOf[i]
-                val key = Triple(trail.edgeWays[edge], minOf(trail.nodes[edge], trail.nodes[edge + 1]), maxOf(trail.nodes[edge], trail.nodes[edge + 1]))
+                val key =
+                    Triple(
+                        trail.edgeWays[edge],
+                        minOf(trail.nodes[edge], trail.nodes[edge + 1]),
+                        maxOf(trail.nodes[edge], trail.nodes[edge + 1]),
+                    )
                 if (agency && (key in ownEdges || agreedEdges.add(key))) {
                     ownEdges += key
                     waysById[trail.edgeWays[edge]]?.let { own -> countAgreement(kind, own, lent, trail.group, sample.meters) }
@@ -113,7 +121,7 @@ internal class SharedTread(data: OsmData) {
         val theirs = detailsOf(lent, group)
         for ((detail, value) in mine) {
             val other = theirs[detail] ?: continue
-            val counts = agreement.getOrPut(kind to detail) { DoubleArray(2) }
+            val counts = agreement.getOrPut(AgreementKey(kind, detail)) { DoubleArray(2) }
             counts[0] += meters
             if (value == other) counts[1] += meters
         }

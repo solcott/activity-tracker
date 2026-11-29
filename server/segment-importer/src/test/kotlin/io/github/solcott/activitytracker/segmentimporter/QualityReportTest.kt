@@ -42,14 +42,13 @@ class QualityReportTest {
     }
 
     /** The run's report for [osm] and [agency], with candidates cut first as `extract` does. */
-    private fun report(osm: OsmData, vararg agency: AgencyDataset) =
-        run {
-            val agencyData = agency.toList().takeIf { it.isNotEmpty() }?.let(AgencyReader::read)
-            val data = agencyData?.let { osm + it } ?: osm
-            val tread = SharedTread(data)
-            candidatesOf(data, ClosureFilter(data.agencyLines), tread = tread)
-            QualityReport.of(data, agency.toList(), agencyData, tread)
-        }
+    private fun report(osm: OsmData, vararg agency: AgencyDataset) = run {
+        val agencyData = agency.toList().takeIf { it.isNotEmpty() }?.let(AgencyReader::read)
+        val data = agencyData?.let { osm + it } ?: osm
+        val tread = SharedTread(data)
+        candidatesOf(data, ClosureFilter(data.agencyLines), tread = tread)
+        QualityReport.of(data, agency.toList(), agencyData, tread)
+    }
 
     private val draper = MappedRules(mapping)
 
@@ -108,7 +107,10 @@ class QualityReportTest {
                 draperFeature("TC_$i", "T$i", northLine(i * 300.0)).replace("\"ID\":", "\"EditDate\":\"$date\",\"ID\":")
             }
         val byFeature = report(osm {}, dataset(dated, *features.toTypedArray()))
-        assertEquals(Instant.parse("2026-03-01T00:00:00Z").toEpochMilliseconds() / DAY, byFeature.datasets.single().medianEdited!!.toEpochMilliseconds() / DAY)
+        assertEquals(
+            Instant.parse("2026-03-01T00:00:00Z").toEpochMilliseconds() / DAY,
+            byFeature.datasets.single().medianEdited!!.toEpochMilliseconds() / DAY,
+        )
 
         val day = Instant.parse("2025-06-01T00:00:00Z").toEpochMilliseconds()
         val osmReport = report(osmTrail(editedAt = { i -> day + i * DAY }))

@@ -74,7 +74,19 @@ class StageTest {
         val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
         val result = stage(clients, file(3).copy(quality = report), clock)
         val finish = fake.calls(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES).single()
-        assertEquals("osm", finish.body!!.getValue("quality").jsonObject.getValue("datasets").jsonArray.single().jsonObject.getValue("dataset").jsonPrimitive.content)
+        assertEquals(
+            "osm",
+            finish.body!!
+                .getValue("quality")
+                .jsonObject
+                .getValue("datasets")
+                .jsonArray
+                .single()
+                .jsonObject
+                .getValue("dataset")
+                .jsonPrimitive
+                .content,
+        )
         assertEquals(true, result.qualityStored)
     }
 

@@ -75,7 +75,7 @@ class TrailDataQualityTest : SegmentTestBase() {
             rkey,
             """{"name":"Trail","sport":"run","line":"${lineOf(listOf(east to 0.0, east to 1000.0))}",""" +
                 """"source":"osm","license":"ODbL-1.0",""" +
-                (trail?.let { "\"trail\":$it," } ?: "") +
+                trail?.let { "\"trail\":$it," }.orEmpty() +
                 """"createdAt":"2026-10-01T00:00:00Z"}""",
         )
 
