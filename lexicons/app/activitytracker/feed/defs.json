@@ -363,6 +363,17 @@
         "direction": { "type": "string", "maxLength": 32, "knownValues": ["uphill", "downhill", "northbound", "eastbound", "southbound", "westbound", "clockwise", "counterclockwise"] }
       }
     },
+    "officialStatus": {
+      "type": "object",
+      "description": "Whether a trail's land manager says it is open or closed right now (segments/official-trail-status): closed when any feature it lies along is closed, open when every one is open. The same for every viewer.",
+      "required": ["state", "checkedAt", "source"],
+      "properties": {
+        "state": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed"] },
+        "since": { "type": "string", "format": "datetime", "description": "When a poll first saw this state. Absent when it was so before the first poll." },
+        "checkedAt": { "type": "string", "format": "datetime", "description": "When the land manager's layer was last read successfully." },
+        "source": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who sets it, such as Draper City." }
+      }
+    },
     "pathView": {
       "type": "object",
       "description": "A trail or road (segments/segment-paths) as a viewer sees it.",
@@ -380,7 +391,8 @@
         "sports": { "type": "array", "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] }, "description": "The sport groups of the segments on it the viewer could get from a segment search, in the app's order." },
         "groupCount": { "type": "integer", "minimum": 0, "description": "How many segment groups those segments form." },
         "oneWays": { "type": "array", "items": { "type": "ref", "ref": "#pathOneWay" }, "description": "The sport groups among sports whose segments on it are all served one-way, other than alpine, each with the way it goes (segments/segment-paths), in the app's order. Absent or empty when none." },
-        "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." }
+        "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." }
       }
     },
     "segmentView": {
@@ -433,7 +445,8 @@
           "items": { "type": "ref", "ref": "#segmentNameProposalView" },
           "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSegment only."
         },
-        "viewer": { "type": "ref", "ref": "#segmentViewerState" }
+        "viewer": { "type": "ref", "ref": "#segmentViewerState" },
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." }
       }
     },
     "segmentNameAdoption": {

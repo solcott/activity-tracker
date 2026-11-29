@@ -759,8 +759,20 @@ data class SegmentRecord(
      * honoured: see [SegmentView.trail].
      */
     val trail: TrailAttributes? = null,
+    /**
+     * The mapped datasets' features the line lies along, as `<dataset id>:<key>` (segments/official-trail-status), at most
+     * [OfficialFeatures.MAX_ON_SEGMENT]; null for none. Only the segment importer's are honoured.
+     */
+    val features: List<String>? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT,
 )
+
+/** Limits of `feed.segment#features` and `feed.path#features` (segments/official-trail-status). */
+object OfficialFeatures {
+    const val MAX_ON_SEGMENT = 64
+    const val MAX_ON_PATH = 256
+    const val MAX_LENGTH = 128
+}
 
 /** `app.activitytracker.feed.path#kind` values (segments/segment-paths), an open enum: a path of another kind isn't indexed. */
 object PathKind {
@@ -803,6 +815,11 @@ data class PathRecord(
     val sections: List<PathSection>? = null,
     /** What its source data says about it, combined over all its ways (segments/trail-attributes); null says nothing. */
     val trail: TrailAttributes? = null,
+    /**
+     * The mapped datasets' features the line lies along, as [SegmentRecord.features] (segments/official-trail-status), at most
+     * [OfficialFeatures.MAX_ON_PATH]; null for none.
+     */
+    val features: List<String>? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_PATH,
 ) {
     companion object {

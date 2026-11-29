@@ -41,6 +41,7 @@
             "items": { "type": "ref", "ref": "#section" },
             "description": "The sections of the path's trail family that its imported segments are named after (segments/segment-paths), in the order the Trail page lists them by. A segment is in the first section naming it. Absent means none."
           },
+          "features": { "type": "array", "maxLength": 256, "items": { "type": "string", "maxLength": 128 }, "description": "As feed.segment#features: the mapped datasets' features the path lies along (segments/official-trail-status). Honoured only for the segment importer's records." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

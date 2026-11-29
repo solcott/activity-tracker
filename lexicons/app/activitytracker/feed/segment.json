@@ -40,6 +40,7 @@
           "climb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "Whether the line, travelled in the direction it is drawn, climbs or descends as its trail does (segments/segment-direction): its own clear climb, else its trail's, judged from terrain. Absent says nothing; the apps judge from elevation then. Only the segment importer's are honoured: the AppView serves segmentView.climb for no other account's segment." },
           "trail": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailAttributes", "description": "What the line's source data says about its trail, such as its surface and difficulty (segments/trail-attributes). Only the segment importer's are honoured: the AppView serves segmentView.trail for no other account's segment." },
           "derivedFrom": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The activity the line was traced from, if any." },
+          "features": { "type": "array", "maxLength": 64, "items": { "type": "string", "maxLength": 128 }, "description": "The mapped datasets' features the line lies along, as <dataset id>:<key> such as us-ut-draper:TC_7 (segments/official-trail-status). Honoured only for the segment importer's records; the AppView reads each feature's live status from its dataset." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

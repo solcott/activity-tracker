@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A trail or road's conditions rolled up from its segments (segments/trail-reports): each listed segment with current conditions, those leading with closed first, then by their newest counted report, newest first; and the trail's photos.",
+      "description": "A trail or road's conditions rolled up from its segments (segments/trail-reports): each listed segment with current conditions or an official closure (segments/official-trail-status), officially closed ones first, then those leading with closed, then by their newest counted report, newest first; and the trail's photos.",
       "parameters": {
         "type": "params",
         "required": ["path"],
@@ -33,7 +33,8 @@
       "properties": {
         "segment": { "type": "string", "format": "at-uri" },
         "name": { "type": "string", "description": "The segment's current name." },
-        "conditions": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailConditions" }
+        "conditions": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailConditions", "description": "Empty (no riders) for a segment listed only because it is officially closed." },
+        "officialStatus": { "type": "ref", "ref": "app.activitytracker.feed.defs#officialStatus" }
       }
     }
   }

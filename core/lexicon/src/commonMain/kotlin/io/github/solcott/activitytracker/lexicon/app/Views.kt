@@ -307,6 +307,8 @@ data class SegmentView(
     /** Open name proposals the viewer may see; only from `getSegment`. */
     val nameProposals: List<SegmentNameProposalView> = emptyList(),
     val viewer: SegmentViewerState? = null,
+    /** What its land manager says right now (segments/official-trail-status); null when nothing current is known. */
+    val officialStatus: OfficialStatus? = null,
 ) {
     /** [name], or the original name when the AppView didn't send one. */
     val currentName: String
@@ -344,7 +346,35 @@ data class PathView(
     val oneWays: List<PathOneWay> = emptyList(),
     /** As [PathRecord.trail], cleaned (segments/trail-attributes); null when nothing is known. */
     val trail: TrailAttributes? = null,
+    /** What its land manager says right now (segments/official-trail-status); null when nothing current is known. */
+    val officialStatus: OfficialStatus? = null,
 )
+
+/**
+ * `app.activitytracker.feed.defs#officialStatus`: whether a trail's land manager says it is open or closed right now
+ * (segments/official-trail-status), read live from their published layer. The same for every viewer.
+ */
+@Immutable
+@Serializable
+data class OfficialStatus(
+    /** An [OfficialTrailState] value. */
+    val state: String,
+    /** When a poll first saw this state; null when it was so before the first poll. */
+    val since: Instant? = null,
+    /** When the land manager's layer was last read successfully. */
+    val checkedAt: Instant,
+    /** Who sets it, such as "Draper City": at most 100 graphemes. */
+    val source: String,
+) {
+    val closed: Boolean
+        get() = state == OfficialTrailState.CLOSED
+}
+
+/** Known values of [OfficialStatus.state]; an open string. */
+object OfficialTrailState {
+    const val OPEN = "open"
+    const val CLOSED = "closed"
+}
 
 /**
  * `app.activitytracker.feed.defs#pathOneWay`: a [sport] group that goes a path one way only, in [direction], a segment direction's word

@@ -893,6 +893,8 @@ data class SegmentCandidate(
     val climb: String? = null,
     /** As [SegmentRecord.trail]: what the line's source data says about its trail, or null for nothing. */
     val trail: TrailAttributes? = null,
+    /** As [SegmentRecord.features]: the mapped features the line lies along, or null for none. */
+    val features: List<String>? = null,
 )
 
 /** `app.activitytracker.importer.defs#rejection`: a staged candidate the AppView refused, and why. */

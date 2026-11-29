@@ -150,8 +150,8 @@ object GetPathConditions {
     @Serializable data class Params(val path: AtUri)
 
     /**
-     * Each listed segment with current conditions, closed ones first, then newest; [segmentCount] the segments the path lists for the
-     * viewer; and the path's [photoCount] and 5 newest [photos].
+     * Each listed segment with current conditions or an official closure, officially closed ones first, then those riders say are closed,
+     * then newest; [segmentCount] the segments the path lists for the viewer; and the path's [photoCount] and 5 newest [photos].
      */
     @Serializable
     data class Output(
@@ -162,7 +162,16 @@ object GetPathConditions {
     )
 
     /** `app.activitytracker.feed.getPathConditions#segmentConditions` */
-    @Immutable @Serializable data class SegmentConditions(val segment: AtUri, val name: String, val conditions: TrailConditions)
+    @Immutable
+    @Serializable
+    data class SegmentConditions(
+        val segment: AtUri,
+        val name: String,
+        /** Empty (no riders) for a segment listed only because it's officially closed. */
+        val conditions: TrailConditions,
+        /** What its land manager says right now (segments/official-trail-status). */
+        val officialStatus: OfficialStatus? = null,
+    )
 
     val method = XrpcQuery(Nsid.FEED_GET_PATH_CONDITIONS, Params.serializer(), Output.serializer())
 }
