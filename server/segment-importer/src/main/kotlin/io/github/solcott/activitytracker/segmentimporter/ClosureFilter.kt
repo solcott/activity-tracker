@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.PI
 import kotlin.math.cos
@@ -10,24 +9,10 @@ import kotlin.math.sqrt
 /**
  * Leaves out OSM candidates that follow an agency line closed to their group (segments/trail-candidates): those whose samples, every
  * [SAMPLE_M] along the line, lie within [NEAR_M] of a line closed to the group and not within [NEAR_M] of one open to it for at least
- * [CLOSED_M] in all. Agency candidates are always kept. Each line's stretches are indexed by the [SegmentCells] cells within [NEAR_M] of
- * them, so a sample is compared only with the stretches in its own cell.
+ * [CLOSED_M] in all. Agency candidates are always kept. Lines are indexed by [StretchCells].
  */
 internal class ClosureFilter(lines: List<AgencyLine>) {
-    private class Stretch(val line: AgencyLine, val a: GeoPoint, val b: GeoPoint)
-
-    private val cells: Map<Long, List<Stretch>> =
-        buildMap<Long, MutableList<Stretch>> {
-            for (line in lines) {
-                for ((a, b) in line.points.zipWithNext()) {
-                    val stretch = Stretch(line, a, b)
-                    // The cells are found from points every REFERENCE_SPACING_M along the stretch, so widen the margin by half that.
-                    for (cell in SegmentCells.cellsOf(listOf(a, b), NEAR_M + SegmentGeometry.REFERENCE_SPACING_M / 2)) {
-                        getOrPut(cell) { mutableListOf() } += stretch
-                    }
-                }
-            }
-        }
+    private val cells = StretchCells(lines.map { TaggedLine(it, it.points) }, NEAR_M)
 
     /** How many OSM candidates of each group [keep] has left out. */
     val leftOut: Map<String, Int>
@@ -52,11 +37,8 @@ internal class ClosureFilter(lines: List<AgencyLine>) {
 
     /** Whether [point] lies within [NEAR_M] of a line closed to [group] and of none open to it. */
     private fun closedAt(point: GeoPoint, group: String): Boolean {
-        val near =
-            cells[SegmentCells.cellOf(point.lat, point.lng)].orEmpty().filter { stretch ->
-                (group in stretch.line.open || group in stretch.line.closed) && metersTo(point, stretch.a, stretch.b) <= NEAR_M
-            }
-        return near.any { group in it.line.closed } && near.none { group in it.line.open }
+        val near = cells.near(point) { group in it.open || group in it.closed }
+        return near.any { group in it.closed } && near.none { group in it.open }
     }
 
     companion object {

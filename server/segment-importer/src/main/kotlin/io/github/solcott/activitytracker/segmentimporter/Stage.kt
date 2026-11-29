@@ -56,6 +56,7 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
                 entry.oneWay,
                 SegmentClimbs.of(entry.climb),
                 entry.trail,
+                entry.features,
             )
     }
     return CandidatesFile(header.region, candidates)

@@ -152,6 +152,16 @@ class PublishPathsTest {
     }
 
     @Test
+    fun aPathGivenMappedFeaturesIsRefreshedWithThem() = runTest {
+        services()
+        repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
+        val result = publishPaths(clients, listOf(anns.copy(features = listOf("us-ut-draper:TC_7"))), VT, clock)
+        assertEquals(listOf("anns"), result.refreshed)
+        val stored = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
+        assertEquals(listOf("us-ut-draper:TC_7"), stored.features)
+    }
+
+    @Test
     fun trailAttributesGoneFromThePathAreRemoved() = runTest {
         services()
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns.copy(trail = TrailAttributes(lit = "yes")), clock, listOf(VT))

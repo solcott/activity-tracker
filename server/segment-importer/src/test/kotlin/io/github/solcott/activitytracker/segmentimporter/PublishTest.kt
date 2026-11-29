@@ -69,6 +69,9 @@ class PublishTest {
         if (id.startsWith("oneway-")) {
             """{"id":"$id","sport":"ride","name":"Clarks","line":"line-$id","source":"osm","license":"ODbL-1.0","oneWay":true,""" +
                 """"climb":"downhill"}"""
+        } else if (id.startsWith("featured-")) {
+            """{"id":"$id","sport":"ride","name":"Oak Vista","line":"line-$id","source":"osm","license":"ODbL-1.0",""" +
+                """"features":["us-ut-draper:TC_7"]}"""
         } else if (id.startsWith("trail-")) {
             """{"id":"$id","sport":"ride","name":"Hogback","line":"line-$id","source":"osm","license":"ODbL-1.0",""" +
                 """"trail":{"surfaces":[{"surface":"gravel","percent":100}],"dog":"leashed"}}"""
@@ -157,6 +160,14 @@ class PublishTest {
             written("trail-1").trail,
         )
         assertNull(written("c1").trail, "no attributes, no trail")
+    }
+
+    @Test
+    fun aCandidatesMappedFeaturesArePublished() = runTest {
+        appView(listOf("c1", "featured-1"))
+        publish(clients, "us-vermont", clock)
+        assertEquals(listOf("us-ut-draper:TC_7"), written("featured-1").features)
+        assertNull(written("c1").features, "no features, none written")
     }
 
     @Test

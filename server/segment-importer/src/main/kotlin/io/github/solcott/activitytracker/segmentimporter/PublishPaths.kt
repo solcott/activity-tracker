@@ -103,7 +103,8 @@ internal suspend fun publishPaths(
         val changed = publishable.mapNotNull { path ->
             val old = held[path.id] ?: return@mapNotNull null
             val newTrail = trailChange(old.record, path.trail) != null
-            val due = rewrite || old.staleFor(path) || newTrail || region !in old.regions.orEmpty()
+            val newFeatures = featuresChange(old.record, path.features) != null
+            val due = rewrite || old.staleFor(path) || newTrail || newFeatures || region !in old.regions.orEmpty()
             if (!due) return@mapNotNull null
             if (newTrail) trailChanged += path.id
             Draft(Nsid.FEED_PATH, path.id, pathRecord(path, clock, regionsWith(old.regions, region)))
@@ -223,6 +224,7 @@ internal fun pathRecord(path: PathEntry, clock: Clock, regions: List<String>? = 
                 regions = regions,
                 sections = path.sections,
                 trail = path.trail,
+                features = path.features?.ifEmpty { null },
             ),
         )
         .let { it as JsonObject }

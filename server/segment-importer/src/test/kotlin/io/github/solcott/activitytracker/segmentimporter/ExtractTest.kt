@@ -80,6 +80,26 @@ class ExtractTest {
         assertTrue(Regex("Left out \\d+ ride candidates along agency closures").containsMatchIn(report), report)
         assertTrue("Skipped 1 test-draper features with no feature id or no line" in report, report)
         assertTrue("Unmatched test-draper DogsAllowed values: Seasonal (1)" in report, report)
+        // Every candidate lists the mapped features it lies along, whatever its source (segments/trail-candidates).
+        assertTrue(entries.any { it.text("source") == "osm" && "test-draper:" in it["features"].toString() }, "OSM candidates on Draper")
+        assertTrue(draperEntries.all { entry -> entry.getValue("features").toString().contains("test-draper:") })
+    }
+
+    @Test
+    fun pathsListTheirMappedFeatures() {
+        val out = createTempFile("candidates", ".ndjson").toFile()
+        val paths = createTempFile("paths", ".ndjson").toFile()
+        captured {
+            extract(fixture(), listOf(AgencyDataset(draper, resource("draper-trails.geojsonl"))), "test-region", out, paths = paths)
+        }
+        val read = paths.bufferedReader().useLines { readPaths(it) }
+        val featured = read.paths.filter { !it.features.isNullOrEmpty() }
+        assertTrue(featured.isNotEmpty(), "paths on Draper trails list them")
+        assertTrue(featured.all { path -> path.features.orEmpty().all { it.startsWith("test-draper:") } })
+        assertTrue(
+            read.paths.any { it.source == "osm" && !it.features.isNullOrEmpty() },
+            "an OSM path keeps an absorbed Draper trail's features",
+        )
     }
 
     /** Runs [extract] on the PBF fixture and every agency fixture into [out], returning what it printed. */

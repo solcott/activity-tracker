@@ -37,6 +37,8 @@ internal data class Candidate(
     val attribution: String? = null,
     /** The agency features it follows, as `<kind>:<feature key>`, in its direction of travel; empty for an OSM one. */
     val agencyFeatures: List<String> = emptyList(),
+    /** The mapped datasets' features it lies along, whatever its source, in its direction of travel ([FeatureMatcher]). */
+    val features: List<String> = emptyList(),
     /** A [SegmentKind] value: a trail's candidates are runs, a ski lift's a [SegmentKind.LIFT]. */
     val segmentKind: String = SegmentKind.RUN,
     /** Given in this direction only, by a one-way tag or because it is alpine (segments/segment-direction). */

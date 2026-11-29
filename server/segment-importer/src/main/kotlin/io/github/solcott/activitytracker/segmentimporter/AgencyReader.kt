@@ -31,6 +31,8 @@ internal class AgencyData(
     val unmatched: Map<AgencyRules, Map<UnmatchedValue, Int>> = emptyMap(),
     /** Per mapped dataset, how many features its mapping left out ([MappedRules.excludes]). */
     val leftOut: Map<AgencyRules, Int> = emptyMap(),
+    /** Every keyed line of a mapped dataset's features, trail or not, for [FeatureMatcher] (segments/trail-candidates). */
+    val featureLines: List<FeatureLine> = emptyList(),
 )
 
 /** One agency line as published, unsnapped: the groups its feature is open to ([AgencyRules.groupsOf]) and closed to. */
@@ -83,7 +85,11 @@ internal object AgencyReader {
             sorted
                 .filter { it.groups.isNotEmpty() || it.closed.isNotEmpty() }
                 .flatMap { feature -> feature.lines.map { AgencyLine(feature.groups, feature.closed, it) } }
-        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut)
+        val featureLines =
+            sorted
+                .filter { it.rules is MappedRules }
+                .flatMap { feature -> feature.lines.map { FeatureLine("${feature.rules.kind}:${feature.key}", it) } }
+        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut, featureLines)
     }
 
     /**

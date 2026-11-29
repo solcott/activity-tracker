@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The candidates file's format; bump it when what a line holds changes, so a reader can refuse a file it doesn't know. */
-internal const val IMPORTER_VERSION = 9
+internal const val IMPORTER_VERSION = 10
 
 /** The licence of OSM-derived lines, on every candidate and on the segments published from them. */
 internal const val LICENSE_OSM = "ODbL-1.0"
@@ -49,6 +49,11 @@ internal data class CandidateEntry(
     val osmWays: List<Long>? = null,
     /** The agency features an agency candidate follows, as `<kind>:<feature key>`. */
     val agencyFeatures: List<String>? = null,
+    /**
+     * The mapped datasets' features it lies along, whatever its source, as `<dataset id>:<key>` in its direction of travel
+     * (segments/trail-candidates); null for none.
+     */
+    val features: List<String>? = null,
     /** A `feed.segment` kind; null for a run. */
     val kind: String? = null,
     /** Its sport group may travel it only this way (segments/segment-direction); null when it goes both ways. */
@@ -86,7 +91,9 @@ internal fun extract(
     val closures = ClosureFilter(data.agencyLines)
     val tread = SharedTread(data)
     val precedence = DatasetPrecedence.of(agency)
-    val candidates = candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM, tread, precedence)
+    val matcher = FeatureMatcher(agencyData?.featureLines.orEmpty())
+    val candidates =
+        withFeatures(candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM, tread, precedence), matcher)
     out.bufferedWriter().use { write(it, region, data.timestamp, candidates) }
     val counts = candidates.groupingBy { it.group }.eachCount().toSortedMap()
     println("Wrote ${candidates.size} candidates for $region to $out: ${counts.entries.joinToString { (g, n) -> "$n $g" }}")
@@ -96,7 +103,7 @@ internal fun extract(
     for (line in unmatchedReport(agencyData)) println(line)
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     paths?.let { file ->
-        val entries = pathsOf(data, words, refBridgeM, candidates, tread, precedence)
+        val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence), matcher)
         file.bufferedWriter().use { writePaths(it, region, entries) }
         val kinds = entries.groupingBy { it.kind }.eachCount().toSortedMap()
         println("Wrote ${entries.size} paths for $region to $file: ${kinds.entries.joinToString { (k, n) -> "$n $k" }}")
@@ -157,6 +164,18 @@ internal fun pathsOf(
         .sortedBy { it.id }
 }
 
+/** [candidates], each listing the mapped features it lies along ([FeatureMatcher]). */
+internal fun withFeatures(candidates: List<Candidate>, matcher: FeatureMatcher): List<Candidate> = candidates.map {
+    it.copy(features = matcher.featuresOf(it.points, FeatureMatcher.MAX_ON_SEGMENT))
+}
+
+/** [paths], each listing the mapped features its pieces lie along ([FeatureMatcher]); null for none. */
+@JvmName("pathsWithFeatures")
+internal fun withFeatures(paths: List<PathEntry>, matcher: FeatureMatcher): List<PathEntry> = paths.map { path ->
+    val pieces = path.lines.mapNotNull(SegmentGeometry::decodePolyline)
+    path.copy(features = matcher.featuresOfPieces(pieces, FeatureMatcher.MAX_ON_PATH).ifEmpty { null })
+}
+
 /** The candidates file: a header line, then one line per candidate, in the order given. */
 internal fun write(out: Writer, region: String, timestamp: Instant?, candidates: List<Candidate>) {
     out.appendLine(json.encodeToString(CandidatesHeader.serializer(), CandidatesHeader(region, timestamp, IMPORTER_VERSION)))
@@ -174,6 +193,7 @@ internal fun write(out: Writer, region: String, timestamp: Instant?, candidates:
                 c.attribution,
                 c.osmWays.ifEmpty { null },
                 c.agencyFeatures.ifEmpty { null },
+                c.features.ifEmpty { null },
                 c.segmentKind.takeIf { it != SegmentKind.RUN },
                 true.takeIf { c.oneWay },
                 c.climb?.word,

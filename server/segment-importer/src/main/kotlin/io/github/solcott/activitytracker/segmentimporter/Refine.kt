@@ -20,7 +20,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * What a `refine` run did: segments given their candidate's finer line ([refined]), already holding it ([unchanged]), whose trail moved
  * further than [REFINE_MAX_M] ([moved]), or whose candidate isn't in the file ([missing]), and those given their candidate's name
  * ([renamed]), whatever their line, and those given their candidate's one-way flag ([oneWay]; segments/segment-direction), climb ([climb])
- * or trail attributes ([trail]; segments/trail-attributes); [stoppedBy] is the error that ended the run early, if one did.
+ * or trail attributes ([trail]; segments/trail-attributes), and those given their candidate's mapped features ([features];
+ * segments/official-trail-status); [stoppedBy] is the error that ended the run early, if one did.
  */
 internal data class RefineResult(
     val refined: List<String> = emptyList(),
@@ -31,6 +32,7 @@ internal data class RefineResult(
     val oneWay: List<String> = emptyList(),
     val climb: List<String> = emptyList(),
     val trail: List<String> = emptyList(),
+    val features: List<String> = emptyList(),
     val stoppedBy: Exception? = null,
 )
 
@@ -60,6 +62,7 @@ private const val PAGE = 100
  * `publish`, but still takes the name. Nothing is deleted, and only the account's own repo is read or written. Stops at the first failed
  * call, keeping what it did; running again carries on.
  */
+@Suppress("CyclomaticComplexMethod") // One branch per field refine reports on.
 internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResult {
     val candidates = file.candidates.associateBy { it.id }
     val refined = mutableListOf<String>()
@@ -70,6 +73,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
     val oneWay = mutableListOf<String>()
     val climb = mutableListOf<String>()
     val trail = mutableListOf<String>()
+    val features = mutableListOf<String>()
     val stoppedBy = stopOnError {
         val repo = clients.session.did()
         var cursor: String? = null
@@ -96,6 +100,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
                     if (ONE_WAY in changes) oneWay += rkey
                     if (CLIMB in changes) climb += rkey
                     if (TRAIL_FIELD in changes) trail += rkey
+                    if (FEATURES_FIELD in changes) features += rkey
                 }
             }
             clients.writer.update(repo, rewrites)
@@ -103,7 +108,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
             cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
         } while (cursor != null)
     }
-    return RefineResult(refined, unchanged, moved, missing, renamed, oneWay, climb, trail, stoppedBy)
+    return RefineResult(refined, unchanged, moved, missing, renamed, oneWay, climb, trail, features, stoppedBy)
 }
 
 /** How a stored segment's line compares with its candidate's. */
@@ -137,6 +142,7 @@ private fun refinementOf(value: JsonObject, candidate: SegmentCandidate): Pair<L
                 put(CLIMB, climb?.let(::JsonPrimitive) ?: JsonNull)
             }
             trailChange(value, candidate.trail)?.let { put(TRAIL_FIELD, it) }
+            featuresChange(value, candidate.features)?.let { put(FEATURES_FIELD, it) }
         }
     return line to changes
 }
@@ -160,11 +166,12 @@ internal suspend fun refineFile(clients: Clients, path: File) {
     for (id in result.oneWay) println("One-way flag set to its candidate's: $id")
     for (id in result.climb) println("Climb set to its candidate's: $id")
     for (id in result.trail) println("Trail attributes set to its candidate's: $id")
+    for (id in result.features) println("Mapped features set to its candidate's: $id")
     println(
         "Refined ${result.refined.size} segments from ${file.region}'s candidates; ${result.unchanged.size} unchanged, " +
             "${result.moved.size} moved, ${result.missing.size} not in this file; renamed ${result.renamed.size}, " +
             "one-way flag changed on ${result.oneWay.size}, climb changed on ${result.climb.size}, " +
-            "trail attributes changed on ${result.trail.size}",
+            "trail attributes changed on ${result.trail.size}, mapped features changed on ${result.features.size}",
     )
     result.stoppedBy?.let { throw it }
 }

@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The paths file's format; bump it when what a line holds changes. */
-internal const val PATHS_VERSION = 6
+internal const val PATHS_VERSION = 7
 
 /** The first line of a paths file. */
 @Serializable internal data class PathsHeader(val region: String, val pathsVersion: Int)
@@ -52,6 +52,11 @@ internal data class PathEntry(
      * known.
      */
     val trail: TrailAttributes? = null,
+    /**
+     * The mapped datasets' features its line lies along, as `<dataset id>:<key>` (segments/path-import), at most
+     * [FeatureMatcher.MAX_ON_PATH]; null for none.
+     */
+    val features: List<String>? = null,
 )
 
 private val json = Json { explicitNulls = false }

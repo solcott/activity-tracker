@@ -152,6 +152,30 @@ class RefineTest {
     }
 
     @Test
+    fun anAlreadyPublishedSegmentGainsItsMappedFeatures() = runTest {
+        repo["c1"] = segment(fine)
+        pds()
+
+        val result = refine(clients, file(candidate("c1").copy(features = listOf("us-ut-draper:TC_7"))))
+
+        assertEquals(listOf("c1"), result.features)
+        val stored = repo.getValue("c1")
+        assertEquals("[\"us-ut-draper:TC_7\"]", stored.getValue("features").toString())
+        assertEquals(segment(fine), JsonObject(stored - "features"), "every other field kept")
+    }
+
+    @Test
+    fun featuresGoneFromTheCandidateAreRemoved() = runTest {
+        repo["c1"] = JsonObject(segment(fine) + ("features" to AtJson.parseToJsonElement("""["us-ut-draper:TC_7"]""")))
+        pds()
+
+        val result = refine(clients, file(candidate("c1")))
+
+        assertEquals(listOf("c1"), result.features)
+        assertEquals(segment(fine), repo.getValue("c1"))
+    }
+
+    @Test
     fun attributesGoneFromTheCandidateAreRemoved() = runTest {
         repo["c1"] = JsonObject(segment(fine) + ("trail" to AtJson.parseToJsonElement("""{"lit":"yes"}""")))
         pds()
