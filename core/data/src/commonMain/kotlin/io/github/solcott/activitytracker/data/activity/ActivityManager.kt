@@ -108,6 +108,7 @@ class ActivityManager(
                         (current.dive ?: ActivityDive()).copy(site = site.trim().take(ActivityDive.MAX_SITE_LENGTH).ifEmpty { null })
                     } ?: current.dive,
                 media = (photos + unknown).take(ActivityMedia.MAX).ifEmpty { null },
+                cardPreview = edit.cardPreview,
             )
         }
         outbox.drain()

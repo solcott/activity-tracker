@@ -119,6 +119,11 @@ internal object CombinedSummary {
             gear = members.flatMap { it.record.gear.orEmpty() }.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null },
             // The batch of the activity it starts from: a logged activity combined with a batch's copy keeps its own, or none.
             importBatch = record.importBatch,
+            // The feed card's previews from the combined streams (feed/feed-cards), and the choice the activity it starts from made.
+            lapSpeeds = CardPreviewData.lapSpeeds(streams),
+            depthProfile = CardPreviewData.depthProfile(streams),
+            skiRuns = CardPreviewData.skiRuns(record.sport, streams),
+            cardPreview = record.cardPreview,
         )
     }
 

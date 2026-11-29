@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.activity.CardPreviewData
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.Lap
@@ -62,7 +63,8 @@ object ActivityTrimmer {
     fun record(record: ActivityRecord, input: TrimInput, span: KeptSpan): ActivityRecord {
         if (span.isWhole(input)) return record
         val cut = TrimCut.of(input, span)
-        val kept = input.streams?.let { KeptStats.of(streams(it, span)) }
+        val trimmed = input.streams?.let { streams(it, span) }
+        val kept = trimmed?.let { KeptStats.of(it) }
         val elapsed = span.keptElapsed(input).toLong()
         val moving = record.movingTime?.let { cut.keptMoving(it.toDouble()).roundToLong() }
         val distance = record.distance?.let { d -> cut.distance?.let { (d - it).roundToLong().coerceAtLeast(0) } ?: d }
@@ -92,6 +94,10 @@ object ActivityTrimmer {
             jumps = record.jumps?.scaled(),
             grit = record.grit?.scaled(),
             cycles = record.cycles?.scaled(),
+            // The feed card's previews (feed/feed-cards) of what's kept; none without streams to build them from.
+            lapSpeeds = CardPreviewData.lapSpeeds(trimmed),
+            depthProfile = CardPreviewData.depthProfile(trimmed),
+            skiRuns = CardPreviewData.skiRuns(record.sport, trimmed),
         )
     }
 

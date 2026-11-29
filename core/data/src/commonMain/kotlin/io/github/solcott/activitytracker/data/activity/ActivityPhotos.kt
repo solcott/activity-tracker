@@ -33,9 +33,15 @@ sealed interface MediaEdit {
 
 /**
  * The athlete's changes to their activity's details. Blank text clears a field; a null [diveSite] leaves the site as it is (the activity
- * isn't a dive).
+ * isn't a dive). [cardPreview] is what its feed card shows ([ActivityRecord.cardPreview], feed/feed-cards), null for automatic.
  */
-data class ActivityEdit(val title: String, val description: String, val diveSite: String?, val media: List<MediaEdit>)
+data class ActivityEdit(
+    val title: String,
+    val description: String,
+    val diveSite: String?,
+    val media: List<MediaEdit>,
+    val cardPreview: String? = null,
+)
 
 /** The blob CID of a photo the record holds, or null for a kind this client doesn't know. */
 val ActivityMedia.cid: String?

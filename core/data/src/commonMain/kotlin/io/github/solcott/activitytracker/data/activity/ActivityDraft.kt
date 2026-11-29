@@ -107,6 +107,8 @@ data class ActivityDraft(
     val importBatch: String? = null,
     /** Another athlete's activity this one copies, accepted from their invite ([ActivityRecord.copyOf], feed/activity-invites). */
     val copyOf: AtUri? = null,
+    /** What the athlete chose to show on its feed card ([ActivityRecord.cardPreview], feed/feed-cards); null chooses by what it has. */
+    val cardPreview: String? = null,
     /**
      * The record key to save it under, chosen ahead so saving it again rewrites the same records (a batch save resumed, feed/batch-import);
      * null for a new one.
@@ -205,6 +207,10 @@ data class ActivityDraft(
             gear = gear.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null },
             importBatch = importBatch,
             copyOf = copyOf,
+            lapSpeeds = CardPreviewData.lapSpeeds(streams),
+            depthProfile = CardPreviewData.depthProfile(streams),
+            skiRuns = CardPreviewData.skiRuns(type.sport, streams),
+            cardPreview = cardPreview,
         )
 
     // Generated equals/hashCode compare arrays by identity; compare gpx by content instead.
@@ -253,6 +259,7 @@ data class ActivityDraft(
             gear,
             importBatch,
             copyOf,
+            cardPreview,
         )
 
     override fun equals(other: Any?): Boolean =
