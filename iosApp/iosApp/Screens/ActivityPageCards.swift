@@ -29,6 +29,9 @@ struct FigureBlock: View {
     let figure: Figure
     var font: Font = .title2
     var unitFont: Font = .subheadline
+    /// Keeps the value on one line and lets only it count toward the block's ideal width, so a `ViewThatFits` can ask whether every
+    /// value fits its column (`HeroFigures`).
+    var oneLine = false
 
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
@@ -47,10 +50,12 @@ struct FigureBlock: View {
                     MarkBadge(mark: figure.mark).fixedSize()
                 }
             }
+            .frame(idealWidth: oneLine ? 0 : nil, alignment: .leading)
             FigureRuns.text(
                 FigureValueText.string(figure.value, units: stats.units, clock: clock), font: font.weight(.semibold), unitFont: unitFont
             )
             .monospacedDigit()
+            .fixedSize(horizontal: oneLine, vertical: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -106,23 +111,64 @@ struct MarkBadge: View {
     }
 }
 
-/// The hero, as the shared `HeroRow` lays it out: three figures or fewer on one row, set larger, so a short page reads as a short post;
+/// The hero, as the shared `HeroRow` lays it out: three figures or fewer on one row, set larger while every value fits its column on one
+/// line, else at the usual size, so a short page reads as a short post and a unit never wraps under a line sized for the larger figures;
 /// four two by two, so none sits alone on a row; more three to a row. A label wraps rather than being cut.
 struct HeroFigures: View {
     let figures: [Figure]
 
     var body: some View {
-        let few = figures.count <= 3
-        let columns = few ? max(figures.count, 1) : figures.count == 4 ? 2 : 3
+        if figures.count <= 3 {
+            ViewThatFits(in: .horizontal) {
+                EqualColumns(spacing: 12) {
+                    ForEach(figures.indices, id: \.self) { index in
+                        FigureBlock(figure: figures[index], font: .title, unitFont: .headline, oneLine: true)
+                    }
+                }
+                grid(columns: max(figures.count, 1), font: .title3, unitFont: .footnote)
+            }
+        } else {
+            grid(columns: figures.count == 4 ? 2 : 3, font: .title3, unitFont: .footnote)
+        }
+    }
+
+    private func grid(columns: Int, font: Font, unitFont: Font) -> some View {
         Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 12) {
             ForEach(Array(stride(from: 0, to: figures.count, by: columns)), id: \.self) { start in
                 GridRow {
                     ForEach(start..<min(start + columns, figures.count), id: \.self) { index in
-                        FigureBlock(figure: figures[index], font: few ? .title : .title3, unitFont: few ? .headline : .footnote)
+                        FigureBlock(figure: figures[index], font: font, unitFont: unitFont)
                     }
                     ForEach(0..<(columns - min(columns, figures.count - start)), id: \.self) { _ in Color.clear.frame(height: 1) }
                 }
             }
+        }
+    }
+}
+
+/// Cells side by side in equal columns, as the shared hero's weighted row lays them out. Its ideal width is the widest cell's times the
+/// number of columns, so a `ViewThatFits` takes it only when every cell fits its equal share.
+private struct EqualColumns: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let count = CGFloat(subviews.count)
+        let gaps = spacing * (count - 1)
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let width = proposal.width ?? widest * count + gaps
+        let column = (width - gaps) / count
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = CGFloat(subviews.count)
+        let column = (bounds.width - spacing * (count - 1)) / count
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.minY), anchor: .topLeading,
+                proposal: ProposedViewSize(width: column, height: nil))
         }
     }
 }

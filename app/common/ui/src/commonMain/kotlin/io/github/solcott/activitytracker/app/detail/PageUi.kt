@@ -13,11 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
@@ -25,7 +27,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The activity's headline figures: each value large with its unit smaller, under its label, which wraps rather than being cut off. Two to a
- * row in a narrow column, three where they have room; three or fewer in one row, larger.
+ * row in a narrow column, three where they have room; three or fewer in one row, larger while every value fits its column on one line, else
+ * at the usual size, so a unit never wraps under a line sized for the larger figures.
  */
 @Composable
 fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
@@ -40,7 +43,12 @@ fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
                 figures.size == FOUR || maxWidth < HERO_THREE_COLUMNS -> 2
                 else -> 3
             }
-        val style = if (few) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
+        val large = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold)
+        val values = figures.map { valueText(it.value, large) }
+        val measurer = rememberTextMeasurer()
+        val column = with(LocalDensity.current) { ((maxWidth - ROW_GAP * (columns - 1)) / columns).roundToPx() }
+        val fits = few && values.all { measurer.measure(it, large, softWrap = false, maxLines = 1).size.width <= column }
+        val style = if (fits) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             figures.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP)) {
