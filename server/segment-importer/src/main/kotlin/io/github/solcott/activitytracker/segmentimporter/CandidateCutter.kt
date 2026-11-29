@@ -73,6 +73,8 @@ internal class CandidateCutter(
      * terrain doesn't cover it. Without it, two-way whole trails are named by compass.
      */
     private val climbOf: ((List<GeoPoint>) -> SegmentClimb?)? = null,
+    /** Where its trails share tread with the other source's lines, whose facts then count along them too (segments/trail-attributes). */
+    private val tread: SharedTread = SharedTread(data),
 ) {
     /** The named ways through each node, for junctions and their names. */
     private val namedAt: Map<Long, List<OsmWay>> =
@@ -95,6 +97,11 @@ internal class CandidateCutter(
 
     /** What each way says about its trail for a sport group, read once ([TrailRules.facts]). */
     private val facts = HashMap<Pair<Long, String>, WayFacts>()
+
+    /** Each trail's edges' pieces along the other source's ways ([SharedTread.piecesOf]), found once per trail. */
+    private val treadPieces = IdentityHashMap<Trail, List<List<TreadPiece>>>()
+
+    private fun factsOf(way: OsmWay, group: String): WayFacts = facts.getOrPut(way.id to group) { way.rules.facts(way.tags, group) }
 
     fun cut(trail: Trail): List<Candidate> {
         val pieces = buildList {
@@ -254,15 +261,22 @@ internal class CandidateCutter(
         )
     }
 
-    /** What the ways along [range] of [trail] say about it, each weighted by the length of its edges there (segments/trail-attributes). */
-    private fun attributesOf(trail: Trail, range: IntRange): TrailAttributes? =
-        TrailAttributeCombiner.combine(
-            (range.first until range.last).map { edge ->
-                val way = waysById[trail.edgeWays[edge]]
-                val wayFacts = way?.let { facts.getOrPut(it.id to trail.group) { it.rules.facts(it.tags, trail.group) } } ?: WayFacts.NONE
-                FactsAlong(wayFacts, SegmentGeometry.distanceMeters(trail.points[edge], trail.points[edge + 1]))
+    /**
+     * What the ways along [range] of [trail] say about it, each weighted by the length of its edges there, merged with what the other
+     * source's ways sharing their tread say ([SharedTread]) (segments/trail-attributes).
+     */
+    private fun attributesOf(trail: Trail, range: IntRange): TrailAttributes? {
+        val pieces = treadPieces.getOrPut(trail) { tread.piecesOf(trail, count = true) }
+        val agency = trail.rules is AgencyRules
+        return TrailAttributeCombiner.combine(
+            (range.first until range.last).flatMap { edge ->
+                val own = waysById[trail.edgeWays[edge]]?.let { factsOf(it, trail.group) } ?: WayFacts.NONE
+                pieces[edge].map { piece ->
+                    FactsAlong(SharedTread.merged(own, piece.lent?.let { factsOf(it, trail.group) }, agency), piece.meters)
+                }
             },
         )
+    }
 
     /**
      * A candidate's name: a whole trail's, with its direction when it goes both ways; a junction span's, `<trail> → <junction>` or `<trail>

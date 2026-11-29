@@ -73,7 +73,7 @@ internal class ClosureFilter(lines: List<AgencyLine>) {
         private const val DEGREES_PER_HALF_TURN = 180.0
 
         /** Distance from [p] to the stretch a→b, in meters east and north of [p] (equirectangular, fine at this scale). */
-        private fun metersTo(p: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
+        fun metersTo(p: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
             val scale = PI / DEGREES_PER_HALF_TURN * EARTH_RADIUS_M
             val east = cos(p.lat * PI / DEGREES_PER_HALF_TURN) * scale
             val ax = (a.lng - p.lng) * east

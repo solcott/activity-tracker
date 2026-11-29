@@ -26,16 +26,6 @@ class TrailAttributeCombinerTest {
     }
 
     @Test
-    fun filledAttributesKeepTheirOwnSources() {
-        val osm = TrailAttributes(dog = "leashed", sources = TrailSources(dog = TrailSource.OSM))
-        val agency =
-            TrailAttributes(dog = "no", trailClass = 3, sources = TrailSources(dog = TrailSource.USFS, trailClass = TrailSource.USFS))
-        val filled = osm.filledFrom(agency)
-        assertEquals("leashed", filled?.dog)
-        assertEquals(TrailSources(dog = TrailSource.OSM, trailClass = TrailSource.USFS), filled?.sources)
-    }
-
-    @Test
     fun aMixedSurfaceIsSharedByLength() {
         val trail = combine(WayFacts(surface = "paved") to 1_400.0, WayFacts(surface = "gravel") to 600.0)
         assertEquals(listOf(TrailSurface("paved", 70), TrailSurface("gravel", 30)), trail?.surfaces)
@@ -177,14 +167,6 @@ class TrailAttributeCombinerTest {
     fun nothingKnownIsNull() {
         assertNull(combine(none to 1_000.0))
         assertNull(TrailAttributeCombiner.combine(emptyList()))
-    }
-
-    @Test
-    fun anOsmPathFillsInOnlyWhatItLacks() {
-        val osm = TrailAttributes(surfaces = listOf(TrailSurface("dirt", 100)), seasonal = true)
-        val agency =
-            TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), trailClass = 3, openFrom = "06-01", openUntil = "09-30")
-        assertEquals(TrailAttributes(surfaces = listOf(TrailSurface("dirt", 100)), trailClass = 3, seasonal = true), osm.filledFrom(agency))
     }
 
     @Test

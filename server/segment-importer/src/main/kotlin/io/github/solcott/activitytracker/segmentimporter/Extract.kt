@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The candidates file's format; bump it when what a line holds changes, so a reader can refuse a file it doesn't know. */
-internal const val IMPORTER_VERSION = 8
+internal const val IMPORTER_VERSION = 9
 
 /** The licence of OSM-derived lines, on every candidate and on the segments published from them. */
 internal const val LICENSE_OSM = "ODbL-1.0"
@@ -84,15 +84,17 @@ internal fun extract(
     // Ways take the access, operator and website tags of their route relations once, before trails are built (segments/trail-attributes).
     val data = RouteInheritance.applied(agencyData?.let { osm + it } ?: osm)
     val closures = ClosureFilter(data.agencyLines)
-    val candidates = candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM)
+    val tread = SharedTread(data)
+    val candidates = candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM, tread)
     out.bufferedWriter().use { write(it, region, data.timestamp, candidates) }
     val counts = candidates.groupingBy { it.group }.eachCount().toSortedMap()
     println("Wrote ${candidates.size} candidates for $region to $out: ${counts.entries.joinToString { (g, n) -> "$n $g" }}")
     for ((group, n) in closures.leftOut) println("Left out $n $group candidates along agency closures")
     for ((rules, skipped) in agencyData?.skipped.orEmpty()) println("Skipped $skipped ${rules.kind} features with no feature id or no line")
     for (line in unmatchedReport(agencyData)) println(line)
+    for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     paths?.let { file ->
-        val entries = pathsOf(data, words, refBridgeM, candidates)
+        val entries = pathsOf(data, words, refBridgeM, candidates, tread)
         file.bufferedWriter().use { writePaths(it, region, entries) }
         val kinds = entries.groupingBy { it.kind }.eachCount().toSortedMap()
         println("Wrote ${entries.size} paths for $region to $file: ${kinds.entries.joinToString { (k, n) -> "$n $k" }}")
@@ -123,8 +125,9 @@ internal fun candidatesOf(
     words: GenericWords = GenericWords.ENGLISH,
     climbOf: ((List<GeoPoint>) -> SegmentClimb?)? = null,
     refBridgeM: Double = TrailBuilder.DEFAULT_REF_BRIDGE_M,
+    tread: SharedTread = SharedTread(data),
 ): List<Candidate> {
-    val cutter = CandidateCutter(data, words, climbOf)
+    val cutter = CandidateCutter(data, words, climbOf, tread)
     val trails = RouteClimbs.inherit(TrailBuilder.build(data, words, refBridgeM).flatMap(cutter::cut))
     return CandidateDedup.dedup((trails + LiftCandidates.of(data)).filter(closures::keep)).sortedBy { it.id }
 }
@@ -138,10 +141,11 @@ internal fun pathsOf(
     words: GenericWords = GenericWords.ENGLISH,
     refBridgeM: Double = TrailBuilder.DEFAULT_REF_BRIDGE_M,
     candidates: List<Candidate> = emptyList(),
+    tread: SharedTread = SharedTread(data),
 ): List<PathEntry> {
     val agencyKeys = data.ways.mapNotNull { way -> way.tags[AgencyRules.KEY]?.let { way.id to it } }.toMap()
     val ways = data.ways.associateBy { it.id }
-    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways) + RoadPaths.of(data))
+    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread) + RoadPaths.of(data))
         .distinctBy { it.id }
         .sortedBy { it.id }
 }

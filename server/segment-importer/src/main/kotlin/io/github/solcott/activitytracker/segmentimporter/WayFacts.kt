@@ -50,7 +50,15 @@ internal data class WayFacts(
     val website: String? = null,
     /** A [io.github.solcott.activitytracker.lexicon.app.TrailSource] import value: whose data these facts are. */
     val source: String? = null,
+    /**
+     * Per [io.github.solcott.activitytracker.lexicon.app.TrailDetail], the source of a value taken from another source's way along the same
+     * tread ([SharedTread.merge]); a detail not listed is [source]'s.
+     */
+    val detailSources: Map<String, String> = emptyMap(),
 ) {
+    /** The source of this way's value for [detail]. */
+    fun sourceOf(detail: String): String? = detailSources[detail] ?: source
+
     companion object {
         val NONE = WayFacts()
     }

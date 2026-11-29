@@ -126,7 +126,7 @@ internal object TrailAttributeCombiner {
                         val read = detailFacts.getValue(detail)
                         stretches
                             .filter { read(it.facts) != null }
-                            .mapNotNull { stretch -> stretch.facts.source?.let { it to stretch.meters } }
+                            .mapNotNull { stretch -> stretch.facts.sourceOf(detail)?.let { it to stretch.meters } }
                             .groupBy({ it.first }, { it.second })
                             .entries
                             .sortedWith(compareByDescending<Map.Entry<String, List<Double>>> { it.value.sum() }.thenBy { it.key })
@@ -266,51 +266,3 @@ internal fun trailChange(record: JsonObject, trail: TrailAttributes?): JsonEleme
 
 /** `feed.segment#trail` and `feed.path#trail`. */
 internal const val TRAIL_FIELD = "trail"
-
-/**
- * These attributes with each one they lack taken from [other]'s (segments/path-import); the season (seasons, seasonal and open dates) is
- * one attribute, taken whole.
- */
-@Suppress("CyclomaticComplexMethod") // One fallback per attribute.
-internal fun TrailAttributes?.filledFrom(other: TrailAttributes?): TrailAttributes? {
-    if (this == null || other == null) return this ?: other
-    val season = if (seasons != null || seasonal != null || openFrom != null) this else other
-    return copy(
-            surfaces = surfaces ?: other.surfaces,
-            smoothness = smoothness ?: other.smoothness,
-            sacScale = sacScale ?: other.sacScale,
-            mtbScale = mtbScale ?: other.mtbScale,
-            mtbScaleImba = mtbScaleImba ?: other.mtbScaleImba,
-            mtbScaleUphill = mtbScaleUphill ?: other.mtbScaleUphill,
-            pisteDifficulty = pisteDifficulty ?: other.pisteDifficulty,
-            pisteGrooming = pisteGrooming ?: other.pisteGrooming,
-            trailClass = trailClass ?: other.trailClass,
-            difficulty = difficulty ?: other.difficulty,
-            visibility = visibility ?: other.visibility,
-            widthCm = widthCm ?: other.widthCm,
-            gradePercent = gradePercent ?: other.gradePercent,
-            lit = lit ?: other.lit,
-            dog = dog ?: other.dog,
-            horse = horse ?: other.horse,
-            wheelchair = wheelchair ?: other.wheelchair,
-            seasons = season.seasons,
-            seasonal = season.seasonal,
-            openFrom = season.openFrom,
-            openUntil = season.openUntil,
-            operator = operator ?: other.operator,
-            website = website ?: other.website,
-        )
-        .let { filled ->
-            filled.copy(
-                sources =
-                    TrailSources.of(
-                        TrailDetail.detailsOf(filled)
-                            .mapNotNull { detail ->
-                                val from = if (TrailDetail.valueOf(this, detail) != null) this else other
-                                from.sources?.of(detail)?.let { detail to it }
-                            }
-                            .toMap(),
-                    ),
-            )
-        }
-}

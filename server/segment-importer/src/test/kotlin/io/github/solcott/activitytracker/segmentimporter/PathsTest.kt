@@ -239,6 +239,17 @@ class PathsTest {
     }
 
     @Test
+    fun theLandManagersDogRuleBeatsOsmsOnTheKeptPath() {
+        val osmData = osm { chain("Oak Vista Trail", 100, 2, { path(it, "bicycle" to "yes", "dog" to "yes") }) }
+        val dLng = 5.0 / (111_320.0 * kotlin.math.cos(Math.toRadians(lat)))
+        val draper = draperFeature("TC_7", "Oak Vista Trail", (0..20).map { north(lat, it * 100.0) to lng + dLng })
+        val kept = pathsOf(osmData + draperData(draper)).single()
+        assertEquals("osm", kept.source, "the Draper path folds into OSM's")
+        assertEquals("leashed", kept.trail?.dog)
+        assertEquals("local", kept.trail?.sources?.dog)
+    }
+
+    @Test
     fun aRoadPathHoldsItsAttributes() {
         val data = osm { chain("Pine St", 100, 2, { highway("residential", it, "surface" to "asphalt", "lit" to "yes") }) }
         val road = pathsOf(data).single { it.kind == PathKind.ROAD }

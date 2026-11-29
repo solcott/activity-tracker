@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The paths file's format; bump it when what a line holds changes. */
-internal const val PATHS_VERSION = 5
+internal const val PATHS_VERSION = 6
 
 /** The first line of a paths file. */
 @Serializable internal data class PathsHeader(val region: String, val pathsVersion: Int)
@@ -131,6 +131,7 @@ internal object TrailPaths {
         agencyKeys: Map<Long, String>,
         candidates: List<Candidate> = emptyList(),
         ways: Map<Long, OsmWay> = emptyMap(),
+        tread: SharedTread? = null,
     ): List<PathEntry> {
         val sectioned = candidates.filter { it.section != null && it.family != null }.groupBy { it.family to it.source }
         return trails
@@ -138,36 +139,50 @@ internal object TrailPaths {
             .flatMap { (key, family) ->
                 touching(family).mapNotNull { near ->
                     entry(key.first, near, agencyKeys)
-                        ?.copy(sections = sectionsOf(near, sectioned[key].orEmpty(), agencyKeys), trail = attributesOf(near, ways))
+                        ?.copy(sections = sectionsOf(near, sectioned[key].orEmpty(), agencyKeys), trail = attributesOf(near, ways, tread))
                 }
             }
             .let(::folded)
     }
 
     /**
-     * What [trails]' ways say about their path (segments/trail-attributes): each way once, weighted by its length along them, read for the
-     * most open of its trails' sport groups, the one whose use is open longest (a Forest Service use's open dates).
+     * What [trails]' ways say about their path (segments/trail-attributes): each way once, along the trail it runs longest on, weighted by
+     * its length there, read for the most open of its trails' sport groups, the one whose use is open longest (a Forest Service use's open
+     * dates), and merged along each piece with what the other source's way sharing its tread says ([SharedTread]), read the same way.
      */
-    private fun attributesOf(trails: List<Trail>, ways: Map<Long, OsmWay>): TrailAttributes? {
+    private fun attributesOf(trails: List<Trail>, ways: Map<Long, OsmWay>, tread: SharedTread?): TrailAttributes? {
         val meters = mutableMapOf<Long, Double>()
+        val pieces = mutableMapOf<Long, List<TreadPiece>>()
         val groups = mutableMapOf<Long, MutableSet<String>>()
         for (trail in trails) {
-            val along = mutableMapOf<Long, Double>()
+            val trailPieces = tread?.piecesOf(trail)
+            val along = mutableMapOf<Long, MutableList<TreadPiece>>()
             for (edge in 0 until trail.nodes.lastIndex) {
-                along.merge(trail.edgeWays[edge], SegmentGeometry.distanceMeters(trail.points[edge], trail.points[edge + 1]), Double::plus)
+                val edgePieces =
+                    trailPieces?.get(edge)
+                        ?: listOf(TreadPiece(SegmentGeometry.distanceMeters(trail.points[edge], trail.points[edge + 1]), null))
+                along.getOrPut(trail.edgeWays[edge]) { mutableListOf() } += edgePieces
             }
-            for ((way, m) in along) {
-                meters.merge(way, m, ::maxOf)
+            for ((way, wayPieces) in along) {
+                val m = wayPieces.sumOf { it.meters }
+                if (m > (meters[way] ?: -1.0)) {
+                    meters[way] = m
+                    pieces[way] = wayPieces
+                }
                 groups.getOrPut(way) { sortedSetOf() } += trail.group
             }
         }
+        val agency = trails.first().rules is AgencyRules
+        fun factsOf(way: OsmWay, wayGroups: Set<String>) = wayGroups.map { group -> way.rules.facts(way.tags, group) }.mostOpen()
         return TrailAttributeCombiner.combine(
-            meters.entries
+            pieces.entries
                 .sortedBy { it.key }
-                .map { (id, m) ->
-                    val way = ways[id]
-                    val facts = way?.let { groups.getValue(id).map { group -> it.rules.facts(it.tags, group) }.mostOpen() } ?: WayFacts.NONE
-                    FactsAlong(facts, m)
+                .flatMap { (id, wayPieces) ->
+                    val wayGroups = groups.getValue(id)
+                    val own = ways[id]?.let { factsOf(it, wayGroups) } ?: WayFacts.NONE
+                    wayPieces.map { piece ->
+                        FactsAlong(SharedTread.merged(own, piece.lent?.let { factsOf(it, wayGroups) }, agency), piece.meters)
+                    }
                 },
         )
     }
@@ -220,16 +235,14 @@ internal object TrailPaths {
         val into = agency.mapNotNull { path -> coveringOsm(path, osm, lines, boxes)?.let { path to it } }
         val dropped = into.mapTo(mutableSetOf()) { it.first.id }
         val opened = into.groupBy({ it.second }, { it.first.sports.orEmpty() }).mapValues { (_, sports) -> sports.flatten() }
-        // The OSM path's attributes stand; it takes from the agency paths it covers only those it lacks (segments/path-import).
-        val filling = into.groupBy({ it.second }, { it.first }).mapValues { (_, folded) -> folded.sortedBy { it.id } }
         val order = SegmentSportGroup.all
         return paths
             .filter { it.id !in dropped }
             .map { path ->
                 val more = opened[path.id] ?: return@map path
                 val sports = (path.sports.orEmpty() + more).distinct()
-                val trail = filling[path.id].orEmpty().fold(path.trail) { trail, agency -> trail.filledFrom(agency.trail) }
-                path.copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size }, trail = trail)
+                // Its attributes already hold the agency path's where they share tread, by precedence ([SharedTread]).
+                path.copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size })
             }
     }
 
