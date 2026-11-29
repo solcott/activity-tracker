@@ -17,6 +17,7 @@ What public trail data says about a trail (its surface, how hard it is for each 
 - `pisteDifficulty`: `novice`, `easy`, `intermediate`, `advanced`, `expert`, `freeride` or `extreme`.
 - `pisteGrooming`: `classic`, `skating`, `classic_skating`, `mogul`, `backcountry` or `scooter`.
 - `trailClass`: an integer from 1 to 5.
+- `difficulty`: `easy`, `moderate`, `difficult` or `very_difficult`, a source-neutral rating for the trail's sport group, as a local or state dataset rates it.
 - `visibility`: `excellent`, `good`, `intermediate`, `bad`, `horrible` or `no`.
 - `widthCm`: a positive integer.
 - `gradePercent`: a non-negative integer.
@@ -39,6 +40,10 @@ What public trail data says about a trail (its surface, how hard it is for each 
 #### Scenario: Partial attributes
 - **WHEN** an importer segment's `trail` holds only `surfaces` of 100% `gravel`
 - **THEN** its view carries that surface and no other trail attribute
+
+#### Scenario: Difficulty alone
+- **WHEN** an importer segment's `trail` holds only `difficulty: moderate`
+- **THEN** its view carries that difficulty and no other trail attribute
 
 ### Requirement: OSM tags map to trail attributes
 The importer SHALL read each attribute from an OSM way's tags:
@@ -126,7 +131,7 @@ From a BLM feature:
 ### Requirement: Attributes combine over the ways a line covers
 A candidate's or path's attributes SHALL be combined from the ways or features it follows, each weighted by the length of the line that lies along it. Each attribute SHALL combine as follows:
 - **Surfaces:** each surface's share of the length whose surface is known, rounded down to whole percents, so a stretch whose ways give no surface counts as no other surface. A surface whose share rounds down to 0% SHALL be dropped; any other is kept, so a short gravel stretch on a dirt trail still shows on the trail as on its segments.
-- **Difficulties** (`smoothness`, `sacScale`, the three MTB scales, `pisteDifficulty`, `trailClass` and `visibility`): the hardest value that, counted together with every harder value, lies along at least 50 m of the line, or along all of it when the line is shorter (30 m of S4 and 30 m of S3 give S3). The hardest smoothness and visibility are the worst. The hardest trail class is the lowest, the least developed.
+- **Difficulties** (`smoothness`, `sacScale`, the three MTB scales, `pisteDifficulty`, `difficulty`, `trailClass` and `visibility`): the hardest value that, counted together with every harder value, lies along at least 50 m of the line, or along all of it when the line is shorter (30 m of S4 and 30 m of S3 give S3). The hardest smoothness and visibility are the worst. The hardest trail class is the lowest, the least developed.
 - **Width:** the length-weighted median of the known widths.
 - **Grade:** the steepest known grade along at least 50 m of the line.
 - **Lit:** `yes` when at least 90% of the line is lit, `no` when every way with a known `lit` is unlit and they cover at least 90% of the line, and `partly` otherwise when any of it is lit.
@@ -166,6 +171,10 @@ An attribute SHALL be included only when the ways that give it cover at least 25
 - **WHEN** 200 m of a 4 km candidate is tagged `dog=no` and the rest `dog=leashed`
 - **THEN** its attributes hold `dog: no`
 
+#### Scenario: One difficult stretch
+- **WHEN** a 2 km candidate follows 1.8 km of features rated `moderate` and 200 m rated `difficult`
+- **THEN** its difficulty is `difficult`
+
 ### Requirement: Attributes are served only for the importer's records
 The segment view SHALL carry a segment's effective trail details (`segments/trail-detail-suggestions`). The path view SHALL carry a path's `trail`. The AppView SHALL drop the following from a served `trail`: any field outside its vocabulary or range, `openFrom` without `openUntil` or the reverse, a `website` that isn't an absolute `http` or `https` URL, and an `operator` longer than 100 graphemes. It SHALL serve no `trail` when nothing is left.
 
@@ -184,7 +193,7 @@ The segment view SHALL carry a segment's effective trail details (`segments/trai
 ### Requirement: The Segment and Trail pages show trail details
 The Segment page and the Trail page SHALL show a Trail details section built from the served `trail`, with one row for each attribute it holds and none for attributes it lacks. The rows SHALL be grouped into cards, in this order: **Difficulty** (the difficulty scales, trail class and visibility), **Surface & width** (surface, width and typical grade) and **Access & season** (lit, dogs, horses, wheelchair, season, maintained by and website). A card with no rows SHALL be left out. A missing attribute SHALL NOT be shown as a default value. The section SHALL be absent when there is no `trail`. The rows SHALL be:
 - **Surface:** the surfaces with their percents, such as "70% paved · 30% gravel", or the surface alone when it is 100%. The smoothness follows in words when known.
-- **Difficulty:** each known scale with its name and value in words: "Hiking: Demanding mountain hiking (T3)", "MTB: Intermediate: roots, rocks and small steps", "MTB uphill: Some steep or loose pitches", "IMBA: Blue", "Piste: Intermediate", "Grooming: Classic and skating" and "Trail class: 3 (Developed)". On the Segment page, only the scales that fit the segment's sport group SHALL be shown: hiking for `run` and `hike`; the MTB scales and IMBA for `ride`; piste difficulty for `alpine`; grooming for `ski` and `alpine`. Trail class is shown for every group. The Trail page SHALL show every scale it has.
+- **Difficulty:** each known scale with its name and value in words: "Hiking: Demanding mountain hiking (T3)", "MTB: Intermediate: roots, rocks and small steps", "MTB uphill: Some steep or loose pitches", "IMBA: Blue", "Piste: Intermediate", "Grooming: Classic and skating", "Trail class: 3 (Developed)" and "Difficulty: Moderate" (Easy, Moderate, Difficult or Very difficult). On the Segment page, only the scales that fit the segment's sport group SHALL be shown: hiking for `run` and `hike`; the MTB scales and IMBA for `ride`; piste difficulty for `alpine`; grooming for `ski` and `alpine`. Trail class and difficulty are shown for every group. The Trail page SHALL show every scale it has.
 - **Visibility:** in words.
 - **Width:** as the kind of trail that width makes, with no number: "Singletrack" under 1.5 m, "Doubletrack" from 1.5 m to under 3 m, "Road width" from 3 m. The Segment page of a `ski` or `alpine` segment SHALL show no Width row.
 - **MTB scales in words:** the MTB scale reads S0 "Beginner: smooth, no obstacles", S1 "Easy: small roots and rocks", S2 "Intermediate: roots, rocks and small steps", S3 "Advanced: big rocks, drops and tight turns", S4 "Expert: very steep and technical", S5 "Extreme: big drops and blocky rock" and S6 "Barely rideable"; the MTB uphill scale reads 0 "Easy climbing", 1 "Some steep or loose pitches", 2 "Steep or loose climbing", 3 "Very steep, technical climbing", 4 "Hike-a-bike in places" and 5 "Mostly hike-a-bike". The S codes are not shown, since most riders don't know them.
@@ -226,6 +235,10 @@ On iOS these rows SHALL be drawn natively, in the shared pages' words, in the sa
 #### Scenario: Only access known
 - **WHEN** a segment's `trail` holds only `dog: no`
 - **THEN** its Trail details show the Access & season card alone
+
+#### Scenario: Difficulty on a hike segment
+- **WHEN** a `hike` segment's `trail` holds `difficulty: very_difficult` and `sacScale: mountain_hiking`
+- **THEN** its Difficulty card reads "Hiking: Mountain hiking (T2)" and "Difficulty: Very difficult"
 
 ### Requirement: The Trail page starts with its details folded
 The Trail page SHALL show its Trail details folded to one line: up to three values, from Surface, Width, Dogs and Season in that order, joined with " · ", and a control that unfolds the grouped cards and folds them again. The page SHALL open folded each time. Without a `trail` it SHALL show neither the line nor the control.
