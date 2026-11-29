@@ -385,6 +385,12 @@ class ActivityPageTest {
             AppText.named("table_header_unit", AppText.named("lap_cadence"), AppText.named("unit_symbol_spm")),
             laps.headers.last(),
         )
+        // On a narrow row the unit goes under the name instead, so the column is no wider than either.
+        assertEquals(
+            AppText.named("table_header_unit_stacked", AppText.named("lap_cadence"), AppText.named("unit_symbol_spm")),
+            laps.stackedHeaders.last(),
+        )
+        assertEquals(laps.headers.first(), laps.stackedHeaders.first())
     }
 
     @Test

@@ -23783,6 +23783,17 @@
         }
       }
     },
+    "table_header_unit_stacked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n%2$@"
+          }
+        }
+      }
+    },
     "table_rest" : {
       "extractionState" : "manual",
       "localizations" : {

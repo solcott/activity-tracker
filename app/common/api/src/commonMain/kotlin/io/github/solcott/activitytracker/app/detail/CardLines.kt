@@ -484,7 +484,8 @@ object ZoneRows {
 
 /**
  * A table: its column [headers] and its [rows]. [wideFirst] gives the first column (a lift's name) a wide share; [wideColumn] is the column
- * (a name) given twice the others' share, -1 for none.
+ * (a name) given twice the others' share, -1 for none. [stackedHeaders] are the same headers with each unit on a line under its name, for a
+ * row too narrow for them on one line.
  */
 @Immutable
 class DetailTable(
@@ -492,6 +493,7 @@ class DetailTable(
     val rows: ImmutableList<TableRow>,
     val wideFirst: Boolean,
     val wideColumn: Int = if (wideFirst) 0 else -1,
+    val stackedHeaders: ImmutableList<AppText> = headers,
 )
 
 /**
@@ -516,9 +518,9 @@ object LapTableTexts {
         val metric = units == UnitSystem.Metric
         val symbol = if (metric) "unit_symbol_m" else "unit_symbol_ft"
         // Each column names its unit once, so a cell is its number alone and stays on one line.
-        fun withUnit(header: String, unit: String) = AppText.named("table_header_unit", AppText.named(header), AppText.named(unit))
-        val headers =
-            listOfNotNull(
+        fun headers(unitFormat: String): List<AppText> {
+            fun withUnit(header: String, unit: String) = AppText.named(unitFormat, AppText.named(header), AppText.named(unit))
+            return listOfNotNull(
                 AppText.named(if (ski) "lap_run" else "lap_number"),
                 AppText.named("lap_type").takeIf { intensity },
                 AppText.named("lap_time"),
@@ -530,6 +532,8 @@ object LapTableTexts {
                 withUnit("lap_ascent", symbol).takeIf { ascent },
                 withUnit("lap_descent", symbol).takeIf { descent },
             )
+        }
+        val headers = headers("table_header_unit")
         val runs = laps.runningFold(0) { n, lap -> if (lap.isRest) n else n + 1 }.drop(1)
         val rows = laps.mapIndexed { i, lap ->
             val name =
@@ -555,7 +559,12 @@ object LapTableTexts {
             val spokenName = if (ski) name else AppText.named("table_cell_description", headers.first(), name)
             TableRow((listOf(name) + cells).toImmutableList(), spoken(spokenName, headers.drop(1), cells))
         }
-        return DetailTable(headers.toImmutableList(), rows.toImmutableList(), wideFirst = ski && laps.any { it.liftName != null })
+        return DetailTable(
+            headers.toImmutableList(),
+            rows.toImmutableList(),
+            wideFirst = ski && laps.any { it.liftName != null },
+            stackedHeaders = headers("table_header_unit_stacked").toImmutableList(),
+        )
     }
 
     /** The unit a cadence column is read in: steps per minute on foot, strokes per minute in a swim, else rpm. */

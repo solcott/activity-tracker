@@ -1928,6 +1928,7 @@
     <string name="lap_time">Time</string>
     <string name="lap_distance">Distance</string>
     <string name="table_header_unit">%1$s (%2$s)</string>
+    <string name="table_header_unit_stacked">%1$s\n%2$s</string>
     <string name="unit_symbol_km">km</string>
     <string name="unit_symbol_mi">mi</string>
     <string name="unit_symbol_kmh">km/h</string>

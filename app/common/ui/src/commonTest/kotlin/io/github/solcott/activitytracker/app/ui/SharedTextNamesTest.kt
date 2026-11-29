@@ -236,7 +236,9 @@ class SharedTextNamesTest {
                                 LapRow(1, 60, null, 1.0, 10.0, 140, 200, 80, 10.0, intensity = "warmup", descent = 5.0),
                                 LapRow(2, 60, null, 1.0, 10.0, 140, null, 80, 10.0, intensity = "rest"),
                             )
-                        LapTableTexts.of(laps, ski, units).let { table -> table.headers + table.rows.flatMap { it.cells + it.spoken } }
+                        LapTableTexts.of(laps, ski, units).let { table ->
+                            table.headers + table.stackedHeaders + table.rows.flatMap { it.cells + it.spoken }
+                        }
                     }
                 }
         assertAllExist(texts)
