@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "procedure",
-      "description": "Ends an import run for a region: removes every candidate of the region that wasn't staged in this revision, with its riders. Other regions' candidates are untouched. Only the AppView's configured segment importer may call it, with service auth.",
+      "description": "Ends an import run for a region: removes every candidate of the region that wasn't staged in this revision, with its riders, and stores the run's quality report, when given, in place of the region's earlier one. Other regions' candidates are untouched. Only the AppView's configured segment importer may call it, with service auth.",
       "input": {
         "encoding": "application/json",
         "schema": {
@@ -12,7 +12,8 @@
           "required": ["region", "revision"],
           "properties": {
             "region": { "type": "string", "minLength": 1, "maxLength": 64 },
-            "revision": { "type": "string", "minLength": 1, "maxLength": 64 }
+            "revision": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "quality": { "type": "ref", "ref": "app.activitytracker.importer.defs#qualityReport", "description": "The run's quality report. Absent leaves the region's earlier report in place. One over 256 KB encoded isn't stored, and the run still finishes." }
           }
         }
       },
@@ -22,7 +23,8 @@
           "type": "object",
           "required": ["removed"],
           "properties": {
-            "removed": { "type": "integer", "minimum": 0, "description": "How many candidates were removed." }
+            "removed": { "type": "integer", "minimum": 0, "description": "How many candidates were removed." },
+            "qualityStored": { "type": "boolean", "description": "Whether the given quality report was stored; absent when none was given." }
           }
         }
       },

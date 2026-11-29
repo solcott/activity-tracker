@@ -895,7 +895,55 @@ data class SegmentCandidate(
     val trail: TrailAttributes? = null,
     /** As [SegmentRecord.features]: the mapped features the line lies along, or null for none. */
     val features: List<String>? = null,
+    /**
+     * The dataset the line came from (segments/trail-data-quality): `osm`, `usfs`, `nps`, `blm` or a mapped dataset's id, matching
+     * [SegmentCandidates.ID_PATTERN]; null from older importers.
+     */
+    val dataset: String? = null,
 )
+
+/**
+ * `app.activitytracker.importer.defs#qualityReport`: an import run's quality report (segments/trail-data-quality), aggregates of public
+ * source data for operators, never served to athletes.
+ */
+@Serializable
+data class SegmentQualityReport(val datasets: List<DatasetQuality>, val agreement: List<DatasetAgreement>? = null) {
+    companion object {
+        /** The largest report, encoded, the AppView stores. */
+        const val MAX_BYTES = 256 * 1024
+    }
+}
+
+/** `app.activitytracker.importer.defs#datasetQuality`: one dataset's measures in an import run. */
+@Serializable
+data class DatasetQuality(
+    /** As [SegmentCandidate.dataset]. */
+    val dataset: String,
+    /** How many trail features (OSM ways, or the dataset's features) the run read. */
+    val features: Int,
+    /** For each trail detail the dataset gives, how many of its features gave a value. */
+    val completeness: List<DetailCount>? = null,
+    /** The source layer's last edit, when its service gives one. */
+    val lastEdited: Instant? = null,
+    /** The median last edit of its features: OSM ways' timestamps, or a mapping's edit date field. */
+    val medianEdited: Instant? = null,
+    /** Lines over 500 m with fewer than 10 points per km. */
+    val sparseLines: Int,
+    /** Lines turning back by more than 150 degrees between points under 20 m apart. */
+    val spikes: Int,
+    /** Line ends within 10 m of another line of the run that they don't join. */
+    val missedJunctions: Int,
+)
+
+/** `app.activitytracker.importer.defs#detailCount`: how many of a dataset's features gave a [TrailDetail]. */
+@Serializable data class DetailCount(val detail: String, val given: Int)
+
+/**
+ * `app.activitytracker.importer.defs#agreement`: where [dataset]'s lines share tread with [other]'s and both give [detail], the metres of
+ * that ([sharedMeters]) and of those where their values are equal ([agreedMeters]).
+ */
+@Serializable
+data class DatasetAgreement(val dataset: String, val other: String, val detail: String, val sharedMeters: Long, val agreedMeters: Long)
 
 /** `app.activitytracker.importer.defs#rejection`: a staged candidate the AppView refused, and why. */
 @Serializable data class SegmentCandidateRejection(val id: String, val reason: String)
@@ -930,11 +978,16 @@ object PutSegmentCandidates {
     val method = XrpcProcedure(Nsid.IMPORTER_PUT_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
 }
 
-/** `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision]. */
+/**
+ * `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision], and stores the run's
+ * quality report when given.
+ */
 object FinishSegmentCandidates {
-    @Serializable data class Input(val region: String, val revision: String)
+    /** [quality] replaces the region's earlier report; null leaves it in place. */
+    @Serializable data class Input(val region: String, val revision: String, val quality: SegmentQualityReport? = null)
 
-    @Serializable data class Output(val removed: Int)
+    /** [qualityStored] says whether a given report was stored (one over [SegmentQualityReport.MAX_BYTES] isn't); null when none was given. */
+    @Serializable data class Output(val removed: Int, val qualityStored: Boolean? = null)
 
     val method = XrpcProcedure(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
 }

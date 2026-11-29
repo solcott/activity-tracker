@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.DatasetAgreement
+import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
+import io.github.solcott.activitytracker.lexicon.app.DetailCount
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
@@ -8,12 +11,15 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
@@ -82,6 +88,35 @@ class SegmentCandidatesSerializationTest {
         assertNull(last.cursor)
         assertEquals(Nsid.IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES, GetRiddenSegmentCandidates.method.nsid)
         assertEquals(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES, FinishSegmentCandidates.method.nsid)
+    }
+
+    @Test
+    fun qualityReportRoundTrips() {
+        val report =
+            SegmentQualityReport(
+                datasets =
+                    listOf(
+                        DatasetQuality(
+                            dataset = "us-ut-draper",
+                            features = 180,
+                            completeness = listOf(DetailCount(TrailDetail.SURFACE, 171)),
+                            lastEdited = Instant.parse("2026-10-02T00:00:00Z"),
+                            sparseLines = 1,
+                            spikes = 2,
+                            missedJunctions = 3,
+                        ),
+                    ),
+                agreement = listOf(DatasetAgreement("us-ut-draper", "osm", TrailDetail.DOG, 30_000, 24_000)),
+            )
+        val finish = FinishSegmentCandidates.Input("us-utah", "20261129T000000Z", report)
+        val json = AtJson.encodeToString(FinishSegmentCandidates.Input.serializer(), finish)
+        assertEquals(finish, AtJson.decodeFromString(FinishSegmentCandidates.Input.serializer(), json))
+        // An unknown edit date is left out, not written as null.
+        assertFalse("medianEdited" in json)
+        val output = AtJson.decodeFromString(FinishSegmentCandidates.Output.serializer(), """{"removed":0,"qualityStored":false}""")
+        assertEquals(false, output.qualityStored)
+        // A candidate from an older importer names no dataset.
+        assertNull(AtJson.decodeFromString(SegmentCandidate.serializer(), """{"id":"a","sport":"ride","name":"A","line":"x","source":"osm","license":"ODbL-1.0"}""").dataset)
     }
 
     @Test
