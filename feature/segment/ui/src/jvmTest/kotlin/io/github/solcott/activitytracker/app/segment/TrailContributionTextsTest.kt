@@ -92,6 +92,22 @@ class TrailContributionTextsTest {
     }
 
     @Test
+    fun theDifficultyPickerOffersItsFourValuesEasiestFirst() {
+        val segment = SegmentSamples.localDataset.segment!!
+        val picker = TrailContributionTexts.picker(segment, Detail.DIFFICULTY)
+        assertEquals(AppText.named("trail_suggest_title", AppText.named("trail_detail_difficulty")), picker.title)
+        assertEquals(
+            listOf("easy", "moderate", "difficult", "very_difficult").map { AppText.named("trail_difficulty_$it") },
+            picker.options.map { it.text },
+        )
+        assertTrue(picker.options[1].current, "Draper rated it moderate")
+        assertEquals(
+            AppText.named("trail_source_local"),
+            TrailContributionTexts.groups(segment, rider = true).first().rows.first { it.key == Detail.DIFFICULTY }.source,
+        )
+    }
+
+    @Test
     fun missingDetailsFitTheSportAndSkipHeldOnes() {
         val keys = TrailContributionTexts.missing(SegmentSamples.trailInvite.segment).map { it.key }
         assertTrue(Detail.SURFACE in keys && Detail.DOG in keys)

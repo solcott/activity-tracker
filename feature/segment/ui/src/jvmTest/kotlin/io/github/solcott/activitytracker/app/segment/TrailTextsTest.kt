@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.composeApp.resources.allPluralStringRes
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
@@ -46,6 +47,7 @@ class TrailTextsTest {
                 TrailPisteDifficulty.all.map { TrailAttributes(pisteDifficulty = it) } +
                 TrailPisteGrooming.all.map { TrailAttributes(pisteGrooming = it) } +
                 (1..TrailAttributes.MAX_TRAIL_CLASS).map { TrailAttributes(trailClass = it) } +
+                TrailDifficulty.all.map { TrailAttributes(difficulty = it) } +
                 TrailVisibility.all.map { TrailAttributes(visibility = it) } +
                 TrailLit.all.map { TrailAttributes(lit = it) } +
                 TrailDog.all.map { TrailAttributes(dog = it) } +
@@ -123,6 +125,28 @@ class TrailTextsTest {
         assertEquals(listOf("trail_detail_grooming", "trail_detail_class"), scales(SegmentSportGroup.SKI))
         assertEquals(listOf("trail_detail_piste", "trail_detail_grooming", "trail_detail_class"), scales(SegmentSportGroup.ALPINE))
         assertEquals(7, scales(null).size, "the Trail page shows every scale")
+    }
+
+    @Test
+    fun theDifficultyLeadsItsCardForEverySportGroup() {
+        val trail = TrailAttributes(difficulty = TrailDifficulty.VERY_DIFFICULT, sacScale = TrailSacScale.MOUNTAIN_HIKING)
+        val card = TrailTexts.groups(trail, SegmentSportGroup.HIKE).single()
+        assertEquals(
+            listOf(
+                AppText.named("trail_detail_difficulty") to AppText.named("trail_difficulty_very_difficult"),
+                AppText.named("trail_detail_hiking") to AppText.named("trail_sac_mountain_hiking"),
+            ),
+            card.rows.map { it.label to it.value },
+        )
+        assertEquals("difficulty", card.rows.first().key)
+        for (sport in SegmentSportGroup.all) {
+            assertEquals(
+                "trail_detail_difficulty",
+                (TrailTexts.rows(TrailAttributes(difficulty = TrailDifficulty.EASY), sport).single().label as AppText.Named).name,
+                sport,
+            )
+        }
+        assertTrue(TrailTexts.rows(TrailAttributes(difficulty = "Very Difficult"), null).isEmpty(), "outside the vocabulary")
     }
 
     @Test

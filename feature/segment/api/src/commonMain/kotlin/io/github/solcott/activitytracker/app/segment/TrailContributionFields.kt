@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetail as Detail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
@@ -197,6 +198,7 @@ object TrailContributionTexts {
     /** The keys of each card of the Trail details section, so a suggested-only detail joins its card. */
     private val difficultyKeys =
         persistentSetOf(
+            Detail.DIFFICULTY,
             Detail.SAC_SCALE,
             Detail.MTB_SCALE,
             Detail.MTB_SCALE_UPHILL,
@@ -416,6 +418,7 @@ object TrailContributionTexts {
             Detail.MTB_SCALE_UPHILL -> (0..TrailAttributes.MAX_MTB_SCALE_UPHILL).map { TrailAttributes(mtbScaleUphill = it) }
             Detail.PISTE_DIFFICULTY -> TrailPisteDifficulty.all.map { TrailAttributes(pisteDifficulty = it) }
             Detail.PISTE_GROOMING -> TrailPisteGrooming.all.map { TrailAttributes(pisteGrooming = it) }
+            Detail.DIFFICULTY -> TrailDifficulty.all.map { TrailAttributes(difficulty = it) }
             Detail.VISIBILITY -> TrailVisibility.all.map { TrailAttributes(visibility = it) }
             Detail.WIDTH -> listOf(Detail.SINGLETRACK_CM, Detail.DOUBLETRACK_CM, Detail.ROAD_WIDTH_CM).map { TrailAttributes(widthCm = it) }
             Detail.LIT -> TrailLit.all.map { TrailAttributes(lit = it) }

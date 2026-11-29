@@ -1082,6 +1082,7 @@
     <string name="trail_details_expand">Show trail details</string>
     <string name="trail_details_collapse">Hide trail details</string>
     <string name="trail_detail_surface">Surface</string>
+    <string name="trail_detail_difficulty">Difficulty</string>
     <string name="trail_detail_hiking">Hiking</string>
     <string name="trail_detail_mtb">MTB</string>
     <string name="trail_detail_mtb_uphill">MTB uphill</string>
@@ -1296,6 +1297,10 @@
     <string name="trail_rating_extreme">Extreme</string>
     <string name="trail_rating_unrated">Unrated</string>
     <string name="trail_rating_legend">Trail ratings</string>
+    <string name="trail_difficulty_easy">Easy</string>
+    <string name="trail_difficulty_moderate">Moderate</string>
+    <string name="trail_difficulty_difficult">Difficult</string>
+    <string name="trail_difficulty_very_difficult">Very difficult</string>
     <string name="trail_piste_novice">Novice</string>
     <string name="trail_piste_easy">Easy</string>
     <string name="trail_piste_intermediate">Intermediate</string>

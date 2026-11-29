@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
@@ -127,9 +128,13 @@ object TrailTexts {
     private fun surfaceRows(trail: TrailAttributes): List<TrailDetail> =
         listOfNotNull(surface(trail)?.let { row("trail_detail_surface", it) })
 
-    /** The difficulty scales that fit [fits], then the trail class and visibility, which fit every sport group. */
+    /**
+     * The plain difficulty first, the answer most visitors look for, then the difficulty scales that fit [fits], then the trail class and
+     * visibility; the difficulty, trail class and visibility fit every sport group.
+     */
     private fun difficulties(trail: TrailAttributes, fits: ScaleFilter): List<TrailDetail> =
         listOfNotNull(
+            word("trail_detail_difficulty", trail.difficulty, TrailDifficulty.all, "trail_difficulty_"),
             word("trail_detail_hiking", trail.sacScale?.takeIf { fits.hiking }, TrailSacScale.all, "trail_sac_"),
             scale("trail_detail_mtb", "trail_mtb_", trail.mtbScale?.takeIf { fits.ride }, TrailAttributes.MAX_MTB_SCALE),
             scale(
@@ -251,6 +256,7 @@ object TrailTexts {
     private val LABEL_KEYS =
         persistentMapOf(
             "trail_detail_surface" to "surface",
+            "trail_detail_difficulty" to "difficulty",
             "trail_detail_hiking" to "sacScale",
             "trail_detail_mtb" to "mtbScale",
             "trail_detail_mtb_uphill" to "mtbScaleUphill",

@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
@@ -233,12 +234,12 @@ object SegmentSamples {
         }
 
     /**
-     * [trail] imported from a mapped city dataset (segments/trail-datasets): Draper City's CC BY 4.0 data, its surface, dogs, horses and
-     * operator from "Local trail data", and the credit naming the licence with a link to its deed.
+     * [trail] imported from a mapped city dataset (segments/trail-datasets): Draper City's CC BY 4.0 data, its difficulty (Moderate),
+     * surface, dogs, horses and operator from "Local trail data", and the credit naming the licence with a link to its deed.
      */
     val localDataset: SegmentState
         get() {
-            val local = setOf(TrailDetail.SURFACE, TrailDetail.DOG, TrailDetail.HORSE, TrailDetail.OPERATOR)
+            val local = setOf(TrailDetail.DIFFICULTY, TrailDetail.SURFACE, TrailDetail.DOG, TrailDetail.HORSE, TrailDetail.OPERATOR)
             val base = checkNotNull(trail.segment)
             val view =
                 base.copy(
@@ -249,9 +250,11 @@ object SegmentSamples {
                             license = "CC-BY-4.0",
                             attribution = "Draper City GIS Division",
                         ),
-                    trail = fakeTrailAttributes().copy(dog = TrailDog.LEASHED, operator = "Draper City"),
+                    trail =
+                        fakeTrailAttributes().copy(difficulty = TrailDifficulty.MODERATE, dog = TrailDog.LEASHED, operator = "Draper City"),
                     trailDetails =
                         listOf(
+                                TrailDetail.DIFFICULTY,
                                 TrailDetail.SAC_SCALE,
                                 TrailDetail.MTB_SCALE,
                                 TrailDetail.TRAIL_CLASS,

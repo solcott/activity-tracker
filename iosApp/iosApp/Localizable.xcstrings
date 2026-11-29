@@ -24542,6 +24542,17 @@
         }
       }
     },
+    "trail_detail_difficulty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difficulty"
+          }
+        }
+      }
+    },
     "trail_detail_dog" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24769,6 +24780,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trail details"
+          }
+        }
+      }
+    },
+    "trail_difficulty_difficult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difficult"
+          }
+        }
+      }
+    },
+    "trail_difficulty_easy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easy"
+          }
+        }
+      }
+    },
+    "trail_difficulty_moderate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderate"
+          }
+        }
+      }
+    },
+    "trail_difficulty_very_difficult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very difficult"
           }
         }
       }
