@@ -62,9 +62,8 @@ internal fun ActivityDraft.withDetails(form: DetailsForm, isDive: Boolean): Acti
         )
         .copy(cardPreview = form.savedCardPreview())
 
-/** The record [activity] would publish as [type], for the feed card choice's previews (feed/feed-cards). */
-internal fun previewRecordOf(activity: ImportedActivity, type: ActivityType): ActivityRecord =
-    ActivityDraft.fromImport(activity, type, title = null).toRecord(createdAt = activity.startedAt)
+/** The record [draft] would publish, for the feed card choice's previews (feed/feed-cards). */
+internal fun previewRecordOf(draft: ActivityDraft): ActivityRecord = draft.toRecord(createdAt = draft.startedAt)
 
 /** The detail categories an import has data in ([ActivityDraft.heldCategories]), and whether its cadence comes with running form. */
 internal data class ImportCategories(val categories: ImmutableSet<String>, val runningForm: Boolean)

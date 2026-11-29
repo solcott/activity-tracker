@@ -183,6 +183,10 @@ fun ImportActivityPresenter(
     SideEffect(trimDraft) { trimmable = trimDraft != null && drafts.offer(IMPORT_DRAFT, trimDraft) }
     val trimSpan by remember { drafts.span(IMPORT_DRAFT) }.collectAsState(null)
     val trimKept = remember(trimDraft, trimSpan) { trimDraft?.let { d -> trimSpan?.let { keptLine(d, it) } } }
+    // The feed card choice (feed/feed-cards) offers the previews the activity will save with: for the type and trim chosen, so a ski day
+    // offers its runs once it's a ski day, and a trim that leaves one lap stops offering splits.
+    val previewRecord = remember(trimDraft, trimSpan) { trimDraft?.let { previewRecordOf(trimSpan?.let(it::trimmed) ?: it) } }
+    SideEffect(previewRecord) { details.previewFrom(previewRecord) }
     val athlete = rememberOwnProfile(profiles)
     val batchSelected =
         remember(scanned, selection, matches) {
@@ -360,8 +364,6 @@ fun ImportActivityPresenter(
             description = first.description.takeIf { read.size == 1 },
             diveSite = first.dive?.header?.siteName.takeIf { read.size == 1 },
         )
-        // One activity's own feed card choice (feed/feed-cards); a file of several saves each by what it has.
-        if (read.size == 1) details.seedPreview(previewRecordOf(first, first.type), chosen = null)
     }
 
     fun pick(sources: List<ImportSource>) {

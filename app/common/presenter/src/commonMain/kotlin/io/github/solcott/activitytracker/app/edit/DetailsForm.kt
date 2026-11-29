@@ -45,8 +45,7 @@ class DetailsForm internal constructor() {
         this.description.setTextAndPlaceCursorAtEnd(description.orEmpty())
         this.diveSite.setTextAndPlaceCursorAtEnd(diveSite.orEmpty())
         this.media = media.toPersistentList()
-        // A new activity's choice starts over: [seedPreview] offers it again when the activity has one.
-        previewSource = null
+        // A new activity's choice starts over; what it's offered for is [seedPreview]'s or [previewFrom]'s.
         cardPreview = null
         seeded = Seed(description.orEmpty(), diveSite.orEmpty(), this.media, cardPreview)
     }
@@ -59,6 +58,14 @@ class DetailsForm internal constructor() {
         previewSource = record
         cardPreview = chosen
         seeded = seeded.copy(cardPreview = chosen)
+    }
+
+    /**
+     * Offers the choice for [record]'s previews (feed/feed-cards) as the activity changes before it's saved (an import's type or trim),
+     * keeping what the athlete chose and not counting as a change; null offers none.
+     */
+    fun previewFrom(record: ActivityRecord?) {
+        previewSource = record
     }
 
     /** The form's state; [isDive] shows the dive site. */
