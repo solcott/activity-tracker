@@ -99,4 +99,49 @@ class DatasetMappingTest {
         val shareAlike = refusal(mapping { it.replace("\"CC-BY-4.0\"", "\"ODbL-1.0\"") })
         assertTrue("license ODbL-1.0 isn't an open licence" in shareAlike, "share-alike refused: $shareAlike")
     }
+
+    /** Draper's mapping with its service replaced by [service]'s JSON. */
+    private fun withService(service: String): File = mapping { it.replace(Regex(""""service": \{[^}]*\}"""), """"service": $service""") }
+
+    @Test
+    fun socrataService() {
+        val mapping =
+            DatasetMapping.read(
+                withService("""{"type": "socrata", "host": "data.colorado.gov", "dataset": "3ka2-m6zm", "where": "a = 'b'"}"""),
+            )
+        assertEquals(
+            DatasetMapping.Service("socrata", host = "data.colorado.gov", dataset = "3ka2-m6zm", where = "a = 'b'"),
+            mapping.service,
+        )
+    }
+
+    @Test
+    fun malformedService() {
+        val refusals =
+            mapOf(
+                """{"type": "socrata", "dataset": "3ka2-m6zm"}""" to "socrata service needs a host name",
+                """{"type": "socrata", "host": "https://data.colorado.gov/", "dataset": "3ka2-m6zm"}""" to "needs a host name",
+                """{"type": "socrata", "host": "data.colorado.gov", "dataset": "3ka2m6zm"}""" to "dataset 3ka2m6zm isn't a Socrata id",
+                """{"type": "socrata", "host": "data.colorado.gov"}""" to "isn't a Socrata id",
+                """{"type": "arcgis"}""" to "service has no url",
+                """{"type": "wfs", "url": "https://example.org/wfs"}""" to "unknown service type wfs",
+            )
+        for ((service, expected) in refusals) {
+            val message = refusal(withService(service))
+            assertTrue(expected in message, "$service: $message")
+        }
+    }
+
+    @Test
+    fun widthTakesAUnit() {
+        val operator = """"operator": {"field": "Owner"}"""
+        val width = DatasetMapping.read(mapping { it.replace(operator, """$operator, "width": {"field": "Width", "unit": "ft"}""") })
+        assertEquals("ft", width.attributes.getValue("width").unit)
+        assertTrue(
+            "only width takes one" in refusal(mapping { it.replace(""""field": "Surface",""", """"field": "Surface", "unit": "m",""") }),
+        )
+        assertTrue(
+            "unknown unit yd" in refusal(mapping { it.replace(operator, """$operator, "width": {"field": "Width", "unit": "yd"}""") }),
+        )
+    }
 }

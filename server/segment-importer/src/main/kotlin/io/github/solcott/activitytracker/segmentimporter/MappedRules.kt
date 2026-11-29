@@ -64,10 +64,18 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
             dog = mapped("dog"),
             horse = mapped("horse"),
             wheelchair = mapped("wheelchair"),
+            widthCm = width(fields),
             operator = FactValues.operator(mapped("operator")),
             website = FactValues.website(mapped("website")),
             source = TrailSource.LOCAL,
         )
+    }
+
+    /** The mapped width field's number in its unit, in whole centimetres. */
+    private fun width(fields: Map<String, String>): Int? {
+        val mapped = mapping.attributes[DatasetMapping.WIDTH]
+        val number = mapped?.field?.lowercase()?.let(fields::get)?.trim()?.takeIf { it.isNotEmpty() }
+        return number?.let { FactValues.widthCm("$it ${mapped.unit ?: "m"}") }
     }
 
     /**

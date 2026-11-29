@@ -40,7 +40,32 @@ internal data class DatasetMapping(
      */
     val attributes: Map<String, AttributeField> = emptyMap(),
 ) {
-    @Serializable data class Service(val type: String, val url: String, val where: String? = null)
+    /**
+     * Where the fetch script reads the dataset: an ArcGIS layer by its [url], or a Socrata portal's dataset by its [host] and four-by-four
+     * [dataset] id; [where] is the portal's own filter (SQL for ArcGIS, SoQL for Socrata).
+     */
+    @Serializable
+    data class Service(
+        val type: String,
+        val url: String? = null,
+        val host: String? = null,
+        val dataset: String? = null,
+        val where: String? = null,
+    ) {
+        /** The first thing wrong with it; null when the fetch can use it. */
+        fun problem(): String? =
+            when (type) {
+                ARCGIS -> "service has no url".takeIf { url.isNullOrBlank() }
+                SOCRATA ->
+                    when {
+                        host == null || !HOST.matches(host) -> "socrata service needs a host name"
+                        dataset == null || !SOCRATA_ID.matches(dataset) ->
+                            "socrata dataset ${dataset.orEmpty()} isn't a Socrata id (xxxx-xxxx)"
+                        else -> null
+                    }
+                else -> "unknown service type $type ($ARCGIS or $SOCRATA)"
+            }
+    }
 
     /**
      * The field that gives an attribute for every sport group ([field]) or, only for difficulty, the field per sport group ([fields]),
@@ -48,7 +73,13 @@ internal data class DatasetMapping(
      * dataset's misspelt values go in the table beside the right ones.
      */
     @Serializable
-    data class AttributeField(val field: String? = null, val fields: Map<String, String>? = null, val values: Map<String, String>? = null) {
+    data class AttributeField(
+        val field: String? = null,
+        val fields: Map<String, String>? = null,
+        val values: Map<String, String>? = null,
+        /** Only for [WIDTH]: the unit its field's numbers are in, one of [WIDTH_UNITS]; metres when null. */
+        val unit: String? = null,
+    ) {
         /** The field giving it to a candidate of [group]; with [fields], none for a group they don't name or for no group. */
         fun fieldFor(group: String?): String? = field ?: group?.let { fields?.get(it) }
 
@@ -73,10 +104,23 @@ internal data class DatasetMapping(
                 "wheelchair" to TrailWheelchair.all,
                 "operator" to null,
                 "website" to null,
+                WIDTH to null,
             )
 
         /** The one attribute that may read a field per sport group, since a dataset may rate bikes and hikers apart. */
         const val DIFFICULTY = "difficulty"
+
+        /** The one attribute read as a number, in the unit its field gives. */
+        const val WIDTH = "width"
+
+        /** The units a width field may be in. */
+        val WIDTH_UNITS = setOf("m", "cm", "ft")
+
+        const val ARCGIS = "arcgis"
+        const val SOCRATA = "socrata"
+
+        private val HOST = Regex("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
+        private val SOCRATA_ID = Regex("[a-z0-9]{4}-[a-z0-9]{4}")
 
         private val ID = Regex("[a-z0-9-]{1,64}")
         private val json = Json { ignoreUnknownKeys = false }
@@ -110,6 +154,9 @@ internal data class DatasetMapping(
         if (CandidateCutter.truncate(attribution) != attribution) return "attribution longer than 100 graphemes"
         if (key.isNullOrBlank()) return "no key"
         if (name.isNullOrBlank()) return "no name"
+        service?.problem()?.let {
+            return it
+        }
         for ((table, groups) in listOf("open" to open, "closed" to closed)) {
             groups.keys
                 .firstOrNull { it !in SegmentSportGroup.all }
@@ -143,6 +190,9 @@ internal data class DatasetMapping(
             mapped.fields?.keys?.any { it !in SegmentSportGroup.all } == true ->
                 "attribute $attribute names an unknown sport group ${mapped.fields.keys.first { it !in SegmentSportGroup.all }}"
             mapped.fields?.values?.any { it.isBlank() } == true -> "attribute $attribute has a blank field"
+            mapped.unit != null && attribute != WIDTH -> "attribute $attribute can't have a unit; only $WIDTH takes one"
+            mapped.unit != null && mapped.unit !in WIDTH_UNITS ->
+                "attribute $attribute has unknown unit ${mapped.unit} (${WIDTH_UNITS.joinToString()})"
             else -> null
         }
 }
