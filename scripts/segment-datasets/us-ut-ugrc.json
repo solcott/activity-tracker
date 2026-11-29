@@ -1,0 +1,37 @@
+{
+  "id": "us-ut-ugrc",
+  "title": "UGRC Utah Trails and Pathways",
+  "service": {"type": "arcgis", "url": "https://services1.arcgis.com/99lidPhWCzftIe9K/arcgis/rest/services/TrailsAndPathways/FeatureServer/0", "where": "DataSource IS NOT NULL AND DataSource <> '' AND DataSource <> ' ' AND UPPER(DataSource) NOT LIKE '%OSM%' AND UPPER(DataSource) NOT LIKE '%BLM%' AND UPPER(DataSource) NOT LIKE '%USFS%' AND UPPER(DataSource) NOT LIKE '%TRAILNFS%' AND UPPER(DataSource) NOT LIKE '%FOREST SERVICE%' AND UPPER(DataSource) NOT LIKE '%NATIONAL FOREST%' AND UPPER(DataSource) NOT LIKE '%TRAILFORKS%'"},
+  "license": "CC-BY-4.0",
+  "attribution": "UGRC, WFRC",
+  "key": "Unique_ID",
+  "name": "PrimaryName",
+  "exclude": {
+    "DataSource": {"blank": true, "containing": ["OSM", "BLM", "USFS", "TrailNFS", "Forest Service", "National Forest", "Trailforks"]}
+  },
+  "require": {"Status": ["EXISTING"]},
+  "open": {
+    "ride": {"DesignatedUses": ["Multiuse", "Bike"]},
+    "run": {"DesignatedUses": ["Multiuse", "Pedestrian"]},
+    "hike": {"DesignatedUses": ["Multiuse", "Pedestrian"]}
+  },
+  "closed": {
+    "ride": {"Status": ["CLOSED"]},
+    "run": {"Status": ["CLOSED"]},
+    "hike": {"Status": ["CLOSED"]}
+  },
+  "attributes": {
+    "surface": {"field": "SurfaceType", "values": {"Paved": "paved", "Unpaved": "dirt"}},
+    "difficulty": {
+      "fields": {"ride": "BikeDifficulty", "run": "HikeDifficulty", "hike": "HikeDifficulty"},
+      "values": {
+        "Beginner": "easy", "Beginer": "easy", "Easy": "easy",
+        "Intermediate": "moderate", "Intermediata": "moderate", "Intermedaite": "moderate",
+        "Advanced": "difficult",
+        "Expert": "very_difficult"
+      }
+    },
+    "horse": {"field": "HorseAllowed", "values": {"Yes": "yes", "No": "no"}},
+    "operator": {"field": "OwnerSteward"}
+  }
+}
