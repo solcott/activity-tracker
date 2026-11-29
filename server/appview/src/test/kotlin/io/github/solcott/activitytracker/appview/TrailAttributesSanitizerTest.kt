@@ -27,6 +27,8 @@ class TrailAttributesSanitizerTest {
     fun valuesOutsideTheirRangeOrVocabularyAreDropped() {
         assertNull(clean(TrailAttributes(mtbScale = 9, sacScale = "T3", trailClass = 0, widthCm = 0, dog = "maybe")))
         assertEquals(TrailAttributes(mtbScale = 6), clean(TrailAttributes(mtbScale = 6, lit = "sometimes")))
+        assertEquals(TrailAttributes(difficulty = "very_difficult"), clean(TrailAttributes(difficulty = "very_difficult")))
+        assertNull(clean(TrailAttributes(difficulty = "Very Difficult")), "the dataset's word, not the vocabulary's")
     }
 
     @Test

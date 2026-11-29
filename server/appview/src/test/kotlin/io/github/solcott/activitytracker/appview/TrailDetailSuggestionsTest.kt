@@ -300,6 +300,21 @@ class TrailDetailSuggestionsTest : SegmentTestBase() {
     }
 
     @Test
+    fun anAdoptedDifficultyIsServedOverTheDatasets() {
+        activeSegment(trail = """{"difficulty":"moderate","sources":{"difficulty":"local"}}""")
+        assertEquals(TrailDetailInfo(TrailDetail.DIFFICULTY, TrailSource.LOCAL, confirmations = 0), info(TrailDetail.DIFFICULTY))
+        efforts(alice, 5)
+        val uri = suggestionUri("3kd")
+        suggest("3kd", TrailDetail.DIFFICULTY, """{"difficulty":"difficult"}""")
+        repeat(3) { i -> efforts("did:plc:up$i", 1).also { vote("did:plc:up$i", uri) } }
+        later(8.days)
+        pass()
+        assertEquals(ProposalState.ADOPTED, state(uri))
+        assertEquals("difficult", view().trail?.difficulty)
+        assertEquals(TrailSource.COMMUNITY, info(TrailDetail.DIFFICULTY)?.source)
+    }
+
+    @Test
     fun reimportKeepsTheAdoptedValue() {
         aQuietSegmentAdoptsAfterAWeek()
         activeSegment(trail = """{"dog":"yes","lit":"yes"}""")

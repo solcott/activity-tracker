@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.index.graphemes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
@@ -41,6 +42,7 @@ internal object TrailAttributesSanitizer {
                 pisteDifficulty = trail.pisteDifficulty.within(TrailPisteDifficulty.all),
                 pisteGrooming = trail.pisteGrooming.within(TrailPisteGrooming.all),
                 trailClass = trail.trailClass.within(1..TrailAttributes.MAX_TRAIL_CLASS),
+                difficulty = trail.difficulty.within(TrailDifficulty.all),
                 visibility = trail.visibility.within(TrailVisibility.all),
                 widthCm = trail.widthCm.within(1..TrailAttributes.MAX_WIDTH_CM),
                 gradePercent = trail.gradePercent.within(0..TrailAttributes.MAX_GRADE_PERCENT),
