@@ -20,6 +20,9 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
     private val nameField = requireNotNull(mapping.name).lowercase()
     private val open = tables(mapping.open)
     private val closed = tables(mapping.closed)
+    private val required = mapping.require.entries.associate { (f, v) -> f.lowercase() to v.map(::normalized).toSet() }
+    private val exclusions =
+        mapping.exclude.entries.map { (f, e) -> Triple(f.lowercase(), e.blank, e.containing.map { it.trim().lowercase() }) }
     private val attributeTables =
         mapping.attributes.mapValues { (_, f) -> f to f.values?.entries?.associate { normalized(it.key) to it.value } }
 
@@ -30,6 +33,7 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
         for (groups in listOf(mapping.open, mapping.closed)) {
             for ((field, values) in groups.values.flatMap { it.entries }) merge(field, values.map(::normalized).toSet())
         }
+        for ((field, values) in mapping.require) merge(field, values.map(::normalized).toSet())
         for (attribute in mapping.attributes.values) {
             val values = attribute.values?.keys?.map(::normalized)?.toSet() ?: continue
             for (field in attribute.allFields()) merge(field, values)
@@ -45,7 +49,15 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
 
     override fun featureKey(properties: Map<String, String?>): String? = properties[keyField]?.trim()?.takeIf { it.isNotEmpty() }
 
-    override fun groupsOf(properties: Map<String, String?>): Set<String> = matching(open, properties)
+    /** The groups its open tables match, none unless it holds every [DatasetMapping.require]d value. */
+    override fun groupsOf(properties: Map<String, String?>): Set<String> =
+        if (required.all { (field, values) -> properties[field]?.let(::normalized) in values }) matching(open, properties) else emptySet()
+
+    /** Whether the mapping leaves the feature with [properties] out of the run altogether ([DatasetMapping.exclude]). */
+    fun excludes(properties: Map<String, String?>): Boolean = exclusions.any { (field, blank, containing) ->
+        val value = properties[field]?.trim()?.lowercase()
+        if (value.isNullOrEmpty()) blank else containing.any { it in value }
+    }
 
     override fun closedTo(properties: Map<String, String?>): Set<String> = matching(closed, properties)
 

@@ -91,6 +91,7 @@ internal fun extract(
     println("Wrote ${candidates.size} candidates for $region to $out: ${counts.entries.joinToString { (g, n) -> "$n $g" }}")
     for ((group, n) in closures.leftOut) println("Left out $n $group candidates along agency closures")
     for ((rules, skipped) in agencyData?.skipped.orEmpty()) println("Skipped $skipped ${rules.kind} features with no feature id or no line")
+    for ((rules, n) in agencyData?.leftOut.orEmpty()) println("Left out $n ${rules.kind} features by their mapping")
     for (line in unmatchedReport(agencyData)) println(line)
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     paths?.let { file ->

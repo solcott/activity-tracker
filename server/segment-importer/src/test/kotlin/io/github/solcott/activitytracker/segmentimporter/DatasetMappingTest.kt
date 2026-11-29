@@ -74,6 +74,13 @@ class DatasetMappingTest {
         assertTrue(
             "isn't one of its values" in refusal(mapping { it.replace(""""Moderate": "moderate"""", """"Moderate": "blue"""") }),
         )
+        val key = """"key": "ID","""
+        assertTrue("require Status needs values" in refusal(mapping { it.replace(key, """$key "require": {"Status": []},""") }))
+        assertTrue(
+            "exclude Source leaves nothing out" in
+                refusal(mapping { it.replace(key, """$key "exclude": {"Source": {"containing": []}},""") }),
+        )
+        assertTrue("blank text" in refusal(mapping { it.replace(key, """$key "exclude": {"Source": {"containing": [" "]}},""") }))
         val perGroup = DatasetMapping.read(mapping { it.replace(difficulty, """"difficulty": {"fields": {"ride": "BikeDifficulty"},""") })
         assertEquals("BikeDifficulty", perGroup.attributes.getValue("difficulty").fieldFor("ride"))
     }

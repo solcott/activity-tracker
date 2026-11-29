@@ -29,6 +29,8 @@ internal class AgencyData(
     val lines: List<AgencyLine> = emptyList(),
     /** Per mapped dataset, how many features held each (field, value) its mapping's value tables don't list ([MappedRules.unmatched]). */
     val unmatched: Map<AgencyRules, Map<UnmatchedValue, Int>> = emptyMap(),
+    /** Per mapped dataset, how many features its mapping left out ([MappedRules.excludes]). */
+    val leftOut: Map<AgencyRules, Int> = emptyMap(),
 )
 
 /** One agency line as published, unsnapped: the groups its feature is open to ([AgencyRules.groupsOf]) and closed to. */
@@ -56,19 +58,18 @@ internal object AgencyReader {
         val features = mutableListOf<Feature>()
         val skipped = mutableMapOf<AgencyRules, Int>()
         val unmatched = mutableMapOf<AgencyRules, MutableMap<UnmatchedValue, Int>>()
+        val leftOut = mutableMapOf<AgencyRules, Int>()
         for ((rules, file) in datasets) {
             file.bufferedReader().useLines { lines ->
                 for (line in lines) {
                     val text = line.trim { it.isWhitespace() || it == RECORD_SEPARATOR }
                     if (text.isEmpty()) continue
                     val json = Json.parseToJsonElement(text) as? JsonObject
-                    if (rules is MappedRules && json != null) {
-                        for (value in rules.unmatched(propertiesOf(json))) unmatched
-                            .getOrPut(rules) { java.util.TreeMap() }
-                            .merge(value, 1, Int::plus)
-                    }
-                    when (val read = feature(rules, json)) {
-                        null -> skipped.merge(rules, 1, Int::plus)
+                    val kept = rules !is MappedRules || json == null || mappedKeeps(rules, propertiesOf(json), unmatched)
+                    val read = if (kept) feature(rules, json) else null
+                    when {
+                        !kept -> leftOut.merge(rules, 1, Int::plus)
+                        read == null -> skipped.merge(rules, 1, Int::plus)
                         else -> features += read
                     }
                 }
@@ -82,7 +83,21 @@ internal object AgencyReader {
             sorted
                 .filter { it.groups.isNotEmpty() || it.closed.isNotEmpty() }
                 .flatMap { feature -> feature.lines.map { AgencyLine(feature.groups, feature.closed, it) } }
-        return AgencyData(ways, snapper.points, skipped, lines, unmatched)
+        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut)
+    }
+
+    /**
+     * Whether [rules]' mapping keeps the feature with [properties] ([MappedRules.excludes]); a kept feature's values its value tables don't
+     * list are counted in [unmatched].
+     */
+    private fun mappedKeeps(
+        rules: MappedRules,
+        properties: Map<String, String?>,
+        unmatched: MutableMap<AgencyRules, MutableMap<UnmatchedValue, Int>>,
+    ): Boolean {
+        if (rules.excludes(properties)) return false
+        for (value in rules.unmatched(properties)) unmatched.getOrPut(rules) { java.util.TreeMap() }.merge(value, 1, Int::plus)
+        return true
     }
 
     /** One way per line of the trail [features], in order, their points snapped together by [snapper]. */

@@ -34,6 +34,10 @@ internal data class DatasetMapping(
     val open: Map<String, Map<String, List<String>>> = emptyMap(),
     /** Per sport group, the field values that close a feature to it. */
     val closed: Map<String, Map<String, List<String>>> = emptyMap(),
+    /** The values each listed field must hold before any [open] table applies; [closed] tables apply regardless. */
+    val require: Map<String, List<String>> = emptyMap(),
+    /** Per field, what leaves a feature out of the run altogether: no trail, path, closure or unmatched value. */
+    val exclude: Map<String, Exclusion> = emptyMap(),
     /**
      * Per trail attribute ([ATTRIBUTES]), the field that gives it (or, for difficulty, a field per sport group) and, but for operator and
      * website, its value table.
@@ -66,6 +70,9 @@ internal data class DatasetMapping(
                 else -> "unknown service type $type ($ARCGIS or $SOCRATA)"
             }
     }
+
+    /** A feature is left out when its field is missing or blank and [blank], or contains any of [containing], ignoring case. */
+    @Serializable data class Exclusion(val blank: Boolean = false, val containing: List<String> = emptyList())
 
     /**
      * The field that gives an attribute for every sport group ([field]) or, only for difficulty, the field per sport group ([fields]),
@@ -164,6 +171,9 @@ internal data class DatasetMapping(
                     return "$table names an unknown sport group $it"
                 }
         }
+        filterProblem()?.let {
+            return it
+        }
         for ((attribute, mapped) in attributes) {
             if (attribute !in ATTRIBUTES) return "unknown attribute $attribute"
             fieldProblem(attribute, mapped)?.let {
@@ -180,6 +190,18 @@ internal data class DatasetMapping(
         }
         return null
     }
+
+    /** The first thing wrong with [require] or [exclude]; null when both are usable. */
+    private fun filterProblem(): String? =
+        when {
+            require.keys.any { it.isBlank() } || exclude.keys.any { it.isBlank() } -> "require and exclude can't name a blank field"
+            require.values.any { values -> values.isEmpty() || values.any { it.isBlank() } } ->
+                "require ${require.entries.first { (_, v) -> v.isEmpty() || v.any { it.isBlank() } }.key} needs values"
+            exclude.values.any { !it.blank && it.containing.isEmpty() } ->
+                "exclude ${exclude.entries.first { (_, e) -> !e.blank && e.containing.isEmpty() }.key} leaves nothing out"
+            exclude.values.any { e -> e.containing.any { it.isBlank() } } -> "exclude can't contain blank text"
+            else -> null
+        }
 
     private fun fieldProblem(attribute: String, mapped: AttributeField): String? =
         when {
