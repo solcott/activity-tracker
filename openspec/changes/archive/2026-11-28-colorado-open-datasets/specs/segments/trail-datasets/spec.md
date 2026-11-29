@@ -58,19 +58,26 @@ The probe SHALL also accept a Socrata dataset by portal host and id, and print i
 - **THEN** it is a trail for `ride`, `run` and `hike`
 
 ### Requirement: Denver's trails open by their class
-`us-co-denver-trails` SHALL open named Regional trails to `ride`, `run` and `hike`, and named Mountain, Minor (published as both Minor and Minor Trail) and Neighborhood trails to `run` and `hike`, closing nothing. It SHALL give surface from `surface_ty` (Concrete, Asphalt, Porous Concrete and Brick as `paved`; Crusher Fines as `compacted`; Gravel as `gravel`; Natural Surface as `dirt`; Stone as `rock`; Wood Decking and Decking as `wood`), width from `width_ft` in feet, and the operator from `jurisdicti` (City & County of Denver as "City and County of Denver", and the counties as written).
+`us-co-denver-trails` SHALL open named Regional trails to `ride`, `run` and `hike`, and named Mountain, Minor (published as both Minor and Minor Trail) and Neighborhood trails to `run` and `hike`, closing nothing.
 
 #### Scenario: Red Rocks trail
 - **WHEN** Denver's Trading Post trail at Red Rocks is a named Mountain trail of Natural Surface
 - **THEN** it is a trail for `run` and `hike`, counted as `dirt`
 
+#### Scenario: Unnamed park path
+- **WHEN** a Denver row is a Park Circulation path with no trail name
+- **THEN** it gives no candidate
+
+### Requirement: Denver's trails give surface, width and operator
+`us-co-denver-trails` SHALL give surface from `surface_ty` (Concrete, Asphalt, Porous Concrete and Brick as `paved`; Crusher Fines as `compacted`; Gravel as `gravel`; Natural Surface as `dirt`; Stone as `rock`; Wood Decking and Decking as `wood`), width from `width_ft` in feet, and the operator from `jurisdicti` (City & County of Denver as "City and County of Denver", and the counties as written).
+
 #### Scenario: Greenway width
 - **WHEN** a named Denver Minor trail has `width_ft` `10.0` and `surface_ty` Concrete
 - **THEN** it is a trail for `run` and `hike`, counted as `paved` and 305 cm wide
 
-#### Scenario: Unnamed park path
-- **WHEN** a Denver row is a Park Circulation path with no trail name
-- **THEN** it gives no candidate
+#### Scenario: Outside Denver
+- **WHEN** a Denver trail's `jurisdicti` is Outside Denver
+- **THEN** it gives no operator
 
 ### Requirement: COTREX is not imported
 The importer SHALL have no mapping for COTREX while Colorado Parks and Wildlife states no licence for it, and the licence gate SHALL refuse one that names its layer without an allowed licence.
