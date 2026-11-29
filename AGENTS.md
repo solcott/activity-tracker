@@ -54,6 +54,7 @@ scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut t
 ./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and dive sites their creators deleted or left behind
 scripts/segment-fetch.sh us-utah                  # just download a preset region's inputs into build/segment-import/<region>/
 scripts/segment-dataset-probe.sh <layer-url>      # a public ArcGIS layer's fields, coded values, count, geometry and licence text, for writing a mapping file
+scripts/segment-dataset-probe.sh data.colorado.gov hmjx-udkf   # the same for a Socrata dataset: columns, small columns' values, rows, licence and attribution
 scripts/terrain-fetch.sh us-vermont               # terrain tiles for segment elevation into build/terrain (or a west,south,east,north box; --zoom, --out)
 scripts/dev.sh [--seed alice]                     # whole local env: Docker, tunnel, local.properties, AppView, adb reverse (idempotent)
 scripts/dev.sh status | down
