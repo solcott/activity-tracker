@@ -341,6 +341,9 @@ data class ActivityRecord(
         /** The lexicon's `maxLength` for [lapSpeeds], [depthProfile] and [skiRuns]. */
         const val MAX_PREVIEW = 60
 
+        /** The lexicon's `maxLength` for [cardPreview]. */
+        const val MAX_CARD_PREVIEW_LENGTH = 64
+
         /** The lexicon's `maxLength` for [gear]. */
         const val MAX_GEAR = 16
 

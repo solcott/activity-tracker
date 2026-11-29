@@ -192,7 +192,7 @@ private fun JdbcTransaction.upsertActivity(
                         record.skiRuns?.take(ActivityRecord.MAX_PREVIEW)?.map { r ->
                             SkiRun(r.elapsed.coerceAtLeast(0), r.descent.coerceAtLeast(0))
                         },
-                    cardPreview = record.cardPreview?.take(MAX_SPORT_LENGTH),
+                    cardPreview = record.cardPreview?.take(ActivityRecord.MAX_CARD_PREVIEW_LENGTH),
                 ),
             )
         it[sport] = record.sport.take(MAX_SPORT_LENGTH)
