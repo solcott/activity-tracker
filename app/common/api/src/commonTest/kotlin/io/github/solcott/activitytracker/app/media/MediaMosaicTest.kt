@@ -1,0 +1,49 @@
+package io.github.solcott.activitytracker.app.media
+
+import io.github.solcott.activitytracker.app.text.AppText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Which tiles an activity page's mosaic shows (feed/activity-page-layout), the rule both UIs lay out. */
+class MediaMosaicTest {
+    @Test
+    fun aRideWithFourPhotosShowsTheMapAndTwoPhotosTheLastSayingPlusTwo() {
+        val mosaic = MediaMosaic.of(hasRoute = true, photoCount = 4)
+        assertEquals(MediaMosaic(map = true, photos = 2, more = 2), mosaic)
+        assertEquals(2, mosaic?.beside)
+        assertEquals(AppText.count("media_more", 2), mosaic?.moreText)
+    }
+
+    @Test
+    fun aRouteAloneFillsTheMosaicWithItsMap() {
+        val mosaic = MediaMosaic.of(hasRoute = true, photoCount = 0)
+        assertEquals(MediaMosaic(map = true, photos = 0, more = 0), mosaic)
+        assertNull(mosaic?.moreText)
+    }
+
+    @Test
+    fun aRouteWithTwoPhotosShowsThemAllWithNoCount() {
+        assertEquals(MediaMosaic(map = true, photos = 2, more = 0), MediaMosaic.of(hasRoute = true, photoCount = 2))
+    }
+
+    @Test
+    fun onePhotoWithoutARouteFillsTheMosaicAlone() {
+        val mosaic = MediaMosaic.of(hasRoute = false, photoCount = 1)
+        assertEquals(MediaMosaic(map = false, photos = 1, more = 0), mosaic)
+        assertEquals(0, mosaic?.beside)
+    }
+
+    @Test
+    fun photosWithoutARouteFillTheMosaicTheFirstLarge() {
+        val mosaic = MediaMosaic.of(hasRoute = false, photoCount = 5)
+        assertEquals(MediaMosaic(map = false, photos = 3, more = 2), mosaic)
+        assertEquals(2, mosaic?.beside)
+        assertEquals(AppText.count("media_more", 2), mosaic?.moreText)
+    }
+
+    @Test
+    fun neitherARouteNorPhotosShowsNoMosaic() {
+        assertNull(MediaMosaic.of(hasRoute = false, photoCount = 0))
+    }
+}
