@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
 import io.github.solcott.activitytracker.appview.db.DiveSiteCells
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
@@ -53,6 +54,7 @@ import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import java.time.ZoneOffset
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -74,6 +76,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -156,9 +159,11 @@ class SegmentMatcher(
                     guard("Updating segment names") { updateNames() }
                     guard("Updating trail details") { updateTrailDetails() }
                     guard("Pruning failed segment jobs") { pruneFailedJobs() }
+                    guard("Queueing dataset quality") { queueQualityIfStale() }
                     statusesAt = now
                 }
                 guard("Running segment jobs") { runDue() }
+                guard("Refitting imported lines") { refitLines() }
             }
             withTimeoutOrNull(POLL_INTERVAL) { jobs.wakeups.receive() }
         }
@@ -229,6 +234,23 @@ class SegmentMatcher(
     /** The trail detail adoption pass ([TrailDetailAdoption]), run after the naming pass. Exposed for tests. */
     suspend fun updateTrailDetails() = passes.updateTrailDetails()
 
+    /**
+     * Recomputes every imported line's fit and each dataset's quality ([computeDatasetQuality]), the `quality` job. Exposed for tests.
+     */
+    suspend fun computeQuality() {
+        val now = clock.now().toEpochMilliseconds()
+        db.tx { computeDatasetQuality(segmentImporter, activeAthletes, now) }
+    }
+
+    /** Queues the `quality` job when datasets' quality is a day old or was never computed, so it's recomputed at least daily. */
+    suspend fun queueQualityIfStale() {
+        val now = clock.now().toEpochMilliseconds()
+        db.tx {
+            val latest = DatasetQualityRows.select(DatasetQualityRows.computedAt.max()).firstOrNull()?.get(DatasetQualityRows.computedAt.max())
+            if (latest == null || now - latest >= QUALITY_MAX_AGE_MS) jobs.enqueueQuality(now)
+        }
+    }
+
     /** Queues a `track` job for each held track that was never matched (has no cells), such as those from before matching existed. */
     suspend fun backfill() {
         val now = clock.now().toEpochMilliseconds()
@@ -297,6 +319,20 @@ class SegmentMatcher(
         }
     }
 
+    /**
+     * Refits every line marked since (segments/trail-data-quality), [REFIT_BATCH] at a time: a line's fit is kept only from [activeAthletes]
+     * distinct athletes. Returns how many were refitted. Exposed for tests.
+     */
+    suspend fun refitLines(): Int {
+        var refitted = 0
+        while (true) {
+            val n = db.tx { refitMarkedLines(activeAthletes, REFIT_BATCH) }
+            refitted += n
+            if (n < REFIT_BATCH) return refitted
+            yield()
+        }
+    }
+
     /** Runs every due job, [BATCH] at a time, oldest first, and returns how many ran. Exposed for tests. */
     suspend fun runDue(): Int {
         var ran = 0
@@ -328,6 +364,9 @@ class SegmentMatcher(
 
     private data class Queued(val kind: String, val subject: String, val enqueuedAt: Long, val attempts: Int, val firstFailedAt: Long?)
 
+    /** A segment or staged candidate a track is matched against: its [id], line, kind, and whether its fit is measured. */
+    private class MatchLine(val id: String, val line: String, val kind: String, val imported: Boolean)
+
     private suspend fun run(job: Queued) {
         try {
             when (job.kind) {
@@ -339,6 +378,7 @@ class SegmentMatcher(
                 SegmentJobs.SITE -> matchSite(job.subject)
                 SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
                 SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
+                SegmentJobs.QUALITY -> computeQuality()
             }
             done(job)
         } catch (e: CancellationException) {
@@ -430,8 +470,11 @@ class SegmentMatcher(
         val grouping: Boolean,
     )
 
-    /** A pass over [segment], starting [offset] whole seconds into the activity, and its [elevation] by the track's altitude. */
-    private data class Pass(val segment: String, val offset: Long, val pass: SegmentPass, val elevation: GainLoss?)
+    /**
+     * A pass over [segment], starting [offset] whole seconds into the activity, its [elevation] by the track's altitude, and its [fit] to
+     * the line when the segment is the importer's (segments/trail-data-quality).
+     */
+    private data class Pass(val segment: String, val offset: Long, val pass: SegmentPass, val elevation: GainLoss?, val fit: Int? = null)
 
     private suspend fun matchTrack(trackUri: String) {
         val track = db.tx { trackToMatch(trackUri) } ?: return
@@ -524,25 +567,28 @@ class SegmentMatcher(
             if (cells.isEmpty()) emptyList()
             else
                 Segments.join(SegmentCellIndex, JoinType.INNER, Segments.uri, SegmentCellIndex.segmentUri)
-                    .select(Segments.uri, Segments.line, Segments.kind)
+                    .select(Segments.uri, Segments.line, Segments.kind, Segments.authorDid)
                     .where {
                         (SegmentCellIndex.cell inList cells) and
                             (Segments.sport eq grouped.group) and
                             (Segments.status inList LIVE_STATUSES)
                     }
                     .withDistinct()
-                    .map { Triple(it[Segments.uri], it[Segments.line], it[Segments.kind]) }
+                    .map { MatchLine(it[Segments.uri], it[Segments.line], it[Segments.kind], segmentImporter.isImporter(it[Segments.authorDid])) }
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
         val visibility = effortVisibility(activityTiers(activity))
         val startedOn = startedOn(activity)
         // Passes starting in the same second on one segment are one effort, and that second is part of its id.
         val efforts =
             segments
-                .flatMap { (uri, line, kind) ->
-                    val ref = SegmentGeometry.resample(SegmentGeometry.decodePolyline(line).orEmpty())
+                .flatMap { segment ->
+                    val decoded = SegmentGeometry.decodePolyline(segment.line).orEmpty()
+                    val ref = SegmentGeometry.resample(decoded)
                     pieces.flatMap { piece ->
-                        passes(piece, ref, grouped.group, kind).map { pass ->
-                            Pass(uri, pass.start.roundToLong(), pass, passElevation(piece, pass))
+                        passes(piece, ref, grouped.group, segment.kind).map { pass ->
+                            // Only the importer's lines are measured, so nothing new is derived from athletes' segments.
+                            val fit = if (segment.imported) passFit(piece, listOf(pass), decoded) else null
+                            Pass(segment.id, pass.start.roundToLong(), pass, passElevation(piece, pass), fit)
                         }
                     }
                 }
@@ -580,6 +626,7 @@ class SegmentMatcher(
             this[SegmentEfforts.startedAt] = activityStart + offset * MILLIS_PER_SECOND
             this[SegmentEfforts.elevationGainM] = effort.elevation?.gain
             this[SegmentEfforts.elevationLossM] = effort.elevation?.loss
+            this[SegmentEfforts.fitM] = effort.fit?.toShort()
         }
         return efforts.map { it.segment }
     }
@@ -602,18 +649,25 @@ class SegmentMatcher(
                     .select(SegmentCandidateRows.id, SegmentCandidateRows.line, SegmentCandidateRows.kind)
                     .where { (SegmentCandidateCells.cell inList cells) and (SegmentCandidateRows.sport eq grouped.group) }
                     .withDistinct()
-                    .map { Triple(it[SegmentCandidateRows.id], it[SegmentCandidateRows.line], it[SegmentCandidateRows.kind]) }
-        val passed = candidates.filter { (_, line, kind) ->
-            val ref = SegmentGeometry.resample(SegmentGeometry.decodePolyline(line).orEmpty())
-            pieces.any { passes(it, ref, grouped.group, kind).isNotEmpty() }
+                    .map { MatchLine(it[SegmentCandidateRows.id], it[SegmentCandidateRows.line], it[SegmentCandidateRows.kind], true) }
+        // Each passed candidate with the track's fit to it over all its passes (segments/trail-data-quality).
+        val passed = candidates.mapNotNull { candidate ->
+            val decoded = SegmentGeometry.decodePolyline(candidate.line).orEmpty()
+            val ref = SegmentGeometry.resample(decoded)
+            val byPiece = pieces.map { it to passes(it, ref, grouped.group, candidate.kind) }.filter { it.second.isNotEmpty() }
+            if (byPiece.isEmpty()) return@mapNotNull null
+            val distances = byPiece.mapNotNull { (piece, over) -> passFit(piece, over, decoded) }
+            candidate.id to medianOf(distances.map(Int::toDouble))?.roundToInt()
         }
-        SegmentCandidateRiders.deleteWhere { SegmentCandidateRiders.trackUri eq trackUri }
-        SegmentCandidateRiders.batchInsert(passed) { (id, _, _) ->
+        deleteCandidateRiders { SegmentCandidateRiders.trackUri eq trackUri }
+        SegmentCandidateRiders.batchInsert(passed) { (id, fit) ->
             this[SegmentCandidateRiders.candidateId] = id
             this[SegmentCandidateRiders.trackUri] = trackUri
             this[SegmentCandidateRiders.authorDid] = track.author.value
+            this[SegmentCandidateRiders.fitM] = fit?.toShort()
         }
-        for ((id, _, _) in passed) {
+        markLinesForRefit(passed.filter { it.second != null }.map { it.first }, drop = false)
+        for ((id, _) in passed) {
             val riders =
                 SegmentCandidateRiders.select(SegmentCandidateRiders.authorDid)
                     .where { SegmentCandidateRiders.candidateId eq id }
@@ -810,6 +864,7 @@ class SegmentMatcher(
 
         private val STATUS_INTERVAL = 1.hours
         private const val BATCH = 20
+        private const val REFIT_BATCH = 500
         private const val SECONDS_PER_MINUTE = 60
         private const val MILLIS_PER_SECOND = 1000L
         private val POLL_INTERVAL = 2.seconds

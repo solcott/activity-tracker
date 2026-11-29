@@ -201,6 +201,12 @@ class SegmentJobs(
     /** Match a new or moved dive site against the usable dive tracks that pass near it (dive-sites/site-visits). */
     fun enqueueSite(siteUri: String, now: Long) = enqueue(SITE, siteUri, now)
 
+    /**
+     * Recompute every imported line's fit and each dataset's quality (segments/trail-data-quality): one job however often it's queued, due
+     * [now] or at once if it's already waiting.
+     */
+    fun enqueueQuality(now: Long) = enqueue(QUALITY, QUALITY_SUBJECT, now)
+
     /** Pair a groupable segment track's activity with other athletes' done together with it (feed/group-activities). */
     fun enqueueGroup(trackUri: String, now: Long) = enqueue(GROUP, trackUri, now)
 
@@ -225,9 +231,13 @@ class SegmentJobs(
         const val SITE = "site"
         const val ELEVATION = "elevation"
         const val PATH_ELEVATION = "path-elevation"
+        const val QUALITY = "quality"
+
+        /** The `quality` job's one subject: it covers every dataset. */
+        const val QUALITY_SUBJECT = "datasets"
 
         /** Every kind, for the metrics' per-kind gauges. */
-        val KINDS = listOf(TRACK, SEGMENT, CANDIDATE, TIERS, GROUP, SITE, ELEVATION, PATH_ELEVATION)
+        val KINDS = listOf(TRACK, SEGMENT, CANDIDATE, TIERS, GROUP, SITE, ELEVATION, PATH_ELEVATION, QUALITY)
 
         /** The kinds that sample terrain, which run only with terrain tiles. */
         val TERRAIN_KINDS = setOf(ELEVATION, PATH_ELEVATION)

@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -72,7 +73,8 @@ internal fun JdbcTransaction.deleteEfforts(where: SegmentEfforts.() -> Op<Boolea
 
 /**
  * Replaces the efforts [where] selects with those [insert] writes, which returns the segments they're on, and recomputes the effort
- * elevation of every segment either set was on once, after both ([deleteEfforts]).
+ * elevation of every segment either set was on once, after both ([deleteEfforts]); the fit of every imported line the deleted efforts gave a
+ * distance to is dropped and both sets' lines are marked for refitting ([markLinesForRefit]).
  */
 internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boolean>, insert: () -> Collection<String>) {
     val segments =
@@ -80,8 +82,25 @@ internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boole
             .where { SegmentEfforts.where() }
             .withDistinct()
             .map { it[SegmentEfforts.segmentUri] }
+    // Lines whose fit drew on the efforts going lose it now, and are refitted from what's left (segments/trail-data-quality).
+    val fitted =
+        SegmentEfforts.select(SegmentEfforts.segmentUri)
+            .where { SegmentEfforts.where() and SegmentEfforts.fitM.isNotNull() }
+            .withDistinct()
+            .map { it[SegmentEfforts.segmentUri] }
     SegmentEfforts.deleteWhere { SegmentEfforts.where() }
-    recomputeEffortElevation(segments + insert())
+    markLinesForRefit(fitted, drop = true)
+    val inserted = insert()
+    recomputeEffortElevation(segments + inserted)
+    if (inserted.isNotEmpty()) {
+        markLinesForRefit(
+            SegmentEfforts.select(SegmentEfforts.segmentUri)
+                .where { (SegmentEfforts.segmentUri inList inserted.toSet()) and SegmentEfforts.fitM.isNotNull() }
+                .withDistinct()
+                .map { it[SegmentEfforts.segmentUri] },
+            drop = false,
+        )
+    }
 }
 
 /**

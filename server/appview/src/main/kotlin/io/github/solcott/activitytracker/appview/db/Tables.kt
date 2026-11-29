@@ -632,6 +632,11 @@ object SegmentEfforts : Table("segment_efforts"), ActivityTierRow {
     /** Meters climbed and descended over the pass by its track's altitude; null without altitude. Only ever aggregated, never served. */
     val elevationGainM = long("elevation_gain_m").nullable()
     val elevationLossM = long("elevation_loss_m").nullable()
+    /**
+     * The median distance in whole metres from the track's points along the pass to the line, for the importer's segments only
+     * (segments/trail-data-quality); null otherwise. Only ever aggregated ([SegmentLineFits]), never served.
+     */
+    val fitM = short("fit_m").nullable()
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -718,7 +723,66 @@ object SegmentCandidateRiders : Table("segment_candidate_riders") {
     val candidateId = varchar("candidate_id", 64)
     val trackUri = varchar("track_uri", 512)
     val authorDid = varchar("author_did", 255)
+    /** As [SegmentEfforts.fitM], over every pass of the track over the candidate. */
+    val fitM = short("fit_m").nullable()
     override val primaryKey = PrimaryKey(candidateId, trackUri)
+}
+
+/**
+ * The dataset each staged candidate came from (segments/trail-data-quality), by candidate id, which is also the record key of the segment
+ * published from it. Never deleted on restaging, so a published segment keeps its dataset.
+ */
+object SegmentDatasets : Table("segment_datasets") {
+    val candidateId = varchar("candidate_id", 64)
+    val dataset = varchar("dataset", 64)
+    override val primaryKey = PrimaryKey(candidateId)
+}
+
+/**
+ * Each imported line's fit (segments/trail-data-quality): the median of its distinct athletes' median distances, kept only once at least
+ * `SEGMENT_ACTIVE_ATHLETES` athletes give it. No athlete ids or counts, so the admin site reads it directly.
+ */
+object SegmentLineFits : Table("segment_line_fits") {
+    /** A segment's AT-URI ([LineKind.SEGMENT]) or a staged candidate's id ([LineKind.CANDIDATE]). */
+    val lineId = varchar("line_id", 512)
+    val lineKind = varchar("line_kind", 16)
+    val dataset = varchar("dataset", 64)
+    val fitM = integer("fit_m")
+    override val primaryKey = PrimaryKey(lineId)
+}
+
+/** What a [SegmentLineFits] row is the fit of. */
+object LineKind {
+    const val SEGMENT = "segment"
+    const val CANDIDATE = "candidate"
+}
+
+/** Lines whose efforts or candidate rides changed since they were last fitted, for the matcher to refit ([SegmentLineFits]). */
+object LineFitRefits : Table("line_fit_refits") {
+    val lineId = varchar("line_id", 512)
+    override val primaryKey = PrimaryKey(lineId)
+}
+
+/** Each dataset's quality as the quality job last computed it (segments/trail-data-quality): no athlete ids or counts. */
+object DatasetQualityRows : Table("dataset_quality") {
+    val dataset = varchar("dataset", 64)
+    /** The median of its fitted lines' fits; null when none has one. */
+    val fitM = integer("fit_m").nullable()
+    val fittedLines = integer("fitted_lines")
+    val unfittedLines = integer("unfitted_lines")
+    /** Per trail detail, the segments serving it from the importer and those riders corrected: an AtJson list of `DetailCorrections`. */
+    val corrections = text("corrections")
+    val computedAt = long("computed_at")
+    override val primaryKey = PrimaryKey(dataset)
+}
+
+/** Each region's latest import quality report (segments/segment-import), as the importer sent it, AtJson-encoded. */
+object ImportQuality : Table("import_quality") {
+    val region = varchar("region", 64)
+    val revision = varchar("revision", 64)
+    val report = text("report")
+    val finishedAt = long("finished_at")
+    override val primaryKey = PrimaryKey(region)
 }
 
 /** The matcher's queue (`SegmentMatcher`): one row per [kind] and subject, so enqueueing twice is one job. */

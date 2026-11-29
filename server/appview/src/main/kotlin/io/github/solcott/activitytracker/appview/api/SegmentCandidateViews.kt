@@ -1,8 +1,9 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.ImportQuality
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateCells
-import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
+import io.github.solcott.activitytracker.appview.db.SegmentDatasets
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.tx
@@ -19,7 +20,9 @@ import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validName
 import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
+import io.github.solcott.activitytracker.appview.segments.deleteCandidateRiders
 import io.github.solcott.activitytracker.appview.segments.requireImporter
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -36,6 +39,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
@@ -61,6 +65,7 @@ import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.upsert
 
 /**
  * The segment importer's calls (segments/segment-candidates), refused with `NotImporter` to anyone but [importer], and to everyone when
@@ -96,27 +101,45 @@ class SegmentCandidateViews(
                 rejected += SegmentCandidateRejection(candidate.id.take(SegmentCandidates.MAX_ID_LENGTH), e.message ?: "invalid")
             }
         }
-        if (valid.isNotEmpty()) db.tx { stage(valid.values, input.region, input.revision, now) }
+        if (valid.isNotEmpty()) db.tx {
+            stage(valid.values, input.region, input.revision, now)
+            recordDatasets(valid.values)
+        }
         return PutSegmentCandidates.Output(rejected)
     }
 
-    /** Removes the region's candidates staged in any other revision, with their cells and riders. */
+    /**
+     * Removes the region's candidates staged in any other revision, with their cells, riders and line fits, and stores the run's quality
+     * report in place of the region's earlier one when given (segments/segment-import). A report over [SegmentQualityReport.MAX_BYTES]
+     * encoded isn't stored, and the run still finishes.
+     */
     suspend fun finish(caller: Did, input: FinishSegmentCandidates.Input): FinishSegmentCandidates.Output {
         requireImporter(caller)
         requireRun(input.region, input.revision)
+        val report = input.quality?.let { AtJson.encodeToString(SegmentQualityReport.serializer(), it) }
+        val storeReport = report != null && report.encodeToByteArray().size <= SegmentQualityReport.MAX_BYTES
+        val now = clock.now().toEpochMilliseconds()
         val removed = db.tx {
             val stale =
                 SegmentCandidateRows.select(SegmentCandidateRows.id)
                     .where { (SegmentCandidateRows.region eq input.region) and (SegmentCandidateRows.revision neq input.revision) }
                     .map { it[SegmentCandidateRows.id] }
             if (stale.isNotEmpty()) {
-                SegmentCandidateRiders.deleteWhere { candidateId inList stale }
+                deleteCandidateRiders { candidateId inList stale }
                 SegmentCandidateCells.deleteWhere { candidateId inList stale }
                 SegmentCandidateRows.deleteWhere { id inList stale }
             }
+            if (storeReport) {
+                ImportQuality.upsert {
+                    it[region] = input.region
+                    it[revision] = input.revision
+                    it[ImportQuality.report] = checkNotNull(report)
+                    it[finishedAt] = now
+                }
+            }
             stale.size
         }
-        return FinishSegmentCandidates.Output(removed)
+        return FinishSegmentCandidates.Output(removed, qualityStored = storeReport.takeIf { report != null })
     }
 
     /**
@@ -250,7 +273,22 @@ class SegmentCandidateViews(
         val kind: String,
         val line: List<GeoPoint>,
         val attribution: String?,
+        /** Its dataset, when it names a valid one. */
+        val dataset: String?,
     )
+
+    /**
+     * Records each candidate's dataset (segments/trail-data-quality) by its id, for the segment published from it too; never deleted, so a
+     * segment keeps its dataset once its candidate leaves staging. A dataset that isn't a valid id is left as it was.
+     */
+    private fun JdbcTransaction.recordDatasets(batch: Collection<Staged>) {
+        val named = batch.mapNotNull { staged -> staged.dataset?.let { staged.candidate.id to it } }
+        if (named.isEmpty()) return
+        SegmentDatasets.batchUpsert(named, shouldReturnGeneratedValues = false) { (id, dataset) ->
+            this[SegmentDatasets.candidateId] = id
+            this[SegmentDatasets.dataset] = dataset
+        }
+    }
 
     /** Validates [candidate] as a segment is validated, and its attribution; throws [IllegalArgumentException] naming what's wrong. */
     private fun validated(candidate: SegmentCandidate): Staged {
@@ -262,7 +300,8 @@ class SegmentCandidateViews(
         val name = validName(candidate.name)
         val line = validLine(candidate.sport, candidate.line)
         val kind = validKind(candidate.sport, candidate.kind, fromImporter = true)
-        return Staged(candidate, name, kind, line, validAttribution(candidate.attribution))
+        val dataset = candidate.dataset?.takeIf(SegmentCandidates.ID_PATTERN::matches)
+        return Staged(candidate, name, kind, line, validAttribution(candidate.attribution), dataset)
     }
 
     /** Stores [batch], clearing the riders and replacing the cells of the new and changed candidates, and queues those to be counted. */
@@ -309,7 +348,7 @@ class SegmentCandidateViews(
             this[SegmentCandidateRows.stagedAt] = now
         }
         if (changedIds.isEmpty()) return
-        SegmentCandidateRiders.deleteWhere { candidateId inList changedIds }
+        deleteCandidateRiders { candidateId inList changedIds }
         SegmentCandidateCells.deleteWhere { candidateId inList changedIds }
         SegmentCandidateCells.batchInsert(
             changed.flatMap { staged -> SegmentCells.cellsOf(staged.line).map { staged.candidate.id to it } },
