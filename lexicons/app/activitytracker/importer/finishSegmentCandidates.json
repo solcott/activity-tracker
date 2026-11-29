@@ -13,7 +13,7 @@
           "properties": {
             "region": { "type": "string", "minLength": 1, "maxLength": 64 },
             "revision": { "type": "string", "minLength": 1, "maxLength": 64 },
-            "quality": { "type": "ref", "ref": "app.activitytracker.importer.defs#qualityReport", "description": "The run's quality report. Absent leaves the region's earlier report in place. One over 256 KB encoded isn't stored, and the run still finishes." }
+            "quality": { "type": "ref", "ref": "app.activitytracker.importer.defs#qualityReport", "description": "The run's quality report. Absent leaves the region's earlier report in place. One over 256 KB encoded, or outside qualityReport's limits, isn't stored, and the run still finishes." }
           }
         }
       },

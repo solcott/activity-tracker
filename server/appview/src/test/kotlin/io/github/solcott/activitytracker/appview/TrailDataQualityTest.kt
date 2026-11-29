@@ -20,7 +20,6 @@ import io.github.solcott.activitytracker.atproto.xrpc.XrpcBytes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-
 import io.github.solcott.activitytracker.lexicon.app.DatasetAgreement
 import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
@@ -54,7 +53,7 @@ class TrailDataQualityTest : SegmentTestBase() {
     private val athletes = listOf(alice, bob, carol, dave, erin)
 
     /** A matcher that knows the importer, as `main` builds it: only the importer's lines are measured. */
-    private val quality =
+    private val qualityMatcher =
         SegmentMatcher(
             db,
             indexer.segmentJobs,
@@ -62,9 +61,9 @@ class TrailDataQualityTest : SegmentTestBase() {
             segmentImporter = Did(importer),
         )
 
-    private fun runJobs() = runBlocking { quality.runDue() }
+    private fun runJobs() = runBlocking { qualityMatcher.runDue() }
 
-    private fun refit() = runBlocking { quality.refitLines() }
+    private fun refit() = runBlocking { qualityMatcher.quality.refitLines() }
 
     private fun fits(): Map<String, Int> = runBlocking { db.tx { lineFits() } }
 
@@ -74,7 +73,8 @@ class TrailDataQualityTest : SegmentTestBase() {
             importer,
             Nsid.FEED_SEGMENT,
             rkey,
-            """{"name":"Trail","sport":"run","line":"${lineOf(listOf(east to 0.0, east to 1000.0))}","source":"osm","license":"ODbL-1.0",""" +
+            """{"name":"Trail","sport":"run","line":"${lineOf(listOf(east to 0.0, east to 1000.0))}",""" +
+                """"source":"osm","license":"ODbL-1.0",""" +
                 (trail?.let { "\"trail\":$it," } ?: "") +
                 """"createdAt":"2026-10-01T00:00:00Z"}""",
         )
@@ -90,7 +90,8 @@ class TrailDataQualityTest : SegmentTestBase() {
     fun aPassRecordsItsMedianDistanceInWholeMetres() {
         val line = listOf(at(0.0, 0.0), at(0.0, 100.0))
         // Points 1 to 4 m east, median 2.4 m.
-        val piece = listOf(1.0, 2.0, 2.4, 3.0, 4.0).mapIndexed { i, e -> at(e, i * 20.0).let { TimedPoint(it.lat, it.lng, i.toDouble(), null) } }
+        val piece =
+            listOf(1.0, 2.0, 2.4, 3.0, 4.0).mapIndexed { i, e -> at(e, i * 20.0).let { TimedPoint(it.lat, it.lng, i.toDouble(), null) } }
         assertEquals(2, passFit(piece, listOf(SegmentPass(0.0, 4.0)), line))
         // Points outside the pass don't count.
         assertEquals(2, passFit(piece + TimedPoint(at(25.0, 90.0).lat, at(25.0, 90.0).lng, 9.0, null), listOf(SegmentPass(0.0, 4.0)), line))
@@ -172,7 +173,7 @@ class TrailDataQualityTest : SegmentTestBase() {
         runJobs()
         refit()
         assertEquals(mapOf("draper-1" to 3), fits())
-        runBlocking { quality.computeQuality() }
+        runBlocking { qualityMatcher.quality.computeQuality() }
         val row = datasetRow("us-ut-draper")
         assertEquals(3, row?.fit)
         assertEquals(1, row?.fitted)
@@ -205,7 +206,7 @@ class TrailDataQualityTest : SegmentTestBase() {
             track("3k$i", listOf(listOf(2.0 to -100.0, 2.0 to 1100.0), listOf(304.0 to -100.0, 304.0 to 1100.0)), did)
         }
         runJobs()
-        runBlocking { quality.computeQuality() }
+        runBlocking { qualityMatcher.quality.computeQuality() }
         assertEquals(DatasetRow(fit = 3, fitted = 2, unfitted = 1), datasetRow("us-ut-draper")?.copy(corrections = emptyList()))
         assertEquals(DatasetRow(fit = null, fitted = 0, unfitted = 1), datasetRow("osm")?.copy(corrections = emptyList()))
     }
@@ -216,8 +217,13 @@ class TrailDataQualityTest : SegmentTestBase() {
         importerSegment("draper-1")
         stage(osm("osm-1"), region = "us-utah", revision = "r2")
         runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r2")) }
-        assertEquals("us-ut-draper", runBlocking { db.tx { SegmentDatasets.selectAll().where { SegmentDatasets.candidateId eq "draper-1" }.single()[SegmentDatasets.dataset] } })
-        runBlocking { quality.computeQuality() }
+        assertEquals(
+            "us-ut-draper",
+            runBlocking {
+                db.tx { SegmentDatasets.selectAll().where { SegmentDatasets.candidateId eq "draper-1" }.single()[SegmentDatasets.dataset] }
+            },
+        )
+        runBlocking { qualityMatcher.quality.computeQuality() }
         // The published segment counts toward Draper; the staged OSM candidate toward OSM.
         assertEquals(1, datasetRow("us-ut-draper")?.unfitted)
         assertEquals(1, datasetRow("osm")?.unfitted)
@@ -232,20 +238,20 @@ class TrailDataQualityTest : SegmentTestBase() {
         adopt("draper-1", TrailAttributes(dog = TrailDog.NO))
         // Riders confirming the importer's value isn't a correction.
         adopt("draper-2", TrailAttributes(dog = TrailDog.LEASHED))
-        runBlocking { quality.computeQuality() }
+        runBlocking { qualityMatcher.quality.computeQuality() }
         assertEquals(listOf(DetailCorrections(TrailDetail.DOG, imported = 3, corrected = 1)), datasetRow("us-ut-draper")?.corrections)
     }
 
     @Test
     fun theHourlyPassQueuesTheQualityJobOnceADay() {
-        runBlocking { quality.queueQualityIfStale() }
+        runBlocking { qualityMatcher.quality.queueQualityIfStale() }
         assertTrue(SegmentJobs.QUALITY to SegmentJobs.QUALITY_SUBJECT in jobs())
         runJobs()
         assertFalse(jobs().any { it.first == SegmentJobs.QUALITY })
         // Once a dataset's quality was computed just now, nothing is queued.
         stage(osm("osm-1"))
-        runBlocking { quality.computeQuality() }
-        runBlocking { quality.queueQualityIfStale() }
+        runBlocking { qualityMatcher.quality.computeQuality() }
+        runBlocking { qualityMatcher.quality.queueQualityIfStale() }
         assertFalse(jobs().any { it.first == SegmentJobs.QUALITY })
     }
 
@@ -269,6 +275,13 @@ class TrailDataQualityTest : SegmentTestBase() {
         val refused = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r3", big)) }
         assertEquals(false, refused.qualityStored)
         assertEquals(report, storedReport("us-utah"))
+
+        // One outside the lexicon's limits isn't stored either.
+        val invalid = report.copy(datasets = listOf(report.datasets.single().copy(dataset = "Not An Id")))
+        stage(draper("draper-1"), region = "us-utah", revision = "r4")
+        val bad = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r4", invalid)) }
+        assertEquals(false, bad.qualityStored)
+        assertEquals(report, storedReport("us-utah"))
     }
 
     private fun candidates() = SegmentCandidateViews(db, Did(importer), indexer.segmentJobs)
@@ -283,7 +296,15 @@ class TrailDataQualityTest : SegmentTestBase() {
     }
 
     private fun draper(id: String, east: Double = 0.0) =
-        SegmentCandidate(id, "ride", "Trail", lineOf(listOf(east to 0.0, east to 1000.0)), SegmentSource.AGENCY, "CC0-1.0", dataset = "us-ut-draper")
+        SegmentCandidate(
+            id,
+            "ride",
+            "Trail",
+            lineOf(listOf(east to 0.0, east to 1000.0)),
+            SegmentSource.AGENCY,
+            "CC0-1.0",
+            dataset = "us-ut-draper",
+        )
 
     private fun osm(id: String, east: Double = 0.0) =
         SegmentCandidate(id, "ride", "Trail", lineOf(listOf(east to 0.0, east to 1000.0)), SegmentSource.OSM, "ODbL-1.0", dataset = "osm")
@@ -298,14 +319,17 @@ class TrailDataQualityTest : SegmentTestBase() {
 
     private fun datasetRow(dataset: String): DatasetRow? = runBlocking {
         db.tx {
-            DatasetQualityRows.selectAll().where { DatasetQualityRows.dataset eq dataset }.firstOrNull()?.let {
-                DatasetRow(
-                    it[DatasetQualityRows.fitM],
-                    it[DatasetQualityRows.fittedLines],
-                    it[DatasetQualityRows.unfittedLines],
-                    AtJson.decodeFromString(CORRECTIONS, it[DatasetQualityRows.corrections]),
-                )
-            }
+            DatasetQualityRows.selectAll()
+                .where { DatasetQualityRows.dataset eq dataset }
+                .firstOrNull()
+                ?.let {
+                    DatasetRow(
+                        it[DatasetQualityRows.fitM],
+                        it[DatasetQualityRows.fittedLines],
+                        it[DatasetQualityRows.unfittedLines],
+                        AtJson.decodeFromString(CORRECTIONS, it[DatasetQualityRows.corrections]),
+                    )
+                }
         }
     }
 }

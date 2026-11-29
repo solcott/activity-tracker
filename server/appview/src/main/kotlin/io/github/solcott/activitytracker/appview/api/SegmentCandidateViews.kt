@@ -27,6 +27,8 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.DatasetAgreement
+import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
@@ -101,23 +103,25 @@ class SegmentCandidateViews(
                 rejected += SegmentCandidateRejection(candidate.id.take(SegmentCandidates.MAX_ID_LENGTH), e.message ?: "invalid")
             }
         }
-        if (valid.isNotEmpty()) db.tx {
-            stage(valid.values, input.region, input.revision, now)
-            recordDatasets(valid.values)
-        }
+        if (valid.isNotEmpty())
+            db.tx {
+                stage(valid.values, input.region, input.revision, now)
+                recordDatasets(valid.values)
+            }
         return PutSegmentCandidates.Output(rejected)
     }
 
     /**
      * Removes the region's candidates staged in any other revision, with their cells, riders and line fits, and stores the run's quality
      * report in place of the region's earlier one when given (segments/segment-import). A report over [SegmentQualityReport.MAX_BYTES]
-     * encoded isn't stored, and the run still finishes.
+     * encoded, or outside the lexicon's limits ([validReport]), isn't stored, and the run still finishes.
      */
     suspend fun finish(caller: Did, input: FinishSegmentCandidates.Input): FinishSegmentCandidates.Output {
         requireImporter(caller)
         requireRun(input.region, input.revision)
         val report = input.quality?.let { AtJson.encodeToString(SegmentQualityReport.serializer(), it) }
-        val storeReport = report != null && report.encodeToByteArray().size <= SegmentQualityReport.MAX_BYTES
+        val storeReport =
+            report != null && validReport(checkNotNull(input.quality)) && report.encodeToByteArray().size <= SegmentQualityReport.MAX_BYTES
         val now = clock.now().toEpochMilliseconds()
         val removed = db.tx {
             val stale =
@@ -278,6 +282,29 @@ class SegmentCandidateViews(
     )
 
     /**
+     * Whether [report] keeps `importer.defs#qualityReport`'s limits: at most [MAX_REPORT_DATASETS] datasets with at most
+     * [MAX_REPORT_DETAILS] completeness counts each, at most [MAX_REPORT_AGREEMENT] agreements, dataset ids as candidate ids are, details
+     * at most [SegmentCandidates.MAX_ID_LENGTH] characters, and no negative count.
+     */
+    private fun validReport(report: SegmentQualityReport): Boolean =
+        report.datasets.size <= MAX_REPORT_DATASETS &&
+            report.datasets.all(::validDataset) &&
+            report.agreement.orEmpty().let { it.size <= MAX_REPORT_AGREEMENT && it.all(::validAgreement) }
+
+    private fun validDataset(d: DatasetQuality): Boolean =
+        SegmentCandidates.ID_PATTERN.matches(d.dataset) &&
+            minOf(d.features, d.sparseLines, d.spikes, d.missedJunctions) >= 0 &&
+            d.completeness.orEmpty().let { c -> c.size <= MAX_REPORT_DETAILS && c.all { validDetail(it.detail) && it.given >= 0 } }
+
+    private fun validAgreement(a: DatasetAgreement): Boolean =
+        SegmentCandidates.ID_PATTERN.matches(a.dataset) &&
+            SegmentCandidates.ID_PATTERN.matches(a.other) &&
+            validDetail(a.detail) &&
+            minOf(a.sharedMeters, a.agreedMeters) >= 0
+
+    private fun validDetail(detail: String) = detail.length <= SegmentCandidates.MAX_ID_LENGTH
+
+    /**
      * Records each candidate's dataset (segments/trail-data-quality) by its id, for the segment published from it too; never deleted, so a
      * segment keeps its dataset once its candidate leaves staging. A dataset that isn't a valid id is left as it was.
      */
@@ -377,5 +404,10 @@ class SegmentCandidateViews(
     private companion object {
         /** `importer.defs#candidate.line`'s maxLength, as `feed.segment#line`'s. */
         const val MAX_LINE_LENGTH = MAX_LINE_CHARS
+
+        /** `importer.defs#qualityReport`'s array limits. */
+        const val MAX_REPORT_DATASETS = 64
+        const val MAX_REPORT_DETAILS = 64
+        const val MAX_REPORT_AGREEMENT = 2048
     }
 }
