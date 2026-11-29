@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: UGRC rows other sources give are left out
-Utah's UGRC trails (`us-ut-ugrc`) SHALL be fetched without any row whose `DataSource` names OpenStreetMap (`OSM`), the Bureau of Land Management (`BLM`) or the Forest Service (`USFS`, `TrailNFS`), alone or among other sources, and without any row whose `DataSource` is blank. Such rows SHALL give no candidate, path or closure.
+Utah's UGRC trails (`us-ut-ugrc`) SHALL be fetched and read without any row whose `DataSource` names OpenStreetMap (`OSM`), the Bureau of Land Management (`BLM`), the Forest Service (`USFS`, `TrailNFS`, `Forest Service`, `National Forest`) or Trailforks, alone or among other sources, and without any row whose `DataSource` is blank. Such rows SHALL give no candidate, path or closure, even when a file holding them is given to extract.
 
 #### Scenario: Row copied from OpenStreetMap
 - **WHEN** a UGRC row has `DataSource` `OSM [MMP]`
@@ -55,7 +55,7 @@ A UGRC feature's `ride` candidates SHALL take their difficulty from `BikeDifficu
 - **THEN** its `ride` candidate has no difficulty
 
 ### Requirement: A preset's datasets take precedence in order
-When two agency candidates of one sport group and kind duplicate each other, the importer SHALL keep the one from the dataset its region preset lists first, before the existing order of preference. A mapped dataset listed in the preset SHALL come after the Forest Service, Park Service and BLM unless the preset lists it before them.
+When two agency candidates of one sport group and kind duplicate each other, the importer SHALL keep the one from the dataset given first, before the existing order of preference. The Forest Service, Park Service and BLM SHALL come before every mapped dataset; mapped datasets SHALL keep the order their region preset lists them in.
 
 #### Scenario: Draper over UGRC
 - **WHEN** `us-utah` lists `us-ut-draper` before `us-ut-ugrc`, and both give `ride` candidates for the Oak Vista Trail that duplicate each other
