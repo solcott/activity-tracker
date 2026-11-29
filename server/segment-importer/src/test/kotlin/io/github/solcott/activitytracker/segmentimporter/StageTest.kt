@@ -84,6 +84,8 @@ class StageTest {
     @Test
     fun aFileItCantReadIsRefusedBeforeAnyCall() {
         val version = assertFailsWith<IllegalArgumentException> { file(3, version = IMPORTER_VERSION + 1) }
+        val local = assertFailsWith<IllegalArgumentException> { file(3, version = 7) }
+        assertEquals(true, "format version 7" in local.message.orEmpty(), "re-extract a file from before mapped datasets' licences")
         assertEquals(true, "format version" in version.message.orEmpty())
         val first = assertFailsWith<IllegalArgumentException> { file(3, version = 1) }
         assertEquals(true, "format version 1" in first.message.orEmpty(), "re-extract a version 1 file")

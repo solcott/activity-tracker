@@ -1,0 +1,114 @@
+package io.github.solcott.activitytracker.segmentimporter
+
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.TrailDog
+import io.github.solcott.activitytracker.lexicon.app.TrailHorse
+import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
+import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import java.io.File
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * A mapped dataset's mapping file (segments/trail-datasets), `scripts/segment-datasets/<id>.json`: where its features come from, its
+ * licence and credit, and the field-equals-value tables that turn a feature into trails, closures and trail attributes. Field names are
+ * matched ignoring case, values ignoring case and surrounding spaces.
+ */
+@Serializable
+internal data class DatasetMapping(
+    /** Lower-case letters, digits and hyphens, the file's own name. */
+    val id: String,
+    val title: String? = null,
+    /** Where the fetch script downloads it from; the importer doesn't read it. */
+    val service: Service? = null,
+    /** One of [ALLOWED_LICENSES]. */
+    val license: String? = null,
+    /** Who to credit, at most [CandidateCutter.MAX_NAME_GRAPHEMES] graphemes. */
+    val attribution: String? = null,
+    /** The field holding each feature's stable id. */
+    val key: String? = null,
+    /** The field holding each feature's name. */
+    val name: String? = null,
+    /** Per sport group, the field values that open a feature to it. */
+    val open: Map<String, Map<String, List<String>>> = emptyMap(),
+    /** Per sport group, the field values that close a feature to it. */
+    val closed: Map<String, Map<String, List<String>>> = emptyMap(),
+    /** Per trail attribute ([ATTRIBUTES]), the field that gives it and, but for operator and website, its value table. */
+    val attributes: Map<String, AttributeField> = emptyMap(),
+) {
+    @Serializable data class Service(val type: String, val url: String, val where: String? = null)
+
+    /** A field and its values' table, from field value to the attribute's own value; null for a field read as written. */
+    @Serializable data class AttributeField(val field: String, val values: Map<String, String>? = null)
+
+    /** A mapping file that can't be used: [message] names the file and what's wrong. */
+    class Invalid(message: String) : IllegalArgumentException(message)
+
+    companion object {
+        /** The licences a mapped dataset may have: public domain, or attribution only (segments/trail-datasets). */
+        val ALLOWED_LICENSES = setOf("CC0-1.0", "PDDL-1.0", "public-domain", "CC-BY-4.0", "ODC-By-1.0")
+
+        /** The trail attributes a mapping may give, and each one's vocabulary; null for free text. */
+        val ATTRIBUTES: Map<String, List<String>?> =
+            mapOf(
+                "surface" to TrailSurfaces.all,
+                "dog" to TrailDog.all,
+                "horse" to TrailHorse.all,
+                "wheelchair" to TrailWheelchair.all,
+                "operator" to null,
+                "website" to null,
+            )
+
+        private val ID = Regex("[a-z0-9-]{1,64}")
+        private val json = Json { ignoreUnknownKeys = false }
+
+        /** [file] read and checked, or [Invalid] naming it and the first thing wrong. */
+        fun read(file: File): DatasetMapping {
+            val text = runCatching { file.readText() }
+            val decoded = text.mapCatching { json.decodeFromString(serializer(), it) }
+            val mapping = decoded.getOrNull()
+            val problem =
+                when {
+                    text.isFailure -> "can't read the mapping file (${text.exceptionOrNull()?.message})"
+                    mapping == null -> "not a mapping file (${decoded.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()})"
+                    else -> mapping.problem(file.nameWithoutExtension)
+                }
+            if (mapping == null || problem != null) throw Invalid("${file.path}: $problem")
+            return mapping
+        }
+    }
+
+    /** The first thing wrong with this mapping, read from a file named [fileId]; null when it's usable. */
+    @Suppress("CyclomaticComplexMethod", "ReturnCount") // One check per rule of the file format.
+    fun problem(fileId: String): String? {
+        if (!ID.matches(id)) return "id must be lower-case letters, digits and hyphens"
+        if (id != fileId) return "id $id doesn't match the file's name"
+        if (id in setOf("usfs", "nps", "blm", "osm")) return "id $id is an agency kind"
+        val license = license?.trim()?.takeIf { it.isNotEmpty() } ?: return "no license"
+        if (license !in ALLOWED_LICENSES)
+            return "license $license isn't an open licence the importer accepts (${ALLOWED_LICENSES.joinToString()})"
+        val attribution = attribution?.trim()?.takeIf { it.isNotEmpty() } ?: return "no attribution"
+        if (CandidateCutter.truncate(attribution) != attribution) return "attribution longer than 100 graphemes"
+        if (key.isNullOrBlank()) return "no key"
+        if (name.isNullOrBlank()) return "no name"
+        for ((table, groups) in listOf("open" to open, "closed" to closed)) {
+            groups.keys
+                .firstOrNull { it !in SegmentSportGroup.all }
+                ?.let {
+                    return "$table names an unknown sport group $it"
+                }
+        }
+        for ((attribute, mapped) in attributes) {
+            if (attribute !in ATTRIBUTES) return "unknown attribute $attribute"
+            val vocabulary = ATTRIBUTES.getValue(attribute)
+            if (vocabulary != null && mapped.values == null) return "attribute $attribute needs a values table"
+            mapped.values
+                ?.values
+                ?.firstOrNull { vocabulary != null && it !in vocabulary }
+                ?.let {
+                    return "attribute $attribute maps to $it, which isn't one of its values"
+                }
+        }
+        return null
+    }
+}

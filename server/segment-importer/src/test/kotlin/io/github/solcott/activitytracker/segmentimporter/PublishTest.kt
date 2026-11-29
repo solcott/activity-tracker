@@ -74,6 +74,9 @@ class PublishTest {
                 """"trail":{"surfaces":[{"surface":"gravel","percent":100}],"dog":"leashed"}}"""
         } else if (id.startsWith("lift-")) {
             """{"id":"$id","sport":"alpine","kind":"lift","name":"Summit Quad","line":"line-$id","source":"osm","license":"ODbL-1.0"}"""
+        } else if (id.startsWith("draper-")) {
+            """{"id":"$id","sport":"ride","name":"Oak Vista","line":"line-$id","source":"agency","license":"CC-BY-4.0",""" +
+                """"attribution":"Draper City GIS Division"}"""
         } else if (id.startsWith("usfs-")) {
             """{"id":"$id","sport":"hike","name":"Trail $id","line":"line-$id","source":"agency","license":"CC0-1.0",""" +
                 """"attribution":"USDA Forest Service"}"""
@@ -189,6 +192,17 @@ class PublishTest {
                 attribution = "USDA Forest Service",
             ),
             written("usfs-1"),
+        )
+    }
+
+    @Test
+    fun aMappedDatasetSegmentIsPublishedWithItsOwnLicence() = runTest {
+        appView(listOf("draper-1"))
+        assertEquals(listOf("draper-1"), publish(clients, "us-utah", clock).published)
+        val written = written("draper-1")
+        assertEquals(
+            Triple("agency", "CC-BY-4.0", "Draper City GIS Division"),
+            Triple(written.source, written.license, written.attribution),
         )
     }
 

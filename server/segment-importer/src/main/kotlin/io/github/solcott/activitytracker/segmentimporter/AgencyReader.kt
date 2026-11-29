@@ -27,6 +27,8 @@ internal class AgencyData(
     val skipped: Map<AgencyRules, Int>,
     /** Each keyed LineString or part that is open or closed to some group, named or not, in feature-key order. */
     val lines: List<AgencyLine> = emptyList(),
+    /** Per mapped dataset, how many features held each (field, value) its mapping's value tables don't list ([MappedRules.unmatched]). */
+    val unmatched: Map<AgencyRules, Map<UnmatchedValue, Int>> = emptyMap(),
 )
 
 /** One agency line as published, unsnapped: the groups its feature is open to ([AgencyRules.groupsOf]) and closed to. */
@@ -53,12 +55,19 @@ internal object AgencyReader {
     fun read(datasets: List<AgencyDataset>): AgencyData {
         val features = mutableListOf<Feature>()
         val skipped = mutableMapOf<AgencyRules, Int>()
+        val unmatched = mutableMapOf<AgencyRules, MutableMap<UnmatchedValue, Int>>()
         for ((rules, file) in datasets) {
             file.bufferedReader().useLines { lines ->
                 for (line in lines) {
                     val text = line.trim { it.isWhitespace() || it == RECORD_SEPARATOR }
                     if (text.isEmpty()) continue
-                    when (val read = feature(rules, Json.parseToJsonElement(text) as? JsonObject)) {
+                    val json = Json.parseToJsonElement(text) as? JsonObject
+                    if (rules is MappedRules && json != null) {
+                        for (value in rules.unmatched(propertiesOf(json))) unmatched
+                            .getOrPut(rules) { java.util.TreeMap() }
+                            .merge(value, 1, Int::plus)
+                    }
+                    when (val read = feature(rules, json)) {
                         null -> skipped.merge(rules, 1, Int::plus)
                         else -> features += read
                     }
@@ -73,7 +82,7 @@ internal object AgencyReader {
             sorted
                 .filter { it.groups.isNotEmpty() || it.closed.isNotEmpty() }
                 .flatMap { feature -> feature.lines.map { AgencyLine(feature.groups, feature.closed, it) } }
-        return AgencyData(ways, snapper.points, skipped, lines)
+        return AgencyData(ways, snapper.points, skipped, lines, unmatched)
     }
 
     /** One way per line of the trail [features], in order, their points snapped together by [snapper]. */
@@ -102,10 +111,7 @@ internal object AgencyReader {
     @Suppress("ReturnCount") // Each way a feature can lack an id or a line.
     private fun feature(rules: AgencyRules, json: JsonObject?): Feature? {
         if (json == null) return null
-        val properties =
-            (json["properties"] as? JsonObject).orEmpty().entries.associate { (k, v) ->
-                k.lowercase() to (v as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
-            }
+        val properties = propertiesOf(json)
         val key = rules.featureKey(properties) ?: return null
         val geometry = json["geometry"] as? JsonObject ?: return null
         val coordinates = geometry["coordinates"] as? JsonArray ?: return null
@@ -131,6 +137,12 @@ internal object AgencyReader {
             attributes,
         )
     }
+
+    /** A feature's properties by lower-cased field name, each as text; null for JSON null or a nested value. */
+    private fun propertiesOf(json: JsonObject): Map<String, String?> =
+        (json["properties"] as? JsonObject).orEmpty().entries.associate { (k, v) ->
+            k.lowercase() to (v as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
+        }
 
     /** A GeoJSON position, `[longitude, latitude]` with an optional height, or null when it isn't one in range. */
     @Suppress("ReturnCount") // Each way a position can be malformed.

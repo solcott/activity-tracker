@@ -103,6 +103,38 @@ Every feature with a key counts, named or not, including those that give no cand
 
 BLM codes are read literally, so a mis-coded trail closes OSM's candidates along it. Moab's Slickrock Trail is coded `MTC_ONLY` (motorcycles only), so OSM's Slickrock rides, runs and hikes are all left out. Check the report's counts after each run.
 
+## Mapped datasets
+
+Cities, counties and states publish trail layers too, under licences that vary (segments/trail-datasets). Each one the importer reads has a mapping file, `scripts/segment-datasets/<id>.json`, instead of code: the id (lower-case letters, digits and hyphens, the file's own name, such as `us-ut-draper`), a title, the ArcGIS layer it's fetched from with an optional `where` filter, its licence, its attribution (at most 100 graphemes), its key and name fields, and value tables:
+
+```json
+{
+  "id": "us-ut-draper",
+  "service": {"type": "arcgis", "url": "https://services2.arcgis.com/.../Draper_City_Trails_view/FeatureServer/1", "where": "1=1"},
+  "license": "CC-BY-4.0",
+  "attribution": "Draper City GIS Division",
+  "key": "ID",
+  "name": "Name",
+  "open": {"ride": {"BikesAllowed": ["Yes"]}, "run": {"HikingAllowed": ["Yes"]}, "hike": {"HikingAllowed": ["Yes"]}},
+  "closed": {"ride": {"BikesAllowed": ["No"]}, "run": {"HikingAllowed": ["No"]}, "hike": {"HikingAllowed": ["No"]}},
+  "attributes": {"dog": {"field": "DogsAllowed", "values": {"No": "no", "On-Leash": "leashed", "Off-Leash": "yes"}}, "operator": {"field": "Owner"}}
+}
+```
+
+- **`open`** and **`closed`**: per sport group, the field values that open a feature to it or close it, as agency closures do. A named feature is a trail for each group a value opens; a value neither table lists opens and closes nothing.
+- **`attributes`**: `surface`, `dog`, `horse` and `wheelchair` map field values to the attribute's own values; `operator` and `website` name a field read as written. A value the table doesn't list, or a blank, gives nothing, and the run logs each mapped field's unmatched values with counts (`Unmatched us-ut-draper DogsAllowed values: Seasonal (1)`), so a dataset that changes its values shows up. Their source is `local`, credited by the attribution.
+- Field names match ignoring case, values ignoring case and surrounding spaces. A feature with a blank key is skipped and counted; candidates name its features `<id>:<key>`.
+
+**The licence gate.** A mapping's licence must be `CC0-1.0`, `PDDL-1.0`, `public-domain` (US government works stated as public domain but not licensed), `CC-BY-4.0` or `ODC-By-1.0`. The fetch script refuses any other licence before it downloads anything, and `extract` refuses it again when it reads the mapping, so a hand-fetched file can't slip through. Share-alike (ODbL, CC BY-SA) and non-commercial licences are refused. A mapped dataset's candidates and paths carry its own licence and attribution, keeping `source` `agency`.
+
+Give a mapped dataset to `extract` with `--dataset <mapping.json>=<file.geojsonl>`, beside or instead of `--agency`, as many as cover the region:
+
+```bash
+./gradlew :server-segment-importer:run --args="extract server/segment-importer/src/test/resources/trails.osm.pbf --dataset server/segment-importer/src/test/resources/datasets/test-draper.json=server/segment-importer/src/test/resources/draper-trails.geojsonl --region test-region --out build/draper-test.ndjson"
+```
+
+A preset lists its mapped datasets in `DATASETS`, and `scripts/segment-fetch.sh` fetches each into `build/segment-import/<region>/datasets/<id>.geojsonl`, keeping the features in the box that pass the mapping's filter. To write a new mapping, `scripts/segment-dataset-probe.sh <layer-url>` prints a layer's fields with their types and coded values, its feature count, geometry type and published licence and credit text.
+
 ## Publish
 
 ```bash

@@ -166,6 +166,24 @@ class PathsTest {
     }
 
     @Test
+    fun aMappedDatasetsPathCarriesItsLicence() {
+        val mapping = DatasetMapping.read(java.io.File(requireNotNull(javaClass.getResource("/datasets/test-draper.json")).toURI()))
+        val features = java.io.File(requireNotNull(javaClass.getResource("/draper-trails.geojsonl")).toURI())
+        val data =
+            OsmData(emptyList(), emptyList(), NodeCoords(LongArray(0))) +
+                AgencyReader.read(listOf(AgencyDataset(MappedRules(mapping), features)))
+        val paths = pathsOf(data)
+        assertTrue(paths.isNotEmpty())
+        assertEquals(
+            setOf(Triple("agency", "CC-BY-4.0", "Draper City GIS Division")),
+            paths.map { Triple(it.source, it.license, it.attribution) }.toSet(),
+        )
+        val usfs =
+            pathsOf(osm { chain("Creek Trail", 100, 1, { path(it) }) } + agency("Ridge", east = 2_000.0)).single { it.source == "agency" }
+        assertEquals("CC0-1.0" to "USDA Forest Service", usfs.license to usfs.attribution)
+    }
+
+    @Test
     fun anAgencyTrailOsmLacksKeepsItsPath() {
         val osmData = osm { chain("Creek Trail", 100, 3, { path(it) }) }
         val paths = pathsOf(osmData + agency("Ridge", east = 2_000.0))

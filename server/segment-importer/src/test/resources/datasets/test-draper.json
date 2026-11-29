@@ -1,0 +1,25 @@
+{
+  "id": "test-draper",
+  "title": "Draper City Trails (test fixture)",
+  "service": {"type": "arcgis", "url": "https://example.invalid/draper-trails.geojsonl", "where": "1=1"},
+  "license": "CC-BY-4.0",
+  "attribution": "Draper City GIS Division",
+  "key": "ID",
+  "name": "Name",
+  "open": {
+    "ride": {"BikesAllowed": ["Yes"]},
+    "run": {"HikingAllowed": ["Yes"]},
+    "hike": {"HikingAllowed": ["Yes"]}
+  },
+  "closed": {
+    "ride": {"BikesAllowed": ["No"]},
+    "run": {"HikingAllowed": ["No"]},
+    "hike": {"HikingAllowed": ["No"]}
+  },
+  "attributes": {
+    "surface": {"field": "Surface", "values": {"Paved": "paved", "Unpaved": "dirt"}},
+    "dog": {"field": "DogsAllowed", "values": {"No": "no", "On-Leash": "leashed", "Off-Leash": "yes"}},
+    "horse": {"field": "EquestriansAllowed", "values": {"Yes": "yes", "No": "no"}},
+    "operator": {"field": "Owner"}
+  }
+}

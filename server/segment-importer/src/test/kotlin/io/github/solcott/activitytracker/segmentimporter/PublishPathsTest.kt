@@ -91,6 +91,26 @@ class PublishPathsTest {
     }
 
     @Test
+    fun aMappedDatasetsPathIsPublishedWithItsOwnLicence() = runTest {
+        services()
+        segments += segment("3ka", east = 0.0)
+        val draper =
+            PathEntry(
+                "draper",
+                PathKind.TRAIL,
+                "Oak Vista",
+                listOf(line(0.0, 0.0, 5_000.0)),
+                5_000,
+                "agency",
+                "CC-BY-4.0",
+                "Draper City GIS Division",
+            )
+        assertEquals(listOf("draper"), publishPaths(clients, listOf(draper), VT, clock).published)
+        val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "draper"))
+        assertEquals(Triple("agency", "CC-BY-4.0", "Draper City GIS Division"), Triple(record.source, record.license, record.attribution))
+    }
+
+    @Test
     fun nothingNewPublishesNothing() = runTest {
         services()
         val result = publishPaths(clients, listOf(anns, pine), VT, clock)

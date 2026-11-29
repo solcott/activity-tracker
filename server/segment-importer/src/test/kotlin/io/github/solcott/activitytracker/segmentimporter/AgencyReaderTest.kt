@@ -99,7 +99,7 @@ class AgencyReaderTest {
 
     @Test
     fun featuresWithoutAnIdAreSkippedAndClosedOnesLeftOut() {
-        assertEquals(mapOf(AgencyRules.USFS to 1), agency.skipped)
+        assertEquals(mapOf<AgencyRules, Int>(AgencyRules.USFS to 1), agency.skipped)
         assertEquals(emptyList(), ways("Orphan") + ways("Service Path") + ways("Future Loop"))
         assertEquals(
             setOf("Beaver Pond", "Long Trail", "Oak Trail", "Ridge Path", "Valley Trail"),
@@ -137,7 +137,7 @@ class AgencyReaderTest {
     @Test
     fun blmFeaturesByTheirModesAndAccess() {
         val blm = AgencyReader.read(listOf(AgencyDataset(AgencyRules.BLM, fixture("blm-trails.geojsonl"))))
-        assertEquals(mapOf(AgencyRules.BLM to 1), blm.skipped, "Lost Spur has no Original_GlobalID")
+        assertEquals(mapOf<AgencyRules, Int>(AgencyRules.BLM to 1), blm.skipped, "Lost Spur has no Original_GlobalID")
         assertEquals(
             listOf("Hidden Valley", "La Sal Nordic", "Mill Creek Rim", "Sand Flats Loop", "Slickrock Connector"),
             blm.ways.mapNotNull { it.name }.sorted(),

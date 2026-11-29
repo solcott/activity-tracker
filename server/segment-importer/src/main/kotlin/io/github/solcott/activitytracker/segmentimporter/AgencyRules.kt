@@ -8,14 +8,18 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * Which features of a public agency's trail dataset are trails for which sport group (segments/trail-candidates), one entry per dataset
- * kind an operator names with `--agency <kind>=<file>`. [AgencyReader] reads a feature's [properties][featureKey] (keys lower-cased, since
- * the published files use upper case and the agency's map service lower case) into the tags of an [OsmWay] these rules then read: its
- * [NAME], its [GROUPS] and its [KEY]. Agency trails go both ways, and are never excluded once read.
+ * Which features of a public trail dataset are trails for which sport group (segments/trail-candidates): an object for each agency kind an
+ * operator names with `--agency <kind>=<file>`, and a [MappedRules] for each mapped dataset (segments/trail-datasets) named with `--dataset
+ * <mapping.json>=<file>`. [AgencyReader] reads a feature's [properties][featureKey] (keys lower-cased, since the published files use upper
+ * case and the agency's map service lower case) into the tags of an [OsmWay] these rules then read: its [NAME], its [GROUPS] and its [KEY].
+ * Agency trails go both ways, and are never excluded once read.
  */
-internal enum class AgencyRules(val kind: String, override val attribution: String) : TrailRules {
+internal sealed interface AgencyRules : TrailRules {
+    /** The dataset's kind: `usfs`, `nps`, `blm`, or a mapped dataset's id. It prefixes the dataset's feature ids. */
+    val kind: String
+
     /** The Forest Service's National Forest System trails (`TrailNFS_Publish`): one trail is several features, split at mileposts. */
-    USFS("usfs", "USDA Forest Service") {
+    data object USFS : FederalRules("usfs", "USDA Forest Service") {
         override fun nameOf(properties: Map<String, String?>): String? = properties["trail_name"]
 
         override fun featureKey(properties: Map<String, String?>): String? {
@@ -66,10 +70,10 @@ internal enum class AgencyRules(val kind: String, override val attribution: Stri
                         ?.let { use -> USFS_SEASONS.firstNotNullOfOrNull { usfsSeason(fields, "${use}_$it")?.let(FactDates::slashRange) } },
             )
         }
-    },
+    }
 
     /** The Park Service's public trails (`NPS_Public_Trails`), whose listed uses are free text in practice. */
-    NPS("nps", "National Park Service") {
+    data object NPS : FederalRules("nps", "National Park Service") {
         override fun nameOf(properties: Map<String, String?>): String? = properties["trlname"]
 
         override fun featureKey(properties: Map<String, String?>): String? = properties["geometryid"]?.trim()?.takeIf { it.isNotEmpty() }
@@ -105,10 +109,10 @@ internal enum class AgencyRules(val kind: String, override val attribution: Stri
                 operator = fields["maintainer"]?.takeIf { FactValues.meaningful(it) != null }?.let(FactValues::operator),
             )
         }
-    },
+    }
 
     /** BLM's public managed trails (`BLM_Natl_GTLF_Public_Managed_Trails`), whose allowed-mode codes name who may use each trail. */
-    BLM("blm", "Bureau of Land Management") {
+    data object BLM : FederalRules("blm", "Bureau of Land Management") {
         override fun nameOf(properties: Map<String, String?>): String? = properties["route_prmry_nm"]
 
         override fun featureKey(properties: Map<String, String?>): String? =
@@ -148,28 +152,31 @@ internal enum class AgencyRules(val kind: String, override val attribution: Stri
 
         override fun facts(tags: Map<String, String>, group: String?): WayFacts =
             WayFacts(surface = AgencyFacts.blmSurface(tags.attributeFields()["obsrve_srfce_type"]), source = TrailSource.BLM)
-    };
+    }
+
+    /** A US federal agency's dataset, which it publishes in the public domain. */
+    sealed class FederalRules(override val kind: String, override val attribution: String) : AgencyRules {
+        override val license: String
+            get() = LICENSE_CC0
+    }
 
     override val source: String
         get() = SegmentSource.AGENCY
 
-    override val license: String
-        get() = LICENSE_AGENCY
-
     /** The feature's name as published, before [nameFrom] tidies it. */
-    protected abstract fun nameOf(properties: Map<String, String?>): String?
+    fun nameOf(properties: Map<String, String?>): String?
 
     /** The feature's stable id within its dataset, or null when it has none and must be skipped. */
-    abstract fun featureKey(properties: Map<String, String?>): String?
+    fun featureKey(properties: Map<String, String?>): String?
 
     /** The groups the feature is a trail for, before its name is considered. */
-    abstract fun groupsOf(properties: Map<String, String?>): Set<String>
+    fun groupsOf(properties: Map<String, String?>): Set<String>
 
     /**
      * The groups the feature says the trail is closed to, which OSM candidates along it may not invite (segments/trail-candidates). A group
      * missing from [groupsOf] isn't closed: none of the datasets says "not listed" to mean "not allowed".
      */
-    open fun closedTo(properties: Map<String, String?>): Set<String> = emptySet()
+    fun closedTo(properties: Map<String, String?>): Set<String> = emptySet()
 
     /** The feature's name, trimmed and title-cased when it's all capitals; null when it has none. */
     fun nameFrom(properties: Map<String, String?>): String? = nameOf(properties)?.trim()?.takeIf { it.isNotEmpty() }?.let(::titleCased)
@@ -184,7 +191,7 @@ internal enum class AgencyRules(val kind: String, override val attribution: Stri
     override fun directions(tags: Map<String, String>, group: String): Directions = Directions.BOTH
 
     /** The feature properties [AgencyReader] keeps in a way's tags as `agency:<field>`, for [facts] (segments/trail-attributes). */
-    abstract val attributeFields: List<String>
+    val attributeFields: List<String>
 
     companion object {
         /** The tags [AgencyReader] gives an agency way. */
@@ -198,7 +205,7 @@ internal enum class AgencyRules(val kind: String, override val attribution: Stri
         const val FIELD = "agency:"
 
         /** The kept attribute fields among an agency way's tags, by field name. */
-        private fun Map<String, String>.attributeFields(): Map<String, String> =
+        fun Map<String, String>.attributeFields(): Map<String, String> =
             entries.filter { it.key.startsWith(FIELD) }.associate { it.key.removePrefix(FIELD) to it.value }
 
         private const val MILEPOST_DECIMALS = 3
@@ -275,7 +282,7 @@ internal enum class AgencyRules(val kind: String, override val attribution: Stri
         private val BLM_RESTRICTED = setOf("ALL", "ADMIN ONLY", "AUTHORIZED/PERMITTED USER ONLY")
 
         /** The rules for an operator's `--agency` kind, or null for a kind the importer doesn't know. */
-        fun ofKind(kind: String): AgencyRules? = entries.firstOrNull { it.kind == kind }
+        fun ofKind(kind: String): AgencyRules? = listOf(USFS, NPS, BLM).firstOrNull { it.kind == kind }
 
         /**
          * [name] in title case when it has letters and none of them lower case ("BEAVER POND TRAIL" to "Beaver Pond Trail"); any other name

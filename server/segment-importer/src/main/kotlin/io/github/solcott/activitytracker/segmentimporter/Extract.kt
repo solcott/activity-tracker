@@ -14,13 +14,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The candidates file's format; bump it when what a line holds changes, so a reader can refuse a file it doesn't know. */
-internal const val IMPORTER_VERSION = 7
+internal const val IMPORTER_VERSION = 8
 
 /** The licence of OSM-derived lines, on every candidate and on the segments published from them. */
 internal const val LICENSE_OSM = "ODbL-1.0"
 
-/** The licence of agency trail data, which US agencies publish in the public domain. */
-internal const val LICENSE_AGENCY = "CC0-1.0"
+/** The licence of US federal agencies' trail data, which they publish in the public domain; a mapped dataset names its own. */
+internal const val LICENSE_CC0 = "CC0-1.0"
 
 /** The first line of a candidates file. */
 @Serializable
@@ -90,6 +90,7 @@ internal fun extract(
     println("Wrote ${candidates.size} candidates for $region to $out: ${counts.entries.joinToString { (g, n) -> "$n $g" }}")
     for ((group, n) in closures.leftOut) println("Left out $n $group candidates along agency closures")
     for ((rules, skipped) in agencyData?.skipped.orEmpty()) println("Skipped $skipped ${rules.kind} features with no feature id or no line")
+    for (line in unmatchedReport(agencyData)) println(line)
     paths?.let { file ->
         val entries = pathsOf(data, words, refBridgeM, candidates)
         file.bufferedWriter().use { writePaths(it, region, entries) }
@@ -98,6 +99,14 @@ internal fun extract(
     }
     if (!words.known) println("No generic words for the language '${words.language}': names are kept as their source has them")
 }
+
+/** One line per mapped field whose values its mapping doesn't list, with how many features held each (segments/trail-datasets). */
+internal fun unmatchedReport(data: AgencyData?): List<String> =
+    data?.unmatched.orEmpty().flatMap { (rules, values) ->
+        values.entries.groupBy({ it.key.field }, { "${it.key.value} (${it.value})" }).map { (field, counts) ->
+            "Unmatched ${rules.kind} $field values: ${counts.joinToString()}"
+        }
+    }
 
 /**
  * Whether a line clearly climbs or descends by [terrain] (segments/segment-direction), counted as the AppView counts terrain elevation:

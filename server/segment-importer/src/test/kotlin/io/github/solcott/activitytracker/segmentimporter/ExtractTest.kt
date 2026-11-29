@@ -6,10 +6,12 @@ import java.io.PrintStream
 import kotlin.io.path.createTempFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -53,6 +55,31 @@ class ExtractTest {
         )
         assertTrue("Left out 6 ride candidates along agency closures" in report, report)
         assertFalse("Left out" in captured { extract(fixture(), emptyList(), "test-region", out) })
+    }
+
+    private val draper by lazy { MappedRules(DatasetMapping.read(resource("datasets/test-draper.json"))) }
+
+    @Test
+    fun extractsOsmAndAMappedDatasetTogether() {
+        val out = createTempFile("candidates", ".ndjson").toFile()
+        val report = captured { extract(fixture(), listOf(AgencyDataset(draper, resource("draper-trails.geojsonl"))), "test-region", out) }
+        matches("expected-candidates-draper.ndjson", out)
+        val entries = out.readLines().drop(1).map { Json.parseToJsonElement(it).jsonObject }
+        fun JsonObject.text(key: String) = get(key)?.jsonPrimitive?.content
+        val draperEntries = entries.filter { it.text("source") == "agency" }
+        assertTrue(draperEntries.isNotEmpty())
+        for (entry in draperEntries) {
+            assertEquals("CC-BY-4.0" to "Draper City GIS Division", entry.text("license") to entry.text("attribution"))
+        }
+        assertTrue(draperEntries.any { "test-draper:TC_7" in it.getValue("agencyFeatures").toString() })
+        // Lone Peak Summit, closed to bikes, runs along OSM's Plunge.
+        assertTrue(
+            entries.none { it.text("source") == "osm" && it.text("sport") == "ride" && it.text("name") == "Plunge" },
+            "Bikes not allowed",
+        )
+        assertTrue(Regex("Left out \\d+ ride candidates along agency closures").containsMatchIn(report), report)
+        assertTrue("Skipped 1 test-draper features with no feature id or no line" in report, report)
+        assertTrue("Unmatched test-draper DogsAllowed values: Seasonal (1)" in report, report)
     }
 
     /** Runs [extract] on the PBF fixture and every agency fixture into [out], returning what it printed. */
@@ -107,6 +134,29 @@ class ExtractTest {
             Command.Extract(null, listOf(AgencyDataset(AgencyRules.BLM, File("blm.geojsonl"))), "us-utah", out),
             extract("--agency", "blm=blm.geojsonl", "--region", "us-utah", "--out", "out.ndjson"),
         )
+        val mapping = resource("datasets/test-draper.json")
+        assertEquals(
+            Command.Extract(pbf, listOf(AgencyDataset(draper, File("draper.geojsonl"))), "us-utah", out),
+            extract("region.osm.pbf", "--dataset", "${mapping.path}=draper.geojsonl", "--region", "us-utah", "--out", "out.ndjson"),
+        )
+        assertEquals(
+            Command.Extract(null, listOf(AgencyDataset(draper, File("draper.geojsonl"))), "us-utah", out),
+            extract("--dataset", "${mapping.path}=draper.geojsonl", "--region", "us-utah", "--out", "out.ndjson"),
+            "a mapped dataset alone is an input",
+        )
+        assertNull(extract("--dataset", mapping.path, "--region", "us-utah", "--out", "out.ndjson"), "no file")
+        val missing =
+            assertFailsWith<DatasetMapping.Invalid> {
+                extract("--dataset", "missing/us-ut-sandy.json=sandy.geojsonl", "--region", "us-utah", "--out", "out.ndjson")
+            }
+        assertTrue("missing/us-ut-sandy.json" in missing.message.orEmpty())
+        val nonCommercial = kotlin.io.path.createTempDirectory("mappings").toFile().resolve("test-draper.json")
+        nonCommercial.writeText(mapping.readText().replace("\"CC-BY-4.0\"", "\"CC-BY-NC-4.0\""))
+        val refused =
+            assertFailsWith<DatasetMapping.Invalid> {
+                extract("--dataset", "${nonCommercial.path}=draper.geojsonl", "--region", "us-utah", "--out", "out.ndjson")
+            }
+        assertTrue("CC-BY-NC-4.0 isn't an open licence" in refused.message.orEmpty())
         assertNull(extract("--agency", "fws=fws.geojsonl", "--region", "us-vermont", "--out", "out.ndjson"), "unknown kind")
         assertNull(extract("--agency", "usfs", "--region", "us-vermont", "--out", "out.ndjson"), "no file")
         assertNull(extract("--region", "us-vermont", "--out", "out.ndjson"), "no input")

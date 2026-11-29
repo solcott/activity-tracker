@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class AgencyRulesFactsTest {
     /** One feature of [rules]' dataset with [properties], as the way the reader makes of it. */
-    private fun way(rules: AgencyRules, properties: Map<String, String>): OsmWay {
+    private fun way(rules: AgencyRules.FederalRules, properties: Map<String, String>): OsmWay {
         val ids =
             when (rules) {
                 AgencyRules.USFS -> mapOf("TRAIL_NAME" to "Ridge", "TRAIL_CN" to "1", "HIKER_PEDESTRIAN_MANAGED" to "01/01-12/31")
@@ -34,7 +34,7 @@ class AgencyRulesFactsTest {
         return AgencyReader.read(listOf(AgencyDataset(rules, file))).ways.single()
     }
 
-    private fun facts(rules: AgencyRules, group: String? = "hike", vararg properties: Pair<String, String>) =
+    private fun facts(rules: AgencyRules.FederalRules, group: String? = "hike", vararg properties: Pair<String, String>) =
         rules.facts(way(rules, mapOf(*properties)).tags, group)
 
     @Test
