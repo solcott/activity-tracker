@@ -53,7 +53,9 @@ private fun SegmentLayout(@PreviewParameter(SegmentLayoutStates::class) state: S
 
 class SegmentLayoutStates :
     OtherSamples<SegmentState>(
-        SegmentSamples.variants.filterKeys { it in setOf(SegmentSamples.OPEN_STREET_MAP, SegmentSamples.BOARDS_FAILED) },
+        SegmentSamples.variants.filterKeys {
+            it in setOf(SegmentSamples.OPEN_STREET_MAP, SegmentSamples.BOARDS_FAILED, SegmentSamples.LOCAL_DATASET)
+        },
     )
 
 /** The Conditions card (segments/trail-reports): Muddy leading with photos, Closed in the error colour, and asking a recent rider. */

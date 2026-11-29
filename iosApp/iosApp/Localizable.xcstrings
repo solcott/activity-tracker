@@ -26225,6 +26225,17 @@
         }
       }
     },
+    "trail_source_local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local trail data"
+          }
+        }
+      }
+    },
     "trail_source_nps" : {
       "extractionState" : "manual",
       "localizations" : {

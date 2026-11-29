@@ -1104,6 +1104,7 @@
     <string name="trail_source_usfs">Forest Service</string>
     <string name="trail_source_nps">Park Service</string>
     <string name="trail_source_blm">BLM</string>
+    <string name="trail_source_local">Local trail data</string>
     <string name="trail_source_imported">Imported</string>
     <plurals name="trail_source_community">
         <item quantity="one">Community · %1$s rider</item>

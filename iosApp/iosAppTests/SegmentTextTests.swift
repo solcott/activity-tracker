@@ -74,7 +74,7 @@ struct SegmentTextTests {
         let state = try #require(Samples.segmentVariants["openStreetMap"])
         let credit = try #require(state.credit)
         let texts = SegmentPageTexts.shared
-        #expect(SegmentCreditTexts.shared.links(credit: credit))
+        #expect(SegmentCreditTexts.shared.url(credit: credit, line: 0) == PlaceTexts.shared.OSM_COPYRIGHT_URL)
         #expect(SegmentCreditTexts.shared.lines(credit: credit).map(read) == ["© OpenStreetMap contributors", "Data licence: ODbL-1.0"])
         let mayor = try #require(state.mayor)
         #expect(read(texts.mayorValue(entry: try #require(mayor.leader))) == "14 efforts")

@@ -232,6 +232,44 @@ object SegmentSamples {
             return trail.copy(content = ContentStates.loaded(view))
         }
 
+    /**
+     * [trail] imported from a mapped city dataset (segments/trail-datasets): Draper City's CC BY 4.0 data, its surface, dogs, horses and
+     * operator from "Local trail data", and the credit naming the licence with a link to its deed.
+     */
+    val localDataset: SegmentState
+        get() {
+            val local = setOf(TrailDetail.SURFACE, TrailDetail.DOG, TrailDetail.HORSE, TrailDetail.OPERATOR)
+            val base = checkNotNull(trail.segment)
+            val view =
+                base.copy(
+                    record =
+                        base.record.copy(
+                            name = "Oak Vista",
+                            source = SegmentSource.AGENCY,
+                            license = "CC-BY-4.0",
+                            attribution = "Draper City GIS Division",
+                        ),
+                    trail = fakeTrailAttributes().copy(dog = TrailDog.LEASHED, operator = "Draper City"),
+                    trailDetails =
+                        listOf(
+                                TrailDetail.SAC_SCALE,
+                                TrailDetail.MTB_SCALE,
+                                TrailDetail.TRAIL_CLASS,
+                                TrailDetail.SURFACE,
+                                TrailDetail.SMOOTHNESS,
+                                TrailDetail.WIDTH,
+                                TrailDetail.LIT,
+                                TrailDetail.DOG,
+                                TrailDetail.HORSE,
+                                TrailDetail.SEASON,
+                                TrailDetail.OPERATOR,
+                                TrailDetail.WEBSITE,
+                            )
+                            .map { TrailDetailInfo(it, if (it in local) TrailSource.LOCAL else TrailSource.OSM) },
+                )
+            return trail.copy(content = ContentStates.loaded(view), credit = SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"))
+        }
+
     /** [trailCommunity] with the lighting sheet open: its source, the viewer's answer, and Maya's suggestion. */
     val trailSheet: SegmentState
         get() = trailCommunity.let {
@@ -505,6 +543,7 @@ object SegmentSamples {
                 GROUP to group,
                 ONE_WAY to oneWay,
                 GROUP_BY_CLIMB to groupByClimb,
+                LOCAL_DATASET to localDataset,
             )
 
     const val RENAMED = "renamed"
@@ -515,6 +554,7 @@ object SegmentSamples {
     const val GROUP = "group"
     const val ONE_WAY = "oneWay"
     const val GROUP_BY_CLIMB = "groupByClimb"
+    const val LOCAL_DATASET = "localDataset"
 }
 
 object SegmentMapSamples {
@@ -523,6 +563,13 @@ object SegmentMapSamples {
     /** An OpenStreetMap segment: its credit over the map's corner. */
     val credited: SegmentMapState
         get() = SegmentMapState(ContentStates.loaded(content.copy(credit = SegmentCredit.OpenStreetMap("ODbL-1.0"))))
+
+    /** A mapped city dataset's segment: Draper City named, and its CC BY 4.0 licence linking to its deed. */
+    val attributionLicence: SegmentMapState
+        get() =
+            SegmentMapState(
+                ContentStates.loaded(content.copy(credit = SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"))),
+            )
 
     /** An agency's segment, naming the agency. */
     val agency: SegmentMapState
@@ -533,7 +580,7 @@ object SegmentMapSamples {
 
     /** Every shared sample and the credited ones, for the native page's previews and snapshots. */
     val variants: Map<String, SegmentMapState>
-        get() = all + mapOf("credited" to credited, "agency" to agency)
+        get() = all + mapOf("credited" to credited, "agency" to agency, "attributionLicence" to attributionLicence)
 }
 
 object SegmentLeaderboardSamples {

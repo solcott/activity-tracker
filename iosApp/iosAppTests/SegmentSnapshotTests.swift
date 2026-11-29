@@ -16,7 +16,7 @@ struct SegmentSnapshotTests {
         "conditionsAsk",
     ]
     nonisolated private static let variants = [
-        "openStreetMap", "boardsFailed", "duplicate", "group", "oneWay", "groupByClimb",
+        "openStreetMap", "boardsFailed", "duplicate", "group", "oneWay", "groupByClimb", "localDataset",
     ]
     /// Tall enough for the whole page down to its efforts.
     private static let tall = CGSize(width: 393, height: 1_700)

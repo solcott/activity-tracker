@@ -828,6 +828,15 @@ class SegmentPresenterTest {
     }
 
     @Test
+    fun aMappedDatasetSegmentCreditsItsAttributionAndLicence() = runTest {
+        assertEquals(
+            SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"),
+            creditFor("agency", "CC-BY-4.0", attribution = "Draper City GIS Division"),
+        )
+        assertEquals(SegmentCredit.Agency("ODC-By-1.0"), creditFor("agency", "ODC-By-1.0"))
+    }
+
+    @Test
     fun anAthleteSegmentsAttributionIsIgnored() = runTest {
         assertNull(creditFor("athlete", "CC0-1.0", attribution = "USDA Forest Service"))
     }

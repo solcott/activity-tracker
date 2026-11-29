@@ -117,7 +117,7 @@ struct InteractiveMapsTextTests {
         let state = try #require(Samples.segmentMap["credited"])
         let content = try #require(state.content.data as? SegmentMapContent)
         let credit = try #require(content.credit)
-        #expect(SegmentCreditTexts.shared.links(credit: credit))
+        #expect(SegmentCreditTexts.shared.url(credit: credit, line: 0) == PlaceTexts.shared.OSM_COPYRIGHT_URL)
         #expect(
             SegmentCreditTexts.shared.lines(credit: credit).map(AppStrings.string) == [
                 "© OpenStreetMap contributors", "Data licence: ODbL-1.0",

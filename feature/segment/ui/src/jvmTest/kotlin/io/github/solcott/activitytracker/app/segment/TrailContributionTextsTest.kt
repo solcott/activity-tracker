@@ -31,6 +31,7 @@ class TrailContributionTextsTest {
     fun rowsSayWhereEachValueCameFrom() {
         assertEquals(AppText.named("trail_source_osm"), row(Detail.SURFACE).source)
         assertEquals(AppText.named("trail_source_usfs"), row(Detail.WIDTH).source)
+        assertEquals(AppText.named("trail_source_local"), TrailContributionTexts.sourceText(TrailSource.LOCAL, null))
         val dogs = row(Detail.DOG)
         assertTrue(dogs.community)
         assertEquals(
@@ -122,7 +123,7 @@ class TrailContributionTextsTest {
                         TrailContributionTexts.picker(community, key).title +
                         TrailTexts.labelOf(key)
                 } +
-                listOf(TrailSource.OSM, TrailSource.USFS, TrailSource.NPS, TrailSource.BLM, TrailSource.IMPORTED).map {
+                listOf(TrailSource.OSM, TrailSource.USFS, TrailSource.NPS, TrailSource.BLM, TrailSource.LOCAL, TrailSource.IMPORTED).map {
                     TrailContributionTexts.sourceText(it, null)
                 } +
                 listOfNotNull(TrailContributionTexts.sheet(community, Detail.LIT, null)?.source) +

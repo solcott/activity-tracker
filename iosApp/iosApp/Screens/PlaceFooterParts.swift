@@ -23,15 +23,14 @@ struct PlaceStatusHelp: View {
 }
 
 /// A segment's data credit as lines (`SegmentCreditTexts`): OpenStreetMap's first, linking to its copyright page when it does, then
-/// the licence. `compact` for the box over a map, whose lines are a size smaller.
+/// the licence, an attribution licence linking to its deed. `compact` for the box over a map, whose lines are a size smaller.
 struct CreditLines: View {
     let credit: SegmentCredit
     var compact = false
 
     var body: some View {
-        let links = SegmentCreditTexts.shared.links(credit: credit)
         ForEach(Array(SegmentCreditTexts.shared.lines(credit: credit).enumerated()), id: \.offset) { index, line in
-            if index == 0, links, let url = URL(string: PlaceTexts.shared.OSM_COPYRIGHT_URL) {
+            if let link = SegmentCreditTexts.shared.url(credit: credit, line: Int32(index)), let url = URL(string: link) {
                 if compact {
                     Link(destination: url) { Text(line) }.font(.footnote)
                 } else {

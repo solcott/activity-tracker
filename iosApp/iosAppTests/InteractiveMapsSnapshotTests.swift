@@ -9,7 +9,9 @@ import Testing
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct InteractiveMapsSnapshotTests {
-    nonisolated private static let mapSamples = ["loading", "failed", "loaded", "refreshFailed", "credited", "agency"]
+    nonisolated private static let mapSamples = [
+        "loading", "failed", "loaded", "refreshFailed", "credited", "agency", "attributionLicence",
+    ]
     nonisolated private static let browseSamples = [
         "loading", "failed", "loaded", "refreshFailed", "selected", "tooWide", "nameResults", "nothingHere", "nowhere", "locating",
     ]
