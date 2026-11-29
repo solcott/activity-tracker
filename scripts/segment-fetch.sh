@@ -2,7 +2,8 @@
 # Downloads a region's segment import inputs (segments/segment-import) from its preset, scripts/segment-regions/<region>.conf, into
 # build/segment-import/<region>/: its Geofabrik OpenStreetMap extract (only when Geofabrik's is newer), cut down to the features the importer
 # reads (<region>-trails.osm.pbf), and each preset agency's trails touching the region's box as a GeoJSON text sequence (<kind>.geojsonl),
-# and each preset mapped dataset's features in the box that pass its mapping's filter (datasets/<id>.geojsonl; segments/trail-datasets).
+# and each preset mapped dataset's features in the box that pass its mapping's filter (datasets/<id>.geojsonl; segments/trail-datasets),
+# with an ArcGIS layer's last edit date beside them (datasets/<id>.meta.json; segments/trail-data-quality).
 # A mapped dataset is an ArcGIS layer or a dataset on a Socrata portal (fetched page by page through its GeoJSON resource API). One whose
 # mapping (scripts/segment-datasets/<id>.json) gives a licence off the allowed list is refused before anything is downloaded.
 # It then fetches the terrain tiles over the box into build/terrain (scripts/terrain-fetch.sh, at TERRAIN_TILES_ZOOM or 12, skipping tiles
@@ -205,6 +206,10 @@ for id in $DATASETS; do
       where=$(jq -r '.service.where // "1=1" | @uri' "$mapping")
       ogr2ogr "${ogr[@]}" "$out.part" \
         "$url/query?where=$where&outFields=*&geometry=$west,$south,$east,$north&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&f=json"
+      # The layer's last edit, for the run's freshness report (segments/trail-data-quality); none when the service doesn't say.
+      rm -f "$dir/datasets/$id.meta.json"
+      edited=$(curl -fsSL --retry 3 "$url?f=json" | jq '.editingInfo.lastEditDate // empty') || edited=""
+      [[ -z "$edited" ]] || jq -n --argjson at "$edited" '{lastEditDate: $at}' >"$dir/datasets/$id.meta.json"
       ;;
   esac
   mv "$out.part" "$out"
