@@ -87,36 +87,73 @@ struct PostCardView: View {
         }
     }
 
+    /// The proposal as a place card (feed/feed-cards), as the shared card draws it: the place's sport in a tile, the proposed name over the
+    /// place (which opens it) and the status, and, when the viewer may vote, Vote for as the one prominent action beside Against, each
+    /// saying so once it's theirs, a second tap taking it back.
     @ViewBuilder private var proposal: some View {
         if let proposes = content.proposes() {
-            VStack(alignment: .leading, spacing: 8) {
-                if let place = content.place() {
-                    Button {
-                        send(PostEvent.Open(post: post))
-                    } label: {
-                        Text(place).font(.footnote)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    if let type = content.placeType {
+                        SportIcon(type)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 40, height: 40)
+                            .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
-                    .buttonStyle(.borderless)
-                    .accessibilityHint(Text(PostCardContent.Companion.shared.openPlace()))
-                }
-                HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(proposes).font(.headline)
-                        if let status = content.proposalStatus() {
-                            Text(status).font(.footnote).foregroundStyle(.secondary)
+                        if let place = content.place() {
+                            Button {
+                                send(PostEvent.Open(post: post))
+                            } label: {
+                                Text(place).font(.footnote).multilineTextAlignment(.leading)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityHint(Text(PostCardContent.Companion.shared.openPlace()))
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if content.canVote {
-                        AppIconButton(.chevronUp, label: content.voteUp(), filled: content.votedUp) { send(content.vote(up: true)) }
-                            .foregroundStyle(content.votedUp ? Color.accentColor : Color.secondary)
-                        AppIconButton(.chevronDown, label: content.voteDown(), filled: content.votedDown) {
-                            send(content.vote(up: false))
-                        }
-                        .foregroundStyle(content.votedDown ? Color.red : Color.secondary)
+                }
+                if let status = content.proposalStatus() {
+                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                }
+                if content.canVote {
+                    HStack(spacing: 8) {
+                        voteButton(up: true)
+                        voteButton(up: false)
                     }
                 }
             }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+
+    /// Vote for, prominent until it's the viewer's, or Against, plain; each named for VoiceOver with the proposed name.
+    @ViewBuilder private func voteButton(up: Bool) -> some View {
+        let label = Text(up ? content.voteForLabel() : content.voteAgainstLabel())
+        let spoken = Text(up ? content.voteUp() : content.voteDown())
+        let action = { send(content.vote(up: up)) }
+        if up && !content.votedUp {
+            Button(action: action) { label }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel(spoken)
+        } else if up {
+            Button(action: action) {
+                Label {
+                    label
+                } icon: {
+                    Image(.check)
+                }
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(spoken)
+            .accessibilityAddTraits(.isSelected)
+        } else {
+            Button(action: action) { label }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(content.votedDown ? .isSelected : [])
         }
     }
 

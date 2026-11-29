@@ -3,7 +3,7 @@ import SwiftUI
 /// The feed (feed/feed-filter, feed/posts, feed/import-cards, data/outbox), the Feed tab's root, drawn from the states `FeedPresenter`
 /// publishes: one inset grouped list of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
 /// refresh's failure and a failed action, the segments and grouping prompts, and the timeline as native activity, import and post cards
-/// in its order, or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
+/// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
 /// load's progress or failure shows under it. Its large title names the scope, which a chip leading the filters chooses (a large
 /// title shows no title menu) as the title's menu does once it collapses inline; Add sits in the bar; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
 ///
@@ -130,8 +130,15 @@ struct FeedPage: View {
         if state.askGroups {
             Section { GroupsPrompt(send: send) }
         }
+        let days = state.dayHeaders(now: clock.now, zone: clock.kotlinZone)
         ForEach(items, id: \.key) { entry in
-            Section { row(entry.item) }
+            Section {
+                row(entry.item)
+            } header: {
+                if let day = days[entry.key] {
+                    DayHeader(text: day)
+                }
+            }
         }
         if let empty = FeedTexts.shared.empty(state: state) {
             VStack(spacing: 8) {
@@ -181,6 +188,20 @@ struct FeedPage: View {
 
     private func send(_ event: any FeedEvent) {
         state.eventSink(event)
+    }
+}
+
+/// A day's header over its first item in the timeline (feed/feed-cards): "Today", "Yesterday" or the date, as Kotlin places them
+/// (`FeedDays`), set as a heading in the list's own type rather than a section's small caps.
+struct DayHeader: View {
+    let text: any AppText
+
+    var body: some View {
+        Text(text)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(.primary)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

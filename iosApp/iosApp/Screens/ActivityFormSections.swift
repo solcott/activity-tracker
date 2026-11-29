@@ -35,6 +35,30 @@ struct ActivityDetailsSections: View {
         .disabled(!enabled)
         ActivityDescriptionSection(state: fields.about, enabled: enabled)
         ActivityPhotosSection(fields: fields, enabled: enabled)
+        if let preview = fields.cardPreview {
+            CardPreviewSection(field: preview, send: { fields.eventSink($0) })
+                .disabled(!enabled)
+        }
+    }
+}
+
+/// What the activity's feed card shows (feed/feed-cards), as the shared form's picker: automatic, or each preview the activity has
+/// something for, Kotlin's `CardPreviewField`, with what it does in the section's footer.
+struct CardPreviewSection: View {
+    let field: CardPreviewField
+    let send: (any DetailsEvent) -> Void
+
+    var body: some View {
+        let options = field.options.elements(as: CardPreviewOption.self)
+        Section {
+            AppPickerRow(
+                String(localized: .cardPreviewTitle),
+                selection: Binding(get: { Int(field.chosenIndex) }, set: { send(field.choose(index: Int32($0))) }),
+                options: Array(options.indices),
+                optionLabel: { options.indices.contains($0) ? AppStrings.string(options[$0].label) : "" })
+        } footer: {
+            Text(.cardPreviewHelp)
+        }
     }
 }
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.subcircuit.SubCircuitContent
@@ -38,6 +39,7 @@ import io.github.solcott.activitytracker.app.feedfilter.FeedFilterOuterEvent
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
 import io.github.solcott.activitytracker.app.report.ReportingHost
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -79,6 +81,7 @@ import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.uistate.isLoading
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -179,6 +182,9 @@ private fun Timeline(
     showRefreshProgress: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val now = LocalClock.current.now()
+    val zone = LocalTimeZone.current
+    val headers = remember(state.items, now.toLocalDateTime(zone).date, zone) { state.dayHeaders(now, zone) }
     ReadableList(listState, modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             state = listState,
@@ -228,7 +234,7 @@ private fun Timeline(
             state.error?.let { item { ErrorText(it) } }
             if (state.askSegments) item { SegmentsPrompt(state) }
             if (state.askGroups) item { GroupsPrompt(state) }
-            timelineItems(state)
+            timelineItems(state, headers)
             FeedTexts.empty(state)?.let { empty ->
                 item {
                     Column(
@@ -315,30 +321,47 @@ private fun addIcon(kind: FeedAddKind): AppIcon =
         FeedAddKind.Import -> AppIcon.Import
     }
 
-/** The timeline's activities, import cards, posts and reposted posts, in their order. */
-private fun LazyListScope.timelineItems(state: FeedState) {
-    items(state.items, key = state::keyOf) { item ->
-        when (item) {
-            is TimelineItem.Activity ->
-                ActivityListCard(
-                    item.view,
-                    state.viewerDid,
-                    authorClickable = true,
-                    state.revealed,
-                    onEvent = { state.eventSink(FeedEvent.Activity(it)) },
-                )
-            is TimelineItem.ImportCard -> ImportCard(item.card, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item.card)) })
-            is TimelineItem.Post ->
-                PostCard(item.post, state.viewerDid, state.reporting.available, onEvent = { state.eventSink(FeedEvent.Post(it)) })
-            is TimelineItem.Repost ->
-                PostCard(
-                    item.reposted.post,
-                    state.viewerDid,
-                    state.reporting.available,
-                    onEvent = { state.eventSink(FeedEvent.Post(it)) },
-                    reason = item.reposted.reason,
-                )
-            is TimelineItem.Unknown -> Unit
-        }
+/** The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([headers]). */
+private fun LazyListScope.timelineItems(state: FeedState, headers: Map<String, AppText>) {
+    state.items.forEach { item ->
+        val key = state.keyOf(item)
+        headers[key]?.let { day -> item(key = "day:$key", contentType = "day") { DayHeader(day.string()) } }
+        item(key = key) { TimelineCard(state, item) }
+    }
+}
+
+/** A day's header over its first item (feed/feed-cards), a heading for screen readers. */
+@Composable
+private fun DayHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+@Composable
+private fun TimelineCard(state: FeedState, item: TimelineItem) {
+    when (item) {
+        is TimelineItem.Activity ->
+            ActivityListCard(
+                item.view,
+                state.viewerDid,
+                authorClickable = true,
+                state.revealed,
+                onEvent = { state.eventSink(FeedEvent.Activity(it)) },
+            )
+        is TimelineItem.ImportCard -> ImportCard(item.card, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item.card)) })
+        is TimelineItem.Post ->
+            PostCard(item.post, state.viewerDid, state.reporting.available, onEvent = { state.eventSink(FeedEvent.Post(it)) })
+        is TimelineItem.Repost ->
+            PostCard(
+                item.reposted.post,
+                state.viewerDid,
+                state.reporting.available,
+                onEvent = { state.eventSink(FeedEvent.Post(it)) },
+                reason = item.reposted.reason,
+            )
+        is TimelineItem.Unknown -> Unit
     }
 }

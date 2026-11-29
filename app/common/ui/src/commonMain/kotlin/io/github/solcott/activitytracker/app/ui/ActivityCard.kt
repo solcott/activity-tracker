@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,12 +13,17 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.activitylist.CardRunRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.like_content_description
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -72,10 +78,11 @@ fun ActivityCard(
             StatsRow(content.stats(units).stats())
             if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
             val gaps = remember(record) { record.polylineGaps?.toImmutableList() }
-            MediaRow(
+            MediaMosaicUi(
+                content.mosaic,
                 content.media,
                 onOpen = { onOpenMedia(it) },
-                height = 160.dp,
+                height = CARD_MOSAIC_HEIGHT,
                 map =
                     record.polyline?.let { polyline -> { mapModifier, mapHeight -> RouteMapTile(polyline, mapHeight, gaps, mapModifier) } },
                 blur = content.blur,
@@ -83,6 +90,7 @@ fun ActivityCard(
                 onReveal = onReveal,
                 takenDown = content.takenDown,
             )
+            CardPreviewBody(content)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onLike != null) {
                     LikeButton(content.liked, stringResource(Res.string.like_content_description), onLike)
@@ -119,3 +127,52 @@ fun DiveSite(name: String, modifier: Modifier = Modifier) {
 
 /** Whom an activity was done with (feed/group-activities): "with Bob", "with Bob and Carol", or "with Bob and 2 others". */
 @Composable fun togetherWith(partners: ImmutableList<GroupPartner>): String = ActivityCardContent.togetherWith(partners)?.string().orEmpty()
+
+/**
+ * What the card shows under its map and photos (feed/feed-cards, [ActivityCardContent.preview]): set apart from them by a hairline, its
+ * title ("Splits", "Depth", "Runs") with its summary beside it, then the laps' splits or a dive's depth as a sparkline, or a ski day's
+ * first runs; nothing when the card shows nothing there.
+ */
+@Composable
+private fun CardPreviewBody(content: ActivityCardContent, modifier: Modifier = Modifier) {
+    val units = LocalUnitSystem.current
+    val title = content.previewTitle() ?: return
+    val chart = remember(content, units) { content.previewChart(units) }
+    val runs = remember(content, units) { content.runRows(units).toImmutableList() }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (content.separatesPreview) HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title.string(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            content.previewCaption(units)?.let {
+                Text(
+                    it.string(),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
+        if (chart != null) LineChartUi(chart, Modifier.fillMaxWidth(), height = PREVIEW_CHART_HEIGHT, interactive = false)
+        if (runs.isNotEmpty()) RunRows(content, runs)
+    }
+}
+
+/** A ski day's first runs, one row each between hairlines, and how many more there are. */
+@Composable
+private fun RunRows(content: ActivityCardContent, runs: ImmutableList<CardRunRow>, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        runs.forEachIndexed { i, run ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(run.label.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(run.value.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        content.moreRuns()?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private val PREVIEW_CHART_HEIGHT = 80.dp

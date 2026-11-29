@@ -14,9 +14,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActivityViewerState
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.LabelView
+import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
@@ -171,6 +174,55 @@ object ActivityCardSamples {
             record = fakeActivityRecord(title = "Long gravel loop over Sunshine Canyon, Lee Hill and back through Lefthand"),
         )
 
+    /** Bob's treadmill run with ten laps and no route: its card shows the splits (feed/feed-cards). */
+    val splits: ActivityView =
+        fakeActivity(
+            rkey = "3kcardsplits",
+            author = bob,
+            record =
+                fakeActivityRecord(sport = Sport.RUN, title = "Lunch run", distance = 10_000, movingTime = 2_900, polyline = null)
+                    .copy(
+                        subSport = SubSport.TREADMILL,
+                        lapSpeeds = listOf(3_356L, 3_390, 3_425, 3_448, 3_460, 3_436, 3_484, 3_472, 3_509, 3_546),
+                    ),
+        )
+
+    /** Bob's dive with its depth line: its card shows the depth (feed/feed-cards). */
+    val depth: ActivityView =
+        fakeActivity(
+            rkey = "3kcarddepth",
+            author = bob,
+            record =
+                fakeActivityRecord(sport = Sport.DIVE, title = "Blue Hole", elapsedTime = 2_460, distance = null, polyline = null)
+                    .copy(
+                        dive = ActivityDive(maxDepth = 3_240, minTemperature = 240, site = "Blue Hole"),
+                        depthProfile =
+                            listOf(0L, 400, 900, 1_500, 2_100, 2_700, 3_100, 3_240, 3_150, 2_980, 2_800, 2_600, 2_400, 2_200, 1_900) +
+                                listOf(1_600L, 1_300, 1_000, 700, 500, 500, 500, 300, 0),
+                    ),
+        )
+
+    /** Bob's resort day (feed/feed-cards): its map, and its runs under it, three listed and how many more. */
+    val runs: ActivityView =
+        fakeActivity(
+            rkey = "3kcardruns",
+            author = bob,
+            record =
+                fakeActivityRecord(sport = Sport.SKI, title = "Powder morning", elapsedTime = 18_720, distance = 41_000)
+                    .copy(
+                        skiRuns =
+                            listOf(
+                                SkiRun(102, 412),
+                                SkiRun(130, 520),
+                                SkiRun(185, 640),
+                                SkiRun(118, 380),
+                                SkiRun(96, 350),
+                                SkiRun(140, 455),
+                            ),
+                        cardPreview = CardPreview.RUNS,
+                    ),
+        )
+
     /** Every card, by name. */
     val all: Map<String, ActivityView>
         get() =
@@ -189,5 +241,8 @@ object ActivityCardSamples {
                 "dateOnly" to dateOnly,
                 "broken" to broken,
                 "longTitle" to longTitle,
+                "splits" to splits,
+                "depth" to depth,
+                "runs" to runs,
             )
 }

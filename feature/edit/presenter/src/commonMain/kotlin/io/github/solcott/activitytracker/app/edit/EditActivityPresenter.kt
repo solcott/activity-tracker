@@ -99,6 +99,7 @@ fun EditActivityPresenter(
                     description = form.description.text.toString(),
                     diveSite = form.diveSite.text.toString().takeIf { current.record.sport == Sport.DIVE },
                     media = form.mediaEdits(),
+                    cardPreview = form.savedCardPreview(),
                 )
             // An activity from before categories keeps its core charts with its one streams record; saving moves them to the
             // activity's tier, so a wider one is the athlete's call.
@@ -217,6 +218,8 @@ private fun rememberEditSeed(
         }
         if (!holdersFilled) {
             form.seed(view.record.description, view.record.dive?.site, existingMedia(view))
+            // The owner sees every tier's previews (feed/feed-cards); the choice is core, on the record itself.
+            form.seedPreview(view.effectiveRecord(), view.record.cardPreview)
             visibility.seed(view, load.streams)
             gear.seed(view.effectiveRecord().gear.orEmpty())
             holdersFilled = true

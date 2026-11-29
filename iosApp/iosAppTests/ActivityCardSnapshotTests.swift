@@ -10,14 +10,15 @@ import Testing
 struct ActivityCardSnapshotTests {
     nonisolated private static let cards = [
         "ride", "liked", "untitled", "group", "photos", "blurred", "own", "warned", "takenDown", "dive", "strength", "dateOnly", "broken",
-        "longTitle",
+        "longTitle", "splits", "depth", "runs",
     ]
     nonisolated private static let pages = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let pageVariants = ["threeMonths", "likeFailed"]
 
-    private static let cardSize = CGSize(width: 393, height: 560)
+    /// Tall enough for a card with a map and a preview under it (feed/feed-cards).
+    private static let cardSize = CGSize(width: 393, height: 760)
 
     private func cardList(_ name: String, revealed: Bool = false) throws -> some View {
         let activity = try #require(Samples.activityCards[name])

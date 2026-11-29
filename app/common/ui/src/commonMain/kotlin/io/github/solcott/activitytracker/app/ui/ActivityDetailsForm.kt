@@ -30,17 +30,21 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
+import io.github.solcott.activitytracker.app.edit.CardPreviewField
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
 import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.card_preview_help
+import io.github.solcott.activitytracker.composeApp.resources.card_preview_title
 import io.github.solcott.activitytracker.composeApp.resources.details_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_description_label
 import io.github.solcott.activitytracker.composeApp.resources.details_description_placeholder
@@ -50,6 +54,7 @@ import io.github.solcott.activitytracker.composeApp.resources.details_preparing_
 import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo
 import io.github.solcott.activitytracker.composeApp.resources.details_title_label
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -78,6 +83,30 @@ fun ActivityDetailsForm(
         }
         ActivityDescriptionField(fields.description, enabled = enabled)
         PhotoGrid(fields, enabled)
+        fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
+    }
+}
+
+/** What the activity's feed card shows (feed/feed-cards): automatic, or a preview the activity has something for. */
+@Composable
+private fun CardPreviewPicker(field: CardPreviewField, onEvent: (DetailsEvent) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    val labels = field.options.map { it.label.string() }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MenuField(
+            shown = labels.getOrNull(field.chosenIndex).orEmpty(),
+            label = stringResource(Res.string.card_preview_title),
+            items =
+                labels
+                    .mapIndexed { i, label -> AppMenuItem(label, checked = i == field.chosenIndex) { onEvent(field.choose(i)) } }
+                    .toImmutableList(),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+        Text(
+            stringResource(Res.string.card_preview_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

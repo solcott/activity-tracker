@@ -1629,6 +1629,22 @@
     <string name="media_previous">Previous photo</string>
     <string name="media_next">Next photo</string>
     <string name="media_zoom_hint">Tap to zoom</string>
+    <!-- Feed card previews (feed/feed-cards) -->
+    <string name="card_preview_title">Feed card</string>
+    <string name="card_preview_help">What this activity's card shows in the feed under its map and photos.</string>
+    <string name="card_preview_auto">Automatic</string>
+    <string name="card_preview_splits">Splits</string>
+    <string name="card_preview_depth">Depth</string>
+    <string name="card_preview_runs">Runs</string>
+    <string name="card_preview_none">None</string>
+    <string name="card_lap_readout">Lap %1$s · %2$s</string>
+    <string name="card_splits_caption">Fastest lap %1$s · slowest %2$s</string>
+    <string name="card_depth_caption">Deepest %1$s</string>
+    <string name="card_run">Run %1$s</string>
+    <plurals name="card_runs_more">
+        <item quantity="one">%1$s more run</item>
+        <item quantity="other">%1$s more runs</item>
+    </plurals>
     <plurals name="media_more">
         <item quantity="one">+%1$s</item>
         <item quantity="other">+%1$s</item>
@@ -2453,6 +2469,10 @@
     <string name="post_card_open_place">Open the segment or dive site</string>
     <string name="post_page_title">Post</string>
     <string name="post_unavailable">This post isn't available. It may have been withdrawn, or you may not be able to see it.</string>
+    <string name="post_vote_for">Vote for</string>
+    <string name="post_voted_for">Voted for</string>
+    <string name="post_vote_against">Against</string>
+    <string name="post_voted_against">Voted against</string>
     <string name="post_card_proposes">Proposes “%1$s”</string>
     <string name="post_card_segment">Name for segment %1$s</string>
     <string name="post_card_dive_site">Name for dive site %1$s</string>

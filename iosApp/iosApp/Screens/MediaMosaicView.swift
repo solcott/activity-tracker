@@ -65,6 +65,8 @@ struct MediaMosaicView<MapTile: View>: View {
 /// The mosaic's measures, the shared mosaic's.
 enum MediaMosaicLayout {
     static let height: CGFloat = 300
+    /// An activity card's mosaic (feed/feed-cards), as the shared `CARD_MOSAIC_HEIGHT`.
+    static let cardHeight: CGFloat = 200
     static let gap: CGFloat = 8
     static let corner: CGFloat = 16
     static let tile = RoundedRectangle(cornerRadius: corner, style: .continuous)

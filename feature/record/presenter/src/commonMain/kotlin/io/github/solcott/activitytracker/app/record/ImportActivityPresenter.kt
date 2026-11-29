@@ -360,6 +360,8 @@ fun ImportActivityPresenter(
             description = first.description.takeIf { read.size == 1 },
             diveSite = first.dive?.header?.siteName.takeIf { read.size == 1 },
         )
+        // One activity's own feed card choice (feed/feed-cards); a file of several saves each by what it has.
+        if (read.size == 1) details.seedPreview(previewRecordOf(first, first.type), chosen = null)
     }
 
     fun pick(sources: List<ImportSource>) {

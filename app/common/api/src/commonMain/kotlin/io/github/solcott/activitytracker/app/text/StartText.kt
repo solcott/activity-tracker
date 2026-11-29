@@ -18,11 +18,16 @@ import kotlinx.datetime.toLocalDateTime
 object StartText {
     fun of(start: FigureValue.StartTime, now: Instant, zone: TimeZone): AppText {
         val offset = start.utcOffsetMinutes
-        val clock = offset?.let { UtcOffset(seconds = it * SECONDS_PER_MINUTE).asTimeZone() } ?: if (start.dateOnly) TimeZone.UTC else zone
+        val clock = clock(start, zone)
         val at = Instant.fromEpochSeconds(start.epochSeconds)
         val day = DayText.day(at.toLocalDateTime(clock).date, today = now.toLocalDateTime(clock).date)
         return if (start.dateOnly) day else AppText.named("page_start_value", day, AppText.Time(start.epochSeconds, offset))
     }
+
+    /** The clock [start]'s day is read on: its own offset, else UTC for a date-only start, else the viewer's [zone]. */
+    fun clock(start: FigureValue.StartTime, zone: TimeZone): TimeZone =
+        start.utcOffsetMinutes?.let { UtcOffset(seconds = it * SECONDS_PER_MINUTE).asTimeZone() }
+            ?: if (start.dateOnly) TimeZone.UTC else zone
 
     /** [record]'s start as [of] reads it. */
     fun of(record: ActivityRecord, now: Instant, zone: TimeZone): AppText = of(startValue(record), now, zone)

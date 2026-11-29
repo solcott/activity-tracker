@@ -3,7 +3,7 @@ import SwiftUI
 /// One activity as a card (ui/ios-design-system), for any native page that lists activities, drawn from Kotlin's choices for it
 /// (`ActivityCardContent`, which the shared `ActivityCard` asks too): the author line (avatar, name, the badge of a non-public tier, the
 /// start on the activity's own clock, whom it was done with), the labels' notices, the sport's icon and title, a dive's site, two lines
-/// of description, the figures, the owner's locks, the route and photos, and Like with the counts.
+/// of description, the figures, the owner's locks, the route and photos as the activity page's mosaic, lower, and Like with the counts.
 ///
 /// It is a list row. Tapping it opens the activity, which is also its VoiceOver action; the author line (when the page isn't the
 /// athlete's own), Like and the photos are buttons of their own, which take their own taps. What a tap does is the host's: the card sends
@@ -41,9 +41,16 @@ struct ActivityCardView: View {
             }
             CardStats(stats: content.stats(units: stats.units))
             locks
-            MediaStrip(content: content, revealed: revealed, reveal: reveal) { index in
-                send(ActivityListEvent.OpenMedia(activity: content.activity, index: index))
+            if let mosaic = content.mosaic {
+                MediaMosaicView(
+                    mosaic: mosaic, content: content, revealed: revealed, reveal: reveal,
+                    open: { send(ActivityListEvent.OpenMedia(activity: content.activity, index: $0)) },
+                    height: MediaMosaicLayout.cardHeight
+                ) {
+                    CardRouteTile(content: content)
+                }
             }
+            CardPreviewBody(content: content)
             likes
         }
         .padding(.vertical, 4)
@@ -132,6 +139,58 @@ struct ActivityCardView: View {
                 }
             }
             Text(content.counts()).font(.footnote)
+        }
+    }
+}
+
+/// What the card shows under its map and photos (feed/feed-cards, Kotlin's `ActivityCardContent.preview`), as the shared card draws it: set
+/// apart from them by a hairline, its title ("Splits", "Depth", "Runs") with its summary beside it, then the laps' splits or a dive's
+/// depth as a sparkline, or a ski day's first runs; nothing when the card shows nothing there.
+struct CardPreviewBody: View {
+    let content: ActivityCardContent
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        if let title = content.previewTitle() {
+            VStack(alignment: .leading, spacing: 8) {
+                if content.separatesPreview {
+                    Divider().padding(.top, 4)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    if let caption = content.previewCaption(units: stats.units) {
+                        Text(caption).font(.footnote).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+                if let chart = content.previewChart(units: stats.units) {
+                    LineChartView(chart: chart, height: 80, interactive: false)
+                }
+                runs
+            }
+        }
+    }
+
+    @ViewBuilder private var runs: some View {
+        let rows = content.runRows(units: stats.units)
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, run in
+                    if index > 0 { Divider() }
+                    HStack {
+                        Text(run.label)
+                        Spacer(minLength: 12)
+                        Text(run.value).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    .font(.subheadline)
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .combine)
+                }
+                if let more = content.moreRuns() {
+                    Text(more).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
         }
     }
 }

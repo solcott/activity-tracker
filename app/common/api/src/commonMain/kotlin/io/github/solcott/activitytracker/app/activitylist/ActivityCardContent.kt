@@ -3,7 +3,9 @@ package io.github.solcott.activitytracker.app.activitylist
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.RouteShape
+import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
@@ -23,6 +25,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
@@ -78,6 +81,47 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** Whether it has a route the viewer was served. */
     val hasRoute: Boolean
         get() = record.polyline != null
+
+    /**
+     * Which tiles its card's mosaic shows (feed/feed-cards): the route and photos as the activity page lays them out; null with neither.
+     */
+    val mosaic: MediaMosaic? = MediaMosaic.of(record.polyline != null, media.size)
+
+    /**
+     * What the card shows under its map and photos ([CardPreviews], feed/feed-cards): a [CardPreview] token, [CardPreview.NONE] for
+     * nothing.
+     */
+    val preview: String = CardPreviews.shown(record)
+
+    /** The title over what the card shows under its map and photos ("Splits", "Depth", "Runs"); null when it shows nothing there. */
+    fun previewTitle(): AppText? = preview.takeIf { it != CardPreview.NONE }?.let(CardPreviews::label)
+
+    /** Whether a hairline sets the preview apart from the map and photos above it: only when there are both. */
+    val separatesPreview: Boolean
+        get() = mosaic != null && preview != CardPreview.NONE
+
+    /** The card's sparkline: its laps' splits or a dive's depth; null when it shows neither. */
+    fun previewChart(units: UnitSystem): LineChart? =
+        when (preview) {
+            CardPreview.SPLITS -> CardPreviewCharts.splitsChart(record, units)
+            CardPreview.DEPTH -> CardPreviewCharts.depthChart(record, units)
+            else -> null
+        }
+
+    /** The summary beside the preview's title: the fastest and slowest laps, or the deepest point; null without a sparkline. */
+    fun previewCaption(units: UnitSystem): AppText? =
+        when (preview) {
+            CardPreview.SPLITS -> CardPreviewCharts.splitsCaption(record, units)
+            CardPreview.DEPTH -> CardPreviewCharts.depthCaption(record, units)
+            else -> null
+        }
+
+    /** A ski day's first runs when the card shows its runs; empty otherwise. */
+    fun runRows(units: UnitSystem): List<CardRunRow> =
+        if (preview == CardPreview.RUNS) CardPreviewCharts.runRows(record, units) else emptyList()
+
+    /** How many more runs there are than [runRows] lists; null when they're all listed or the card shows no runs. */
+    fun moreRuns(): AppText? = if (preview == CardPreview.RUNS) CardPreviewCharts.moreRuns(record) else null
 
     /** Its route as a map draws it, broken at its gaps, for a native card's map image; null without one to draw. */
     val routeMap: RouteMap? = record.polyline?.let { RouteMap.of(it, record.polylineGaps) }

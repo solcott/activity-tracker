@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app.feed
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
@@ -40,10 +43,12 @@ class PostsUiTest {
         onNodeWithText("Everyone at the trailhead already calls it this.").assertExists()
         onNodeWithText("Proposes “Wiggly Woods”").assertExists()
         onNodeWithText("Open for votes", substring = true).assertExists()
-        onNodeWithText("Adopted", substring = true).assertExists()
         onNodeWithTag(TestTags.POST_VOTE_UP, useUnmergedTree = true).performClick()
         val vote = assertIs<PostEvent.Vote>(postEvents(events).last())
         assertEquals(SegmentNameVoteDirection.UP, vote.direction)
+        // The adopted proposal is further down, past the taller cards (feed/feed-cards).
+        onNode(hasScrollAction()).performScrollToNode(hasText("Adopted", substring = true))
+        onNodeWithText("Adopted", substring = true).assertExists()
     }
 
     @Test

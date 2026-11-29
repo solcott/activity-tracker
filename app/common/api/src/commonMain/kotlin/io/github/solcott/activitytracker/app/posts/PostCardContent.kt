@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.feed.isPending
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.ReasonRepost
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -96,6 +98,16 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
 
     /** What a screen reader says for the down vote. */
     fun voteDown(): AppText = AppText.named("segment_name_vote_down", AppText.written(proposal?.name.orEmpty()))
+
+    /** The sport whose icon marks the proposal's place (feed/feed-cards): its segment's, or diving for a dive site; null without one. */
+    val placeType: ActivityType?
+        get() = proposal?.let { p -> p.segment?.let { ActivityType(it.sport) } ?: p.diveSite?.let { ActivityType(Sport.DIVE) } }
+
+    /** The up vote's button: "Vote for", or "Voted for" once it's the viewer's (a tap then takes it back). */
+    fun voteForLabel(): AppText = AppText.named(if (votedUp) "post_voted_for" else "post_vote_for")
+
+    /** The down vote's button: "Against", or "Voted against" once it's the viewer's. */
+    fun voteAgainstLabel(): AppText = AppText.named(if (votedDown) "post_voted_against" else "post_vote_against")
 
     /** What a tap on the up vote ([up]) or the down vote sends: that vote, or none when it is already the viewer's. */
     fun vote(up: Boolean): PostEvent {
