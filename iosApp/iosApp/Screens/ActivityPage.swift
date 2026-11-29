@@ -152,7 +152,7 @@ private struct ActivityColumn: View {
                 sections.social
                 sections.group
                 sections.trainingLoad
-                sections.cards(inPane: false)
+                sections.cards(inPane: false, columns: 1)
                 sections.segments
                 sections.allData(inPane: false)
             }
@@ -204,13 +204,19 @@ private struct ActivityColumn: View {
 }
 
 /// From 840 points at a regular width: a 400-point pane with the mosaic, header, hero, likes and comments, group, training load and the
-/// All data row, or All data itself once opened there, each scrolling on its own, beside the cards, segments and lifts.
+/// All data row, or All data itself once opened there, each scrolling on its own, beside the cards, segments and lifts, their strips two
+/// to a row once the cards' pane is 640 points wide, as the shared page's are.
 private struct ActivityPanes: View {
     let page: ActivityDetailPage
     let openings: CardOpenings
     let memo: PageMemo
     let content: KotlinContentState
     let retry: () -> Void
+
+    @State private var cardsWidth: CGFloat = 0
+
+    /// The cards' pane's width from which its strips go two to a row: the shared page's `TWO_CARD_COLUMNS`.
+    private static let twoColumns: CGFloat = 640
 
     var body: some View {
         let sections = ActivitySections(page: page, openings: openings, memo: memo)
@@ -248,13 +254,18 @@ private struct ActivityPanes: View {
             .frame(width: 400)
             Divider()
             List {
-                sections.cards(inPane: true)
+                sections.cards(inPane: true, columns: cardsWidth >= Self.twoColumns ? 2 : 1)
                 sections.segments
             }
             .listStyle(.insetGrouped)
             .cardSpacing()
             .cardMotion(PageCard.openKey(page, openings: openings))
             .frame(maxWidth: 1_040)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                cardsWidth = $0
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -367,6 +378,28 @@ private struct PageCard {
             return PageCard(card: card, open: open, heading: heading)
         }
     }
+
+    /// The cards in rows of up to `columns` strips, as the shared page's card grid lays them out (`cardRows`): an open card or a table
+    /// takes a row of its own, and the strips between them fill rows in order, a lone last one alone.
+    static func rows(_ page: ActivityDetailPage, openings: CardOpenings, columns: Int) -> [[PageCard]] {
+        var rows: [[PageCard]] = []
+        var strips: [PageCard] = []
+        for item in of(page, openings: openings) {
+            if item.open {
+                if !strips.isEmpty { rows.append(strips) }
+                strips = []
+                rows.append([item])
+            } else {
+                strips.append(item)
+                if strips.count == columns {
+                    rows.append(strips)
+                    strips = []
+                }
+            }
+        }
+        if !strips.isEmpty { rows.append(strips) }
+        return rows
+    }
 }
 
 /// The page's sections, each placed by the layout above. `seen` hears which of the chips' sections are on screen.
@@ -478,11 +511,33 @@ private struct ActivitySections {
 
     /// The cards in the sport's order, each in its own section: its header row, and once open the rest of it (a table's first rows,
     /// then Show all). A closed card is a strip that opens it.
-    @ViewBuilder func cards(inPane: Bool) -> some View {
+    @ViewBuilder func cards(inPane: Bool, columns: Int) -> some View {
         if let charts = page.page.charts {
-            ForEach(PageCard.of(page, openings: openings), id: \.id) { item in
-                cardSection(item, charts: charts, inPane: inPane)
+            ForEach(PageCard.rows(page, openings: openings, columns: columns), id: \.first?.id) { row in
+                if row.count > 1 {
+                    stripsSection(row, charts: charts)
+                } else if let item = row.first {
+                    cardSection(item, charts: charts, inPane: inPane)
+                }
             }
+        }
+    }
+
+    /// Strips side by side in one card, a hairline between them, each opening in place (to a row of its own) when tapped.
+    private func stripsSection(_ row: [PageCard], charts: ActivityCharts) -> some View {
+        Section {
+            HStack(spacing: 0) {
+                ForEach(Array(row.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Divider().padding(.horizontal, 16)
+                    }
+                    CardHeaderRow(card: item.card, charts: charts, open: false) { openings.toggle(item.card, on: page) }
+                        .anchored(anchor(item.id))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        } header: {
+            if row.contains(where: \.heading) { Text(texts.moreCharts).transition(.opacity) }
         }
     }
 
