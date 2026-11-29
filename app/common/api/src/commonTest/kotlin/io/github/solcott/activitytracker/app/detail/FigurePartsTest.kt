@@ -4,7 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FigurePartsTest {
-    @Test fun aSwimPaceBreaksOnlyBeforeItsUnit() = assertEquals("1:59 /\u2060100\u00A0yd", FigureParts.unbreakable("1:59 /100 yd"))
+    @Test fun aSwimPaceBreaksOnlyBeforeItsUnit() = assertEquals("1:59 \u200B/\u2060100\u00A0yd", FigureParts.unbreakable("1:59 /100 yd"))
+
+    @Test fun aRunPaceMayBreakBeforeItsSlashButNotAfter() = assertEquals("12:09 \u200B/\u2060km", FigureParts.unbreakable("12:09 /km"))
 
     @Test fun aDistanceKeepsItsOneSpaceBreakable() = assertEquals("7.83 mi", FigureParts.unbreakable("7.83 mi"))
 
@@ -23,7 +25,7 @@ class FigurePartsTest {
     @Test
     fun aSwimPacesUnitIsOneUnbreakableRun() =
         assertEquals(
-            listOf(FigurePart("1:59", true), FigurePart(" /\u2060", false), FigurePart("100", true), FigurePart("\u00A0yd", false)),
+            listOf(FigurePart("1:59", true), FigurePart(" \u200B/\u2060", false), FigurePart("100", true), FigurePart("\u00A0yd", false)),
             FigureParts.of("1:59 /100 yd"),
         )
 

@@ -86,7 +86,7 @@ struct FigurePartsTests {
     }
 
     @Test func aUnitDoesNotBreakInside() {
-        #expect(runs("1:59 /100 yd") == ["#1:59", " /\u{2060}", "#100", "\u{00A0}yd"])
+        #expect(runs("1:59 /100 yd") == ["#1:59", " \u{200B}/\u{2060}", "#100", "\u{00A0}yd"])
     }
 
     @Test func textWithoutANumberIsOnePart() {

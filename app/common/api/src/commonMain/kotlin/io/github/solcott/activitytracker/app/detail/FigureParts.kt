@@ -28,7 +28,9 @@ object FigureParts {
 
     /**
      * [value] that a narrow column may break only between its number and its unit ("1:59" over "/100 yd"), never inside the unit: every
-     * space but the first after the number is non-breaking, and nothing breaks after a slash.
+     * space but the first after the number is non-breaking, and nothing breaks after a slash. A unit starting with a slash gets a
+     * zero-width space before it, since line breaking never breaks before a slash, even after a space (UAX #14, LB13), and would otherwise
+     * find no break in "12:09 /km" and split the unit's letters.
      */
     fun unbreakable(value: String): String {
         val first = NUMBER.find(value)?.let { value.indexOf(' ', it.range.last) } ?: -1
@@ -36,6 +38,7 @@ object FigureParts {
             value.forEachIndexed { i, c ->
                 when {
                     c == ' ' && i != first -> append(NO_BREAK_SPACE)
+                    c == ' ' && value.getOrNull(i + 1) == '/' -> append(c).append(ZERO_WIDTH_SPACE)
                     c == '/' -> append(c).append(WORD_JOINER)
                     else -> append(c)
                 }
@@ -45,6 +48,7 @@ object FigureParts {
 
     private const val NO_BREAK_SPACE = '\u00A0'
     private const val WORD_JOINER = '\u2060'
+    private const val ZERO_WIDTH_SPACE = '\u200B'
 }
 
 // Digits joined by decimal, grouping (including the no-break spaces some locales group with) and clock separators.
