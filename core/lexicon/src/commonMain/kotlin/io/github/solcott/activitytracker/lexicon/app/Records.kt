@@ -321,9 +321,26 @@ data class ActivityRecord(
      * batch's backfilled activities into one import card ([ImportCardView]). The AppView ignores a value that isn't a TID.
      */
     val importBatch: String? = null,
+    /**
+     * Millimeters per second: each active lap's average speed in order, rest laps left out, at most [MAX_PREVIEW] (feed/feed-cards); the
+     * feed card's splits. In [DetailCategory.SPEED].
+     */
+    val lapSpeeds: List<Long>? = null,
+    /**
+     * Centimeters: a dive's depth at [MAX_PREVIEW] or fewer evenly spaced moments from its start to its end, both included
+     * (feed/feed-cards); the feed card's depth line. In [DetailCategory.DIVE].
+     */
+    val depthProfile: List<Long>? = null,
+    /** A ski or snowboard day's runs in order, lifts left out, at most [MAX_PREVIEW] (feed/feed-cards); the feed card's runs. */
+    val skiRuns: List<SkiRun>? = null,
+    /** What the athlete chose to show on the feed card under its map and photos ([CardPreview]); null chooses by what it has. */
+    val cardPreview: String? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_ACTIVITY,
 ) {
     companion object {
+        /** The lexicon's `maxLength` for [lapSpeeds], [depthProfile] and [skiRuns]. */
+        const val MAX_PREVIEW = 60
+
         /** The lexicon's `maxLength` for [gear]. */
         const val MAX_GEAR = 16
 
@@ -447,8 +464,35 @@ data class ActivityDetailsRecord(
     val calories: Int? = null,
     /** [ActivityRecord.gear], when the gear category is narrower than the activity. */
     val gear: List<AtUri>? = null,
+    /** Millimeters per second: [ActivityRecord.lapSpeeds], when the speed category is narrower than the activity. */
+    val lapSpeeds: List<Long>? = null,
+    /** Centimeters: [ActivityRecord.depthProfile], when the dive category is narrower than the activity. */
+    val depthProfile: List<Long>? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_ACTIVITY_DETAILS,
 )
+
+/** `app.activitytracker.feed.activity#skiRun`: one run of a ski or snowboard day, from its run lap (feed/feed-cards). */
+@Immutable
+@Serializable
+data class SkiRun(
+    /** Seconds. */
+    val elapsed: Long,
+    /** Meters descended. */
+    val descent: Long,
+)
+
+/**
+ * Known values of [ActivityRecord.cardPreview], an open string: what the athlete chose to show on the feed card under its map and photos
+ * (feed/feed-cards).
+ */
+object CardPreview {
+    const val SPLITS = "splits"
+    const val DEPTH = "depth"
+    const val RUNS = "runs"
+
+    /** Nothing under the map and photos: the figures alone when there are none. */
+    const val NONE = "none"
+}
 
 /**
  * `app.activitytracker.feed.activityStreams`: an activity's per-sample data, for charts, under its activity's rkey. Its [data] blob holds

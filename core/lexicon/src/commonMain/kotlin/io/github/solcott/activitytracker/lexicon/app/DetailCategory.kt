@@ -188,6 +188,24 @@ object DetailCategory {
                 { r, d -> d.gear?.let { r.copy(gear = it) } ?: r },
                 { it.gear != null },
             ),
+            SummaryField(
+                "lapSpeeds",
+                SPEED,
+                { it.lapSpeeds != null },
+                { it.copy(lapSpeeds = null) },
+                { d, r -> d.copy(lapSpeeds = r.lapSpeeds) },
+                { r, d -> d.lapSpeeds?.let { r.copy(lapSpeeds = it) } ?: r },
+                { it.lapSpeeds != null },
+            ),
+            SummaryField(
+                "depthProfile",
+                DIVE,
+                { it.depthProfile != null },
+                { it.copy(depthProfile = null) },
+                { d, r -> d.copy(depthProfile = r.depthProfile) },
+                { r, d -> d.depthProfile?.let { r.copy(depthProfile = it) } ?: r },
+                { it.depthProfile != null },
+            ),
         )
 
     /** [ActivityRecord] fields in no category, always at the activity's tier, by serial name. */
@@ -221,6 +239,8 @@ object DetailCategory {
             "utcOffset",
             "createdAt",
             "importBatch",
+            "skiRuns",
+            "cardPreview",
             "\$type",
         )
 

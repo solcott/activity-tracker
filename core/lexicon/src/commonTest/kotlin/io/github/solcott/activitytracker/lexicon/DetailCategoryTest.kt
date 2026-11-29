@@ -146,6 +146,24 @@ class DetailCategoryTest {
     }
 
     @Test
+    fun narrowerSpeedAndDiveTakeTheirFeedCardPreviewsWithThem() {
+        val ride = RIDE.copy(lapSpeeds = listOf(3_300, 3_400), depthProfile = listOf(0, 900, 0))
+        val categories =
+            DetailCategory.all.associateWith { Visibility.PUBLIC } +
+                mapOf(DetailCategory.SPEED to Visibility.FOLLOWERS, DetailCategory.DIVE to Visibility.SELF)
+        val stored = DetailCategory.recordFor(ride, Visibility.PUBLIC, categories)
+        assertNull(stored.lapSpeeds)
+        assertNull(stored.depthProfile)
+        val details = DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, categories)
+        assertEquals(listOf(3_300L, 3_400L), details.getValue(Visibility.FOLLOWERS).lapSpeeds)
+        assertEquals(listOf(0L, 900L, 0L), details.getValue(Visibility.SELF).depthProfile)
+        // A follower gets the splits but not the depth line.
+        val follower = effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS)))
+        assertEquals(listOf(3_300L, 3_400L), follower.lapSpeeds)
+        assertNull(follower.depthProfile)
+    }
+
+    @Test
     fun gearNeverSetStartsAtOnlyMe() {
         val ride = RIDE.copy(gear = listOf(BIKE))
         assertEquals(Visibility.SELF, DetailCategory.tiers(Visibility.PUBLIC, emptyMap())[DetailCategory.GEAR])
