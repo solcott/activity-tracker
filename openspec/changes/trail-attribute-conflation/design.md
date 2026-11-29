@@ -39,6 +39,17 @@ Alternatives:
 
 The source tag rides along per field, so `sources` stays correct. A per-mapping precedence was rejected: it would let one dataset's file silently override OSM tread facts everywhere.
 
+Settled against the code (`TrailAttributeCombiner`, `OsmFacts`, `MappedRules.facts`, `AgencyRules.facts`):
+- "OSM first" and "OSM, else the dataset" behave alike per stretch (OSM's value when it gives one, else the dataset's), so the table has two kinds, `AGENCY_FIRST` and `OSM_FIRST`, kept per `TrailDetail`. The spec's split is wording only.
+- `AGENCY_FIRST`: dog, horse, wheelchair, operator. Closures aren't facts: `ClosureFilter` keeps deciding them, unchanged.
+- `OSM_FIRST`: everything else, including trail class, grade, season and website. `difficulty` joins as `OSM_FIRST` when `trail-difficulty` lands: one table entry and one line in `merge`.
+- The season (seasonal, seasons, open dates) is one attribute, taken whole from one side, as `filledFrom` did, so OSM's `seasonal=yes` never pairs with an agency's dates.
+- The merge is by source kind, not by whose line it is: the OSM way's facts and the agency way's facts merge the same way whether the stretch belongs to an OSM or an agency line.
+- `WayFacts` gains per-detail sources (`detailSources`), read by `Line.sources` before the stretch's one `source`.
+- A stretch's lent way is read for the same sport group as its own (`rules.facts(tags, group)`); a path's for the most open of its groups, as its own ways are.
+- OSM lines indexed for agency trails are the ways `TrailTags` doesn't exclude (roads, closed access, steps) and aren't ski lifts, named or not, so an unnamed way under a dataset's trail still lends and a road beside it never does. They're indexed only in the cells agency ways reach, since only agency trails look them up.
+- Runs are found once per trail, over its whole line, and each candidate takes its edges' pieces, so a trail's candidates and its path agree.
+
 The combine rules (strictest dog, most-open horse, 25% coverage) then run unchanged over the merged stretches.
 
 ### One index per extract, built once
