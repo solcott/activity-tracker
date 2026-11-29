@@ -48,6 +48,8 @@ A mapping gains `require`: field to the values it must hold, every listed field 
 - `CandidateDedup.dedup(candidates, precedence)` sorts by the dataset's rank right after agency-over-OSM, before the existing preferences. OSM candidates and datasets missing from the list rank last, so callers without a list (tests, OSM-only runs) behave as before.
 - `TrailPaths.folded(paths, kinds, precedence)` folds into OSM first, as today. Then each surviving agency trail path that a surviving path of an earlier-ranked dataset covers by `IMPORTED_SHARE` is dropped, and its sport groups open the covering path; covers resolve transitively to the earliest path, since ranks strictly fall. The covering path keeps its own name, line, id, credit and attributes. `TrailPaths.of` knows each entry's kind from its trails' rules and passes it along.
 
+Precedence needs each dataset's trails apart: `TrailBuilder.namedTrails` grouped ways by sport group and name alone, so lines of one name from two datasets that `AgencyReader` snaps together (as UGRC's copy of a Draper trail does) chained into one trail with mixed credit. Named trails are now chained per dataset (OSM counting as one), and `TrailPaths.of` groups families by dataset rather than source, so each dataset's trail and path stand on their own and precedence picks between them.
+
 This changes which of two federal candidates survives when they duplicate (Forest Service over BLM now, by order, where before the relation/whole/id rules decided); the fixtures have no such pair, and the land manager listed first is as good a tiebreak as the lower id.
 
 ### Preset
