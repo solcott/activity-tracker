@@ -33,6 +33,11 @@ data class TrailAttributes(
     val pisteGrooming: String? = null,
     /** An agency's trail class, 1 (minimally developed) to [MAX_TRAIL_CLASS] (fully developed): the least developed along at least 50 m. */
     val trailClass: Int? = null,
+    /**
+     * A [TrailDifficulty] value: a source-neutral rating for the trail's sport group, as a local or state dataset rates it or riders
+     * adopted; the hardest along at least 50 m.
+     */
+    val difficulty: String? = null,
     /** A [TrailVisibility] value: the worst along at least 50 m. */
     val visibility: String? = null,
     /** The typical width in centimetres, positive. */
@@ -147,6 +152,16 @@ object TrailSacScale {
 /** [TrailAttributes.pisteDifficulty] values, easiest to hardest. */
 object TrailPisteDifficulty {
     val all = listOf("novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme")
+}
+
+/** [TrailAttributes.difficulty] values, easiest to hardest. */
+object TrailDifficulty {
+    const val EASY = "easy"
+    const val MODERATE = "moderate"
+    const val DIFFICULT = "difficult"
+    const val VERY_DIFFICULT = "very_difficult"
+
+    val all = listOf(EASY, MODERATE, DIFFICULT, VERY_DIFFICULT)
 }
 
 /** [TrailAttributes.pisteGrooming] values. */

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
 import io.github.solcott.activitytracker.lexicon.app.TrailSources
@@ -86,6 +87,12 @@ class TrailDetailSerializationTest {
             AtJson.decodeFromString(TrailAttributes.serializer(), AtJson.encodeToString(TrailAttributes.serializer(), local)),
         )
         assertEquals(TrailSources(dog = TrailSource.LOCAL), TrailSources.of(mapOf(TrailDetail.DOG to "local")))
+        val difficulty = TrailAttributes(difficulty = TrailDifficulty.MODERATE, sources = TrailSources(difficulty = TrailSource.LOCAL))
+        assertEquals(
+            difficulty,
+            AtJson.decodeFromString(TrailAttributes.serializer(), AtJson.encodeToString(TrailAttributes.serializer(), difficulty)),
+        )
+        assertEquals(TrailSource.LOCAL, TrailSources.of(mapOf(TrailDetail.DIFFICULTY to "local"))?.of(TrailDetail.DIFFICULTY))
     }
 
     @Test
@@ -95,6 +102,10 @@ class TrailDetailSerializationTest {
         assertEquals(TrailAttributes(widthCm = TrailDetail.SINGLETRACK_CM), TrailDetail.valueOf(trail, TrailDetail.WIDTH))
         assertEquals(TrailAttributes(openFrom = "06-15", openUntil = "10-15"), TrailDetail.valueOf(trail, TrailDetail.SEASON))
         assertNull(TrailDetail.valueOf(trail, TrailDetail.LIT))
+        assertEquals(
+            listOf(TrailDetail.DIFFICULTY, TrailDetail.MTB_SCALE),
+            TrailDetail.detailsOf(TrailAttributes(mtbScale = 2, difficulty = TrailDifficulty.EASY)),
+        )
         assertEquals(
             listOf(TrailDetail.MTB_SCALE, TrailDetail.WIDTH, TrailDetail.DOG, TrailDetail.SEASON),
             TrailDetail.detailsOf(trail),
@@ -115,6 +126,8 @@ class TrailDetailSerializationTest {
         assertTrue(TrailDetail.isSuggestion(TrailDetail.SURFACE, TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)))))
         assertTrue(TrailDetail.isSuggestion(TrailDetail.WIDTH, TrailAttributes(widthCm = TrailDetail.DOUBLETRACK_CM)))
         assertTrue(TrailDetail.isSuggestion(TrailDetail.SEASON, TrailAttributes(seasonal = true)))
+        assertTrue(TrailDetail.isSuggestion(TrailDetail.DIFFICULTY, TrailAttributes(difficulty = TrailDifficulty.VERY_DIFFICULT)))
+        assertFalse(TrailDetail.isSuggestion(TrailDetail.DIFFICULTY, TrailAttributes(difficulty = "Very Difficult")))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.DOG, TrailAttributes(dog = "sometimes")))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.DOG, TrailAttributes(dog = TrailDog.NO, lit = "yes")))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.WEBSITE, TrailAttributes(website = "https://example.com")))

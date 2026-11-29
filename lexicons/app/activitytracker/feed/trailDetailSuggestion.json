@@ -11,7 +11,7 @@
         "required": ["segment", "detail", "value", "createdAt"],
         "properties": {
           "segment": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.segment the value is for." },
-          "detail": { "type": "string", "maxLength": 32, "knownValues": ["surface", "smoothness", "sacScale", "mtbScale", "mtbScaleImba", "mtbScaleUphill", "pisteDifficulty", "pisteGrooming", "visibility", "width", "lit", "dog", "horse", "wheelchair", "season"], "description": "Any other value is ignored." },
+          "detail": { "type": "string", "maxLength": 32, "knownValues": ["surface", "smoothness", "sacScale", "mtbScale", "mtbScaleImba", "mtbScaleUphill", "pisteDifficulty", "pisteGrooming", "difficulty", "visibility", "width", "lit", "dog", "horse", "wheelchair", "season"], "description": "Any other value is ignored." },
           "value": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailAttributes", "description": "Only the detail's fields: one surface at 100 for surface, widthCm of 100 (singletrack), 200 (doubletrack) or 400 (road width) for width, and openFrom with openUntil, seasons, or seasonal for season." },
           "createdAt": { "type": "string", "format": "datetime" }
         }

@@ -18,6 +18,7 @@ data class TrailSources(
     val pisteDifficulty: String? = null,
     val pisteGrooming: String? = null,
     val trailClass: String? = null,
+    val difficulty: String? = null,
     val visibility: String? = null,
     val width: String? = null,
     val grade: String? = null,
@@ -42,6 +43,7 @@ data class TrailSources(
             TrailDetail.PISTE_DIFFICULTY -> pisteDifficulty
             TrailDetail.PISTE_GROOMING -> pisteGrooming
             TrailDetail.TRAIL_CLASS -> trailClass
+            TrailDetail.DIFFICULTY -> difficulty
             TrailDetail.VISIBILITY -> visibility
             TrailDetail.WIDTH -> width
             TrailDetail.GRADE -> grade
@@ -71,6 +73,7 @@ data class TrailSources(
                 pisteDifficulty = known[TrailDetail.PISTE_DIFFICULTY],
                 pisteGrooming = known[TrailDetail.PISTE_GROOMING],
                 trailClass = known[TrailDetail.TRAIL_CLASS],
+                difficulty = known[TrailDetail.DIFFICULTY],
                 visibility = known[TrailDetail.VISIBILITY],
                 width = known[TrailDetail.WIDTH],
                 grade = known[TrailDetail.GRADE],
@@ -117,6 +120,7 @@ object TrailDetail {
     const val PISTE_DIFFICULTY = "pisteDifficulty"
     const val PISTE_GROOMING = "pisteGrooming"
     const val TRAIL_CLASS = "trailClass"
+    const val DIFFICULTY = "difficulty"
     const val VISIBILITY = "visibility"
     const val WIDTH = "width"
     const val GRADE = "grade"
@@ -128,9 +132,10 @@ object TrailDetail {
     const val OPERATOR = "operator"
     const val WEBSITE = "website"
 
-    /** Every detail, in the order the Trail details cards show them. */
+    /** Every detail, in the order the Trail details cards show them: the plain difficulty first, then the specialist scales. */
     val all =
         listOf(
+            DIFFICULTY,
             SAC_SCALE,
             MTB_SCALE,
             MTB_SCALE_UPHILL,
@@ -185,6 +190,7 @@ object TrailDetail {
                 PISTE_DIFFICULTY -> TrailAttributes(pisteDifficulty = trail.pisteDifficulty)
                 PISTE_GROOMING -> TrailAttributes(pisteGrooming = trail.pisteGrooming)
                 TRAIL_CLASS -> TrailAttributes(trailClass = trail.trailClass)
+                DIFFICULTY -> TrailAttributes(difficulty = trail.difficulty)
                 VISIBILITY -> TrailAttributes(visibility = trail.visibility)
                 WIDTH -> TrailAttributes(widthCm = trail.widthCm?.let(::widthKind))
                 GRADE -> TrailAttributes(gradePercent = trail.gradePercent)
@@ -221,6 +227,7 @@ object TrailDetail {
             pisteDifficulty = v.pisteDifficulty ?: cleared.pisteDifficulty,
             pisteGrooming = v.pisteGrooming ?: cleared.pisteGrooming,
             trailClass = v.trailClass ?: cleared.trailClass,
+            difficulty = v.difficulty ?: cleared.difficulty,
             visibility = v.visibility ?: cleared.visibility,
             widthCm = v.widthCm ?: cleared.widthCm,
             gradePercent = v.gradePercent ?: cleared.gradePercent,
@@ -249,6 +256,7 @@ object TrailDetail {
             PISTE_DIFFICULTY -> trail.copy(pisteDifficulty = null)
             PISTE_GROOMING -> trail.copy(pisteGrooming = null)
             TRAIL_CLASS -> trail.copy(trailClass = null)
+            DIFFICULTY -> trail.copy(difficulty = null)
             VISIBILITY -> trail.copy(visibility = null)
             WIDTH -> trail.copy(widthCm = null)
             GRADE -> trail.copy(gradePercent = null)
@@ -285,6 +293,7 @@ object TrailDetail {
             MTB_SCALE_UPHILL -> v.mtbScaleUphill in 0..TrailAttributes.MAX_MTB_SCALE_UPHILL
             PISTE_DIFFICULTY -> v.pisteDifficulty in TrailPisteDifficulty.all
             PISTE_GROOMING -> v.pisteGrooming in TrailPisteGrooming.all
+            DIFFICULTY -> v.difficulty in TrailDifficulty.all
             VISIBILITY -> v.visibility in TrailVisibility.all
             WIDTH -> v.widthCm in setOf(SINGLETRACK_CM, DOUBLETRACK_CM, ROAD_WIDTH_CM)
             LIT -> v.lit in TrailLit.all
