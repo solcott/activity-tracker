@@ -355,56 +355,60 @@ struct CardHeaderRow: View {
 }
 
 /// A card's table (laps, legs, lengths or sets): a header row naming each column and its unit, then a row per lap, each read as one
-/// sentence. Cells are bare numbers at one size. The columns spread across the row's width when each has at least `minColumn`
-/// points; on a narrower row (a phone's laps) the table scrolls sideways instead of shrinking or wrapping its numbers.
+/// sentence. Cells are bare numbers at one size, each column as wide as its widest cell. The table takes the first layout that fits the
+/// row: wide gaps, then narrower ones, then each unit under its name (`DetailTable.stackedHeaders`), which fits a ride's seven columns on
+/// a phone; when none fits, it scrolls sideways, fading at the edge it continues past, instead of shrinking or wrapping its numbers.
 struct LapTableView: View {
     let table: DetailTable
     /// How many rows it shows: the activity page shows the first few (`TABLE_PREVIEW_ROWS`), All data all of them.
     var maxRows: Int = .max
 
-    /// The narrowest a column is drawn.
+    /// The narrowest a column is drawn while the table scrolls, and the width a name wraps at while it doesn't.
     static let minColumn: CGFloat = 64
-    private static let spacing: CGFloat = 8
-
-    @State private var width: CGFloat = 0
 
     var body: some View {
         let headers = table.headers.elements(as: (any AppText).self)
-        let needed = CGFloat(headers.count) * Self.minColumn + CGFloat(max(headers.count - 1, 0)) * Self.spacing
-        Group {
-            if width >= needed {
-                grid(headers, spread: true)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    grid(headers, spread: false)
-                }
-                .sidewaysEdgeFades()
+        let stacked = table.stackedHeaders.elements(as: (any AppText).self)
+        // Every cell is drawn at its own size, so what `ViewThatFits` measures is what it draws.
+        ViewThatFits(in: .horizontal) {
+            grid(headers, spacing: 48, scrolls: false)
+            grid(headers, spacing: 32, scrolls: false)
+            grid(headers, spacing: 24, scrolls: false)
+            grid(headers, spacing: 16, scrolls: false)
+            grid(stacked, spacing: 16, scrolls: false)
+            grid(stacked, spacing: 8, scrolls: false)
+            ScrollView(.horizontal, showsIndicators: false) {
+                grid(headers, spacing: 8, scrolls: true)
             }
+            .sidewaysEdgeFades()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
-        } action: {
-            width = $0
-        }
         .padding(.vertical, 4)
     }
 
-    private func grid(_ headers: [any AppText], spread: Bool) -> some View {
+    private func grid(_ headers: [any AppText], spacing: CGFloat, scrolls: Bool) -> some View {
         let rows = Array(table.rows.elements(as: TableRow.self).prefix(maxRows))
         let wide = Int(table.wideColumn)
-        return Grid(alignment: .leading, horizontalSpacing: Self.spacing, verticalSpacing: 6) {
-            GridRow {
+        return Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: spacing, verticalSpacing: 6) {
+            GridRow(alignment: .lastTextBaseline) {
                 ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
-                    cell(Text(header).font(.caption2).foregroundStyle(.secondary), spread: spread, wraps: spread)
+                    cell(Text(header).font(.caption2).foregroundStyle(.secondary), scrolls: scrolls)
                 }
             }
             .accessibilityHidden(true)
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
                     ForEach(Array(row.cells.elements(as: (any AppText).self).enumerated()), id: \.offset) { column, value in
-                        // A name may wrap to a second line; a number stays whole on one.
-                        cell(Text(value).font(.footnote).monospacedDigit(), spread: spread, wraps: column == wide)
+                        let text = Text(value).font(.footnote).monospacedDigit()
+                        if column == wide {
+                            // A name may wrap to a second line; a number stays whole on one.
+                            text.lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                                .frame(
+                                    minWidth: Self.minColumn, idealWidth: Self.minColumn,
+                                    maxWidth: scrolls ? 140 : Self.minColumn, alignment: .leading)
+                        } else {
+                            cell(text, scrolls: scrolls)
+                        }
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -413,15 +417,9 @@ struct LapTableView: View {
         }
     }
 
-    /// A cell at least `minColumn` wide, sharing what's left of the row when `spread`.
-    @ViewBuilder private func cell(_ text: some View, spread: Bool, wraps: Bool) -> some View {
-        if wraps {
-            text.lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: Self.minColumn, maxWidth: spread ? .infinity : 140, alignment: .leading)
-        } else {
-            text.lineLimit(1).fixedSize()
-                .frame(minWidth: Self.minColumn, maxWidth: spread ? .infinity : nil, alignment: .leading)
-        }
+    /// A cell drawn whole at its own size, at least `minColumn` wide while the table scrolls.
+    private func cell(_ text: some View, scrolls: Bool) -> some View {
+        text.lineLimit(2).fixedSize().frame(minWidth: scrolls ? Self.minColumn : nil, alignment: .leading)
     }
 }
 
