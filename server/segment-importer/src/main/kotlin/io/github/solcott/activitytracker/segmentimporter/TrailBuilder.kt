@@ -149,22 +149,27 @@ internal object TrailBuilder {
      * named after its longest way.
      */
     private fun namedTrails(ways: Collection<OsmWay>, data: OsmData, words: GenericWords, refBridgeM: Double): List<Trail> {
-        val byName =
+        // Two agency datasets' lines of one name stay apart even where they snap together, so each keeps its own trail and credit and
+        // dataset precedence picks between them ([CandidateDedup], [TrailPaths]).
+        val byDataset =
             ways
                 .flatMap { way ->
                     way.name
                         ?.let { name -> way.rules.wayGroups(way.tags).map { group -> Triple(group, words.shorten(name), way) } }
                         .orEmpty()
                 }
-                .groupBy({ (group, key, _) -> group to key }, { it.third })
-        val chains = byName.mapValues { (_, named) -> chainsOf(named) }
+                .groupBy({ (group, key, way) -> Triple(group, key, (way.rules as? AgencyRules)?.kind) }, { it.third })
+        val byName = byDataset.entries.groupBy({ (k, _) -> k.first to k.second }, { it.value })
+        val chains = byName.mapValues { (_, datasets) -> datasets.flatMap(::chainsOf) }
         // Where a chain ends with no other way of its name ending there: the ends that may join another chain over shared tread.
-        val dangling = byName.mapValues { (_, named) ->
-            named
-                .flatMap { w -> listOf(w.nodes.first() to w.id, w.nodes.last() to w.id) }
-                .groupBy({ it.first }, { it.second })
-                .filterValues { it.distinct().size == 1 }
-                .keys
+        val dangling = byName.mapValues { (_, datasets) ->
+            datasets.flatMapTo(mutableSetOf()) { named ->
+                named
+                    .flatMap { w -> listOf(w.nodes.first() to w.id, w.nodes.last() to w.id) }
+                    .groupBy({ it.first }, { it.second })
+                    .filterValues { it.distinct().size == 1 }
+                    .keys
+            }
         }
         val waysAt = lazy { WaysAt(data.ways.filter { way -> way.rules == TrailTags && "highway" in way.tags }.sortedBy { it.id }) }
         return chains.flatMap { (key, list) ->

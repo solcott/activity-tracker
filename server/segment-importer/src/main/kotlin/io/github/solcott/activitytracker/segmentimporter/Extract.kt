@@ -85,7 +85,8 @@ internal fun extract(
     val data = RouteInheritance.applied(agencyData?.let { osm + it } ?: osm)
     val closures = ClosureFilter(data.agencyLines)
     val tread = SharedTread(data)
-    val candidates = candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM, tread)
+    val precedence = DatasetPrecedence.of(agency)
+    val candidates = candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM, tread, precedence)
     out.bufferedWriter().use { write(it, region, data.timestamp, candidates) }
     val counts = candidates.groupingBy { it.group }.eachCount().toSortedMap()
     println("Wrote ${candidates.size} candidates for $region to $out: ${counts.entries.joinToString { (g, n) -> "$n $g" }}")
@@ -95,7 +96,7 @@ internal fun extract(
     for (line in unmatchedReport(agencyData)) println(line)
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     paths?.let { file ->
-        val entries = pathsOf(data, words, refBridgeM, candidates, tread)
+        val entries = pathsOf(data, words, refBridgeM, candidates, tread, precedence)
         file.bufferedWriter().use { writePaths(it, region, entries) }
         val kinds = entries.groupingBy { it.kind }.eachCount().toSortedMap()
         println("Wrote ${entries.size} paths for $region to $file: ${kinds.entries.joinToString { (k, n) -> "$n $k" }}")
@@ -120,6 +121,7 @@ internal fun climbByTerrain(terrain: TerrainTiles): (List<GeoPoint>) -> SegmentC
 }
 
 /** Every candidate [data] gives, named without [words], those [closures] leave out and then duplicates dropped, sorted by id. */
+@Suppress("LongParameterList") // The data, its closures, and the options each step takes.
 internal fun candidatesOf(
     data: OsmData,
     closures: ClosureFilter,
@@ -127,26 +129,30 @@ internal fun candidatesOf(
     climbOf: ((List<GeoPoint>) -> SegmentClimb?)? = null,
     refBridgeM: Double = TrailBuilder.DEFAULT_REF_BRIDGE_M,
     tread: SharedTread = SharedTread(data),
+    precedence: DatasetPrecedence = DatasetPrecedence.NONE,
 ): List<Candidate> {
     val cutter = CandidateCutter(data, words, climbOf, tread)
     val trails = RouteClimbs.inherit(TrailBuilder.build(data, words, refBridgeM).flatMap(cutter::cut))
-    return CandidateDedup.dedup((trails + LiftCandidates.of(data)).filter(closures::keep)).sortedBy { it.id }
+    return CandidateDedup.dedup((trails + LiftCandidates.of(data)).filter(closures::keep), precedence).sortedBy { it.id }
 }
 
 /**
  * [data]'s trail paths and road paths (segments/path-import), sorted by id; a road and a trail never share an id. Trail paths list the
  * sections of the kept [candidates] on them.
  */
+@Suppress("LongParameterList") // The data, the options trails are built with, and what paths are read against.
 internal fun pathsOf(
     data: OsmData,
     words: GenericWords = GenericWords.ENGLISH,
     refBridgeM: Double = TrailBuilder.DEFAULT_REF_BRIDGE_M,
     candidates: List<Candidate> = emptyList(),
     tread: SharedTread = SharedTread(data),
+    precedence: DatasetPrecedence = DatasetPrecedence.NONE,
 ): List<PathEntry> {
     val agencyKeys = data.ways.mapNotNull { way -> way.tags[AgencyRules.KEY]?.let { way.id to it } }.toMap()
     val ways = data.ways.associateBy { it.id }
-    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread) + RoadPaths.of(data))
+    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread, precedence) +
+            RoadPaths.of(data))
         .distinctBy { it.id }
         .sortedBy { it.id }
 }

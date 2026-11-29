@@ -22,7 +22,42 @@ class CandidateDedupTest {
         kind: TrailKind = TrailKind.NAMED,
         whole: Boolean = true,
         source: String = SegmentSource.OSM,
-    ) = Candidate(id, group, id, SegmentGeometry.encodePolyline(points), points, 1000, emptyList(), kind, whole, source = source)
+        dataset: String? = null,
+    ) =
+        Candidate(
+            id,
+            group,
+            id,
+            SegmentGeometry.encodePolyline(points),
+            points,
+            1000,
+            emptyList(),
+            kind,
+            whole,
+            source = if (dataset != null) SegmentSource.AGENCY else source,
+            agencyFeatures = listOfNotNull(dataset?.let { "$it:$id" }),
+        )
+
+    private fun mapped(id: String) =
+        AgencyDataset(MappedRules(DatasetMapping(id, license = "CC-BY-4.0", attribution = id, key = "k", name = "n")), java.io.File(""))
+
+    @Test
+    fun theDatasetGivenFirstWins() {
+        // Draper's is a stretch with the later id, and still wins over UGRC's whole trail.
+        val precedence = DatasetPrecedence.of(listOf(mapped("us-ut-draper"), mapped("us-ut-ugrc")))
+        val draper = candidate("zzz", whole = false, dataset = "us-ut-draper")
+        val ugrc = candidate("aaa", nudged, kind = TrailKind.RELATION, dataset = "us-ut-ugrc")
+        assertEquals(listOf("zzz"), CandidateDedup.dedup(listOf(ugrc, draper), precedence).map { it.id })
+        assertEquals(listOf("aaa"), CandidateDedup.dedup(listOf(ugrc, draper)).map { it.id }, "without an order, as before")
+    }
+
+    @Test
+    fun federalAgenciesComeBeforeMappedDatasets() {
+        val precedence = DatasetPrecedence.of(listOf(mapped("us-ut-ugrc"), AgencyDataset(AgencyRules.USFS, java.io.File(""))))
+        val kept =
+            CandidateDedup.dedup(listOf(candidate("aaa", dataset = "us-ut-ugrc"), candidate("zzz", nudged, dataset = "usfs")), precedence)
+        assertEquals(listOf("zzz"), kept.map { it.id })
+    }
 
     @Test
     fun anAgencyTrailWinsOverTheSameOsmTrail() {
