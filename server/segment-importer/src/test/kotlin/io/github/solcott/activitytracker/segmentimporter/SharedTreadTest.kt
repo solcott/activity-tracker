@@ -36,7 +36,7 @@ class SharedTreadTest {
 
     @Test
     fun anOsmSegmentLearnsDrapersDogRule() {
-        val data = osmTrail("Peacemaker") + draper("TC_1", "Peacemaker", 1_200.0, eastM = 5.0)
+        val data = osmTrail("Peacemaker") + draper("TC_1", "Peacemaker", northLine(1_200.0, eastM = 5.0))
         val osmCandidates = cut(data, agency = false)
         assertTrue(osmCandidates.isNotEmpty())
         for (candidate in osmCandidates) {
@@ -50,7 +50,7 @@ class SharedTreadTest {
 
     @Test
     fun anAgencySegmentLearnsOsmsMtbScale() {
-        val data = osmTrail("Peacemaker", 1_200, "mtb:scale" to "2") + draper("TC_1", "Peacemaker", 1_200.0, eastM = 5.0)
+        val data = osmTrail("Peacemaker", 1_200, "mtb:scale" to "2") + draper("TC_1", "Peacemaker", northLine(1_200.0, eastM = 5.0))
         val agency = cut(data, agency = true)
         assertTrue(agency.isNotEmpty())
         for (candidate in agency) {
@@ -64,7 +64,7 @@ class SharedTreadTest {
     fun theLandManagersDogRuleAndOsmsSurfaceWin() {
         val data =
             osmTrail("Peacemaker", 1_200, "dog" to "yes", "surface" to "gravel") +
-                draper("TC_1", "Peacemaker", 1_200.0, eastM = 5.0, dogs = "No")
+                draper("TC_1", "Peacemaker", northLine(1_200.0, eastM = 5.0), dogs = "No")
         val osmCandidate = cut(data, agency = false).first()
         assertEquals("no", osmCandidate.trail?.dog)
         assertEquals(listOf("gravel"), osmCandidate.trail?.surfaces?.map { it.surface })
@@ -87,7 +87,7 @@ class SharedTreadTest {
 
     @Test
     fun parallelTrailsApartLendNothing() {
-        val data = osmTrail("Singletrack", 500) + draper("TC_3", "Paved Path", 500.0, eastM = 25.0, surface = "Paved")
+        val data = osmTrail("Singletrack", 500) + draper("TC_3", "Paved Path", northLine(500.0, eastM = 25.0), surface = "Paved")
         val osmCandidates = cut(data, agency = false)
         assertTrue(osmCandidates.isNotEmpty())
         for (candidate in osmCandidates) {
@@ -99,7 +99,7 @@ class SharedTreadTest {
     @Test
     fun piecesCoverEachEdgeAndLendAlongTheOverlapOnly() {
         // The Draper line follows only the trail's first 600 m.
-        val data = osmTrail("Peacemaker") + draper("TC_1", "Peacemaker", 600.0, eastM = 5.0)
+        val data = osmTrail("Peacemaker") + draper("TC_1", "Peacemaker", northLine(600.0, eastM = 5.0))
         val trail = TrailBuilder.build(data).first { it.rules !is AgencyRules }
         val pieces = SharedTread(data).piecesOf(trail)
         for (edge in pieces.indices) {
@@ -141,10 +141,16 @@ class SharedTreadTest {
         assertEquals(osm, SharedTread.merge(osm, WayFacts.NONE))
     }
 
-    private fun draper(key: String, name: String, lengthM: Double, eastM: Double, dogs: String = "On-Leash", surface: String = "Unpaved") =
-        draperData(
-            draperFeature(key, name, (0..12).map { north(lat, it * lengthM / 12) to east(eastM) }, dogs, surface),
-        )
+    private fun draper(
+        key: String,
+        name: String,
+        points: List<Pair<Double, Double>>,
+        dogs: String = "On-Leash",
+        surface: String = "Unpaved",
+    ) = draperData(draperFeature(key, name, points, dogs, surface))
+
+    /** A line [lengthM] long running north, [eastM] east of the OSM trail. */
+    private fun northLine(lengthM: Double, eastM: Double) = (0..12).map { north(lat, it * lengthM / 12) to east(eastM) }
 
     private companion object {
         const val METERS_PER_DEGREE = 111_195.0
