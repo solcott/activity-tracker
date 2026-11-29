@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.ui
 
 import io.github.solcott.activitytracker.app.FailureReason
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
+import io.github.solcott.activitytracker.app.activitylist.CardPreviews
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
@@ -64,6 +66,8 @@ import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -76,6 +80,7 @@ import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WaterType
@@ -411,6 +416,38 @@ class SharedTextNamesTest {
             )
         val missing = (SportIconNames.all + kinds).filterNot { it in Res.allDrawableResources }
         assertTrue(missing.isEmpty(), "No drawable for $missing")
+    }
+
+    @Test
+    fun everyFeedCardPreviewNamesAString() {
+        val start = Instant.parse("2026-01-02T09:00:00Z")
+        val record =
+            ActivityRecord(
+                sport = Sport.SKI,
+                startedAt = start,
+                elapsedTime = 3_000,
+                createdAt = start,
+                lapSpeeds = listOf(3_000, 3_100),
+                depthProfile = listOf(0, 900, 0),
+                skiRuns = List(5) { SkiRun(100, 400) },
+            )
+        val texts =
+            CardPreviews.options(record).map { it.label } +
+                CardPreviews.label(CardPreview.NONE) +
+                UnitSystem.entries.flatMap { units ->
+                    listOf(Sport.RUN, Sport.SWIM, Sport.RIDE).flatMap { sport ->
+                        val laps = record.copy(sport = sport)
+                        listOfNotNull(CardPreviewCharts.splitsCaption(laps, units)) +
+                            CardPreviewCharts.splitsChart(laps, units)?.let { it.readouts + it.description }.orEmpty()
+                    } +
+                        listOfNotNull(CardPreviewCharts.depthCaption(record, units)) +
+                        CardPreviewCharts.depthChart(record, units)?.let { it.readouts + it.description }.orEmpty() +
+                        CardPreviewCharts.runRows(record, units).flatMap { listOf(it.label, it.value) }
+                } +
+                listOfNotNull(CardPreviewCharts.moreRuns(record)) +
+                // The proposal card's vote buttons (PostCardContent.voteForLabel and voteAgainstLabel), in both states.
+                listOf("post_vote_for", "post_voted_for", "post_vote_against", "post_voted_against").map { AppText.named(it) }
+        assertAllExist(texts)
     }
 
     private fun assertAllExist(texts: List<AppText>) {
