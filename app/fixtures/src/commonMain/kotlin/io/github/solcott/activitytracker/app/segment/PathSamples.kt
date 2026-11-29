@@ -114,6 +114,22 @@ object PathSamples {
             )
         }
 
+    /**
+     * [loaded] with the trail officially closed by Draper City (segments/official-trail-status): its band in the card, Lone Peak (this
+     * page's stretch) officially closed first, its row and line marked Closed.
+     */
+    val officialClosed: PathState
+        get() {
+            val stretch = groups[1].shown
+            val card = TrailReportSamples.pathCardOfficial
+            val rows =
+                card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
+            return loaded.copy(
+                conditions = card.copy(segments = rows.toImmutableList()),
+                mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
+            )
+        }
+
     /** The stretch selected on the map, marked in the list. */
     val selected: PathState
         get() = loaded.copy(selected = groups[1].shown.uri)
@@ -362,6 +378,7 @@ object PathSamples {
                     "sectionsCollapsed" to sectionsCollapsed,
                     TRAIL to trail,
                     CONDITIONS to conditions,
+                    OFFICIAL_CLOSED to officialClosed,
                     TRAIL_EXPANDED to trailExpanded,
                     TRAIL_VARYING to trailVarying,
                     FILTERS to filters,
@@ -377,6 +394,7 @@ object PathSamples {
 
     const val TRAIL = "trail"
     const val CONDITIONS = "conditions"
+    const val OFFICIAL_CLOSED = "officialClosed"
     const val TRAIL_EXPANDED = "trailExpanded"
     const val TRAIL_VARYING = "trailVarying"
     const val FILTERS = "filters"

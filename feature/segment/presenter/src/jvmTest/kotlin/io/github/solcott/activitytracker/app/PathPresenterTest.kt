@@ -36,6 +36,8 @@ import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
+import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -517,6 +519,38 @@ class PathPresenterTest {
         test(screen, FakeNavigator(screen)) {
             val loaded = awaitUntil { it.path != null && it.conditions != null }
             assertEquals(listOf(stretch.uri.value, wholeRide.uri.value), loaded.conditions!!.segments.map { it.uri })
+            assertNotNull(loaded.conditions!!.closedLine(stretch.uri.value))
+            assertEquals(listOf(stretch.uri.value), loaded.mapLines.filter { it.closed }.map { it.uri })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * segments/official-trail-status: the trail's own official status heads its card, and an officially closed segment is Closed on the
+     * map.
+     */
+    @Test
+    fun anOfficialClosureHeadsTheCardAndMarksTheMap() = runTest {
+        val closed = OfficialStatus(OfficialTrailState.CLOSED, checkedAt = Clock.System.now(), source = "Draper City")
+        output = GetPath.Output(anns.copy(officialStatus = closed), listOf(stretch, wholeRide, wholeRun))
+        rollUp =
+            GetPathConditions.Output(
+                segments =
+                    listOf(
+                        GetPathConditions.SegmentConditions(
+                            stretch.uri,
+                            stretch.currentName,
+                            TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                            closed,
+                        ),
+                    ),
+                segmentCount = 3,
+                photoCount = 0,
+            )
+        val screen = PathScreen(anns.uri.value)
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.conditions?.official != null }
+            assertTrue(loaded.conditions!!.official!!.closed)
             assertNotNull(loaded.conditions!!.closedLine(stretch.uri.value))
             assertEquals(listOf(stretch.uri.value), loaded.mapLines.filter { it.closed }.map { it.uri })
             cancelAndIgnoreRemainingEvents()

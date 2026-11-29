@@ -14,6 +14,12 @@ struct TrailConditionsSection: View {
 
     var body: some View {
         Section {
+            if let band = card.official {
+                OfficialBandView(band: band)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    // One card with the riders' word under it, not two rows.
+                    .listRowSeparator(.hidden)
+            }
             Button {
                 send(TrailReportEvent.OpenReports.shared)
             } label: {
@@ -105,6 +111,34 @@ struct TrailConditionsSection: View {
 
     private func send(_ event: any TrailReportEvent) {
         fields.eventSink(event)
+    }
+}
+
+/// What the land manager says (segments/official-trail-status), as a band of its own above the riders' word: closed in red on a red tint
+/// behind the closed symbol, open on the system's quiet fill behind a check, never green (green is for difficulty). One element to
+/// VoiceOver; it grows with Dynamic Type rather than truncating. Kotlin's `OfficialStatusBand` says what it reads.
+struct OfficialBandView: View {
+    let band: OfficialStatusBand
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(band.closed ? AppIcon.closed : AppIcon.check)
+                .foregroundStyle(band.closed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(band.title).font(.subheadline.weight(.semibold))
+                Text(band.detail).font(.footnote).foregroundStyle(band.closed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(band.closed ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            band.closed ? AnyShapeStyle(Color.red.opacity(0.12)) : AnyShapeStyle(Color(.secondarySystemFill)),
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous),
+        )
+        .accessibilityElement(children: .combine)
     }
 }
 

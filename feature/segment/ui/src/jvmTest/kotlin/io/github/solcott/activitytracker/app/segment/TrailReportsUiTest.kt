@@ -73,6 +73,26 @@ class TrailReportsUiTest {
     }
 
     @Test
+    fun anOfficialClosureLeadsAboveTheRidersWord() = runComposeUiTest {
+        setContent { AppPreview { SegmentUi(TrailReportSamples.officialClosed) } }
+        scrollToCard()
+        onNodeWithTag(OFFICIAL_BAND_TAG).assertExists()
+        onNodeWithText("Closed by Draper City").assertExists()
+        onNodeWithText("Since", substring = true).assertExists()
+        onNodeWithText("Dry").assertExists()
+        val band = onNodeWithTag(OFFICIAL_BAND_TAG).fetchSemanticsNode().boundsInRoot.top
+        assertEquals(true, onNodeWithText("Dry").fetchSemanticsNode().boundsInRoot.top > band, "the city's word first")
+    }
+
+    @Test
+    fun anOfficiallyOpenSegmentWithNoReportsShowsTheCard() = runComposeUiTest {
+        setContent { AppPreview { SegmentUi(TrailReportSamples.officialOpen) } }
+        scrollToCard()
+        onNodeWithText("Open per Draper City").assertExists()
+        onNodeWithText("No reports in the last 14 days").assertExists()
+    }
+
+    @Test
     fun nothingCurrentAsksARecentRider() = runComposeUiTest {
         setContent { AppPreview { SegmentUi(TrailReportSamples.ask) } }
         scrollToCard()

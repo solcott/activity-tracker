@@ -101,4 +101,25 @@ struct SegmentTextTests {
         #expect(texts.time(effort: efforts[2]) == "1:02:05")
         #expect(read(texts.date(effort: efforts[0])) == "May 31, 2026")
     }
+
+    @Test func anOfficialClosureReadsWhoClosedItAndSince() throws {
+        let state = try #require(Samples.segment["conditionsOfficialClosed"])
+        let band = try #require(state.reports.card?.official)
+        #expect(band.closed)
+        #expect(read(band.title) == "Closed by Draper City")
+        #expect(read(band.detail)?.hasPrefix("Since ") == true)
+        #expect(read(band.detail)?.contains("Checked ") == true)
+        let open = try #require(Samples.segment["conditionsOfficialOpen"]?.reports.card?.official)
+        #expect(read(open.title) == "Open per Draper City")
+        #expect(read(open.detail)?.hasPrefix("Checked ") == true)
+    }
+
+    @Test func anOfficiallyClosedTrailRowSaysWhoClosedIt() throws {
+        let state = try #require(Samples.path["officialClosed"])
+        let card = try #require(state.conditions)
+        let row = try #require(card.shownSegments.first)
+        #expect(read(row.officialClosed) == "Closed by Draper City")
+        #expect(read(card.closedLine(uri: row.uri)) == "Closed by Draper City")
+        #expect(read(card.official?.title) == "Closed by Draper City")
+    }
 }

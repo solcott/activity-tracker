@@ -566,6 +566,7 @@ typealias TrailReportEvent = SegmentPackage.ReportEvent
 typealias TrailReportSheet = SegmentPackage.ReportSheet
 typealias TrailAddPhotos = SegmentPackage.AddPhotos
 typealias ConditionsCard = SegmentPackage.ConditionsCard
+typealias OfficialStatusBand = SegmentPackage.OfficialStatusBand
 typealias ReportNote = SegmentPackage.ReportNote
 typealias PhotoThumb = SegmentPackage.PhotoThumb
 typealias TagToggle = SegmentPackage.TagToggle

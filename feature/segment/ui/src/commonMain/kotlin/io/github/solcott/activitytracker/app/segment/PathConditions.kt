@@ -14,9 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -40,6 +43,7 @@ internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit,
                     Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 4.dp)) }
             card.segments.forEachIndexed { index, row ->
                 if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
@@ -52,6 +56,7 @@ internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(row.name, style = MaterialTheme.typography.titleSmall)
+                        row.officialClosed?.let { OfficialClosedLine(it) }
                         row.riders?.let {
                             Text(
                                 it.string(),
@@ -60,7 +65,7 @@ internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit,
                             )
                         }
                     }
-                    row.lead?.let { ConditionChip(it, closed = row.closed) }
+                    row.lead?.let { ConditionChip(it, closed = row.ridersClosed) }
                 }
             }
             if (card.photos.isNotEmpty()) {
@@ -78,6 +83,15 @@ internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit,
                 }
             }
         }
+    }
+}
+
+/** "Closed by Draper City" under a row's name, in the error colour behind the closed icon, so it reads without colour too. */
+@Composable
+private fun OfficialClosedLine(text: AppText) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlatformIcon(AppIcon.Closed, null, tint = MaterialTheme.colorScheme.error, size = 14.dp)
+        Text(text.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
 

@@ -367,6 +367,8 @@ sealed interface PathEvent {
 @Immutable
 data class PathConditionsCard(
     val summary: AppText?,
+    /** What the land manager says about the trail itself (segments/official-trail-status); null for nothing. */
+    val official: OfficialStatusBand? = null,
     val segments: ImmutableList<PathConditionRow> = persistentListOf(),
     val photos: ImmutableList<PhotoThumb> = persistentListOf(),
     val morePhotos: AppText? = null,
@@ -378,12 +380,17 @@ data class PathConditionsCard(
     val shownPhotos: List<PhotoThumb>
         get() = photos.toList()
 
-    /** The list row's line for [uri] when its segment is closed ("Closed · 1 day ago"), else null. */
-    fun closedLine(uri: String): AppText? = segments.firstOrNull { it.uri == uri && it.closed }?.let { it.closedLine }
+    /**
+     * The list row's line for [uri] when its segment is closed: "Closed by Draper City" when officially closed, else the riders' "Closed ·
+     * 1 day ago"; null when it isn't.
+     */
+    fun closedLine(uri: String): AppText? = segments.firstOrNull { it.uri == uri && it.closed }?.let { it.officialClosed ?: it.closedLine }
 }
 
 /**
- * One segment in the Trail page's Conditions card: its [name], [lead] tags ("Muddy · Downed tree"), [riders] line, and whether [closed].
+ * One segment in the Trail page's Conditions card: its [name], [lead] tags ("Muddy · Downed tree"), [riders] line, and whether [closed]
+ * (officially or by its riders); [officialClosed] ("Closed by Draper City") when its land manager closed it
+ * (segments/official-trail-status).
  */
 @Immutable
 data class PathConditionRow(
@@ -393,4 +400,9 @@ data class PathConditionRow(
     val riders: AppText?,
     val closed: Boolean,
     val closedLine: AppText?,
-)
+    val officialClosed: AppText? = null,
+) {
+    /** Whether the riders' lead is Closed, which the chip marks; an official closure alone says so on its own line. */
+    val ridersClosed: Boolean
+        get() = closed && closedLine != null
+}

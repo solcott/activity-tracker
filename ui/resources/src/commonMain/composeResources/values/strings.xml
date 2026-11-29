@@ -1204,6 +1204,13 @@
     </plurals>
     <string name="path_photos_title">Photos from all segments</string>
     <string name="path_segment_condition">%1$s · %2$s</string>
+    <!-- Official trail status (segments/official-trail-status): what the land manager says, credited to them. -->
+    <string name="official_closed_by">Closed by %1$s</string>
+    <string name="official_open_per">Open per %1$s</string>
+    <string name="official_since_time">Since %1$s</string>
+    <string name="official_since_yesterday">Since yesterday</string>
+    <string name="official_since_day">Since %1$s</string>
+    <string name="official_checked">Checked %1$s</string>
     <string name="trail_agree">Agree</string>
     <string name="trail_disagree">Disagree</string>
     <string name="trail_votes_private">A suggestion takes over once enough riders agree. Only totals are shown; your vote stays private.</string>

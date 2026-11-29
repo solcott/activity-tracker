@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.text.AppText
@@ -79,6 +80,7 @@ internal fun ConditionsCard(card: ConditionsCard, send: (ReportEvent) -> Unit, m
                 }
                 PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
             }
+            card.official?.let { OfficialBand(it) }
             card.lead?.takeIf { card.leadLine != null }?.let { lead -> Lead(lead, card.closed, card.leadLine) }
             card.empty?.let { empty ->
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -120,6 +122,42 @@ internal fun ConditionsCard(card: ConditionsCard, send: (ReportEvent) -> Unit, m
                         Text(stringResource(Res.string.trail_add_photos))
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * What the land manager says (segments/official-trail-status), as a band of its own above the riders' word: closed in the error container
+ * behind the closed icon, open one tonal step up behind the check. One element to a screen reader.
+ */
+@Composable
+internal fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag(OFFICIAL_BAND_TAG),
+        shape = BAND_SHAPE,
+        color = if (band.closed) colors.errorContainer else colors.surfaceContainerHigh,
+        contentColor = if (band.closed) colors.onErrorContainer else colors.onSurface,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PlatformIcon(
+                if (band.closed) AppIcon.Closed else AppIcon.Check,
+                null,
+                tint = if (band.closed) colors.onErrorContainer else colors.onSurfaceVariant,
+                size = 20.dp,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(band.title.string(), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    band.detail.string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (band.closed) colors.onErrorContainer else colors.onSurfaceVariant,
+                )
             }
         }
     }
@@ -208,6 +246,11 @@ internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: () -> Unit, modifier: Mod
         }
     }
 }
+
+/** Where a test finds an official status band. */
+internal const val OFFICIAL_BAND_TAG = "official-band"
+
+private val BAND_SHAPE = RoundedCornerShape(8.dp)
 
 /** Where a test finds the Conditions card. */
 internal const val CONDITIONS_CARD_TAG = "conditions-card"

@@ -379,6 +379,11 @@ struct PathConditionsSection: View {
             }
         }
         .listRowBackground(Color.clear)
+        if let band = card.official {
+            OfficialBandView(band: band)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
         ForEach(card.shownSegments, id: \.uri) { row in
             Button {
                 open(row.uri)
@@ -386,8 +391,13 @@ struct PathConditionsSection: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: row.name).font(.body.weight(.medium))
+                        if let official = row.officialClosed {
+                            // Who closed it, in words as well as in red (segments/official-trail-status).
+                            ConditionLead(text: official, closed: true, font: .subheadline.weight(.semibold))
+                        }
                         if let lead = row.lead {
-                            ConditionLead(text: lead, closed: row.closed, font: .subheadline.weight(row.closed ? .semibold : .regular))
+                            ConditionLead(
+                                text: lead, closed: row.ridersClosed, font: .subheadline.weight(row.ridersClosed ? .semibold : .regular))
                         }
                         if let riders = row.riders {
                             Text(riders).font(.footnote).foregroundStyle(.secondary)

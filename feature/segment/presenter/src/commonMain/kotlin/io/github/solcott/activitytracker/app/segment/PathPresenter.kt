@@ -88,7 +88,8 @@ fun PathPresenter(
     val zone = remember { TimeZones.device() }
     var rollUp by rememberRetained { mutableStateOf<GetPathConditions.Output?>(null) }
     LaunchedEffect(screen.uri, retry) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.onSuccess { rollUp = it } }
-    val conditions = remember(rollUp) { rollUp?.let { PathConditionsTexts.card(it, clock.now(), zone) } }
+    val official = path?.officialStatus
+    val conditions = remember(rollUp, official) { rollUp?.let { PathConditionsTexts.card(it, clock.now(), zone, official) } }
     val closed = remember(conditions) { conditions?.segments.orEmpty().filter { it.closed }.map { it.uri }.toSet() }
 
     val mapLines =

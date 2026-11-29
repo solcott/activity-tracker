@@ -44,13 +44,15 @@ data class ReportFields(
 )
 
 /**
- * The Segment page's Conditions card. With current conditions: [lead] in large type (Closed drawn in the error colour, [closed]),
- * [leadLine] ("3 riders · latest 2 days ago"), the other [tags] with their riders, and the newest [note]. Without: [empty] and
- * [emptyDetail]. Then the [photos] strip with [morePhotos] over its last one and [seeAll], and, for a viewer who may report, [ask] and the
- * two actions.
+ * The Segment page's Conditions card. First the land manager's [official] band, when there is one. With current conditions: [lead] in large
+ * type (Closed drawn in the error colour, [closed]), [leadLine] ("3 riders · latest 2 days ago"), the other [tags] with their riders, and
+ * the newest [note]. Without: [empty] and [emptyDetail]. Then the [photos] strip with [morePhotos] over its last one and [seeAll], and, for
+ * a viewer who may report, [ask] and the two actions.
  */
 @Immutable
 data class ConditionsCard(
+    /** What the land manager says right now, as a band above the riders' conditions (segments/official-trail-status); null for nothing. */
+    val official: OfficialStatusBand? = null,
     val lead: AppText? = null,
     val closed: Boolean = false,
     val leadLine: AppText? = null,
@@ -251,18 +253,20 @@ object TrailReportTexts {
     }
 
     /**
-     * The card for [segment] at [now] in [zone], or null when it has no reports and the viewer may not report. [canWrite] says whether this
-     * session can post; [reports] counts the reports listed, once read.
+     * The card for [segment] at [now] in [zone], or null when it has no reports or official status and the viewer may not report.
+     * [canWrite] says whether this session can post; [reports] counts the reports listed, once read.
      */
     fun card(segment: SegmentView?, now: Instant, zone: TimeZone, canWrite: Boolean, reports: Int? = null): ConditionsCard? {
         val conditions = segment?.conditions
         val viewer = segment?.viewer
         val mayReport = canWrite && viewer?.canReportConditions == true
-        if (conditions == null && !mayReport) return null
+        val official = segment?.officialStatus?.let { OfficialStatusTexts.band(it, now, zone) }
+        if (conditions == null && !mayReport && official == null) return null
         val current = conditions != null && conditions.riders > 0
         val photos = conditions?.photos.orEmpty().take(STRIP)
         val total = conditions?.photoCount ?: 0
         return ConditionsCard(
+            official = official,
             lead = conditions?.lead?.let(::tag),
             closed = conditions?.lead == TrailCondition.CLOSED,
             leadLine = conditions?.takeIf { current }?.let { leadLine(it, now, zone) },

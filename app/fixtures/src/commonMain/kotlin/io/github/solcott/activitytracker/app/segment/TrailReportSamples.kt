@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
@@ -24,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailReportView
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -109,9 +112,13 @@ object TrailReportSamples {
             photos = (1..4).map { photo(it, position = 1) },
         )
 
-    private fun withConditions(conditions: TrailConditions?, viewer: SegmentViewerState? = null): SegmentState {
+    private fun withConditions(
+        conditions: TrailConditions?,
+        viewer: SegmentViewerState? = null,
+        official: OfficialStatus? = null,
+    ): SegmentState {
         val base = SegmentSamples.loaded
-        val view: SegmentView = checkNotNull(base.segment).copy(conditions = conditions, viewer = viewer)
+        val view: SegmentView = checkNotNull(base.segment).copy(conditions = conditions, viewer = viewer, officialStatus = official)
         return base.copy(
             content = ContentStates.loaded(view),
             reports = ReportFields(card = TrailReportTexts.card(view, Fixed.NOW, zone, canWrite = true)),
@@ -155,6 +162,38 @@ object TrailReportSamples {
                     photoCount = 0,
                 ),
                 rider,
+            )
+
+    /** Draper City closed it at 8:15 this morning, last read at 11:45 (segments/official-trail-status). */
+    val draperClosed: OfficialStatus =
+        OfficialStatus(
+            OfficialTrailState.CLOSED,
+            since = Fixed.NOW - 3.hours - 45.minutes,
+            checkedAt = Fixed.NOW - 15.minutes,
+            "Draper City",
+        )
+
+    /** Officially closed this morning while two riders said Dry yesterday: the city's band leads, the riders' Dry follows. */
+    val officialClosed: SegmentState
+        get() =
+            withConditions(
+                TrailConditions(
+                    lead = TrailCondition.DRY,
+                    leadRiders = 2,
+                    riders = 2,
+                    latestAt = Fixed.NOW - 1.days,
+                    tags = emptyList(),
+                    photoCount = 0,
+                ),
+                official = draperClosed,
+            )
+
+    /** Officially open, with no reports, to a viewer who may not report: the band and that nothing's been reported. */
+    val officialOpen: SegmentState
+        get() =
+            withConditions(
+                null,
+                official = OfficialStatus(OfficialTrailState.OPEN, since = null, checkedAt = Fixed.NOW - 15.minutes, "Draper City"),
             )
 
     /** [conditions] with the report sheet open: Muddy and Downed tree chosen, a note and one photo. */
@@ -223,6 +262,8 @@ object TrailReportSamples {
             mapOf(
                 CONDITIONS to conditions,
                 CLOSED to closed,
+                OFFICIAL_CLOSED to officialClosed,
+                OFFICIAL_OPEN to officialOpen,
                 ASK to ask,
                 SHEET to sheet,
                 ADD_PHOTOS to addPhotos,
@@ -231,6 +272,8 @@ object TrailReportSamples {
 
     const val CONDITIONS = "conditions"
     const val CLOSED = "conditionsClosed"
+    const val OFFICIAL_CLOSED = "conditionsOfficialClosed"
+    const val OFFICIAL_OPEN = "conditionsOfficialOpen"
     const val ASK = "conditionsAsk"
     const val SHEET = "reportSheet"
     const val ADD_PHOTOS = "reportAddPhotos"
@@ -324,6 +367,24 @@ object TrailReportSamples {
                 photos = (1..5).map { photo(it, position = 1) },
             )
         }
+
+    /** [pathRollUp] with Lone Peak officially closed by Draper City and unreported, listed first (segments/official-trail-status). */
+    val pathRollUpOfficial: GetPathConditions.Output
+        get() {
+            val rollUp = pathRollUp
+            val lonePeak =
+                GetPathConditions.SegmentConditions(
+                    Fixed.uri(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "lone"),
+                    "Lone Peak",
+                    TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                    draperClosed,
+                )
+            return rollUp.copy(segments = listOf(lonePeak) + rollUp.segments)
+        }
+
+    /** The Trail page's Conditions card for a trail Draper City closed, with [pathRollUpOfficial]'s rows. */
+    val pathCardOfficial: PathConditionsCard
+        get() = checkNotNull(PathConditionsTexts.card(pathRollUpOfficial, Fixed.NOW, zone, draperClosed))
 
     /** The Trail page's Conditions card for [pathRollUp]. */
     val pathCard: PathConditionsCard
