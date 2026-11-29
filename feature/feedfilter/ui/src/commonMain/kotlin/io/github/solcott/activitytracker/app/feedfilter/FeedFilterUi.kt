@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitInject
@@ -45,11 +48,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
+import io.github.solcott.activitytracker.app.ui.rememberOpenCategories
+import io.github.solcott.activitytracker.app.ui.sportCategoryLabel
 import io.github.solcott.activitytracker.app.ui.sportTypeList
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.feed_filter_all_types
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_apply
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_clear
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_custom
@@ -58,6 +64,7 @@ import io.github.solcott.activitytracker.composeApp.resources.sport_picker_no_ma
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_quick
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_search
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.sport.SportCategory
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -178,27 +185,61 @@ private fun TypePickerSheet(picker: TypePickerState, eventSink: (FeedFilterEvent
             if (groups.isEmpty()) Text(stringResource(Res.string.sport_picker_no_matches), style = MaterialTheme.typography.bodyMedium)
         }
         var expanded by rememberExpandedSports()
+        // Folded to a row per category, but open where a pick is, so the sheet opens short and no pick hides.
+        var openCategories by rememberOpenCategories(picker::startsOpen)
         // Full height, so the sheet doesn't jump as the search narrows the list.
         LazyColumn(Modifier.fillMaxSize()) {
+            if (!searching) {
+                item(key = "allTypes") {
+                    Text(
+                        stringResource(Res.string.feed_filter_all_types),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    )
+                }
+            }
             sportTypeList(
                 groups,
                 expanded = expanded,
                 onToggleExpanded = { sport -> expanded = if (sport in expanded) expanded - sport else expanded + sport },
                 onClick = { eventSink(FeedFilterEvent.ToggleType(it)) },
-                // A search shows every match, so none hides behind a collapsed sport.
+                // A search shows every match, so none hides behind a fold.
                 expandAll = searching,
-                // While searching, a category would select types the search hides, so its header is plain.
-                onCategoryClick = if (searching) null else { category -> eventSink(FeedFilterEvent.ToggleCategory(category)) },
+                openCategories = openCategories,
+                onToggleCategoryOpen = { category ->
+                    openCategories = if (category in openCategories) openCategories - category else openCategories + category
+                },
                 categoryTrailing = { category ->
-                    if (!searching) {
-                        AppTriStateCheckbox(picker.selectionOf(category).toggleable(), onClick = null)
-                    }
+                    // While searching, a category would select types the search hides, so its row is plain.
+                    if (!searching) CategoryMark(picker, category, eventSink)
                 },
             ) { type ->
-                // A sport with only some of its sub-sports selected shows the mixed mark, as a category does.
-                AppTriStateCheckbox(picker.selectionOf(type).toggleable(), onClick = null)
+                // A sport with only some of its sub-sports selected shows the mixed mark, as a category does. Sized as the category's
+                // clickable mark is, so the marks line up in one column.
+                AppTriStateCheckbox(
+                    picker.selectionOf(type).toggleable(),
+                    onClick = null,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                )
             }
         }
+    }
+}
+
+/** A category's own mark, which selects or clears it whole, after how many of its types are picked when only some are. */
+@Composable
+private fun CategoryMark(picker: TypePickerState, category: SportCategory, eventSink: (FeedFilterEvent) -> Unit) {
+    val selection = picker.categories.firstOrNull { it.category == category } ?: return
+    val label = sportCategoryLabel(category)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FeedFilterTexts.categoryPicked(selection)?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        AppTriStateCheckbox(
+            selection.selection.toggleable(),
+            onClick = { eventSink(FeedFilterEvent.ToggleCategory(category)) },
+            modifier = Modifier.semantics { contentDescription = label },
+        )
     }
 }
 

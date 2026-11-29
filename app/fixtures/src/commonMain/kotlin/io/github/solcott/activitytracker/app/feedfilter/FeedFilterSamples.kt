@@ -18,7 +18,7 @@ object FeedFilterSamples {
     val all: Map<String, FeedFilterState>
         get() = mapOf(SampleKind.LOADED to default, "narrowed" to narrowed)
 
-    /** The type picker open over a trail run, with a part-picked category; for the native bar's sheet. */
+    /** The type picker open over a trail run: its part-picked category open, the others folded. */
     val picking: FeedFilterState
         get() {
             val trail = ActivityType(Sport.RUN, "trail")
@@ -33,11 +33,19 @@ object FeedFilterSamples {
                                     SportCategory.Running,
                                     persistentListOf(ActivityType(Sport.RUN), trail, ActivityType(Sport.RUN, "track")),
                                     Selection.Partial,
+                                    picked = 1,
                                 ),
                                 CategorySelection(
                                     SportCategory.Cycling,
                                     persistentListOf(ActivityType(Sport.RIDE), ActivityType(Sport.RIDE, "road")),
                                     Selection.None,
+                                    picked = 0,
+                                ),
+                                CategorySelection(
+                                    SportCategory.Swimming,
+                                    persistentListOf(ActivityType(Sport.SWIM), ActivityType(Sport.SWIM, "pool")),
+                                    Selection.None,
+                                    picked = 0,
                                 ),
                             ),
                     ),

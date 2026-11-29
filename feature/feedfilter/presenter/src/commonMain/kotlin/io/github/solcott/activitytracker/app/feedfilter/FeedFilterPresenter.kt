@@ -83,7 +83,7 @@ private fun categories(picked: Set<ActivityType>): ImmutableList<CategorySelecti
                     types.size -> Selection.All
                     else -> Selection.Partial
                 }
-            CategorySelection(category, types.toImmutableList(), selection)
+            CategorySelection(category, types.toImmutableList(), selection, covered)
         }
         .toImmutableList()
 

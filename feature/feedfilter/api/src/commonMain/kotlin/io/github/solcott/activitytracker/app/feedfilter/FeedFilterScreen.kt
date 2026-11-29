@@ -105,10 +105,22 @@ data class TypePickerState(
 
     /** How much of [category] the draft holds, which its header marks while nothing is searched. */
     fun selectionOf(category: SportCategory): Selection = categories.firstOrNull { it.category == category }?.selection ?: Selection.None
+
+    /**
+     * Whether [category] starts open when the picker opens: only one holding a pick, so the list opens folded to a row per category and no
+     * pick hides behind a fold. Both UIs ask it per category, as Swift can't hold a set of enums.
+     */
+    fun startsOpen(category: SportCategory): Boolean = selectionOf(category) != Selection.None
 }
 
-/** One catalog category in the picker, with how much of it [TypePickerState.draft] covers. */
-@Immutable data class CategorySelection(val category: SportCategory, val types: ImmutableList<ActivityType>, val selection: Selection)
+/** One catalog category in the picker, with how much of it [TypePickerState.draft] covers: [picked] of its [types]. */
+@Immutable
+data class CategorySelection(
+    val category: SportCategory,
+    val types: ImmutableList<ActivityType>,
+    val selection: Selection,
+    val picked: Int,
+)
 
 enum class Selection {
     None,

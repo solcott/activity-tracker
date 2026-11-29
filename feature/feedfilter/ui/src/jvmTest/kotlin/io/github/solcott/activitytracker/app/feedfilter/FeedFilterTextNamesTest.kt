@@ -25,6 +25,9 @@ class FeedFilterTextNamesTest {
             types.map { FeedFilterTexts.types(FeedFilter(it)) } +
                 (FeedFilterTexts.rangeChoices().map { it.range } + DateRange.Custom(LocalDate(2026, 3, 1), LocalDate(2026, 3, 2))).map(
                     FeedFilterTexts::range,
+                ) +
+                listOfNotNull(
+                    FeedFilterTexts.categoryPicked(FeedFilterSamples.picking.let { checkNotNull(it.typePicker) }.categories.first()),
                 )
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")

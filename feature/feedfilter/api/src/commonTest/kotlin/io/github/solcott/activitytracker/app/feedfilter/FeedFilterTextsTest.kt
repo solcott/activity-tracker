@@ -3,10 +3,12 @@ package io.github.solcott.activitytracker.app.feedfilter
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.data.sport.SportCategory
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.datetime.LocalDate
@@ -16,6 +18,25 @@ class FeedFilterTextsTest {
     private val ride = ActivityType(Sport.RIDE)
     private val trail = ActivityType(Sport.RUN, "trail")
     private val track = ActivityType(Sport.RUN, "track")
+
+    @Test
+    fun aPartPickedCategorySaysHowManyOfItsTypes() {
+        val running =
+            CategorySelection(SportCategory.Running, persistentListOf(ActivityType(Sport.RUN), trail, track), Selection.Partial, 2)
+
+        assertEquals(
+            AppText.named("feed_filter_category_picked", AppText.written("2"), AppText.written("3")),
+            FeedFilterTexts.categoryPicked(running),
+        )
+    }
+
+    @Test
+    fun aWholeOrUnpickedCategorySaysNothingBesideItsMark() {
+        val types = persistentListOf(ActivityType(Sport.RUN), trail)
+
+        assertNull(FeedFilterTexts.categoryPicked(CategorySelection(SportCategory.Running, types, Selection.All, 2)))
+        assertNull(FeedFilterTexts.categoryPicked(CategorySelection(SportCategory.Running, types, Selection.None, 0)))
+    }
 
     @Test
     fun noTypeIsAllTypes() {

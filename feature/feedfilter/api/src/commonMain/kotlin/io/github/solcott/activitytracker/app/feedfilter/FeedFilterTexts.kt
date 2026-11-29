@@ -28,6 +28,21 @@ object FeedFilterTexts {
         }
     }
 
+    /**
+     * What a part-picked category's row says beside its mark, so a folded category never hides a pick: how many of its types are picked, as
+     * "2 of 9". Null for a category picked whole or not at all, whose mark says it alone.
+     */
+    fun categoryPicked(category: CategorySelection): AppText? =
+        if (category.selection == Selection.Partial) {
+            AppText.named(
+                "feed_filter_category_picked",
+                AppText.whole(category.picked.toLong()),
+                AppText.whole(category.types.size.toLong()),
+            )
+        } else {
+            null
+        }
+
     /** What the date chip says for [range], and each date menu choice: any time for none, else the range. */
     fun range(range: DateRange?): AppText =
         when (range) {

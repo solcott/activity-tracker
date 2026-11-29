@@ -81,15 +81,18 @@ private struct DateChip: View {
 }
 
 /// The type picker: a search field, the quick types, then each category with its types, each marked by how much of it the draft holds.
-/// A sport with sub-sports under it (`SportTypeRow.nested`) discloses them, collapsed each time the sheet opens. While something is
-/// typed it lists every match (`TypePickerState.groups`, the shared rule), expanded, with no quick types and no category marks. Apply
-/// changes the filter; Cancel leaves it.
+/// The categories fold to a row each under All types, open only where a pick is (`TypePickerState.startsOpen`), so the sheet opens short;
+/// a category's row opens it, and its mark, after "2 of 9" when part of it is picked, picks or clears it whole. A sport with sub-sports
+/// under it (`SportTypeRow.nested`) discloses them, collapsed each time the sheet opens. While something is typed it lists every match
+/// (`TypePickerState.groups`, the shared rule), expanded, with no quick types and no category marks. Apply changes the filter; Cancel
+/// leaves it.
 struct TypePickerSheet: View {
     let picker: TypePickerState
     let eventSink: (any FeedFilterEvent) -> Void
     /// The search, which only the sheet uses, so it starts empty each time the sheet opens.
     @State private var query: String
     @State private var expanded: Set<String>
+    @State private var openCategories: Set<SportCategory>
 
     /// `query` starts the search typed and `expanded` the sports disclosed (by their token), for a preview or snapshot.
     init(
@@ -99,6 +102,8 @@ struct TypePickerSheet: View {
         self.eventSink = eventSink
         _query = State(initialValue: query)
         _expanded = State(initialValue: expanded)
+        let categories = picker.categories.elements(as: CategorySelection.self).map(\.category)
+        _openCategories = State(initialValue: Set(categories.filter { picker.startsOpen(category: $0) }))
     }
 
     var body: some View {
@@ -122,21 +127,15 @@ struct TypePickerSheet: View {
                 if groups.isEmpty {
                     Text(.sportPickerNoMatches).foregroundStyle(.secondary)
                 }
-                SportTypeGroupsList(groups: groups, searching: searching, expanded: $expanded) { group in
+                SportTypeGroupsList(
+                    groups: groups, searching: searching, expanded: $expanded, openCategories: $openCategories,
+                    foldedTitle: Text(.feedFilterAllTypes)
+                ) { group in
                     if searching {
                         // A category would pick types the search hides, so its header is plain.
                         Text(group.label)
                     } else {
-                        Button {
-                            eventSink(FeedFilterEvent.ToggleCategory(category: group.category))
-                        } label: {
-                            HStack {
-                                Text(group.label)
-                                Spacer()
-                                SelectionMark(selection: picker.selectionOf(category: group.category))
-                            }
-                        }
-                        .buttonStyle(.plain)
+                        categoryRow(group)
                     }
                 } row: { type, _ in
                     typeRow(type)
@@ -153,6 +152,29 @@ struct TypePickerSheet: View {
                     Button(.feedFilterApply) { eventSink(FeedFilterEvent.ApplyTypes.shared) }
                 }
             }
+        }
+    }
+
+    /// A folded category's label: its name, how many of its types are picked when only some are, and its own mark, which picks or
+    /// clears it whole while the rest of the row opens it.
+    private func categoryRow(_ group: SportTypeGroup) -> some View {
+        let selection = picker.categories.elements(as: CategorySelection.self).first { $0.category == group.category }
+        return HStack {
+            Text(group.label).fontWeight(.semibold).foregroundStyle(.primary)
+            Spacer()
+            if let selection, let picked = FeedFilterTexts.shared.categoryPicked(category: selection) {
+                Text(picked).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Button {
+                eventSink(FeedFilterEvent.ToggleCategory(category: group.category))
+            } label: {
+                SelectionMark(selection: picker.selectionOf(category: group.category))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text(group.label))
+            .accessibilityAddTraits(picker.selectionOf(category: group.category) == .All ? .isSelected : [])
         }
     }
 
