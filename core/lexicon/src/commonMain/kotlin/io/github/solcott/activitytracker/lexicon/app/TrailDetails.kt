@@ -92,13 +92,15 @@ object TrailSource {
     const val USFS = "usfs"
     const val NPS = "nps"
     const val BLM = "blm"
+    /** A mapped city, county or state dataset (segments/trail-datasets), which the record's attribution names. */
+    const val LOCAL = "local"
     /** Imported, with no source known: a record extracted before sources were kept. */
     const val IMPORTED = "imported"
     /** Adopted from riders' suggestions (segments/trail-detail-suggestions). */
     const val COMMUNITY = "community"
 
     /** The sources a record's [TrailSources] may name. */
-    val imports = listOf(OSM, USFS, NPS, BLM)
+    val imports = listOf(OSM, USFS, NPS, BLM, LOCAL)
 }
 
 /**

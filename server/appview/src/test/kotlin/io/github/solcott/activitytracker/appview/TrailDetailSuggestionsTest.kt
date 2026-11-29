@@ -357,6 +357,12 @@ class TrailDetailSuggestionsTest : SegmentTestBase() {
         assertNull(view().trail?.sources, "the sources travel in trailDetails")
     }
 
+    @Test
+    fun aMappedDatasetsDetailsAreServedAsLocal() {
+        activeSegment(trail = """{"dog":"leashed","sources":{"dog":"local"}}""")
+        assertEquals(mapOf(TrailDetail.DOG to TrailSource.LOCAL), view().trailDetails.associate { it.detail to it.source })
+    }
+
     // Confirmations and doubts are served
 
     @Test

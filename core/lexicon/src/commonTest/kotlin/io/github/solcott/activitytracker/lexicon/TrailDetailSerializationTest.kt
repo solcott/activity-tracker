@@ -80,6 +80,12 @@ class TrailDetailSerializationTest {
         assertEquals(TrailSources(dog = TrailSource.OSM), TrailSources.of(mapOf(TrailDetail.DOG to "osm", TrailDetail.LIT to "x")))
         assertNull(TrailSources.of(mapOf(TrailDetail.LIT to TrailSource.COMMUNITY)))
         assertEquals(TrailSource.OSM, TrailSources(dog = TrailSource.OSM).of(TrailDetail.DOG))
+        val local = TrailAttributes(dog = TrailDog.LEASHED, sources = TrailSources(dog = TrailSource.LOCAL))
+        assertEquals(
+            local,
+            AtJson.decodeFromString(TrailAttributes.serializer(), AtJson.encodeToString(TrailAttributes.serializer(), local)),
+        )
+        assertEquals(TrailSources(dog = TrailSource.LOCAL), TrailSources.of(mapOf(TrailDetail.DOG to "local")))
     }
 
     @Test
