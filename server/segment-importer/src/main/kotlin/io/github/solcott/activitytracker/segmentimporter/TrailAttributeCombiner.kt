@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailLit
@@ -64,6 +65,7 @@ internal object TrailAttributeCombiner {
                 pisteGrooming = line.longest { it.pisteGrooming },
                 // The least developed class is the hardest.
                 trailClass = line.hardest { it.trailClass?.unaryMinus() }?.unaryMinus(),
+                difficulty = line.hardest(TrailDifficulty.all) { it.difficulty },
                 visibility = line.hardest(TrailVisibility.all) { it.visibility },
                 widthCm = line.medianWidth(),
                 gradePercent = line.hardest { it.gradePercent },
@@ -93,6 +95,7 @@ internal object TrailAttributeCombiner {
             TrailDetail.PISTE_DIFFICULTY to { it.pisteDifficulty },
             TrailDetail.PISTE_GROOMING to { it.pisteGrooming },
             TrailDetail.TRAIL_CLASS to { it.trailClass },
+            TrailDetail.DIFFICULTY to { it.difficulty },
             TrailDetail.VISIBILITY to { it.visibility },
             TrailDetail.WIDTH to { it.widthCm },
             TrailDetail.GRADE to { it.gradePercent },
@@ -282,6 +285,7 @@ internal fun TrailAttributes?.filledFrom(other: TrailAttributes?): TrailAttribut
             pisteDifficulty = pisteDifficulty ?: other.pisteDifficulty,
             pisteGrooming = pisteGrooming ?: other.pisteGrooming,
             trailClass = trailClass ?: other.trailClass,
+            difficulty = difficulty ?: other.difficulty,
             visibility = visibility ?: other.visibility,
             widthCm = widthCm ?: other.widthCm,
             gradePercent = gradePercent ?: other.gradePercent,

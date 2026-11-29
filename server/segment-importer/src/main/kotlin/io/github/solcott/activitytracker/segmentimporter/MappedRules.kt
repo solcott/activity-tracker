@@ -21,7 +21,7 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
     private val open = tables(mapping.open)
     private val closed = tables(mapping.closed)
     private val attributeTables =
-        mapping.attributes.mapValues { (_, f) -> f.field.lowercase() to f.values?.entries?.associate { normalized(it.key) to it.value } }
+        mapping.attributes.mapValues { (_, f) -> f to f.values?.entries?.associate { normalized(it.key) to it.value } }
 
     /**
      * Each mapped field with a value table, by its lower-cased name: its name as the mapping writes it, and the values the mapping lists.
@@ -30,7 +30,10 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
         for (groups in listOf(mapping.open, mapping.closed)) {
             for ((field, values) in groups.values.flatMap { it.entries }) merge(field, values.map(::normalized).toSet())
         }
-        for (attribute in mapping.attributes.values) attribute.values?.let { merge(attribute.field, it.keys.map(::normalized).toSet()) }
+        for (attribute in mapping.attributes.values) {
+            val values = attribute.values?.keys?.map(::normalized)?.toSet() ?: continue
+            for (field in attribute.allFields()) merge(field, values)
+        }
     }
 
     private fun MutableMap<String, Pair<String, Set<String>>>.merge(field: String, values: Set<String>) {
@@ -46,16 +49,18 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
 
     override fun closedTo(properties: Map<String, String?>): Set<String> = matching(closed, properties)
 
-    override val attributeFields: List<String> = attributeTables.values.map { it.first }.distinct()
+    override val attributeFields: List<String> = mapping.attributes.values.flatMap { it.allFields() }.map { it.lowercase() }.distinct()
 
     override fun facts(tags: Map<String, String>, group: String?): WayFacts {
         val fields = tags.attributeFields()
         fun mapped(attribute: String): String? {
-            val (field, values) = attributeTables[attribute] ?: return null
-            return fields[field]?.let { raw -> if (values == null) raw.trim() else values[normalized(raw)] }
+            val (mapped, values) = attributeTables[attribute] ?: return null
+            val raw = mapped.fieldFor(group)?.lowercase()?.let(fields::get)
+            return raw?.let { if (values == null) it.trim() else values[normalized(it)] }
         }
         return WayFacts(
             surface = mapped("surface"),
+            difficulty = mapped(DatasetMapping.DIFFICULTY),
             dog = mapped("dog"),
             horse = mapped("horse"),
             wheelchair = mapped("wheelchair"),

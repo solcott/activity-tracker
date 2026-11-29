@@ -18,6 +18,7 @@
   },
   "attributes": {
     "surface": {"field": "Surface", "values": {"Paved": "paved", "Unpaved": "dirt"}},
+    "difficulty": {"field": "Difficulty", "values": {"Easy": "easy", "Moderate": "moderate", "Difficult": "difficult", "Very Difficult": "very_difficult"}},
     "dog": {"field": "DogsAllowed", "values": {"No": "no", "On-Leash": "leashed", "Off-Leash": "yes"}},
     "horse": {"field": "EquestriansAllowed", "values": {"Yes": "yes", "No": "no"}},
     "operator": {"field": "Owner"}

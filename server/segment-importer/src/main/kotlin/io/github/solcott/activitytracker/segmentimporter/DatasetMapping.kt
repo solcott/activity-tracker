@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
@@ -33,13 +34,27 @@ internal data class DatasetMapping(
     val open: Map<String, Map<String, List<String>>> = emptyMap(),
     /** Per sport group, the field values that close a feature to it. */
     val closed: Map<String, Map<String, List<String>>> = emptyMap(),
-    /** Per trail attribute ([ATTRIBUTES]), the field that gives it and, but for operator and website, its value table. */
+    /**
+     * Per trail attribute ([ATTRIBUTES]), the field that gives it (or, for difficulty, a field per sport group) and, but for operator and
+     * website, its value table.
+     */
     val attributes: Map<String, AttributeField> = emptyMap(),
 ) {
     @Serializable data class Service(val type: String, val url: String, val where: String? = null)
 
-    /** A field and its values' table, from field value to the attribute's own value; null for a field read as written. */
-    @Serializable data class AttributeField(val field: String, val values: Map<String, String>? = null)
+    /**
+     * The field that gives an attribute for every sport group ([field]) or, only for difficulty, the field per sport group ([fields]),
+     * exactly one of them, and its values' table, from field value to the attribute's own value; null for a field read as written. A
+     * dataset's misspelt values go in the table beside the right ones.
+     */
+    @Serializable
+    data class AttributeField(val field: String? = null, val fields: Map<String, String>? = null, val values: Map<String, String>? = null) {
+        /** The field giving it to a candidate of [group]; with [fields], none for a group they don't name or for no group. */
+        fun fieldFor(group: String?): String? = field ?: group?.let { fields?.get(it) }
+
+        /** Every field it reads. */
+        fun allFields(): List<String> = listOfNotNull(field) + fields.orEmpty().values
+    }
 
     /** A mapping file that can't be used: [message] names the file and what's wrong. */
     class Invalid(message: String) : IllegalArgumentException(message)
@@ -52,12 +67,16 @@ internal data class DatasetMapping(
         val ATTRIBUTES: Map<String, List<String>?> =
             mapOf(
                 "surface" to TrailSurfaces.all,
+                DIFFICULTY to TrailDifficulty.all,
                 "dog" to TrailDog.all,
                 "horse" to TrailHorse.all,
                 "wheelchair" to TrailWheelchair.all,
                 "operator" to null,
                 "website" to null,
             )
+
+        /** The one attribute that may read a field per sport group, since a dataset may rate bikes and hikers apart. */
+        const val DIFFICULTY = "difficulty"
 
         private val ID = Regex("[a-z0-9-]{1,64}")
         private val json = Json { ignoreUnknownKeys = false }
@@ -100,6 +119,9 @@ internal data class DatasetMapping(
         }
         for ((attribute, mapped) in attributes) {
             if (attribute !in ATTRIBUTES) return "unknown attribute $attribute"
+            fieldProblem(attribute, mapped)?.let {
+                return it
+            }
             val vocabulary = ATTRIBUTES.getValue(attribute)
             if (vocabulary != null && mapped.values == null) return "attribute $attribute needs a values table"
             mapped.values
@@ -111,4 +133,16 @@ internal data class DatasetMapping(
         }
         return null
     }
+
+    private fun fieldProblem(attribute: String, mapped: AttributeField): String? =
+        when {
+            (mapped.field == null) == (mapped.fields == null) -> "attribute $attribute needs one of field and fields"
+            mapped.field?.isBlank() == true -> "attribute $attribute has a blank field"
+            mapped.fields != null && attribute != DIFFICULTY -> "attribute $attribute can't have a field per sport group"
+            mapped.fields?.isEmpty() == true -> "attribute $attribute has no fields"
+            mapped.fields?.keys?.any { it !in SegmentSportGroup.all } == true ->
+                "attribute $attribute names an unknown sport group ${mapped.fields.keys.first { it !in SegmentSportGroup.all }}"
+            mapped.fields?.values?.any { it.isBlank() } == true -> "attribute $attribute has a blank field"
+            else -> null
+        }
 }

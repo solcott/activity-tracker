@@ -30,6 +30,8 @@ internal data class WayFacts(
     val pisteDifficulty: String? = null,
     val pisteGrooming: String? = null,
     val trailClass: Int? = null,
+    /** A [io.github.solcott.activitytracker.lexicon.app.TrailDifficulty] value, as a mapped dataset rates it for the way's sport group. */
+    val difficulty: String? = null,
     val visibility: String? = null,
     val widthCm: Int? = null,
     val gradePercent: Int? = null,

@@ -184,6 +184,26 @@ class PathsTest {
     }
 
     @Test
+    fun aPathKeepsAPerGroupDifficultyOnlyWhenItsGroupsAgree() {
+        val draper = DatasetMapping.read(java.io.File(requireNotNull(javaClass.getResource("/datasets/test-draper.json")).toURI()))
+        // Bikes rated by Difficulty, feet by Track, as a dataset with a bike and a hike rating would.
+        val byTrack =
+            DatasetMapping.AttributeField(
+                fields = mapOf("ride" to "Difficulty", "run" to "Track", "hike" to "Track"),
+                values = mapOf("Easy" to "easy", "Moderate" to "moderate", "Double Track" to "easy", "Single Track" to "difficult"),
+            )
+        val mapping = draper.copy(attributes = draper.attributes + ("difficulty" to byTrack))
+        val features = java.io.File(requireNotNull(javaClass.getResource("/draper-trails.geojsonl")).toURI())
+        val data =
+            OsmData(emptyList(), emptyList(), NodeCoords(LongArray(0))) +
+                AgencyReader.read(listOf(AgencyDataset(MappedRules(mapping), features)))
+        val difficulties = pathsOf(data).associate { it.name to it.trail?.difficulty }
+        assertEquals("easy", difficulties["Oak Vista Trail"], "bikes and feet agree")
+        assertEquals("difficult", difficulties["Lone Peak Summit"], "feet only")
+        assertEquals(null, difficulties.getValue("Ghost Falls Trail"), "moderate for bikes, difficult for feet")
+    }
+
+    @Test
     fun anAgencyTrailOsmLacksKeepsItsPath() {
         val osmData = osm { chain("Creek Trail", 100, 3, { path(it) }) }
         val paths = pathsOf(osmData + agency("Ridge", east = 2_000.0))

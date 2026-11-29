@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
@@ -24,13 +25,16 @@ class MappedRulesTest {
         (mapOf("ID" to "TC_7", "Name" to "Oak Vista Trail") + fields).mapKeys { it.key.lowercase() }
 
     /** The facts a feature's way gives, as [AgencyReader] keeps its attribute fields in the way's tags. */
-    private fun facts(vararg fields: Pair<String, String?>): WayFacts {
+    private fun facts(vararg fields: Pair<String, String?>): WayFacts = facts(null, *fields)
+
+    /** The facts a feature's way gives a candidate of [group]. */
+    private fun facts(group: String?, vararg fields: Pair<String, String?>): WayFacts {
         val properties = feature(*fields)
         val tags =
             draper.attributeFields.mapNotNull { f ->
                 properties[f]?.trim()?.takeIf { it.isNotEmpty() }?.let { "${AgencyRules.FIELD}$f" to it }
             }
-        return draper.facts(tags.toMap(), null)
+        return draper.facts(tags.toMap(), group)
     }
 
     // Mapped features qualify by their mapped uses
@@ -77,6 +81,72 @@ class MappedRulesTest {
     @Test
     fun draperSurface() {
         assertEquals(TrailSurfaces.DIRT, facts("Surface" to "Unpaved").surface)
+    }
+
+    @Test
+    fun oneDifficultyFieldForEveryGroup() {
+        for (group in listOf(RIDE, RUN, HIKE)) {
+            assertEquals(TrailDifficulty.MODERATE, facts(group, "Difficulty" to "Moderate").difficulty, group)
+        }
+        assertEquals(TrailDifficulty.VERY_DIFFICULT, facts(RIDE, "Difficulty" to " very difficult ").difficulty)
+        assertNull(facts(RIDE, "Difficulty" to "Extreme").difficulty, "a value the table doesn't list")
+        assertNull(facts(RIDE, "Difficulty" to "").difficulty)
+    }
+
+    /** UGRC's shape: a bike and a hike rating, with a misspelt value in the table. */
+    private val ugrc =
+        MappedRules(
+            DatasetMapping(
+                id = "us-ut-ugrc",
+                license = "CC-BY-4.0",
+                attribution = "UGRC",
+                key = "ID",
+                name = "Name",
+                attributes =
+                    mapOf(
+                        "difficulty" to
+                            DatasetMapping.AttributeField(
+                                fields = mapOf(RIDE to "BikeDifficulty", RUN to "HikeDifficulty", HIKE to "HikeDifficulty"),
+                                values =
+                                    mapOf(
+                                        "Beginner" to "easy",
+                                        "Beginer" to "easy",
+                                        "Intermediate" to "moderate",
+                                        "Advanced" to "difficult",
+                                        "Expert" to "very_difficult",
+                                    ),
+                            ),
+                    ),
+            ),
+        )
+
+    @Test
+    fun aDifficultyFieldPerGroup() {
+        val tags = mapOf("${AgencyRules.FIELD}bikedifficulty" to "Expert", "${AgencyRules.FIELD}hikedifficulty" to "Intermediate")
+        assertEquals(TrailDifficulty.VERY_DIFFICULT, ugrc.facts(tags, RIDE).difficulty)
+        assertEquals(TrailDifficulty.MODERATE, ugrc.facts(tags, RUN).difficulty)
+        assertEquals(TrailDifficulty.MODERATE, ugrc.facts(tags, HIKE).difficulty)
+        assertNull(ugrc.facts(tags, null).difficulty, "no group, no field")
+        assertEquals(listOf("bikedifficulty", "hikedifficulty"), ugrc.attributeFields)
+    }
+
+    @Test
+    fun aMisspeltValueInTheTable() {
+        assertEquals(TrailDifficulty.EASY, ugrc.facts(mapOf("${AgencyRules.FIELD}hikedifficulty" to "Beginer"), HIKE).difficulty)
+    }
+
+    @Test
+    fun noFieldForTheGroup() {
+        val rideOnly =
+            MappedRules(
+                ugrc.mapping.copy(
+                    attributes =
+                        mapOf(
+                            "difficulty" to ugrc.mapping.attributes.getValue("difficulty").copy(fields = mapOf(RIDE to "BikeDifficulty")),
+                        ),
+                ),
+            )
+        assertNull(rideOnly.facts(mapOf("${AgencyRules.FIELD}bikedifficulty" to "Expert"), HIKE).difficulty)
     }
 
     @Test

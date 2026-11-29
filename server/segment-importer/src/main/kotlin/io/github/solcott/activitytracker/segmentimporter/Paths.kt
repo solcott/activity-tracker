@@ -172,8 +172,14 @@ internal object TrailPaths {
         )
     }
 
-    /** The facts whose use is open longest: open all year (no dates) first, then the longest window. */
-    private fun List<WayFacts>.mostOpen(): WayFacts = minBy { facts -> facts.open?.let { -it.days() } ?: Int.MIN_VALUE }
+    /**
+     * The facts whose use is open longest: open all year (no dates) first, then the longest window. A difficulty a dataset rates per sport
+     * group is kept only when every group's facts agree on it, so a path's doesn't depend on which group's facts win.
+     */
+    private fun List<WayFacts>.mostOpen(): WayFacts = minBy { facts ->
+        facts.open?.let { -it.days() } ?: Int.MIN_VALUE
+    }
+        .copy(difficulty = map { it.difficulty }.distinct().singleOrNull())
 
     /**
      * The sections of [candidates] of one family and source that lie wholly on [trails]' ways, by name, each with its candidates' ids

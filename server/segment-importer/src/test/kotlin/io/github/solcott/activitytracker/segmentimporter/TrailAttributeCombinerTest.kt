@@ -73,6 +73,13 @@ class TrailAttributeCombinerTest {
     }
 
     @Test
+    fun oneDifficultStretch() {
+        val trail = combine(WayFacts(difficulty = "moderate", source = "local") to 1_800.0, WayFacts(difficulty = "difficult") to 200.0)
+        assertEquals("difficult", trail?.difficulty)
+        assertEquals("local", trail?.sources?.difficulty, "the source giving it along the most of the line")
+    }
+
+    @Test
     fun aShortHardStepIsIgnored() {
         assertEquals(1, combine(WayFacts(mtbScale = 1) to 2_980.0, WayFacts(mtbScale = 4) to 20.0)?.mtbScale)
     }

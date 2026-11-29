@@ -31,6 +31,10 @@ class DatasetMappingTest {
         assertEquals("CC-BY-4.0", draper.license)
         assertEquals("Draper City GIS Division", draper.attribution)
         assertEquals("ID" to "Name", draper.key to draper.name)
+        assertEquals(
+            mapOf("Easy" to "easy", "Moderate" to "moderate", "Difficult" to "difficult", "Very Difficult" to "very_difficult"),
+            draper.attributes.getValue("difficulty").values,
+        )
     }
 
     @Test
@@ -54,6 +58,24 @@ class DatasetMappingTest {
         )
         assertTrue("isn't one of its values" in refusal(mapping { it.replace(""""On-Leash": "leashed"""", """"On-Leash": "sometimes"""") }))
         assertTrue("can't read" in refusal(File(dir, "missing.json")))
+        val difficulty = """"difficulty": {"field": "Difficulty","""
+        assertTrue(
+            "needs one of field and fields" in
+                refusal(mapping { it.replace(difficulty, """"difficulty": {"field": "Difficulty", "fields": {"ride": "Difficulty"},""") }),
+        )
+        assertTrue(
+            "can't have a field per sport group" in
+                refusal(mapping { it.replace(""""dog": {"field": "DogsAllowed",""", """"dog": {"fields": {"ride": "DogsAllowed"},""") }),
+        )
+        assertTrue(
+            "unknown sport group swim" in
+                refusal(mapping { it.replace(difficulty, """"difficulty": {"fields": {"swim": "Difficulty"},""") }),
+        )
+        assertTrue(
+            "isn't one of its values" in refusal(mapping { it.replace(""""Moderate": "moderate"""", """"Moderate": "blue"""") }),
+        )
+        val perGroup = DatasetMapping.read(mapping { it.replace(difficulty, """"difficulty": {"fields": {"ride": "BikeDifficulty"},""") })
+        assertEquals("BikeDifficulty", perGroup.attributes.getValue("difficulty").fieldFor("ride"))
     }
 
     @Test
