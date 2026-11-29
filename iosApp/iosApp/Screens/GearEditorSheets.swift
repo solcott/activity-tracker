@@ -48,16 +48,28 @@ struct TypeChoiceSheet: View {
 }
 
 /// Activity types by category (`SportTypeGroups`), each with its icon and a checkmark when chosen. A sport with sub-sports under it
-/// (`SportTypeRow.nested`) discloses them, collapsed at first as the shared picker's are; its own row still ticks it.
+/// (`SportTypeRow.nested`) discloses them, collapsed at first as the shared picker's are; its own row still ticks it. The categories fold
+/// to a row each, those holding a tick open.
 struct TypeChoiceList: View {
     let groups: [SportTypeGroup]
     let isChosen: (KotlinActivityType) -> Bool
     let toggle: (KotlinActivityType) -> Void
     @State private var expanded: Set<String> = []
+    @State private var openCategories: Set<SportCategory>
+
+    init(
+        groups: [SportTypeGroup], isChosen: @escaping (KotlinActivityType) -> Bool,
+        toggle: @escaping (KotlinActivityType) -> Void
+    ) {
+        self.groups = groups
+        self.isChosen = isChosen
+        self.toggle = toggle
+        _openCategories = State(initialValue: categoriesHolding(groups, isChosen))
+    }
 
     var body: some View {
         List {
-            SportTypeGroupsList(groups: groups, expanded: $expanded) { group in
+            SportTypeGroupsList(groups: groups, expanded: $expanded, openCategories: $openCategories) { group in
                 Text(group.label)
             } row: { type, _ in
                 choice(type)

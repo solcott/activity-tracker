@@ -343,13 +343,15 @@ struct ActivityTypeRow: View {
 
 /// Every type to choose one from: a search field, the quick types while nothing is typed, then each category, a sport with sub-sports
 /// under it collapsed until disclosed. While something is typed it lists every match (`SportTypeGroups.matching`, the shared rule),
-/// expanded. A collapsed sport whose sub-sport is chosen names it under its label. Choosing closes the sheet.
+/// expanded. The categories fold to a row each under All types, the chosen type's open. A collapsed sport whose sub-sport is chosen names
+/// it under its label. Choosing closes the sheet.
 struct ActivityTypeSheet: View {
     let field: ActivityTypeField
     /// Leaves out types that can't use GPS, quick types included, for recording.
     var outdoorOnly = false
     @State private var query: String
     @State private var expanded: Set<String>
+    @State private var openCategories: Set<SportCategory>
     @Environment(\.dismiss) private var dismiss
 
     /// `query` starts the search typed and `expanded` the sports disclosed (by their token), for a preview or snapshot.
@@ -358,6 +360,10 @@ struct ActivityTypeSheet: View {
         self.outdoorOnly = outdoorOnly
         _query = State(initialValue: query)
         _expanded = State(initialValue: expanded)
+        let all = SportTypeGroups.shared.matching(query: "", source: CatalogText.shared, outdoorOnly: outdoorOnly)
+            .elements(as: SportTypeGroup.self)
+        let selected = field.selected.key
+        _openCategories = State(initialValue: categoriesHolding(all) { $0.key == selected })
     }
 
     var body: some View {
@@ -376,7 +382,10 @@ struct ActivityTypeSheet: View {
                 if groups.isEmpty {
                     Text(.sportPickerNoMatches).foregroundStyle(.secondary)
                 }
-                SportTypeGroupsList(groups: groups, searching: searching, expanded: $expanded) { group in
+                SportTypeGroupsList(
+                    groups: groups, searching: searching, expanded: $expanded, openCategories: $openCategories,
+                    foldedTitle: Text(.sportPickerAllTypes)
+                ) { group in
                     Text(group.label)
                 } row: { type, collapsed in
                     choice(type, hidden: hiddenChoice(in: collapsed))

@@ -21539,6 +21539,17 @@
         }
       }
     },
+    "sport_picker_all_types" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All types"
+          }
+        }
+      }
+    },
     "sport_picker_label" : {
       "extractionState" : "manual",
       "localizations" : {

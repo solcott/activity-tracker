@@ -363,6 +363,7 @@
     <string name="sport_picker_label">Sport</string>
     <string name="sport_picker_search">Search sports</string>
     <string name="sport_picker_quick">Recent and common</string>
+    <string name="sport_picker_all_types">All types</string>
     <string name="sport_picker_no_matches">No matching sports</string>
     <string name="sport_category_Running">Running</string>
     <string name="sport_category_Cycling">Cycling</string>
