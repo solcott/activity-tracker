@@ -121,8 +121,8 @@ internal object CombinedSummary {
             importBatch = record.importBatch,
             // The feed card's previews from the combined streams (feed/feed-cards), and the choice the activity it starts from made.
             lapSpeeds = CardPreviewData.lapSpeeds(streams),
-            depthProfile = CardPreviewData.depthProfile(streams),
-            skiRuns = CardPreviewData.skiRuns(record.sport, streams),
+            depthProfile = CardPreviewData.depthProfile(streams, elapsed),
+            skiRuns = CardPreviewData.skiRuns(record.sport, record.subSport, streams),
             cardPreview = record.cardPreview,
         )
     }

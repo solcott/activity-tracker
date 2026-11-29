@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.activitylist
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.activity.CardPreviewData
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 
@@ -60,10 +61,13 @@ object CardPreviews {
             else -> AppText.named("card_preview_none")
         }
 
-    /** The laps' speeds when there are at least two, at most the lexicon's; null otherwise. */
+    /** The laps' speeds when there are at least [CardPreviewData.MIN_LAPS], at most the lexicon's; null otherwise. */
     internal fun lapSpeeds(record: ActivityRecord): List<Long>? =
-        record.lapSpeeds?.take(ActivityRecord.MAX_PREVIEW)?.takeIf { it.size >= 2 && it.any { s -> s > 0 } }
+        record.lapSpeeds?.take(ActivityRecord.MAX_PREVIEW)?.takeIf { it.size >= CardPreviewData.MIN_LAPS && it.any { s -> s > 0 } }
 
+    /** The depth line when it has at least [CardPreviewData.MIN_DEPTH_POINTS] and goes below the surface; null otherwise. */
     internal fun depth(record: ActivityRecord): List<Long>? =
-        record.depthProfile?.take(ActivityRecord.MAX_PREVIEW)?.takeIf { it.size >= 2 && it.any { d -> d > 0 } && record.elapsedTime > 0 }
+        record.depthProfile?.take(ActivityRecord.MAX_PREVIEW)?.takeIf {
+            it.size >= CardPreviewData.MIN_DEPTH_POINTS && it.any { d -> d > 0 } && record.elapsedTime > 0
+        }
 }

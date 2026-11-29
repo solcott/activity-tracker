@@ -96,8 +96,8 @@ object ActivityTrimmer {
             cycles = record.cycles?.scaled(),
             // The feed card's previews (feed/feed-cards) of what's kept; none without streams to build them from.
             lapSpeeds = CardPreviewData.lapSpeeds(trimmed),
-            depthProfile = CardPreviewData.depthProfile(trimmed),
-            skiRuns = CardPreviewData.skiRuns(record.sport, trimmed),
+            depthProfile = CardPreviewData.depthProfile(trimmed, elapsed),
+            skiRuns = CardPreviewData.skiRuns(record.sport, record.subSport, trimmed),
         )
     }
 
