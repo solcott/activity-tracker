@@ -91,7 +91,7 @@ Denver's `width_ft` is the one width a mapped dataset gives so far, so `width` j
 - `open`: `ride`, `run` and `hike` by Regional; `run` and `hike` by Mountain, Minor, Minor Trail and Neighborhood. No `closed`: nothing in the data says bikes are banned, and OSM's own access tags still decide.
 - `surface` from `surface_ty`: Concrete, Asphalt, Porous Concrete and Brick `paved`; Crusher Fines `compacted`; Gravel `gravel`; Natural Surface `dirt`; Stone `rock`; Wood Decking and Decking `wood`.
 - `width` from `width_ft` in feet.
-- `operator` from `jurisdicti`: City & County of Denver as "City and County of Denver", and Jefferson, Clear Creek and Douglas County as written. "Outside Denver" isn't listed, so it gives no operator.
+- `operator` from `jurisdicti`: City & County of Denver as "City and County of Denver", and Jefferson, Clear Creek and Douglas County as written. "Outside Denver" (13 rows) isn't listed, so it gives no operator, and each run reports it as unmatched.
 
 ### `us-colorado` preset
 `GEOFABRIK=north-america/us/colorado/colorado` (the same folder form as Utah's and Vermont's), `BBOX="-109.06 36.99 -102.04 41.00"`, `AGENCIES="usfs nps blm"`, `DATASETS="us-co-jeffco-open-space us-co-denver-trails"`, `REGION_LANG=en`. Its comment says why COTREX, CPW's State Parks link and layers published for internal use (Wisconsin DNR, Idaho IDPR) aren't listed.
