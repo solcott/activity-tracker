@@ -47,8 +47,9 @@ object ActivityDetailMosaicSamples {
         }
 
     /**
-     * New in the Mosaic layout (feed/activity-page-layout): a ride with its map and four photos, power open and the rest as strips; a dive
-     * with no route and one photo; a resort day; a workout with no route or photos; and a manual walk with three figures and nothing else.
+     * New in the Mosaic layout (feed/activity-page-layout): a ride with its map and four photos, power open and the rest as strips; a ride
+     * with no power meter or photos, its map alone and heart rate open; a dive with no route and one photo; a resort day; a workout with no
+     * route or photos; and a manual walk with three figures and nothing else.
      */
     val variants: Map<String, ActivityDetailState>
         get() {
@@ -99,6 +100,19 @@ object ActivityDetailMosaicSamples {
                         ActivityDetailSamples.page.copy(
                             activity = ActivityDetailSamples.activity.copy(media = photos),
                             page = orderedRidePage,
+                            charts = orderedRidePage.charts,
+                            partners = persistentListOf(),
+                        ),
+                    ),
+                "rideNoPower" to
+                    state(
+                        ActivityDetailSamples.page.copy(
+                            page =
+                                orderedRidePage.copy(
+                                    hero = orderedRidePage.hero.filter { it.key != FigureKey.AvgPower }.toImmutableList(),
+                                    trainingLoad = persistentListOf(),
+                                    cards = orderedRidePage.cards.filter { it.section != DetailSection.Power }.toImmutableList(),
+                                ),
                             charts = orderedRidePage.charts,
                             partners = persistentListOf(),
                         ),
