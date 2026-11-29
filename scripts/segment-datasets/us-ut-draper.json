@@ -22,5 +22,11 @@
     "dog": {"field": "DogsAllowed", "values": {"No": "no", "On-Leash": "leashed", "Off-Leash": "yes"}},
     "horse": {"field": "EquestriansAllowed", "values": {"Yes": "yes", "No": "no"}},
     "operator": {"field": "Owner"}
+  },
+  "status": {
+    "field": "Condition",
+    "source": "Draper City",
+    "values": {"Open": "open", "Closed": "closed", "Not City Maintained": "unknown"},
+    "intervalMinutes": 15
   }
 }

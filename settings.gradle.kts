@@ -133,6 +133,7 @@ listOf(
         "server/appview",
         "server/segment-importer",
         "server/terrain",
+        "server/trail-datasets",
     )
     .forEach { dir ->
         val path = ":" + dir.replace('/', '-')

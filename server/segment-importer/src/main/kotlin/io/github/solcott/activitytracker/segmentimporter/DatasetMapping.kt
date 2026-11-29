@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailHorse
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import io.github.solcott.activitytracker.traildatasets.ALLOWED_DATASET_LICENSES
+import io.github.solcott.activitytracker.traildatasets.DatasetStatus
 import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -43,6 +45,8 @@ internal data class DatasetMapping(
      * website, its value table.
      */
     val attributes: Map<String, AttributeField> = emptyMap(),
+    /** Its live status field, which the AppView polls (segments/official-trail-status); the importer only checks it. */
+    val status: DatasetStatus? = null,
 ) {
     /**
      * Where the fetch script reads the dataset: an ArcGIS layer by its [url], or a Socrata portal's dataset by its [host] and four-by-four
@@ -99,7 +103,7 @@ internal data class DatasetMapping(
 
     companion object {
         /** The licences a mapped dataset may have: public domain, or attribution only (segments/trail-datasets). */
-        val ALLOWED_LICENSES = setOf("CC0-1.0", "PDDL-1.0", "public-domain", "CC-BY-4.0", "ODC-By-1.0")
+        val ALLOWED_LICENSES = ALLOWED_DATASET_LICENSES
 
         /** The trail attributes a mapping may give, and each one's vocabulary; null for free text. */
         val ATTRIBUTES: Map<String, List<String>?> =
@@ -188,7 +192,7 @@ internal data class DatasetMapping(
                     return "attribute $attribute maps to $it, which isn't one of its values"
                 }
         }
-        return null
+        return status?.problem()
     }
 
     /** The first thing wrong with [require] or [exclude]; null when both are usable. */

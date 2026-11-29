@@ -51,6 +51,8 @@ dependencies {
     implementation(projects.coreLocation)
     // Terrain tiles, read as the AppView reads them, to name two-way trails by their climb (segments/segment-direction).
     implementation(projects.serverTerrain)
+    // The mapping files' status block and licence allow-list, checked as the AppView checks them (segments/official-trail-status).
+    implementation(projects.serverTrailDatasets)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.client.cio)
     implementation(libs.osmpbf)

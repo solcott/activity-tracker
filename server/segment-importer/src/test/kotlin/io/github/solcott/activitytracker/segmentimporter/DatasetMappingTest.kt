@@ -5,6 +5,8 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Mapping files and the licence gate (segments/trail-datasets). */
@@ -35,6 +37,20 @@ class DatasetMappingTest {
             mapOf("Easy" to "easy", "Moderate" to "moderate", "Difficult" to "difficult", "Very Difficult" to "very_difficult"),
             draper.attributes.getValue("difficulty").values,
         )
+        val status = assertNotNull(draper.status)
+        assertEquals("Condition" to "Draper City", status.field to status.source)
+        assertEquals(15, status.intervalMinutes)
+        assertEquals("unknown", status.stateOf("Not City Maintained"))
+    }
+
+    @Test
+    fun badStatus() {
+        val fast = refusal(mapping { it.replace("\"intervalMinutes\": 15", "\"intervalMinutes\": 1") })
+        assertTrue("status interval of 1 minutes" in fast, fast)
+        val shut = refusal(mapping { it.replace("\"Closed\": \"closed\"", "\"Closed\": \"shut\"") })
+        assertTrue("status maps to shut" in shut, shut)
+        val none = DatasetMapping.read(mapping { it.substringBefore(",\n  \"status\"") + "\n}" })
+        assertNull(none.status)
     }
 
     @Test
