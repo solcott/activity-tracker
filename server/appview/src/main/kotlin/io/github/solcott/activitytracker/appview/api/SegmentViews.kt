@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.appview.segments.effortsOnSince
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.isRegular
 import io.github.solcott.activitytracker.appview.segments.mayPropose
+import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
 import io.github.solcott.activitytracker.appview.segments.plausibleEffort
 import io.github.solcott.activitytracker.appview.segments.proposerDays
 import io.github.solcott.activitytracker.appview.segments.ridersAmong
@@ -81,6 +82,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
+import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentDirection
@@ -416,12 +418,22 @@ class SegmentViews(
                     .where { Segments.uri inList listed }
                     .associate { it[Segments.uri] to it[Segments.currentName] }
         val conditions = conditionsOf(listed, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos = false)
+        val official = officialStatusesOf(listed, clock.now())
+        // An officially closed segment is listed even with no current reports (segments/official-trail-status).
+        val shown = listed.filter { uri -> (conditions[uri]?.riders ?: 0) > 0 || official[uri]?.closed == true }
         val segments =
-            conditions
-                .filterValues { it.riders > 0 }
-                .map { (uri, c) -> GetPathConditions.SegmentConditions(AtUri(uri), names[uri].orEmpty(), c) }
+            shown
+                .map { uri ->
+                    GetPathConditions.SegmentConditions(
+                        AtUri(uri),
+                        names[uri].orEmpty(),
+                        conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
+                        official[uri],
+                    )
+                }
                 .sortedWith(
-                    compareByDescending<GetPathConditions.SegmentConditions> { it.conditions.lead == TrailCondition.CLOSED }
+                    compareByDescending<GetPathConditions.SegmentConditions> { it.officialStatus?.closed == true }
+                        .thenByDescending { it.conditions.lead == TrailCondition.CLOSED }
                         .thenByDescending { it.conditions.latestAt },
                 )
         val onPath = if (listed.isEmpty()) Op.FALSE else TrailReports.segmentUri inList listed
@@ -761,6 +773,7 @@ class SegmentViews(
                 .where { (PathSegments.pathUri inList rows.map { it[Paths.uri] }) and onPathListed(viewer) }
                 .groupBy { it[PathSegments.pathUri] }
         val oneWays = oneWaysOf(covered)
+        val official = officialStatusesOf(rows.map { it[Paths.uri] }, clock.now())
         return rows.map { row ->
             val on = covered[row[Paths.uri]].orEmpty()
             PathView(
@@ -778,6 +791,7 @@ class SegmentViews(
                 oneWays = oneWays[row[Paths.uri]].orEmpty(),
                 // Stored cleaned, and cleaned again so a tightened rule needs no reindex (segments/trail-attributes).
                 trail = TrailAttributesSanitizer.decoded(row[Paths.trail]),
+                officialStatus = official[row[Paths.uri]],
             )
         }
     }
@@ -1190,6 +1204,8 @@ class SegmentViews(
         val creators = basicProfiles(rows.map { it[Segments.authorDid] }, avatars)
         val conditions = conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos)
         val onPaths = pathsOf(rows.map { it[Segments.uri] })
+        // Public and the same for every viewer (segments/official-trail-status).
+        val official = officialStatusesOf(rows.map { it[Segments.uri] }, clock.now())
         return rows.map {
             val author = it[Segments.authorDid]
             // Effort elevation only as the segment's aggregate, never an effort's own (segments/segment-elevation).
@@ -1223,6 +1239,7 @@ class SegmentViews(
                 trail = effective.trail,
                 trailDetails = effective.details,
                 conditions = conditions[it[Segments.uri]],
+                officialStatus = official[it[Segments.uri]],
             )
         }
     }
@@ -1234,6 +1251,9 @@ class SegmentViews(
         }
 
     companion object {
+        /** A listed segment's conditions when only its official closure lists it: no riders. */
+        private val NO_CONDITIONS = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0)
+
         /** The most segment group members `getSegment` lists, as its lexicon caps them. */
         private const val MAX_ROUTE_MEMBERS = 100
 

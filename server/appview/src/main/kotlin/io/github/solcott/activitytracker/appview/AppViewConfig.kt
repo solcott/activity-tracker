@@ -71,6 +71,11 @@ data class AppViewConfig(
      */
     val terrainTiles: TerrainTilesConfig? = null,
     /**
+     * The mapped datasets' mapping files (`TRAIL_DATASETS_DIR`, a copy of `scripts/segment-datasets/`) whose live status the AppView polls
+     * (segments/official-trail-status). Null: nothing is polled, and no view carries an official status.
+     */
+    val trailDatasetsDir: String? = null,
+    /**
      * Whether hosts learned from DID documents and handles may be private, loopback or link-local addresses
      * (`APPVIEW_ALLOW_PRIVATE_ADDRESSES=true`; identity/outbound-requests). Local dev only, where every PDS and `did:web` is `localhost`.
      */
@@ -222,6 +227,7 @@ data class AppViewConfig(
                 segmentNames = SegmentNameRules.fromEnv(env),
                 trailDetails = TrailDetailRules.fromEnv(env),
                 terrainTiles = terrainTiles(env),
+                trailDatasetsDir = env["TRAIL_DATASETS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
                 allowPrivateAddresses = env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]?.trim().equals("true", ignoreCase = true),
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),

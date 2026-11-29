@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.appview.index.validAttribution
 import io.github.solcott.activitytracker.appview.index.validKind
 import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validName
+import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.requireImporter
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -27,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
@@ -238,6 +240,7 @@ class SegmentCandidateViews(
             oneWay = true.takeIf { row[SegmentCandidateRows.oneWay] },
             climb = SegmentClimbs.of(row[SegmentCandidateRows.climb]),
             trail = TrailAttributesSanitizer.decoded(row[SegmentCandidateRows.trail]),
+            features = row[SegmentCandidateRows.features]?.lines()?.filter { it.isNotEmpty() }?.ifEmpty { null },
         )
 
     /** A candidate that passed validation, with its decoded line. */
@@ -300,6 +303,8 @@ class SegmentCandidateViews(
             this[SegmentCandidateRows.oneWay] = candidate.oneWay == true
             this[SegmentCandidateRows.climb] = SegmentClimbs.of(candidate.climb)
             this[SegmentCandidateRows.trail] = TrailAttributesSanitizer.encoded(candidate.trail)
+            this[SegmentCandidateRows.features] =
+                FeatureKeys.cleaned(candidate.features, OfficialFeatures.MAX_ON_SEGMENT).ifEmpty { null }?.joinToString("\n")
             this[SegmentCandidateRows.ridden] = candidate.id !in changedIds && old.getValue(candidate.id)[SegmentCandidateRows.ridden]
             this[SegmentCandidateRows.stagedAt] = now
         }

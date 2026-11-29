@@ -65,6 +65,7 @@ import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
+import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -78,6 +79,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.terrain.TerrainTiles
+import io.github.solcott.activitytracker.traildatasets.StatusDatasets
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -280,6 +282,10 @@ private fun startWorkers(supervisor: WorkerSupervisor, inputs: WorkerInputs): St
         supervisor.loop(WorkerNames.MODERATION_ACCESS_LOG) { accessLog.run(it) }
         // Operators' reindexes (admin/repo-reindex); each run is launched in the supervisor's scope and outlives the round that started it.
         supervisor.loop(WorkerNames.REPO_REINDEXER) { reindexer.run(supervisor.scope, it) }
+        // Land managers' live trail status (segments/official-trail-status), from the mapping files the operator configured.
+        val officialStatus = config.trailDatasetsDir?.let { OfficialStatusPoller(db, outbound.http, StatusDatasets.read(File(it))) }
+        if (officialStatus != null) supervisor.loop(WorkerNames.OFFICIAL_STATUS) { officialStatus.run(it) }
+        else registry.disabled(WorkerNames.OFFICIAL_STATUS, WorkerKind.LOOP, "TRAIL_DATASETS_DIR is not set")
         StartedWorkers(jetstream, labels)
     }
 

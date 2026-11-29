@@ -664,6 +664,8 @@ object SegmentCandidateRows : BoxedLineTable("segment_candidates") {
     val climb = varchar("climb", 16).nullable()
     /** Its trail attributes as staged (segments/trail-attributes), AtJson-encoded and cleaned; null when none are known. */
     val trail = text("trail").nullable()
+    /** Its mapped features as staged (segments/official-trail-status), newline-joined; null for none. */
+    val features = text("features").nullable()
     /** Enough distinct athletes passed it; never undone until its line or sport changes. The only thing revealed about its riders. */
     val ridden = bool("ridden").default(false)
     val stagedAt = long("staged_at")
@@ -1187,4 +1189,43 @@ object RepoReindexes : Table("repo_reindexes") {
     val errorCode = varchar("error_code", 32).nullable()
     val errorMessage = varchar("error_message", 512).nullable()
     override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * The mapped datasets' features each of the segment importer's segments and paths lies along (segments/official-trail-status), from its
+ * record's `features`, in the record's order; replaced on each update and dropped with the record. Only the importer's records have rows.
+ */
+object RecordFeatures : Table("record_features") {
+    val uri = varchar("uri", 512)
+    /** `<dataset id>:<key>`. */
+    val feature = varchar("feature", 128)
+    val sortIndex = integer("sort_index")
+    override val primaryKey = PrimaryKey(uri, feature)
+}
+
+/** Each status-bearing dataset the poller reads (segments/official-trail-status), as configured at startup, and its schedule. */
+object OfficialStatusDatasets : Table("official_status_datasets") {
+    val id = varchar("id", 64)
+    /** Who sets it, shown as "Closed by <source>". */
+    val setBy = varchar("set_by", 1000)
+    val intervalMs = long("interval_ms")
+    val nextDueAt = long("next_due_at")
+    /** The last complete successful poll; null before one. */
+    val lastSuccessAt = long("last_success_at").nullable()
+    /** Failed polls since the last success, which double the wait up to 4 intervals. */
+    val failures = integer("failures").default(0)
+    override val primaryKey = PrimaryKey(id)
+}
+
+/** Each polled feature's current state (segments/official-trail-status). Public data from the land manager, the same for everyone. */
+object OfficialFeatureStatus : Table("official_feature_status") {
+    val datasetId = varchar("dataset_id", 64)
+    val featureKey = varchar("feature_key", 128)
+    /** An [io.github.solcott.activitytracker.traildatasets.OfficialState] value. */
+    val state = varchar("feature_state", 16)
+    /** When a poll first saw [state]; null when it was so before the first poll. */
+    val since = long("since").nullable()
+    /** The poll that last listed it. */
+    val seenAt = long("seen_at")
+    override val primaryKey = PrimaryKey(datasetId, featureKey)
 }

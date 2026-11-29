@@ -8,11 +8,15 @@ import io.github.solcott.activitytracker.appview.db.PathTerrain
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
+import io.github.solcott.activitytracker.appview.segments.dropRecordFeatures
 import io.github.solcott.activitytracker.appview.segments.isImporter
+import io.github.solcott.activitytracker.appview.segments.replaceRecordFeatures
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -86,6 +90,7 @@ internal fun JdbcTransaction.upsertPath(
         it[indexedAt] = now
     }
     replaceSections(uri, author, record.sections.orEmpty())
+    replaceRecordFeatures(uri.value, FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_PATH))
     if (relined) {
         // Its old profiles describe another line: they go now, and the job samples the new one (segments/path-profile).
         PathTerrain.deleteWhere { pathUri eq uri.value }
@@ -139,6 +144,7 @@ private fun JdbcTransaction.deletePaths(uris: List<String>) {
     PathSectionSegments.deleteWhere { pathUri inList uris }
     PathCellIndex.deleteWhere { pathUri inList uris }
     PathTerrain.deleteWhere { pathUri inList uris }
+    dropRecordFeatures(uris)
     Paths.deleteWhere { Paths.uri inList uris }
     repathSegments(held)
 }

@@ -8,19 +8,23 @@ import io.github.solcott.activitytracker.appview.api.countCreation
 import io.github.solcott.activitytracker.appview.db.BoxedLineTable
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.applyPinsNaming
 import io.github.solcott.activitytracker.appview.segments.deleteEfforts
 import io.github.solcott.activitytracker.appview.segments.deleteSegmentNames
 import io.github.solcott.activitytracker.appview.segments.deleteTrailDetails
+import io.github.solcott.activitytracker.appview.segments.dropRecordFeatures
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.recomputeCurrentName
 import io.github.solcott.activitytracker.appview.segments.recordPriorStatus
+import io.github.solcott.activitytracker.appview.segments.replaceRecordFeatures
 import io.github.solcott.activitytracker.appview.segments.statusPinFor
 import io.github.solcott.activitytracker.appview.segments.statusPinOf
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
@@ -133,6 +137,11 @@ internal fun JdbcTransaction.upsertSegment(
         it[currentName] = name.take(MAX_NAME_LENGTH)
     }
     recomputeCurrentName(uri.value)
+    // Only the importer's mapped features are honoured (segments/official-trail-status).
+    replaceRecordFeatures(
+        uri.value,
+        if (importer.isImporter(author)) FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_SEGMENT) else emptyList(),
+    )
     handoffOnIndex(uri, author, importer, newDuplicateOf.takeIf { newStatus == SegmentStatus.DUPLICATE })
     if (!changed) return
     deleteEfforts { segmentUri eq uri.value }
@@ -322,6 +331,7 @@ private fun JdbcTransaction.deleteSegments(uris: List<String>, jobs: SegmentJobs
     deleteSegmentNames(uris.filterNot { it in keep })
     deleteTrailDetails(uris.filterNot { it in keep })
     SegmentCellIndex.deleteWhere { segmentUri inList uris }
+    dropRecordFeatures(uris)
     unpathSegments(uris)
     Segments.deleteWhere { Segments.uri inList uris }
     val promoted = recheckDuplicatesOf(uris, jobs, now, importer)
