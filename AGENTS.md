@@ -40,11 +40,12 @@ scripts/ci-code-changed.sh <base> <head>          # CI's build gate: false when 
 scripts/run-appview.sh                            # the same AppView as a plain JVM, so no Gradle daemon stays busy while it runs (scripts/dev.sh uses it)
 ./gradlew :server-segment-importer:run --args="extract region.osm.pbf --agency usfs=build/usfs.geojsonl --region us-vermont --out build/us-vermont.ndjson"   # OSM and agency trails -> candidate segments
 ./gradlew :server-segment-importer:run --args="extract region.osm.pbf --region us-utah --out build/us-utah.ndjson --terrain build/terrain"   # also name two-way trails that climb "(uphill)"/"(downhill)" by terrain tiles
+./gradlew :server-segment-importer:run --args="extract region.osm.pbf --dataset scripts/segment-datasets/us-ut-draper.json=build/draper.geojsonl --region us-utah --out build/us-utah.ndjson"   # also a city/county/state layer through its mapping file (segments/trail-datasets; open licences only)
 ./gradlew :server-segment-importer:run --args="stage build/us-vermont.ndjson"      # upload candidates to the AppView as the importer account
 ./gradlew :server-segment-importer:run --args="publish --region us-vermont"        # publish ridden candidates as feed.segment records (--all <file>: every one)
 ./gradlew :server-segment-importer:run --args="refine build/us-vermont.ndjson"     # give published segments their candidates' names, and finer lines (same path only)
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
-scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
+scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
 ./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites -> sites file
 ./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site is within 50 m of as feed.diveSite records
@@ -52,6 +53,7 @@ scripts/segment-import.sh us-florida --sites      # also extract and publish the
 scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut to the preset's SITES_BBOX
 ./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and dive sites their creators deleted or left behind
 scripts/segment-fetch.sh us-utah                  # just download a preset region's inputs into build/segment-import/<region>/
+scripts/segment-dataset-probe.sh <layer-url>      # a public ArcGIS layer's fields, coded values, count, geometry and licence text, for writing a mapping file
 scripts/terrain-fetch.sh us-vermont               # terrain tiles for segment elevation into build/terrain (or a west,south,east,north box; --zoom, --out)
 scripts/dev.sh [--seed alice]                     # whole local env: Docker, tunnel, local.properties, AppView, adb reverse (idempotent)
 scripts/dev.sh status | down

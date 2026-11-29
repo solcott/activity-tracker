@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # One import run for a region (segments/segment-import): extract its candidate segments from an OpenStreetMap extract and any agency trail
-# datasets for it (GeoJSON text sequences, see server/segment-importer/README.md), stage them in the AppView, publish the ridden ones as
+# datasets and mapped datasets for it (GeoJSON text sequences, see server/segment-importer/README.md), stage them in the AppView, publish the ridden ones as
 # the importer's service account, refine the segments already published with the candidates' finer lines and names, then publish the
 # trails and named roads those segments, and athletes' segments there, lie on (segments/path-import). Each step must
 # succeed before the next runs, and every step is safe to repeat, so a scheduler can simply run this again.
 #
 #   scripts/segment-import.sh <region> [--all] [--sites | --sites-only] [--handoff]
-#   scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--lang <code>] [--all] [--sites] [--handoff]
+#   scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... [--lang <code>] [--all] [--sites] [--handoff]
 #
 # With no inputs, the region's preset (scripts/segment-regions/<region>.conf) names them, and scripts/segment-fetch.sh downloads them first.
 # --all publishes every staged candidate that duplicates no live segment, ridden or not. --sites then also extracts the region's dive sites
@@ -27,7 +27,8 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--lang <code>] [--all] [--sites | --sites-only] [--handoff]" >&2
+  echo "usage: scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... [--lang <code>] [--all] [--sites | --sites-only] [--handoff]" >&2
+  echo "  dataset: a city, county or state trail layer read through its mapping file (scripts/segment-datasets/<id>.json)" >&2
   echo "  region: lower-case letters, digits and dashes, such as us-utah; with no inputs, its preset in scripts/segment-regions names them" >&2
   echo "  lang: the region's two-letter language code, en unless given (or the preset's)" >&2
   echo "  --all: publish every staged candidate, ridden or not" >&2
@@ -76,6 +77,16 @@ while [[ $# -gt 0 ]]; do
     }
     inputs+=(--agency "$2")
     shift 2
+  elif [[ $1 == --dataset ]]; then
+    [[ $# -ge 2 && $2 == *=* ]] || usage
+    for file in "${2%%=*}" "${2#*=}"; do
+      [[ -f "$file" ]] || {
+        echo "No such mapping or dataset: $file" >&2
+        exit 2
+      }
+    done
+    inputs+=(--dataset "$2")
+    shift 2
   else
     [[ -f "$1" ]] || {
       echo "No such extract: $1" >&2
@@ -94,13 +105,14 @@ if [[ ${#inputs[@]} -eq 0 ]]; then
     exit 2
   }
   scripts/segment-fetch.sh "$region"
-  AGENCIES='' REGION_LANG='' SITES_BBOX=''
+  AGENCIES='' DATASETS='' REGION_LANG='' SITES_BBOX=''
   # shellcheck source=/dev/null
   source "$preset"
   fetched="build/segment-import/$region"
   inputs+=("$fetched/$region-trails.osm.pbf")
   pbf="$fetched/$(basename "$GEOFABRIK")-latest.osm.pbf"
   for kind in $AGENCIES; do inputs+=(--agency "$kind=$fetched/$kind.geojsonl"); done
+  for id in $DATASETS; do inputs+=(--dataset "scripts/segment-datasets/$id.json=$fetched/datasets/$id.geojsonl"); done
   [[ -n "$lang" ]] || lang="${REGION_LANG:-en}"
   sites_bbox="$SITES_BBOX"
 fi

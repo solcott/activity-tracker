@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Downloads a region's segment import inputs (segments/segment-import) from its preset, scripts/segment-regions/<region>.conf, into
 # build/segment-import/<region>/: its Geofabrik OpenStreetMap extract (only when Geofabrik's is newer), cut down to the features the importer
-# reads (<region>-trails.osm.pbf), and each preset agency's trails touching the region's box as a GeoJSON text sequence (<kind>.geojsonl).
+# reads (<region>-trails.osm.pbf), and each preset agency's trails touching the region's box as a GeoJSON text sequence (<kind>.geojsonl),
+# and each preset mapped dataset's features in the box that pass its mapping's filter (datasets/<id>.geojsonl; segments/trail-datasets).
+# A mapped dataset whose mapping (scripts/segment-datasets/<id>.json) gives a licence off the allowed list is refused before anything is
+# downloaded.
 # It then fetches the terrain tiles over the box into build/terrain (scripts/terrain-fetch.sh, at TERRAIN_TILES_ZOOM or 12, skipping tiles
 # already there), so the import extracts with terrain and names directions by climb (segments/segment-direction).
 # Every file is written beside its target and moved into place only once complete, so a failed download never leaves a partial input.
 #
 #   scripts/segment-fetch.sh <region>
 #
-# Needs curl, osmium (brew install osmium-tool) and ogr2ogr (brew install gdal). scripts/segment-import.sh <region> runs this first.
+# Needs curl, osmium (brew install osmium-tool), and ogr2ogr (brew install gdal) and jq for agency trails and mapped datasets. scripts/segment-import.sh <region> runs this first.
 set -euo pipefail
 
 [[ $# -eq 1 ]] || {
@@ -23,7 +26,7 @@ preset="scripts/segment-regions/$region.conf"
   echo "No preset for $region: add $preset (see scripts/segment-regions/us-utah.conf)" >&2
   exit 2
 }
-GEOFABRIK='' BBOX='' AGENCIES=''
+GEOFABRIK='' BBOX='' AGENCIES='' DATASETS=''
 # shellcheck source=/dev/null
 source "$preset"
 [[ -n "$GEOFABRIK" && -n "$BBOX" ]] || {
@@ -39,11 +42,36 @@ read -r west south east north <<<"$BBOX"
 missing=()
 command -v curl >/dev/null || missing+=("curl")
 command -v osmium >/dev/null || missing+=("osmium (brew install osmium-tool)")
-[[ -z "$AGENCIES" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
+[[ -z "$AGENCIES$DATASETS" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
+[[ -z "$DATASETS" ]] || command -v jq >/dev/null || missing+=("jq (brew install jq)")
 if [[ ${#missing[@]} -gt 0 ]]; then
   printf 'Install first: %s\n' "${missing[@]}" >&2
   exit 1
 fi
+
+# Every mapped dataset's mapping is read and its licence checked before anything is downloaded (segments/trail-datasets): the same
+# allow-list the importer enforces when it reads the mapping.
+allowed_licenses=" CC0-1.0 PDDL-1.0 public-domain CC-BY-4.0 ODC-By-1.0 "
+for id in $DATASETS; do
+  mapping="scripts/segment-datasets/$id.json"
+  [[ -f "$mapping" ]] || {
+    echo "$preset: no mapping for dataset $id ($mapping)" >&2
+    exit 2
+  }
+  [[ "$(jq -r '.id // ""' "$mapping")" == "$id" ]] || {
+    echo "$mapping: its id isn't $id" >&2
+    exit 2
+  }
+  license=$(jq -r '.license // "none"' "$mapping")
+  [[ "$allowed_licenses" == *" $license "* ]] || {
+    echo "$mapping: dataset $id isn't openly licensed (license $license; allowed:$allowed_licenses); nothing downloaded" >&2
+    exit 1
+  }
+  [[ "$(jq -r '.service.type // ""' "$mapping")" == arcgis ]] || {
+    echo "$mapping: service.type must be arcgis" >&2
+    exit 2
+  }
+done
 
 dir="build/segment-import/$region"
 mkdir -p "$dir"
@@ -111,6 +139,24 @@ for kind in $AGENCIES; do
   echo "    $out ($(size "$out"), $features features)"
   # A service outage often answers with no features rather than an error.
   [[ $features -gt 0 ]] || echo "    warning: no $kind trails in the box; check the service before importing" >&2
+done
+
+# Mapped datasets: the layer's features that pass the mapping's filter and touch the box. GDAL's ESRIJSON driver pages through the
+# service's resultOffset when the layer advertises pagination, so a layer with more features than a page comes in whole.
+[[ -z "$DATASETS" ]] || mkdir -p "$dir/datasets"
+for id in $DATASETS; do
+  mapping="scripts/segment-datasets/$id.json"
+  out="$dir/datasets/$id.geojsonl"
+  rm -f "$out.part"
+  url=$(jq -r '.service.url' "$mapping")
+  where=$(jq -r '.service.where // "1=1" | @uri' "$mapping")
+  echo "==> $id ($(jq -r '.license' "$mapping"), $(jq -r '.attribution' "$mapping"))"
+  ogr2ogr "${ogr[@]}" "$out.part" \
+    "$url/query?where=$where&outFields=*&geometry=$west,$south,$east,$north&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&f=json"
+  mv "$out.part" "$out"
+  features=$(wc -l <"$out" | tr -d ' ')
+  echo "    $out ($(size "$out"), $features features)"
+  [[ $features -gt 0 ]] || echo "    warning: no $id features in the box; check the service before importing" >&2
 done
 
 # Terrain over the box, the tiles extract judges climbs by and the AppView samples segment elevation from.
