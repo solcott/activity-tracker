@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
@@ -103,6 +104,18 @@ class ExtractTest {
     }
 
     /** Runs [extract] on the PBF fixture and every agency fixture into [out], returning what it printed. */
+    @Test
+    fun aRunWritesItsQualityReportWithASectionPerDataset() {
+        val out = createTempFile("us-utah", ".ndjson").toFile()
+        val report = extractWithAgencies(out)
+        val quality = assertNotNull(QualityReport.read(QualityReport.fileFor(out)))
+        assertEquals(listOf("osm", "usfs", "nps", "blm"), quality.datasets.map { it.dataset })
+        for (dataset in quality.datasets) assertTrue("Quality ${dataset.dataset}: " in report, report)
+        // Each candidate names its dataset.
+        val datasets = out.readLines().drop(1).map { Json.parseToJsonElement(it).jsonObject.getValue("dataset").jsonPrimitive.content }
+        assertEquals(setOf("osm", "usfs", "nps", "blm"), datasets.toSet())
+    }
+
     private fun extractWithAgencies(out: File): String = captured {
         extract(
             fixture(),

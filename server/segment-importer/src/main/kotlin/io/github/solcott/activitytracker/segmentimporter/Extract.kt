@@ -14,7 +14,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The candidates file's format; bump it when what a line holds changes, so a reader can refuse a file it doesn't know. */
-internal const val IMPORTER_VERSION = 10
+internal const val IMPORTER_VERSION = 11
+
+/** The dataset of OSM lines (segments/trail-data-quality); an agency or mapped dataset is its [AgencyRules.kind]. */
+internal const val DATASET_OSM = "osm"
+
+/** The dataset of lines read with [rules]. */
+internal fun datasetOf(rules: TrailRules): String = (rules as? AgencyRules)?.kind ?: DATASET_OSM
 
 /** The licence of OSM-derived lines, on every candidate and on the segments published from them. */
 internal const val LICENSE_OSM = "ODbL-1.0"
@@ -64,13 +70,15 @@ internal data class CandidateEntry(
     val climb: String? = null,
     /** What its ways say about its trail (segments/trail-attributes); null when nothing is known. */
     val trail: TrailAttributes? = null,
+    /** The dataset its line came from (segments/trail-data-quality); null in files from before datasets. */
+    val dataset: String? = null,
 )
 
 private val json = Json { explicitNulls = false }
 
 /**
- * Reads [pbf], if given, and each of the [agency] datasets, and writes [region]'s candidates from all of them to [out], logging how many
- * each sport group got, how many OSM candidates of each group agency closures left out, how many agency features were skipped, and when
+ * Reads [pbf], if given, and each of the [agency] datasets, and writes [region]'s candidates from all of them to [out] and the run's quality
+ * report beside it ([QualityReport.fileFor]), logging a summary line per dataset, how many each sport group got, how many OSM candidates of each group agency closures left out, how many agency features were skipped, and when
  * [words] has no list for the region's language.
  */
 @Suppress("LongParameterList") // The inputs, the region and the two outputs.
@@ -102,6 +110,11 @@ internal fun extract(
     for ((rules, n) in agencyData?.leftOut.orEmpty()) println("Left out $n ${rules.kind} features by their mapping")
     for (line in unmatchedReport(agencyData)) println(line)
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
+    val quality = QualityReport.of(data, agency, agencyData, tread)
+    val qualityFile = QualityReport.fileFor(out)
+    QualityReport.write(qualityFile, quality)
+    for (dataset in quality.datasets) println(QualityReport.summary(dataset))
+    println("Wrote the run's quality report to $qualityFile")
     paths?.let { file ->
         val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence), matcher)
         file.bufferedWriter().use { writePaths(it, region, entries) }
@@ -198,6 +211,7 @@ internal fun write(out: Writer, region: String, timestamp: Instant?, candidates:
                 true.takeIf { c.oneWay },
                 c.climb?.word,
                 c.trail,
+                c.dataset,
             )
         out.appendLine(json.encodeToString(CandidateEntry.serializer(), entry))
     }

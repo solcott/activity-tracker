@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.ktor.http.HttpStatusCode
@@ -9,6 +11,8 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -61,6 +65,45 @@ class StageTest {
         )
         assertEquals(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES, fake.calls.last { it.host == "appview.test" }.nsid, "finished last")
         assertEquals(1200, result.staged)
+    }
+
+    @Test
+    fun theQualityReportIsSentWithTheFinish() = runTest {
+        accept()
+        fake.on(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES) { json("""{"removed":0,"qualityStored":true}""") }
+        val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
+        val result = stage(clients, file(3).copy(quality = report), clock)
+        val finish = fake.calls(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES).single()
+        assertEquals("osm", finish.body!!.getValue("quality").jsonObject.getValue("datasets").jsonArray.single().jsonObject.getValue("dataset").jsonPrimitive.content)
+        assertEquals(true, result.qualityStored)
+    }
+
+    @Test
+    fun aFileWithoutAReportFinishesAsBefore() = runTest {
+        accept()
+        val result = stage(clients, file(3), clock)
+        assertFalse("quality" in fake.calls(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES).single().body!!)
+        assertNull(result.qualityStored)
+    }
+
+    @Test
+    fun theReportIsReadFromBesideTheCandidatesFile() {
+        val dir = kotlin.io.path.createTempDirectory("stage").toFile()
+        val candidates = File(dir, "us-utah.ndjson")
+        assertEquals(File(dir, "us-utah-quality.json"), QualityReport.fileFor(candidates))
+        assertNull(QualityReport.read(QualityReport.fileFor(candidates)))
+        val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
+        QualityReport.write(QualityReport.fileFor(candidates), report)
+        assertEquals(report, QualityReport.read(QualityReport.fileFor(candidates)))
+    }
+
+    @Test
+    fun aCandidateKeepsItsDataset() {
+        val header = """{"region":"us-utah","extractTimestamp":null,"importerVersion":$IMPORTER_VERSION}"""
+        val entry =
+            """{"id":"c1","region":"us-utah","sport":"ride","name":"Trail","line":"_p~iF~ps|U_ulLnnqC","lengthMeters":900,""" +
+                """"source":"agency","license":"CC0-1.0","agencyFeatures":["nps:1"],"dataset":"nps"}"""
+        assertEquals("nps", readCandidates(sequenceOf(header, entry)).candidates.single().dataset)
     }
 
     @Test

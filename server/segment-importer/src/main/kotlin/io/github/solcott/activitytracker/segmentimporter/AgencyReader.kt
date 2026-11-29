@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.doubleOrNull
  * What the importer keeps of a run's agency datasets: their trail lines as ways, the points those join at, every line's open and closed
  * groups for the [ClosureFilter], and what it skipped.
  */
+@Suppress("LongParameterList") // Each part of a run's agency data, read in one pass.
 internal class AgencyData(
     /** One way per qualifying LineString or MultiLineString part, with negative ids. */
     val ways: List<OsmWay>,
@@ -33,6 +35,11 @@ internal class AgencyData(
     val leftOut: Map<AgencyRules, Int> = emptyMap(),
     /** Every keyed line of a mapped dataset's features, trail or not, for [FeatureMatcher] (segments/trail-candidates). */
     val featureLines: List<FeatureLine> = emptyList(),
+    /**
+     * Per mapped dataset whose mapping names an edit date field, its read features' edit dates in epoch milliseconds, for the run's
+     * freshness report (segments/trail-data-quality); unreadable dates are left out.
+     */
+    val editDates: Map<AgencyRules, List<Long>> = emptyMap(),
 )
 
 /** One agency line as published, unsnapped: the groups its feature is open to ([AgencyRules.groupsOf]) and closed to. */
@@ -61,6 +68,7 @@ internal object AgencyReader {
         val skipped = mutableMapOf<AgencyRules, Int>()
         val unmatched = mutableMapOf<AgencyRules, MutableMap<UnmatchedValue, Int>>()
         val leftOut = mutableMapOf<AgencyRules, Int>()
+        val editDates = mutableMapOf<AgencyRules, MutableList<Long>>()
         for ((rules, file) in datasets) {
             file.bufferedReader().useLines { lines ->
                 for (line in lines) {
@@ -72,7 +80,11 @@ internal object AgencyReader {
                     when {
                         !kept -> leftOut.merge(rules, 1, Int::plus)
                         read == null -> skipped.merge(rules, 1, Int::plus)
-                        else -> features += read
+                        else -> {
+                            features += read
+                            val edited = (rules as? MappedRules)?.editDateField?.let { field -> json?.let { propertiesOf(it)[field] } }
+                            editDate(edited)?.let { editDates.getOrPut(rules) { mutableListOf() } += it }
+                        }
                     }
                 }
             }
@@ -89,7 +101,7 @@ internal object AgencyReader {
             sorted
                 .filter { it.rules is MappedRules }
                 .flatMap { feature -> feature.lines.map { FeatureLine("${feature.rules.kind}:${feature.key}", it) } }
-        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut, featureLines)
+        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut, featureLines, editDates)
     }
 
     /**
@@ -228,6 +240,31 @@ internal class PointSnapper {
         private const val HALF_TURN = 180.0
     }
 }
+
+/**
+ * A feature's edit date field read as epoch milliseconds: a number (milliseconds, as ArcGIS gives dates, or seconds when it's too small to
+ * be those), an ISO-8601 instant, or a date and optional time with `-` or `/` and a space or `T`, taken as UTC; null when it's none of them.
+ */
+internal fun editDate(value: String?): Long? {
+    val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    text.toLongOrNull()?.let { n -> return if (n < SECONDS_UNTIL) n * MILLIS_PER_SECOND else n }
+    runCatching { return Instant.parse(text).toEpochMilliseconds() }
+    val match = DATE_TIME.matchEntire(text) ?: return null
+    val (y, mo, d, h, mi, sec) = match.destructured
+    return runCatching {
+            java.time.LocalDateTime.of(y.toInt(), mo.toInt(), d.toInt(), h.ifEmpty { "0" }.toInt(), mi.ifEmpty { "0" }.toInt(), sec.ifEmpty { "0" }.toInt())
+                .toInstant(java.time.ZoneOffset.UTC)
+                .toEpochMilli()
+        }
+        .getOrNull()
+}
+
+/** `yyyy-mm-dd` or `yyyy/mm/dd`, then an optional `hh:mm[:ss]` after a space or `T`, and anything after (a fraction or zone, ignored). */
+private val DATE_TIME = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?.*)?""")
+
+/** Epoch numbers below this are seconds (before 5138 CE), above it milliseconds (after 1973). */
+private const val SECONDS_UNTIL = 100_000_000_000L
+private const val MILLIS_PER_SECOND = 1000L
 
 /** An agency dataset to read: the [rules] for its kind, and the [file] holding it. */
 internal data class AgencyDataset(val rules: AgencyRules, val file: File)

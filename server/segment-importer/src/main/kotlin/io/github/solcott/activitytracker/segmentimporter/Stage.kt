@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import java.io.File
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -22,11 +23,20 @@ private val json = Json {
 /** The run's revision: when it started, in UTC, as `yyyyMMddTHHmmssZ`. */
 private val REVISION = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
 
-/** A candidates file read whole: its region and candidates, in file order. */
-internal data class CandidatesFile(val region: String, val candidates: List<SegmentCandidate>)
+/**
+ * A candidates file read whole: its region and candidates, in file order, and the run's quality report from beside it, when there is one
+ * (segments/segment-import).
+ */
+internal data class CandidatesFile(val region: String, val candidates: List<SegmentCandidate>, val quality: SegmentQualityReport? = null)
 
-/** What a finished `stage` run did. */
-internal data class StageResult(val region: String, val revision: String, val staged: Int, val rejected: List<SegmentCandidateRejection>)
+/** What a finished `stage` run did; [qualityStored] is whether the AppView stored its quality report, null when it had none. */
+internal data class StageResult(
+    val region: String,
+    val revision: String,
+    val staged: Int,
+    val rejected: List<SegmentCandidateRejection>,
+    val qualityStored: Boolean? = null,
+)
 
 /**
  * Reads [lines] of a file `extract` wrote. Throws [IllegalArgumentException] for a file of another format version or a candidate of another
@@ -57,6 +67,7 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
                 SegmentClimbs.of(entry.climb),
                 entry.trail,
                 entry.features,
+                entry.dataset,
             )
     }
     return CandidatesFile(header.region, candidates)
@@ -64,26 +75,31 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
 
 /**
  * Stages [file] as one run (segments/segment-import): every candidate in batches of [SegmentCandidates.MAX_BATCH] under one revision, then
- * the finish that removes the region's candidates of earlier runs. A failed batch throws before the finish, so a partial run never removes
+ * the finish that removes the region's candidates of earlier runs and sends the run's quality report, when the file has one. A failed batch throws before the finish, so a partial run never removes
  * anything; staging the whole file again replaces it.
  */
 internal suspend fun stage(clients: Clients, file: CandidatesFile, clock: Clock = Clock.System): StageResult {
     val revision = REVISION.format(clock.now().toJavaInstant())
     val rejected = mutableListOf<SegmentCandidateRejection>()
-    clients.asImporter {
+    val finished = clients.asImporter {
         for (batch in file.candidates.chunked(SegmentCandidates.MAX_BATCH)) {
             rejected +=
                 clients.appView.procedure(PutSegmentCandidates.method, PutSegmentCandidates.Input(file.region, revision, batch)).rejected
         }
-        clients.appView.procedure(FinishSegmentCandidates.method, FinishSegmentCandidates.Input(file.region, revision))
+        clients.appView.procedure(FinishSegmentCandidates.method, FinishSegmentCandidates.Input(file.region, revision, file.quality))
     }
-    return StageResult(file.region, revision, file.candidates.size - rejected.size, rejected)
+    return StageResult(file.region, revision, file.candidates.size - rejected.size, rejected, finished.qualityStored)
 }
 
 /** Reads and stages [path], printing what happened. */
 internal suspend fun stageFile(clients: Clients, path: File) {
-    val file = path.bufferedReader().useLines { readCandidates(it) }
+    val file = path.bufferedReader().useLines { readCandidates(it) }.copy(quality = QualityReport.read(QualityReport.fileFor(path)))
     val result = stage(clients, file)
     for (r in result.rejected) println("Rejected ${r.id}: ${r.reason}")
     println("Staged ${result.staged} candidates for ${result.region} (revision ${result.revision}), ${result.rejected.size} rejected")
+    when (result.qualityStored) {
+        null -> println("No quality report beside $path; the AppView keeps ${result.region}'s earlier one")
+        true -> println("Sent the run's quality report")
+        false -> println("The AppView refused the run's quality report as too large; it keeps ${result.region}'s earlier one")
+    }
 }

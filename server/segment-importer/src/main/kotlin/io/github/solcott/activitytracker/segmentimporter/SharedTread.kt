@@ -35,6 +35,19 @@ internal class SharedTread(data: OsmData) {
     val sharedMeters: Map<String, Double>
         field = sortedMapOf<String, Double>()
 
+    /**
+     * Where OSM and each agency dataset share tread and both give a detail, by (dataset kind, detail): the shared metres and those where the
+     * two values agree (segments/trail-data-quality), counted for the trails [piecesOf] was asked to count.
+     */
+    val agreement: Map<Pair<String, String>, DoubleArray>
+        field = sortedMapOf<Pair<String, String>, DoubleArray>(compareBy({ it.first }, { it.second }))
+
+    private val waysById by lazy { data.ways.associateBy { it.id } }
+    private val factsCache = HashMap<Pair<Long, String>, Map<String, Any>>()
+
+    /** The agency edges (way, and its two nodes in order) whose agreement is counted, so a tread followed by several groups counts once. */
+    private val agreedEdges = HashSet<Triple<Long, Long, Long>>()
+
     private fun index(ways: List<OsmWay>, keep: (Long) -> Boolean): Map<Long, List<Stretch>> =
         buildMap<Long, MutableList<Stretch>> {
             for (way in ways) {
@@ -73,16 +86,41 @@ internal class SharedTread(data: OsmData) {
         }
         dropShortRuns(samples)
         if (count) {
-            for (sample in samples) {
-                val lent = sample.lent ?: continue
+            // The edges this trail counts agreement for: every sample of an edge it was first to reach.
+            val ownEdges = HashSet<Triple<Long, Long, Long>>()
+            samples.forEachIndexed { i, sample ->
+                val lent = sample.lent ?: return@forEachIndexed
                 val kind = ((if (agency) trail.rules else lent.rules) as AgencyRules).kind
                 sharedMeters.merge(kind, sample.meters, Double::plus)
+                // Counted from the dataset's side only, and each edge once whichever groups' trails follow it, so shared metres are the
+                // dataset's.
+                val edge = edgeOf[i]
+                val key = Triple(trail.edgeWays[edge], minOf(trail.nodes[edge], trail.nodes[edge + 1]), maxOf(trail.nodes[edge], trail.nodes[edge + 1]))
+                if (agency && (key in ownEdges || agreedEdges.add(key))) {
+                    ownEdges += key
+                    waysById[trail.edgeWays[edge]]?.let { own -> countAgreement(kind, own, lent, trail.group, sample.meters) }
+                }
             }
         }
         val perEdge = edges.map { mutableListOf<TreadPiece>() }
         samples.forEachIndexed { i, sample -> perEdge[edgeOf[i]] += sample }
         return perEdge.map(::joined)
     }
+
+    /** Adds [meters] of [own] lying along [lent] to [agreement] for each detail both give, and to its agreed metres when they're equal. */
+    private fun countAgreement(kind: String, own: OsmWay, lent: OsmWay, group: String, meters: Double) {
+        val mine = detailsOf(own, group)
+        val theirs = detailsOf(lent, group)
+        for ((detail, value) in mine) {
+            val other = theirs[detail] ?: continue
+            val counts = agreement.getOrPut(kind to detail) { DoubleArray(2) }
+            counts[0] += meters
+            if (value == other) counts[1] += meters
+        }
+    }
+
+    private fun detailsOf(way: OsmWay, group: String): Map<String, Any> =
+        factsCache.getOrPut(way.id to group) { detailValues(way.rules.facts(way.tags, group)) }
 
     /** The nearest of [cells]' ways to [point] within [NEAR_M], the lower id on a tie; null when none is that near. */
     private fun nearest(point: GeoPoint, cells: Map<Long, List<Stretch>>): OsmWay? =

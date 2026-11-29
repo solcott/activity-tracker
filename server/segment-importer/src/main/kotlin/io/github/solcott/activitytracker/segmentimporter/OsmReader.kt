@@ -143,7 +143,9 @@ internal object OsmReader {
                 val trail = TrailTags.wayGroups(tags).isNotEmpty() || members.binarySearch(way.id) >= 0 || TrailTags.isLift(tags)
                 if (!trail && !TrailTags.marksJunctions(tags)) continue
                 val refs = refs(way)
-                kept += OsmWay(way.id, tags, refs)
+                // Its last edit, for the run's freshness report (segments/trail-data-quality); Geofabrik's public extracts keep it.
+                val edited = if (way.hasInfo() && way.info.hasTimestamp()) getDate(way.info).time else null
+                kept += OsmWay(way.id, tags, refs, editedAt = edited)
                 nodes.addAll(refs)
             }
         }

@@ -45,6 +45,9 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
         put(lower, field to (get(lower)?.second.orEmpty() + values))
     }
 
+    /** The lower-cased field holding each feature's last edit date ([DatasetMapping.editDate]); null for none. */
+    val editDateField: String? = mapping.editDate?.lowercase()
+
     override fun nameOf(properties: Map<String, String?>): String? = properties[nameField]
 
     override fun featureKey(properties: Map<String, String?>): String? = properties[keyField]?.trim()?.takeIf { it.isNotEmpty() }

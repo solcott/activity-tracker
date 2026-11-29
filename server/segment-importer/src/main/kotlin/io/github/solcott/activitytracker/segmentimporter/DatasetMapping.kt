@@ -47,6 +47,8 @@ internal data class DatasetMapping(
     val attributes: Map<String, AttributeField> = emptyMap(),
     /** Its live status field, which the AppView polls (segments/official-trail-status); the importer only checks it. */
     val status: DatasetStatus? = null,
+    /** The field holding each feature's last edit date, for the run's freshness report (segments/trail-data-quality); null for none. */
+    val editDate: String? = null,
 ) {
     /**
      * Where the fetch script reads the dataset: an ArcGIS layer by its [url], or a Socrata portal's dataset by its [host] and four-by-four
@@ -178,6 +180,7 @@ internal data class DatasetMapping(
         filterProblem()?.let {
             return it
         }
+        if (editDate?.isBlank() == true) return "editDate names a blank field"
         for ((attribute, mapped) in attributes) {
             if (attribute !in ATTRIBUTES) return "unknown attribute $attribute"
             fieldProblem(attribute, mapped)?.let {

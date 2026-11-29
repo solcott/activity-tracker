@@ -57,6 +57,8 @@ internal data class Candidate(
     val family: String? = null,
     /** What the ways it follows say about its trail, combined over its line (segments/trail-attributes); null when nothing is known. */
     val trail: TrailAttributes? = null,
+    /** The dataset its line came from (segments/trail-data-quality): [DATASET_OSM], or an agency or mapped dataset's kind. */
+    val dataset: String = DATASET_OSM,
 )
 
 /**
@@ -260,6 +262,7 @@ internal class CandidateCutter(
             section = sectionOf(trail, piece),
             family = trail.familyKey,
             trail = attributesOf(trail, piece.range),
+            dataset = datasetOf(trail.rules),
         )
     }
 
