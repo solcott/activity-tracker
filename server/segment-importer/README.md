@@ -24,7 +24,7 @@ Relative paths resolve from the repository root. The inputs are an OpenStreetMap
 
 The output is NDJSON:
 
-- a header line with `region`, `extractTimestamp` (the OSM extract's replication timestamp, when its header has one) and `importerVersion` (9: candidates' trail attributes count the other source's facts where lines share tread; files of any other version are refused, so re-extract them);
+- a header line with `region`, `extractTimestamp` (the OSM extract's replication timestamp, when its header has one) and `importerVersion` (11: candidates name their dataset and the mapped features they lie along; files of any other version are refused, so re-extract them);
 - one line per candidate, sorted by `id`, with `region`, `sport`, `name`, `line` (a precision-6 encoded polyline, as `feed.segment` stores it, within 1 m of the trail, coarser only as far as it needs to be to fit a record), `lengthMeters`, `source`, `license`, and then either `osmWays` (the OSM ways it follows, in its direction of travel; `source` `osm`, `license` `ODbL-1.0`) or `attribution` and `agencyFeatures` (the agency's name and the `<kind>:<feature key>`s it follows; `source` `agency`, `license` `CC0-1.0`), and `trail`, its trail attributes, when its ways say anything (below).
 
 An OSM candidate's id stays the same while it follows the same ways between the same end nodes, and an agency candidate's while it follows the same features between the same ends (to about a metre), so re-extracting newer data keeps the ids of unchanged trails. The run prints how many candidates each sport group got, how many OSM candidates of each group it left out along agency closures (below), and how many agency features it skipped for having no feature id or no line:
@@ -151,7 +151,7 @@ Colorado's preset (`us-colorado`) adds Jefferson County's open space trails (`us
 
 ## Quality report
 
-Each `extract` also writes `<out>-quality.json` beside the candidates file (`build/us-utah-quality.json` for `build/us-utah.ndjson`; segments/trail-data-quality) and logs one line per dataset (`Quality us-ut-draper: 180 features; surface 95%, dog 100%; edited 2026-10-02; 4 sparse, 2 spikes, 7 missed junctions`). Each candidate names its `dataset`: `osm`, `usfs`, `nps`, `blm` or a mapping's id. The candidates file is at `importerVersion` 10. For each dataset in the run the report holds:
+Each `extract` also writes `<out>-quality.json` beside the candidates file (`build/us-utah-quality.json` for `build/us-utah.ndjson`; segments/trail-data-quality) and logs one line per dataset (`Quality us-ut-draper: 180 features; surface 95%, dog 100%; edited 2026-10-02; 4 sparse, 2 spikes, 7 missed junctions`). Each candidate names its `dataset`: `osm`, `usfs`, `nps`, `blm` or a mapping's id. The candidates file is at `importerVersion` 11. For each dataset in the run the report holds:
 
 - **Completeness:** how many trail features it read (OSM ways open to a sport group, or a dataset's features, its parts counted once) and how many gave each trail detail, listing every detail a mapping maps even when none gave it.
 - **Freshness:** the layer's last edit from `datasets/<id>.meta.json` beside its file, which the fetch script saves from an ArcGIS layer's `editingInfo.lastEditDate`; the median of a mapping's `editDate` field; and for OSM the median timestamp of its trail ways from the extract, which Geofabrik's public extracts keep. A dataset with none is unknown.
