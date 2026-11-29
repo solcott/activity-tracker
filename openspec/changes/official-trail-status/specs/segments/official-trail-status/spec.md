@@ -44,7 +44,7 @@ For each polled feature the AppView SHALL keep its current state, when a poll fi
 - **THEN** its state is `closed` with no known start
 
 ### Requirement: A segment or path's status comes from the features it lies along
-A segment or path SHALL be officially `closed` when any feature its record lies along is `closed`, and officially `open` when every one of them is `open`. Otherwise, and when its record lies along no status-bearing feature, it SHALL have no official status. Its start SHALL be the latest start among the features that give it that state. Only the segment importer's records' features count.
+A segment or path SHALL be officially `closed` when any feature its record lies along is `closed`, and officially `open` when every one of them is `open`. Otherwise, and when its record lies along no status-bearing feature, it SHALL have no official status. Only the segment importer's records' features count.
 
 #### Scenario: One closed stretch
 - **WHEN** a segment lies along Draper features `TC_5`, which is `open`, and `TC_7`, which is `closed`
@@ -57,6 +57,17 @@ A segment or path SHALL be officially `closed` when any feature its record lies 
 #### Scenario: Athlete's segment
 - **WHEN** an athlete's own `feed.segment` names Draper features
 - **THEN** it has no official status
+
+### Requirement: A segment or path's status has a start
+A closed segment or path's start SHALL be the earliest start among its closed features, and an open one's the latest start among its features. A feature whose state predates the first poll has an unknown start, which makes a closed start unknown and is passed over for an open one.
+
+#### Scenario: Closed start
+- **WHEN** a segment lies along `TC_5`, closed since 07:00, and `TC_7`, closed since 08:15
+- **THEN** it is officially `closed` since 07:00
+
+#### Scenario: Open start
+- **WHEN** a segment lies along `TC_5`, open since before the first poll, and `TC_7`, open since 10:00
+- **THEN** it is officially `open` since 10:00
 
 ### Requirement: A stale feed shows no status
 A segment or path SHALL have no official status while any dataset its status comes from has not been read successfully for three of its intervals.
