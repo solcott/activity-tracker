@@ -36,7 +36,7 @@
 ## 7. Docs and wrap-up
 
 - [x] 7.1 Update `.agents/rules/appview.md` (line fit, `line_fit_refits`, the `quality` job, `segment_datasets`, `import_quality`), `CLAUDE.md`'s data-flow paragraph, `server/segment-importer/README.md` (quality report, `editDate`, meta files) and the change's notes on the backfill (operators rematch importer segments' tracks from the Queues page)
-- [ ] 7.2 Run `:server-appview:test`, `:server-segment-importer:test`, `:core-lexicon:jvmTest` and the modules' ktfmt/detekt; run `lexicon-auditor` on the changed NSIDs and fix mismatches; verify the change and archive it
+- [x] 7.2 Run `:server-appview:test`, `:server-segment-importer:test`, `:core-lexicon:jvmTest` and the modules' ktfmt/detekt; run `lexicon-auditor` on the changed NSIDs and fix mismatches; verify the change and archive it
 
 ## Notes
 
