@@ -1,0 +1,103 @@
+# Spec Delta
+
+## Purpose
+
+Lets the segment importer read public trail layers from cities, counties and states through a declarative mapping per dataset, so a new local source is a reviewed file rather than code, and only openly licensed data is ever imported.
+
+## ADDED Requirements
+
+### Requirement: A mapped dataset is described by a mapping file
+Each mapped dataset SHALL have one mapping file in the repository, named by its dataset id (lower-case letters, digits and hyphens, such as `us-ut-draper`). The file SHALL give its title, the service it is fetched from, an optional filter on its features, its licence, its attribution of at most 100 graphemes, its key field, its name field, and the value tables of the following requirements.
+
+#### Scenario: Draper's mapping
+- **WHEN** an operator reads `us-ut-draper`'s mapping file
+- **THEN** it names Draper City's trails layer, the licence `CC-BY-4.0`, the attribution "Draper City GIS Division", the key field `ID` and the name field `Name`
+
+#### Scenario: Malformed mapping
+- **WHEN** a mapping file lacks its licence, attribution, key field or name field
+- **THEN** the importer stops naming the file and what it lacks, and writes nothing
+
+### Requirement: Only openly licensed datasets are imported
+A mapping's licence SHALL be one of `CC0-1.0`, `PDDL-1.0`, `public-domain`, `CC-BY-4.0` or `ODC-By-1.0`. The fetch script and the importer SHALL refuse a dataset with any other licence, or none, before fetching or reading it.
+
+#### Scenario: Attribution licence
+- **WHEN** an operator fetches `us-ut-draper`, licensed `CC-BY-4.0`
+- **THEN** its features are fetched
+
+#### Scenario: No licence
+- **WHEN** a mapping names a layer published with only a disclaimer, and gives the licence `none`
+- **THEN** fetching it stops with an error saying the dataset isn't openly licensed, and nothing is downloaded
+
+#### Scenario: Non-commercial licence
+- **WHEN** a mapping gives the licence `CC-BY-NC-4.0`
+- **THEN** fetching and extracting it both refuse it
+
+### Requirement: Mapped features qualify by their mapped uses
+A mapping SHALL list, for each sport group, the field values that open a feature to it, such as `BikesAllowed = Yes` for `ride`. A feature SHALL be a trail for each group one of its values opens, when it has a name. A feature with no name or no open group SHALL give no candidate, but its line SHALL still close trails by the next requirement.
+
+#### Scenario: Draper multi-use trail
+- **WHEN** a Draper feature named "Oak Vista Trail" has `BikesAllowed` `Yes` and `HikingAllowed` `Yes`
+- **THEN** it is a trail for `ride`, `run` and `hike`
+
+#### Scenario: Draper foot path
+- **WHEN** a Draper feature named "Lone Peak Summit" has `BikesAllowed` `No` and `HikingAllowed` `Yes`
+- **THEN** it is a trail for `run` and `hike` only
+
+### Requirement: Mapped features close trails to sport groups
+A mapping SHALL list, for each sport group, the field values that close a feature to it, such as `BikesAllowed = No` for `ride`. Those closures SHALL leave out OSM candidates along the feature for that group, as an agency closure does. A value the mapping doesn't list SHALL close nothing.
+
+#### Scenario: Bikes not allowed
+- **WHEN** a Draper feature has `BikesAllowed` `No`, and an OSM `ride` candidate follows the same line
+- **THEN** the OSM `ride` candidate is left out, and the run reports it under closures
+
+#### Scenario: Unlisted value
+- **WHEN** a Draper feature has `BikesAllowed` blank
+- **THEN** it closes nothing to `ride`
+
+### Requirement: Mapped fields give trail attributes
+A mapping MAY give value tables for the trail attributes `surfaces`, `dog`, `horse`, `wheelchair`, `operator` and `website`, from field values to the attribute's own values, or name a field whose text is the operator or website as written. Values SHALL be matched ignoring case and surrounding spaces. A value the table doesn't list, and a blank, SHALL give no attribute.
+
+#### Scenario: Draper dog rule
+- **WHEN** Draper's mapping gives `DogsAllowed`: `On-Leash` as `leashed`, `Off-Leash` as `yes` and `No` as `no`, and a feature has `DogsAllowed` `On-Leash`
+- **THEN** it counts as `dog: leashed`
+
+#### Scenario: Draper surface
+- **WHEN** Draper's mapping gives `Surface`: `Paved` as `paved` and `Unpaved` as `dirt`, and a feature has `Surface` `Unpaved`
+- **THEN** it counts as 100% `dirt`
+
+#### Scenario: Owner as operator
+- **WHEN** Draper's mapping names `Owner` as the operator field, and a feature has `Owner` `Draper City`
+- **THEN** it counts as operated by "Draper City"
+
+#### Scenario: Unmapped value
+- **WHEN** a feature has `EquestriansAllowed` `Seasonal`, which Draper's table doesn't list
+- **THEN** it gives no `horse` attribute
+
+### Requirement: A mapped feature's id is its key field
+A mapped feature's stable id SHALL be its key field's value, and the features a candidate follows SHALL be named `<dataset id>:<key>`. A feature whose key field is blank SHALL be skipped and counted in the run's report.
+
+#### Scenario: Draper key
+- **WHEN** a candidate follows the Draper feature with `ID` `TC_7`
+- **THEN** it names the feature `us-ut-draper:TC_7`
+
+#### Scenario: No key
+- **WHEN** a Draper feature has no `ID`
+- **THEN** it gives no candidate, and the run reports it as skipped
+
+### Requirement: Mapped datasets are fetched by the region's box
+Fetching a region SHALL download each mapped dataset its preset names, keeping only features that pass the mapping's filter and touch the region's box, in WGS 84, paging through the service until every feature is read. A failed or partial download SHALL leave no dataset where the import reads it.
+
+#### Scenario: More features than a page
+- **WHEN** a layer holds 2,500 features in the box and serves at most 2,000 per request
+- **THEN** the fetched dataset holds all 2,500
+
+#### Scenario: Filtered rows
+- **WHEN** a mapping's filter keeps only rows whose `Status` is `EXISTING`
+- **THEN** the fetched dataset holds no row with another status
+
+### Requirement: A probe describes a layer for a new mapping
+The repository SHALL have a probe that, given a layer's URL, prints its fields with their types and coded values, its feature count, its geometry type, and its published licence and credit text, without writing anything into the repository.
+
+#### Scenario: Probe Draper's layer
+- **WHEN** an operator probes Draper City's trails layer
+- **THEN** it prints `Difficulty` with its four coded values, the count of 180 features, polyline geometry, and the CC BY 4.0 licence text
