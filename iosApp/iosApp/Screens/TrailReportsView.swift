@@ -185,7 +185,7 @@ struct TrailPhotosView: View {
 
     /// Close, and the position and the photo's menu at the other end.
     private func bar(_ page: TrailPhotoPage?) -> some View {
-        GalleryChrome(counter: state.position, showsMenu: page != nil, close: { send(TrailPhotosEvent.Back.shared) }) {
+        GalleryChrome(counter: state.position, showsMenu: page?.fromRider == true, close: { send(TrailPhotosEvent.Back.shared) }) {
             if let page {
                 if page.own {
                     Button(role: .destructive) {
@@ -211,8 +211,26 @@ struct TrailPhotosView: View {
         }
     }
 
-    /// Who took it and when, with which tags; its alt text; and See report and See segment.
-    private func caption(_ page: TrailPhotoPage) -> some View {
+    /// Who took it and when, with which tags; its alt text; and See report and See segment. The land manager's photo (segments/path-media)
+    /// shows its credit instead, with no report or segment.
+    @ViewBuilder private func caption(_ page: TrailPhotoPage) -> some View {
+        if page.official, let credit = page.credit {
+            VStack(alignment: .leading, spacing: 4) {
+                if let alt = page.alt, !alt.isEmpty {
+                    Text(verbatim: alt).font(.headline)
+                }
+                MediaCreditText(credit: credit, color: .white.opacity(0.8), link: .white)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        } else {
+            riderCaption(page)
+        }
+    }
+
+    private func riderCaption(_ page: TrailPhotoPage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: page.author).font(.headline)
             Text(page.caption).font(.subheadline).foregroundStyle(.white.opacity(0.8))

@@ -179,13 +179,15 @@ struct PathPage: View {
                 if !wide {
                     profile.listRowSeparator(.hidden)
                 }
-                header
-                RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
+                // Its conditions first, so a closure always shows; then its numbers, the land manager's photo and description
+                // (segments/path-media) and its line's credit, in the header.
                 if let conditions = state.conditions {
                     PathConditionsSection(
                         card: conditions, open: { send(state.openSegmentEvent(uri: $0)) },
                         openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) })
                 }
+                header
+                RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
                 if state.offersDetails {
                     detailsFold
                     if state.detailsExpanded {
@@ -230,8 +232,21 @@ struct PathPage: View {
             if let summary = state.summary(units: stats.units) {
                 Text(summary).foregroundStyle(.secondary)
             }
+            if let photo = state.photo {
+                OfficialPhotoRow(
+                    photo: photo, label: state.photoLabel.map(AppStrings.string) ?? "", credit: state.photoCredit,
+                    open: { send(PathEvent.OpenOfficialPhoto.shared) }
+                )
+                .padding(.top, 4)
+            }
+            if !state.paragraphs.isEmpty {
+                OfficialDescription(
+                    paragraphs: state.paragraphs, expanded: state.descriptionExpanded, credit: state.descriptionCredit,
+                    toggle: { send(PathEvent.ToggleDescription.shared) })
+            }
             if let credit = state.credit {
-                CreditBox(credit: credit)
+                // Plain footnotes, as the photo's and text's credit above it; the boxed chip is for over the map.
+                VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }
             }
             if state.offersAllSections {
                 AppTextButton(PathTexts.shared.allSections(allExpanded: state.allSectionsExpanded)) { send(state.allSectionsEvent) }

@@ -14,14 +14,20 @@ struct RemoteImage<Placeholder: View>: View {
     private let fits: Bool
     private let maxSize: CGSize?
     private let placeholder: Placeholder
+    private let failed: (() -> Void)?
     @Environment(\.displayScale) private var displayScale
 
     /// `fits` shows the whole picture inside its frame (a gallery's photo) rather than filling it. `maxSize`, in points, is the largest
     /// the picture is ever drawn (an avatar's circle): Nuke then decodes and caches it at that size on this screen, not at full size.
-    init(_ url: String?, fits: Bool = false, maxSize: CGSize? = nil, @ViewBuilder placeholder: () -> Placeholder) {
+    /// `failed` hears when the picture can't be loaded, for a view that would rather not show the placeholder in its place.
+    init(
+        _ url: String?, fits: Bool = false, maxSize: CGSize? = nil, failed: (() -> Void)? = nil,
+        @ViewBuilder placeholder: () -> Placeholder
+    ) {
         self.url = url
         self.fits = fits
         self.maxSize = maxSize
+        self.failed = failed
         self.placeholder = placeholder()
     }
 
@@ -33,6 +39,9 @@ struct RemoteImage<Placeholder: View>: View {
                 } else {
                     placeholder
                 }
+            }
+            .onCompletion { result in
+                if case .failure = result { failed?() }
             }
         } else {
             placeholder
