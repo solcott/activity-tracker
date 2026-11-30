@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.data.di.SessionScope
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The segment's line on a map filling the screen, which the viewer pans and zooms, recenters on the segment, and leaves with back. Its data
@@ -64,7 +65,7 @@ fun SegmentMapUi(state: SegmentMapState, modifier: Modifier = Modifier) {
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = CREDIT_ALPHA), CREDIT_SHAPE)
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
-                            Credit(credit)
+                            CreditLines(SegmentCreditTexts.lines(credit).toImmutableList())
                         }
                     }
                     RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry = retry, Modifier.align(Alignment.CenterHorizontally))

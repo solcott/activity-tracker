@@ -297,7 +297,7 @@ private fun LeaderboardCard(leaderboard: LeaderboardSummary?, onClick: () -> Uni
 private fun Footer(state: SegmentState, segment: SegmentView) {
     Column(Modifier.padding(top = 8.dp)) {
         CreatedBy(segment.creator.handle.value)
-        state.credit?.let { Credit(it) }
+        state.credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
         PlaceStatus(
             label = PlaceTexts.status(segment.status),
             help = SegmentPageTexts.statusHelp(segment),

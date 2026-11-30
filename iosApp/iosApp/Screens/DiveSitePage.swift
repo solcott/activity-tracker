@@ -113,12 +113,7 @@ private struct DiveSiteAbout: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        if let credit = texts.osmCredit(site: site), let url = URL(string: PlaceTexts.shared.OSM_COPYRIGHT_URL) {
-            Link(destination: url) { Text(credit) }
-        }
-        if let license = texts.license(site: site) {
-            Text(license).font(.footnote).foregroundStyle(.secondary)
-        }
+        CreditLines(lines: texts.credit(site: site))
         if let help = texts.statusHelp(site: site) {
             PlaceStatusHelp(
                 status: texts.status(site: site), help: help, offersOriginal: texts.offersOriginal(site: site),

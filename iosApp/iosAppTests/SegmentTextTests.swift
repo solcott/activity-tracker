@@ -74,8 +74,9 @@ struct SegmentTextTests {
         let state = try #require(Samples.segmentVariants["openStreetMap"])
         let credit = try #require(state.credit)
         let texts = SegmentPageTexts.shared
-        #expect(SegmentCreditTexts.shared.url(credit: credit, line: 0) == PlaceTexts.shared.OSM_COPYRIGHT_URL)
-        #expect(SegmentCreditTexts.shared.lines(credit: credit).map(read) == ["© OpenStreetMap contributors", "Data licence: ODbL-1.0"])
+        let lines = SegmentCreditTexts.shared.lines(credit: credit)
+        #expect(lines.first?.url == PlaceTexts.shared.OSM_COPYRIGHT_URL)
+        #expect(lines.map { read($0.text) } == ["© OpenStreetMap contributors", "Data licence: ODbL-1.0"])
         let mayor = try #require(state.mayor)
         #expect(read(texts.mayorValue(entry: try #require(mayor.leader))) == "14 efforts")
         #expect(read(texts.mayorYours(entry: try #require(mayor.viewer))) == "You: 3 efforts")
@@ -85,7 +86,9 @@ struct SegmentTextTests {
     @Test func aDuplicateFromAnAgencySaysWhatItIs() throws {
         let state = try #require(Samples.segmentVariants["duplicate"])
         let segment = try #require(state.segment)
-        #expect(SegmentCreditTexts.shared.lines(credit: try #require(state.credit)).map(read).first == "From US Forest Service trail data")
+        #expect(
+            SegmentCreditTexts.shared.lines(credit: try #require(state.credit)).map { read($0.text) }.first
+                == "From US Forest Service trail data")
         #expect(read(PlaceTexts.shared.status(status: segment.status)) == "Duplicate")
         #expect(SegmentPageTexts.shared.offersOriginal(segment: segment))
     }

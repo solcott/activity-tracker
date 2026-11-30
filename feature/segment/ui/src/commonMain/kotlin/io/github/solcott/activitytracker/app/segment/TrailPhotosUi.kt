@@ -131,7 +131,7 @@ private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
         if (page.official && credit != null) {
             // The land manager's photo (segments/path-media): its credit where a rider's names its author, and no report or segment.
             page.alt?.let { Text(it, color = Color.White, style = MaterialTheme.typography.titleSmall) }
-            MediaCreditLine(credit, color = Color.White.copy(alpha = MUTED_ALPHA), link = Color.White)
+            CreditLineText(credit, color = Color.White.copy(alpha = MUTED_ALPHA), link = Color.White)
             return@Column
         }
         Text(page.author, color = Color.White, style = MaterialTheme.typography.titleSmall)

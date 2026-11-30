@@ -97,11 +97,11 @@ sealed interface PathListItem {
             get() = officialText?.let(PathMediaTexts::paragraphs).orEmpty()
 
         /** The line under its photo, crediting its description too when they share a source; null without a photo. */
-        val photoCredit: MediaCredit?
+        val photoCredit: CreditLine?
             get() = PathMediaTexts.photoCredit(photo, officialText)
 
         /** The line after its description; null without one, or when [photoCredit] credits both. */
-        val descriptionCredit: MediaCredit?
+        val descriptionCredit: CreditLine?
             get() = PathMediaTexts.descriptionCredit(officialText, photo)
 
         /** What its photo's button reads as; null without a photo. */
@@ -197,11 +197,11 @@ data class PathState(
         get() = officialText?.let(PathMediaTexts::paragraphs).orEmpty()
 
     /** The line under the photo, crediting the description too when they share a source; null without a photo. */
-    val photoCredit: MediaCredit?
+    val photoCredit: CreditLine?
         get() = PathMediaTexts.photoCredit(path)
 
     /** The line after the description; null without one, or when [photoCredit] credits both. */
-    val descriptionCredit: MediaCredit?
+    val descriptionCredit: CreditLine?
         get() = PathMediaTexts.descriptionCredit(path)
 
     /** What the photo's button reads as; null without a photo. */

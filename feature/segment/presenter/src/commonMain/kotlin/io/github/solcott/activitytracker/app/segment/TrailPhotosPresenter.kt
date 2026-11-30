@@ -171,7 +171,7 @@ private fun officialPage(photo: OfficialPhotoView, at: Int): TrailPhotoPage {
         alt = photo.image.alt,
         blur = null,
         author = photo.attribution,
-        age = credit.line,
+        age = credit.text,
         tags = null,
         report = "",
         position = at,

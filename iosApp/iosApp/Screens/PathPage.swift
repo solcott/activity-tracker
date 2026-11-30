@@ -348,7 +348,7 @@ struct PathPage: View {
                         credit: section.descriptionCredit, toggle: { send(state.toggleTextEvent(section: section)) }, lines: 3)
                 }
                 if let credit = section.photoCredit {
-                    MediaCreditText(credit: credit)
+                    CreditLines(credit)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -19,8 +19,9 @@ struct DiveSiteTextTests {
         #expect(read(texts.createdBy(site: site)) == "By @alice.test")
         #expect(read(texts.radius(site: site, units: .Metric))?.hasPrefix("Within ") == true)
         #expect(texts.statusHelp(site: site) == nil)
-        #expect(texts.osmCredit(site: site) == nil)
-        #expect(read(texts.license(site: site)) == "Data licence: CC0-1.0")
+        let credit = texts.credit(site: site)
+        #expect(credit.map { read($0.text) } == ["Data licence: CC0-1.0"])
+        #expect(credit.first?.url == nil)
         let conditions = try #require(state.conditions)
         let lines = texts.conditionLines(conditions: conditions, units: .Metric).map { read($0) }
         #expect(lines.count == 3)
@@ -35,7 +36,9 @@ struct DiveSiteTextTests {
 
     @Test func aProposedOsmSiteAndADuplicateSayWhatTheyAre() throws {
         let proposed = try #require(Samples.diveSite["proposed"]?.site)
-        #expect(read(DiveSiteTexts.shared.osmCredit(site: proposed)) == "© OpenStreetMap contributors")
+        let credit = DiveSiteTexts.shared.credit(site: proposed)
+        #expect(read(credit.first?.text) == "© OpenStreetMap contributors")
+        #expect(credit.first?.url == PlaceTexts.shared.OSM_COPYRIGHT_URL)
         #expect(read(DiveSiteTexts.shared.status(site: proposed)) == "Proposed")
         #expect(!DiveSiteTexts.shared.offersOriginal(site: proposed))
         let duplicate = try #require(Samples.diveSiteVariants["duplicate"]?.site)

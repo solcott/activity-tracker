@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
+import io.github.solcott.activitytracker.app.segment.CreditLine
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -55,10 +56,9 @@ class DiveSiteTextNamesTest {
                     DiveSiteTexts.monthLines(conditions, units)
             } +
                 statuses.flatMap { listOfNotNull(DiveSiteTexts.status(it), DiveSiteTexts.statusHelp(it)) } +
+                DiveSiteTexts.credit(checkNotNull(DiveSiteSamples.proposed.site)).map { it.text } +
                 listOfNotNull(
                     DiveSiteTexts.createdBy(site),
-                    DiveSiteTexts.osmCredit(checkNotNull(DiveSiteSamples.proposed.site)),
-                    DiveSiteTexts.license(checkNotNull(DiveSiteSamples.proposed.site)),
                     DiveSiteTexts.regularsTitle,
                     DiveSiteTexts.regularsNone,
                     DiveSiteTexts.yourVisits(fakeRegularEntry(rank = 4, visits = 6)),
@@ -100,7 +100,11 @@ class DiveSiteTextNamesTest {
         assertTrue(DiveSiteTexts.offersOriginal(checkNotNull(DiveSiteSamples.duplicate.site)))
         assertFalse(DiveSiteTexts.offersOriginal(site))
         assertNull(DiveSiteTexts.statusHelp(site))
-        assertNull(DiveSiteTexts.osmCredit(site))
+        assertEquals(
+            listOf(CreditLine(checkNotNull(PlaceTexts.license("CC0-1.0")))),
+            DiveSiteTexts.credit(site),
+            "only its licence, unlinked",
+        )
     }
 
     @Test

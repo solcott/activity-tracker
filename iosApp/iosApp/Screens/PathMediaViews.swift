@@ -5,7 +5,7 @@ import SwiftUI
 struct OfficialPhotoRow: View {
     let photo: OfficialPhotoView
     let label: String
-    let credit: MediaCredit?
+    let credit: CreditLine?
     let open: () -> Void
     @State private var failed = false
 
@@ -25,7 +25,7 @@ struct OfficialPhotoRow: View {
                 .accessibilityLabel(Text(verbatim: label))
             }
             if let credit {
-                MediaCreditText(credit: credit)
+                CreditLines(credit)
             }
         }
     }
@@ -68,7 +68,7 @@ struct OfficialThumbnail: View {
 struct OfficialDescription: View {
     let paragraphs: [String]
     let expanded: Bool
-    let credit: MediaCredit?
+    let credit: CreditLine?
     let toggle: () -> Void
     /// How many lines it shows folded: 4 for a trail's, 3 for a section's, whose rows follow at once.
     var lines: Int = 4
@@ -108,29 +108,8 @@ struct OfficialDescription: View {
                     .accessibilityLabel(Text(PathMediaTexts.shared.toggleLabel(expanded: expanded)))
             }
             if let credit {
-                MediaCreditText(credit: credit)
+                CreditLines(credit)
             }
         }
-    }
-}
-
-/// A media credit's line, muted, its licence's name a link to its deed when it has one.
-struct MediaCreditText: View {
-    let credit: MediaCredit
-    var color: Color = .secondary
-    var link: Color?
-
-    var body: some View {
-        Text(attributed).font(.footnote).foregroundStyle(color)
-    }
-
-    private var attributed: AttributedString {
-        let line = AppStrings.string(credit.line)
-        var text = AttributedString(line)
-        if let url = credit.url.flatMap(URL.init(string:)), let range = text.range(of: credit.license, options: .backwards) {
-            text[range].link = url
-            if let link { text[range].foregroundColor = link }
-        }
-        return text
     }
 }

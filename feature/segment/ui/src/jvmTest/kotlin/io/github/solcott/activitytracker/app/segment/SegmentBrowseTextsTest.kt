@@ -333,8 +333,10 @@ class SegmentBrowseTextsTest {
                     MapBrowseTexts.rowAction(selected = false, touch = true),
                     MapBrowseTexts.rowAction(selected = true, touch = true),
                 ) +
-                listOf(SegmentCredit.OpenStreetMap("ODbL"), SegmentCredit.Agency("PD", "USFS"), SegmentCredit.Agency("PD"))
-                    .flatMap(SegmentCreditTexts::lines) +
+                listOf(SegmentCredit.OpenStreetMap("ODbL"), SegmentCredit.Agency("PD", "USFS"), SegmentCredit.Agency("PD")).flatMap { credit
+                    ->
+                    SegmentCreditTexts.lines(credit).map { it.text }
+                } +
                 SegmentDirection.entries.flatMap { direction ->
                     listOf(AppText.named("segment_one_way_${direction.word}"), AppText.named("segment_sports_one_way_${direction.word}"))
                 } +

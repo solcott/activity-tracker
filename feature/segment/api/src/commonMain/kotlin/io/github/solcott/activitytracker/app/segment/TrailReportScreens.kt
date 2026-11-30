@@ -148,7 +148,7 @@ data class TrailPhotoPage(
      * segment, and offers no Report, Block or Remove.
      */
     val official: Boolean = false,
-    val credit: MediaCredit? = null,
+    val credit: CreditLine? = null,
 ) {
     /** "2 days ago · with a report: Muddy, Downed tree", or just the age. */
     val caption: AppText

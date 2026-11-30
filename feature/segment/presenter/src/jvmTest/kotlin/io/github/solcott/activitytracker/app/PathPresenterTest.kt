@@ -261,7 +261,7 @@ class PathPresenterTest {
             assertNull(folded.descriptionCredit, "the photo's line credits both")
             assertEquals(
                 AppText.named("path_media_credit", AppText.written("Draper City"), AppText.written("CC BY 4.0")),
-                folded.photoCredit?.line,
+                folded.photoCredit?.text,
             )
             folded.eventSink(PathEvent.ToggleDescription)
             awaitUntil { it.descriptionExpanded }.eventSink(PathEvent.OpenOfficialPhoto)
@@ -301,7 +301,7 @@ class PathPresenterTest {
             assertEquals(listOf("Downhill only."), section.paragraphs)
             assertEquals(
                 AppText.named("path_media_credit", AppText.written("Draper City"), AppText.written("CC BY 4.0")),
-                section.photoCredit?.line,
+                section.photoCredit?.text,
             )
             assertFalse(loaded.isTextExpanded(section))
             loaded.eventSink(loaded.toggleTextEvent(section))

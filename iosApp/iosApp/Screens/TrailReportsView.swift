@@ -219,7 +219,7 @@ struct TrailPhotosView: View {
                 if let alt = page.alt, !alt.isEmpty {
                     Text(verbatim: alt).font(.headline)
                 }
-                MediaCreditText(credit: credit, color: .white.opacity(0.8), link: .white)
+                CreditLines(credit, color: .white.opacity(0.8), link: .white)
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)

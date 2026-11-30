@@ -190,7 +190,7 @@ private fun PathList(
                 state.summary(units)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
                 OfficialPhoto(state, Modifier.padding(top = 12.dp))
                 OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
-                state.credit?.let { Credit(it) }
+                state.credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
                 if (state.offersDetails) DetailsFold(state)
                 PathFilterBar(state, Modifier.padding(vertical = 8.dp))
                 if (state.offersAllSections) {

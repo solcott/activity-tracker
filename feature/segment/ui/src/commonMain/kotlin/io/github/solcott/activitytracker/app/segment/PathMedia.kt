@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,19 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -89,7 +81,7 @@ internal fun SectionMedia(state: PathState, section: PathListItem.Section, inden
                 section.descriptionCredit,
                 { state.eventSink(state.toggleTextEvent(section)) },
             )
-            section.photoCredit?.let { MediaCreditLine(it) }
+            section.photoCredit?.let { CreditLineText(it) }
         }
     }
 }
@@ -122,7 +114,7 @@ private fun OfficialThumbnail(photo: OfficialPhotoView, label: AppText?, onOpen:
 private fun OfficialPhotoBlock(
     photo: OfficialPhotoView,
     label: AppText?,
-    credit: MediaCredit?,
+    credit: CreditLine?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -146,7 +138,7 @@ private fun OfficialPhotoBlock(
                 contentScale = ContentScale.Crop,
                 onError = { failed = true },
             )
-        credit?.let { MediaCreditLine(it) }
+        credit?.let { CreditLineText(it) }
     }
 }
 
@@ -160,7 +152,7 @@ private fun OfficialTextBlock(
     paragraphs: ImmutableList<String>,
     expanded: Boolean,
     foldedLines: Int,
-    credit: MediaCredit?,
+    credit: CreditLine?,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -189,30 +181,8 @@ private fun OfficialTextBlock(
                 Text(PathMediaTexts.toggle(expanded).string())
             }
         }
-        credit?.let { MediaCreditLine(it) }
+        credit?.let { CreditLineText(it) }
     }
-}
-
-/** A media credit's line, muted, its licence's name a link to its deed when it has one. */
-@Composable
-internal fun MediaCreditLine(credit: MediaCredit, color: Color = MaterialTheme.colorScheme.onSurfaceVariant, link: Color? = null) {
-    val line = credit.line.string()
-    val linkColor = link ?: MaterialTheme.colorScheme.primary
-    val text =
-        remember(line, credit, linkColor) {
-            buildAnnotatedString {
-                val at = line.lastIndexOf(credit.license)
-                val url = credit.url
-                if (url == null || at < 0) {
-                    append(line)
-                } else {
-                    append(line.substring(0, at))
-                    withLink(LinkAnnotation.Url(url, TextLinkStyles(SpanStyle(color = linkColor)))) { append(credit.license) }
-                    append(line.substring(at + credit.license.length))
-                }
-            }
-        }
-    BasicText(text, style = MaterialTheme.typography.bodySmall.merge(TextStyle(color = color)))
 }
 
 /**

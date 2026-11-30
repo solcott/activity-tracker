@@ -8,36 +8,28 @@ import io.github.solcott.activitytracker.app.text.AppText
  */
 object SegmentCreditTexts {
     /**
-     * Where line [line] of [credit]'s [lines] links, if anywhere: OpenStreetMap's credit to `PlaceTexts.OSM_COPYRIGHT_URL`, and an agency's
-     * attribution licence to its deed (segments/segment-records).
+     * [credit]'s lines in order: OpenStreetMap's credit, linking to [PlaceTexts.OSM_COPYRIGHT_URL], or the agency's line for those sources,
+     * then the licence when the record names one ("Data licence: ODbL-1.0"), by its name for an agency's attribution licence ("Data
+     * licence: CC BY 4.0"), which links to its deed.
      */
-    fun url(credit: SegmentCredit, line: Int): String? =
-        when (credit) {
-            is SegmentCredit.OpenStreetMap -> PlaceTexts.OSM_COPYRIGHT_URL.takeIf { line == 0 }
-            is SegmentCredit.Agency -> deedOf(credit.license)?.takeIf { line == lines(credit).lastIndex }
-            is SegmentCredit.License -> null
-        }
-
-    /**
-     * [credit]'s lines in order: OpenStreetMap's credit or the agency's line for those sources, then the licence when the record names one
-     * ("Data licence: ODbL-1.0"), by its name for an agency's attribution licence ("Data licence: CC BY 4.0").
-     */
-    fun lines(credit: SegmentCredit): List<AppText> {
+    fun lines(credit: SegmentCredit): List<CreditLine> {
         val source =
             when (credit) {
-                is SegmentCredit.OpenStreetMap -> PlaceTexts.osmCredit
+                is SegmentCredit.OpenStreetMap -> PlaceTexts.osmCreditLine
                 is SegmentCredit.Agency ->
-                    credit.attribution?.let { AppText.named("segment_credit_agency_named", AppText.written(it)) }
-                        ?: AppText.named("segment_credit_agency")
+                    CreditLine(
+                        credit.attribution?.let { AppText.named("segment_credit_agency_named", AppText.written(it)) }
+                            ?: AppText.named("segment_credit_agency"),
+                    )
                 is SegmentCredit.License -> null
             }
         val license =
             when (credit) {
-                is SegmentCredit.OpenStreetMap -> credit.license
-                is SegmentCredit.Agency -> nameOf(credit.license) ?: credit.license
-                is SegmentCredit.License -> credit.id
+                is SegmentCredit.OpenStreetMap -> PlaceTexts.licenseLine(credit.license)
+                is SegmentCredit.Agency -> PlaceTexts.licenseLine(nameOf(credit.license) ?: credit.license, deedOf(credit.license))
+                is SegmentCredit.License -> PlaceTexts.licenseLine(credit.id)
             }
-        return listOfNotNull(source, PlaceTexts.license(license))
+        return listOfNotNull(source, license)
     }
 
     /** An attribution licence's name, by its SPDX id; null for any other licence. */
