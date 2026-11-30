@@ -41,7 +41,7 @@ object SegmentCreditTexts {
     }
 
     /** An attribution licence's name, by its SPDX id; null for any other licence. */
-    private fun nameOf(license: String): String? =
+    fun nameOf(license: String): String? =
         when (license.trim()) {
             CC_BY_4 -> "CC BY 4.0"
             ODC_BY_1 -> "ODC-By 1.0"
@@ -49,7 +49,7 @@ object SegmentCreditTexts {
         }
 
     /** An attribution licence's deed, by its SPDX id; null for any other licence. */
-    private fun deedOf(license: String): String? =
+    fun deedOf(license: String): String? =
         when (license.trim()) {
             CC_BY_4 -> "https://creativecommons.org/licenses/by/4.0/"
             ODC_BY_1 -> "https://opendatacommons.org/licenses/by/1-0/"

@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
@@ -63,10 +64,14 @@ fun TrailPhotosPresenter(
     val pageFailure = (page.state.append as? LoadStatus.Failed)?.takeIf { it != dismissedPageFailure }
     val changes by reports.changes.collectAsState()
     val photos = remember(page.state, changes) { page.state.origin?.let { reports.applyTo(page.state.items) } }
+    // A trail's official photo leads the riders' (segments/path-media): it shifts their indexes by one.
+    val official = page.state.meta
+    val lead = if (official != null) 1 else 0
     val first = ContentState(photos, page.state.origin, page.state.refresh)
     val self = reports.self.value
 
-    fun shownPhoto(): TrailPhotoView? = photos?.getOrNull(index)
+    /** The rider's photo shown; null while the official photo shows. */
+    fun shownPhoto(): TrailPhotoView? = photos?.getOrNull(index - lead)
 
     /** The next page, or the one that failed again. */
     fun loadMore() = if (page.state.append is LoadStatus.Failed) page.retry() else page.loadMore()
@@ -77,25 +82,24 @@ fun TrailPhotosPresenter(
     return TrailPhotosState(
         content =
             first.mapContent {
-                photos
-                    ?.map { photo ->
-                        TrailPhotoPage(
-                            url = photo.image.fullsize,
-                            alt = photo.image.alt,
-                            blur = TrailReportTexts.thumb(photo).blur,
-                            author = photo.author.shownName,
-                            age = TrailReportTexts.age(photo.indexedAt, now, zone),
-                            tags = TrailReportTexts.tags(photo.conditions),
-                            report = photo.report.value,
-                            position = photo.position,
-                            segment = photo.segment.value,
-                            own = photo.author.did.value == self,
-                        )
-                    }
-                    ?.toImmutableList()
+                val riders = photos?.map { photo ->
+                    TrailPhotoPage(
+                        url = photo.image.fullsize,
+                        alt = photo.image.alt,
+                        blur = TrailReportTexts.thumb(photo).blur,
+                        author = photo.author.shownName,
+                        age = TrailReportTexts.age(photo.indexedAt, now, zone),
+                        tags = TrailReportTexts.tags(photo.conditions),
+                        report = photo.report.value,
+                        position = photo.position,
+                        segment = photo.segment.value,
+                        own = photo.author.did.value == self,
+                    )
+                }
+                riders?.let { rows -> listOfNotNull(official?.let(::officialPage)) + rows }?.toImmutableList()
             },
-        index = index.coerceIn(0, ((photos?.size ?: 1) - 1).coerceAtLeast(0)),
-        total = photos?.size?.takeIf { page.state.endReached },
+        index = index.coerceIn(0, ((photos?.size ?: 1) + lead - 1).coerceAtLeast(0)),
+        total = photos?.size?.plus(lead)?.takeIf { page.state.endReached },
         reporting = reporting,
         // A page that failed to load shows like a failed action, over the photos already read; the next swipe tries it again.
         error = error ?: pageFailure?.let { UiError(UiError.Kind.LoadTrailReports, it.error) },
@@ -105,7 +109,7 @@ fun TrailPhotosPresenter(
             TrailPhotosEvent.Retry -> page.retry()
             is TrailPhotosEvent.Show -> {
                 index = event.index.coerceAtLeast(0)
-                if (event.index >= (photos?.size ?: 0) - PREFETCH) loadMore()
+                if (event.index >= (photos?.size ?: 0) + lead - PREFETCH) loadMore()
             }
             TrailPhotosEvent.OpenReport -> {
                 val photo = shownPhoto() ?: return@TrailPhotosState
@@ -133,6 +137,25 @@ fun TrailPhotosPresenter(
             }
         }
     }
+}
+
+/** A trail's official photo as the viewer's first page (segments/path-media): credited where a rider's names its author. */
+private fun officialPage(photo: OfficialPhotoView): TrailPhotoPage {
+    val credit = PathMediaTexts.officialPhotoCredit(photo)
+    return TrailPhotoPage(
+        url = photo.image.fullsize,
+        alt = photo.image.alt,
+        blur = null,
+        author = photo.attribution,
+        age = credit.line,
+        tags = null,
+        report = "",
+        position = 0,
+        segment = "",
+        own = false,
+        official = true,
+        credit = credit,
+    )
 }
 
 /** How close to the last photo read a swipe loads the next page. */

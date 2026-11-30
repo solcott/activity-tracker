@@ -87,7 +87,7 @@ fun TrailPhotosUi(state: TrailPhotosState, modifier: Modifier = Modifier) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 state.position?.let { Text(it.string(), color = Color.White) }
-                state.pages.getOrNull(state.index)?.let { PhotoMenu(it, state) }
+                state.pages.getOrNull(state.index)?.takeIf { it.fromRider }?.let { PhotoMenu(it, state) }
             }
         }
     }
@@ -127,6 +127,13 @@ private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
         Modifier.fillMaxWidth().background(Color.Black.copy(alpha = CAPTION_ALPHA), MaterialTheme.shapes.medium).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        val credit = page.credit
+        if (page.official && credit != null) {
+            // The land manager's photo (segments/path-media): its credit where a rider's names its author, and no report or segment.
+            page.alt?.let { Text(it, color = Color.White, style = MaterialTheme.typography.titleSmall) }
+            MediaCreditLine(credit, color = Color.White.copy(alpha = MUTED_ALPHA), link = Color.White)
+            return@Column
+        }
         Text(page.author, color = Color.White, style = MaterialTheme.typography.titleSmall)
         Text(page.caption.string(), color = Color.White.copy(alpha = MUTED_ALPHA), style = MaterialTheme.typography.bodySmall)
         page.alt?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium) }

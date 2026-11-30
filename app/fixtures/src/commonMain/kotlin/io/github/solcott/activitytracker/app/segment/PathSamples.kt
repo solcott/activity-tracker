@@ -12,7 +12,11 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeTrailAttributes
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -129,6 +133,40 @@ object PathSamples {
                 mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
             )
         }
+
+    /**
+     * [loaded] with its land manager's photo and description (segments/path-media), both Draper City's under CC BY 4.0, so one line credits
+     * them; the description runs past 4 lines, so it shows folded with More.
+     */
+    val media: PathState
+        get() {
+            val path =
+                SegmentBrowseSamples.annsTrail.copy(
+                    description =
+                        OfficialTextView(
+                            "A rolling loop through scrub oak above the valley, with views of the Wasatch from its high point. " +
+                                "Expect loose rock on the north side and sun most of the day.\n\n" +
+                                "Bring water: there is none on the trail. Dogs on leash; yield to horses.",
+                            "Draper City GIS Division",
+                            "CC-BY-4.0",
+                        ),
+                    photo =
+                        OfficialPhotoView(
+                            ActivityMediaView.Image(
+                                "https://appview.example/img/media/did:plc:importer/bafkreioak",
+                                "Ann's",
+                                AspectRatio(4, 3),
+                            ),
+                            "Draper City GIS Division",
+                            "CC-BY-4.0",
+                        ),
+                )
+            return page(ContentStates.loaded(content.copy(path = path)))
+        }
+
+    /** [media] with the description shown whole. */
+    val mediaExpanded: PathState
+        get() = media.copy(descriptionExpanded = true)
 
     /** The stretch selected on the map, marked in the list. */
     val selected: PathState
@@ -386,9 +424,14 @@ object PathSamples {
                     NO_MATCHES to noMatches,
                     PROFILE to profile,
                     PROFILE_SELECTED to profileSelected,
+                    MEDIA to media,
+                    MEDIA_EXPANDED to mediaExpanded,
                 )
 
     const val ONE_WAY = "oneWay"
+
+    const val MEDIA = "media"
+    const val MEDIA_EXPANDED = "mediaExpanded"
 
     const val SECTIONS = "sections"
 

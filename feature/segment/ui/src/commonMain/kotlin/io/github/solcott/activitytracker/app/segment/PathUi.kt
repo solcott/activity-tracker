@@ -186,7 +186,10 @@ private fun PathList(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 // What its segments are like now (segments/trail-reports), at the head of the list.
                 state.conditions?.let { card -> PathConditions(card, state.eventSink, Modifier.padding(bottom = 12.dp)) }
+                // Its numbers first, then the land manager's photo and description (segments/path-media).
                 state.summary(units)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+                OfficialPhoto(state, Modifier.padding(top = 12.dp))
+                OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
                 state.credit?.let { Credit(it) }
                 if (state.offersDetails) DetailsFold(state)
                 PathFilterBar(state, Modifier.padding(vertical = 8.dp))

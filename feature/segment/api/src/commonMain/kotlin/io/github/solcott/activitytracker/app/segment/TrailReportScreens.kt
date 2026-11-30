@@ -135,10 +135,20 @@ data class TrailPhotoPage(
     val position: Int,
     val segment: String,
     val own: Boolean,
+    /**
+     * Its trail's land manager's photo (segments/path-media), credited by [credit] where a rider's names its author; it has no report or
+     * segment, and offers no Report, Block or Remove.
+     */
+    val official: Boolean = false,
+    val credit: MediaCredit? = null,
 ) {
     /** "2 days ago · with a report: Muddy, Downed tree", or just the age. */
     val caption: AppText
         get() = tags?.let { AppText.named("trail_photo_with_report", age, it) } ?: age
+
+    /** Whether the viewer offers its report and segment, and Report or Block: a rider's photo, not the land manager's. */
+    val fromRider: Boolean
+        get() = !official
 }
 
 sealed interface TrailPhotosEvent {

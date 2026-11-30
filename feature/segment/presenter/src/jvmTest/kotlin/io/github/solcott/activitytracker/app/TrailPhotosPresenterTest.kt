@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
@@ -69,8 +70,16 @@ class TrailPhotosPresenterTest {
     private val bobs = listOf(photo(bob, "b1", 1), photo(bob, "b1", 2), photo(bob, "b1", 3))
     private val later = listOf(photo(bob, "b0", 1), photo(bob, "b0", 2))
 
+    /** A trail's official photo (segments/path-media), which the first page carries when set. */
+    private var official: OfficialPhotoView? = null
+
     /** The pages the AppView answers, by cursor (null: the first). */
-    private val pages = mapOf(null to GetTrailPhotos.Output(alices + bobs, cursor = "p2"), "p2" to GetTrailPhotos.Output(later))
+    private val pages: Map<String?, GetTrailPhotos.Output>
+        get() =
+            mapOf(
+                null to GetTrailPhotos.Output(alices + bobs, cursor = "p2", official = official),
+                "p2" to GetTrailPhotos.Output(later),
+            )
 
     /** The cursors the viewer asked for photos with. */
     private val asked: MutableList<String?> = Collections.synchronizedList(mutableListOf())
@@ -166,6 +175,33 @@ class TrailPhotosPresenterTest {
             val after = awaitUntil { it.pages.size == 4 }
             assertEquals((listOf(alices[0]) + bobs).map { it.image.fullsize }, after.pages.map { it.url })
             assertNull(after.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTrailsOfficialPhotoLeadsItsPhotosAndOffersNoReport() = runTest {
+        official =
+            OfficialPhotoView(
+                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreioak", "Oak Vista Trail"),
+                "Draper City GIS Division",
+                "CC-BY-4.0",
+            )
+        val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "oak")
+        test(TrailPhotosScreen(path = path.value)) {
+            val loaded = awaitUntil { it.content.data != null }
+            assertEquals(6, loaded.pages.size, "the official photo and the riders' five")
+            val lead = loaded.pages.first()
+            assertTrue(lead.official)
+            assertEquals("Oak Vista Trail", lead.alt)
+            assertEquals("https://creativecommons.org/licenses/by/4.0/", lead.credit?.url)
+            assertEquals(alices[0].image.fullsize, loaded.pages[1].url)
+            // Report does nothing on the official photo; on the next it reports that rider's.
+            loaded.eventSink(TrailPhotosEvent.Report)
+            loaded.eventSink(TrailPhotosEvent.Show(3))
+            awaitUntil { it.index == 3 }.eventSink(TrailPhotosEvent.Report)
+            val sheet = awaitUntil { it.reporting.sheet != null }.reporting.sheet!!
+            assertEquals(ReportTarget.TrailPhoto(ReportTarget.TrailReport(bobs[0].report, bobs[0].cid, bob), 1), sheet.target)
             cancelAndIgnoreRemainingEvents()
         }
     }

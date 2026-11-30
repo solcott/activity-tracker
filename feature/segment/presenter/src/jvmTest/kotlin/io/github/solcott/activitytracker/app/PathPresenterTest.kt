@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.segment.PathSort
 import io.github.solcott.activitytracker.app.segment.PathState
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SortOption
+import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.segment.contentOf
 import io.github.solcott.activitytracker.app.text.AppText
@@ -32,11 +33,14 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -61,6 +65,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -236,6 +241,33 @@ class PathPresenterTest {
             folded.eventSink(PathEvent.ToggleDetails)
             awaitUntil { it.detailsExpanded }.eventSink(PathEvent.ToggleDetails)
             awaitUntil { !it.detailsExpanded }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/path-media: the description opens folded and toggles; the official photo leads the viewer, before the strip's photos. */
+    @Test
+    fun theOfficialMediaFoldAndLeadThePhotos() = runTest {
+        val photo =
+            OfficialPhotoView(ActivityMediaView.Image("https://appview.test/img/media/x/bafkreioak", "Ann's"), "Draper City", "CC-BY-4.0")
+        val text = OfficialTextView("A loop.\n\nBring water.", "Draper City", "CC-BY-4.0")
+        output = GetPath.Output(anns.copy(description = text, photo = photo), listOf(stretch))
+        val screen = PathScreen(anns.uri.value)
+        val navigator = FakeNavigator(screen)
+        test(screen, navigator) {
+            val folded = awaitUntil { it.path != null }
+            assertFalse(folded.descriptionExpanded)
+            assertEquals(listOf("A loop.", "Bring water."), folded.paragraphs)
+            assertNull(folded.descriptionCredit, "the photo's line credits both")
+            assertEquals(
+                AppText.named("path_media_credit", AppText.written("Draper City"), AppText.written("CC BY 4.0")),
+                folded.photoCredit?.line,
+            )
+            folded.eventSink(PathEvent.ToggleDescription)
+            awaitUntil { it.descriptionExpanded }.eventSink(PathEvent.OpenOfficialPhoto)
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, start = 0), navigator.awaitNextScreen())
+            folded.eventSink(PathEvent.OpenPhoto(2))
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, start = 3), navigator.awaitNextScreen(), "after the official photo")
             cancelAndIgnoreRemainingEvents()
         }
     }

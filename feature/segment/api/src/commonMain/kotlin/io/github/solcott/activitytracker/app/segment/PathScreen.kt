@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -118,6 +120,8 @@ data class PathState(
     val profileChart: LineChart? = null,
     /** The trail's conditions rolled up from its segments (segments/trail-reports); null while none of them has reports or photos. */
     val conditions: PathConditionsCard? = null,
+    /** Whether the official description shows whole rather than folded to 4 lines (segments/path-media); every visit starts folded. */
+    val descriptionExpanded: Boolean = false,
     val eventSink: (PathEvent) -> Unit = {},
 ) : CircuitUiState {
     /** What the list and map show: [filtered], or all of [content] while nothing narrows it. */
@@ -148,6 +152,32 @@ data class PathState(
 
     /** Where on the trail the map marks for a profile readout at [x] along the chart; null without one or outside every piece. */
     fun profilePoint(x: Double?): GeoPoint? = x?.let { profile?.pointAt(it, units) }
+
+    /** The land manager's photo of the trail (segments/path-media); null for none. */
+    val photo: OfficialPhotoView?
+        get() = path?.photo
+
+    /**
+     * The land manager's description of the trail (segments/path-media); null for none. Not `description`, which Swift export leaves out.
+     */
+    val officialText: OfficialTextView?
+        get() = path?.description
+
+    /** [officialText]'s paragraphs, in order; empty without one. */
+    val paragraphs: List<String>
+        get() = officialText?.let(PathMediaTexts::paragraphs).orEmpty()
+
+    /** The line under the photo, crediting the description too when they share a source; null without a photo. */
+    val photoCredit: MediaCredit?
+        get() = PathMediaTexts.photoCredit(path)
+
+    /** The line after the description; null without one, or when [photoCredit] credits both. */
+    val descriptionCredit: MediaCredit?
+        get() = PathMediaTexts.descriptionCredit(path)
+
+    /** What the photo's button reads as; null without a photo. */
+    val photoLabel: AppText?
+        get() = path?.takeIf { it.photo != null }?.let(PathMediaTexts::photoLabel)
 
     /** Who to credit for the path's line, as a segment page credits its line. */
     val credit: SegmentCredit?
@@ -358,6 +388,12 @@ sealed interface PathEvent {
 
     /** Opens photo [index] (from 0) of the Conditions card's strip in the viewer (segments/trail-reports). */
     data class OpenPhoto(val index: Int) : PathEvent
+
+    /** Opens the trail's photos at its official photo, which leads them (segments/path-media). */
+    data object OpenOfficialPhoto : PathEvent
+
+    /** A tap on the description's More or Less control: shows it whole, or folds it to 4 lines again. */
+    data object ToggleDescription : PathEvent
 }
 
 /**

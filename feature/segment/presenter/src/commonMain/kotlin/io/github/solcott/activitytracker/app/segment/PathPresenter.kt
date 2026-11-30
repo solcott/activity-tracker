@@ -63,6 +63,8 @@ fun PathPresenter(
     var collapsed by rememberRetained { mutableStateOf(persistentSetOf<String>()) }
     // Retained, not saved: a new visit opens with the Trail details folded (segments/trail-attributes).
     var detailsExpanded by rememberRetained { mutableStateOf(false) }
+    // Retained, not saved: a new visit opens with the description folded (segments/path-media).
+    var descriptionExpanded by rememberRetained { mutableStateOf(false) }
     // Retained, so coming back from a segment shows the page at once; a retry reloads under it. A new sport filter only regroups what
     // loaded, so it never asks again.
     val loaded = produceRetainedContentState<GetPath.Output?>(null, screen.uri, retry) { segments.pathOutcome(AtUri(screen.uri)) }
@@ -138,6 +140,7 @@ fun PathPresenter(
         camera = selection.camera,
         collapsed = collapsed,
         detailsExpanded = detailsExpanded,
+        descriptionExpanded = descriptionExpanded,
         profileBase = profileBase,
         profileChart = profileChart,
         conditions = conditions,
@@ -156,7 +159,13 @@ fun PathPresenter(
             is PathEvent.SetAllSections ->
                 collapsed = if (event.expanded) persistentSetOf() else shown.sections.map { it.name }.toPersistentSet()
             PathEvent.ToggleDetails -> detailsExpanded = !detailsExpanded
-            is PathEvent.OpenPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = event.index))
+            // The trail's official photo leads its photos, so the strip's riders' photos come after it (segments/path-media).
+            is PathEvent.OpenPhoto -> {
+                val official = if (content.data.path?.photo != null) 1 else 0
+                navigator.goTo(TrailPhotosScreen(path = screen.uri, start = event.index + official))
+            }
+            PathEvent.OpenOfficialPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = 0))
+            PathEvent.ToggleDescription -> descriptionExpanded = !descriptionExpanded
             is PathEvent.Open -> open(event.uri)
             is PathEvent.TapRow ->
                 if (event.uri == selection.selected) {

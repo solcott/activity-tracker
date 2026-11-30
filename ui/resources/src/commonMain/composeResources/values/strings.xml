@@ -1061,6 +1061,14 @@
     <string name="path_climb_up">%1$s up</string>
     <string name="path_climb_down">%1$s down</string>
     <string name="path_profile_title">Elevation</string>
+    <string name="path_photo_credit">Photo: %1$s · %2$s</string>
+    <string name="path_text_credit">Text: %1$s · %2$s</string>
+    <string name="path_media_credit">Photo and text: %1$s · %2$s</string>
+    <string name="path_photo_label">Photo of %1$s. Opens the trail's photos.</string>
+    <string name="path_description_more">More</string>
+    <string name="path_description_less">Less</string>
+    <string name="path_description_more_label">Show the whole description</string>
+    <string name="path_description_less_label">Show less of the description</string>
     <string name="map_sheet_handle">Resize list</string>
     <string name="path_sort_easiest_first">Easiest first</string>
     <string name="path_sort_hardest_first">Hardest first</string>
@@ -1197,6 +1205,7 @@
     <string name="trail_photo_remove">Remove from trail</string>
     <string name="trail_photo_position">%1$s of %2$s</string>
     <string name="trail_photo_with_report">%1$s · with a report: %2$s</string>
+    <string name="trail_photo_official">Official photo from %1$s · %2$s</string>
     <string name="trail_photo_see_report">See report</string>
     <string name="trail_photo_see_segment">See segment</string>
     <string name="trail_photo_hidden">Show</string>

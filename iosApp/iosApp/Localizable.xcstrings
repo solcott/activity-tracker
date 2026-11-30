@@ -16292,6 +16292,50 @@
         }
       }
     },
+    "path_description_less" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        }
+      }
+    },
+    "path_description_less_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show less of the description"
+          }
+        }
+      }
+    },
+    "path_description_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "path_description_more_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the whole description"
+          }
+        }
+      }
+    },
     "path_filter_described" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16446,6 +16490,17 @@
         }
       }
     },
+    "path_media_credit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo and text: %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "path_no_matches" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16464,6 +16519,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No segments here yet"
+          }
+        }
+      }
+    },
+    "path_photo_credit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "path_photo_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo of %1$@. Opens the trail's photos."
           }
         }
       }
@@ -16673,6 +16750,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shortest"
+          }
+        }
+      }
+    },
+    "path_text_credit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text: %1$@ · %2$@"
           }
         }
       }
@@ -25440,6 +25528,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show"
+          }
+        }
+      }
+    },
+    "trail_photo_official" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Official photo from %1$@ · %2$@"
           }
         }
       }

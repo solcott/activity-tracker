@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
@@ -173,9 +174,9 @@ class TrailReports(
         reportsPage(segment, cursor).let { pageOf(it.reports, it.cursor) }
     }
 
-    /** [photosPage] as an [Outcome], for a paged viewer. */
-    suspend fun photosPaged(segment: AtUri?, path: AtUri?, cursor: String?): Outcome<Page<TrailPhotoView, Unit>> = outcomeOf {
-        photosPage(segment, path, cursor).let { pageOf(it.photos, it.cursor) }
+    /** A page of photos, as [photosPage], with a trail's official photo as the first page's header (segments/path-media). */
+    suspend fun photosPaged(segment: AtUri?, path: AtUri?, cursor: String?): Outcome<Page<TrailPhotoView, OfficialPhotoView?>> = outcomeOf {
+        photosPage(segment, path, cursor).let { Page(it.photos, it.official, it.cursor) }
     }
 
     /**
