@@ -6,9 +6,10 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 
 /**
  * How long an activity's title and description may be, on every form that writes them (edit, import, manual entry, Record), for the shared
- * and the native form alike. Text is counted as it saves, trimmed, in characters ([ActivityRecord.textLength]), so what fits here fits the
- * lexicon. A field over its limit shows its counter in the error colour and holds Save back, and nothing refuses typing, so text already
- * too long (an imported file's notes) can still be shortened.
+ * and the native form alike. Text is counted as it saves, trimmed, in graphemes ([ActivityRecord.textLength]) as the AppView counts them,
+ * and it fits only within the lexicon's byte limit too ([ActivityRecord.textFits]), so what fits here saves whole. A field over its limit
+ * shows its counter in the error colour and holds Save back, and nothing refuses typing, so text already too long (an imported file's
+ * notes) can still be shortened.
  */
 object ActivityTextLimits {
     const val TITLE = ActivityRecord.MAX_TITLE_GRAPHEMES
@@ -20,9 +21,9 @@ object ActivityTextLimits {
     /** How long [text] is as it would be saved. */
     fun length(text: String): Int = ActivityRecord.textLength(text.trim())
 
-    fun titleFits(text: String): Boolean = length(text) <= TITLE
+    fun titleFits(text: String): Boolean = ActivityRecord.textFits(text.trim(), TITLE)
 
-    fun descriptionFits(text: String): Boolean = length(text) <= DESCRIPTION
+    fun descriptionFits(text: String): Boolean = ActivityRecord.textFits(text.trim(), DESCRIPTION)
 
     /** Both fit, so the form may save. */
     fun fits(title: String, description: String): Boolean = titleFits(title) && descriptionFits(description)

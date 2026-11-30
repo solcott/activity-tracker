@@ -327,11 +327,14 @@ object TrailReportTexts {
     fun toggles(values: List<String>, selected: Set<String>): ImmutableList<TagToggle> =
         values.map { TagToggle(it, tag(it), it in selected) }.toImmutableList()
 
-    /** How long a [note] is as it posts: trimmed, in characters ([ActivityRecord.textLength], never more than its graphemes). */
+    /** How long a [note] is as it posts: trimmed, in graphemes ([ActivityRecord.textLength]), as the AppView counts them. */
     fun noteLength(note: String): Int = ActivityRecord.textLength(note.trim())
 
-    /** Whether [note] fits the lexicon's [TrailReportRecord.MAX_NOTE_GRAPHEMES]; nothing refuses typing, so Post is held back instead. */
-    fun noteFits(note: String): Boolean = noteLength(note) <= TrailReportRecord.MAX_NOTE_GRAPHEMES
+    /**
+     * Whether [note] fits the lexicon's [TrailReportRecord.MAX_NOTE_GRAPHEMES] and its byte limit ([ActivityRecord.textFits]); nothing
+     * refuses typing, so Post is held back instead.
+     */
+    fun noteFits(note: String): Boolean = ActivityRecord.textFits(note.trim(), TrailReportRecord.MAX_NOTE_GRAPHEMES)
 
     /** "Last 14 days" over the [current] reports, "Older" over the rest. */
     fun heading(current: Boolean): AppText = AppText.named(if (current) "trail_reports_recent" else "trail_reports_older")

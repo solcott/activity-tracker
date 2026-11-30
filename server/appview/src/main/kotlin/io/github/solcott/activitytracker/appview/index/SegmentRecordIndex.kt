@@ -29,11 +29,11 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.toE7
-import java.text.BreakIterator
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -186,7 +186,7 @@ private fun JdbcTransaction.placeChanged(
 internal fun validName(name: String): String {
     val trimmed = name.trim()
     require(trimmed.isNotEmpty()) { "an empty name" }
-    require(graphemes(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) { "a name over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes" }
+    require(graphemeCount(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) { "a name over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes" }
     return trimmed
 }
 
@@ -197,7 +197,9 @@ internal fun validName(name: String): String {
 internal fun validAttribution(attribution: String?): String? {
     val trimmed = attribution?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     require(trimmed.length <= MAX_NAME_LENGTH) { "an attribution over $MAX_NAME_LENGTH characters" }
-    require(graphemes(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) { "an attribution over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes" }
+    require(graphemeCount(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) {
+        "an attribution over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes"
+    }
     return trimmed
 }
 
@@ -366,11 +368,4 @@ internal fun UpdateBuilder<*>.setBox(line: List<GeoPoint>, table: BoxedLineTable
     this[table.maxLatE7] = line.maxOf { it.lat }.toE7()
     this[table.minLngE7] = line.minOf { it.lng }.toE7()
     this[table.maxLngE7] = line.maxOf { it.lng }.toE7()
-}
-
-internal fun graphemes(text: String): Int {
-    val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
-    var count = 0
-    while (breaks.next() != BreakIterator.DONE) count++
-    return count
 }

@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.lexicon.graphemeEnds
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -358,27 +360,35 @@ data class ActivityRecord(
         const val MAX_DESCRIPTION_GRAPHEMES = 1000
 
         /**
-         * How long [text] is against those limits: its characters (code points), counted as written. A grapheme is one or more of them, so
-         * text within a limit counted this way is within it in graphemes too, and at most four bytes each keeps it under `maxLength`.
+         * The lexicon's `maxLength` (UTF-8 bytes) over its `maxGraphemes`, for every text [textFits] and [clampText] serve: titles,
+         * descriptions and trail report notes all allow ten bytes a grapheme.
          */
-        fun textLength(text: String): Int = text.count { !it.isLowSurrogate() }
+        const val BYTES_PER_GRAPHEME = 10
 
-        /** [text] cut to its first [max] characters as [textLength] counts them, never splitting a surrogate pair. */
+        /** How long [text] is against those limits: its graphemes ([graphemeCount]), as the lexicon and the AppView count them. */
+        fun textLength(text: String): Int = graphemeCount(text)
+
+        /** Whether [text] is within [maxGraphemes] graphemes and the `maxLength` in bytes that goes with it ([BYTES_PER_GRAPHEME]). */
+        fun textFits(text: String, maxGraphemes: Int): Boolean =
+            text.encodeToByteArray().size <= maxGraphemes * BYTES_PER_GRAPHEME && textLength(text) <= maxGraphemes
+
+        /** [text] cut to its first [max] graphemes, fewer if they'd pass the `maxLength` that goes with it; never inside a grapheme. */
         fun clampText(text: String, max: Int): String {
-            if (textLength(text) <= max) return text
-            var kept = 0
+            if (textFits(text, max)) return text
             var end = 0
-            while (end < text.length && kept < max) {
-                end += if (text[end].isHighSurrogate() && end + 1 < text.length && text[end + 1].isLowSurrogate()) 2 else 1
-                kept++
+            var bytes = 0
+            for (next in graphemeEnds(text).take(max)) {
+                bytes += text.substring(end, next).encodeToByteArray().size
+                if (bytes > max * BYTES_PER_GRAPHEME) break
+                end = next
             }
             return text.substring(0, end)
         }
 
-        /** A title as published: trimmed, at most [MAX_TITLE_GRAPHEMES] characters, null when blank. */
+        /** A title as published: trimmed, at most [MAX_TITLE_GRAPHEMES] graphemes, null when blank. */
         fun publishedTitle(title: String?): String? = title?.trim()?.ifEmpty { null }?.let { clampText(it, MAX_TITLE_GRAPHEMES).trimEnd() }
 
-        /** A description as published: trimmed, at most [MAX_DESCRIPTION_GRAPHEMES] characters, null when blank. */
+        /** A description as published: trimmed, at most [MAX_DESCRIPTION_GRAPHEMES] graphemes, null when blank. */
         fun publishedDescription(description: String?): String? =
             description?.trim()?.ifEmpty { null }?.let { clampText(it, MAX_DESCRIPTION_GRAPHEMES).trimEnd() }
     }

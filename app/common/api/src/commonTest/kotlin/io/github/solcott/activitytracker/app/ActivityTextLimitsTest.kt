@@ -27,5 +27,7 @@ class ActivityTextLimitsTest {
         assertFalse(ActivityTextLimits.titleFits("x".repeat(101)))
         assertFalse(ActivityTextLimits.fits("Ride", "x".repeat(1_001)))
         assertTrue(ActivityTextLimits.fits("Ride", "😀".repeat(1_000)), "an emoji counts once")
+        assertTrue(ActivityTextLimits.titleFits("é".repeat(100)), "an accent written as a combining mark counts with its letter")
+        assertEquals(100, ActivityTextLimits.length("é".repeat(100)))
     }
 }

@@ -79,7 +79,7 @@ class TrailReports(
 
     /**
      * Posts a report on [segment] (its URI and CID) with the known [tags], [note] (trimmed and cut to
-     * [TrailReportRecord.MAX_NOTE_GRAPHEMES] characters) and [photos], at most [TrailReportRecord.MAX_IMAGES], and returns its URI. Needs a
+     * [TrailReportRecord.MAX_NOTE_GRAPHEMES] graphemes) and [photos], at most [TrailReportRecord.MAX_IMAGES], and returns its URI. Needs a
      * tag or a photo.
      */
     suspend fun post(segment: StrongRef, tags: Collection<String>, note: String?, photos: List<ReportPhoto>): AtUri {

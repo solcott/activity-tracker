@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.index.graphemes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
@@ -18,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.TrailVisibility
 import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 
 /**
  * Cleans untrusted [TrailAttributes] (segments/trail-attributes): when a candidate is staged and whenever a segment or path view serves
@@ -99,7 +99,7 @@ internal object TrailAttributesSanitizer {
         operator
             ?.trim()
             ?.takeIf { it.isNotEmpty() && it.length <= TrailAttributes.MAX_OPERATOR_LENGTH }
-            ?.takeIf { graphemes(it) <= TrailAttributes.MAX_OPERATOR_GRAPHEMES }
+            ?.takeIf { graphemeCount(it) <= TrailAttributes.MAX_OPERATOR_GRAPHEMES }
 
     /** [website] trimmed, when it is one the lexicon holds ([TrailAttributes.isWebsite], the importer's rule too). */
     private fun websiteOf(website: String?): String? = website?.trim()?.takeIf(TrailAttributes::isWebsite)
