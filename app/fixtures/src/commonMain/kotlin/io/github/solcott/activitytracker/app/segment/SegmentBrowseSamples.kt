@@ -20,6 +20,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
+import io.github.solcott.activitytracker.lexicon.app.TrailSurface
+import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
@@ -115,7 +117,7 @@ object SegmentBrowseSamples {
     /** Pine St, a road with an athlete's segment on it. */
     private val pineSt =
         fakePath("pine", name = "Pine St", kind = PathKind.ROAD, lengthMeters = 3_200, sports = listOf(SegmentSportGroup.RIDE))
-            .copy(trail = TrailAttributes(mtbScale = 0))
+            .copy(trail = TrailAttributes(mtbScale = 0, surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, 100))))
 
     private val sprint = fakeSegment("3ksprint", record = fakeSegmentRecord("Pine St sprint"), distanceMeters = 600)
 
@@ -212,6 +214,32 @@ object SegmentBrowseSamples {
     val oneWayTrail: SegmentBrowseState
         get() = searching(PagedStates.end(listOf(BrowseRow.Path(rushTrail)), Unit)).withBrowse { copy(query = textFieldStateOf("rush")) }
 
+    /** Only paved trails: the road Pine St alone, the rest of the area hidden by the surface row (segments/segment-browse). */
+    val paved: SegmentBrowseState
+        get() =
+            browsing(ContentStates.loaded(AreaRuns(runs.filter { it.row.key == pineSt.uri }.toImmutableList())))
+                .copy(surface = SurfaceClass.PAVED)
+
+    /** A nordic loop on no path, groomed for classic and skate. */
+    private val nordicLoop =
+        fakeSegment("3knordic", record = fakeSegmentRecord("Lower Loop", sport = SegmentSportGroup.NORDIC), distanceMeters = 5_000)
+            .copy(trail = TrailAttributes(pisteGrooming = "classic_skating"))
+
+    /** Ski & snowboard, every kind of snow: the resort run Summit and a nordic loop, with the Resort, Backcountry, Nordic row under it. */
+    val skiAndSnowboard: SegmentBrowseState
+        get() =
+            browsing(
+                    ContentStates.loaded(
+                        AreaRuns(
+                            persistentListOf(
+                                BrowsedRow(BrowseRow.Group(alone(summit)), 400),
+                                BrowsedRow(BrowseRow.Group(alone(nordicLoop)), 1_200),
+                            ),
+                        ),
+                    ),
+                )
+                .copy(sport = BrowseSport.SNOW)
+
     /** Nothing named so in this area: offers to search everywhere. */
     val nothingHere: SegmentBrowseState
         get() = searching(PagedStates.end(emptyList(), Unit))
@@ -234,6 +262,8 @@ object SegmentBrowseSamples {
                     "nameResults" to nameResults,
                     "groupResults" to groupResults,
                     "oneWayTrail" to oneWayTrail,
+                    "paved" to paved,
+                    "skiAndSnowboard" to skiAndSnowboard,
                     "nothingHere" to nothingHere,
                     "nowhere" to nowhere,
                     "locating" to locating,

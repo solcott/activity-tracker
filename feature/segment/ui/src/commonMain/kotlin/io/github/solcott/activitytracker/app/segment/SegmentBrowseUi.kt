@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.mapBrowseAreaRows
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Trails and roads around a place, and those found by name (segments/segment-browse), laid out by [MapBrowseLayout]. It has no bar of its
@@ -97,23 +98,24 @@ fun SegmentBrowseUi(state: SegmentBrowseState, modifier: Modifier = Modifier) {
     )
 }
 
-/** The search box, the scope switch while there's a map, and the sport chips. */
+/**
+ * The search box, the scope switch while there's a map, the sport chips, and under them the row the chosen sport has: the surface, the kind
+ * of snow, or none on water.
+ */
 @Composable
 private fun BrowseHeader(state: SegmentBrowseState) {
     MapBrowseHeader(state.browse, SegmentBrowseTexts.searchLabel) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppFilterChip(
-                selected = state.sport == null,
-                onClick = { state.eventSink(SegmentBrowseEvent.SportChanged(null)) },
-                label = { Text(SegmentBrowseTexts.sportChoice(null).string()) },
-            )
-            for (sport in state.sports) {
-                AppFilterChip(
-                    selected = state.sport == sport,
-                    onClick = { state.eventSink(SegmentBrowseEvent.SportChanged(sport)) },
-                    label = { Text(SegmentBrowseTexts.sportChoice(sport).string()) },
-                )
-            }
+        ChipRow(state, state.sportChips)
+        if (state.secondChips.isNotEmpty()) ChipRow(state, state.secondChips)
+    }
+}
+
+/** A sideways-scrolling row of [chips], the chosen one marked. */
+@Composable
+private fun ChipRow(state: SegmentBrowseState, chips: ImmutableList<BrowseChip>) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (chip in chips) {
+            AppFilterChip(selected = state.isChosen(chip), onClick = { state.eventSink(chip.event) }, label = { Text(chip.label.string()) })
         }
     }
 }

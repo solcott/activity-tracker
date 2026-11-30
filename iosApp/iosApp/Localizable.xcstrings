@@ -18624,6 +18624,94 @@
         }
       }
     },
+    "segment_browse_snow_backcountry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backcountry"
+          }
+        }
+      }
+    },
+    "segment_browse_snow_nordic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordic"
+          }
+        }
+      }
+    },
+    "segment_browse_snow_resort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resort"
+          }
+        }
+      }
+    },
+    "segment_browse_sport_snow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ski & snowboard"
+          }
+        }
+      }
+    },
+    "segment_browse_surface_any" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any surface"
+          }
+        }
+      }
+    },
+    "segment_browse_surface_mixed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed"
+          }
+        }
+      }
+    },
+    "segment_browse_surface_paved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paved"
+          }
+        }
+      }
+    },
+    "segment_browse_surface_unpaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpaved"
+          }
+        }
+      }
+    },
     "segment_browse_web_prompt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19752,7 +19840,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alpine"
+            "value" : "Resort ski"
           }
         }
       }
@@ -19764,6 +19852,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hike"
+          }
+        }
+      }
+    },
+    "segment_sport_nordic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordic ski"
           }
         }
       }
@@ -19807,7 +19906,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ski"
+            "value" : "Backcountry ski"
           }
         }
       }

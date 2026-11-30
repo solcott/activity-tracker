@@ -23,6 +23,32 @@ object SegmentBrowseTexts {
     /** One choice of the sport chip: a sport group's name, or All for every group (null). */
     fun sportChoice(sport: String?): AppText = sport?.let(::sport) ?: allSports
 
+    /** A sport chip: a group's name ("Ride"), "Ski & snowboard" for every group on snow, or All (null). */
+    fun sportChip(sport: BrowseSport?): AppText =
+        when (sport) {
+            null -> allSports
+            BrowseSport.SNOW -> AppText.named("segment_browse_sport_snow")
+            else -> sport(sport.groups.single())
+        }
+
+    /** A kind of snow's chip ("Resort", "Backcountry", "Nordic"), or All for all three (null). */
+    fun snowChoice(snow: SnowKind?): AppText =
+        when (snow) {
+            null -> allSports
+            SnowKind.RESORT -> AppText.named("segment_browse_snow_resort")
+            SnowKind.BACKCOUNTRY -> AppText.named("segment_browse_snow_backcountry")
+            SnowKind.NORDIC -> AppText.named("segment_browse_snow_nordic")
+        }
+
+    /** A surface's chip ("Paved", "Mixed", "Unpaved"), or Any surface (null). */
+    fun surfaceChoice(surface: SurfaceClass?): AppText =
+        when (surface) {
+            null -> AppText.named("segment_browse_surface_any")
+            SurfaceClass.PAVED -> AppText.named("segment_browse_surface_paved")
+            SurfaceClass.MIXED -> AppText.named("segment_browse_surface_mixed")
+            SurfaceClass.UNPAVED -> AppText.named("segment_browse_surface_unpaved")
+        }
+
     /** A name result's line under its name: its length and type ("1.2 mi · Ride"). */
     fun details(segment: SegmentView, units: UnitSystem): AppText = joined(segment, null, units)
 

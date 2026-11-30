@@ -499,6 +499,7 @@ typealias SegmentBrowseScreen = SegmentPackage.SegmentBrowseScreen
 typealias SegmentBrowseState = SegmentPackage.SegmentBrowseState
 typealias SegmentBrowseEvent = SegmentPackage.SegmentBrowseEvent
 typealias SegmentBrowseTexts = SegmentPackage.SegmentBrowseTexts
+typealias BrowseChip = SegmentPackage.BrowseChip
 typealias BrowsedRow = SegmentPackage.BrowsedRow
 typealias BrowseRow = SegmentPackage.BrowseRow
 typealias PathScreen = SegmentPackage.PathScreen

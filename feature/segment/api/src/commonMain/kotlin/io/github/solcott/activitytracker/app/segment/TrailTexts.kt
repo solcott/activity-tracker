@@ -237,9 +237,9 @@ object TrailTexts {
         val hiking = scales.hiking
         val ride = scales.ride
         val piste = scales.piste
-        val grooming = sport == null || sport == SegmentSportGroup.SKI || sport == SegmentSportGroup.ALPINE
-        /** Whether the width shows, as a kind of trail: not on ski and alpine segments, where singletrack means nothing. */
-        val widthKind = sport != SegmentSportGroup.SKI && sport != SegmentSportGroup.ALPINE
+        val grooming = sport == null || sport in SegmentSportGroup.snow
+        /** Whether the width shows, as a kind of trail: not on snow segments, where singletrack means nothing. */
+        val widthKind = sport !in SegmentSportGroup.snow
     }
 
     private fun share(surface: TrailSurface): AppText =

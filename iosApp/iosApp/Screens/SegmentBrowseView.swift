@@ -23,12 +23,13 @@ struct SegmentBrowseView: View {
     var body: some View {
         MapBrowseLayout {
             MapBrowseHeader(browse: state.browse, query: query, searchLabel: SegmentBrowseTexts.shared.searchLabel) {
-                AppMenuChip(
-                    nil, filled: state.sport != nil,
-                    selection: Binding(
-                        get: { state.sport ?? "" }, set: { send(SegmentBrowseEvent.SportChanged(sport: $0.isEmpty ? nil : $0)) }),
-                    options: [""] + state.sports,
-                    optionLabel: { sport in AppStrings.string(SegmentBrowseTexts.shared.sportChoice(sport: sport.isEmpty ? nil : sport)) })
+                HStack(spacing: 8) {
+                    chipMenu(state.sportChips, filled: state.sport != nil)
+                    let second = state.secondChips
+                    if second.size > 0 {
+                        chipMenu(second, filled: state.secondRowNarrows)
+                    }
+                }
             }
         } map: {
             MapBrowseMap(browse: state.browse, memory: memory)
@@ -40,6 +41,19 @@ struct SegmentBrowseView: View {
             }
         }
         .answersLocationAsk(state.browse)
+    }
+
+    /// A row of Kotlin's `BrowseChip`s as one menu chip naming the chosen one: the sport, or the row under it (the surface or the kind
+    /// of snow), filled while it narrows the list.
+    private func chipMenu(_ list: any KotlinCollection, filled: Bool) -> some View {
+        let chips = list.elements(as: (any BrowseChip).self)
+        return AppMenuChip(
+            nil, filled: filled,
+            selection: Binding(
+                get: { chips.firstIndex { state.isChosen(chip: $0) } ?? 0 },
+                set: { send(chips[$0].event) }),
+            options: Array(chips.indices),
+            optionLabel: { AppStrings.string(chips[$0].label) })
     }
 
     private var area: some View {

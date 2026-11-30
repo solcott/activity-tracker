@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.browse.MapBrowse
 import io.github.solcott.activitytracker.app.browse.areaContent
 import io.github.solcott.activitytracker.app.browse.nameResults
+import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
@@ -48,28 +49,42 @@ fun SegmentBrowsePresenter(
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
     val browse = rememberRetained { MapBrowse(locator.permission()) }
-    // Only segments of this `SegmentSportGroup`; null for every group.
-    var sport by rememberRetained { mutableStateOf<String?>(null) }
+    // The sport chip (null for All), the kind of snow under Ski & snowboard, and the surface under the sports that have one.
+    var filter by rememberRetained { mutableStateOf(BrowseFilter()) }
+    val surface = filter.surface
+    val groups = filter.groups
+    // The one sport group rows are narrowed to and rated by, when only one is browsed.
+    val narrowed = groups?.singleOrNull()
 
     // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
     LaunchedEffect(browse.permission) { browse.locate(locator) { feed.latestOwnStart() } }
 
     // The area's segments, while no name is searched and the map is close enough. A new area keeps the last one's lines until it answers;
-    // a new sport group drops them (ui/content-loading).
+    // new sport groups drop them (ui/content-loading). The surface only hides rows, so changing it loads nothing.
+    val loadedArea =
+        key(groups) {
+            browse.areaContent(AreaRuns(), searching = trimmed.isNotEmpty(), groups) { request ->
+                segments.areaSegments(request.toSearchBox(groups)).mapData {
+                    // An AppView from before `sports` ignores it and serves every group: keep only the browsed ones.
+                    val browsed = it.segments.filter { segment -> groups == null || segment.record.sport in groups }
+                    areaRunsOf(browsed, request, it.capped, narrowed, it.paths)
+                }
+            }
+        }
     val area =
-        key(sport) {
-            browse.areaContent(AreaRuns(), searching = trimmed.isNotEmpty(), sport) { request ->
-                segments.areaSegments(request.toSearchBox(sport)).mapData { areaRunsOf(it.segments, request, it.capped, sport, it.paths) }
+        remember(loadedArea, surface) {
+            loadedArea.mapContent { runs ->
+                if (surface == null) runs else runs.copy(rows = runs.rows.filter { it.row.hasSurface(surface) }.toImmutableList())
             }
         }
 
-    // Name results: a new query keeps the last results until it answers; a new scope or sport group drops them.
+    // Name results: a new query keeps the last results until it answers; a new scope, sport groups or surface drop them.
     val results =
-        key(browse.scope, sport) {
-            browse.nameResults(trimmed, sport, idOf = BrowseRow::key) { box, viewport, cursor ->
+        key(browse.scope, groups, surface) {
+            browse.nameResults(trimmed, groups, surface, idOf = BrowseRow::key) { box, viewport, cursor ->
                 // The AppView pages by result, a path or a segment group whole, so none spans two pages (segments/segment-paths).
-                segments.pathNamesPage(nameParams(trimmed, box, sport, viewport, cursor)).mapData { page ->
-                    Page(page.items.mapNotNull { rowOf(it, sport) }, page.meta, page.next)
+                segments.pathNamesPage(nameParams(trimmed, box, groups, viewport, cursor)).mapData { page ->
+                    Page(page.items.mapNotNull { rowOf(it, groups) }.filter { it.hasSurface(surface) }, page.meta, page.next)
                 }
             }
         }
@@ -85,10 +100,25 @@ fun SegmentBrowsePresenter(
                 .toImmutableList()
         }
 
-    return SegmentBrowseState(browse = browse.state(query, mapLines), sport = sport, area = area, results = results.state) { event ->
+    // The sport group a Trail page opens on: the one browsed, or of several, the first the trail has.
+    fun openSport(uri: AtUri): String? =
+        narrowed
+            ?: groups?.let { browsed ->
+                val row = (results.state.items + area.data.rows.map { it.row }).find { it.key == uri } as? BrowseRow.Path
+                row?.path?.sports?.firstOrNull { it in browsed }
+            }
+
+    return SegmentBrowseState(
+        browse = browse.state(query, mapLines),
+        sport = filter.sport,
+        snow = filter.snow,
+        surface = surface,
+        area = area,
+        results = results.state,
+    ) { event ->
         when (event) {
             SegmentBrowseEvent.Back -> navigator.pop()
-            is SegmentBrowseEvent.Open -> navigator.goTo(screenOf(event.uri, sport))
+            is SegmentBrowseEvent.Open -> navigator.goTo(screenOf(event.uri, openSport(event.uri)))
             is SegmentBrowseEvent.TapRow ->
                 browse.tapRow(
                     event.uri,
@@ -97,24 +127,39 @@ fun SegmentBrowsePresenter(
                         val row = if (searching) results.state.items.find { it.key == event.uri } else null
                         row?.points()
                     },
-                    open = { navigator.goTo(screenOf(event.uri, sport)) },
+                    open = { navigator.goTo(screenOf(event.uri, openSport(event.uri))) },
                 )
             SegmentBrowseEvent.LoadMore -> results.loadMore()
             SegmentBrowseEvent.Retry -> if (trimmed.isNotEmpty()) results.retry() else browse.areaRetry++
-            is SegmentBrowseEvent.SportChanged -> sport = event.sport
+            is SegmentBrowseEvent.SportChanged -> filter = filter.withSport(event.sport)
+            is SegmentBrowseEvent.SnowChanged -> filter = filter.withSnow(event.snow)
+            is SegmentBrowseEvent.SurfaceChanged -> filter = filter.withSurface(event.surface)
         }
     }
 }
 
 /** The viewport's box, as `feed.searchSegments` asks for it. */
-private fun MapViewport.toSearchBox(sport: String?) =
-    SearchSegments.Params(minLat = minLat, minLng = minLng, maxLat = maxLat, maxLng = maxLng, sport = sport)
+private fun MapViewport.toSearchBox(groups: List<String>?) =
+    SearchSegments.Params(
+        minLat = minLat,
+        minLng = minLng,
+        maxLat = maxLat,
+        maxLng = maxLng,
+        sport = groups?.singleOrNull(),
+        sports = groups?.takeIf { it.size > 1 },
+    )
 
 /**
  * A name search's parameters: the [box] it covers (This area's, or none for everywhere), and the map's centre to order by when there is
  * one. Without a map (web), everywhere and by match alone.
  */
-internal fun nameParams(q: String, box: MapViewport?, sport: String?, viewport: MapViewport?, cursor: String?): SearchPathNames.Params =
+internal fun nameParams(
+    q: String,
+    box: MapViewport?,
+    groups: List<String>?,
+    viewport: MapViewport?,
+    cursor: String?,
+): SearchPathNames.Params =
     SearchPathNames.Params(
         q = q,
         minLat = box?.minLat,
@@ -123,7 +168,9 @@ internal fun nameParams(q: String, box: MapViewport?, sport: String?, viewport: 
         maxLng = box?.maxLng,
         nearLat = viewport?.centerLat,
         nearLng = viewport?.centerLng,
-        sport = sport,
+        // One group as `sport`, which every AppView knows; several as `sports`.
+        sport = groups?.singleOrNull(),
+        sports = groups?.takeIf { it.size > 1 },
         cursor = cursor,
     )
 
@@ -165,10 +212,16 @@ private fun metersTo(segment: SegmentView, centre: GeoPoint): Int =
     SegmentGeometry.decodePolyline(segment.record.line)?.minOfOrNull { SegmentGeometry.distanceMeters(it, centre) }?.roundToInt()
         ?: Int.MAX_VALUE
 
-/** A name result as a row: a path, narrowed to [sport] when one is chosen, or a segment group on none. */
-private fun rowOf(result: SearchPathNames.Result, sport: String?): BrowseRow? =
-    result.path?.let { BrowseRow.Path(it, sport = sport) }
-        ?: result.group?.takeIf { it.isNotEmpty() }?.let { BrowseRow.Group(SegmentGroupRow.groupOf(it, sport)) }
+/**
+ * A name result as a row: a path, narrowed to the browsed group when there is one, or a segment group on none; null when it has none of
+ * [groups], as an AppView from before `sports` may serve.
+ */
+private fun rowOf(result: SearchPathNames.Result, groups: List<String>?): BrowseRow? {
+    val sport = groups?.singleOrNull()
+    val path = result.path?.takeIf { path -> groups == null || path.sports.isEmpty() || path.sports.any { it in groups } }
+    val members = result.group?.filter { groups == null || it.record.sport in groups }?.takeIf { it.isNotEmpty() }
+    return path?.let { BrowseRow.Path(it, sport = sport) } ?: members?.let { BrowseRow.Group(SegmentGroupRow.groupOf(it, sport)) }
+}
 
 /** The page [uri] opens: a path's Trail page, narrowed to [sport], or a segment's page. */
 private fun screenOf(uri: AtUri, sport: String?): Screen =

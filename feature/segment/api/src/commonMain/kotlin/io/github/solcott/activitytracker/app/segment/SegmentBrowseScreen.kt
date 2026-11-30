@@ -8,11 +8,11 @@ import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Trails and roads around a place on a map and in a list, and those found by name (segments/segment-browse), each with the segments on it;
@@ -39,8 +39,12 @@ data class AreaRuns(
 data class SegmentBrowseState(
     /** The search box, the name search's scope, the map and where browsing started, as dive site browse has them too. */
     val browse: MapBrowseState,
-    /** Only segments of this `SegmentSportGroup`; null for every group. */
-    val sport: String? = null,
+    /** The sport chip: only its groups; null (All) for every group. */
+    val sport: BrowseSport? = null,
+    /** Under [BrowseSport.SNOW], only this kind of snow; null for all three. */
+    val snow: SnowKind? = null,
+    /** Under a sport the surface row shows for, only trails of this surface; null for any, trails of unknown surface included. */
+    val surface: SurfaceClass? = null,
     /** The area's segments (ui/content-loading); nothing loads while there's no area, it's too wide, or a name is searched. */
     val area: ContentState<AreaRuns> = ContentState(AreaRuns()),
     /** Trails, roads and loose segment groups found by the query, best match first; nothing loaded while the query is blank. */
@@ -55,9 +59,48 @@ data class SegmentBrowseState(
     val areaCapped: Boolean
         get() = area.data.capped
 
-    /** The sport chips' groups after All, in order. */
-    val sports: List<String>
-        get() = SegmentSportGroup.all
+    /** The sport chips: All, then each [BrowseSport]. */
+    val sportChips: ImmutableList<BrowseChip>
+        get() = SPORT_CHIPS
+
+    /** The row of choices under the sport chips. */
+    val secondRow: BrowseSecondRow
+        get() = sport?.secondRow ?: BrowseSecondRow.SURFACE
+
+    /** The chips of [secondRow]: Any surface and each [SurfaceClass], All and each [SnowKind], or none. */
+    val secondChips: ImmutableList<BrowseChip>
+        get() =
+            when (secondRow) {
+                BrowseSecondRow.SURFACE -> SURFACE_CHIPS
+                BrowseSecondRow.SNOW -> SNOW_CHIPS
+                BrowseSecondRow.NONE -> persistentListOf()
+            }
+
+    /** Whether [chip] is the chosen one of its row. */
+    fun isChosen(chip: BrowseChip): Boolean =
+        when (chip) {
+            is BrowseChip.Sport -> chip.sport == sport
+            is BrowseChip.Snow -> chip.snow == snow
+            is BrowseChip.Surface -> chip.surface == surface
+        }
+
+    /** Whether the second row narrows the list, for a native menu chip drawn filled. */
+    val secondRowNarrows: Boolean
+        get() = if (secondRow == BrowseSecondRow.SNOW) snow != null else surface != null
+
+    /** The `SegmentSportGroup`s browsed, in order; null for every group. */
+    val groups: List<String>?
+        get() = groupsOf(sport, snow)
+
+    companion object {
+        private val SPORT_CHIPS = (listOf(null) + BrowseSport.entries).map(BrowseChip::Sport).toImmutableList()
+        private val SNOW_CHIPS = (listOf(null) + SnowKind.entries).map(BrowseChip::Snow).toImmutableList()
+        private val SURFACE_CHIPS = (listOf(null) + SurfaceClass.entries).map(BrowseChip::Surface).toImmutableList()
+
+        /** The `SegmentSportGroup`s [sport] and, under snow, [snow] browse; null for every group. */
+        fun groupsOf(sport: BrowseSport?, snow: SnowKind?): List<String>? =
+            if (sport == BrowseSport.SNOW && snow != null) listOf(snow.group) else sport?.groups
+    }
 
     /** Whether [row] is the one selected ([BrowseRow.key]), marked in the list. */
     fun isSelected(row: BrowseRow): Boolean = browse.isSelected(row.key)
@@ -81,8 +124,14 @@ sealed interface SegmentBrowseEvent {
      */
     data class TapRow(val uri: AtUri) : SegmentBrowseEvent
 
-    /** Only segments of [sport], a `SegmentSportGroup` value, or every group when null. */
-    data class SportChanged(val sport: String?) : SegmentBrowseEvent
+    /** Only segments of [sport]'s groups, or every group when null. Leaves the surface where the new sport has no surface row. */
+    data class SportChanged(val sport: BrowseSport?) : SegmentBrowseEvent
+
+    /** Under snow, only [snow]'s kind, or all three when null. */
+    data class SnowChanged(val snow: SnowKind?) : SegmentBrowseEvent
+
+    /** Only trails of [surface], or any surface when null. */
+    data class SurfaceChanged(val surface: SurfaceClass?) : SegmentBrowseEvent
 
     /** Loads the next page of name results; ignored while a page is loading, after a failed page, or when there are no more. */
     data object LoadMore : SegmentBrowseEvent

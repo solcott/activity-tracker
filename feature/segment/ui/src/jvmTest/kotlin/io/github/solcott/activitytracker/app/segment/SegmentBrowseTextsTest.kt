@@ -317,7 +317,9 @@ class SegmentBrowseTextsTest {
         val texts =
             BrowseList.entries.mapNotNull(SegmentBrowseTexts::message) +
                 NameScope.entries.map(MapBrowseTexts::scope) +
-                state.sports.map(SegmentBrowseTexts::sport) +
+                state.sportChips.map { it.label } +
+                listOf(null, *SnowKind.entries.toTypedArray()).map(SegmentBrowseTexts::snowChoice) +
+                listOf(null, *SurfaceClass.entries.toTypedArray()).map(SegmentBrowseTexts::surfaceChoice) +
                 SegmentBrowseSamples.runs.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
                 SegmentBrowseSamples.groupResults.results.items.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
                 listOf(
