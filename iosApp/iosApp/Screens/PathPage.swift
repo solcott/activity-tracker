@@ -314,6 +314,9 @@ struct PathPage: View {
         return DisclosureGroup(
             isExpanded: Binding(get: { expanded }, set: { open in if open != expanded { send(state.toggleEvent(section: section)) } })
         ) {
+            if section.hasMedia {
+                sectionMedia(section)
+            }
             ForEach(section.rows.elements(as: SegmentGroupRow.self), id: \.shown.uri.value) { group in
                 row(group).id(group.shown.uri.value)
             }
@@ -326,6 +329,32 @@ struct PathPage: View {
         .id(section.key)
         .listRowBackground(Color.clear)
         .accessibilityHint(Text(PathTexts.shared.toggleLabel(section: section, expanded: expanded)))
+    }
+
+    /// An expanded section's official photo and description (segments/path-media), from the trail folded into it, over its rows: a small
+    /// square photo beside the description folded to 3 lines, then the credits, so its rows still show under it on a phone's sheet and the
+    /// trail's own photo stays the page's one large picture.
+    private func sectionMedia(_ section: PathListItem.Section) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            if let photo = section.photo {
+                OfficialThumbnail(
+                    photo: photo, label: section.photoLabel.map(AppStrings.string) ?? "",
+                    open: { send(state.openPhotoEvent(section: section)) })
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                if !section.paragraphs.isEmpty {
+                    OfficialDescription(
+                        paragraphs: section.paragraphs, expanded: state.isTextExpanded(section: section),
+                        credit: section.descriptionCredit, toggle: { send(state.toggleTextEvent(section: section)) }, lines: 3)
+                }
+                if let credit = section.photoCredit {
+                    MediaCreditText(credit: credit)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
     }
 
     /// One of the list's items, identified by its key for `ForEach`.

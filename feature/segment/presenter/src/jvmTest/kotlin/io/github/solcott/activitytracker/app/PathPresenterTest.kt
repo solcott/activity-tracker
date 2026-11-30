@@ -272,6 +272,41 @@ class PathPresenterTest {
         }
     }
 
+    /** segments/path-media: a lone row stays under a section with media, whose description folds and whose photo leads the viewer. */
+    @Test
+    fun aSectionsMediaKeepItAndLeadItsPhotos() = runTest {
+        val photo =
+            OfficialPhotoView(
+                ActivityMediaView.Image("https://appview.test/img/media/x/bafkreilime", "Limelight"),
+                "Draper City",
+                "CC-BY-4.0",
+            )
+        val text = OfficialTextView("Downhill only.", "Draper City", "CC-BY-4.0")
+        output =
+            GetPath.Output(
+                anns,
+                listOf(stretch),
+                listOf(GetPath.SectionView("Limelight", listOf(stretch.uri), description = text, photo = photo)),
+            )
+        val screen = PathScreen(anns.uri.value)
+        val navigator = FakeNavigator(screen)
+        test(screen, navigator) {
+            val loaded = awaitUntil { it.path != null }
+            val section = loaded.shown.items.single() as PathListItem.Section
+            assertEquals(1, section.rows.size, "one row, kept as a section for its media")
+            assertEquals(listOf("Downhill only."), section.paragraphs)
+            assertEquals(
+                AppText.named("path_media_credit", AppText.written("Draper City"), AppText.written("CC BY 4.0")),
+                section.photoCredit?.line,
+            )
+            assertFalse(loaded.isTextExpanded(section))
+            loaded.eventSink(loaded.toggleTextEvent(section))
+            awaitUntil { it.isTextExpanded(section) }.eventSink(loaded.openPhotoEvent(section))
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, start = 0, section = "Limelight"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aTapSelectsThenOpensAndAClickOpens() = runTest {
         val screen = PathScreen(anns.uri.value)

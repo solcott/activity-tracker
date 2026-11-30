@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -24,8 +25,11 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.PathKind
+import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
@@ -73,6 +77,14 @@ class TrailPhotosPresenterTest {
     /** A trail's official photo (segments/path-media), which the first page carries when set. */
     private var official: OfficialPhotoView? = null
 
+    /** The Limelight section's official photo on the path's view (segments/path-media). */
+    private val sectionPhoto =
+        OfficialPhotoView(
+            ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreilime", "Limelight"),
+            "Draper City GIS Division",
+            "CC-BY-4.0",
+        )
+
     /** The pages the AppView answers, by cursor (null: the first). */
     private val pages: Map<String?, GetTrailPhotos.Output>
         get() =
@@ -95,6 +107,26 @@ class TrailPhotosPresenterTest {
                 val method = request.url.encodedPath.removePrefix("/xrpc/")
                 when (method) {
                     "com.atproto.server.getServiceAuth" -> respond("""{"token":"service-jwt"}""", headers = json)
+                    Nsid.FEED_GET_PATH -> {
+                        val path =
+                            PathView(
+                                AtUri(request.url.parameters["uri"]!!),
+                                Cid("bafyrush"),
+                                PathKind.TRAIL,
+                                "Rush Trail",
+                                listOf("x"),
+                                5_000,
+                                "osm",
+                                "ODbL-1.0",
+                                sports = listOf("ride"),
+                                groupCount = 1,
+                            )
+                        val section = GetPath.SectionView("Limelight", emptyList(), photo = sectionPhoto)
+                        respond(
+                            AtJson.encodeToString(GetPath.Output.serializer(), GetPath.Output(path, emptyList(), listOf(section))),
+                            headers = json,
+                        )
+                    }
                     Nsid.FEED_GET_TRAIL_PHOTOS -> {
                         val cursor = request.url.parameters["cursor"]
                         asked += cursor
@@ -125,7 +157,17 @@ class TrailPhotosPresenterTest {
         val reports = TrailReports(clients, writer, outbox, Clock.System, feed)
         val blocks = BlockRepository(clients, writer, outbox, feed, Clock.System)
         presenterTestOf(
-            { TrailPhotosPresenter(screen, FakeNavigator(screen), reports, ReportRepository(clients), blocks, Clock.System) },
+            {
+                TrailPhotosPresenter(
+                    screen,
+                    FakeNavigator(screen),
+                    reports,
+                    ReportRepository(clients),
+                    blocks,
+                    SegmentRepository(clients),
+                    Clock.System,
+                )
+            },
             block = block,
         )
     }
@@ -202,6 +244,26 @@ class TrailPhotosPresenterTest {
             awaitUntil { it.index == 3 }.eventSink(TrailPhotosEvent.Report)
             val sheet = awaitUntil { it.reporting.sheet != null }.reporting.sheet!!
             assertEquals(ReportTarget.TrailPhoto(ReportTarget.TrailReport(bobs[0].report, bobs[0].cid, bob), 1), sheet.target)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSectionsPhotoLeadsBeforeTheTrails() = runTest {
+        official =
+            OfficialPhotoView(
+                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreirush", "Rush Trail"),
+                "Draper City GIS Division",
+                "CC-BY-4.0",
+            )
+        val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "rush")
+        test(TrailPhotosScreen(path = path.value, section = "Limelight")) {
+            val loaded = awaitUntil { it.pages.size == 7 }
+            assertEquals(listOf("Limelight", "Rush Trail"), loaded.pages.take(2).map { it.alt })
+            assertTrue(loaded.pages.take(2).all { it.official })
+            // The pager keys its pages by report and position, so the two official ones must differ.
+            assertEquals(loaded.pages.size, loaded.pages.map { it.report to it.position }.distinct().size, "each page keyed apart")
+            assertEquals(alices[0].image.fullsize, loaded.pages[2].url, "the riders' after both")
             cancelAndIgnoreRemainingEvents()
         }
     }

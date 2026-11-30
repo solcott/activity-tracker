@@ -356,6 +356,44 @@ object PathSamples {
             return trailExpanded.copy(content = ContentStates.loaded(trailExpanded.content.data.copy(groups = rows.toImmutableList())))
         }
 
+    /**
+     * [sections] with Draper's Limelight Trail folded into its Limelight section (segments/path-media): the lone row kept under its
+     * section, with the city's photo and description.
+     */
+    val sectionMedia: PathState
+        get() {
+            val limelightSection =
+                section("Limelight", limelight)
+                    .copy(
+                        officialText =
+                            OfficialTextView(
+                                "The Limelight Trail is a downhill only trail that is often open when other downhill biking trails are " +
+                                    "closed due to wet conditions. Just under a mile long, it starts just below the BST.\n\n" +
+                                    "Dogs, hikers, and horses are not allowed.",
+                                "Draper City GIS Division",
+                                "CC-BY-4.0",
+                            ),
+                        photo =
+                            OfficialPhotoView(
+                                ActivityMediaView.Image(
+                                    "https://appview.example/img/media/did:plc:importer/bafkreilime",
+                                    "Limelight",
+                                    AspectRatio(4, 3),
+                                ),
+                                "Draper City GIS Division",
+                                "CC-BY-4.0",
+                            ),
+                    )
+            val shown = sections.content.data
+            // Listed first, ahead of the longer sections, so snapshots show it.
+            val items = listOf(limelightSection) + shown.sectioned.filterNot { it is PathListItem.Group && it.group == limelight }
+            return page(ContentStates.loaded(shown.copy(sectioned = items.toImmutableList())))
+        }
+
+    /** [sectionMedia] with Limelight's description shown whole. */
+    val sectionMediaExpanded: PathState
+        get() = sectionMedia.copy(sectionTextsExpanded = persistentSetOf("Limelight"))
+
     /** [sections] with Through the Trees Trail collapsed: its rows hidden, and the control offering Expand all. */
     val sectionsCollapsed: PathState
         get() = sections.copy(collapsed = persistentSetOf("Through the Trees Trail"))
@@ -426,6 +464,8 @@ object PathSamples {
                     PROFILE_SELECTED to profileSelected,
                     MEDIA to media,
                     MEDIA_EXPANDED to mediaExpanded,
+                    SECTION_MEDIA to sectionMedia,
+                    SECTION_MEDIA_EXPANDED to sectionMediaExpanded,
                 )
 
     const val ONE_WAY = "oneWay"
@@ -434,6 +474,8 @@ object PathSamples {
     const val MEDIA_EXPANDED = "mediaExpanded"
 
     const val SECTIONS = "sections"
+    const val SECTION_MEDIA = "sectionMedia"
+    const val SECTION_MEDIA_EXPANDED = "sectionMediaExpanded"
 
     const val TRAIL = "trail"
     const val CONDITIONS = "conditions"

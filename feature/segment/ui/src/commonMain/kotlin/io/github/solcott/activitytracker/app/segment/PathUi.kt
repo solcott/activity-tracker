@@ -207,6 +207,8 @@ private fun PathList(
                 is PathListItem.Section -> {
                     val expanded = state.isExpanded(entry)
                     item(key = entry.key) { SectionRow(state, entry, expanded, hover, units) }
+                    // The land manager's photo and description of the section, over its rows (segments/path-page).
+                    if (expanded && entry.hasMedia) item(key = "${entry.key}:media") { SectionMedia(state, entry, SECTION_INDENT) }
                     if (expanded) {
                         items(entry.rows, key = { it.shown.uri.value }) { group ->
                             GroupRow(state, group, hover, units, indent = SECTION_INDENT)

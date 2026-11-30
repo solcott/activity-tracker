@@ -65,6 +65,7 @@ fun PathPresenter(
     var detailsExpanded by rememberRetained { mutableStateOf(false) }
     // Retained, not saved: a new visit opens with the description folded (segments/path-media).
     var descriptionExpanded by rememberRetained { mutableStateOf(false) }
+    var sectionTextsExpanded by rememberRetained { mutableStateOf(persistentSetOf<String>()) }
     // Retained, so coming back from a segment shows the page at once; a retry reloads under it. A new sport filter only regroups what
     // loaded, so it never asks again.
     val loaded = produceRetainedContentState<GetPath.Output?>(null, screen.uri, retry) { segments.pathOutcome(AtUri(screen.uri)) }
@@ -141,6 +142,7 @@ fun PathPresenter(
         collapsed = collapsed,
         detailsExpanded = detailsExpanded,
         descriptionExpanded = descriptionExpanded,
+        sectionTextsExpanded = sectionTextsExpanded,
         profileBase = profileBase,
         profileChart = profileChart,
         conditions = conditions,
@@ -166,6 +168,12 @@ fun PathPresenter(
             }
             PathEvent.OpenOfficialPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = 0))
             PathEvent.ToggleDescription -> descriptionExpanded = !descriptionExpanded
+            is PathEvent.ToggleSectionDescription ->
+                sectionTextsExpanded =
+                    if (event.name in sectionTextsExpanded) sectionTextsExpanded.removing(event.name)
+                    else sectionTextsExpanded.adding(event.name)
+            // A section's official photo leads the trail's photos, before the trail's own (segments/path-media).
+            is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = 0, section = event.name))
             is PathEvent.Open -> open(event.uri)
             is PathEvent.TapRow ->
                 if (event.uri == selection.selected) {
@@ -228,18 +236,29 @@ internal fun contentOf(output: GetPath.Output, sport: String?): PathContent {
     )
 }
 
-/** [groups], longest first, as list items: those in one of [sections] with another row folded under it, the rest as rows. */
+/**
+ * [groups], longest first, as list items: those in one of [sections] with another row folded under it, or with the section's media
+ * (segments/path-page), the rest as rows.
+ */
 private fun itemsOf(groups: List<SegmentGroupRow>, sections: List<GetPath.SectionView>, sport: String?): ImmutableList<PathListItem> {
+    val byName = sections.associateBy { it.name }
     val sectionOf = sections.flatMap { section -> section.segments.map { it to section.name } }.toMap()
     val bySection = groups.groupBy { sectionOf[it.shown.uri] }
     val items = groups.mapNotNull { group ->
-        val name = sectionOf[group.shown.uri]
-        val rows = name?.let(bySection::getValue)
+        val section = sectionOf[group.shown.uri]?.let(byName::get)
+        val rows = section?.let { bySection.getValue(it.name) }
+        val media = section != null && (section.description != null || section.photo != null)
         when {
-            rows == null || rows.size < 2 -> PathListItem.Group(group)
+            rows == null || (rows.size < 2 && !media) -> PathListItem.Group(group)
             // A section is placed where its longest row would be.
             rows.first() === group ->
-                PathListItem.Section(name, rows.toImmutableList(), SegmentGroupRow.groupOf(rows.flatMap { it.members }, sport))
+                PathListItem.Section(
+                    section.name,
+                    rows.toImmutableList(),
+                    SegmentGroupRow.groupOf(rows.flatMap { it.members }, sport),
+                    section.description,
+                    section.photo,
+                )
             else -> null
         }
     }

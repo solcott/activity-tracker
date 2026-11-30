@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.produceRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
@@ -23,10 +24,12 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
+import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
@@ -47,6 +50,7 @@ fun TrailPhotosPresenter(
     reports: TrailReports,
     moderation: ReportRepository,
     blocks: BlockRepository,
+    segments: SegmentRepository,
     clock: Clock,
 ): TrailPhotosState {
     val segment = screen.segment?.let(::AtUri)
@@ -64,9 +68,24 @@ fun TrailPhotosPresenter(
     val pageFailure = (page.state.append as? LoadStatus.Failed)?.takeIf { it != dismissedPageFailure }
     val changes by reports.changes.collectAsState()
     val photos = remember(page.state, changes) { page.state.origin?.let { reports.applyTo(page.state.items) } }
-    // A trail's official photo leads the riders' (segments/path-media): it shifts their indexes by one.
-    val official = page.state.meta
-    val lead = if (official != null) 1 else 0
+    // Opened from a section, its official photo leads, read from the path's view. The photos wait until that read answers, so the one
+    // shown first never moves when it lands; a failed read lets them show without it.
+    val sectionLead by
+        produceRetainedState(SectionLead(resolved = screen.section == null || path == null), screen) {
+            val name = screen.section ?: return@produceRetainedState
+            val uri = path ?: return@produceRetainedState
+            segments.pathOutcome(uri).collect { outcome ->
+                when (outcome) {
+                    is Outcome.Data -> value = SectionLead(true, outcome.data.sections.firstOrNull { it.name == name }?.photo)
+                    is Outcome.Error -> if (!value.resolved) value = SectionLead(true, null)
+                    else -> Unit
+                }
+            }
+        }
+    // A trail's official photo leads the riders' (segments/path-media), after a section's when one was opened: they shift the riders'
+    // indexes by one each.
+    val leads = listOfNotNull(sectionLead.photo, page.state.meta).mapIndexed { at, photo -> officialPage(photo, at) }
+    val lead = leads.size
     val first = ContentState(photos, page.state.origin, page.state.refresh)
     val self = reports.self.value
 
@@ -96,7 +115,7 @@ fun TrailPhotosPresenter(
                         own = photo.author.did.value == self,
                     )
                 }
-                riders?.let { rows -> listOfNotNull(official?.let(::officialPage)) + rows }?.toImmutableList()
+                riders?.takeIf { sectionLead.resolved }?.let { rows -> leads + rows }?.toImmutableList()
             },
         index = index.coerceIn(0, ((photos?.size ?: 1) + lead - 1).coerceAtLeast(0)),
         total = photos?.size?.plus(lead)?.takeIf { page.state.endReached },
@@ -139,8 +158,11 @@ fun TrailPhotosPresenter(
     }
 }
 
-/** A trail's official photo as the viewer's first page (segments/path-media): credited where a rider's names its author. */
-private fun officialPage(photo: OfficialPhotoView): TrailPhotoPage {
+/**
+ * A trail's or section's official photo as one of the viewer's first pages (segments/path-media), the [at]th of them, which keys it apart
+ * from the other: credited where a rider's names its author.
+ */
+private fun officialPage(photo: OfficialPhotoView, at: Int): TrailPhotoPage {
     val credit = PathMediaTexts.officialPhotoCredit(photo)
     return TrailPhotoPage(
         url = photo.image.fullsize,
@@ -150,7 +172,7 @@ private fun officialPage(photo: OfficialPhotoView): TrailPhotoPage {
         age = credit.line,
         tags = null,
         report = "",
-        position = 0,
+        position = at,
         segment = "",
         own = false,
         official = true,
@@ -160,3 +182,6 @@ private fun officialPage(photo: OfficialPhotoView): TrailPhotoPage {
 
 /** How close to the last photo read a swipe loads the next page. */
 private const val PREFETCH = 3
+
+/** Whether the section the viewer was opened from has been read ([resolved]), and its official [photo] if it has one. */
+private data class SectionLead(val resolved: Boolean, val photo: OfficialPhotoView? = null)

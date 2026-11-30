@@ -74,12 +74,39 @@ sealed interface PathListItem {
 
     /**
      * A section of the path's trail family holding [rows], longest first. [summary] gathers every row's members, the longest row's first,
-     * so it reads like a segment group's row: its longest length, its sport groups and which ways they go.
+     * so it reads like a segment group's row: its longest length, its sport groups and which ways they go. [photo] and [officialText] are
+     * the land manager's, from the trail folded into it (segments/path-media); null for none.
      */
     @Immutable
-    data class Section(val name: String, val rows: ImmutableList<SegmentGroupRow>, val summary: SegmentGroupRow) : PathListItem {
+    data class Section(
+        val name: String,
+        val rows: ImmutableList<SegmentGroupRow>,
+        val summary: SegmentGroupRow,
+        val officialText: OfficialTextView? = null,
+        val photo: OfficialPhotoView? = null,
+    ) : PathListItem {
         override val key: String
             get() = "section:$name"
+
+        /** Whether it has a photo or a description, so it stays a section even holding one row (segments/path-page). */
+        val hasMedia: Boolean
+            get() = officialText != null || photo != null
+
+        /** [officialText]'s paragraphs, in order; empty without one. */
+        val paragraphs: List<String>
+            get() = officialText?.let(PathMediaTexts::paragraphs).orEmpty()
+
+        /** The line under its photo, crediting its description too when they share a source; null without a photo. */
+        val photoCredit: MediaCredit?
+            get() = PathMediaTexts.photoCredit(photo, officialText)
+
+        /** The line after its description; null without one, or when [photoCredit] credits both. */
+        val descriptionCredit: MediaCredit?
+            get() = PathMediaTexts.descriptionCredit(officialText, photo)
+
+        /** What its photo's button reads as; null without a photo. */
+        val photoLabel: AppText?
+            get() = photo?.let { PathMediaTexts.photoLabel(it, name) }
 
         /** Its rows' shown segments, by URI, as the map holds their lines. */
         val lineUris: Set<String>
@@ -122,6 +149,8 @@ data class PathState(
     val conditions: PathConditionsCard? = null,
     /** Whether the official description shows whole rather than folded to 4 lines (segments/path-media); every visit starts folded. */
     val descriptionExpanded: Boolean = false,
+    /** The names of the sections whose description shows whole rather than folded to 3 lines; every visit starts folded. */
+    val sectionTextsExpanded: ImmutableSet<String> = persistentSetOf(),
     val eventSink: (PathEvent) -> Unit = {},
 ) : CircuitUiState {
     /** What the list and map show: [filtered], or all of [content] while nothing narrows it. */
@@ -177,7 +206,7 @@ data class PathState(
 
     /** What the photo's button reads as; null without a photo. */
     val photoLabel: AppText?
-        get() = path?.takeIf { it.photo != null }?.let(PathMediaTexts::photoLabel)
+        get() = path?.let { p -> p.photo?.let { PathMediaTexts.photoLabel(it, p.name) } }
 
     /** Who to credit for the path's line, as a segment page credits its line. */
     val credit: SegmentCredit?
@@ -297,6 +326,15 @@ data class PathState(
     /** Whether [section]'s rows are shown. */
     fun isExpanded(section: PathListItem.Section): Boolean = section.name !in collapsed
 
+    /** Whether [section]'s description shows whole (segments/path-media). */
+    fun isTextExpanded(section: PathListItem.Section): Boolean = section.name in sectionTextsExpanded
+
+    /** The event [section]'s More or Less control sends. */
+    fun toggleTextEvent(section: PathListItem.Section): PathEvent = PathEvent.ToggleSectionDescription(section.name)
+
+    /** The event a tap on [section]'s photo sends. */
+    fun openPhotoEvent(section: PathListItem.Section): PathEvent = PathEvent.OpenSectionPhoto(section.name)
+
     /** Whether the list offers to expand or collapse every section at once: with two or more sections. */
     val offersAllSections: Boolean
         get() = sections.size >= 2
@@ -394,6 +432,12 @@ sealed interface PathEvent {
 
     /** A tap on the description's More or Less control: shows it whole, or folds it to 4 lines again. */
     data object ToggleDescription : PathEvent
+
+    /** A tap on section [name]'s description control: shows it whole, or folds it to 3 lines again (segments/path-media). */
+    data class ToggleSectionDescription(val name: String) : PathEvent
+
+    /** Opens the trail's photos at section [name]'s official photo, which then leads them (segments/path-media). */
+    data class OpenSectionPhoto(val name: String) : PathEvent
 }
 
 /**

@@ -148,12 +148,12 @@ data class PathFilter(
         return content.copy(groups = listed.sortedWith(order).toImmutableList(), sectioned = sortedItems.toImmutableList())
     }
 
-    /** [section] holding [rows]: dropped with none, that row with one, else the section of them. */
+    /** [section] holding [rows]: dropped with none, that row with one unless the section has media, else the section of them. */
     private fun narrowedSection(section: PathListItem.Section, rows: List<SegmentGroupRow>, sport: String?): PathListItem? =
-        when (rows.size) {
-            0 -> null
-            1 -> PathListItem.Group(rows.single())
-            else -> PathListItem.Section(section.name, rows.toImmutableList(), SegmentGroupRow.groupOf(rows.flatMap { it.members }, sport))
+        when {
+            rows.isEmpty() -> null
+            rows.size == 1 && !section.hasMedia -> PathListItem.Group(rows.single())
+            else -> section.copy(rows = rows.toImmutableList(), summary = SegmentGroupRow.groupOf(rows.flatMap { it.members }, sport))
         }
 
     private fun matchesFilters(row: SegmentGroupRow, sport: String?, units: UnitSystem): Boolean =

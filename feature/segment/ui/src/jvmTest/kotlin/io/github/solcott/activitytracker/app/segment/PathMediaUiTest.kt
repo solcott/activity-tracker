@@ -11,6 +11,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentSetOf
 
 /** A trail's official photo and description on the Trail page (segments/path-media, segments/path-page). */
 @OptIn(ExperimentalTestApi::class)
@@ -52,5 +53,29 @@ class PathMediaUiTest {
         setContent { AppPreview { PathUi(PathSamples.loaded) } }
         onNodeWithTag(OFFICIAL_PHOTO_TAG).assertDoesNotExist()
         onNodeWithTag(OFFICIAL_DESCRIPTION_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun anExpandedSectionShowsItsMediaOverItsRows() = runComposeUiTest {
+        val events = mutableListOf<PathEvent>()
+        setContent { AppPreview { PathUi(PathSamples.sectionMedia.copy(eventSink = { events += it })) } }
+        onNodeWithTag(SECTION_MEDIA_TAG).assertExists()
+        onNodeWithTag(OFFICIAL_PHOTO_TAG).assertContentDescriptionEquals("Photo of Limelight. Opens the trail's photos.")
+        onNodeWithTag(OFFICIAL_PHOTO_TAG).performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithTag(DESCRIPTION_TOGGLE_TAG).assertTextEquals("More").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(PathEvent.OpenSectionPhoto("Limelight"), PathEvent.ToggleSectionDescription("Limelight")), events)
+    }
+
+    @Test
+    fun aCollapsedSectionHidesItsMedia() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.sectionMedia.copy(collapsed = persistentSetOf("Limelight"))) } }
+        onNodeWithTag(SECTION_MEDIA_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSectionsWholeDescriptionFoldsAgain() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.sectionMediaExpanded) } }
+        onNodeWithText("Less").assertExists()
+        onNodeWithText("Dogs, hikers, and horses are not allowed.").assertExists()
     }
 }
