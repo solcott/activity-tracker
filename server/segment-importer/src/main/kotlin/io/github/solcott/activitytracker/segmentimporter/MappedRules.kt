@@ -48,6 +48,19 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
     /** The lower-cased field holding each feature's last edit date ([DatasetMapping.editDate]); null for none. */
     val editDateField: String? = mapping.editDate?.lowercase()
 
+    private val descriptionField = mapping.description?.lowercase()?.takeIf { mapping.media }
+    private val photoField = mapping.photo?.lowercase()?.takeIf { mapping.media }
+
+    /**
+     * The feature's description, cleaned ([OfficialTexts]), and its photo URL when http(s), if its mapping opts into media
+     * ([DatasetMapping.media], segments/path-media); null when it gives neither.
+     */
+    fun mediaOf(properties: Map<String, String?>): FeatureMedia? {
+        val description = descriptionField?.let { OfficialTexts.clean(properties[it]) }
+        val photo = photoField?.let { properties[it]?.trim() }?.takeIf { PHOTO_URL.matches(it) }
+        return if (description == null && photo == null) null else FeatureMedia(description, photo)
+    }
+
     override fun nameOf(properties: Map<String, String?>): String? = properties[nameField]
 
     override fun featureKey(properties: Map<String, String?>): String? = properties[keyField]?.trim()?.takeIf { it.isNotEmpty() }
@@ -103,6 +116,8 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
     }
 
     private companion object {
+        val PHOTO_URL = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
+
         fun normalized(value: String): String = value.trim().lowercase()
 
         /** Each group's fields, lower-cased, and the values that match it, normalized. */
@@ -115,6 +130,9 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
             tables.filterValues { fields -> fields.any { (field, values) -> properties[field]?.let(::normalized) in values } }.keys
     }
 }
+
+/** A mapped feature's media (segments/path-media): its cleaned [description] and its [photo]'s URL, either or both. */
+internal data class FeatureMedia(val description: String?, val photo: String?)
 
 /** A field value a mapping's value tables don't list: the [field] as the mapping writes it, and the [value] as published. */
 internal data class UnmatchedValue(val field: String, val value: String) : Comparable<UnmatchedValue> {

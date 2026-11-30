@@ -49,6 +49,15 @@ internal data class DatasetMapping(
     val status: DatasetStatus? = null,
     /** The field holding each feature's last edit date, for the run's freshness report (segments/trail-data-quality); null for none. */
     val editDate: String? = null,
+    /**
+     * Whether its licence covers the text and photos it publishes, so its [description] and [photo] fields are read (segments/path-media).
+     * False unless the mapping opts in.
+     */
+    val media: Boolean = false,
+    /** The field holding each feature's description, read only with [media]; null for none. */
+    val description: String? = null,
+    /** The field holding each feature's photo URL, read only with [media]; null for none. */
+    val photo: String? = null,
 ) {
     /**
      * Where the fetch script reads the dataset: an ArcGIS layer by its [url], or a Socrata portal's dataset by its [host] and four-by-four
@@ -181,6 +190,9 @@ internal data class DatasetMapping(
             return it
         }
         if (editDate?.isBlank() == true) return "editDate names a blank field"
+        mediaProblem()?.let {
+            return it
+        }
         for ((attribute, mapped) in attributes) {
             if (attribute !in ATTRIBUTES) return "unknown attribute $attribute"
             fieldProblem(attribute, mapped)?.let {
@@ -207,6 +219,14 @@ internal data class DatasetMapping(
             exclude.values.any { !it.blank && it.containing.isEmpty() } ->
                 "exclude ${exclude.entries.first { (_, e) -> !e.blank && e.containing.isEmpty() }.key} leaves nothing out"
             exclude.values.any { e -> e.containing.any { it.isBlank() } } -> "exclude can't contain blank text"
+            else -> null
+        }
+
+    /** The first thing wrong with [media], [description] and [photo]; null when they're usable. */
+    private fun mediaProblem(): String? =
+        when {
+            description?.isBlank() == true || photo?.isBlank() == true -> "description and photo can't name a blank field"
+            media && description == null && photo == null -> "media needs a description or photo field"
             else -> null
         }
 

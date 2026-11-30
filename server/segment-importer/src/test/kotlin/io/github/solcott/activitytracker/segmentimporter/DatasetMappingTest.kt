@@ -156,6 +156,27 @@ class DatasetMappingTest {
     }
 
     @Test
+    fun mediaOptIn() {
+        val draper = DatasetMapping.read(draperFile)
+        assertEquals(Triple(true, "Description", "Photo"), Triple(draper.media, draper.description, draper.photo))
+        assertTrue(
+            "media needs a description or photo field" in
+                refusal(mapping { it.replace(""""description": "Description",""", "").replace(""""photo": "Photo",""", "") }),
+        )
+        assertTrue("can't name a blank field" in refusal(mapping { it.replace(""""photo": "Photo"""", """"photo": " """") }))
+        assertEquals(false, DatasetMapping.read(mapping { it.replace(""""media": true,""", "") }).media)
+        val rules = MappedRules(DatasetMapping.read(mapping()))
+        assertEquals(
+            FeatureMedia("A loop.", "https://gisdata.example/oak.jpg"),
+            rules.mediaOf(mapOf("description" to "<p>A loop.</p>", "photo" to " https://gisdata.example/oak.jpg ")),
+        )
+        assertEquals(FeatureMedia("A loop.", null), rules.mediaOf(mapOf("description" to "A loop.", "photo" to "ftp://x/oak.jpg")))
+        assertEquals(null, rules.mediaOf(mapOf("description" to " ", "photo" to null)))
+        val off = MappedRules(DatasetMapping.read(mapping { it.replace(""""media": true,""", "") }))
+        assertEquals(null, off.mediaOf(mapOf("description" to "A loop.", "photo" to "https://gisdata.example/oak.jpg")), "no opt-in")
+    }
+
+    @Test
     fun widthTakesAUnit() {
         val operator = """"operator": {"field": "Owner"}"""
         val width = DatasetMapping.read(mapping { it.replace(operator, """$operator, "width": {"field": "Width", "unit": "ft"}""") })

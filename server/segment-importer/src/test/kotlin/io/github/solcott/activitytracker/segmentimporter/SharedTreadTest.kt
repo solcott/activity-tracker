@@ -158,16 +158,19 @@ class SharedTreadTest {
 }
 
 /** A Draper City feature at [points] (latitude, longitude), open to bikes and hikers, of the test mapping's fields. */
+@Suppress("LongParameterList") // A feature's id, name and line, and the fields tests vary.
 internal fun draperFeature(
     key: String,
     name: String,
     points: List<Pair<Double, Double>>,
     dogs: String = "On-Leash",
     surface: String = "Unpaved",
+    /** More properties, as JSON members each preceded by a comma. */
+    more: String = "",
 ): String {
     val coordinates = points.joinToString(",") { (lat, lng) -> "[$lng,$lat]" }
     return """{"type":"Feature","properties":{"Name":"$name","Owner":"Draper City","Surface":"$surface","BikesAllowed":"Yes",""" +
-        """"HikingAllowed":"Yes","DogsAllowed":"$dogs","EquestriansAllowed":"Yes","ID":"$key"},""" +
+        """"HikingAllowed":"Yes","DogsAllowed":"$dogs","EquestriansAllowed":"Yes","ID":"$key"$more},""" +
         """"geometry":{"type":"LineString","coordinates":[$coordinates]}}"""
 }
 

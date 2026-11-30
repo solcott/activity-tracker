@@ -3,7 +3,10 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
+import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
@@ -11,9 +14,14 @@ import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
@@ -108,6 +116,122 @@ class PublishPathsTest {
         assertEquals(listOf("draper"), publishPaths(clients, listOf(draper), VT, clock).published)
         val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "draper"))
         assertEquals(Triple("agency", "CC-BY-4.0", "Draper City GIS Division"), Triple(record.source, record.license, record.attribution))
+    }
+
+    /** Draper's Oak Vista path with its description and photo, fetched from [photoUrl]. */
+    private fun oakVista(photoUrl: String = "http://photos.test/oak.jpg", text: String = "A loop above the city.") =
+        PathEntry(
+            "draper",
+            PathKind.TRAIL,
+            "Oak Vista Trail",
+            listOf(line(0.0, 0.0, 5_000.0)),
+            5_000,
+            "agency",
+            "CC-BY-4.0",
+            "Draper City GIS Division",
+            description = OfficialText(text, "Draper City GIS Division", "CC-BY-4.0"),
+            photo = PhotoSource(photoUrl, "Draper City GIS Division", "CC-BY-4.0"),
+        )
+
+    /** Serves [image] at `http://photos.test/<name>`, and blob uploads, answering each with its CID. */
+    private fun photos(vararg images: Pair<String, ByteArray?>) {
+        for ((name, image) in images) {
+            fake.on("/$name") {
+                if (image == null) respond("", HttpStatusCode.NotFound)
+                else respond(image, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/jpeg"))
+            }
+        }
+        fake.on("com.atproto.repo.uploadBlob") { call ->
+            val bytes = requireNotNull(call.bytes)
+            val cid = EncodedPhoto(bytes, 1, 1).cid
+            json("""{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"$cid"},"mimeType":"image/jpeg","size":${bytes.size}}}""")
+        }
+    }
+
+    private fun held(rkey: String) = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to rkey))
+
+    @Test
+    fun aPathIsPublishedWithItsDescriptionAndPhoto() = runTest {
+        services()
+        photos("oak.jpg" to withExif(jpeg(4032, 3024), orientation = 1))
+        segments += segment("3ka", east = 0.0)
+        val result = publishPaths(clients, listOf(oakVista()), VT, clock)
+        assertEquals(listOf("draper"), result.published)
+        val record = held("draper")
+        assertEquals(oakVista().description, record.description)
+        val photo = assertNotNull(record.photo)
+        assertEquals("Oak Vista Trail", photo.alt)
+        assertEquals("Draper City GIS Division" to "CC-BY-4.0", photo.attribution to photo.license)
+        assertEquals(AspectRatio(2000, 1500), photo.aspectRatio)
+        assertEquals(OfficialPhoto.MIME_TYPE, photo.image.mimeType)
+        assertFalse("photos.test" in repo.getValue(Nsid.FEED_PATH to "draper").toString(), "no record holds the source URL")
+        assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
+    }
+
+    @Test
+    fun anUnchangedPhotoIsNotUploadedAgain() = runTest {
+        services()
+        photos("oak.jpg" to jpeg(800, 600))
+        segments += segment("3ka", east = 0.0)
+        publishPaths(clients, listOf(oakVista()), VT, clock)
+        val again = publishPaths(clients, listOf(oakVista()), VT, clock)
+        assertEquals(emptyList(), again.refreshed, "same text, same photo bytes")
+        assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
+    }
+
+    @Test
+    fun aReplacedPhotoIsUploadedAndThePathRewritten() = runTest {
+        services()
+        photos("oak.jpg" to jpeg(800, 600), "oak-2.jpg" to jpeg(600, 800))
+        segments += segment("3ka", east = 0.0)
+        publishPaths(clients, listOf(oakVista()), VT, clock)
+        val first = held("draper").photo?.image?.ref
+        val result = publishPaths(clients, listOf(oakVista(photoUrl = "http://photos.test/oak-2.jpg")), VT, clock)
+        assertEquals(listOf("draper"), result.refreshed)
+        assertNotEquals(first, held("draper").photo?.image?.ref)
+        assertEquals(AspectRatio(600, 800), held("draper").photo?.aspectRatio)
+        assertEquals(2, fake.calls("com.atproto.repo.uploadBlob").size)
+    }
+
+    @Test
+    fun anUnreachablePhotoIsReportedAndAHeldOneKept() = runTest {
+        services()
+        photos("oak.jpg" to jpeg(800, 600), "gone.jpg" to null)
+        segments += segment("3ka", east = 0.0)
+        val fresh = publishPaths(clients, listOf(oakVista(photoUrl = "http://photos.test/gone.jpg")), VT, clock)
+        assertEquals(listOf("draper"), fresh.published, "published without a photo")
+        assertNull(held("draper").photo)
+        assertEquals(listOf("Oak Vista Trail: HTTP 404"), fresh.photoFailures)
+        publishPaths(clients, listOf(oakVista()), VT, clock)
+        val kept = held("draper").photo
+        assertNotNull(kept)
+        val down = publishPaths(clients, listOf(oakVista(photoUrl = "http://photos.test/gone.jpg")), VT, clock)
+        assertEquals(kept, held("draper").photo, "a feed that's down doesn't wipe the photo")
+        assertEquals(emptyList(), down.refreshed)
+    }
+
+    @Test
+    fun mediaTheFileDropsAreRemoved() = runTest {
+        services()
+        photos("oak.jpg" to jpeg(800, 600))
+        segments += segment("3ka", east = 0.0)
+        publishPaths(clients, listOf(oakVista()), VT, clock)
+        val result = publishPaths(clients, listOf(oakVista().copy(description = null, photo = null)), VT, clock)
+        assertEquals(listOf("draper"), result.refreshed)
+        assertNull(held("draper").description)
+        assertNull(held("draper").photo)
+    }
+
+    @Test
+    fun aChangedDescriptionRewritesThePath() = runTest {
+        services()
+        photos("oak.jpg" to jpeg(800, 600))
+        segments += segment("3ka", east = 0.0)
+        publishPaths(clients, listOf(oakVista()), VT, clock)
+        val result = publishPaths(clients, listOf(oakVista(text = "A loop. Bring water.")), VT, clock)
+        assertEquals(listOf("draper"), result.refreshed)
+        assertEquals("A loop. Bring water.", held("draper").description?.text)
+        assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
     }
 
     @Test

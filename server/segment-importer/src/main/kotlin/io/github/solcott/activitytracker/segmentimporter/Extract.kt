@@ -114,7 +114,8 @@ internal fun extract(
     for ((kind, meters) in tread.sharedMeters) println("Shared ${meters.roundToLong()} trail metres of tread between OSM and $kind")
     writeQuality(QualityReport.of(data, agency, agencyData, tread), out)
     paths?.let { file ->
-        val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence), matcher)
+        val media = agencyData?.media.orEmpty()
+        val entries = withFeatures(pathsOf(data, words, refBridgeM, candidates, tread, precedence, media), matcher)
         file.bufferedWriter().use { writePaths(it, region, entries) }
         val kinds = entries.groupingBy { it.kind }.eachCount().toSortedMap()
         println("Wrote ${entries.size} paths for $region to $file: ${kinds.entries.joinToString { (k, n) -> "$n $k" }}")
@@ -174,10 +175,11 @@ internal fun pathsOf(
     candidates: List<Candidate> = emptyList(),
     tread: SharedTread = SharedTread(data),
     precedence: DatasetPrecedence = DatasetPrecedence.NONE,
+    media: Map<String, FeatureMedia> = emptyMap(),
 ): List<PathEntry> {
     val agencyKeys = data.ways.mapNotNull { way -> way.tags[AgencyRules.KEY]?.let { way.id to it } }.toMap()
     val ways = data.ways.associateBy { it.id }
-    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread, precedence) +
+    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread, precedence, media) +
             RoadPaths.of(data))
         .distinctBy { it.id }
         .sortedBy { it.id }

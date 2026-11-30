@@ -104,6 +104,10 @@ h2 = "2.5.252"
 htmx = "2.0.11"
 # OSM-Binary: the PBF parser osmosis uses, for the segment importer (LGPL-3.0, used unmodified as a library).
 osmpbf = "1.8.0"
+# A trail's official description from a mapped dataset, its HTML turned into plain text, for the segment importer (segments/path-media).
+jsoup = "1.24.1"
+# A trail's official photo's EXIF orientation, applied before the importer strips its metadata (segments/path-media).
+metadataExtractor = "2.22.0"
 # GeoClue over the system D-Bus, the desktop app's location on Linux (segments/segment-browse). MIT; JDK unix sockets, no native code.
 dbusJava = "5.2.2"
 
@@ -232,6 +236,8 @@ jackson-dataformat-cbor = { module = "com.fasterxml.jackson.dataformat:jackson-d
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
 htmx = { module = "org.webjars.npm:htmx.org", version.ref = "htmx" }
 osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+metadata-extractor = { module = "com.drewnoakes:metadata-extractor", version.ref = "metadataExtractor" }
 
 molecule-runtime = { module = "app.cash.molecule:molecule-runtime", version.ref = "molecule" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

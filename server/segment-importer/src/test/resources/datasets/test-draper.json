@@ -6,6 +6,9 @@
   "attribution": "Draper City GIS Division",
   "key": "ID",
   "name": "Name",
+  "media": true,
+  "description": "Description",
+  "photo": "Photo",
   "open": {
     "ride": {"BikesAllowed": ["Yes"]},
     "run": {"HikingAllowed": ["Yes"]},

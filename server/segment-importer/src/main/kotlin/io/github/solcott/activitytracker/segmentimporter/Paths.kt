@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
+import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
@@ -21,7 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The paths file's format; bump it when what a line holds changes. */
-internal const val PATHS_VERSION = 7
+internal const val PATHS_VERSION = 8
 
 /** The first line of a paths file. */
 @Serializable internal data class PathsHeader(val region: String, val pathsVersion: Int)
@@ -57,7 +58,17 @@ internal data class PathEntry(
      * [FeatureMatcher.MAX_ON_PATH]; null for none.
      */
     val features: List<String>? = null,
+    /** Its land manager's description, credited to its dataset (segments/path-media); null for none. */
+    val description: OfficialText? = null,
+    /** Where its land manager's photo is published, credited to its dataset (segments/path-media); null for none. */
+    val photo: PhotoSource? = null,
 )
+
+/**
+ * A path's official photo as a paths file holds it (segments/path-media): the [url] its dataset publishes it at, which `publish-paths`
+ * downloads and re-hosts and no record ever holds, and its credit.
+ */
+@Serializable internal data class PhotoSource(val url: String, val attribution: String, val license: String)
 
 private val json = Json { explicitNulls = false }
 
@@ -139,6 +150,7 @@ internal object TrailPaths {
         ways: Map<Long, OsmWay> = emptyMap(),
         tread: SharedTread? = null,
         precedence: DatasetPrecedence = DatasetPrecedence.NONE,
+        media: Map<String, FeatureMedia> = emptyMap(),
     ): List<PathEntry> {
         // By dataset, not source, so two agency datasets' trails of one name stay apart and precedence picks between them ([folded]).
         val sectioned =
@@ -157,6 +169,7 @@ internal object TrailPaths {
                                     sections = sectionsOf(near, sectioned[key].orEmpty(), agencyKeys),
                                     trail = attributesOf(near, ways, tread),
                                 )
+                                ?.withMediaOf(near, agencyKeys, media)
                         (near.first().rules as? AgencyRules)?.let { rules -> path?.let { kinds[it.id] = rules.kind } }
                         path
                     }
@@ -203,6 +216,31 @@ internal object TrailPaths {
                         FactsAlong(SharedTread.merged(own, piece.lent?.let { factsOf(it, wayGroups) }, agency), piece.meters)
                     }
                 },
+        )
+    }
+
+    /**
+     * This agency path with the description and photo of the features it runs along longest (segments/path-media): each from the feature
+     * with the most length on it that has one, credited to their dataset.
+     */
+    @Suppress("ReturnCount") // A path that isn't an agency's, and a dataset with no media or credit.
+    private fun PathEntry.withMediaOf(trails: List<Trail>, agencyKeys: Map<Long, String>, media: Map<String, FeatureMedia>): PathEntry {
+        val rules = trails.first().rules as? AgencyRules ?: return this
+        val attribution = rules.attribution
+        if (media.isEmpty() || attribution == null) return this
+        val meters = mutableMapOf<String, Double>()
+        for (trail in trails) {
+            for (edge in 0 until trail.nodes.lastIndex) {
+                val feature = agencyKeys[trail.edgeWays[edge]]?.substringBefore('#') ?: continue
+                meters.merge(feature, SegmentGeometry.distanceMeters(trail.points[edge], trail.points[edge + 1]), Double::plus)
+            }
+        }
+        val longest = meters.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
+        val description = longest.firstNotNullOfOrNull { media[it.key]?.description }
+        val photo = longest.firstNotNullOfOrNull { media[it.key]?.photo }
+        return copy(
+            description = description?.let { OfficialText(it, attribution, rules.license) },
+            photo = photo?.let { PhotoSource(it, attribution, rules.license) },
         )
     }
 
@@ -267,7 +305,9 @@ internal object TrailPaths {
         }
         fun root(id: String): String = into[id]?.let(::root) ?: id
         val sportsOf = agency.associate { it.id to it.sports.orEmpty() }
-        val opened = into.keys.groupBy(::root).mapValues { (_, ids) -> ids.flatMap { sportsOf.getValue(it) } }
+        val absorbed = into.keys.groupBy(::root).mapValues { (_, ids) -> ids.sorted() }
+        val opened = absorbed.mapValues { (_, ids) -> ids.flatMap { sportsOf.getValue(it) } }
+        val agencyById = agency.associateBy { it.id }
         val order = SegmentSportGroup.all
         return paths
             .filter { it.id !in into }
@@ -275,7 +315,9 @@ internal object TrailPaths {
                 val more = opened[path.id] ?: return@map path
                 val sports = (path.sports.orEmpty() + more).distinct()
                 // An OSM path's attributes already hold the agency path's where they share tread, by precedence ([SharedTread]).
-                path.copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size })
+                path
+                    .copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size })
+                    .withMediaFrom(absorbed.getValue(path.id).map(agencyById::getValue))
             }
     }
 
@@ -385,6 +427,16 @@ internal object TrailPaths {
         return runs.filter { it.size >= 2 }.sortedByDescending { SegmentGeometry.lengthMeters(it) }.flatMap(PathPieces::of)
     }
 }
+
+/**
+ * This path with the description and photo of the first of [absorbed] that has each, where it has none, still credited to that path's
+ * dataset (segments/path-media).
+ */
+private fun PathEntry.withMediaFrom(absorbed: List<PathEntry>): PathEntry =
+    copy(
+        description = description ?: absorbed.firstNotNullOfOrNull { it.description },
+        photo = photo ?: absorbed.firstNotNullOfOrNull { it.photo },
+    )
 
 /**
  * A region's road paths (segments/path-import): runs of same-named OSM road ways joined end to end, for roads open to bikes or to people on

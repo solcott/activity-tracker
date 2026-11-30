@@ -249,6 +249,70 @@ class PathsTest {
         assertEquals("local", kept.trail?.sources?.dog)
     }
 
+    /** Draper's Oak Vista Trail [eastM] east of the origin, running north [km] km, with [more] properties. */
+    private fun oakVista(key: String = "TC_7", km: Int = 2, eastM: Double = 5.0, more: String = ""): String {
+        val dLng = eastM / (111_320.0 * kotlin.math.cos(Math.toRadians(lat)))
+        return draperFeature(key, "Oak Vista Trail", (0..km * 10).map { north(lat, it * 100.0) to lng + dLng }, more = more)
+    }
+
+    @Test
+    fun anAgencyPathCarriesItsFeaturesMedia() {
+        val draper =
+            draperData(
+                oakVista(more = ""","Description":"A loop. <br><b>Bring water.</b>","Photo":"https://gisdata.example/oak.jpg""""),
+            )
+        val path = pathsOf(osm {} + draper, media = draper.media).single()
+        assertEquals(
+            io.github.solcott.activitytracker.lexicon.app.OfficialText(
+                "A loop.\n\nBring water.",
+                "Draper City GIS Division",
+                "CC-BY-4.0",
+            ),
+            path.description,
+        )
+        assertEquals(PhotoSource("https://gisdata.example/oak.jpg", "Draper City GIS Division", "CC-BY-4.0"), path.photo)
+    }
+
+    @Test
+    fun theLongestFeaturesMediaWin() {
+        val long = oakVista("TC_7", km = 2, more = ""","Description":"The long one.","Photo":null""")
+        val short =
+            draperFeature(
+                "TC_8",
+                "Oak Vista Trail",
+                (20..25).map { north(lat, it * 100.0) to lng + 5.0 / (111_320.0 * kotlin.math.cos(Math.toRadians(lat))) },
+                more = ""","Description":"The short one.","Photo":"https://gisdata.example/short.jpg"""",
+            )
+        val draper = draperData(long, short)
+        val path = pathsOf(osm {} + draper, media = draper.media).single()
+        assertEquals("The long one.", path.description?.text)
+        assertEquals("https://gisdata.example/short.jpg", path.photo?.url, "the longest feature with a photo")
+    }
+
+    @Test
+    fun anAbsorbedAgencyPathPassesOnItsMedia() {
+        val osmData = osm { chain("Oak Vista Trail", 100, 2, { path(it, "bicycle" to "yes") }) }
+        val draper = draperData(oakVista(more = ""","Description":"A loop.","Photo":"https://gisdata.example/oak.jpg""""))
+        val kept = pathsOf(osmData + draper, media = draper.media).single()
+        assertEquals("osm" to "ODbL-1.0", kept.source to kept.license, "the line is still OSM's")
+        assertEquals("Draper City GIS Division" to "CC-BY-4.0", kept.description?.attribution to kept.description?.license)
+        assertEquals("Draper City GIS Division", kept.photo?.attribution)
+        assertEquals(
+            kept,
+            readPaths(StringWriter().also { writePaths(it, "us-utah", listOf(kept)) }.toString().lineSequence()).paths.single(),
+        )
+    }
+
+    @Test
+    fun noOptInNoMedia() {
+        val mapping = DatasetMapping.read(java.io.File(requireNotNull(javaClass.getResource("/datasets/test-draper.json")).toURI()))
+        val file = kotlin.io.path.createTempFile("draper", ".geojsonl").toFile()
+        file.writeText(oakVista(more = ""","Description":"A loop.","Photo":"https://gisdata.example/oak.jpg"""") + "\n")
+        val data = AgencyReader.read(listOf(AgencyDataset(MappedRules(mapping.copy(media = false)), file)))
+        assertTrue(data.media.isEmpty())
+        assertEquals(null to null, pathsOf(osm {} + data, media = data.media).single().let { it.description to it.photo })
+    }
+
     @Test
     fun aRoadPathHoldsItsAttributes() {
         val data = osm { chain("Pine St", 100, 2, { highway("residential", it, "surface" to "asphalt", "lit" to "yes") }) }

@@ -40,6 +40,8 @@ internal class AgencyData(
      * freshness report (segments/trail-data-quality); unreadable dates are left out.
      */
     val editDates: Map<AgencyRules, List<Long>> = emptyMap(),
+    /** Each read mapped feature's media, by `<dataset id>:<key>`, when its mapping opts in ([MappedRules.mediaOf], segments/path-media). */
+    val media: Map<String, FeatureMedia> = emptyMap(),
 )
 
 /** One agency line as published, unsnapped: the groups its feature is open to ([AgencyRules.groupsOf]) and closed to. */
@@ -69,6 +71,7 @@ internal object AgencyReader {
         val unmatched = mutableMapOf<AgencyRules, MutableMap<UnmatchedValue, Int>>()
         val leftOut = mutableMapOf<AgencyRules, Int>()
         val editDates = mutableMapOf<AgencyRules, MutableList<Long>>()
+        val media = mutableMapOf<String, FeatureMedia>()
         for ((rules, file) in datasets) {
             file.bufferedReader().useLines { lines ->
                 for (line in lines) {
@@ -83,6 +86,9 @@ internal object AgencyReader {
                         else -> {
                             features += read
                             editDateOf(rules, json)?.let { editDates.getOrPut(rules) { mutableListOf() } += it }
+                            (rules as? MappedRules)?.mediaOf(propertiesOf(requireNotNull(json)))?.let {
+                                media["${rules.kind}:${read.key}"] = it
+                            }
                         }
                     }
                 }
@@ -100,7 +106,7 @@ internal object AgencyReader {
             sorted
                 .filter { it.rules is MappedRules }
                 .flatMap { feature -> feature.lines.map { FeatureLine("${feature.rules.kind}:${feature.key}", it) } }
-        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut, featureLines, editDates)
+        return AgencyData(ways, snapper.points, skipped, lines, unmatched, leftOut, featureLines, editDates, media)
     }
 
     /**
