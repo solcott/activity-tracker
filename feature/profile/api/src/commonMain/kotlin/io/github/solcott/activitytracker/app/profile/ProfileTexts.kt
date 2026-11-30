@@ -3,16 +3,25 @@ package io.github.solcott.activitytracker.app.profile
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.profile.CalendarDate
+import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.HeightConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** Which row of actions a loaded profile shows under its header ([ProfileState.actions]). */
 enum class ProfileActions {
@@ -38,6 +47,37 @@ enum class FollowLabel {
     Requested,
 }
 
+/** What a row of the profile's About card is about, which picks its icon in each UI. */
+enum class ProfileFactKind {
+    Location,
+    Age,
+    Gender,
+    Height,
+    Weight,
+    Training,
+    MemberSince,
+}
+
+/**
+ * One row of the About card: its [label] leading and [value] trailing. [audience] ("Followers", "Mutuals", "Only me") shows only on the
+ * athlete's own profile, for a detail no one else may see in full (anyone not admitted never receives it), with [audienceDescription] for a
+ * screen reader; both are null for a public detail and on anyone else's profile.
+ */
+@Immutable
+data class ProfileFact(
+    val kind: ProfileFactKind,
+    val label: AppText,
+    val value: AppText,
+    val audience: AppText? = null,
+    val audienceDescription: AppText? = null,
+)
+
+/** A count under the header: the [figure], set larger than its [label], and the list a tap opens ([event]; null when it opens none). */
+@Immutable data class ProfileCount(val figure: AppText, val label: AppText, val event: ProfileEvent?)
+
+/** A sport the athlete lists, as its icon ([type]) and name. */
+@Immutable data class ProfileSport(val type: ActivityType, val label: AppText)
+
 /** One of the athlete's own entries under their header: what it says and the event a tap sends. */
 @Immutable data class ProfileEntry(val label: AppText, val event: ProfileEvent)
 
@@ -56,6 +96,114 @@ object ProfileTexts {
     /** "3 followers", a missing count as none. */
     fun followers(count: Long?): AppText = countText("profile_followers_count", count)
 
+    /**
+     * The About card's rows, in order: location, age, gender, height, weight, training thresholds and when they joined, each only when the
+     * viewer received it. [ownVisibility], given only on the athlete's own profile, marks each non-public detail with who may see it.
+     */
+    fun aboutRows(
+        profile: ProfileView,
+        ownVisibility: DetailsVisibility?,
+        now: Instant,
+        units: UnitSystem,
+        countryName: String?,
+    ): List<ProfileFact> {
+        val details = profile.details ?: ProfileDetails()
+        fun fact(kind: ProfileFactKind, group: DetailGroup?, value: AppText): ProfileFact {
+            // A detail with no visibility chosen reads as Only me, as edit profile shows it; member since is the record's, always public.
+            val audience = if (group == null) null else ownVisibility?.let { group.visibility(it) ?: Visibility.SELF }
+            return ProfileFact(
+                kind,
+                factLabel(kind),
+                value,
+                audience?.let(VisibilityTexts::badge),
+                audience?.let(VisibilityTexts::badgeDescription),
+            )
+        }
+        return listOfNotNull(
+            location(details, countryName)?.let { fact(ProfileFactKind.Location, DetailGroup.Location, it) },
+            details.birthDate
+                ?.let { CalendarDate.age(it, now) }
+                ?.let { fact(ProfileFactKind.Age, DetailGroup.BirthDate, AppText.whole(it)) },
+            details.gender?.let { fact(ProfileFactKind.Gender, DetailGroup.Gender, LabelText.gender(it)) },
+            details.height?.let { fact(ProfileFactKind.Height, DetailGroup.Body, height(it, units)) },
+            details.weight?.let { fact(ProfileFactKind.Weight, DetailGroup.Body, StatText.weight(it, units)) },
+            details.training?.let(::training)?.let { fact(ProfileFactKind.Training, DetailGroup.Training, it) },
+            profile.createdAt?.let { fact(ProfileFactKind.MemberSince, null, memberSince(it)) },
+        )
+    }
+
+    /** A row's label: "Location", "Age", "Training"… */
+    fun factLabel(kind: ProfileFactKind): AppText =
+        AppText.named(
+            when (kind) {
+                ProfileFactKind.Location -> "profile_fact_location"
+                ProfileFactKind.Age -> "profile_fact_age"
+                ProfileFactKind.Gender -> "profile_fact_gender"
+                ProfileFactKind.Height -> "profile_fact_height"
+                ProfileFactKind.Weight -> "profile_fact_weight"
+                ProfileFactKind.Training -> "profile_fact_training"
+                ProfileFactKind.MemberSince -> "profile_fact_member_since"
+            },
+        )
+
+    /**
+     * The training row: the default thresholds that are set, one a line ("FTP 250 W", "Max 188 bpm", "LTHR 172 bpm", "Resting 48 bpm");
+     * null when none is. Never a sport's override or the history, which stay on the Training zones page.
+     */
+    fun training(training: TrainingDetails): AppText? {
+        val parts =
+            listOfNotNull(
+                training.functionalThresholdPower?.let { AppText.named("profile_training_ftp", AppText.whole(it)) },
+                training.maxHeartRate?.let { AppText.named("profile_training_max_hr", AppText.whole(it)) },
+                training.thresholdHeartRate?.let { AppText.named("profile_training_threshold_hr", AppText.whole(it)) },
+                training.restingHeartRate?.let { AppText.named("profile_training_resting_hr", AppText.whole(it)) },
+            )
+        // One a line, so a figure never wraps away from its unit.
+        return parts.reduceOrNull { line, next -> AppText.named("profile_fact_lines", line, next) }
+    }
+
+    /** When the athlete joined, by month: "Mar 2025", in UTC so every viewer reads the same month. */
+    fun memberSince(createdAt: Instant): AppText {
+        val date = createdAt.toLocalDateTime(TimeZone.UTC).date
+        return DateText.monthYear(date.year, date.month.ordinal + 1)
+    }
+
+    /** The sports the athlete lists, in their order, each with its icon. */
+    fun sports(profile: ProfileView): List<ProfileSport> =
+        profile.sports.orEmpty().map { ProfileSport(ActivityType(it), LabelText.sport(it)) }
+
+    /** The counts under the header: activities, then followers and following, which open their lists. */
+    fun counts(profile: ProfileView): List<ProfileCount> =
+        listOf(
+            ProfileCount(
+                AppText.whole(profile.activitiesCount ?: 0L),
+                countLabel("profile_count_activities", profile.activitiesCount),
+                null,
+            ),
+            ProfileCount(
+                AppText.whole(profile.followersCount ?: 0L),
+                countLabel("profile_count_followers", profile.followersCount),
+                ProfileEvent.OpenFollowers,
+            ),
+            ProfileCount(AppText.whole(profile.followsCount ?: 0L), AppText.named("profile_count_following"), ProfileEvent.OpenFollowing),
+        )
+
+    /** The About card's heading. */
+    val about: AppText
+        get() = AppText.named("profile_about")
+
+    /** Under the About card on the athlete's own profile, when a row is marked: who sees the marked and the other rows. */
+    val aboutOwnNote: AppText
+        get() = AppText.named("profile_about_own_note")
+
+    /** The badge saying the athlete follows the viewer. */
+    val followsYou: AppText
+        get() = AppText.named("profile_follows_you")
+
+    /** The badge saying the athlete approves who follows them. */
+    val approvesFollowers: AppText
+        get() = AppText.named("profile_approves_followers")
+
     /** "5 following", a missing count as none. */
     fun following(count: Long?): AppText = AppText.named("profile_following_count", AppText.whole(count ?: 0L))
 
@@ -69,19 +217,6 @@ object ProfileTexts {
             ?.joinToString(", ")
             ?.takeIf { it.isNotEmpty() }
             ?.let(AppText::written)
-
-    /** The facts line: age on [now], gender, height and weight in [units], joined by " · "; null when there are none. */
-    fun facts(details: ProfileDetails, now: Instant, units: UnitSystem): AppText? {
-        val age = details.birthDate?.let { CalendarDate.age(it, now) }
-        val facts =
-            listOfNotNull(
-                age?.let { AppText.Plural("profile_age", it, persistentListOf(AppText.written("$it"))) },
-                details.gender?.let(LabelText::gender),
-                details.height?.let { height(it, units) },
-                details.weight?.let { StatText.weight(it, units) },
-            )
-        return facts.reduceOrNull { line, next -> AppText.named("profile_facts_pair", line, next) }
-    }
 
     /** A height ([mm]) in whole centimeters, or in feet and inches like `5′ 11″`. */
     fun height(mm: Long, units: UnitSystem): AppText =
@@ -168,4 +303,7 @@ object ProfileTexts {
         get() = AppText.named("profile_posts_empty")
 
     private fun countText(name: String, count: Long?): AppText = AppText.count(name, count ?: 0L)
+
+    private fun countLabel(name: String, count: Long?): AppText =
+        AppText.Plural(name, (count ?: 0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
 }

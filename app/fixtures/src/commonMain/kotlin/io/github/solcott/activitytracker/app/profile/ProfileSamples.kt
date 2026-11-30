@@ -23,11 +23,14 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -35,7 +38,20 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.io.bytestring.ByteString
 
 object ProfileSamples {
-    val profile: ProfileView = fakeProfile()
+    /** Alice as anyone sees her: her public city, the sports she lists and when she joined. */
+    val profile: ProfileView =
+        fakeProfile().copy(sports = listOf(Sport.RUN, Sport.RIDE, Sport.HIKE), createdAt = Instant.parse("2025-03-04T10:00:00Z"))
+
+    /** Every detail Alice keeps, as she sees them, with her training thresholds. */
+    private val allDetails =
+        ProfileDetails(
+            location = Location(locality = "Boulder", region = "CO", country = "US"),
+            birthDate = "1990-04-12",
+            gender = "female",
+            height = 1680,
+            weight = 61_500,
+            training = TrainingDetails(functionalThresholdPower = 250, maxHeartRate = 188, thresholdHeartRate = 172, restingHeartRate = 48),
+        )
 
     private fun state(content: ContentState<ProfileView?>) =
         ProfileState(content = content, activities = ContentStates.loaded(FeedSamples.activities), viewerDid = Fixed.BOB.value)
@@ -128,20 +144,30 @@ object ProfileSamples {
                         moreFollowRequests = true,
                         activityInviteCount = 2,
                     ),
-                "details" to
+                "details" to state(ContentStates.loaded(profile.copy(details = allDetails))),
+                // A mutual who approves followers: she follows the viewer back, and they see her Mutuals details.
+                "followsYou" to
                     state(
                         ContentStates.loaded(
                             profile.copy(
-                                details =
-                                    ProfileDetails(
-                                        location = Location(locality = "Boulder", region = "CO", country = "US"),
-                                        birthDate = "1990-04-12",
-                                        gender = "female",
-                                        height = 1680,
-                                        weight = 61_500,
-                                    ),
+                                details = allDetails.copy(birthDate = null, training = null),
+                                followPolicy = FollowPolicy.APPROVE,
+                                viewer = ProfileViewerState(following = follow, followedBy = follow),
                             ),
                         ),
+                    ),
+                // Her own profile, each detail marked with who may see it.
+                "ownDetails" to
+                    own.copy(
+                        content = ContentStates.loaded(profile.copy(details = allDetails)),
+                        ownVisibility =
+                            DetailsVisibility(
+                                location = Visibility.PUBLIC,
+                                birthDate = Visibility.SELF,
+                                gender = Visibility.FOLLOWERS,
+                                weight = Visibility.MUTUALS,
+                                training = Visibility.SELF,
+                            ),
                     ),
                 "labeled" to
                     state(

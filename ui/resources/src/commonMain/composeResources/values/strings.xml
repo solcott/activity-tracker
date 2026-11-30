@@ -944,10 +944,43 @@
     <string name="unit_height_ft_in">%1$s′ %2$s″</string>
     <!-- Two of a profile's facts (age, gender, height, weight) side by side; more are chained. -->
     <string name="profile_facts_pair">%1$s · %2$s</string>
+    <!-- The counts under a profile's header: a figure set large over each of these. -->
+    <plurals name="profile_count_activities">
+        <item quantity="one">Activity</item>
+        <item quantity="other">Activities</item>
+    </plurals>
+    <plurals name="profile_count_followers">
+        <item quantity="one">Follower</item>
+        <item quantity="other">Followers</item>
+    </plurals>
+    <string name="profile_count_following">Following</string>
+    <string name="profile_follows_you">Follows you</string>
+    <string name="profile_approves_followers">Approves followers</string>
+    <string name="profile_about">About</string>
+    <string name="profile_fact_location">Location</string>
+    <string name="profile_fact_age">Age</string>
+    <string name="profile_fact_gender">Gender</string>
+    <string name="profile_fact_height">Height</string>
+    <string name="profile_fact_weight">Weight</string>
+    <string name="profile_fact_training">Training</string>
+    <string name="profile_fact_member_since">Joined</string>
+    <!-- Two lines of one About row (training thresholds), the second under the first; more are chained. -->
+    <string name="profile_fact_lines">%1$s\n%2$s</string>
+    <string name="profile_training_ftp">FTP %1$s W</string>
+    <string name="profile_training_max_hr">Max %1$s bpm</string>
+    <string name="profile_training_threshold_hr">LTHR %1$s bpm</string>
+    <string name="profile_training_resting_hr">Resting %1$s bpm</string>
+    <!-- On the athlete's own profile, under the About card. -->
+    <string name="profile_about_own_note">Details marked with a lock are only shown to the people named. Everything else is public.</string>
 
     <!-- Edit profile -->
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_display_name">Display name</string>
+    <string name="edit_profile_sports">Sports</string>
+    <string name="edit_profile_sports_none">None listed</string>
+    <string name="edit_profile_sports_choose">Your sports</string>
+    <string name="edit_profile_sports_hint">Shown on your profile to everyone.</string>
+    <string name="edit_profile_sports_limit">Up to %1$s sports</string>
     <string name="edit_profile_description">Bio</string>
     <string name="edit_profile_length">%1$d/%2$d</string>
     <string name="edit_profile_photo_change">Change photo</string>

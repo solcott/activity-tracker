@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.data.feed.withRepostOverrides
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.profile.FollowRequests
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -153,6 +154,17 @@ fun ProfilePresenter(
     LaunchedEffect(approves) { requests = if (approves) runSuspendCatching { followRequests.followRequests() }.getOrNull() else null }
     // Counted afresh too, so answering invites and coming back updates it.
     LaunchedEffect(isSelf) { inviteCount = if (isSelf) runSuspendCatching { invites.incoming().pending.size }.getOrDefault(0) else 0 }
+    // Who may see each of the athlete's own details, for the About card's marks: read from their tier spaces, only on their own profile,
+    // and afresh each time it shows, so coming back from edit profile shows what was saved. Kept while it reloads, so marks don't flicker;
+    // a session without the spaces' grant, or a failed read, leaves the details unmarked.
+    var ownVisibility by rememberRetained { mutableStateOf<DetailsVisibility?>(null) }
+    LaunchedEffect(isSelf, reload.key) {
+        if (!isSelf) {
+            ownVisibility = null
+            return@LaunchedEffect
+        }
+        runSuspendCatching { profiles.ownProfile() }.onSuccess { own -> ownVisibility = own.visibility.takeUnless { own.needsSignIn } }
+    }
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,
@@ -165,6 +177,7 @@ fun ProfilePresenter(
         followRequestCount = requests?.pending?.size,
         moreFollowRequests = requests?.truncated == true,
         activityInviteCount = inviteCount,
+        ownVisibility = ownVisibility.takeIf { isSelf },
         error = error,
         reporting = reporting,
         revealed = rememberRevealed(),

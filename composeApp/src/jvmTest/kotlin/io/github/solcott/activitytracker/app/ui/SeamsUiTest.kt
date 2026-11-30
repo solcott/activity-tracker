@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.detail.DataSourceRow
@@ -34,11 +35,12 @@ class SeamsUiTest {
     fun aProfilesAgeIsFromTheSetTime() {
         runComposeUiTest {
             setContent { AppPreview(subUis = SessionPreviewSubUis) { ProfileUi(profile) } }
-            onNodeWithText("36 years old", substring = true).assertExists()
+            // The About card's Age row, label and value merged into one node.
+            onNode(hasText("Age") and hasText("36")).assertExists()
         }
         runComposeUiTest {
             setContent { AppPreview(subUis = SessionPreviewSubUis, now = Instant.parse("2027-06-01T12:00:00Z")) { ProfileUi(profile) } }
-            onNodeWithText("37 years old", substring = true).assertExists()
+            onNode(hasText("Age") and hasText("37")).assertExists()
         }
     }
 

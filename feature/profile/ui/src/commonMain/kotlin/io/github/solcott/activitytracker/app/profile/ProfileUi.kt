@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -31,35 +34,32 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
-import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
-import io.github.solcott.activitytracker.app.ui.LocalClock
-import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.activityItems
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
-import io.github.solcott.activitytracker.app.ui.countryName
-import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -67,8 +67,6 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.moderation.ModerationDecision
-import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -91,64 +89,77 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
     ) { padding ->
         val retry = { state.eventSink(ProfileEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) {
-            val listState = rememberLazyListState()
-            LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) {
-                state.eventSink(ProfileEvent.LoadMorePosts)
-            }
-            ReadableList(listState, Modifier.fillMaxSize(), padding) { listPadding ->
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding = listPadding + PaddingValues(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item(key = HEADER_KEY) {
-                        // The activities show their own refresh below; the header's shows here only when they don't.
-                        RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
-                        state.error?.let { ErrorText(it) }
-                        profile?.let { p ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(
-                                    p.avatar,
-                                    p.shownName,
-                                    72.dp,
-                                    blur = state.avatarBlur,
-                                    onReveal = { state.revealed.eventSink(p.did.value) },
-                                )
-                                Text(handleLabel(p.handle.value), style = MaterialTheme.typography.bodyMedium)
-                            }
-                            ModerationNotice(ModerationDecision.of(p.labels, null, state.isSelf), state.isSelf)
-                            state.bio?.let { Text(it) }
-                            p.details?.let { ProfileDetailsText(it) }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(ProfileTexts.activities(p.activitiesCount).string(), style = MaterialTheme.typography.bodySmall)
-                                AppTextButton(onClick = { state.eventSink(ProfileEvent.OpenFollowers) }) {
-                                    Text(ProfileTexts.followers(p.followersCount).string(), style = MaterialTheme.typography.bodySmall)
-                                }
-                                AppTextButton(onClick = { state.eventSink(ProfileEvent.OpenFollowing) }) {
-                                    Text(ProfileTexts.following(p.followsCount).string(), style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                            ProfileActionsRow(state)
-                        }
-                    }
-                    if (state.showsActivities) {
-                        item(key = TABS_KEY) {
-                            AppSegmentedControl(
-                                labels = ProfileTab.entries.map { ProfileTexts.tab(it).string() }.toImmutableList(),
-                                selected = state.tab.ordinal,
-                                onSelect = { state.eventSink(ProfileEvent.SelectTab(ProfileTab.entries[it])) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                    when (state.tab) {
-                        ProfileTab.Activities -> activitiesSection(state, retry)
-                        ProfileTab.Posts -> postsSection(state)
-                    }
-                }
+            WithWindowWidth(Modifier.fillMaxSize()) { width ->
+                if (width == WindowWidth.Expanded) PanedProfile(state, padding, retry) else ColumnProfile(state, padding, retry)
             }
         }
+    }
+}
+
+/** Under 840dp: one list, the header (identity, sports, counts, actions, About) over the Activities and Posts choice and its list. */
+@Composable
+private fun ColumnProfile(state: ProfileState, contentPadding: PaddingValues, retry: () -> Unit) {
+    val listState = rememberLazyListState()
+    LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = listPadding + PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = HEADER_KEY) { ProfileHeader(state, retry) }
+            profileLists(state, retry)
+        }
+    }
+}
+
+/**
+ * From 840dp: the header in a 400dp pane of its own, scrolling on its own so it stays in view, beside the Activities and Posts choice and
+ * its list, as the activity page lays out its pane.
+ */
+@Composable
+private fun PanedProfile(state: ProfileState, contentPadding: PaddingValues, retry: () -> Unit) {
+    val paneState = rememberLazyListState()
+    val listState = rememberLazyListState()
+    LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    val padding = contentPadding + PaddingValues(16.dp)
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        Box(Modifier.width(SIDE_PANE_WIDTH).fillMaxHeight()) {
+            LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
+                item(key = HEADER_KEY) { ProfileHeader(state, retry) }
+            }
+            AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+        }
+        Box(Modifier.weight(1f, fill = false).widthIn(max = LIST_MAX_WIDTH).fillMaxHeight()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                profileLists(state, retry)
+            }
+            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+        }
+    }
+}
+
+/** The Activities and Posts choice and the chosen list, none while the viewer blocks the athlete. */
+private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit) {
+    if (state.showsActivities) {
+        item(key = TABS_KEY) {
+            AppSegmentedControl(
+                labels = ProfileTab.entries.map { ProfileTexts.tab(it).string() }.toImmutableList(),
+                selected = state.tab.ordinal,
+                onSelect = { state.eventSink(ProfileEvent.SelectTab(ProfileTab.entries[it])) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+    when (state.tab) {
+        ProfileTab.Activities -> activitiesSection(state, retry)
+        ProfileTab.Posts -> postsSection(state)
     }
 }
 
@@ -219,12 +230,26 @@ private fun ProfileBarActions(state: ProfileState) {
 
 /** The athlete's own entries, the Bluesky note, Unblock, or the follow button, as [ProfileState.actions] says. */
 @Composable
-private fun ProfileActionsRow(state: ProfileState) {
+internal fun ProfileActionsRow(state: ProfileState) {
     when (state.actions) {
         ProfileActions.Own -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProfileTexts.ownEntries(state).forEach { entry ->
-                    AppSecondaryButton(onClick = { state.eventSink(entry.event) }) { Text(entry.label.string()) }
+            // Edit profile leads as a button; the rest open lists of their own, so they're rows.
+            val entries = ProfileTexts.ownEntries(state)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                entries.firstOrNull()?.let { edit ->
+                    AppSecondaryButton(onClick = { state.eventSink(edit.event) }, Modifier.fillMaxWidth()) { Text(edit.label.string()) }
+                }
+                val rest = entries.drop(1)
+                if (rest.isNotEmpty()) {
+                    AppCard {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            rest.forEach { entry ->
+                                AppListRow(entry.label.string(), onClick = { state.eventSink(entry.event) }) {
+                                    PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -239,7 +264,7 @@ private fun ProfileActionsRow(state: ProfileState) {
 
         ProfileActions.Unblock -> {
             // A blocked athlete's follows don't count: Unblock is the one thing to do here.
-            AppSecondaryButton(onClick = { state.eventSink(ProfileEvent.ToggleBlock) }) {
+            AppSecondaryButton(onClick = { state.eventSink(ProfileEvent.ToggleBlock) }, Modifier.fillMaxWidth()) {
                 Text(ProfileTexts.block(blocking = true).string())
             }
         }
@@ -250,6 +275,7 @@ private fun ProfileActionsRow(state: ProfileState) {
                 primary = state.followPrimary,
                 pending = state.followPending,
                 onClick = { state.eventSink(ProfileEvent.ToggleFollow) },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -332,16 +358,5 @@ private const val ACTIVITIES_STATUS_KEY = "activitiesStatus"
 private const val TABS_KEY = "tabs"
 private const val NO_ACTIVITIES_KEY = "noActivities"
 
-/** The details this viewer may see: a location line, then age, gender, height and weight ([ProfileTexts]). */
-@Composable
-private fun ProfileDetailsText(details: ProfileDetails, modifier: Modifier = Modifier) {
-    val clock = LocalClock.current
-    val now = remember { clock.now() }
-    val units = LocalUnitSystem.current
-    val location = ProfileTexts.location(details, details.location?.country?.let(::countryName))
-    val facts = ProfileTexts.facts(details, now, units)
-    Column(modifier) {
-        location?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
-        facts?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
-    }
-}
+private val SIDE_PANE_WIDTH = 400.dp
+private val LIST_MAX_WIDTH = 720.dp
