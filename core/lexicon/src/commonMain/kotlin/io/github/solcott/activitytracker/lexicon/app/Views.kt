@@ -348,7 +348,19 @@ data class PathView(
     val trail: TrailAttributes? = null,
     /** What its land manager says right now (segments/official-trail-status); null when nothing current is known. */
     val officialStatus: OfficialStatus? = null,
+    /** As [PathRecord.description] (segments/path-media); null for none. */
+    val description: OfficialTextView? = null,
+    /** As [PathRecord.photo], linked through the AppView (segments/path-media); null for none. */
+    val photo: OfficialPhotoView? = null,
 )
+
+/** `app.activitytracker.feed.defs#officialTextView`: a land manager's text about a trail (segments/path-media). */
+@Immutable @Serializable data class OfficialTextView(val text: String, val attribution: String, val license: String)
+
+/**
+ * `app.activitytracker.feed.defs#officialPhotoView`: a land manager's photo of a trail (segments/path-media), linked through the AppView.
+ */
+@Immutable @Serializable data class OfficialPhotoView(val image: ActivityMediaView.Image, val attribution: String, val license: String)
 
 /**
  * `app.activitytracker.feed.defs#officialStatus`: whether a trail's land manager says it is open or closed right now

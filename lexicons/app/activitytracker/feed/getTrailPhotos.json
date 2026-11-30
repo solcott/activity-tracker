@@ -21,7 +21,8 @@
           "required": ["photos"],
           "properties": {
             "cursor": { "type": "string" },
-            "photos": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailPhotoView" } }
+            "photos": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailPhotoView" } },
+            "official": { "type": "ref", "ref": "app.activitytracker.feed.defs#officialPhotoView", "description": "For a path, its land manager's photo (segments/path-media), on the first page only (no cursor); clients list it before the photos. Never for a segment." }
           }
         }
       },

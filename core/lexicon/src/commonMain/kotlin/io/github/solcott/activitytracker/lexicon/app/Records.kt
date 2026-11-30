@@ -820,6 +820,10 @@ data class PathRecord(
      * [OfficialFeatures.MAX_ON_PATH]; null for none.
      */
     val features: List<String>? = null,
+    /** Its land manager's description of it (segments/path-media); null for none. Honoured only for the segment importer's records. */
+    val description: OfficialText? = null,
+    /** Its land manager's photo of it, hosted in the importer's repo (segments/path-media); null for none. */
+    val photo: OfficialPhoto? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_PATH,
 ) {
     companion object {
@@ -837,6 +841,53 @@ data class PathRecord(
 
         /** The lexicon's `maxLength` for each of [lines]. */
         const val MAX_PIECE_CHARS = 100_000
+    }
+}
+
+/**
+ * `app.activitytracker.feed.path#officialText`: text a land manager publishes about a trail, credited to its source (segments/path-media).
+ */
+@Serializable
+data class OfficialText(
+    /** Plain text, paragraphs separated by a blank line: at most [MAX_GRAPHEMES] graphemes, not empty once trimmed. */
+    val text: String,
+    /** Who to credit for it, at most 100 graphemes. */
+    val attribution: String,
+    /** Its licence, as an SPDX identifier. */
+    val license: String,
+) {
+    companion object {
+        /** The lexicon's `maxGraphemes` for [text]. */
+        const val MAX_GRAPHEMES = 3000
+
+        /** The lexicon's `maxLength` for [text]. */
+        const val MAX_LENGTH = 30_000
+    }
+}
+
+/**
+ * `app.activitytracker.feed.path#officialPhoto`: a land manager's photo of a trail, re-encoded without metadata and stored in the
+ * importer's repo, credited to its source (segments/path-media).
+ */
+@Serializable
+data class OfficialPhoto(
+    /** A JPEG of at most [MAX_BYTES], at most [MAX_SIDE] px on its long side. */
+    val image: BlobRef,
+    /** The trail's name. */
+    val alt: String,
+    val attribution: String,
+    /** An SPDX identifier. */
+    val license: String,
+    val aspectRatio: AspectRatio? = null,
+) {
+    companion object {
+        /** The lexicon's `maxSize`. */
+        const val MAX_BYTES = 2_000_000L
+
+        /** The longest side the importer encodes, in pixels. */
+        const val MAX_SIDE = 2000
+
+        const val MIME_TYPE = "image/jpeg"
     }
 }
 

@@ -42,8 +42,32 @@
             "description": "The sections of the path's trail family that its imported segments are named after (segments/segment-paths), in the order the Trail page lists them by. A segment is in the first section naming it. Absent means none."
           },
           "features": { "type": "array", "maxLength": 256, "items": { "type": "string", "maxLength": 128 }, "description": "As feed.segment#features: the mapped datasets' features the path lies along (segments/official-trail-status). Honoured only for the segment importer's records." },
+          "description": { "type": "ref", "ref": "#officialText", "description": "Its land manager's own description of the trail (segments/path-media): plain text from a mapped dataset whose licence covers it. Honoured only for the segment importer's records." },
+          "photo": { "type": "ref", "ref": "#officialPhoto", "description": "Its land manager's photo of the trail (segments/path-media), re-encoded without metadata and stored in the importer's repo; a record never names where it was fetched from. Honoured only for the segment importer's records." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
+      }
+    },
+    "officialText": {
+      "type": "object",
+      "description": "Text a land manager publishes about a trail, credited to its source (segments/path-media).",
+      "required": ["text", "attribution", "license"],
+      "properties": {
+        "text": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000, "description": "Plain text: no markup, paragraphs separated by a blank line. Not empty once trimmed." },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for it, such as Draper City GIS Division." },
+        "license": { "type": "string", "maxLength": 64, "description": "Its licence, as an SPDX identifier such as CC-BY-4.0." }
+      }
+    },
+    "officialPhoto": {
+      "type": "object",
+      "description": "A land manager's photo of a trail, credited to its source (segments/path-media).",
+      "required": ["image", "alt", "attribution", "license"],
+      "properties": {
+        "image": { "type": "blob", "accept": ["image/jpeg"], "maxSize": 2000000, "description": "At most 2000 px on its long side, without metadata." },
+        "alt": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Alt text: the trail's name." },
+        "aspectRatio": { "type": "ref", "ref": "app.activitytracker.feed.activity#aspectRatio" },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "license": { "type": "string", "maxLength": 64, "description": "An SPDX identifier, such as CC-BY-4.0." }
       }
     },
     "section": {

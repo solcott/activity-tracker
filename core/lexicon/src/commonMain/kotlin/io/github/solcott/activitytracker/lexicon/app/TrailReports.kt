@@ -141,7 +141,8 @@ object GetTrailPhotos {
     /** Exactly one of [segment] and [path]: one segment's photos, or those on every segment of a trail or road. */
     @Serializable data class Params(val segment: AtUri? = null, val path: AtUri? = null, val limit: Int? = null, val cursor: String? = null)
 
-    @Serializable data class Output(val photos: List<TrailPhotoView>, val cursor: String? = null)
+    /** [official]: a path's land manager's photo (segments/path-media), on the first page only; listed before [photos]. */
+    @Serializable data class Output(val photos: List<TrailPhotoView>, val cursor: String? = null, val official: OfficialPhotoView? = null)
 
     val method = XrpcQuery(Nsid.FEED_GET_TRAIL_PHOTOS, Params.serializer(), Output.serializer())
 }

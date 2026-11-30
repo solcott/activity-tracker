@@ -374,6 +374,26 @@
         "source": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who sets it, such as Draper City." }
       }
     },
+    "officialTextView": {
+      "type": "object",
+      "description": "A land manager's text about a trail (segments/path-media) as a viewer sees it.",
+      "required": ["text", "attribution", "license"],
+      "properties": {
+        "text": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000, "description": "Plain text, paragraphs separated by a blank line." },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "license": { "type": "string", "maxLength": 64, "description": "An SPDX identifier, such as CC-BY-4.0." }
+      }
+    },
+    "officialPhotoView": {
+      "type": "object",
+      "description": "A land manager's photo of a trail (segments/path-media) as a viewer sees it.",
+      "required": ["image", "attribution", "license"],
+      "properties": {
+        "image": { "type": "ref", "ref": "#imageView", "description": "Linked through the AppView's media redirect, never the land manager's server." },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "license": { "type": "string", "maxLength": 64, "description": "An SPDX identifier, such as CC-BY-4.0." }
+      }
+    },
     "pathView": {
       "type": "object",
       "description": "A trail or road (segments/segment-paths) as a viewer sees it.",
@@ -392,7 +412,9 @@
         "groupCount": { "type": "integer", "minimum": 0, "description": "How many segment groups those segments form." },
         "oneWays": { "type": "array", "items": { "type": "ref", "ref": "#pathOneWay" }, "description": "The sport groups among sports whose segments on it are all served one-way, other than alpine, each with the way it goes (segments/segment-paths), in the app's order. Absent or empty when none." },
         "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
-        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." }
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
+        "description": { "type": "ref", "ref": "#officialTextView", "description": "As feed.path#description (segments/path-media). Absent when it has none." },
+        "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." }
       }
     },
     "segmentView": {
