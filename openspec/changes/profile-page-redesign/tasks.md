@@ -20,4 +20,4 @@
 
 ## 5. Verify
 - [x] 5.1 `./gradlew check`, Android screenshot references, iOS snapshots on iOS 26.0
-- [ ] 5.2 Local stack: a non-follower, a one-way follower, a mutual and the owner see what their tiers allow
+- [x] 5.2 Local stack: a non-follower, a one-way follower, a mutual and the owner see what their tiers allow
