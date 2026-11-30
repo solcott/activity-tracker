@@ -81,7 +81,7 @@ enum RemoteImages {
     struct NotHeld: Error {}
 }
 
-/// An athlete's picture in a circle, with their initial under it until it loads and when they have none, as on the other platforms.
+/// An athlete's picture in a circle, with their initial on a neutral fill under it until it loads and when they have none, as on the other platforms.
 /// The initial is Kotlin's (`avatarInitial`).
 struct Avatar: View {
     let url: String?
@@ -90,10 +90,10 @@ struct Avatar: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(.tint.opacity(0.18))
+            Circle().fill(Color(.secondarySystemFill))
             Text(AppPackage.avatarInitial(name: name))
                 .font(.system(size: size * 0.42, weight: .semibold))
-                .foregroundStyle(.tint)
+                .foregroundStyle(.secondary)
             RemoteImage(url, maxSize: CGSize(width: size, height: size)) { Color.clear }
         }
         .frame(width: size, height: size)

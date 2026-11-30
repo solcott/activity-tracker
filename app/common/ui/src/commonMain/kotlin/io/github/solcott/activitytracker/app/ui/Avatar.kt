@@ -41,7 +41,10 @@ fun Avatar(
     }
 }
 
-/** The circle behind an [Avatar], with [name]'s initial under [content]. For an image that isn't at a URL yet. */
+/**
+ * The circle behind an [Avatar], with [name]'s initial under [content]. For an image that isn't at a URL yet. A neutral tone, not the brand
+ * violet, which DESIGN.md keeps for actions, selection and focus.
+ */
 @Composable
 fun AvatarFrame(
     name: String,
@@ -50,12 +53,12 @@ fun AvatarFrame(
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             avatarInitial(name).string(),
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = if (size.value >= LARGE_AVATAR_DP) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.labelLarge,
         )
         content()
