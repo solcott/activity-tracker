@@ -15,10 +15,10 @@ private fun PreviewCard(activity: ActivityView) {
 }
 
 /** A card with a map and a preview under it, taller than a component's frame: light and dark, each at 1x and 1.5x font scale. */
-@Preview(name = "light", widthDp = 400, heightDp = 800)
-@Preview(name = "light-large-text", widthDp = 400, heightDp = 960, fontScale = 1.5f)
-@Preview(name = "dark", widthDp = 400, heightDp = 800, uiMode = UI_MODE_NIGHT_YES)
-@Preview(name = "dark-large-text", widthDp = 400, heightDp = 960, uiMode = UI_MODE_NIGHT_YES, fontScale = 1.5f)
+@Preview(name = "light", widthDp = 400, heightDp = 800, device = SCREENSHOT_DEVICE)
+@Preview(name = "light-large-text", widthDp = 400, heightDp = 960, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 800, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark-large-text", widthDp = 400, heightDp = 960, uiMode = UI_MODE_NIGHT_YES, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
 private annotation class PreviewTallCardVariants
 
 /** A ski day's map with its runs under a hairline and their title. */
