@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The paths file's format; bump it when what a line holds changes. */
-internal const val PATHS_VERSION = 8
+internal const val PATHS_VERSION = 9
 
 /** The first line of a paths file. */
 @Serializable internal data class PathsHeader(val region: String, val pathsVersion: Int)
@@ -61,6 +61,11 @@ internal data class PathEntry(
     val description: OfficialText? = null,
     /** Where its land manager's photo is published, credited to its dataset (segments/path-media); null for none. */
     val photo: PhotoSource? = null,
+    /**
+     * Where the land manager's photo of each of its [sections] is published, by section name, from the agency trail folded into it
+     * (segments/path-import); null for none. A section's description is on the section itself, and [sections] never hold a photo here.
+     */
+    val sectionPhotos: Map<String, PhotoSource>? = null,
 )
 
 /**
@@ -324,16 +329,24 @@ internal object TrailPaths {
         val order = SegmentSportGroup.all
         return paths
             .filter { it.id !in into }
-            .map { path -> byOsm.sections[path.id]?.let { path.copy(sections = it) } ?: path }
+            .map { path -> byOsm.sections[path.id]?.let { path.copy(sections = it, sectionPhotos = byOsm.sectionPhotos[path.id]) } ?: path }
             .map { path ->
                 val more = opened[path.id] ?: return@map path
                 val sports = (path.sports.orEmpty() + more).distinct()
                 // An OSM path's attributes already hold the agency path's where they share tread, by precedence ([SharedTread]).
                 path
                     .copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size })
-                    .withMediaFrom(absorbed.getValue(path.id).map(agencyById::getValue))
+                    .withMediaFrom(absorbed.getValue(path.id).map(agencyById::getValue).filter { sameTrail(it.name, path.name, names) })
             }
     }
+
+    /**
+     * Whether an absorbed path named [absorbed] describes the whole of the path named [kept], so its media may pass on: their names agree
+     * by [names], or, without it, are equal ignoring case. A part of a trail, such as Limelight dropped into Rush Trail's section, keeps
+     * its description and photo to itself.
+     */
+    private fun sameTrail(absorbed: String, kept: String, names: NameAgreement?): Boolean =
+        names?.agree(absorbed, kept) ?: absorbed.equals(kept, ignoreCase = true)
 
     /** How near two trails of one family may come and still be one trail: pieces split by short unnamed connectors. */
     private const val JOIN_M = 250.0
@@ -407,7 +420,7 @@ internal object TrailPaths {
 
 /**
  * This path with the description and photo of the first of [absorbed] that has each, where it has none, still credited to that path's
- * dataset (segments/path-media).
+ * dataset (segments/path-media). [absorbed] holds only paths of the same trail, never one standing for a section of it.
  */
 private fun PathEntry.withMediaFrom(absorbed: List<PathEntry>): PathEntry =
     copy(

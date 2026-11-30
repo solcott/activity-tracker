@@ -48,11 +48,15 @@ The importer SHALL download a path's photo from its feature's photo URL only ove
 - **THEN** the path carries no photo, and the run reports it
 
 ### Requirement: Absorbed agency paths pass on their media
-When an OSM path absorbs an agency path (`segments/path-import`), it SHALL take the agency path's description and photo, each keeping the agency path's attribution and licence.
+When an OSM path absorbs an agency path (`segments/path-import`) whose name agrees with its own, it SHALL take the agency path's description and photo, each keeping the agency path's attribution and licence. An absorbed agency path whose name doesn't agree with the keeping path's, such as one that joins a section of it, SHALL pass on neither, since its text and photo describe only part of the trail.
 
 #### Scenario: Oak Vista in OSM and Draper
 - **WHEN** the OSM path "Oak Vista Trail" absorbs Draper's Oak Vista Trail
 - **THEN** it carries Draper's description and photo credited to "Draper City GIS Division", and its line is still credited to OpenStreetMap
+
+#### Scenario: Limelight's description stays off Rush Trail
+- **WHEN** the OSM path "Rush Trail" absorbs Draper's Limelight Trail into its Limelight section, and Draper describes Limelight
+- **THEN** Rush Trail carries no description from Limelight
 
 ### Requirement: Publishing paths keeps media current
 `publish-paths` SHALL write a path's description and photo, and rewrite the path when its description text or photo bytes differ from its record's. It SHALL remove them when the paths file's path has none, and SHALL NOT upload a photo again whose bytes are unchanged.

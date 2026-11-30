@@ -112,11 +112,12 @@ internal suspend fun publishPaths(
             val old = held[path.id] ?: return@mapNotNull null
             val newTrail = trailChange(old.record, path.trail) != null
             val newFeatures = featuresChange(old.record, path.features) != null
-            val photo = media.photoFor(path, old.photo)
-            val due = rewrite || old.staleFor(path, photo) || newTrail || newFeatures || region !in old.regions.orEmpty()
+            val plan = media.planFor(path, old)
+            val due = rewrite || old.staleFor(path, plan) || newTrail || newFeatures || region !in old.regions.orEmpty()
             if (!due) return@mapNotNull null
             if (newTrail) trailChanged += path.id
-            Draft(Nsid.FEED_PATH, path.id, pathRecord(path, clock, regionsWith(old.regions, region), media.upload(photo)))
+            val uploaded = media.upload(plan)
+            Draft(Nsid.FEED_PATH, path.id, pathRecord(path, clock, regionsWith(old.regions, region), uploaded.photo, uploaded.sections))
         }
         clients.writer.update(repo, changed)
         refreshed += changed.map { it.rkey }
@@ -126,7 +127,10 @@ internal suspend fun publishPaths(
         val drafts =
             publishable
                 .filter { it.id in needs.paths && it.id !in held }
-                .map { Draft(Nsid.FEED_PATH, it.id, pathRecord(it, clock, listOf(region), media.upload(media.photoFor(it, null)))) }
+                .map {
+                    val uploaded = media.upload(media.planFor(it, null))
+                    Draft(Nsid.FEED_PATH, it.id, pathRecord(it, clock, listOf(region), uploaded.photo, uploaded.sections))
+                }
         clients.writer.create(repo, drafts) { draft, created -> if (created) published += draft.rkey }
     }
     return PublishPathsResult(published, refreshed, removed, released, unpathed, stoppedBy, trail, photoFailures)
@@ -183,48 +187,72 @@ private suspend fun pathsNeeded(clients: Clients, paths: List<PathEntry>, repo: 
 }
 
 /**
- * The photo a path's record is to hold (segments/path-media): [held], the record's own, reused as it is; [fresh], newly encoded bytes not
- * uploaded yet; or neither, for none.
+ * A photo a path's record is to hold, for the path or one of its sections (segments/path-media): [held], the record's own, reused as it is;
+ * [fresh], newly encoded bytes not uploaded yet, to be credited with [alt] and [source]; or neither, for none.
  */
-private class PlannedPhoto(val held: OfficialPhoto? = null, val fresh: EncodedPhoto? = null, val path: PathEntry? = null) {
+private class PlannedPhoto(
+    val held: OfficialPhoto? = null,
+    val fresh: EncodedPhoto? = null,
+    val alt: String? = null,
+    val source: PhotoSource? = null,
+) {
     /** The blob reference the record will hold, a fresh photo's by the CID its bytes will get; null for none. */
     val ref: BlobRef.Link?
         get() = held?.image?.ref ?: fresh?.let { BlobRef.Link(it.cid) }
 }
 
+/** The photos a path's record is to hold: its own [photo], and each section's by section name ([sections]). */
+private class MediaPlan(val photo: PlannedPhoto, val sections: Map<String, PlannedPhoto>)
+
+/** A path's own photo and its sections' photos by section name, uploaded. */
+private class UploadedMedia(val photo: OfficialPhoto?, val sections: Map<String, OfficialPhoto>)
+
 /**
- * Plans and uploads paths' photos for [publishPaths] (segments/path-media): a photo whose bytes the record already holds (by CID) is never
- * uploaded again, and a photo that can't be fetched leaves the record's own in place, reported in [failures].
+ * Plans and uploads paths' and sections' photos for [publishPaths] (segments/path-media): a photo whose bytes the record already holds (by
+ * CID) is never uploaded again, and a photo that can't be fetched leaves the record's own in place, reported in [failures].
  */
 private class PathMedia(private val clients: Clients, private val failures: MutableList<String>) {
-    suspend fun photoFor(path: PathEntry, held: OfficialPhoto?): PlannedPhoto {
-        val source = path.photo ?: return PlannedPhoto()
+    /** The photos [path]'s record is to hold, given the record [held] in the repo, if any. */
+    suspend fun planFor(path: PathEntry, held: HeldPath?): MediaPlan {
+        val heldSections = held?.sections.orEmpty().associate { it.name to it.photo }
+        val sections =
+            path.sections.orEmpty().associate { section ->
+                val label = "${path.name} › ${section.name}"
+                section.name to photoFor(section.name, label, path.sectionPhotos?.get(section.name), heldSections[section.name])
+            }
+        return MediaPlan(photoFor(path.name, path.name, path.photo, held?.photo), sections.filterValues { it.ref != null })
+    }
+
+    private suspend fun photoFor(alt: String, label: String, source: PhotoSource?, held: OfficialPhoto?): PlannedPhoto {
+        if (source == null) return PlannedPhoto()
         return when (val fetched = clients.photos.fetch(source.url)) {
             is PhotoFetch.Got ->
-                if (held?.image?.ref?.link == fetched.photo.cid) PlannedPhoto(held = held.credited(path, source))
-                else PlannedPhoto(fresh = fetched.photo, path = path)
+                if (held?.image?.ref?.link == fetched.photo.cid) PlannedPhoto(held = held.credited(alt, source))
+                else PlannedPhoto(fresh = fetched.photo, alt = alt, source = source)
             is PhotoFetch.Failed -> {
-                failures += "${path.name}: ${fetched.reason}"
-                PlannedPhoto(held = held?.credited(path, source))
+                failures += "$label: ${fetched.reason}"
+                PlannedPhoto(held = held?.credited(alt, source))
             }
         }
     }
 
-    /** [photo] as the record's, its fresh bytes uploaded first; null for none. */
+    /** [plan]'s photos as the record's, fresh bytes uploaded first. */
+    suspend fun upload(plan: MediaPlan): UploadedMedia =
+        UploadedMedia(upload(plan.photo), plan.sections.mapNotNull { (name, photo) -> upload(photo)?.let { name to it } }.toMap())
+
     @Suppress("ReturnCount") // A held photo, and none.
-    suspend fun upload(photo: PlannedPhoto): OfficialPhoto? {
+    private suspend fun upload(photo: PlannedPhoto): OfficialPhoto? {
         photo.held?.let {
             return it
         }
         val fresh = photo.fresh ?: return null
-        val path = requireNotNull(photo.path)
-        val source = requireNotNull(path.photo)
+        val source = requireNotNull(photo.source)
         val blob = clients.pds.uploadBlob(fresh.bytes, OfficialPhoto.MIME_TYPE)
-        return OfficialPhoto(blob, path.name, source.attribution, source.license, AspectRatio(fresh.width, fresh.height))
+        return OfficialPhoto(blob, requireNotNull(photo.alt), source.attribution, source.license, AspectRatio(fresh.width, fresh.height))
     }
 
-    private fun OfficialPhoto.credited(path: PathEntry, source: PhotoSource) =
-        copy(alt = path.name, attribution = source.attribution, license = source.license)
+    private fun OfficialPhoto.credited(alt: String, source: PhotoSource) =
+        copy(alt = alt, attribution = source.attribution, license = source.license)
 }
 
 /** A published path's name, line pieces, sport groups, regions and sections, and its [record] as the repo holds it. */
@@ -244,14 +272,16 @@ private data class HeldPath(
     val photo: OfficialPhoto? =
         record["photo"]?.let { runCatching { AtJson.decodeFromJsonElement(OfficialPhoto.serializer(), it) }.getOrNull() }
 
-    /** Whether its name, line, sports, sections, description or photo ([planned]) differ from [path]'s. */
-    fun staleFor(path: PathEntry, planned: PlannedPhoto): Boolean =
+    /** Whether its name, line, sports, sections, description or photos ([planned]) differ from [path]'s. */
+    fun staleFor(path: PathEntry, planned: MediaPlan): Boolean =
         name != path.name ||
             lines != path.lines ||
             sports != path.sports ||
-            sections != path.sections ||
+            sections?.map { it.copy(photo = null) } != path.sections?.map { it.copy(photo = null) } ||
             description != path.description ||
-            planned.ref != photo?.image?.ref
+            planned.photo.ref != photo?.image?.ref ||
+            sections.orEmpty().associate { it.name to it.photo?.image?.ref }.filterValues { it != null } !=
+                planned.sections.mapValues { it.value.ref }
 
     /** The record as held, listing only [regions]. */
     fun withRegions(regions: List<String>): JsonObject = JsonObject(record + (REGIONS to JsonArray(regions.map(::JsonPrimitive))))
@@ -277,7 +307,13 @@ private suspend fun heldPaths(clients: Clients, repo: String): Map<String, HeldP
 }
 
 /** [path] as the `feed.path` record published for it, listed by [regions], holding [photo] (segments/path-media). */
-internal fun pathRecord(path: PathEntry, clock: Clock, regions: List<String>? = null, photo: OfficialPhoto? = null): JsonObject =
+internal fun pathRecord(
+    path: PathEntry,
+    clock: Clock,
+    regions: List<String>? = null,
+    photo: OfficialPhoto? = null,
+    sectionPhotos: Map<String, OfficialPhoto> = emptyMap(),
+): JsonObject =
     AtJson.encodeToJsonElement(
             PathRecord.serializer(),
             PathRecord(
@@ -290,7 +326,7 @@ internal fun pathRecord(path: PathEntry, clock: Clock, regions: List<String>? = 
                 attribution = path.attribution,
                 sports = path.sports,
                 regions = regions,
-                sections = path.sections,
+                sections = path.sections?.map { it.copy(photo = sectionPhotos[it.name]) },
                 trail = path.trail,
                 features = path.features?.ifEmpty { null },
                 description = path.description,

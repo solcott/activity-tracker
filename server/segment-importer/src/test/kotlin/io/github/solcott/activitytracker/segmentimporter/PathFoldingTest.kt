@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -114,6 +116,49 @@ class PathFoldingTest {
         assertTrue(draperIds.isNotEmpty())
         assertTrue(limelight.segments.containsAll(draperIds), "${limelight.segments} holds $draperIds")
         assertTrue(candidates.any { it.source == "osm" && it.id in limelight.segments }, "beside OSM's own")
+    }
+
+    @Test
+    fun aSectionsMediaGoToItsSection() {
+        val feature =
+            draper("TC_9", "Limelight Trail", 1_000.0, 1_200.0, 200.0)
+                .replace(
+                    "\"ID\":\"TC_9\"",
+                    "\"ID\":\"TC_9\",\"Description\":\"A downhill only trail.\"," +
+                        "\"Photo\":\"https://gis.example/Photos/Limelight Trail.jpg\"",
+                )
+        val draper = draperData(feature)
+        val data =
+            osm {
+                trail("Rush Trail - 2112", 100, 0, 1_000)
+                trail("Rush Trail - Limelight", 110, 1_000, 2_500)
+            } + draper
+        val candidates = candidatesOf(data, ClosureFilter(data.agencyLines))
+        val rush = pathsOf(data, candidates = candidates, media = draper.media).single { it.kind == PathKind.TRAIL }
+        assertEquals("Rush Trail", rush.name)
+        assertNull(rush.description, "Limelight's description describes only its section")
+        assertNull(rush.photo)
+        val limelight = rush.sections.orEmpty().single { it.name == "Limelight" }
+        assertEquals(OfficialText("A downhill only trail.", "Draper City GIS Division", "CC-BY-4.0"), limelight.description)
+        assertNull(limelight.photo, "a paths file's section holds its photo's source apart")
+        assertEquals(
+            mapOf("Limelight" to PhotoSource("https://gis.example/Photos/Limelight%20Trail.jpg", "Draper City GIS Division", "CC-BY-4.0")),
+            rush.sectionPhotos,
+        )
+        assertTrue(rush.sections.orEmpty().filter { it.name != "Limelight" }.all { it.description == null })
+    }
+
+    @Test
+    fun anotherNamesMediaGoNowhere() {
+        val feature =
+            draper("TC_10", "Oak Hollow Trail", 0.0, 1_900.0, 0.0, awayM = 5.0, turnM = 50.0)
+                .replace("\"ID\":\"TC_10\"", "\"ID\":\"TC_10\",\"Description\":\"Through the oaks.\"")
+        val draper = draperData(feature)
+        val data = osm { trail("Bonneville Shoreline Trail", 100, 0, 2_000) } + draper
+        val paths = pathsOf(data, media = draper.media).filter { it.kind == PathKind.TRAIL }
+        assertEquals(listOf("osm"), paths.map { it.source }, "folded by geometry")
+        assertNull(paths.single().description)
+        assertTrue(paths.single().sections.orEmpty().none { it.description != null })
     }
 
     @Test

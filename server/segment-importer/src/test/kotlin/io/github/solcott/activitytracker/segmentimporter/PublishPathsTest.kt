@@ -234,6 +234,73 @@ class PublishPathsTest {
         assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
     }
 
+    /** Rush Trail with a Limelight section holding the importer's segment "lime", its description and its photo from [photoUrl]. */
+    private fun rush(photoUrl: String? = "http://photos.test/limelight.jpg", text: String? = "A downhill only trail.") =
+        PathEntry(
+            "rush",
+            PathKind.TRAIL,
+            "Rush Trail",
+            listOf(line(0.0, 0.0, 5_000.0)),
+            5_000,
+            "osm",
+            "ODbL-1.0",
+            sections =
+                listOf(
+                    PathSection(
+                        "Limelight",
+                        listOf("lime"),
+                        description = text?.let { OfficialText(it, "Draper City GIS Division", "CC-BY-4.0") },
+                    ),
+                ),
+            sectionPhotos = photoUrl?.let { mapOf("Limelight" to PhotoSource(it, "Draper City GIS Division", "CC-BY-4.0")) },
+        )
+
+    private fun importerSegment(rkey: String) =
+        GetSegmentLines.SegmentLine(AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/$rkey"), "ride", line(0.0, 1_000.0, 2_500.0))
+
+    @Test
+    fun aSectionIsPublishedWithItsMedia() = runTest {
+        services()
+        photos("limelight.jpg" to jpeg(800, 600))
+        segments += importerSegment("lime")
+        assertEquals(listOf("rush"), publishPaths(clients, listOf(rush()), VT, clock).published)
+        val limelight = held("rush").sections.orEmpty().single()
+        assertEquals("A downhill only trail.", limelight.description?.text)
+        val photo = assertNotNull(limelight.photo)
+        assertEquals("Limelight", photo.alt)
+        assertEquals("Draper City GIS Division" to "CC-BY-4.0", photo.attribution to photo.license)
+        assertNull(held("rush").photo, "the trail's own photo is its own")
+        assertFalse("photos.test" in repo.getValue(Nsid.FEED_PATH to "rush").toString())
+
+        val again = publishPaths(clients, listOf(rush()), VT, clock)
+        assertEquals(emptyList(), again.refreshed, "same section text and photo bytes")
+        assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
+    }
+
+    @Test
+    fun aSectionsDroppedMediaAreRemoved() = runTest {
+        services()
+        photos("limelight.jpg" to jpeg(800, 600))
+        segments += importerSegment("lime")
+        publishPaths(clients, listOf(rush()), VT, clock)
+        val result = publishPaths(clients, listOf(rush(photoUrl = null, text = null)), VT, clock)
+        assertEquals(listOf("rush"), result.refreshed)
+        assertEquals(PathSection("Limelight", listOf("lime")), held("rush").sections.orEmpty().single())
+    }
+
+    @Test
+    fun anUnreachableSectionPhotoIsReportedAndAHeldOneKept() = runTest {
+        services()
+        photos("limelight.jpg" to jpeg(800, 600), "gone.jpg" to null)
+        segments += importerSegment("lime")
+        publishPaths(clients, listOf(rush()), VT, clock)
+        val kept = assertNotNull(held("rush").sections.orEmpty().single().photo)
+        val down = publishPaths(clients, listOf(rush(photoUrl = "http://photos.test/gone.jpg")), VT, clock)
+        assertEquals(listOf("Rush Trail › Limelight: HTTP 404"), down.photoFailures)
+        assertEquals(emptyList(), down.refreshed)
+        assertEquals(kept, held("rush").sections.orEmpty().single().photo)
+    }
+
     @Test
     fun nothingNewPublishesNothing() = runTest {
         services()

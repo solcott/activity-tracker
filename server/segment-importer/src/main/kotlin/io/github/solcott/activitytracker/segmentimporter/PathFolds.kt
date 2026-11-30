@@ -24,8 +24,18 @@ internal object PathFolds {
     /** Which of the other paths a path follows enough to be dropped into it, how far, and whether only because their names agree. */
     data class Cover(val into: String, val share: Double, val meters: Double, val named: Boolean)
 
-    /** The agency paths OSM paths stand for, as agency path id to OSM path id, and the OSM paths' sections that gained candidates. */
-    class OsmFolds(val into: Map<String, String>, val sections: Map<String, List<PathSection>>)
+    /**
+     * The agency paths OSM paths stand for, as agency path id to OSM path id; the OSM paths' sections that gained candidates or media; and
+     * the photos those sections gained, by OSM path id and then section name.
+     */
+    class OsmFolds(
+        val into: Map<String, String>,
+        val sections: Map<String, List<PathSection>>,
+        val sectionPhotos: Map<String, Map<String, PhotoSource>> = emptyMap(),
+    )
+
+    /** The sections of an OSM path once agency paths join them, and the photos those sections gained, by section name. */
+    private class Joined(val sections: List<PathSection>, val photos: Map<String, PhotoSource>)
 
     /**
      * Which of [agency]'s paths an [osm] path stands for, by geometry or, with [names], by an agreeing name too, printing each fold made on
@@ -48,8 +58,12 @@ internal object PathFolds {
             val into = osmById.getValue(cover.into).name
             println("Folded ${path.name} into $into by name: $percent% followed, ${cover.meters.roundToLong()} m")
         }
-        val sections = names?.let { sectionJoins(folds.map { (path, cover) -> path to osmById.getValue(cover.into) }, it, members) }
-        return OsmFolds(folds.associate { (path, cover) -> path.id to cover.into }, sections.orEmpty())
+        val joined = names?.let { sectionJoins(folds.map { (path, cover) -> path to osmById.getValue(cover.into) }, it, members) }.orEmpty()
+        return OsmFolds(
+            folds.associate { (path, cover) -> path.id to cover.into },
+            joined.mapValues { it.value.sections },
+            joined.mapValues { it.value.photos }.filterValues { it.isNotEmpty() },
+        )
     }
 
     /**
@@ -109,19 +123,18 @@ internal object PathFolds {
     /**
      * The sections of each OSM path in [folds] once the agency paths dropped into it join the first of its sections whose name theirs
      * agrees with by [names], unless theirs agrees with the OSM path's own name: their [members] in that section, each candidate in only
-     * one section, within the record's limits. Only paths whose sections change are listed.
+     * one section, within the record's limits; and the first description and photo among them, in id order, where the section has none
+     * (segments/path-import, "A section takes the media of the trail folded into it"). Only paths whose sections change are listed.
      */
     private fun sectionJoins(
         folds: List<Pair<PathEntry, PathEntry>>,
         names: NameAgreement,
         members: Map<String, List<String>>,
-    ): Map<String, List<PathSection>> =
+    ): Map<String, Joined> =
         folds
             .groupBy({ it.second }, { it.first })
             .mapNotNull { (osm, absorbed) ->
                 val sections = osm.sections.orEmpty()
-                val listed = sections.flatMapTo(mutableSetOf()) { it.segments }
-                val added = mutableMapOf<Int, MutableSet<String>>()
                 val joining =
                     absorbed
                         .sortedBy { it.id }
@@ -129,22 +142,31 @@ internal object PathFolds {
                         .mapNotNull { path ->
                             sections.indexOfFirst { names.agree(path.name, it.name) }.takeIf { it >= 0 }?.let { path to it }
                         }
-                for ((path, at) in joining) {
-                    val fresh = members[path.id].orEmpty().filter { listed.add(it) }
-                    if (fresh.isNotEmpty()) added.getOrPut(at) { mutableSetOf() } += fresh
-                }
-                added
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { more ->
-                        osm.id to
-                            sections.mapIndexed { i, section ->
-                                more[i]?.let {
-                                    section.copy(segments = (section.segments + it).distinct().sorted().take(PathSection.MAX_SEGMENTS))
-                                } ?: section
-                            }
-                    }
+                joined(sections, joining, members)?.let { osm.id to it }
             }
             .toMap()
+
+    /** [sections] with [joining]'s agency paths' candidates and media added at their section's index; null when nothing changes. */
+    private fun joined(sections: List<PathSection>, joining: List<Pair<PathEntry, Int>>, members: Map<String, List<String>>): Joined? {
+        val listed = sections.flatMapTo(mutableSetOf()) { it.segments }
+        val added = mutableMapOf<Int, MutableSet<String>>()
+        for ((path, at) in joining) {
+            val fresh = members[path.id].orEmpty().filter { listed.add(it) }
+            if (fresh.isNotEmpty()) added.getOrPut(at) { mutableSetOf() } += fresh
+        }
+        val byIndex = joining.groupBy({ it.second }, { it.first })
+        val photos = mutableMapOf<String, PhotoSource>()
+        var changed = added.isNotEmpty()
+        val result = sections.mapIndexed { i, section ->
+            val paths = byIndex[i].orEmpty()
+            val description = section.description ?: paths.firstNotNullOfOrNull { it.description }
+            paths.firstNotNullOfOrNull { it.photo }?.let { photos[section.name] = it }
+            val segments = added[i]?.let { (section.segments + it).distinct().sorted().take(PathSection.MAX_SEGMENTS) }
+            if (description != section.description || segments != null) changed = true
+            section.copy(segments = segments ?: section.segments, description = description)
+        }
+        return if (changed || photos.isNotEmpty()) Joined(result, photos) else null
+    }
 
     /** The ids of the kept candidates that follow only [trails]' agency features, sorted. */
     fun membersOf(trails: List<Trail>, byFeature: Map<String, List<Candidate>>, agencyKeys: Map<Long, String>): List<String> {
