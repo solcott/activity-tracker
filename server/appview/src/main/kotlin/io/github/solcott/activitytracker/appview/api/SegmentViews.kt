@@ -43,6 +43,8 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -65,6 +67,8 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -404,7 +408,9 @@ class SegmentViews(
                 path != null && segment == null -> TrailReports.segmentUri inList listedOnPath(viewer, path.value)
                 else -> invalidRequest("Give exactly one of segment and path")
             }
-        trailPhotos(where, viewer, Paging.clamp(params.limit), params.cursor, avatars, media)
+        val photos = trailPhotos(where, viewer, Paging.clamp(params.limit), params.cursor, avatars, media)
+        // A trail's official photo leads its first page, never a segment's (segments/path-media).
+        if (path != null && params.cursor == null) photos.copy(official = officialPhotoOfPath(path.value)) else photos
     }
 
     /** A trail's conditions rolled up from the segments it lists to [viewer] (segments/trail-reports). */
@@ -440,7 +446,8 @@ class SegmentViews(
         GetPathConditions.Output(
             segments = segments,
             segmentCount = listed.size,
-            photoCount = photoCount(onPath, viewer),
+            // The trail's official photo counts among its photos (segments/path-media).
+            photoCount = photoCount(onPath, viewer) + if (officialPhotoOfPath(path) != null) 1 else 0,
             photos = trailPhotos(onPath, viewer, PATH_PHOTOS, null, avatars, media).photos,
         )
     }
@@ -792,9 +799,39 @@ class SegmentViews(
                 // Stored cleaned, and cleaned again so a tightened rule needs no reindex (segments/trail-attributes).
                 trail = TrailAttributesSanitizer.decoded(row[Paths.trail]),
                 officialStatus = official[row[Paths.uri]],
+                description = officialTextOf(row),
+                photo = officialPhotoOf(row),
             )
         }
     }
+
+    /** A [Paths] row's official description (segments/path-media); null for none. */
+    private fun officialTextOf(row: ResultRow): OfficialTextView? {
+        val text = row[Paths.description]
+        val attribution = row[Paths.descriptionAttribution]
+        return if (text == null || attribution == null) null
+        else OfficialTextView(text, attribution, row[Paths.descriptionLicense].orEmpty())
+    }
+
+    /** A [Paths] row's official photo, linked through the media redirect (segments/path-media); null for none. */
+    private fun officialPhotoOf(row: ResultRow): OfficialPhotoView? {
+        val cid = row[Paths.photoCid]
+        val attribution = row[Paths.photoAttribution]
+        if (cid == null || attribution == null) return null
+        val width = row[Paths.photoWidth]
+        val height = row[Paths.photoHeight]
+        val image =
+            ActivityMediaView.Image(
+                fullsize = media.url(row[Paths.authorDid], cid),
+                alt = row[Paths.photoAlt],
+                aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
+            )
+        return OfficialPhotoView(image, attribution, row[Paths.photoLicense].orEmpty())
+    }
+
+    /** [path]'s official photo (segments/path-media); null for none or a path that isn't indexed. */
+    private fun JdbcTransaction.officialPhotoOfPath(path: String): OfficialPhotoView? =
+        Paths.selectAll().where { Paths.uri eq path }.firstOrNull()?.let(::officialPhotoOf)
 
     /**
      * For each path in [covered] (its segments, by path URI), the sport groups other than alpine whose segments on it are all served

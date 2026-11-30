@@ -485,6 +485,20 @@ object Paths : BoxedLineTable("paths") {
      * covered, so tiles added later are tried again.
      */
     val terrainComplete = bool("terrain_complete").default(false)
+
+    /** Its record's official description (segments/path-media), cleaned, with its credit; null for none. */
+    val description = text("description").nullable()
+    val descriptionAttribution = varchar("description_attribution", 1000).nullable()
+    val descriptionLicense = varchar("description_license", 64).nullable()
+    /**
+     * Its record's official photo's blob CID, in the importer's repo (segments/path-media), and its alt, size and credit; null for none.
+     */
+    val photoCid = varchar("photo_cid", 255).nullable()
+    val photoAlt = varchar("photo_alt", 1000).nullable()
+    val photoWidth = integer("photo_width").nullable()
+    val photoHeight = integer("photo_height").nullable()
+    val photoAttribution = varchar("photo_attribution", 1000).nullable()
+    val photoLicense = varchar("photo_license", 64).nullable()
     override val primaryKey = PrimaryKey(uri)
 }
 

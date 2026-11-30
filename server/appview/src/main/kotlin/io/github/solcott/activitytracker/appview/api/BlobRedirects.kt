@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.ModerationAccess
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -213,7 +214,15 @@ private fun JdbcTransaction.isCurrentAvatar(did: String, cid: String): Boolean =
 private fun JdbcTransaction.isPublicActivityMedia(did: String, cid: String): Boolean =
     !mediaRows(did, cid) { visibleTo(null) }.empty() ||
         !gearPhotoRows(did, cid) { gearVisibleTo(null) }.empty() ||
-        isServedTrailReportPhoto(did, cid)
+        isServedTrailReportPhoto(did, cid) ||
+        isServedPathPhoto(did, cid)
+
+/**
+ * Whether [cid] is the official photo of one of [did]'s indexed paths (segments/path-media). Paths are indexed only from the segment
+ * importer's repo and are public, so their photos redirect like a public activity's.
+ */
+private fun JdbcTransaction.isServedPathPhoto(did: String, cid: String): Boolean =
+    !Paths.select(Paths.uri).where { (Paths.authorDid eq did) and (Paths.photoCid eq cid) }.limit(1).empty()
 
 /**
  * The tier space holding a photo [cid] of [did]'s that [viewer] may see, if there is one, or that a moderator was shown with a subject they

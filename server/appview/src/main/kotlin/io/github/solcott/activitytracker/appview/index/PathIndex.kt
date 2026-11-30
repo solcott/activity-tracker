@@ -88,6 +88,17 @@ internal fun JdbcTransaction.upsertPath(
         it[Paths.sports] = sports
         it[Paths.trail] = TrailAttributesSanitizer.encoded(record.trail)
         it[indexedAt] = now
+        val description = record.description?.let(::validDescription)
+        it[Paths.description] = description?.text
+        it[descriptionAttribution] = description?.attribution
+        it[descriptionLicense] = description?.license
+        val photo = record.photo?.let(::validPhoto)
+        it[photoCid] = photo?.image?.ref?.link
+        it[photoAlt] = photo?.alt
+        it[photoWidth] = photo?.aspectRatio?.width
+        it[photoHeight] = photo?.aspectRatio?.height
+        it[photoAttribution] = photo?.attribution
+        it[photoLicense] = photo?.license
     }
     replaceSections(uri, author, record.sections.orEmpty())
     replaceRecordFeatures(uri.value, FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_PATH))
