@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.ownBlobUrl
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -35,6 +36,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 @SingleIn(SessionScope::class)
 @Inject
@@ -72,6 +74,12 @@ class ProfileRepository(
     private val pendingFollows = PendingFollows()
 
     /**
+     * Each athlete's public details as the AppView last served them, before [withHiddenDetails] laid tier details under them, so [unfollow]
+     * can take back what only a follower may see.
+     */
+    private val publicDetails = MutableStateFlow<Map<Did, ProfileDetails?>>(emptyMap())
+
+    /**
      * [actor]'s profile as the AppView shows it (public details only), with the non-public details this athlete may see laid under the
      * public ones: all of their own, and a followed athlete's Mutuals details when that athlete's PDS admits them as a mutual.
      */
@@ -104,6 +112,7 @@ class ProfileRepository(
      * down never breaks a profile.
      */
     private suspend fun withHiddenDetails(view: ProfileView): ProfileView {
+        publicDetails.update { it + (view.did to view.details) }
         val viewer = view.viewer
         val readable =
             when {
@@ -288,7 +297,8 @@ class ProfileRepository(
 
     /**
      * Unfollows [profile]'s athlete, or cancels a follow request, and returns [profile] as it now stands (not following, one fewer follower
-     * unless the follow was still a request).
+     * unless the follow was still a request), with only its public details: the tier details a follower may see go with the follow. When no
+     * public details were read for the athlete, it has none.
      */
     suspend fun unfollow(profile: ProfileView): ProfileView {
         val rkey = profile.viewer?.following?.rkey ?: return profile
@@ -297,7 +307,7 @@ class ProfileRepository(
             DeleteRecord.Input(clients.did, Nsid.GRAPH_FOLLOW, rkey),
         )
         pendingFollows.wrote(profile.did, null)
-        return pendingFollows.applyTo(profile)
+        return pendingFollows.applyTo(profile).copy(details = publicDetails.value[profile.did])
     }
 }
 
