@@ -117,10 +117,11 @@ func assertAppSnapshot(
     column: UInt = #column
 ) {
     for (style, appearance) in [(UIUserInterfaceStyle.light, "light"), (UIUserInterfaceStyle.dark, "dark")] {
-        // Three pixels a point whatever the simulator, so the same references serve any device of the recorded OS.
+        // Two pixels a point whatever the simulator, so the same references serve any device of the recorded OS. Two show every
+        // line a layout draws, at under half the pixels of a phone's three to draw, compare and keep.
         let traits = UITraitCollection { mutable in
             mutable.userInterfaceStyle = style
-            mutable.displayScale = 3
+            mutable.displayScale = 2
         }
         let hosting = UIHostingController(rootView: view.frame(width: size.width, height: size.height))
         // Time stands still in the view, so a spinner is drawn at the same turn on every run.
