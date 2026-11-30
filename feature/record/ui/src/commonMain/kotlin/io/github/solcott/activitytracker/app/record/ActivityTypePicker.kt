@@ -43,7 +43,6 @@ import io.github.solcott.activitytracker.composeApp.resources.sport_picker_searc
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -70,7 +69,7 @@ fun ActivityTypePicker(field: ActivityTypeField, modifier: Modifier = Modifier, 
         SubSportChips(selected, onSelect, enabled, outdoorOnly)
     }
     if (sheetOpen) {
-        ActivityTypeSheet(selected, field.quickTypes, outdoorOnly, onSelect = onSelect, onDismiss = { sheetOpen = false })
+        ActivityTypeSheet(field, outdoorOnly, onSelect = onSelect, onDismiss = { sheetOpen = false })
     }
 }
 
@@ -93,12 +92,12 @@ private fun SubSportChips(selected: ActivityType, onSelect: (ActivityType) -> Un
 
 @Composable
 private fun ActivityTypeSheet(
-    selected: ActivityType,
-    quickTypes: ImmutableList<ActivityType>,
+    field: ActivityTypeField,
     outdoorOnly: Boolean,
     onSelect: (ActivityType) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val selected = field.selected
     val sheetState = rememberAppSheetState()
     val scope = rememberCoroutineScope()
     val query = rememberTextFieldState()
@@ -110,7 +109,7 @@ private fun ActivityTypeSheet(
     val offered = { type: ActivityType -> !(outdoorOnly && SportCatalog.isIndoor(type)) }
     val needle = query.text.trim().toString()
     val matches = activityTypeMatcher(needle)
-    val groups = SportTypeGroups.matching(outdoorOnly, matches)
+    val groups = field.groups(outdoorOnly, matches)
     var expanded by rememberExpandedSports()
     // Folded to a row per category, the chosen type's open.
     var openCategories by rememberOpenCategories(groups) { it == selected }
@@ -124,7 +123,7 @@ private fun ActivityTypeSheet(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val quick = quickTypes.filter(offered).toImmutableList()
+            val quick = field.quickTypes.filter(offered).toImmutableList()
             if (needle.isEmpty() && quick.isNotEmpty()) {
                 Text(stringResource(Res.string.sport_picker_quick), style = MaterialTheme.typography.labelLarge)
                 QuickTypeChips(quick, isSelected = { it == selected }, onClick = choose)

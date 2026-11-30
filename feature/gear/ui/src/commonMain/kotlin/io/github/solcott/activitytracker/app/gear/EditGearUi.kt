@@ -38,7 +38,6 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
-import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
@@ -315,10 +314,10 @@ private fun SportsField(state: EditGearState, enabled: Boolean, onToggle: (Strin
             )
             var expanded by rememberExpandedSports()
             // Folded to a row per category, those holding a tick open.
-            var openCategories by rememberOpenCategories(SPORT_GROUPS) { state.isForSport(it.sport) }
+            var openCategories by rememberOpenCategories(state.sportGroups) { state.isForSport(it.sport) }
             LazyColumn(Modifier.fillMaxSize()) {
                 sportTypeList(
-                    SPORT_GROUPS,
+                    state.sportGroups,
                     expanded = expanded,
                     onToggleExpanded = { sport -> expanded = if (sport in expanded) expanded - sport else expanded + sport },
                     onClick = { onToggle(it.sport) },
@@ -366,10 +365,10 @@ private fun DefaultForField(state: EditGearState, enabled: Boolean, onToggle: (A
             )
             var expanded by rememberExpandedSports()
             // Folded to a row per category, those holding a tick open.
-            var openCategories by rememberOpenCategories(TYPE_GROUPS, state::isDefaultFor)
+            var openCategories by rememberOpenCategories(state.defaultForGroups, state::isDefaultFor)
             LazyColumn(Modifier.fillMaxSize()) {
                 sportTypeList(
-                    TYPE_GROUPS,
+                    state.defaultForGroups,
                     expanded = expanded,
                     onToggleExpanded = { sport -> expanded = if (sport in expanded) expanded - sport else expanded + sport },
                     onClick = onToggle,
@@ -384,12 +383,6 @@ private fun DefaultForField(state: EditGearState, enabled: Boolean, onToggle: (A
         }
     }
 }
-
-/** The groups the default-for sheet lists, chosen for both UIs (`SportTypeGroups.allTypes`). */
-private val TYPE_GROUPS = SportTypeGroups.allTypes
-
-/** The groups the sports sheet lists (`SportTypeGroups.gearSports`). */
-private val SPORT_GROUPS = SportTypeGroups.gearSports
 
 /** The date the athlete got the item, picked from a calendar, with a button to clear it. */
 @Composable

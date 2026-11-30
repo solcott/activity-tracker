@@ -342,9 +342,9 @@ struct ActivityTypeRow: View {
 }
 
 /// Every type to choose one from: a search field, the quick types while nothing is typed, then each category, a sport with sub-sports
-/// under it collapsed until disclosed. While something is typed it lists every match (`SportTypeGroups.matching`, the shared rule),
-/// expanded. The categories fold to a row each under All types, the chosen type's open. A collapsed sport whose sub-sport is chosen names
-/// it under its label. Choosing closes the sheet.
+/// under it collapsed until disclosed, the athlete's most tracked first (`ActivityTypeField.groups`, the shared rule). While something is
+/// typed it lists every match, expanded. The categories fold to a row each under All types, the chosen type's open. A collapsed sport
+/// whose sub-sport is chosen names it under its label. Choosing closes the sheet.
 struct ActivityTypeSheet: View {
     let field: ActivityTypeField
     /// Leaves out types that can't use GPS, quick types included, for recording.
@@ -360,15 +360,14 @@ struct ActivityTypeSheet: View {
         self.outdoorOnly = outdoorOnly
         _query = State(initialValue: query)
         _expanded = State(initialValue: expanded)
-        let all = SportTypeGroups.shared.matching(query: "", source: CatalogText.shared, outdoorOnly: outdoorOnly)
-            .elements(as: SportTypeGroup.self)
+        let all = field.groups(query: "", source: CatalogText.shared, outdoorOnly: outdoorOnly).elements(as: SportTypeGroup.self)
         let selected = field.selected.key
         _openCategories = State(initialValue: categoriesHolding(all) { $0.key == selected })
     }
 
     var body: some View {
         let searching = SportTypeSearch.shared.searching(query: query)
-        let groups = SportTypeGroups.shared.matching(query: query, source: CatalogText.shared, outdoorOnly: outdoorOnly)
+        let groups = field.groups(query: query, source: CatalogText.shared, outdoorOnly: outdoorOnly)
             .elements(as: SportTypeGroup.self)
         NavigationStack {
             List {

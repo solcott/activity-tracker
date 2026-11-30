@@ -60,6 +60,7 @@ import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
 import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -276,7 +277,7 @@ class SharedTextNamesTest {
     @Test
     fun everyTypePickerHeadingAndAJoinedListNameAString() {
         val texts =
-            (SportTypeGroups.allTypes + SportTypeGroups.gearSports).map { it.label } +
+            (SportTypeGroups.allTypes(SportUsage.None) + SportTypeGroups.gearSports(SportUsage.None)).map { it.label } +
                 listOfNotNull(
                     AppText.joined(listOf(AppText.written("Ride"), AppText.written("Run"))),
                     AppText.sentences(listOf(AppText.written("One."), AppText.written("Two."))),

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.sport.SportCategory
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -17,10 +18,10 @@ import kotlinx.collections.immutable.toImmutableList
  */
 fun ActivityType.nestsIn(types: Collection<ActivityType>): Boolean = subSport != null && ActivityType(sport) in types
 
-/** A row of a type picker: [type], and the sub-sports that show under it ([ActivityType.nestsIn]), in the catalog's order. */
+/** A row of a type picker: [type], and the sub-sports that show under it ([ActivityType.nestsIn]), in the group's order. */
 @Immutable data class SportTypeRow(val type: ActivityType, val nested: ImmutableList<ActivityType>)
 
-/** The types a picker lists under one [category], in the catalog's order. */
+/** The types a picker lists under one [category], in the order [SportTypeGroups] gives them. */
 @Immutable
 data class SportTypeGroup(val category: SportCategory, val types: ImmutableList<ActivityType>) {
     /** The category's heading. */
@@ -39,36 +40,37 @@ data class SportTypeGroup(val category: SportCategory, val types: ImmutableList<
 }
 
 /**
- * The groups a type picker offers, by category in the catalog's order (dev/shared-display-text): chosen here for the shared and the native
- * UI.
+ * The groups a type picker offers (dev/shared-display-text): chosen here for the shared and the native UI. Categories and the sports in
+ * each come in [SportUsage]'s order, the athlete's most tracked first, then the catalog's (categories by popularity).
  */
 object SportTypeGroups {
     /** Every activity type by category, sub-sports included: a gear default can be for a sport or for one of its sub-sports. */
-    val allTypes: ImmutableList<SportTypeGroup> =
-        SportCatalog.categories.map { SportTypeGroup(it.category, it.types.distinct().toImmutableList()) }.toImmutableList()
+    fun allTypes(usage: SportUsage): ImmutableList<SportTypeGroup> = ordered(usage) { it }
 
     /** Each category's bare sports, leaving out categories with none: gear is for a sport, not a sub-sport. */
-    val gearSports: ImmutableList<SportTypeGroup> =
-        SportCatalog.categories
-            .map { group -> SportTypeGroup(group.category, group.types.filter { it.subSport == null }.distinct().toImmutableList()) }
-            .filter { it.types.isNotEmpty() }
-            .toImmutableList()
+    fun gearSports(usage: SportUsage): ImmutableList<SportTypeGroup> = ordered(usage) { types -> types.filter { it.subSport == null } }
 
     /**
      * The groups a single-choice type picker lists: every catalog type [matches] keeps, by category, leaving out categories with none, and
      * types that can't use GPS when [outdoorOnly] (recording).
      */
-    fun matching(outdoorOnly: Boolean, matches: (ActivityType) -> Boolean): ImmutableList<SportTypeGroup> =
-        SportCatalog.categories
-            .map { group ->
-                SportTypeGroup(group.category, group.types.filter { offered(it, outdoorOnly) && matches(it) }.distinct().toImmutableList())
+    fun matching(outdoorOnly: Boolean, usage: SportUsage, matches: (ActivityType) -> Boolean): ImmutableList<SportTypeGroup> =
+        ordered(usage) { types -> types.filter { offered(it, outdoorOnly) && matches(it) } }
+
+    /** [matching] for [query] ([SportTypeSearch.matches], the labels read by [source]): every type while nothing is typed. */
+    fun matching(query: String, source: TextSource, outdoorOnly: Boolean, usage: SportUsage): ImmutableList<SportTypeGroup> =
+        matching(outdoorOnly, usage) { SportTypeSearch.matches(it, query, source) }
+
+    /** The catalog's categories with the types [keep] keeps of each, those left empty dropped, in [usage]'s order. */
+    private fun ordered(usage: SportUsage, keep: (List<ActivityType>) -> List<ActivityType>): ImmutableList<SportTypeGroup> =
+        usage
+            .orderByUse(
+                SportCatalog.categories.map { SportTypeGroup(it.category, usage.order(keep(it.types.distinct())).toImmutableList()) },
+            ) {
+                it.types
             }
             .filter { it.types.isNotEmpty() }
             .toImmutableList()
-
-    /** [matching] for [query] ([SportTypeSearch.matches], the labels read by [source]): every type while nothing is typed. */
-    fun matching(query: String, source: TextSource, outdoorOnly: Boolean): ImmutableList<SportTypeGroup> =
-        matching(outdoorOnly) { SportTypeSearch.matches(it, query, source) }
 
     /**
      * The choices offered under a picker's [selected] type: its sport's generic form, then the sport's sub-sports (without the ones that

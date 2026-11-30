@@ -35,12 +35,12 @@ struct TypeChoiceSheet: View {
         switch choice {
         case .sports:
             TypeChoiceList(
-                groups: SportTypeGroups.shared.gearSports.elements(as: SportTypeGroup.self),
+                groups: state.sportGroups.elements(as: SportTypeGroup.self),
                 isChosen: { state.isForSport(sport: $0.sport) },
                 toggle: { state.eventSink(EditGearEvent.ToggleSport(sport: $0.sport)) })
         case .defaultFor:
             TypeChoiceList(
-                groups: SportTypeGroups.shared.allTypes.elements(as: SportTypeGroup.self),
+                groups: state.defaultForGroups.elements(as: SportTypeGroup.self),
                 isChosen: { state.isDefaultFor(type: $0) },
                 toggle: { state.eventSink(EditGearEvent.ToggleDefault(type: $0)) })
         }

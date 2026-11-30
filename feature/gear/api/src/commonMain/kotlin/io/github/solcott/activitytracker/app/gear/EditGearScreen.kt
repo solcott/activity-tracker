@@ -6,9 +6,12 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
+import io.github.solcott.activitytracker.app.sport.SportTypeGroup
+import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -87,6 +90,8 @@ data class EditGearState(
     /** Whether the athlete's follow policy approves followers, for the Followers note. */
     val approvesFollowers: Boolean,
     val error: UiError?,
+    /** How often the athlete tracked each type lately, which orders the sports and default-for sheets. */
+    val sportUsage: SportUsage = SportUsage.None,
     val eventSink: (EditGearEvent) -> Unit,
 ) : CircuitUiState {
     // What both UIs show and decide, from the fields above (dev/shared-display-text).
@@ -155,6 +160,14 @@ data class EditGearState(
     /** "Retired 2026-08-01"; null while in use. */
     val retiredOnLabel: AppText?
         get() = retiredOn?.let(EditGearTexts::retiredOn)
+
+    /** What the sports sheet lists: each category's sports, the athlete's most tracked first ([SportTypeGroups.gearSports]). */
+    val sportGroups: ImmutableList<SportTypeGroup>
+        get() = SportTypeGroups.gearSports(sportUsage)
+
+    /** What the default-for sheet lists: every type by category, the athlete's most tracked first ([SportTypeGroups.allTypes]). */
+    val defaultForGroups: ImmutableList<SportTypeGroup>
+        get() = SportTypeGroups.allTypes(sportUsage)
 
     /** Whether the item is for [sport], as the sports sheet ticks it. */
     fun isForSport(sport: String): Boolean = sport in sports
