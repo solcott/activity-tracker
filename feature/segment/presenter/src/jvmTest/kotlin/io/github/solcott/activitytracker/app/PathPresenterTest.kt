@@ -265,9 +265,13 @@ class PathPresenterTest {
             )
             folded.eventSink(PathEvent.ToggleDescription)
             awaitUntil { it.descriptionExpanded }.eventSink(PathEvent.OpenOfficialPhoto)
-            assertEquals(TrailPhotosScreen(path = anns.uri.value, start = 0), navigator.awaitNextScreen())
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, official = true), navigator.awaitNextScreen())
             folded.eventSink(PathEvent.OpenPhoto(2))
-            assertEquals(TrailPhotosScreen(path = anns.uri.value, start = 3), navigator.awaitNextScreen(), "after the official photo")
+            assertEquals(
+                TrailPhotosScreen(path = anns.uri.value, start = 2),
+                navigator.awaitNextScreen(),
+                "the viewer places the official photo",
+            )
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -302,7 +306,7 @@ class PathPresenterTest {
             assertFalse(loaded.isTextExpanded(section))
             loaded.eventSink(loaded.toggleTextEvent(section))
             awaitUntil { it.isTextExpanded(section) }.eventSink(loaded.openPhotoEvent(section))
-            assertEquals(TrailPhotosScreen(path = anns.uri.value, start = 0, section = "Limelight"), navigator.awaitNextScreen())
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, section = "Limelight", official = true), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

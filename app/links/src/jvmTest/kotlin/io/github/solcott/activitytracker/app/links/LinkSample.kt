@@ -68,6 +68,7 @@ const val BOB = "did:plc:bob"
 private const val ACT = "at://$BOB/${Nsid.FEED_ACTIVITY}/3kact"
 private const val OWN_ACT = "at://$VIEWER/${Nsid.FEED_ACTIVITY}/3kown"
 private const val SEG = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kseg"
+private const val TRAIL_PATH = "at://did:plc:imp/${Nsid.FEED_PATH}/3kpath"
 private const val SITE = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3ksite"
 
 /** Every linkable screen, by class name; [LinkCoverageTest] fails for a contract screen in neither this nor [AppLinkRoutes.excluded]. */
@@ -104,6 +105,11 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(PathScreen("at://did:plc:imp/${Nsid.FEED_PATH}/3kpath", "ride"), "/trail/did:plc:imp/3kpath?sport=ride"),
             LinkSample(TrailReportsScreen(SEG, "Hill"), "/segment/did:plc:carol/3kseg/reports", TrailReportsScreen(SEG)),
             LinkSample(TrailPhotosScreen(segment = SEG, start = 3), "/segment/did:plc:carol/3kseg/photos/3"),
+            LinkSample(TrailPhotosScreen(path = TRAIL_PATH, official = true), "/trail/did:plc:imp/3kpath/photos/official"),
+            LinkSample(
+                TrailPhotosScreen(path = TRAIL_PATH, section = "Lime Light", official = true),
+                "/trail/did:plc:imp/3kpath/photos/official?section=Lime+Light",
+            ),
             LinkSample(DiveSiteScreen(SITE), "/dive-site/did:plc:carol/3ksite"),
             LinkSample(DiveSiteRegularsScreen(SITE, "Blue Hole"), "/dive-site/did:plc:carol/3ksite/regulars", DiveSiteRegularsScreen(SITE)),
             LinkSample(StarredSegmentsScreen, "/starred-segments"),

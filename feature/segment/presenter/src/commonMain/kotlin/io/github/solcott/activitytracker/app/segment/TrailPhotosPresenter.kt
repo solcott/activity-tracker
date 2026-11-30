@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,7 +56,8 @@ fun TrailPhotosPresenter(
     val path = screen.path?.let(::AtUri)
     val zone = remember { TimeZones.device() }
     val flights = rememberSingleFlight()
-    var index by rememberRetained { mutableIntStateOf(screen.start.coerceAtLeast(0)) }
+    // The page the viewer swiped to; null until they do, while the screen's own choice shows (below, once the leads are known).
+    var swiped by rememberRetained { mutableStateOf<Int?>(null) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     // The failed page load the viewer dismissed, which then stops showing until another fails.
     var dismissedPageFailure by rememberRetained { mutableStateOf<LoadStatus?>(null) }
@@ -86,6 +86,8 @@ fun TrailPhotosPresenter(
     // indexes by one each.
     val leads = listOfNotNull(sectionLead.photo, page.state.meta).mapIndexed { at, photo -> officialPage(photo, at) }
     val lead = leads.size
+    // The screen counts riders' photos only, so the official ones the trail's lead with are added here, where they're known.
+    val index = swiped ?: if (screen.official) 0 else screen.start.coerceAtLeast(0) + lead
     val first = ContentState(photos, page.state.origin, page.state.refresh)
     val self = reports.self.value
 
@@ -127,7 +129,7 @@ fun TrailPhotosPresenter(
             TrailPhotosEvent.Back -> navigator.pop()
             TrailPhotosEvent.Retry -> page.retry()
             is TrailPhotosEvent.Show -> {
-                index = event.index.coerceAtLeast(0)
+                swiped = event.index.coerceAtLeast(0)
                 if (event.index >= (photos?.size ?: 0) + lead - PREFETCH) loadMore()
             }
             TrailPhotosEvent.OpenReport -> {

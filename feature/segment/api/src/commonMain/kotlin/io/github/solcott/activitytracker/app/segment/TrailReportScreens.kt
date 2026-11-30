@@ -91,12 +91,18 @@ sealed interface TrailReportsEvent {
 
 /**
  * Trail photos full screen (segments/trail-reports): those of one segment's reports ([segment]) or of a trail's ([path]), opened on the
- * photo [start] of them (from 0). With [section], a trail's section whose official photo then leads them (segments/path-media); it only
- * says how the viewer was reached, so links leave it out.
+ * riders' photo [start] (from 0, counting riders' photos only, so the official ones a trail's lead with never shift it), or with [official]
+ * on the first official photo (segments/path-media). With [section], a trail's section whose official photo then leads them, before the
+ * trail's own.
  */
 @CircuitSerializable(SessionScope::class)
-data class TrailPhotosScreen(val segment: String? = null, val path: String? = null, val start: Int = 0, val section: String? = null) :
-    Screen
+data class TrailPhotosScreen(
+    val segment: String? = null,
+    val path: String? = null,
+    val start: Int = 0,
+    val section: String? = null,
+    val official: Boolean = false,
+) : Screen
 
 @Immutable
 data class TrailPhotosState(

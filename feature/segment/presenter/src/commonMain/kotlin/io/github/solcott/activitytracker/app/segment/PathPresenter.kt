@@ -161,19 +161,16 @@ fun PathPresenter(
             is PathEvent.SetAllSections ->
                 collapsed = if (event.expanded) persistentSetOf() else shown.sections.map { it.name }.toPersistentSet()
             PathEvent.ToggleDetails -> detailsExpanded = !detailsExpanded
-            // The trail's official photo leads its photos, so the strip's riders' photos come after it (segments/path-media).
-            is PathEvent.OpenPhoto -> {
-                val official = if (content.data.path?.photo != null) 1 else 0
-                navigator.goTo(TrailPhotosScreen(path = screen.uri, start = event.index + official))
-            }
-            PathEvent.OpenOfficialPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = 0))
+            // The viewer places the official photos it leads with itself (segments/path-media): a rider's photo opens by its own index.
+            is PathEvent.OpenPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = event.index))
+            PathEvent.OpenOfficialPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, official = true))
             PathEvent.ToggleDescription -> descriptionExpanded = !descriptionExpanded
             is PathEvent.ToggleSectionDescription ->
                 sectionTextsExpanded =
                     if (event.name in sectionTextsExpanded) sectionTextsExpanded.removing(event.name)
                     else sectionTextsExpanded.adding(event.name)
             // A section's official photo leads the trail's photos, before the trail's own (segments/path-media).
-            is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, start = 0, section = event.name))
+            is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, section = event.name, official = true))
             is PathEvent.Open -> open(event.uri)
             is PathEvent.TapRow ->
                 if (event.uri == selection.selected) {

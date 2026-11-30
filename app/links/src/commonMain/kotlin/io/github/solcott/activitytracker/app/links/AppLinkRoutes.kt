@@ -309,17 +309,28 @@ object AppLinkRoutes {
 
     private fun trail(uri: String, tail: List<String>, query: Map<String, String>): List<Screen>? {
         val path = PathScreen(uri, query[SPORT])
-        return if (tail.isEmpty()) listOf(path) else photoStart(tail)?.let { listOf(path, TrailPhotosScreen(path = uri, start = it)) }
+        return when (tail) {
+            emptyList<String>() -> listOf(path)
+            // A trail's or its section's official photo: `photos/official`, the section as `?section=` (segments/path-media).
+            listOf(PHOTOS, OFFICIAL) -> listOf(path, TrailPhotosScreen(path = uri, section = query[SECTION], official = true))
+            else -> photoStart(tail)?.let { listOf(path, TrailPhotosScreen(path = uri, start = it)) }
+        }
     }
 
     /** The photo a `photos/{start}` tail opens at, from 0. */
     private fun photoStart(tail: List<String>): Int? =
         tail.takeIf { it.size == 2 && it[0] == PHOTOS }?.get(1)?.toIntOrNull()?.takeIf { it >= 0 }
 
-    /** A segment's or a trail's photos, under its page: `…/photos/{start}`. */
+    /**
+     * A segment's or a trail's photos, under its page: `…/photos/{start}`, counting riders' photos; a trail's opened on its official photo
+     * `…/photos/official`, with `?section=` for a section's.
+     */
     private fun trailPhotosLink(screen: TrailPhotosScreen): AppLink? =
         screen.segment?.let { placed(it, Nsid.FEED_SEGMENT, SEGMENT, PHOTOS, screen.start.toString()) }
-            ?: screen.path?.let { placed(it, Nsid.FEED_PATH, TRAIL, PHOTOS, screen.start.toString()) }
+            ?: screen.path?.let { path ->
+                if (screen.official) placed(path, Nsid.FEED_PATH, TRAIL, PHOTOS, OFFICIAL, query = mapOf(SECTION to screen.section))
+                else placed(path, Nsid.FEED_PATH, TRAIL, PHOTOS, screen.start.toString())
+            }
 
     private fun diveSite(uri: String, tail: List<String>): List<Screen>? =
         when (tail) {
@@ -463,6 +474,8 @@ object AppLinkRoutes {
     private const val MAYORS = "mayors"
     private const val REPORTS = "reports"
     private const val PHOTOS = "photos"
+    private const val OFFICIAL = "official"
+    private const val SECTION = "section"
     private const val REGULARS = "regulars"
     private const val ACCOUNT = "account"
     private const val ACTIVITY_DEFAULTS = "activity-defaults"

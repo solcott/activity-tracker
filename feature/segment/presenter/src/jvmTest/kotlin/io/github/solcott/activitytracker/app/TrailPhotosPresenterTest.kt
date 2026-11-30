@@ -44,6 +44,7 @@ import io.ktor.http.headersOf
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -249,6 +250,25 @@ class TrailPhotosPresenterTest {
     }
 
     @Test
+    fun aRidersPhotoOpensAfterTheOfficialOne() = runTest {
+        official =
+            OfficialPhotoView(
+                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreioak", "Oak Vista Trail"),
+                "Draper City GIS Division",
+                "CC-BY-4.0",
+            )
+        val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "oak")
+        // The screen counts riders' photos only: the second rider's is the viewer's third page, behind the official photo.
+        test(TrailPhotosScreen(path = path.value, start = 1)) {
+            val loaded = awaitUntil { it.content.data != null }
+            assertEquals(2, loaded.index)
+            assertEquals(loaded.pages[2].url, loaded.pages[loaded.index].url)
+            assertFalse(loaded.pages[loaded.index].official)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aSectionsPhotoLeadsBeforeTheTrails() = runTest {
         official =
             OfficialPhotoView(
@@ -257,8 +277,9 @@ class TrailPhotosPresenterTest {
                 "CC-BY-4.0",
             )
         val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "rush")
-        test(TrailPhotosScreen(path = path.value, section = "Limelight")) {
+        test(TrailPhotosScreen(path = path.value, section = "Limelight", official = true)) {
             val loaded = awaitUntil { it.pages.size == 7 }
+            assertEquals(0, loaded.index, "opened on the section's photo")
             assertEquals(listOf("Limelight", "Rush Trail"), loaded.pages.take(2).map { it.alt })
             assertTrue(loaded.pages.take(2).all { it.official })
             // The pager keys its pages by report and position, so the two official ones must differ.
