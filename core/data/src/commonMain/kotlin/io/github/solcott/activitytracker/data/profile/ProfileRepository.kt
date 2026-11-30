@@ -85,6 +85,8 @@ class ProfileRepository(
                 displayName = pending.record.displayName,
                 description = pending.record.description,
                 followPolicy = pending.record.followPolicy.toFollowPolicy(),
+                sports = pending.record.sports.takeUnless { it.isEmpty() },
+                createdAt = pending.record.createdAt ?: view.createdAt,
                 details = if (pending.details == null) view.details else pending.details.takeUnless { it == ProfileDetails() },
                 avatar =
                     if (avatarCid == view.avatar?.substringAfterLast('/')) view.avatar
@@ -166,6 +168,7 @@ class ProfileRepository(
             visibility,
             needsSignIn = hidden == null,
             followPolicy = record?.followPolicy.toFollowPolicy(),
+            sports = record?.sports.orEmpty(),
         )
     }
 
@@ -233,6 +236,7 @@ class ProfileRepository(
                 avatar = avatar,
                 details = allDetails.only(placed[Visibility.PUBLIC].orEmpty()).takeUnless { it == ProfileDetails() },
                 followPolicy = policy.takeIf { it == FollowPolicy.APPROVE },
+                sports = edit.sports?.let(ProfileSports::clean) ?: record.sports,
             )
         putProfileRecord(saved)
         // 3. Trim the copies left behind, and drop what was cleared.

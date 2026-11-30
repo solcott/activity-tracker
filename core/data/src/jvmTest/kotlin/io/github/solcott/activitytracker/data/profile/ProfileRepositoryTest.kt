@@ -342,6 +342,20 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun sportsAreSavedCleanedAndKeptWhenAnEditLeavesThemOut() = runTest {
+        record = ProfileRecord(sports = listOf("swim"))
+        val repo = repository()
+        val edit = ProfileEdit(displayName = "Alice", description = "", details = ProfileDetails(), visibility = DetailsVisibility())
+
+        repo.save(edit)
+        assertEquals(listOf("swim"), record!!.sports)
+
+        repo.save(edit.copy(sports = listOf("run", " ride ", "", "run", "x".repeat(65)) + (1..20).map { "s$it" }))
+        assertEquals(listOf("run", "ride") + (1..14).map { "s$it" }, record!!.sports)
+        assertEquals(record!!.sports, repo.ownProfile().sports)
+    }
+
+    @Test
     fun aPublicOnlySaveTouchesNoSpace() = runTest {
         repository().save(ProfileEdit("", "", ProfileDetails(location = portland), DetailsVisibility(location = Visibility.PUBLIC)))
         assertEquals(listOf("record"), writes.map { it.first })
