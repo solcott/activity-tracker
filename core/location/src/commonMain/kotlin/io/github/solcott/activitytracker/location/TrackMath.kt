@@ -11,7 +11,9 @@ import org.maplibre.spatialk.polyline.PolylineEncoding
 
 @Suppress("TooManyFunctions") // Distances, simplification and the polyline format, each with its helpers.
 object TrackMath {
-    private const val EARTH_RADIUS_M = 6_371_000.0
+    /** The Earth's mean radius in meters, the one every distance and projection in the app and the servers uses. */
+    const val EARTH_RADIUS_M = 6_371_000.0
+
     private const val DEGREES_PER_HALF_TURN = 180.0
 
     // Google encoded polyline format: 5 decimal digits, 5-bit chunks offset by '?' (63), 0x20 = "more chunks follow".

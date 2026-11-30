@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.SegmentPass
 import io.github.solcott.activitytracker.location.TimedPoint
 import io.github.solcott.activitytracker.location.e7ToDegrees
+import io.github.solcott.activitytracker.location.medianOf
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import java.time.ZoneOffset
 import kotlin.coroutines.cancellation.CancellationException

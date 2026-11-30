@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.location.medianOfLongs
 import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.Expression
@@ -311,28 +312,20 @@ internal fun conditionsOf(dives: List<DiveConditions>): DiveSiteConditions? {
                 DiveSiteMonth(
                     month = month,
                     dives = its.size,
-                    medianTemperature = median(its.mapNotNull { it.minTemperature }),
-                    medianVisibility = median(its.mapNotNull { it.visibility }),
+                    medianTemperature = medianOfLongs(its.mapNotNull { it.minTemperature }),
+                    medianVisibility = medianOfLongs(its.mapNotNull { it.visibility }),
                 )
             }
     return DiveSiteConditions(
         dives = dives.size,
         minTemperature = temperatures.minOrNull(),
-        medianTemperature = median(temperatures),
+        medianTemperature = medianOfLongs(temperatures),
         maxTemperature = temperatures.maxOrNull(),
-        medianVisibility = median(dives.mapNotNull { it.visibility }),
-        medianMaxDepth = median(depths),
+        medianVisibility = medianOfLongs(dives.mapNotNull { it.visibility }),
+        medianMaxDepth = medianOfLongs(depths),
         maxDepth = depths.maxOrNull(),
         months = months,
     )
-}
-
-/** The median of [values], the mean of the middle two rounded down for an even count; null when empty. */
-internal fun median(values: List<Long>): Long? {
-    if (values.isEmpty()) return null
-    val sorted = values.sorted()
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else Math.floorDiv(sorted[mid - 1] + sorted[mid], 2L)
 }
 
 private const val MONTH_START = 5

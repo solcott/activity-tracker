@@ -51,7 +51,6 @@ object SegmentGeometry {
 
     private const val POLYLINE_PRECISION = 6
     private const val ACTIVITY_POLYLINE_PRECISION = 5
-    private const val EARTH_RADIUS_M = 6_371_000.0
     private const val DEGREES_PER_HALF_TURN = 180.0
 
     /** [line] as an encoded polyline at precision 6, the form `feed.segment#line` stores. */
@@ -387,8 +386,8 @@ object SegmentGeometry {
 
     /** [q] in meters east and north of [origin] (equirectangular, fine at segment scale). */
     private fun local(q: GeoPoint, origin: GeoPoint): Pair<Double, Double> {
-        val x = (q.lng - origin.lng).toRadians() * cos(origin.lat.toRadians()) * EARTH_RADIUS_M
-        val y = (q.lat - origin.lat).toRadians() * EARTH_RADIUS_M
+        val x = (q.lng - origin.lng).toRadians() * cos(origin.lat.toRadians()) * TrackMath.EARTH_RADIUS_M
+        val y = (q.lat - origin.lat).toRadians() * TrackMath.EARTH_RADIUS_M
         return x to y
     }
 

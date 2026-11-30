@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.location.ElevationGain
 import io.github.solcott.activitytracker.location.GainLoss
 import io.github.solcott.activitytracker.location.SegmentPass
 import io.github.solcott.activitytracker.location.TimedPoint
+import io.github.solcott.activitytracker.location.medianOf
 import kotlin.math.roundToLong
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -117,19 +118,12 @@ internal fun JdbcTransaction.recomputeEffortElevation(segmentUris: Collection<St
                         SegmentEfforts.elevationLossM.isNotNull()
                 }
                 .groupBy({ it[SegmentEfforts.authorDid] }, { it[SegmentEfforts.elevationGainM] to it[SegmentEfforts.elevationLossM] })
-        val gain = median(byAthlete.values.map { efforts -> median(efforts.map { it.first?.toDouble() }) })
-        val loss = median(byAthlete.values.map { efforts -> median(efforts.map { it.second?.toDouble() }) })
+        val gain = medianOf(byAthlete.values.mapNotNull { efforts -> medianOf(efforts.mapNotNull { it.first?.toDouble() }) })
+        val loss = medianOf(byAthlete.values.mapNotNull { efforts -> medianOf(efforts.mapNotNull { it.second?.toDouble() }) })
         Segments.update({ Segments.uri eq uri }) {
             it[effortGainM] = gain?.roundToLong()
             it[effortLossM] = loss?.roundToLong()
             it[effortAthletes] = byAthlete.size
         }
     }
-}
-
-private fun median(values: List<Double?>): Double? {
-    val sorted = values.filterNotNull().sorted()
-    if (sorted.isEmpty()) return null
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
 }

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.SegmentPass
 import io.github.solcott.activitytracker.location.TimedPoint
+import io.github.solcott.activitytracker.location.medianOf
 import kotlin.math.roundToInt
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
@@ -57,13 +58,6 @@ internal fun lineFit(byAthlete: Map<String, List<Int>>, threshold: Int): Int? {
     val medians = byAthlete.values.mapNotNull { distances -> medianOf(distances.map(Int::toDouble)) }
     if (medians.size < threshold) return null
     return medianOf(medians)?.let(::wholeMeters)
-}
-
-internal fun medianOf(values: List<Double>): Double? {
-    val sorted = values.sorted()
-    if (sorted.isEmpty()) return null
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
 }
 
 private fun wholeMeters(meters: Double): Int = meters.roundToInt().coerceIn(0, Short.MAX_VALUE.toInt())

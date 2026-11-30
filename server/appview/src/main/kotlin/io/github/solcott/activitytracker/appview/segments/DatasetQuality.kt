@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.location.medianOf
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlinx.coroutines.yield

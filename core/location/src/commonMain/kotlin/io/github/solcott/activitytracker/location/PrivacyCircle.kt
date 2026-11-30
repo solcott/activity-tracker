@@ -12,7 +12,6 @@ data class PrivacyCircle(val latitude: Double, val longitude: Double, val radius
         TrackMath.distanceMeters(this.latitude, this.longitude, latitude, longitude) <= radiusMeters
 
     companion object {
-        private const val EARTH_RADIUS_M = 6_371_000.0
         private const val DEGREES_PER_HALF_TURN = 180.0
 
         fun fromE7(latitudeE7: Int, longitudeE7: Int, radiusMeters: Int) =
@@ -25,8 +24,8 @@ data class PrivacyCircle(val latitude: Double, val longitude: Double, val radius
         fun offsetCenter(latitude: Double, longitude: Double, radiusMeters: Double, random: Random = Random.Default): GeoPoint {
             val distance = radiusMeters / 2 * sqrt(random.nextDouble())
             val bearing = 2 * PI * random.nextDouble()
-            val dLat = distance * cos(bearing) / EARTH_RADIUS_M
-            val dLon = distance * sin(bearing) / (EARTH_RADIUS_M * cos(latitude * PI / DEGREES_PER_HALF_TURN))
+            val dLat = distance * cos(bearing) / TrackMath.EARTH_RADIUS_M
+            val dLon = distance * sin(bearing) / (TrackMath.EARTH_RADIUS_M * cos(latitude * PI / DEGREES_PER_HALF_TURN))
             return GeoPoint(latitude + dLat.toDegrees(), longitude + dLon.toDegrees())
         }
 
