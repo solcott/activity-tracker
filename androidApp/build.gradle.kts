@@ -96,16 +96,20 @@ dependencies {
     testImplementation(libs.robolectric)
 }
 
-// Layoutlib renders a test JVM's screenshots in that JVM, which outgrows Test's default 512m heap. Forks split the suite's classes.
-// Each fork holds its own 2g, so two by default keep several worktrees' checks from swapping; -PscreenshotTest.forks=4 on a quiet
-// machine or CI.
-val screenshotTestForks = providers.gradleProperty("screenshotTest.forks").map(String::toInt).orElse(2)
+// Layoutlib renders a test JVM's screenshots in that JVM, which outgrows Test's default 512m heap. Forks split the suite's classes and
+// share one 4g budget, so the forks' heaps together never exceed it, and several worktrees' checks don't swap. Four 1g forks run the
+// suite fastest in it: most of a test's time is the engine's per-pixel diff and PNG writing, one core each. A fork's heap grows about
+// 2 MB a test, which the engine keeps until the fork ends: at 300 tests a fork, a full GC left 672M of 1g, so the budget allows at most
+// 4 forks (-PscreenshotTest.forks=2 gives each 2g; more than 4 still get 1g each, beyond the budget). Restarting forks (forkEvery) bounds
+// the growth but costs more in start-up than the run saves.
+val screenshotTestForks = providers.gradleProperty("screenshotTest.forks").map(String::toInt).orElse(4)
+val screenshotTestHeapMb = screenshotTestForks.map { forks -> maxOf(1024, 4096 / forks) }
 
 tasks
     .withType<Test>()
     .matching { "ScreenshotTest" in it.name }
     .configureEach {
-        maxHeapSize = "2g"
+        maxHeapSize = "${screenshotTestHeapMb.get()}m"
         maxParallelForks = screenshotTestForks.get()
     }
 
