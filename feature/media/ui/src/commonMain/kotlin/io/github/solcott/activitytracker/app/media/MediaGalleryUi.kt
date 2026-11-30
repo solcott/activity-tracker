@@ -1,217 +1,74 @@
 package io.github.solcott.activitytracker.app.media
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import com.github.panpf.zoomimage.CoilZoomAsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
-import io.github.solcott.activitytracker.app.ui.ContentStateLayout
-import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
+import io.github.solcott.activitytracker.app.ui.PhotoViewer
+import io.github.solcott.activitytracker.app.ui.ZoomablePhoto
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.errorText
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.media_next
-import io.github.solcott.activitytracker.composeApp.resources.media_previous
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
- * The activity's photos full screen, swiped through one at a time. Tapping a photo zooms it (pinch, double tap, drag, and the mouse wheel
- * on desktop and web, through ZoomImage); tapping again lets the pager swipe once more.
+ * The activity's photos full screen in a [PhotoViewer], swiped through one at a time. Tapping a photo zooms it (pinch, double tap, drag,
+ * and the mouse wheel on desktop and web); tapping again lets the pager swipe once more. The "…" menu offers Report on someone else's
+ * photos.
  */
 @CircuitInject(MediaGalleryScreen::class, SessionScope::class)
 @Composable
 fun MediaGalleryUi(state: MediaGalleryState, modifier: Modifier = Modifier) {
-    val retry = { state.eventSink(MediaGalleryEvent.Retry) }
-    Box(modifier.fillMaxSize().background(Color.Black)) {
-        ContentStateLayout(state.content, UiError.Kind.LoadActivity, retry, Modifier.safeDrawingPadding()) { items ->
-            Box(Modifier.fillMaxSize()) {
-                if (items.isNotEmpty()) Pager(state)
-                Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)) {
-                    RefreshStatus(state.content, UiError.Kind.LoadActivity, retry)
-                    state.error?.let { Text(errorText(it), color = Color.White) }
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().safeDrawingPadding().padding(8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIconButton(
-                AppIcon.Close,
-                contentDescription = MediaGalleryTexts.close.string(),
-                onClick = { state.eventSink(MediaGalleryEvent.Back) },
-                tint = Color.White,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MediaGalleryTexts.counter(state)?.let { Text(it.string(), color = Color.White) }
-                if (MediaGalleryTexts.offersReport(state)) PhotoMenu(state)
-            }
+    val report = MediaGalleryTexts.reportPhoto.string()
+    val offersReport = MediaGalleryTexts.offersReport(state)
+    PhotoViewer(
+        state.content,
+        UiError.Kind.LoadActivity,
+        onRetry = { state.eventSink(MediaGalleryEvent.Retry) },
+        onClose = { state.eventSink(MediaGalleryEvent.Back) },
+        pageCount = state.items.size,
+        page = state.page,
+        onPageChange = { state.eventSink(MediaGalleryEvent.PageChanged(it)) },
+        modifier = modifier,
+        zoomed = state.zoomed,
+        counter = MediaGalleryTexts.counter(state)?.string(),
+        error = state.error,
+        menuItems =
+            if (offersReport) persistentListOf(AppMenuItem(report) { state.eventSink(MediaGalleryEvent.ReportPhoto) })
+            else persistentListOf(),
+    ) { page ->
+        when (val item = state.items[page]) {
+            is MediaItem.Photo -> GalleryPhoto(state, item, zoomed = state.zoomed && page == state.page)
         }
     }
     ReportingHost(state.reporting)
 }
 
-/** The "…" menu on someone else's photo: Report, for the photo showing. */
+/** One photo: its taken-down placeholder, or the photo behind its label's cover until revealed, zoomed while [zoomed]. */
 @Composable
-private fun PhotoMenu(state: MediaGalleryState) {
-    var open by remember { mutableStateOf(false) }
-    val report = MediaGalleryTexts.reportPhoto.string()
-    val items = remember(report) { persistentListOf(AppMenuItem(report) { state.eventSink(MediaGalleryEvent.ReportPhoto) }) }
-    Box {
-        AppIconButton(AppIcon.More, MediaGalleryTexts.more.string(), onClick = { open = true }, tint = Color.White)
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
+private fun GalleryPhoto(state: MediaGalleryState, photo: MediaItem.Photo, zoomed: Boolean) {
+    if (state.takenDown) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(MediaGalleryTexts.takenDown.string(), color = Color.White) }
+        return
     }
-}
-
-/**
- * Swiped on phones. A mouse doesn't drag a pager, so desktop and web get previous and next buttons too, and every platform's arrow keys
- * page while the gallery has focus.
- */
-@Composable
-private fun Pager(state: MediaGalleryState, modifier: Modifier = Modifier) {
-    val pager = rememberPagerState(initialPage = state.page) { state.items.size }
-    val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
-    fun go(page: Int) {
-        if (!state.zoomed && page in state.items.indices) scope.launch { pager.animateScrollToPage(page) }
-    }
-    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { state.eventSink(MediaGalleryEvent.PageChanged(it)) } }
-    LaunchedEffect(Unit) {
-        // Once laid out: a requester only takes focus for a node that's attached.
-        withFrameNanos {}
-        focus.requestFocus()
-    }
-    Box(
-        modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent { event ->
-            event.type == KeyEventType.KeyDown &&
-                pageKey(event.key, onPage = { go(pager.currentPage + it) }, onBack = { state.eventSink(MediaGalleryEvent.Back) })
-        },
+    BlurredMedia(
+        state.blur,
+        revealed = state.revealed.keys.isNotEmpty(),
+        onReveal = { state.eventSink(MediaGalleryEvent.ToggleZoom) },
+        Modifier.fillMaxSize(),
     ) {
-        HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !state.zoomed, beyondViewportPageCount = 1, key = { it }) { page
-            ->
-            val zoomed = state.zoomed && page == state.page
-            when (val item = state.items[page]) {
-                is MediaItem.Photo ->
-                    when {
-                        state.takenDown ->
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(MediaGalleryTexts.takenDown.string(), color = Color.White)
-                            }
-                        else ->
-                            BlurredMedia(
-                                state.blur,
-                                revealed = state.revealed.keys.isNotEmpty(),
-                                onReveal = { state.eventSink(MediaGalleryEvent.ToggleZoom) },
-                                Modifier.fillMaxSize(),
-                            ) {
-                                Photo(item, zoomed, onTap = { state.eventSink(MediaGalleryEvent.ToggleZoom) })
-                            }
-                    }
-            }
-        }
-        if (!LocalUiPlatform.current.isMobile && !state.zoomed) {
-            if (pager.currentPage > 0) {
-                PageButton(
-                    AppIcon.ChevronBack,
-                    Res.string.media_previous,
-                    { go(pager.currentPage - 1) },
-                    Modifier.align(Alignment.CenterStart),
-                )
-            }
-            if (pager.currentPage < state.items.size - 1) {
-                PageButton(AppIcon.Chevron, Res.string.media_next, { go(pager.currentPage + 1) }, Modifier.align(Alignment.CenterEnd))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PageButton(icon: AppIcon, label: StringResource, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    AppIconButton(
-        icon,
-        contentDescription = stringResource(label),
-        onClick = onClick,
-        tint = Color.White,
-        modifier = modifier.padding(12.dp).clip(CircleShape).background(Color.Black.copy(alpha = SCRIM_ALPHA)),
-    )
-}
-
-private const val SCRIM_ALPHA = 0.5f
-
-@Composable
-private fun Photo(photo: MediaItem.Photo, zoomed: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    val description = MediaGalleryTexts.description(photo).string()
-    if (zoomed) {
-        // A fresh zoom state each time, so leaving zoom mode resets the scale.
-        CoilZoomAsyncImage(photo.url, contentDescription = description, modifier = modifier.fillMaxSize(), onTap = { onTap() })
-    } else {
-        val hint = MediaGalleryTexts.zoomHint.string()
-        AsyncImage(
+        ZoomablePhoto(
             photo.url,
-            contentDescription = description,
-            contentScale = ContentScale.Fit,
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = hint, onClick = onTap),
+            MediaGalleryTexts.description(photo).string(),
+            zoomed,
+            onTap = { state.eventSink(MediaGalleryEvent.ToggleZoom) },
         )
     }
 }
-
-/** The arrow keys page ([onPage] by -1 or 1) and Escape leaves; true when [key] was one of them. */
-private fun pageKey(key: Key, onPage: (Int) -> Unit, onBack: () -> Unit): Boolean =
-    when (key) {
-        Key.DirectionLeft -> true.also { onPage(-1) }
-        Key.DirectionRight -> true.also { onPage(1) }
-        Key.Escape -> true.also { onBack() }
-        else -> false
-    }
