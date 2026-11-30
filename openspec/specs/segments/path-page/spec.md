@@ -137,7 +137,7 @@ On a phone, and in any narrow window that draws a map, the Trail page SHALL draw
 - **THEN** the sheet rises halfway with the stretch's row marked and scrolled into view
 
 ### Requirement: The Trail page folds a section's rows together
-When at least two of the page's segment-group rows are in one of the path's sections (`segments/segment-paths`), the Trail page SHALL list them under one collapsible section row, named after the section, with the length of its longest row and the sport groups and direction wording of its rows, as a segment group's row words them. A section with only one listed row SHALL be listed as that plain row. A row is in the section that its shown segment is in.
+When at least two of the page's segment-group rows are in one of the path's sections (`segments/segment-paths`), the Trail page SHALL list them under one collapsible section row, named after the section, with the length of its longest row and the sport groups and direction wording of its rows, as a segment group's row words them. A section with only one listed row SHALL be listed as that plain row, unless the section has a photo or a description, in which case it SHALL be listed as a section row holding that one row. A row is in the section that its shown segment is in.
 
 #### Scenario: Through the Trees
 - **WHEN** the Rush page lists "Rush › Through the Trees Trail" (4.16 mi), its spans to Bonneville Shoreline and Canyon Hollow, and "Rush - Through the Trees Trail" (1.07 mi), all in the Through the Trees Trail section
@@ -148,8 +148,12 @@ When at least two of the page's segment-group rows are in one of the path's sect
 - **THEN** each is listed as a plain row among the sections, by length
 
 #### Scenario: One row left after the sport filter
-- **WHEN** the Rush page lists only ride segments, and only one Limelight row is ridden
-- **THEN** Limelight is listed as a plain row
+- **WHEN** the Rush page lists only ride segments, only one Through the Trees Trail row is ridden, and that section has no media
+- **THEN** Through the Trees Trail is listed as a plain row
+
+#### Scenario: One row in a section with media
+- **WHEN** the Rush page lists only one Limelight row, and the Limelight section has a description
+- **THEN** Limelight is listed as a section row holding that row, so its description can show
 
 ### Requirement: Sections open expanded and can all be collapsed
 Each section SHALL be shown expanded when the page loads, and tapping its section row SHALL collapse or expand it. When the page lists two or more sections, it SHALL offer one control that expands every section, or collapses every one, depending on the sections' state. A section SHALL keep its state while the page stays open, including after returning from a segment page.
@@ -268,3 +272,18 @@ When a trail has a description, the Trail page SHALL show it after the photo, fo
 #### Scenario: Plain OSM trail
 - **WHEN** a trail has neither a description nor a photo
 - **THEN** the Trail page lays out as before
+
+### Requirement: An expanded section shows its media
+When a section has a photo or a description, the Trail page SHALL show them while the section is expanded, between its section row and its first row, at its rows' indent: the photo as a small square beside the description, which is folded to 3 lines with a control to read all of it, then their credit, worded as the trail's own media's is. Tapping the photo SHALL open the photo viewer with it first. A collapsed section SHALL show neither. A photo that fails to load SHALL leave only its credit. iOS SHALL draw them natively inside the section's disclosure content.
+
+#### Scenario: Limelight on Rush
+- **WHEN** a viewer opens Rush Trail and its Limelight section is expanded
+- **THEN** Draper's Limelight photo, "Photo and text: Draper City GIS Division · CC BY 4.0" and the folded description show above the Limelight rows
+
+#### Scenario: Collapsed
+- **WHEN** the viewer collapses Limelight
+- **THEN** its media are hidden with its rows
+
+#### Scenario: Section without media
+- **WHEN** the Through the Trees Trail section has no media
+- **THEN** it lays out as before
