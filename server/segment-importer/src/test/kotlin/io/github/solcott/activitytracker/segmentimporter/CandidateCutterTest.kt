@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
@@ -377,6 +378,11 @@ class CandidateCutterTest {
         val ids = CandidateCutter.idOf(RIDE, listOf(1, 2), true, 10, 20) to CandidateCutter.idOf(RIDE, listOf(2, 1), false, 20, 10)
         assertNotEquals(ids.first, ids.second)
         assertNotEquals(CandidateCutter.idOf(RIDE, listOf(1), true, 10, 20), CandidateCutter.idOf(HIKE, listOf(1), true, 10, 20))
+        assertEquals(
+            CandidateCutter.idOf(SegmentSportGroup.SKI, listOf(1), true, 10, 20),
+            CandidateCutter.idOf(SegmentSportGroup.NORDIC, listOf(1), true, 10, 20),
+            "a nordic line keeps the id it had as ski",
+        )
     }
 
     /** Hiking candidates from a Forest Service dataset of one feature, `TRAIL_CN` 1001, through [points] (lat to lng). */

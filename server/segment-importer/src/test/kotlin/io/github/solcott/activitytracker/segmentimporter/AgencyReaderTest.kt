@@ -2,9 +2,9 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.NORDIC
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
-import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.SKI
 import io.github.solcott.activitytracker.location.GeoPoint
 import java.io.File
 import kotlin.test.Test
@@ -88,7 +88,7 @@ class AgencyReaderTest {
             listOf("nps:{0A1B2C3D-0000-4000-8000-000000000002}", "nps:{0A1B2C3D-0000-4000-8000-000000000002}#1"),
             ridge.map { it.tags.getValue(AgencyRules.KEY) },
         )
-        assertTrue(ridge.all { AgencyRules.NPS.wayGroups(it.tags) == setOf(RUN, HIKE, SKI) })
+        assertTrue(ridge.all { AgencyRules.NPS.wayGroups(it.tags) == setOf(RUN, HIKE, NORDIC) })
         assertTrue(ridge[0].nodes.toSet().intersect(ridge[1].nodes.toSet()).isEmpty())
         assertEquals(
             "usfs:1002.007841@0",

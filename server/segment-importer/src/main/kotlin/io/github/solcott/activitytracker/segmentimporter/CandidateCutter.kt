@@ -418,7 +418,7 @@ internal class CandidateCutter(
         @Suppress("LongParameterList") // Each input the spec names, kept apart so none can be left out.
         fun idOf(group: String, ways: List<Long>, alongFirstWay: Boolean, first: Long, last: Long, visits: Visits = Visits.NONE): String {
             val sense = if (alongFirstWay) "+" else "-"
-            return hashed("$group|$sense|${ways.joinToString(",")}|$first|$last${visits.key}")
+            return hashed("${idGroup(group)}|$sense|${ways.joinToString(",")}|$first|$last${visits.key}")
         }
 
         /**
@@ -436,8 +436,14 @@ internal class CandidateCutter(
             visits: Visits = Visits.NONE,
         ): String {
             val sense = if (alongFirstWay) "+" else "-"
-            return hashed("$group|$sense|${features.joinToString(",")}|${e5(first)}|${e5(last)}${visits.key}")
+            return hashed("${idGroup(group)}|$sense|${features.joinToString(",")}|${e5(first)}|${e5(last)}${visits.key}")
         }
+
+        /**
+         * The group an id hashes: nordic lines were `ski` before nordic became a group of its own, so they keep hashing `ski` and keep
+         * their ids, and `refine` moves their published segments to nordic in place (segments/segment-import).
+         */
+        private fun idGroup(group: String): String = if (group == SegmentSportGroup.NORDIC) SegmentSportGroup.SKI else group
 
         /**
          * How often a line passed its first end again ([start]) and its last end before ending there ([end]), for a way that crosses

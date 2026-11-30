@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.NORDIC
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.PADDLE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
-import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.SKI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -70,7 +70,7 @@ class AgencyRulesTest {
         assertEquals(setOf(RIDE), AgencyRules.USFS.groups("trail_name" to "Bowl Mill", "bicycle_accpt" to "12/15-04/15"))
         assertEquals(setOf(RIDE), AgencyRules.USFS.groups("trail_name" to "Widow's Clearing", "bicycle_accpt_disc" to "01/01-12/31"))
         assertEquals(
-            setOf(SKI, PADDLE),
+            setOf(NORDIC, PADDLE),
             AgencyRules.USFS.groups(
                 "trail_name" to "Lake Loop",
                 "xcountry_ski_managed" to "11/01-04/15",
@@ -89,15 +89,15 @@ class AgencyRulesTest {
 
     @Test
     fun aParkTrailForSkiing() {
-        assertEquals(setOf(RUN, HIKE, SKI), park("Hiker/Pedestrian|Cross-Country Ski"))
+        assertEquals(setOf(RUN, HIKE, NORDIC), park("Hiker/Pedestrian|Cross-Country Ski"))
     }
 
     @Test
     fun parkUsesAreReadInEverySpellingSeen() {
         assertEquals(setOf(RIDE, RUN, HIKE), park("Bike | Hike | PackOrSaddle"))
         assertEquals(setOf(RIDE, RUN, HIKE), park("Hiker / Pedestrian | Bicycle"))
-        assertEquals(setOf(RUN, HIKE, SKI), park("hiker/pedestrian, Cross Country Skiing"))
-        assertEquals(setOf(SKI), park("XCSki"))
+        assertEquals(setOf(RUN, HIKE, NORDIC), park("hiker/pedestrian, Cross Country Skiing"))
+        assertEquals(setOf(NORDIC), park("XCSki"))
         assertEquals(setOf(PADDLE), park("Canoe/Kayak"))
         assertEquals(setOf(PADDLE), park("Non-Motorized Watercraft|Paddling"))
         assertEquals(emptySet(), park("Unknown"))
@@ -127,8 +127,8 @@ class AgencyRulesTest {
         assertEquals(emptySet(), blm("MTC_ONLY"), "motorcycles only")
         assertEquals(emptySet(), blm("MTC_SHARED"), "motorcycles shared with no one else")
         assertEquals(emptySet(), blm("EQU_ONLY"))
-        assertEquals(setOf(SKI), blm("SNOW_NON_MECH_SHARED"), "nordic")
-        assertEquals(setOf(SKI), blm("SNOW_NON_MOTO_SHARED"), "fat bikes on snow aren't rides")
+        assertEquals(setOf(NORDIC), blm("SNOW_NON_MECH_SHARED"), "nordic")
+        assertEquals(setOf(NORDIC), blm("SNOW_NON_MOTO_SHARED"), "fat bikes on snow aren't rides")
         assertEquals(emptySet(), blm("NON_MOTO_SHARED", "route_prmry_nm" to null))
     }
 
@@ -183,7 +183,7 @@ class AgencyRulesTest {
             "fat bikes accepted in winter",
         )
         assertEquals(
-            setOf(RUN, HIKE, SKI),
+            setOf(RUN, HIKE, NORDIC),
             AgencyRules.USFS.closedTo(
                 mapOf(
                     "hiker_pedestrian_restricted" to " 01/01-12/31 ",

@@ -47,7 +47,7 @@ internal object TrailTags : TrailRules {
             "hiking" to FOOT_GROUPS,
             "foot" to FOOT_GROUPS,
             "running" to FOOT_GROUPS,
-            "ski" to setOf(SegmentSportGroup.SKI),
+            "ski" to setOf(SegmentSportGroup.NORDIC),
             "canoe" to setOf(SegmentSportGroup.PADDLE),
         )
 
@@ -104,12 +104,15 @@ internal object TrailTags : TrailRules {
                     "mtb:scale" in tags
             if (bikes) add(SegmentSportGroup.RIDE)
             if ((highway in FOOT_WAYS && tags["foot"] != "no") || "sac_scale" in tags) addAll(FOOT_GROUPS)
-            if (tags["piste:type"] == "nordic") add(SegmentSportGroup.SKI)
-            if (tags["piste:type"] == DOWNHILL) add(SegmentSportGroup.ALPINE)
+            PISTE_GROUPS[tags["piste:type"]]?.let(::add)
         }
     }
 
     private const val DOWNHILL = "downhill"
+
+    /** `piste:type` values and the group a way of each is a trail for. */
+    private val PISTE_GROUPS =
+        mapOf("nordic" to SegmentSportGroup.NORDIC, "skitour" to SegmentSportGroup.SKI, DOWNHILL to SegmentSportGroup.ALPINE)
 
     /** The `aerialway` values that are ski lifts (segments/trail-candidates); zip lines, goods lifts and magic carpets aren't. */
     private val LIFTS = setOf("cable_car", "gondola", "mixed_lift", "chair_lift", "drag_lift", "t-bar", "j-bar", "platter", "rope_tow")

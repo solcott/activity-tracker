@@ -152,6 +152,19 @@ class RefineTest {
     }
 
     @Test
+    fun aNordicPistePublishedAsSkiMovesToNordic() = runTest {
+        repo["c1"] = JsonObject(segment(fine) + ("sport" to JsonPrimitive("ski")))
+        pds()
+
+        val result = refine(clients, file(candidate("c1").copy(sport = "nordic")))
+
+        assertEquals(listOf("c1"), result.sport)
+        val stored = repo.getValue("c1")
+        assertEquals("nordic", stored.getValue("sport").jsonPrimitive.content)
+        assertEquals(segment(fine) - "sport", JsonObject(stored - "sport"), "every other field kept")
+    }
+
+    @Test
     fun anAlreadyPublishedSegmentGainsItsMappedFeatures() = runTest {
         repo["c1"] = segment(fine)
         pds()

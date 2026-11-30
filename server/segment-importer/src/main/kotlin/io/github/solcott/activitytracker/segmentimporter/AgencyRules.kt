@@ -227,7 +227,7 @@ internal sealed interface AgencyRules : TrailRules {
             mapOf(
                 "bicycle" to setOf(SegmentSportGroup.RIDE),
                 "hiker_pedestrian" to FOOT_GROUPS,
-                "xcountry_ski" to setOf(SegmentSportGroup.SKI),
+                "xcountry_ski" to setOf(SegmentSportGroup.NORDIC),
                 "nonmotor_watercraft" to setOf(SegmentSportGroup.PADDLE),
             )
 
@@ -243,7 +243,7 @@ internal sealed interface AgencyRules : TrailRules {
         private val NPS_USES: Map<String, Set<String>> = buildMap {
             for (use in listOf("hiker", "pedestrian", "hike", "hiking")) put(use, FOOT_GROUPS)
             for (use in listOf("bicycle", "bike")) put(use, setOf(SegmentSportGroup.RIDE))
-            for (use in listOf("crosscountryski", "crosscountryskiing", "xcski")) put(use, setOf(SegmentSportGroup.SKI))
+            for (use in listOf("crosscountryski", "crosscountryskiing", "xcski")) put(use, setOf(SegmentSportGroup.NORDIC))
             for (use in listOf("canoe", "kayak", "canoekayak", "nonmotorizedwatercraft", "paddling")) {
                 put(use, setOf(SegmentSportGroup.PADDLE))
             }
@@ -251,7 +251,7 @@ internal sealed interface AgencyRules : TrailRules {
 
         /**
          * Each `PLAN_ALLOW_MODE_TRNSPRT` code and the groups its definition names: bicycles for rides, hiking for runs and hikes, nordic
-         * skiing for skis. Codes for motor vehicles or horses alone give none; a code not listed falls back to the planned mode.
+         * skiing for nordic. Codes for motor vehicles or horses alone give none; a code not listed falls back to the planned mode.
          */
         private val BLM_MODES: Map<String, Set<String>> = buildMap {
             val shared = FOOT_GROUPS + SegmentSportGroup.RIDE
@@ -261,7 +261,10 @@ internal sealed interface AgencyRules : TrailRules {
             }
             put("BIKE_ONLY", setOf(SegmentSportGroup.RIDE))
             for (code in listOf("HIK_ONLY", "EQU_HIK_ONLY")) put(code, FOOT_GROUPS)
-            for (code in listOf("SNOW_NON_MOTO_SHARED", "SNOW_NON_MECH_SHARED", "SNOW_MOTO_SHARED")) put(code, setOf(SegmentSportGroup.SKI))
+            for (code in listOf("SNOW_NON_MOTO_SHARED", "SNOW_NON_MECH_SHARED", "SNOW_MOTO_SHARED")) put(
+                code,
+                setOf(SegmentSportGroup.NORDIC),
+            )
             for (code in
                 listOf(
                     "EQU_ONLY",

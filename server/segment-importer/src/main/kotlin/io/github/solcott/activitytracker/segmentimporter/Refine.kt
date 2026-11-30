@@ -21,7 +21,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * further than [REFINE_MAX_M] ([moved]), or whose candidate isn't in the file ([missing]), and those given their candidate's name
  * ([renamed]), whatever their line, and those given their candidate's one-way flag ([oneWay]; segments/segment-direction), climb ([climb])
  * or trail attributes ([trail]; segments/trail-attributes), and those given their candidate's mapped features ([features];
- * segments/official-trail-status); [stoppedBy] is the error that ended the run early, if one did.
+ * segments/official-trail-status) or sport group ([sport]: a nordic piste published as ski); [stoppedBy] is the error that ended the run
+ * early, if one did.
  */
 internal data class RefineResult(
     val refined: List<String> = emptyList(),
@@ -33,6 +34,7 @@ internal data class RefineResult(
     val climb: List<String> = emptyList(),
     val trail: List<String> = emptyList(),
     val features: List<String> = emptyList(),
+    val sport: List<String> = emptyList(),
     val stoppedBy: Exception? = null,
 )
 
@@ -50,6 +52,9 @@ private const val ONE_WAY = "oneWay"
 
 /** `feed.segment#climb` (segments/segment-direction). */
 private const val CLIMB = "climb"
+
+/** `feed.segment#sport`. */
+private const val SPORT = "sport"
 
 /** A page of the repo's segments; listRecords allows up to 100. */
 private const val PAGE = 100
@@ -74,6 +79,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
     val climb = mutableListOf<String>()
     val trail = mutableListOf<String>()
     val features = mutableListOf<String>()
+    val sport = mutableListOf<String>()
     val stoppedBy = stopOnError {
         val repo = clients.session.did()
         var cursor: String? = null
@@ -101,6 +107,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
                     if (CLIMB in changes) climb += rkey
                     if (TRAIL_FIELD in changes) trail += rkey
                     if (FEATURES_FIELD in changes) features += rkey
+                    if (SPORT in changes) sport += rkey
                 }
             }
             clients.writer.update(repo, rewrites)
@@ -108,7 +115,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
             cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
         } while (cursor != null)
     }
-    return RefineResult(refined, unchanged, moved, missing, renamed, oneWay, climb, trail, features, stoppedBy)
+    return RefineResult(refined, unchanged, moved, missing, renamed, oneWay, climb, trail, features, sport, stoppedBy)
 }
 
 /** How a stored segment's line compares with its candidate's. */
@@ -134,6 +141,8 @@ private fun refinementOf(value: JsonObject, candidate: SegmentCandidate): Pair<L
     val changes =
         buildMap<String, JsonElement> {
             if (line == LineChange.REFINED) put("line", JsonPrimitive(candidate.line))
+            // Only ski and nordic share ids (CandidateCutter.idOf), so this moves a nordic piste published as ski into its own group.
+            if (value.stringOrNull(SPORT) != candidate.sport) put(SPORT, JsonPrimitive(candidate.sport))
             if (value.stringOrNull("name") != candidate.name) put("name", JsonPrimitive(candidate.name))
             val storedOneWay = (value[ONE_WAY] as? JsonPrimitive)?.booleanOrNull == true
             if (storedOneWay != (candidate.oneWay == true)) put(ONE_WAY, if (candidate.oneWay == true) JsonPrimitive(true) else JsonNull)
@@ -167,11 +176,13 @@ internal suspend fun refineFile(clients: Clients, path: File) {
     for (id in result.climb) println("Climb set to its candidate's: $id")
     for (id in result.trail) println("Trail attributes set to its candidate's: $id")
     for (id in result.features) println("Mapped features set to its candidate's: $id")
+    for (id in result.sport) println("Sport group set to its candidate's: $id")
     println(
         "Refined ${result.refined.size} segments from ${file.region}'s candidates; ${result.unchanged.size} unchanged, " +
             "${result.moved.size} moved, ${result.missing.size} not in this file; renamed ${result.renamed.size}, " +
             "one-way flag changed on ${result.oneWay.size}, climb changed on ${result.climb.size}, " +
-            "trail attributes changed on ${result.trail.size}, mapped features changed on ${result.features.size}",
+            "trail attributes changed on ${result.trail.size}, mapped features changed on ${result.features.size}, " +
+            "sport group changed on ${result.sport.size}",
     )
     result.stoppedBy?.let { throw it }
 }

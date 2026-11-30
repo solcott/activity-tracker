@@ -43,7 +43,7 @@ scripts/run-appview.sh                            # the same AppView as a plain 
 ./gradlew :server-segment-importer:run --args="extract region.osm.pbf --dataset scripts/segment-datasets/us-ut-draper.json=build/draper.geojsonl --region us-utah --out build/us-utah.ndjson"   # also a city/county/state layer through its mapping file (segments/trail-datasets; open licences only)
 ./gradlew :server-segment-importer:run --args="stage build/us-vermont.ndjson"      # upload candidates to the AppView as the importer account
 ./gradlew :server-segment-importer:run --args="publish --region us-vermont"        # publish ridden candidates as feed.segment records (--all <file>: every one)
-./gradlew :server-segment-importer:run --args="refine build/us-vermont.ndjson"     # give published segments their candidates' names, and finer lines (same path only)
+./gradlew :server-segment-importer:run --args="refine build/us-vermont.ndjson"     # give published segments their candidates' names and sport groups (nordic pistes once published as ski), and finer lines (same path only)
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
