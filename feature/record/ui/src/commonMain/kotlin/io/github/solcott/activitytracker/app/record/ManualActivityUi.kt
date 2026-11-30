@@ -79,7 +79,7 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
             state.error?.let { ErrorText(it) }
             AppButton(
                 onClick = { state.eventSink(ManualActivityEvent.Save) },
-                enabled = state.valid && !state.saving,
+                enabled = state.canSave,
             ) {
                 Text(LabelText.save(state.saving).string())
             }

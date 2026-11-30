@@ -66,7 +66,7 @@ struct ManualActivityView: View {
             }
         }
         .pageTitle(Text(.manualTitle)) {
-            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.valid && !state.saving) {
+            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
                 send(ManualActivityEvent.Save.shared)
             }
         }

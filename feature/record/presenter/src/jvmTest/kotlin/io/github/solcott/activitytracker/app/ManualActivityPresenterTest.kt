@@ -164,9 +164,9 @@ class ManualActivityPresenterTest {
             val initial = awaitItem()
             assertFalse(initial.durationEntered)
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("45")
-            assertTrue(awaitUntil { it.durationEntered }.valid, "a new state follows typing, for a native Save")
+            assertTrue(awaitUntil { it.durationEntered }.canSave, "a new state follows typing, for a native Save")
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("0")
-            assertFalse(awaitUntil { !it.durationEntered }.valid)
+            assertFalse(awaitUntil { !it.durationEntered }.canSave)
             cancelAndIgnoreRemainingEvents()
         }
     }

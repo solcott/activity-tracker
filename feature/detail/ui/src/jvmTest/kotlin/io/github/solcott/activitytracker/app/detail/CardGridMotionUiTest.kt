@@ -25,10 +25,10 @@ class CardGridMotionUiTest {
     fun aStripsNeighboursWidenGraduallyWhenItOpens() = runComposeUiTest {
         val ride = ActivityDetailSamples.variants.getValue("ownRide").content.data as ActivityDetailPage
         val closed = ride.copy(openCards = persistentSetOf())
-        val strips = cardRows(closed, columns = 3, inPane = false).first { it.strips && it.cards.size == 3 }.cards
+        val strips = cardRows(closed, columns = 3).first { !it.open && it.cards.size == 3 }.cards
         var page by mutableStateOf(closed)
         setContent {
-            AppPreview { CardGrid(page, cardRows(page, columns = 3, inPane = false), remember { CardTops() }, Modifier.width(900.dp)) }
+            AppPreview { CardGrid(page, cardRows(page, columns = 3), inPane = false, remember { CardTops() }, Modifier.width(900.dp)) }
         }
         fun headers() = onAllNodes(hasClickAction()).fetchSemanticsNodes()
         // The middle of the first row of three strips' headers, found by its place before opening and followed by its node after.

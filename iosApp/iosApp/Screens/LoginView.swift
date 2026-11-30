@@ -36,7 +36,7 @@ struct LoginView: View {
                     AppProgress()
                 } else {
                     AppButton(.loginSignIn, action: submit)
-                        .disabled(!LoginText.canSubmit(handle.text))
+                        .disabled(!state.canSubmit(typed: handle.text))
                 }
             }
             .font(.subheadline)
@@ -82,14 +82,6 @@ struct LoginView: View {
 
     private func submit() {
         state.eventSink(LoginEvent.Submit.shared)
-    }
-}
-
-/// Sign-in's choices that aren't layout. What its failures and notices say is Kotlin's `LoginTexts`, shared with the Compose screen.
-enum LoginText {
-    /// Whether Sign in is offered: a handle of only spaces is no handle.
-    static func canSubmit(_ handle: String) -> Bool {
-        !handle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 

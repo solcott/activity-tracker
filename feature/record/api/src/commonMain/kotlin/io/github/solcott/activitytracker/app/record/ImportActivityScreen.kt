@@ -123,6 +123,21 @@ data class ImportActivityState(
     val picked: Boolean
         get() = preview != null || batch != null
 
+    /** What the screen shows: once saved, what's left to say or offer, else the batch, the one file's preview, or only the file picker. */
+    val panel: ImportPanel
+        get() =
+            when {
+                afterImport != null -> ImportPanel.AfterImport
+                savedSuggestions != null || batchSaved != null -> ImportPanel.Saved
+                batch != null -> ImportPanel.Batch
+                preview != null -> ImportPanel.Preview
+                else -> ImportPanel.Pick
+            }
+
+    /** The one activity's Save is offered beside its form, in a bar: while its preview shows, until saving replaces the form. */
+    val showsSave: Boolean
+        get() = panel == ImportPanel.Preview
+
     /**
      * A single activity can be saved: not an ignored duplicate, nor an activity until the athlete's log has been checked for it, nor a
      * recording that can't be added to the activity it's for (too far from it, or that activity still loading), nor one whose title or
@@ -154,6 +169,20 @@ data class ImportActivityState(
                 ?.let { ImportActivityTexts.defaultTitles(it) { title -> ImportActivityTexts.defaultTitle(title).resolve(source) } }
                 .orEmpty(),
         )
+}
+
+/** Which of its panels the import screen shows ([ImportActivityState.panel]). */
+enum class ImportPanel {
+    /** Only the file picker: nothing has been read yet. */
+    Pick,
+    /** One file's activity, its preview and the form that saves it. */
+    Preview,
+    /** Several files' activities to choose from and save together. */
+    Batch,
+    /** A dive logbook or a batch just saved, with what was saved. */
+    Saved,
+    /** One activity saved, with what's left to offer. */
+    AfterImport,
 }
 
 /** A batch save under way: [progress] of its activities saved or skipped so far. */

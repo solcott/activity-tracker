@@ -642,6 +642,8 @@ typealias ChartSource = DetailPackage.ChartSource
 // screen, what it shows and its words.
 typealias MediaMosaic = AppPackage.media.MediaMosaic
 typealias PageJump = DetailPackage.PageJump
+typealias ActivityPageCards = DetailPackage.ActivityPageCards
+typealias CardRow = DetailPackage.CardRow
 typealias ActivityDataScreen = DetailPackage.ActivityDataScreen
 typealias ActivityDataState = DetailPackage.ActivityDataState
 typealias ActivityDataEvent = DetailPackage.ActivityDataEvent

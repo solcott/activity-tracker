@@ -170,7 +170,7 @@ private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, cont
     val page = state.page
     val medium = width == WindowWidth.Medium
     val listState = rememberLazyListState()
-    val rows = cardRows(state, if (medium) 2 else 1, inPane = false)
+    val rows = cardRows(state, if (medium) 2 else 1)
     val offersData = ActivityDataTexts.offered(state.data)
     // Every item's key, in the list's order, so a chip finds the item it scrolls to.
     val keys = pageKeys(state, rows, medium, offersData)
@@ -212,7 +212,7 @@ private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, cont
                 item(key = "social") { Social(state) }
                 if (state.showsGroup) item(key = "group") { TogetherWith(state) }
                 item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
-                if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, tops) }
+                if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
                 segments(state)
                 lifts(state)
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
@@ -285,7 +285,7 @@ private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, conte
         }
         BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CARDS_MAX_WIDTH).fillMaxHeight()) {
             val columns = if (maxWidth >= TWO_CARD_COLUMNS) 2 else 1
-            val rows = cardRows(state, columns, inPane = true)
+            val rows = cardRows(state, columns)
             val tops = remember { CardTops() }
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -295,7 +295,7 @@ private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, conte
             ) {
                 // Always the first item, empty until the charts load: a list keeps its first item where it is when items arrive
                 // above it, so the segments would otherwise stay at the top and push the cards above the fold.
-                item(key = CARDS_KEY) { CardGrid(state, rows, tops) }
+                item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops) }
                 segments(state)
                 lifts(state)
             }

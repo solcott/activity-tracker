@@ -29,7 +29,7 @@ struct ImportActivityView: View {
                 }
             }
             .pageTitle(Text(texts.title(addsRecording: state.addsRecording))) {
-                if showsBarSave {
+                if state.showsSave {
                     AppBarAction(texts.save(saving: state.saving), enabled: state.canSave) {
                         state.eventSink(state.saveEvent(source: CatalogText.shared))
                     }
@@ -37,17 +37,13 @@ struct ImportActivityView: View {
             }
     }
 
-    /// One activity's Save, until it's saved and the after-import panel replaces the form.
-    private var showsBarSave: Bool {
-        state.preview != nil && state.batch == nil && state.afterImport == nil && state.savedSuggestions == nil && state.batchSaved == nil
-    }
-
+    /// The panel Kotlin's `ImportActivityState.panel` names.
     @ViewBuilder private var content: some View {
-        if let after = state.afterImport {
+        if state.panel == .AfterImport, let after = state.afterImport {
             AfterImportList(after: after, send: send)
-        } else if state.savedSuggestions != nil || state.batchSaved != nil {
+        } else if state.panel == .Saved {
             SavedImportList(state: state)
-        } else if let batch = state.batch {
+        } else if state.panel == .Batch, let batch = state.batch {
             List {
                 ImportPickSections(state: state) { picking = true }
                 ImportBatchSections(state: state, batch: batch)
@@ -61,7 +57,7 @@ struct ImportActivityView: View {
                     ImportItemSheet(state: state, item: item).id(item.index)
                 }
             }
-        } else if let preview = state.preview {
+        } else if state.panel == .Preview, let preview = state.preview {
             GeometryReader { geometry in
                 if sizeClass == .regular && geometry.size.width >= 840 {
                     HStack(spacing: 0) {

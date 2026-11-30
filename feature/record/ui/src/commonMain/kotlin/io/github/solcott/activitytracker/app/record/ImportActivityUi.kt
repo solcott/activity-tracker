@@ -66,7 +66,7 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
         // Below 840dp the save panel follows the preview, so Save stays in reach, in a bottom bar.
         val wide = width == WindowWidth.Expanded
         // Once saved, the after-save panel replaces the form, and Save with it.
-        val pinnedSave = preview != null && !wide && state.afterImport == null
+        val pinnedSave = state.showsSave && !wide
         AppScaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
@@ -78,15 +78,14 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
             },
             bottomBar = { if (pinnedSave) SaveBar(state, save) },
         ) { padding ->
-            val saved = state.savedSuggestions
-            val after = state.afterImport
-            val batch = state.batch
-            when {
-                after != null -> AfterImportPanel(after, state.eventSink, padding)
-                saved != null || state.batchSaved != null -> SavedSuggestions(state.batchSaved, saved, state.eventSink, padding)
-                batch != null -> BatchContent(state, batch, padding, pick::launch)
-                wide && preview != null -> WidePreview(state, preview, padding, save, pick::launch)
-                else -> NarrowContent(state, padding, width, pick::launch)
+            when (state.panel) {
+                ImportPanel.AfterImport -> AfterImportPanel(checkNotNull(state.afterImport), state.eventSink, padding)
+                ImportPanel.Saved -> SavedSuggestions(state.batchSaved, state.savedSuggestions, state.eventSink, padding)
+                ImportPanel.Batch -> BatchContent(state, checkNotNull(state.batch), padding, pick::launch)
+                ImportPanel.Preview ->
+                    if (wide) WidePreview(state, checkNotNull(preview), padding, save, pick::launch)
+                    else NarrowContent(state, padding, width, pick::launch)
+                ImportPanel.Pick -> NarrowContent(state, padding, width, pick::launch)
             }
         }
     }

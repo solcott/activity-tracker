@@ -367,16 +367,13 @@ private struct PageCard {
             .joined(separator: ",")
     }
 
+    /// Kotlin's `ActivityPageCards.rows` one card to a row, so the heading falls as it does in the Compose grid.
     static func of(_ page: ActivityDetailPage, openings: CardOpenings) -> [PageCard] {
-        var sawOpen = false
-        var headed = false
-        return page.page.cards.elements(as: MetricCard.self).map { card in
-            let open = openings.isOpen(card, on: page)
-            let heading = !open && sawOpen && !headed
-            headed = headed || heading
-            sawOpen = sawOpen || open
-            return PageCard(card: card, open: open, heading: heading)
-        }
+        ActivityPageCards.shared.rows(content: page.page, columns: 1) { openings.isOpen($0, on: page) }
+            .elements(as: CardRow.self)
+            .compactMap { row in
+                row.cards.elements(as: MetricCard.self).first.map { PageCard(card: $0, open: row.open, heading: row.heading) }
+            }
     }
 
     /// The cards in rows of up to `columns` strips, as the shared page's card grid lays them out (`cardRows`): an open card or a table

@@ -50,6 +50,10 @@ data class ManualActivityState(
     val valid: Boolean
         get() = durationEntered && textsFit
 
+    /** Save can be pressed: a duration is entered, the title and description fit, and nothing is saving. */
+    val canSave: Boolean
+        get() = valid && !saving
+
     /** [description] for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
     val about: TextFieldState
         get() = description

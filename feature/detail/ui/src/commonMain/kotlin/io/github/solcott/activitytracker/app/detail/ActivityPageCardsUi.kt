@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -126,46 +125,9 @@ internal fun AllDataRow(state: ActivityDetailPage, inPane: Boolean) {
     }
 }
 
-/** One row of the page's cards: an open card or a table alone, or [strips] side by side, the first after the heading over them. */
-@Immutable
-internal class CardRow(
-    val key: String,
-    val cards: ImmutableList<MetricCard>,
-    val strips: Boolean,
-    val heading: Boolean,
-    val inPane: Boolean,
-)
-
-/**
- * The page's cards in the sport's order, as rows: an open card or a table takes a row of its own, and strips go [columns] to a row, "More
- * charts" over the first row of them when an open card comes before it.
- */
-internal fun cardRows(state: ActivityDetailPage, columns: Int, inPane: Boolean): ImmutableList<CardRow> {
-    if (state.page.charts == null) return persistentListOf()
-    val rows = mutableListOf<CardRow>()
-    val pending = mutableListOf<MetricCard>()
-    var sawOpen = false
-    var headed = false
-    fun flush() {
-        if (pending.isEmpty()) return
-        val heading = sawOpen && !headed
-        headed = headed || heading
-        rows += CardRow(PageJump.card(pending.first().section), pending.toImmutableList(), strips = true, heading = heading, inPane)
-        pending.clear()
-    }
-    for (card in state.page.cards) {
-        if (state.isOpen(card)) {
-            flush()
-            sawOpen = true
-            rows += CardRow(PageJump.card(card.section), persistentListOf(card), strips = false, heading = false, inPane)
-        } else {
-            pending += card
-            if (pending.size == columns) flush()
-        }
-    }
-    flush()
-    return rows.toImmutableList()
-}
+/** The page's cards as [ActivityPageCards.rows], [columns] strips to a row; none until the charts load. */
+internal fun cardRows(state: ActivityDetailPage, columns: Int): ImmutableList<CardRow> =
+    if (state.page.charts == null) persistentListOf() else ActivityPageCards.rows(state.page, columns, state::isOpen)
 
 /** Where each card's row starts in a [CardGrid], by its jump key ([PageJump.card]), in pixels from the grid's top, for the chips. */
 @Stable
@@ -187,7 +149,13 @@ internal class CardTops {
  * moves and resizes there rather than jumping. "More charts" fades in over the first strips after an open card.
  */
 @Composable
-internal fun CardGrid(state: ActivityDetailPage, rows: ImmutableList<CardRow>, tops: CardTops, modifier: Modifier = Modifier) {
+internal fun CardGrid(
+    state: ActivityDetailPage,
+    rows: ImmutableList<CardRow>,
+    inPane: Boolean,
+    tops: CardTops,
+    modifier: Modifier = Modifier,
+) {
     val charts = state.page.charts ?: return
     val scope = rememberCoroutineScope()
     val motions = remember { mutableMapOf<DetailSection, CellMotion>() }
@@ -205,7 +173,7 @@ internal fun CardGrid(state: ActivityDetailPage, rows: ImmutableList<CardRow>, t
                         }
                     }
                 }
-                row.cards.forEach { card -> key(card.section) { GridCard(state, card, charts, open = !row.strips, row.inPane) } }
+                row.cards.forEach { card -> key(card.section) { GridCard(state, card, charts, open = row.open, inPane) } }
             }
         },
         modifier.fillMaxWidth(),
