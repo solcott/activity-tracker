@@ -736,7 +736,7 @@ object SegmentSource {
  */
 @Serializable
 data class SegmentRecord(
-    /** At most 100 graphemes, not empty once trimmed. */
+    /** At most [MAX_NAME_GRAPHEMES] graphemes, not empty once trimmed. */
     val name: String,
     /** A [SegmentSportGroup] value. */
     val sport: String,
@@ -749,7 +749,10 @@ data class SegmentRecord(
     val createdAt: Instant,
     /** The activity the line was traced from, if any. */
     val derivedFrom: StrongRef? = null,
-    /** Who to credit for the line's data, such as "USDA Forest Service": at most 100 graphemes, shown only for [SegmentSource.AGENCY]. */
+    /**
+     * Who to credit for the line's data, such as "USDA Forest Service": at most [MAX_NAME_GRAPHEMES] graphemes, shown only for
+     * [SegmentSource.AGENCY].
+     */
     val attribution: String? = null,
     /** A [SegmentKind] value; null means [SegmentKind.RUN]. */
     val kind: String? = null,
@@ -774,7 +777,15 @@ data class SegmentRecord(
      */
     val features: List<String>? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT,
-)
+) {
+    companion object {
+        /** The lexicon's `maxGraphemes` for [name] and [attribution]. */
+        const val MAX_NAME_GRAPHEMES = 100
+
+        /** The lexicon's `maxLength` for [line]: far past 50 km of a densely mapped trail. */
+        const val MAX_LINE_CHARS = 100_000
+    }
+}
 
 /** Limits of `feed.segment#features` and `feed.path#features` (segments/official-trail-status). */
 object OfficialFeatures {
@@ -882,7 +893,7 @@ data class OfficialText(
 data class OfficialPhoto(
     /** A JPEG of at most [MAX_BYTES], at most [MAX_SIDE] px on its long side. */
     val image: BlobRef,
-    /** The trail's name. */
+    /** The trail's name, at most [MAX_ALT_GRAPHEMES] graphemes. */
     val alt: String,
     val attribution: String,
     /** An SPDX identifier. */
@@ -895,6 +906,9 @@ data class OfficialPhoto(
 
         /** The longest side the importer encodes, in pixels. */
         const val MAX_SIDE = 2000
+
+        /** The lexicon's `maxGraphemes` for [alt]. */
+        const val MAX_ALT_GRAPHEMES = 100
 
         const val MIME_TYPE = "image/jpeg"
     }

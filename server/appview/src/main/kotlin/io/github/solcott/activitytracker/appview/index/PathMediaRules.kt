@@ -31,12 +31,9 @@ internal fun validPhoto(photo: OfficialPhoto): OfficialPhoto? {
     if (!ok || attribution == null || license == null) return null
     val ratio = photo.aspectRatio?.takeIf { it.width > 0 && it.height > 0 }
     return photo.copy(
-        alt = ActivityRecord.clampText(photo.alt.trim(), MAX_ALT_GRAPHEMES).take(MAX_NAME_LENGTH),
+        alt = ActivityRecord.clampText(photo.alt.trim(), OfficialPhoto.MAX_ALT_GRAPHEMES).take(MAX_NAME_LENGTH),
         attribution = attribution,
         license = license,
         aspectRatio = ratio,
     )
 }
-
-/** The lexicon's `maxGraphemes` for `feed.path#officialPhoto.alt`. */
-private const val MAX_ALT_GRAPHEMES = 100

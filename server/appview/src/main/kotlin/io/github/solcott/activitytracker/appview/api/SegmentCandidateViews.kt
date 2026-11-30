@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
-import io.github.solcott.activitytracker.appview.index.MAX_LINE_CHARS
 import io.github.solcott.activitytracker.appview.index.MAX_NAME_LENGTH
 import io.github.solcott.activitytracker.appview.index.MAX_TOKEN_LENGTH
 import io.github.solcott.activitytracker.appview.index.duplicatesOf
@@ -42,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
@@ -403,7 +403,7 @@ class SegmentCandidateViews(
 
     private companion object {
         /** `importer.defs#candidate.line`'s maxLength, as `feed.segment#line`'s. */
-        const val MAX_LINE_LENGTH = MAX_LINE_CHARS
+        const val MAX_LINE_LENGTH = SegmentRecord.MAX_LINE_CHARS
 
         /** `importer.defs#qualityReport`'s array limits. */
         const val MAX_REPORT_DATASETS = 64

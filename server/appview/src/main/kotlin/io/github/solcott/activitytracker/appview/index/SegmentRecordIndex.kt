@@ -67,7 +67,6 @@ internal fun liveStatus(author: String, importer: Did?): String =
     if (importer.isImporter(author)) SegmentStatus.ACTIVE else SegmentStatus.PROPOSED
 
 internal const val MAX_NAME_LENGTH = 1000
-private const val MAX_NAME_GRAPHEMES = 100
 internal const val MAX_TOKEN_LENGTH = 64
 private const val MAX_LAT = 90.0
 private const val MAX_LNG = 180.0
@@ -183,22 +182,22 @@ private fun JdbcTransaction.placeChanged(
     return statusPinFor(uri, sport, kind)?.let { StatusPlacement(it.status, it.duplicateOf) } ?: derived
 }
 
-/** [name] trimmed, if it's a valid segment name: not empty, and at most [MAX_NAME_GRAPHEMES] graphemes. Throws otherwise. */
+/** [name] trimmed, if it's a valid segment name: not empty, and at most [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes. Throws otherwise. */
 internal fun validName(name: String): String {
     val trimmed = name.trim()
     require(trimmed.isNotEmpty()) { "an empty name" }
-    require(graphemes(trimmed) <= MAX_NAME_GRAPHEMES) { "a name over $MAX_NAME_GRAPHEMES graphemes" }
+    require(graphemes(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) { "a name over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes" }
     return trimmed
 }
 
 /**
- * [attribution] trimmed, if it's a valid credit: null when absent or blank, and at most [MAX_NAME_GRAPHEMES] graphemes in [MAX_NAME_LENGTH]
- * characters. Throws [IllegalArgumentException] for a longer one.
+ * [attribution] trimmed, if it's a valid credit: null when absent or blank, and at most [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes in
+ * [MAX_NAME_LENGTH] characters. Throws [IllegalArgumentException] for a longer one.
  */
 internal fun validAttribution(attribution: String?): String? {
     val trimmed = attribution?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     require(trimmed.length <= MAX_NAME_LENGTH) { "an attribution over $MAX_NAME_LENGTH characters" }
-    require(graphemes(trimmed) <= MAX_NAME_GRAPHEMES) { "an attribution over $MAX_NAME_GRAPHEMES graphemes" }
+    require(graphemes(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) { "an attribution over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes" }
     return trimmed
 }
 
@@ -217,9 +216,6 @@ internal fun validKind(sport: String, kind: String?, fromImporter: Boolean): Str
     return known
 }
 
-/** The longest encoded line any segment or candidate may have: far past 50 km of a densely mapped trail. */
-internal const val MAX_LINE_CHARS = 100_000
-
 /**
  * [encoded] decoded, if it's a valid line for a segment of [sport]: a known group, at least two positions in range, and a length from the
  * group's minimum to [SegmentSportGroup.MAX_METERS]. Throws [IllegalArgumentException] naming what's wrong otherwise.
@@ -227,7 +223,7 @@ internal const val MAX_LINE_CHARS = 100_000
 internal fun validLine(sport: String, encoded: String): List<GeoPoint> {
     require(sport in SegmentSportGroup.all) { "unknown sport group $sport" }
     // Bounded before decoding: every search and match resamples the whole line, and thousands of zero-length steps stay under 50 km.
-    require(encoded.length <= MAX_LINE_CHARS) { "a line over $MAX_LINE_CHARS characters" }
+    require(encoded.length <= SegmentRecord.MAX_LINE_CHARS) { "a line over ${SegmentRecord.MAX_LINE_CHARS} characters" }
     val line = requireNotNull(SegmentGeometry.decodePolyline(encoded)) { "a malformed line" }
     require(line.size >= 2) { "a line of ${line.size} positions" }
     require(line.all { it.lat in -MAX_LAT..MAX_LAT && it.lng in -MAX_LNG..MAX_LNG }) { "a position out of range" }

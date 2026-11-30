@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
@@ -26,7 +27,7 @@ internal data class DatasetMapping(
     val service: Service? = null,
     /** One of [ALLOWED_LICENSES]. */
     val license: String? = null,
-    /** Who to credit, at most [CandidateCutter.MAX_NAME_GRAPHEMES] graphemes. */
+    /** Who to credit, at most [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes. */
     val attribution: String? = null,
     /** The field holding each feature's stable id. */
     val key: String? = null,

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
@@ -536,7 +537,7 @@ class CandidateCutterTest {
                 val length = SegmentGeometry.lengthMeters(line)
                 assertTrue(length >= io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.minMeters(group))
                 assertTrue(length <= io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.MAX_METERS)
-                assertTrue(candidate.line.length <= CandidateCutter.MAX_LINE_CHARS)
+                assertTrue(candidate.line.length <= SegmentRecord.MAX_LINE_CHARS)
                 assertTrue(candidate.name.isNotBlank())
             }
         }
@@ -573,9 +574,9 @@ class CandidateCutterTest {
     fun aLineTooLongForARecordIsSimplifiedFurther() {
         // 48 km zigzagging 30 m either side every 1.6 m: too many points to keep at 1 m.
         val trail = (0..30_000).map { i -> GeoPoint(north(44.4, i * 1.6), -72.7 + (if (i % 2 == 0) 30.0 else -30.0) / metersPerLngDegree) }
-        assertTrue(SegmentGeometry.encodePolyline(trail).length > CandidateCutter.MAX_LINE_CHARS, "the raw line is too long for a record")
+        assertTrue(SegmentGeometry.encodePolyline(trail).length > SegmentRecord.MAX_LINE_CHARS, "the raw line is too long for a record")
         val line = SegmentGeometry.encodePolyline(CandidateCutter.simplified(trail))
-        assertTrue(line.length <= CandidateCutter.MAX_LINE_CHARS, "${line.length} chars")
+        assertTrue(line.length <= SegmentRecord.MAX_LINE_CHARS, "${line.length} chars")
     }
 
     @Test

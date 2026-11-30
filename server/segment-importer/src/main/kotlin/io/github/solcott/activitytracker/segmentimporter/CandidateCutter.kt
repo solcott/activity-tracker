@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
@@ -385,11 +386,6 @@ internal class CandidateCutter(
          */
         const val TOLERANCE_M = 1.0
 
-        /** The longest a `feed.segment` line may be, in characters. */
-        const val MAX_LINE_CHARS = 100_000
-
-        const val MAX_NAME_GRAPHEMES = 100
-
         private const val ID_CHARS = 26
         private const val E5 = 1e5
 
@@ -400,7 +396,7 @@ internal class CandidateCutter(
         fun simplified(points: List<GeoPoint>): List<GeoPoint> {
             val samples = points.map { LocationSample(it.lat, it.lng, null, null, null, Instant.DISTANT_PAST) }
             val line =
-                TrackMath.simplifyToFit(listOf(samples), TOLERANCE_M, MAX_LINE_CHARS) {
+                TrackMath.simplifyToFit(listOf(samples), TOLERANCE_M, SegmentRecord.MAX_LINE_CHARS) {
                     SegmentGeometry.encodePolyline(it.single().map(::geoPoint))
                 }
             // As the AppView decodes it: encoding rounds each position to the polyline's precision, about a metre, which can take a line
@@ -464,18 +460,18 @@ internal class CandidateCutter(
         /** 26 base32 characters of [key]'s SHA-256. */
         private fun hashed(key: String): String = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).base32().take(ID_CHARS)
 
-        /** [name] cut to [MAX_NAME_GRAPHEMES] graphemes, at a word boundary when there is one. */
+        /** [name] cut to [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes, at a word boundary when there is one. */
         fun truncate(name: String): String {
             val breaks = BreakIterator.getCharacterInstance().apply { setText(name) }
             var end = 0
             var graphemes = 0
-            while (graphemes <= MAX_NAME_GRAPHEMES) {
+            while (graphemes <= SegmentRecord.MAX_NAME_GRAPHEMES) {
                 val next = breaks.next()
                 if (next == BreakIterator.DONE) break
-                if (graphemes < MAX_NAME_GRAPHEMES) end = next
+                if (graphemes < SegmentRecord.MAX_NAME_GRAPHEMES) end = next
                 graphemes++
             }
-            if (graphemes <= MAX_NAME_GRAPHEMES) return name
+            if (graphemes <= SegmentRecord.MAX_NAME_GRAPHEMES) return name
             val cut = name.substring(0, end)
             return cut.substringBeforeLast(' ', cut).trimEnd().ifEmpty { cut }
         }
