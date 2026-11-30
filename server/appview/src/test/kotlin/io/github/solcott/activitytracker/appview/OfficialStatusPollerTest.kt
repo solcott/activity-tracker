@@ -61,6 +61,9 @@ class OfficialStatusPollerTest {
     /** What the layer answers: each page's features, or an error. */
     private var pages: List<List<Pair<String, String?>>> = emptyList()
     private var failing = false
+
+    /** A layer that can't page: every request gets its first page, still saying there's more. */
+    private var ignoresOffset = false
     private val requests = mutableListOf<HttpRequestData>()
 
     private val http =
@@ -68,14 +71,15 @@ class OfficialStatusPollerTest {
             MockEngine { request ->
                 requests += request
                 if (failing) return@MockEngine respond("""{"error":{"code":500,"message":"down"}}""", HttpStatusCode.OK, json)
-                val offset = request.url.parameters["resultOffset"]?.toInt() ?: 0
+                val offset = if (ignoresOffset) 0 else request.url.parameters["resultOffset"]?.toInt() ?: 0
                 val index = pages.runningFold(0) { at, page -> at + page.size }.indexOf(offset).coerceAtLeast(0)
                 val page = pages.getOrElse(index) { emptyList() }
                 val features =
                     page.joinToString(",") { (id, condition) ->
                         """{"attributes":{"ID":"$id","Condition":${condition?.let { "\"$it\"" } ?: "null"}}}"""
                     }
-                respond("""{"features":[$features],"exceededTransferLimit":${index < pages.lastIndex}}""", HttpStatusCode.OK, json)
+                val more = ignoresOffset || index < pages.lastIndex
+                respond("""{"features":[$features],"exceededTransferLimit":$more}""", HttpStatusCode.OK, json)
             },
         )
 
@@ -156,6 +160,35 @@ class OfficialStatusPollerTest {
         pages = listOf(listOf("TC_5" to "Open"))
         poller.pollDue()
         assertEquals("unknown" to now.toEpochMilliseconds(), states()["TC_7"])
+    }
+
+    @Test
+    fun aFeatureNoReadListsIsForgottenAfterItsRetention() = runBlocking {
+        pages = listOf(listOf("TC_5" to "Open", "TC_7" to "Closed"))
+        val poller = poller()
+        poller.configure()
+        poller.pollDue()
+        pages = listOf(listOf("TC_5" to "Open"))
+        now += 15.minutes
+        poller.pollDue()
+        now += OfficialStatusPoller.UNLISTED_RETENTION - 15.minutes
+        poller.pollDue()
+        assertEquals(setOf("TC_5", "TC_7"), states().keys, "kept as unknown through its retention")
+        now += 15.minutes
+        poller.pollDue()
+        assertEquals(setOf("TC_5"), states().keys)
+        assertEquals("open" to null, states()["TC_5"], "a listed feature is kept, its start untouched")
+    }
+
+    @Test
+    fun aLayerServingItsFirstPageAgainFailsAtOnce() = runBlocking {
+        pages = listOf(listOf("TC_1" to "Open", "TC_2" to "Closed"))
+        ignoresOffset = true
+        val poller = poller()
+        poller.configure()
+        assertEquals(0, poller.pollDue())
+        assertEquals(2, requests.size, "stopped at the repeated page, not after 50")
+        assertEquals(emptyMap(), states())
     }
 
     @Test

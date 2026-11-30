@@ -18,6 +18,7 @@ import io.ktor.http.isSuccess
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -29,11 +30,15 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -133,39 +138,57 @@ class OfficialStatusPoller(
                 val body = json.parseToJsonElement(response.bodyAsText()) as? JsonObject ?: error("not a JSON object")
                 (body["error"] as? JsonObject)?.let { arcGisError -> error("ArcGIS error ${arcGisError["code"]}") }
                 val features = body["features"] as? JsonArray ?: error("no features")
+                var keyed = 0
+                var added = 0
                 for (feature in features) {
                     val attributes =
                         ((feature as? JsonObject)?.get("attributes") as? JsonObject).orEmpty().mapKeys { (name, _) -> name.lowercase() }
                     val key = keyOf(dataset, attributes) ?: continue
-                    states[key] = dataset.status.stateOf(attributes[dataset.status.field.lowercase()].text())
+                    keyed++
+                    if (states.put(key, dataset.status.stateOf(attributes[dataset.status.field.lowercase()].text())) == null) added++
                 }
                 val more = (body["exceededTransferLimit"] as? JsonPrimitive)?.booleanOrNull == true
                 if (!more || features.isEmpty()) return@withTimeout states
+                // A layer that can't page ignores resultOffset and serves its first page again, which would only end at MAX_PAGES.
+                check(keyed == 0 || added > 0) { "the layer served a page again: it may not support resultOffset paging" }
                 offset += features.size
             }
             error("more than $MAX_PAGES pages")
         }
 
-    /** Writes a complete read's [states] at [now] and schedules the next one. */
+    /**
+     * Writes a complete read's [states] at [now] and schedules the next one: only the features whose state changed are rewritten, those it
+     * listed unchanged are marked seen in one statement a chunk, and a feature no read has listed for [UNLISTED_RETENTION] is forgotten.
+     */
     private fun JdbcTransaction.succeeded(dataset: StatusDataset, states: Map<String, String>, now: Long) {
         val held =
             OfficialFeatureStatus.selectAll()
                 .where { OfficialFeatureStatus.datasetId eq dataset.id }
-                .associate { it[OfficialFeatureStatus.featureKey] to (it[OfficialFeatureStatus.state] to it[OfficialFeatureStatus.since]) }
+                .associate {
+                    it[OfficialFeatureStatus.featureKey] to Held(it[OfficialFeatureStatus.state], it[OfficialFeatureStatus.seenAt])
+                }
         // A feature the read didn't list is unknown: never shown as open or closed.
-        val all = states + (held.keys - states.keys).associateWith { OfficialState.UNKNOWN }
-        for ((key, state) in all) {
+        val unlisted = (held.keys - states.keys).filter { held[it]?.state != OfficialState.UNKNOWN }.associateWith { OfficialState.UNKNOWN }
+        val changed = (states + unlisted).filter { (key, state) -> held[key]?.state != state }
+        OfficialFeatureStatus.batchUpsert(changed.entries, shouldReturnGeneratedValues = false) { (key, state) ->
             val old = held[key]
-            if (old != null && old.first == state && key !in states) continue
-            OfficialFeatureStatus.upsert {
-                it[datasetId] = dataset.id
-                it[featureKey] = key
-                it[OfficialFeatureStatus.state] = state
-                // A state's first sighting has no start: it was so before the first poll.
-                it[since] = if (old == null) null else if (old.first != state) now else old.second
+            this[OfficialFeatureStatus.datasetId] = dataset.id
+            this[OfficialFeatureStatus.featureKey] = key
+            this[OfficialFeatureStatus.state] = state
+            // A state's first sighting has no start: it was so before the first poll.
+            this[OfficialFeatureStatus.since] = if (old == null) null else now
+            // An unlisted feature keeps when a read last listed it, which its retention counts from.
+            this[OfficialFeatureStatus.seenAt] = if (key in states) now else old?.seenAt ?: now
+        }
+        val seen = states.keys.filter { it in held && it !in changed }
+        for (chunk in seen.chunked(KEY_CHUNK)) {
+            OfficialFeatureStatus.update(
+                { (OfficialFeatureStatus.datasetId eq dataset.id) and (OfficialFeatureStatus.featureKey inList chunk) },
+            ) {
                 it[seenAt] = now
             }
         }
+        OfficialFeatureStatus.deleteWhere { (datasetId eq dataset.id) and (seenAt less now - UNLISTED_RETENTION.inWholeMilliseconds) }
         OfficialStatusDatasets.update({ OfficialStatusDatasets.id eq dataset.id }) {
             it[lastSuccessAt] = now
             it[failures] = 0
@@ -190,6 +213,9 @@ class OfficialStatusPoller(
             key.isNotEmpty() && key.length <= OfficialFeatures.MAX_LENGTH - dataset.id.length - 1
         }
 
+    /** A feature's row as held: its state, and when a read last listed it. */
+    private data class Held(val state: String, val seenAt: Long)
+
     private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
 
     companion object {
@@ -198,6 +224,10 @@ class OfficialStatusPoller(
 
         private const val PAGE = 1_000
         private const val MAX_PAGES = 50
+        private const val KEY_CHUNK = 1_000
+
+        /** How long a feature no read lists is kept, as unknown, before it's forgotten. */
+        val UNLISTED_RETENTION = 30.days
         private val FETCH_TIMEOUT = 60.seconds
         private val json = Json { ignoreUnknownKeys = true }
 
