@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.feedfilter
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,9 +16,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,9 +32,9 @@ import io.github.solcott.activitytracker.app.ui.activityTypeMatcher
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChipIconSize
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChipChevron
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -86,7 +83,7 @@ fun FeedFilterUi(state: FeedFilterState, modifier: Modifier = Modifier) {
             selected = filter.types.isNotEmpty(),
             onClick = { state.eventSink(FeedFilterEvent.OpenTypes) },
             label = { Text(typesLabel(filter)) },
-            trailingIcon = { PlatformIcon(AppIcon.DropDown, null, size = AppFilterChipIconSize) },
+            trailingIcon = { AppMenuChipChevron() },
         )
         DateChip(filter.range, state.eventSink)
         if (filter.isNarrowed) {
@@ -103,29 +100,16 @@ fun FeedFilterUi(state: FeedFilterState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun DateChip(range: DateRange?, eventSink: (FeedFilterEvent) -> Unit) {
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
     val choices = FeedFilterTexts.rangeChoices()
     val chosen = FeedFilterTexts.chosenRange(range)
     val items =
         choices.mapIndexed { index, choice ->
-            AppMenuItem(rangeLabel(choice.range), checked = index == chosen) {
-                menuOpen = false
-                eventSink(FeedFilterEvent.SetRange(choice.range))
-            }
+            AppMenuItem(rangeLabel(choice.range), checked = index == chosen) { eventSink(FeedFilterEvent.SetRange(choice.range)) }
         } +
             AppMenuItem(stringResource(Res.string.feed_filter_custom), checked = chosen == choices.size) {
-                menuOpen = false
                 eventSink(FeedFilterEvent.OpenCustomRange)
             }
-    Box {
-        AppFilterChip(
-            selected = range != null,
-            onClick = { menuOpen = true },
-            label = { Text(rangeLabel(range)) },
-            trailingIcon = { PlatformIcon(AppIcon.DropDown, null, size = AppFilterChipIconSize) },
-        )
-        AppMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = items.toImmutableList())
-    }
+    AppMenuChip(rangeLabel(range), selected = range != null, items = items.toImmutableList())
 }
 
 /** The first pick is the range's first day, the second its last; neither can be in the future, and the last can't precede the first. */

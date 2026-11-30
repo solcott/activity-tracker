@@ -26,8 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +40,8 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -58,31 +55,15 @@ import io.github.solcott.activitytracker.composeApp.resources.mayors_mayor
 import io.github.solcott.activitytracker.composeApp.resources.rank_board_you
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.uistate.PagedState
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Pieces of a ranked board (segments' leaderboards and Mayors, dive sites' Regulars) shared by the features that show one.
 
-/** A filter chip labelled [label] that opens a menu of [items]. */
-@Composable
-fun MenuChip(label: String, selected: Boolean, items: ImmutableList<AppMenuItem>, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        AppFilterChip(
-            selected = selected,
-            onClick = { open = true },
-            label = { Text(label) },
-            trailingIcon = { PlatformIcon(AppIcon.ChevronDown, null, size = 16.dp) },
-        )
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
-}
-
 /**
- * A board's [choice] as a [MenuChip] of its options, selected while the choice narrows the board; its label alone when there is nothing to
- * choose (segments/segment-leaderboards).
+ * A board's [choice] as an [AppMenuChip] of its options, selected while the choice narrows the board; its label alone when there is nothing
+ * to choose (segments/segment-leaderboards).
  */
 @Composable
 fun BoardChoiceChip(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
@@ -90,7 +71,7 @@ fun BoardChoiceChip(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: 
         Text(choice.label.string(), modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
         return
     }
-    MenuChip(
+    AppMenuChip(
         label = choice.label.string(),
         selected = choice.narrows,
         items =

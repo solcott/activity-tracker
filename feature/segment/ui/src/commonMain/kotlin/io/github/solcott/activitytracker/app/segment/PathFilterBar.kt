@@ -2,35 +2,28 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -68,9 +61,9 @@ internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
                 if (sports.isNotEmpty()) VerticalDivider(Modifier.height(24.dp))
                 val levels = state.levels
                 if (levels.isNotEmpty()) {
-                    MenuChip(
+                    AppMenuChip(
                         state.difficultyLabel.string(),
-                        description = PathTexts.filterDescription(PathTexts.difficulty, state.difficultyLabel).string(),
+                        contentDescription = PathTexts.filterDescription(PathTexts.difficulty, state.difficultyLabel).string(),
                         selected = state.filter.levels.isNotEmpty(),
                         items =
                             levels
@@ -84,9 +77,9 @@ internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
                 }
                 val ways = state.ways
                 if (ways.isNotEmpty()) {
-                    MenuChip(
+                    AppMenuChip(
                         state.directionLabel.string(),
-                        description = PathTexts.filterDescription(PathTexts.direction, state.directionLabel).string(),
+                        contentDescription = PathTexts.filterDescription(PathTexts.direction, state.directionLabel).string(),
                         selected = state.filter.ways.isNotEmpty(),
                         items =
                             ways
@@ -100,9 +93,9 @@ internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
                 }
                 val lengths = state.lengths
                 if (lengths.isNotEmpty()) {
-                    MenuChip(
+                    AppMenuChip(
                         state.lengthLabel.string(),
-                        description = PathTexts.filterDescription(PathTexts.length, state.lengthLabel).string(),
+                        contentDescription = PathTexts.filterDescription(PathTexts.length, state.lengthLabel).string(),
                         selected = state.filter.lengths.isNotEmpty(),
                         items =
                             lengths
@@ -114,9 +107,9 @@ internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
                                 .toImmutableList(),
                     )
                 }
-                MenuChip(
+                AppMenuChip(
                     PathTexts.sort(state.sortChoice).string(),
-                    description = state.sortLabel.string(),
+                    contentDescription = state.sortLabel.string(),
                     selected = false,
                     icon = AppIcon.Sort,
                     items =
@@ -130,28 +123,5 @@ internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
                 )
             }
         }
-    }
-}
-
-/** A chip naming a filter, or what it is set to, that opens a menu of its choices, filled while any is chosen; read as [description]. */
-@Composable
-private fun MenuChip(
-    label: String,
-    description: String,
-    selected: Boolean,
-    items: ImmutableList<AppMenuItem>,
-    icon: AppIcon? = null,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        AppFilterChip(
-            selected = selected,
-            onClick = { open = true },
-            modifier = Modifier.semantics { contentDescription = description },
-            label = { Text(label) },
-            leadingIcon = icon?.let { { PlatformIcon(it, null) } },
-            trailingIcon = { PlatformIcon(AppIcon.ChevronDown, null) },
-        )
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items, modifier = Modifier.padding(0.dp))
     }
 }
