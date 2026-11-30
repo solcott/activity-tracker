@@ -7,8 +7,8 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCount
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
+import io.github.solcott.activitytracker.location.medianOfLongs
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
@@ -129,13 +129,8 @@ internal object QualityReport {
         return (json?.get("lastEditDate") as? JsonPrimitive)?.longOrNull?.let(Instant::fromEpochMilliseconds)
     }
 
-    private fun medianInstant(millis: List<Long>): Instant? {
-        if (millis.isEmpty()) return null
-        val sorted = millis.sorted()
-        val mid = sorted.size / 2
-        val median = if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
-        return Instant.fromEpochMilliseconds(median)
-    }
+    /** The median of [millis] as an instant; an even count takes the mean of the middle two, rounded down. */
+    private fun medianInstant(millis: List<Long>): Instant? = medianOfLongs(millis)?.let(Instant::fromEpochMilliseconds)
 
     private fun percent(part: Long, whole: Long): String = if (whole == 0L) "-" else "${(part * PERCENT + whole / 2) / whole}%"
 
@@ -150,23 +145,10 @@ internal object QualityReport {
      * they stop short of. A node shared with any way of [data] (roads included) is a junction.
      */
     class SuspectLines(data: OsmData, private val trailWays: List<OsmWay>) {
-        private class Stretch(val way: OsmWay, val a: GeoPoint, val b: GeoPoint)
-
         private val coords = data.coords
         private val degree =
             HashMap<Long, Int>().apply { for (way in data.ways) for (node in way.nodes.distinct()) merge(node, 1, Int::plus) }
-        private val cells: Map<Long, List<Stretch>> by lazy {
-            buildMap<Long, MutableList<Stretch>> {
-                for (way in trailWays) {
-                    for ((a, b) in pointsOf(way).zipWithNext()) {
-                        val stretch = Stretch(way, a, b)
-                        for (cell in SegmentCells.cellsOf(listOf(a, b), JUNCTION_NEAR_M + SegmentGeometry.REFERENCE_SPACING_M / 2)) {
-                            getOrPut(cell) { mutableListOf() } += stretch
-                        }
-                    }
-                }
-            }
-        }
+        private val cells: StretchCells<OsmWay> by lazy { StretchCells(trailWays.map { TaggedLine(it, pointsOf(it)) }, JUNCTION_NEAR_M) }
 
         fun counts(ways: List<OsmWay>): Counts {
             var sparse = 0
@@ -191,12 +173,12 @@ internal object QualityReport {
         private fun missesJunction(way: OsmWay, fromEnd: List<GeoPoint>): Boolean {
             val end = fromEnd.first()
             val back = pointBack(fromEnd)
-            val near = cells[SegmentCells.cellOf(end.lat, end.lng)].orEmpty().filter { it.way !== way }.groupBy { it.way }
+            val near = cells.stretchesAt(end).filter { it.tag !== way }.groupBy { it.tag }
             return near.values.any { stretches ->
-                val atEnd = stretches.minOf { ClosureFilter.metersTo(end, it.a, it.b) }
+                val atEnd = stretches.minOf { StretchCells.metersTo(end, it.a, it.b) }
                 atEnd > JOINED_M &&
                     atEnd <= JUNCTION_NEAR_M &&
-                    stretches.minOf { ClosureFilter.metersTo(back, it.a, it.b) } > atEnd + APPROACH_GAIN_M
+                    stretches.minOf { StretchCells.metersTo(back, it.a, it.b) } > atEnd + APPROACH_GAIN_M
             }
         }
 

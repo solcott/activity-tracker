@@ -21,8 +21,6 @@ internal class TreadPiece(val meters: Double, val lent: OsmWay?)
  * when a trail of the other source asks; OSM ways only in the cells agency ways reach, since only agency trails look them up.
  */
 internal class SharedTread(data: OsmData) {
-    private class Stretch(val way: OsmWay, val a: GeoPoint, val b: GeoPoint)
-
     private val coords = data.coords
     private val agencyWays = data.ways.filter { it.rules is AgencyRules }
 
@@ -31,8 +29,8 @@ internal class SharedTread(data: OsmData) {
      */
     private val osmWays = data.ways.filter { it.rules !is AgencyRules && !it.rules.excluded(it.tags) && "aerialway" !in it.tags }
 
-    private val agencyCells: Map<Long, List<Stretch>> by lazy { index(agencyWays) { true } }
-    private val osmCells: Map<Long, List<Stretch>> by lazy { index(osmWays) { it in agencyCells } }
+    private val agencyCells: StretchCells<OsmWay> by lazy { index(agencyWays) { true } }
+    private val osmCells: StretchCells<OsmWay> by lazy { index(osmWays) { agencyCells.hasCell(it) } }
 
     /** Trail metres lent between OSM and each agency dataset, by its kind, counted for the trails [piecesOf] was asked to count. */
     val sharedMeters: Map<String, Double>
@@ -51,21 +49,26 @@ internal class SharedTread(data: OsmData) {
     /** The agency edges (way, and its two nodes in order) whose agreement is counted, so a tread followed by several groups counts once. */
     private val agreedEdges = HashSet<Triple<Long, Long, Long>>()
 
-    private fun index(ways: List<OsmWay>, keep: (Long) -> Boolean): Map<Long, List<Stretch>> =
-        buildMap<Long, MutableList<Stretch>> {
-            for (way in ways) {
-                val stretches =
-                    way.nodes.asList().zipWithNext().mapNotNull { (a, b) ->
-                        coords[a]?.let { from -> coords[b]?.let { to -> Stretch(way, from, to) } }
-                    }
-                for (stretch in stretches) {
-                    // The cells are found from points every REFERENCE_SPACING_M along the stretch, so widen the margin by half that.
-                    for (cell in SegmentCells.cellsOf(listOf(stretch.a, stretch.b), NEAR_M + SegmentGeometry.REFERENCE_SPACING_M / 2)) {
-                        if (keep(cell)) getOrPut(cell) { mutableListOf() } += stretch
-                    }
-                }
+    /** [ways]' stretches between nodes that both have coordinates, in the cells [keep] keeps. */
+    private fun index(ways: List<OsmWay>, keep: (Long) -> Boolean): StretchCells<OsmWay> =
+        StretchCells(ways.flatMap { way -> runsWithCoords(way).map { TaggedLine(way, it) } }, NEAR_M, keep)
+
+    /** [way]'s points split where a node has no coordinates, so no stretch jumps the gap. */
+    private fun runsWithCoords(way: OsmWay): List<List<GeoPoint>> {
+        val runs = mutableListOf<List<GeoPoint>>()
+        val run = mutableListOf<GeoPoint>()
+        for (node in way.nodes) {
+            val point = coords[node]
+            if (point != null) {
+                run += point
+            } else if (run.isNotEmpty()) {
+                runs += run.toList()
+                run.clear()
             }
         }
+        if (run.isNotEmpty()) runs += run.toList()
+        return runs
+    }
 
     /** Each edge of [trail]'s pieces, in order, their metres summing to the edge's; adds the lent metres to [sharedMeters] when [count]. */
     fun piecesOf(trail: Trail, count: Boolean = false): List<List<TreadPiece>> {
@@ -84,7 +87,7 @@ internal class SharedTread(data: OsmData) {
                 val f = (k + HALF) / n
                 val middle = GeoPoint(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f)
                 edgeOf += edge
-                samples += TreadPiece(lengths[edge] / n, nearest(middle, cells))
+                samples += TreadPiece(lengths[edge] / n, cells.nearest(middle, BY_ID))
             }
         }
         dropShortRuns(samples)
@@ -130,15 +133,6 @@ internal class SharedTread(data: OsmData) {
     private fun detailsOf(way: OsmWay, group: String): Map<String, Any> =
         factsCache.getOrPut(way.id to group) { detailValues(way.rules.facts(way.tags, group)) }
 
-    /** The nearest of [cells]' ways to [point] within [NEAR_M], the lower id on a tie; null when none is that near. */
-    private fun nearest(point: GeoPoint, cells: Map<Long, List<Stretch>>): OsmWay? =
-        cells[SegmentCells.cellOf(point.lat, point.lng)]
-            .orEmpty()
-            .map { it.way to ClosureFilter.metersTo(point, it.a, it.b) }
-            .filter { it.second <= NEAR_M }
-            .minWithOrNull(compareBy<Pair<OsmWay, Double>> { it.second }.thenBy { it.first.id })
-            ?.first
-
     /** Clears the lent way of every run of [samples] along one way shorter than [RUN_M]. */
     private fun dropShortRuns(samples: MutableList<TreadPiece>) {
         var start = 0
@@ -172,6 +166,9 @@ internal class SharedTread(data: OsmData) {
         const val RUN_M = TrailAttributeCombiner.HARDEST_ALONG_M
 
         private const val HALF = 0.5
+
+        /** The nearest way's tie-break: the lower id, so what a trail lies along, and the ids derived from it, are deterministic. */
+        private val BY_ID = compareBy<OsmWay> { it.id }
 
         /** The details whose agency or dataset value wins over OSM's: the land manager sets access; OSM wins every other. */
         val AGENCY_FIRST = setOf(TrailDetail.DOG, TrailDetail.HORSE, TrailDetail.WHEELCHAIR, TrailDetail.OPERATOR)
