@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.PathCandidate
 import io.github.solcott.activitytracker.location.PathOverlap
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import java.io.Writer
@@ -151,7 +150,11 @@ internal object TrailPaths {
         tread: SharedTread? = null,
         precedence: DatasetPrecedence = DatasetPrecedence.NONE,
         media: Map<String, FeatureMedia> = emptyMap(),
+        words: GenericWords = GenericWords.ENGLISH,
     ): List<PathEntry> {
+        // Each agency candidate by the first feature it follows, so an agency path finds the ones on it ([PathFolds.membersOf]).
+        val byFeature = candidates.filter { it.agencyFeatures.isNotEmpty() }.groupBy { it.agencyFeatures.first() }
+        val members = mutableMapOf<String, List<String>>()
         // By dataset, not source, so two agency datasets' trails of one name stay apart and precedence picks between them ([folded]).
         val sectioned =
             candidates
@@ -170,11 +173,16 @@ internal object TrailPaths {
                                     trail = attributesOf(near, ways, tread),
                                 )
                                 ?.withMediaOf(near, agencyKeys, media)
-                        (near.first().rules as? AgencyRules)?.let { rules -> path?.let { kinds[it.id] = rules.kind } }
+                        (near.first().rules as? AgencyRules)?.let { rules ->
+                            path?.let {
+                                kinds[it.id] = rules.kind
+                                members[it.id] = PathFolds.membersOf(near, byFeature, agencyKeys)
+                            }
+                        }
                         path
                     }
                 }
-        return folded(entries, kinds, precedence)
+        return folded(entries, kinds, precedence, NameAgreement(words), members)
     }
 
     /**
@@ -278,29 +286,34 @@ internal object TrailPaths {
     }
 
     /**
-     * [paths] without each agency trail path that mostly follows one OSM trail path, at least [PathOverlap.IMPORTED_SHARE] of its length by
-     * the AppView's test among the OSM paths near it, and then without each agency trail path that mostly follows one left of a dataset
-     * [precedence] ranks earlier (its dataset's kind in [kinds]). The path it follows keeps its own name, line and id and is opened to the
-     * dropped path's sport groups too; a path dropped into one that is dropped in turn opens the one that stays.
+     * [paths] without each agency trail path that mostly follows one OSM trail path, and then without each agency trail path that mostly
+     * follows one left of a dataset [precedence] ranks earlier (its dataset's kind in [kinds]). Mostly follows means at least
+     * [PathOverlap.IMPORTED_SHARE] of its length by the AppView's test among the paths near it, or, into an OSM path whose name or one of
+     * whose sections' names agrees by [names], at least [PathFolds.NAMED_SHARE] and [PathFolds.NAMED_MIN_METERS]. The path it follows keeps
+     * its own name, line and id and is opened to the dropped path's sport groups too; a path dropped into one that is dropped in turn opens
+     * the one that stays. An agency path dropped into an OSM path's section, by name, puts its [members] (candidate ids) in that section.
      */
     fun folded(
         paths: List<PathEntry>,
         kinds: Map<String, String> = emptyMap(),
         precedence: DatasetPrecedence = DatasetPrecedence.NONE,
+        names: NameAgreement? = null,
+        members: Map<String, List<String>> = emptyMap(),
     ): List<PathEntry> {
         val osm = paths.filter { it.kind == PathKind.TRAIL && it.source == SegmentSource.OSM }
         val agency = paths.filter { it.kind == PathKind.TRAIL && it.source == SegmentSource.AGENCY }
         if (agency.isEmpty()) return paths
         val lines = (osm + agency).associate { path -> path.id to path.lines.map { SegmentGeometry.decodePolyline(it).orEmpty() } }
-        val boxes = lines.mapValues { (_, pieces) -> Box.of(pieces.flatten()) }
-        // Each agency path that one OSM path covers, by that OSM path's id.
-        val into = agency.mapNotNull { path -> covering(path, osm, lines, boxes)?.let { path.id to it } }.toMap().toMutableMap()
+        val boxes = lines.mapValues { (_, pieces) -> PathBox.of(pieces.flatten()) }
+        // Each agency path that one OSM path covers, by that OSM path's id, and the sections the OSM paths gain from them.
+        val byOsm = PathFolds.intoOsm(agency, osm, lines, boxes, names, members)
+        val into = byOsm.into.toMutableMap()
         // Then each agency path left that one left from an earlier dataset covers.
         val left = agency.filter { it.id !in into }
         val ranked = left.groupBy { precedence.rankOf(kinds[it.id]) }.toSortedMap()
         var earlier = emptyList<PathEntry>()
         for (same in ranked.values) {
-            if (earlier.isNotEmpty()) for (path in same) covering(path, earlier, lines, boxes)?.let { into[path.id] = it }
+            if (earlier.isNotEmpty()) for (path in same) PathFolds.covering(path, earlier, lines, boxes)?.let { into[path.id] = it.into }
             earlier = earlier + same
         }
         fun root(id: String): String = into[id]?.let(::root) ?: id
@@ -311,6 +324,7 @@ internal object TrailPaths {
         val order = SegmentSportGroup.all
         return paths
             .filter { it.id !in into }
+            .map { path -> byOsm.sections[path.id]?.let { path.copy(sections = it) } ?: path }
             .map { path ->
                 val more = opened[path.id] ?: return@map path
                 val sports = (path.sports.orEmpty() + more).distinct()
@@ -319,26 +333,6 @@ internal object TrailPaths {
                     .copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size })
                     .withMediaFrom(absorbed.getValue(path.id).map(agencyById::getValue))
             }
-    }
-
-    /** The id of the one of [others]' paths that at least [PathOverlap.IMPORTED_SHARE] of [path] follows, if any. */
-    private fun covering(
-        path: PathEntry,
-        others: List<PathEntry>,
-        lines: Map<String, List<List<GeoPoint>>>,
-        boxes: Map<String, Box>,
-    ): String? {
-        val pieces = lines.getValue(path.id).filter { it.size >= 2 }
-        val length = pieces.sumOf(SegmentGeometry::lengthMeters)
-        val box = boxes.getValue(path.id)
-        val candidates =
-            others
-                .filter { boxes.getValue(it.id).near(box, SegmentGeometry.CORRIDOR_M) }
-                .map { PathCandidate(it.id, lines.getValue(it.id)) }
-        if (length <= 0.0 || candidates.isEmpty()) return null
-        val followed = mutableMapOf<String, Double>()
-        for (piece in pieces) PathOverlap.overlaps(piece, candidates).forEach { (id, m) -> followed.merge(id, m, Double::plus) }
-        return followed.maxByOrNull { it.value }?.takeIf { it.value >= length * PathOverlap.IMPORTED_SHARE }?.key
     }
 
     /** How near two trails of one family may come and still be one trail: pieces split by short unnamed connectors. */
@@ -353,7 +347,7 @@ internal object TrailPaths {
         }
         val byNode = mutableMapOf<Long, Int>()
         trails.forEachIndexed { i, trail -> for (node in trail.nodes) byNode.putIfAbsent(node, i)?.let { join(it, i) } }
-        val boxes = trails.map { Box.of(it.points) }
+        val boxes = trails.map { PathBox.of(it.points) }
         for (i in trails.indices) {
             for (j in i + 1 until trails.size) {
                 if (root(i) == root(j) || !boxes[i].near(boxes[j], JOIN_M)) continue
@@ -366,23 +360,6 @@ internal object TrailPaths {
     /** How close [a] and [b] come, measured from points every [SegmentGeometry.REFERENCE_SPACING_M] along [a] to [b]'s line. */
     private fun closest(a: List<GeoPoint>, b: List<GeoPoint>): Double =
         SegmentGeometry.resample(a).minOf { SegmentGeometry.distanceToLineMeters(it, b) }
-
-    /** A line's bounding box, for skipping pairs of trails that can't be near. */
-    private data class Box(val south: Double, val west: Double, val north: Double, val east: Double) {
-        fun near(other: Box, meters: Double): Boolean {
-            val lat = meters / METERS_PER_DEGREE
-            val lng = lat / max(cos(Math.toRadians(south)), MIN_COS)
-            return other.south <= north + lat && other.north >= south - lat && other.west <= east + lng && other.east >= west - lng
-        }
-
-        companion object {
-            fun of(points: List<GeoPoint>) =
-                Box(points.minOf { it.lat }, points.minOf { it.lng }, points.maxOf { it.lat }, points.maxOf { it.lng })
-        }
-    }
-
-    private const val METERS_PER_DEGREE = 111_320.0
-    private const val MIN_COS = 0.01
 
     private fun entry(name: String, trails: List<Trail>, agencyKeys: Map<Long, String>): PathEntry? {
         val lines = piecesOf(trails).take(PathRecord.MAX_PIECES)
@@ -537,3 +514,20 @@ internal object RoadPaths {
         )
     }
 }
+
+/** A line's bounding box, for skipping pairs of trails that can't be near. */
+internal data class PathBox(val south: Double, val west: Double, val north: Double, val east: Double) {
+    fun near(other: PathBox, meters: Double): Boolean {
+        val lat = meters / BOX_METERS_PER_DEGREE
+        val lng = lat / max(cos(Math.toRadians(south)), BOX_MIN_COS)
+        return other.south <= north + lat && other.north >= south - lat && other.west <= east + lng && other.east >= west - lng
+    }
+
+    companion object {
+        fun of(points: List<GeoPoint>) =
+            PathBox(points.minOf { it.lat }, points.minOf { it.lng }, points.maxOf { it.lat }, points.maxOf { it.lng })
+    }
+}
+
+private const val BOX_METERS_PER_DEGREE = 111_320.0
+private const val BOX_MIN_COS = 0.01

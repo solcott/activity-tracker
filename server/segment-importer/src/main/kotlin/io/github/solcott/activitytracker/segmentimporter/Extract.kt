@@ -179,7 +179,7 @@ internal fun pathsOf(
 ): List<PathEntry> {
     val agencyKeys = data.ways.mapNotNull { way -> way.tags[AgencyRules.KEY]?.let { way.id to it } }.toMap()
     val ways = data.ways.associateBy { it.id }
-    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread, precedence, media) +
+    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread, precedence, media, words) +
             RoadPaths.of(data))
         .distinctBy { it.id }
         .sortedBy { it.id }
