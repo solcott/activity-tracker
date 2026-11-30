@@ -38,6 +38,10 @@ data class ProfileView(
     val units: String? = null,
     /** A [FollowPolicy] value. */
     val followPolicy: String? = null,
+    /** The sports the athlete lists, as `Sport` tokens; null when none. Public. */
+    val sports: List<String>? = null,
+    /** When the athlete's profile record says it was created. */
+    val createdAt: Instant? = null,
     val activitiesCount: Long? = null,
     val followersCount: Long? = null,
     val followsCount: Long? = null,

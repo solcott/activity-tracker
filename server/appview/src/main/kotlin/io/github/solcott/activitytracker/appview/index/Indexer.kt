@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
+import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
@@ -993,6 +994,9 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
         it[heightMm] = details?.height
         it[training] = ProfileDetailRules.encodeTraining(details?.training)
         it[followPolicy] = record?.followPolicy?.takeIf { policy -> policy == FollowPolicy.APPROVE }
+        it[sports] = ProfileSportRules.encodeSports(record?.sports)
+        // A client can date its record ahead; one from the future isn't shown.
+        it[profileCreatedAt] = record?.createdAt?.toEpochMilliseconds()?.takeIf { at -> at <= now }
         it[indexedAt] = now
     }
 }

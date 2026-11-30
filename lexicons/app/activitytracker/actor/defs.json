@@ -33,6 +33,13 @@
           "knownValues": ["open", "approve"],
           "description": "Whether follows count at once (open) or only once the athlete approves them (approve)."
         },
+        "sports": {
+          "type": "array",
+          "maxLength": 16,
+          "items": { "type": "string", "maxLength": 64 },
+          "description": "The sports the athlete lists on their profile, as activity sport tokens. Public, like the profile record."
+        },
+        "createdAt": { "type": "string", "format": "datetime", "description": "When the athlete's profile record says it was created." },
         "activitiesCount": { "type": "integer" },
         "followersCount": { "type": "integer" },
         "followsCount": { "type": "integer" },

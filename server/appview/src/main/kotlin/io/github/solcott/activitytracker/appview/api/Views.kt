@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -377,6 +378,8 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
             details = publicDetails(row),
             units = row[Actors.units],
             followPolicy = row[Actors.followPolicy] ?: FollowPolicy.OPEN,
+            sports = ProfileSportRules.decodeSports(row[Actors.sports]),
+            createdAt = row[Actors.profileCreatedAt]?.let(Instant::fromEpochMilliseconds),
             // A member counts only as its combined activity.
             activitiesCount =
                 Activities.selectAll()

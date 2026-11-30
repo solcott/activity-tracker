@@ -11,6 +11,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 
 /**
  * The `actor.defs#details` and `actor.profile#avatar` constraints, which the indexer applies to profile records: records are untrusted, so
@@ -144,3 +146,29 @@ private fun thresholdRange(threshold: String): LongRange =
         Threshold.THRESHOLD_SPEED -> TrainingDetails.MIN_THRESHOLD_SPEED..TrainingDetails.MAX_THRESHOLD_SPEED
         else -> 1..ThresholdEntry.MAX_VALUE
     }
+
+/** The `actor.profile#sports` constraints, which the indexer applies before storing them: records are untrusted. */
+internal object ProfileSportRules {
+    /**
+     * The profile's sports as stored: at most [MAX_SPORTS] distinct tokens, each trimmed, non-blank and at most [MAX_SPORT_LENGTH]
+     * characters, as a JSON array; null when none are left.
+     */
+    fun encodeSports(sports: List<String>?): String? =
+        sports
+            .orEmpty()
+            .map(String::trim)
+            .filter { it.isNotEmpty() && it.length <= MAX_SPORT_LENGTH }
+            .distinct()
+            .take(MAX_SPORTS)
+            .takeIf { it.isNotEmpty() }
+            ?.let { AtJson.encodeToString(ListSerializer(String.serializer()), it) }
+
+    /** A `sports` column's JSON, written by [encodeSports]; null when absent or unreadable. */
+    fun decodeSports(json: String?): List<String>? = json?.let {
+        runCatching { AtJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull()
+    }
+
+    /** The lexicon's `maxLength` of a profile's `sports`, and of each token. */
+    const val MAX_SPORTS = 16
+    const val MAX_SPORT_LENGTH = 64
+}

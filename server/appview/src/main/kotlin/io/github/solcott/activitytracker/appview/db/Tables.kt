@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.db
 
+import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -25,6 +26,10 @@ object Actors : Table("actors") {
     val training = text("training").nullable()
     /** `FollowPolicy.APPROVE`, or null for an open policy (the profile record had none, or a value we don't know). */
     val followPolicy = varchar("follow_policy", 16).nullable()
+    /** The profile record's `sports` as a JSON array of tokens, clamped ([ProfileSportRules.encodeSports]); null when it lists none. */
+    val sports = text("sports").nullable()
+    /** The profile record's `createdAt`, epoch ms: when the athlete says they joined. Shown, never used for ordering. */
+    val profileCreatedAt = long("profile_created_at").nullable()
     val indexedAt = long("indexed_at")
     /** When the athlete's `app.bsky.graph.block` records were last backfilled from their repo; null until then. */
     val bskyBlocksSyncedAt = long("bsky_blocks_synced_at").nullable()

@@ -117,6 +117,34 @@ class ProfileDetailsTest {
     }
 
     @Test
+    fun sportsAndCreatedAtAreServedClampedAndCleared() = testApplication {
+        application { appView(config, db, verifier, pds) }
+        val tooLong = "x".repeat(65)
+        val many = (1..20).joinToString(",") { "\"s$it\"" }
+        commit(
+            alice,
+            Nsid.ACTOR_PROFILE,
+            "self",
+            """{"sports":["run"," ride ","","run","$tooLong",$many],"createdAt":"2025-03-04T10:00:00Z"}""",
+        )
+        val shown = client.profile(null)
+        assertEquals(listOf("run", "ride") + (1..14).map { "s$it" }, shown.sports)
+        assertEquals(Instant.parse("2025-03-04T10:00:00Z"), shown.createdAt)
+
+        // A record dated after it was indexed shows no date; one listing no sports shows none.
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"sports":[],"createdAt":"2099-01-01T00:00:00Z"}""", op = "update")
+        val future = client.profile(null)
+        assertNull(future.sports)
+        assertNull(future.createdAt)
+
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"sports":["swim"],"createdAt":"2025-03-04T10:00:00Z"}""", op = "update")
+        commit(alice, Nsid.ACTOR_PROFILE, "self", null, op = "delete")
+        val deleted = client.profile(null)
+        assertNull(deleted.sports)
+        assertNull(deleted.createdAt)
+    }
+
+    @Test
     fun avatarRedirectsToPds() = testApplication {
         seedAlice()
         val view = client.profile(viewer = null)
