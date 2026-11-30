@@ -1,5 +1,12 @@
 package io.github.solcott.activitytracker.app.profile
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,15 +40,16 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.activityItems
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -89,8 +99,48 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
     ) { padding ->
         val retry = { state.eventSink(ProfileEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) {
-            WithWindowWidth(Modifier.fillMaxSize()) { width ->
-                if (width == WindowWidth.Expanded) PanedProfile(state, padding, retry) else ColumnProfile(state, padding, retry)
+            WithWindowWidth(Modifier.fillMaxSize()) { width -> ProfileLayouts(state, width == WindowWidth.Expanded, padding, retry) }
+        }
+    }
+}
+
+/**
+ * The one column or the paned layout, moving between them when the window crosses 840dp ([ProfileLayoutMotion]): the lists' states live
+ * here so both layouts can be on screen during the change, and the reading position carries across ([ScrollCarry]).
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun ProfileLayouts(state: ProfileState, paned: Boolean, contentPadding: PaddingValues, retry: () -> Unit) {
+    val lists = remember { ProfileListPositions() }
+    val sizes = remember { LayoutSizes() }
+    val enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
+    val exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = paned,
+            modifier = Modifier.fillMaxSize(),
+            // No size transform: the window has already changed size, so both layouts lay out at the new size at once.
+            transitionSpec = { (enter togetherWith exit).using(null) },
+            label = "profileLayout",
+        ) { isPaned ->
+            // Elements glide only as the column gives way to the panes. Coming back, the column's lazy list re-targets its items every
+            // frame while it lays out against the panes it replaces, so that change is a crossfade: the column joins the shared motion
+            // only while it's the layout leaving.
+            val leaving = transition.targetState == EnterExitState.PostExit
+            val motion = if (isPaned || leaving) ProfileLayoutMotion(this@SharedTransitionLayout, this) else null
+            // Each layout gets list states of its own, started where the other layout's list was, so no state carries a list it no longer
+            // lays out into the change.
+            Box(with(sizes) { Modifier.holdingLastSize(isPaned, this@AnimatedContent) }) {
+                if (isPaned) {
+                    val pane = rememberLazyListState()
+                    val paneList = rememberSaveable(saver = LazyListState.Saver) { lists.intoPane() }
+                    lists.paneList = paneList
+                    PanedProfile(state, contentPadding, retry, pane, paneList, motion)
+                } else {
+                    val column = rememberSaveable(saver = LazyListState.Saver) { lists.intoColumn() }
+                    lists.column = column
+                    ColumnProfile(state, contentPadding, retry, column, motion)
+                }
             }
         }
     }
@@ -98,8 +148,13 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
 
 /** Under 840dp: one list, the header (identity, sports, counts, actions, About) over the Activities and Posts choice and its list. */
 @Composable
-private fun ColumnProfile(state: ProfileState, contentPadding: PaddingValues, retry: () -> Unit) {
-    val listState = rememberLazyListState()
+private fun ColumnProfile(
+    state: ProfileState,
+    contentPadding: PaddingValues,
+    retry: () -> Unit,
+    listState: LazyListState,
+    motion: ProfileLayoutMotion?,
+) {
     LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
@@ -109,7 +164,7 @@ private fun ColumnProfile(state: ProfileState, contentPadding: PaddingValues, re
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = HEADER_KEY) { ProfileHeader(state, retry) }
-            profileLists(state, retry)
+            profileLists(state, retry, motion)
         }
     }
 }
@@ -119,9 +174,15 @@ private fun ColumnProfile(state: ProfileState, contentPadding: PaddingValues, re
  * its list, as the activity page lays out its pane.
  */
 @Composable
-private fun PanedProfile(state: ProfileState, contentPadding: PaddingValues, retry: () -> Unit) {
-    val paneState = rememberLazyListState()
-    val listState = rememberLazyListState()
+@Suppress("LongParameterList") // The page, its two lists' states, and what moves between layouts.
+private fun PanedProfile(
+    state: ProfileState,
+    contentPadding: PaddingValues,
+    retry: () -> Unit,
+    paneState: LazyListState,
+    listState: LazyListState,
+    motion: ProfileLayoutMotion?,
+) {
     LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     val padding = contentPadding + PaddingValues(16.dp)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -138,7 +199,7 @@ private fun PanedProfile(state: ProfileState, contentPadding: PaddingValues, ret
                 contentPadding = padding,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                profileLists(state, retry)
+                profileLists(state, retry, motion)
             }
             AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
@@ -146,20 +207,20 @@ private fun PanedProfile(state: ProfileState, contentPadding: PaddingValues, ret
 }
 
 /** The Activities and Posts choice and the chosen list, none while the viewer blocks the athlete. */
-private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit) {
+private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, motion: ProfileLayoutMotion?) {
     if (state.showsActivities) {
         item(key = TABS_KEY) {
             AppSegmentedControl(
                 labels = ProfileTab.entries.map { ProfileTexts.tab(it).string() }.toImmutableList(),
                 selected = state.tab.ordinal,
                 onSelect = { state.eventSink(ProfileEvent.SelectTab(ProfileTab.entries[it])) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = motion.modifierFor(MotionKeys.TABS).fillMaxWidth(),
             )
         }
     }
     when (state.tab) {
-        ProfileTab.Activities -> activitiesSection(state, retry)
-        ProfileTab.Posts -> postsSection(state)
+        ProfileTab.Activities -> activitiesSection(state, retry, motion)
+        ProfileTab.Posts -> postsSection(state, motion)
     }
 }
 
@@ -167,14 +228,22 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit) {
  * The athlete's activities, loaded on their own below the header: none while the viewer blocks them, and behind a warning when they're
  * hidden and reached by URI only.
  */
-private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Unit) {
+private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Unit, motion: ProfileLayoutMotion?) {
     if (state.activitiesHidden) {
         // Reached by URI only: the athlete is left out of lists, so their activities wait behind a warning.
         item(key = HIDDEN_KEY) { HiddenCard(onShow = { state.revealed.eventSink(state.hiddenKey) }) }
     } else if (state.showsActivities) {
         item(key = ACTIVITIES_STATUS_KEY) { RefreshStatus(state.activities, UiError.Kind.LoadActivities, retry) }
-        activityItems(state.activities.data, state.viewerDid, authorClickable = false, state.revealed) {
-            state.eventSink(ProfileEvent.Activity(it))
+        val onEvent = { event: ActivityListEvent -> state.eventSink(ProfileEvent.Activity(event)) }
+        items(state.activities.data, key = { it.uri.value }) { activity ->
+            ActivityListCard(
+                activity,
+                state.viewerDid,
+                authorClickable = false,
+                state.revealed,
+                onEvent,
+                motion.modifierFor(MotionKeys.activity(activity.uri.value)),
+            )
         }
         if (state.activitiesEmpty) {
             item(key = NO_ACTIVITIES_KEY) {
@@ -189,12 +258,18 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
 }
 
 /** The athlete's posts the viewer may see (feed/posts), paged, below the header; none while the viewer blocks them. */
-private fun LazyListScope.postsSection(state: ProfileState) {
+private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayoutMotion?) {
     if (state.blocking) return
     val retry = { state.eventSink(ProfileEvent.RetryPosts) }
     pagedRefreshStatus(state.posts, UiError.Kind.LoadPosts, retry)
     items(state.posts.items, key = { "post:${it.uri.value}" }) { post ->
-        PostCard(post, state.viewerDid, state.reporting.available, onEvent = { state.eventSink(ProfileEvent.Post(it)) })
+        PostCard(
+            post,
+            state.viewerDid,
+            state.reporting.available,
+            onEvent = { state.eventSink(ProfileEvent.Post(it)) },
+            modifier = motion.modifierFor(MotionKeys.post(post.uri.value)),
+        )
     }
     pagedFooter(state.posts, UiError.Kind.LoadPosts, retry) {
         Text(
