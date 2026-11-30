@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.pointE7
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.Page
 import kotlin.math.roundToInt
@@ -83,8 +84,11 @@ fun SegmentBrowsePresenter(
         key(browse.scope, groups, surface) {
             browse.nameResults(trimmed, groups, surface, idOf = BrowseRow::key) { box, viewport, cursor ->
                 // The AppView pages by result, a path or a segment group whole, so none spans two pages (segments/segment-paths).
-                segments.pathNamesPage(nameParams(trimmed, box, groups, viewport, cursor)).mapData { page ->
-                    Page(page.items.mapNotNull { rowOf(it, groups) }.filter { it.hasSurface(surface) }, page.meta, page.next)
+                // The surface is filtered here, so a page it empties reads on, else the list would stop with nothing to scroll to.
+                pageWithRows(cursor) { at ->
+                    segments.pathNamesPage(nameParams(trimmed, box, groups, viewport, at)).mapData { page ->
+                        Page(page.items.mapNotNull { rowOf(it, groups) }.filter { it.hasSurface(surface) }, page.meta, page.next)
+                    }
                 }
             }
         }
@@ -137,6 +141,24 @@ fun SegmentBrowsePresenter(
         }
     }
 }
+
+/**
+ * The page at [cursor] from [read], or while a page holds no rows but has a next, the next one, up to [MAX_EMPTY_PAGES] pages: a page the
+ * client's filter empties shows nothing, so nothing would scroll to the end and ask for more.
+ */
+internal suspend fun <T, M> pageWithRows(cursor: String?, read: suspend (String?) -> Outcome<Page<T, M>>): Outcome<Page<T, M>> {
+    var outcome = read(cursor)
+    var reads = 1
+    while (reads < MAX_EMPTY_PAGES) {
+        val next = (outcome as? Outcome.Data)?.data?.takeIf { it.items.isEmpty() }?.next ?: break
+        outcome = read(next)
+        reads++
+    }
+    return outcome
+}
+
+/** The most name pages one read goes through while the surface filter leaves them empty. */
+private const val MAX_EMPTY_PAGES = 5
 
 /** The viewport's box, as `feed.searchSegments` asks for it. */
 private fun MapViewport.toSearchBox(groups: List<String>?) =
