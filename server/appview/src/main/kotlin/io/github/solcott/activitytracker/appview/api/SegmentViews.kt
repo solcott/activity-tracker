@@ -278,8 +278,7 @@ class SegmentViews(
             var exhausted = false
             var batches = 0
             // Served, listed and in the box's cells: what a page may hold, before each line is checked against the box.
-            val inArea =
-                SegmentPlace.shownInSearch(viewer) and (params.sport?.let { Segments.sport eq it } ?: Op.TRUE) and segmentsNear(box)
+            val inArea = SegmentPlace.shownInSearch(viewer) and sportIn(sportsOf(params.sport, params.sports)) and segmentsNear(box)
             fun crossesBox(row: ResultRow) = crosses(row[Segments.line], minLat, minLng, maxLat, maxLng)
             // Cells and the stored box only narrow it down: each candidate's line is checked against the box, a batch at a time.
             while (found.size < limit && !exhausted && batches < searchBatches) {
@@ -343,7 +342,7 @@ class SegmentViews(
             val name = Segments.currentName.lowerCase()
             val match = NameMatch(q)
             val rank = nameRank(name, q, match)
-            val listed = nameListed(viewer, params.sport, box)
+            val listed = nameListed(viewer, sportsOf(params.sport, params.sports), box)
             // Within a match, nearest the centre first, or by name without one; each segment group by its best member.
             val bestRank = CustomFunction("MIN", IntegerColumnType(), rank)
             val within: Expression<*> =
@@ -632,7 +631,7 @@ class SegmentViews(
         val offset = offsetOf(params.cursor)
         return db.tx {
             val match = NameMatch(q)
-            val listed = nameListed(viewer, params.sport, box)
+            val listed = nameListed(viewer, sportsOf(params.sport, params.sports), box)
             val need = offset + limit + 1
             val segmentHits =
                 bestHits(need) { size, skip ->
@@ -748,17 +747,26 @@ class SegmentViews(
         }
     }
 
-    /** Run segments that name search lists to [viewer]: served, unhidden, listed, of [sport] when given, and with a point in [box]. */
-    private fun nameListed(viewer: Did?, sport: String?, box: SearchBox?): Op<Boolean> {
+    /** Run segments that name search lists to [viewer]: served, unhidden, listed, of [sports] when given, and with a point in [box]. */
+    private fun nameListed(viewer: Did?, sports: Set<String>?, box: SearchBox?): Op<Boolean> {
         val inBox = box?.let(::segmentsNear) ?: Op.TRUE
-        return SegmentPlace.shownInSearch(viewer) and
-            (Segments.kind neq SegmentKind.LIFT) and
-            (sport?.let { Segments.sport eq it } ?: Op.TRUE) and
-            inBox
+        return SegmentPlace.shownInSearch(viewer) and (Segments.kind neq SegmentKind.LIFT) and sportIn(sports) and inBox
     }
 
+    /** The sport groups a search asks for: [sports] when given, else [sport], else null for every group. */
+    private fun sportsOf(sport: String?, sports: List<String>?): Set<String>? =
+        sports?.takeIf { it.isNotEmpty() }?.take(SegmentSportGroup.all.size)?.toSet() ?: sport?.let(::setOf)
+
+    /** Segments of one of [sports], or every segment when null. */
+    private fun sportIn(sports: Set<String>?): Op<Boolean> =
+        when {
+            sports == null -> Op.TRUE
+            sports.size == 1 -> Segments.sport eq sports.first()
+            else -> Segments.sport inList sports
+        }
+
     /** Segments on a path that [viewer] may find: what [nameListed] admits without a sport or a box. */
-    private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sport = null, box = null)
+    private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sports = null, box = null)
 
     /** The paths each of [segments] lies on. */
     private fun pathsOf(segments: List<String>): Map<String, List<String>> =
