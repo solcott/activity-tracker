@@ -170,6 +170,11 @@ class DatasetMappingTest {
             FeatureMedia("A loop.", "https://gisdata.example/oak.jpg"),
             rules.mediaOf(mapOf("description" to "<p>A loop.</p>", "photo" to " https://gisdata.example/oak.jpg ")),
         )
+        assertEquals(
+            FeatureMedia(null, "https://gisdata.example/Photos/Spring%20Hollow%20Trail.jpg"),
+            rules.mediaOf(mapOf("photo" to "https://gisdata.example/Photos/Spring Hollow Trail.jpg")),
+            "a photo named by its trail",
+        )
         assertEquals(FeatureMedia("A loop.", null), rules.mediaOf(mapOf("description" to "A loop.", "photo" to "ftp://x/oak.jpg")))
         assertEquals(null, rules.mediaOf(mapOf("description" to " ", "photo" to null)))
         val off = MappedRules(DatasetMapping.read(mapping { it.replace(""""media": true,""", "") }))

@@ -52,12 +52,13 @@ internal data class MappedRules(val mapping: DatasetMapping) : AgencyRules {
     private val photoField = mapping.photo?.lowercase()?.takeIf { mapping.media }
 
     /**
-     * The feature's description, cleaned ([OfficialTexts]), and its photo URL when http(s), if its mapping opts into media
-     * ([DatasetMapping.media], segments/path-media); null when it gives neither.
+     * The feature's description, cleaned ([OfficialTexts]), and its photo URL when http(s), spaces encoded as `%20` since datasets such as
+     * Draper's name photos by trail ("Photos/Spring Hollow Trail.jpg"), if its mapping opts into media ([DatasetMapping.media],
+     * segments/path-media); null when it gives neither.
      */
     fun mediaOf(properties: Map<String, String?>): FeatureMedia? {
         val description = descriptionField?.let { OfficialTexts.clean(properties[it]) }
-        val photo = photoField?.let { properties[it]?.trim() }?.takeIf { PHOTO_URL.matches(it) }
+        val photo = photoField?.let { properties[it]?.trim()?.replace(" ", "%20") }?.takeIf { PHOTO_URL.matches(it) }
         return if (description == null && photo == null) null else FeatureMedia(description, photo)
     }
 

@@ -35,6 +35,10 @@ The importer SHALL download a path's photo from its feature's photo URL only ove
 - **WHEN** Oak Vista Trail's `Photo` is a 4032x3024 JPEG with GPS metadata
 - **THEN** its path's photo is a 2000x1500 JPEG blob with no metadata, alt text "Oak Vista Trail", credited to "Draper City GIS Division" under `CC-BY-4.0`
 
+#### Scenario: A photo URL with spaces
+- **WHEN** Spring Hollow Trail's `Photo` is `https://gisdata.draper.ut.us/TrailsApp/Photos/Spring Hollow Trail.jpg`
+- **THEN** the importer fetches it with its spaces encoded as `%20`, and its path carries the photo
+
 #### Scenario: Unreachable photo
 - **WHEN** a feature's photo URL returns 404
 - **THEN** the path is published without a photo, and the run reports it
