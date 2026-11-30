@@ -2,12 +2,14 @@ package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.formContent
@@ -24,6 +26,9 @@ import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.profile.OwnProfile
 import io.github.solcott.activitytracker.data.profile.ProfileEdit
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.ProfileSports
+import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.units.HeightConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -40,11 +45,13 @@ import kotlinx.collections.immutable.toImmutableList
 
 @CircuitInject(EditProfileScreen::class, SessionScope::class)
 @Composable
+@Suppress("CyclomaticComplexMethod") // One branch per form event; each hands off to the form, a flight or the navigator.
 fun EditProfilePresenter(
     navigator: Navigator,
     profiles: ProfileRepository,
     unitsRepository: UnitsRepository,
     auth: AuthRepository,
+    recentTypes: RecentActivityTypes,
 ): EditProfileState {
     val form = rememberForm(unitsRepository.units.value)
     val reload = rememberReload()
@@ -55,6 +62,9 @@ fun EditProfilePresenter(
     var error by remember { mutableStateOf<UiError?>(null) }
     // Null until loaded; saved, like the form, so a configuration change keeps the athlete's choice.
     var approveFollowers by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    // Null until loaded; retained, so a configuration change keeps the athlete's picks.
+    var sports by rememberRetained { mutableStateOf<List<String>?>(null) }
+    val sportUsage by recentTypes.usage.collectAsState(SportUsage.None)
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(EditProfileEvent.Save)
 
@@ -63,6 +73,7 @@ fun EditProfilePresenter(
         rememberFormSeed(loaded) { profile ->
             form.fillOnce(profile)
             approveFollowers = approveFollowers ?: (profile.followPolicy == FollowPolicy.APPROVE)
+            sports = sports ?: profile.sports
         }
 
     val details = form.details()
@@ -84,6 +95,8 @@ fun EditProfilePresenter(
         units = form.units,
         visibility = visibility,
         approveFollowers = approveFollowers == true,
+        sports = sports.orEmpty().toImmutableList(),
+        sportUsage = sportUsage,
         nowHidden = nowHidden,
         content = loaded.formContent(seeded = own != null),
         needsSignIn = own?.needsSignIn == true,
@@ -116,6 +129,7 @@ fun EditProfilePresenter(
                             form.visibility(),
                             avatarEdit(picked, avatarRemoved),
                             followPolicy = followPolicy(approveFollowers == true),
+                            sports = sports,
                         )
                     flights.launch(EditProfileEvent.Save) {
                         runSuspendCatching { profiles.save(edit) }.onSuccess { navigator.pop() }.onFailure { error = saveError(it) }
@@ -133,6 +147,11 @@ fun EditProfilePresenter(
 
             is EditProfileEvent.ApproveFollowersChanged -> {
                 approveFollowers = event.approve
+            }
+
+            is EditProfileEvent.ToggleSport -> {
+                val current = sports.orEmpty()
+                sports = if (event.sport in current) current - event.sport else (current + event.sport).take(ProfileSports.MAX)
             }
 
             else -> {
@@ -206,6 +225,7 @@ private class Form(
             EditProfileEvent.SignInAgain,
             EditProfileEvent.Retry,
             is EditProfileEvent.ApproveFollowersChanged,
+            is EditProfileEvent.ToggleSport,
             EditProfileEvent.Back,
             EditProfileEvent.RemoveAvatar,
             is EditProfileEvent.AvatarPicked -> Unit

@@ -19,6 +19,7 @@ struct EditProfileView: View {
     /// Self-describe was chosen and no known gender since, so its field stays while it is empty.
     @State private var choseSelfDescribe = false
     @State private var choosingCountry = false
+    @State private var choosingSports = false
     @State private var photoItem: PhotosPickerItem?
     @State private var countries = CountryNames()
 
@@ -54,6 +55,9 @@ struct EditProfileView: View {
         .sheet(isPresented: $choosingCountry) {
             CountrySheet(countries: countries, chosen: state.country) { send(EditProfileEvent.CountryChanged(value: $0)) }
         }
+        .sheet(isPresented: $choosingSports) {
+            ProfileSportsSheet(state: state)
+        }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             photoItem = nil
@@ -88,6 +92,14 @@ struct EditProfileView: View {
                 AppTextField(
                     label: .editProfileDescription, model: bio, state: state.bio, layout: .multiline,
                     supportingText: AppStrings.string(state.descriptionCounter), isError: !state.descriptionValid)
+            }
+            Section {
+                AppListRow(
+                    Text(EditProfileTexts.shared.sportsLabel), summary: Text(state.sportsLabel), opens: { choosingSports = true }
+                )
+                .disabled(!state.loaded)
+            } footer: {
+                Text(EditProfileTexts.shared.sportsHint)
             }
             Section {
                 Toggle(
@@ -244,6 +256,28 @@ struct EditProfileView: View {
 }
 
 /// The profile photo at 72 points, round: one picked and not yet saved from its bytes, the saved one from its URL, or the initial.
+/// The sports listed on the profile: each category's bare sports to tick (`TypeChoiceList`, the gear form's), in a stack of its own for
+/// its title and Done. A tap ticks or unticks at once, as the shared sheet does, so Done only closes it.
+struct ProfileSportsSheet: View {
+    let state: EditProfileState
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            TypeChoiceList(
+                groups: state.sportGroups.elements(as: SportTypeGroup.self),
+                isChosen: { state.isSportChosen(sport: $0.sport) },
+                toggle: { state.eventSink(EditProfileEvent.ToggleSport(sport: $0.sport)) }
+            )
+            .navigationTitle(Text(EditProfileTexts.shared.sportsChoose))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(.gearSportsDone) { dismiss() } }
+            }
+        }
+    }
+}
+
 struct ProfilePhotoView: View {
     let avatar: (any AvatarImage)?
     let name: String

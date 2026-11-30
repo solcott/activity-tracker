@@ -47,6 +47,19 @@ object EditProfileTexts {
 
     /** That [group] was public until now and anyone may already have a copy, named so it stands alone. */
     fun nowHidden(group: DetailGroup): AppText = AppText.named("edit_profile_now_hidden", LabelText.detailGroup(group))
+
+    /** The sports' names joined, or "None listed". */
+    fun sports(sports: List<String>): AppText = AppText.joined(sports.map(LabelText::sport)) ?: AppText.named("edit_profile_sports_none")
+
+    /** The sports field's label, its sheet's title, and the note that they're public. */
+    val sportsLabel: AppText
+        get() = AppText.named("edit_profile_sports")
+
+    val sportsChoose: AppText
+        get() = AppText.named("edit_profile_sports_choose")
+
+    val sportsHint: AppText
+        get() = AppText.named("edit_profile_sports_hint")
 }
 
 /** Edit profile's limits, for each UI's fields and for the avatar's compression. */

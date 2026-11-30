@@ -135,6 +135,7 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
                     enabled = state.loaded,
                     singleLine = false,
                 )
+                SportsField(state)
                 HorizontalDivider()
                 ApproveFollowers(state)
                 HorizontalDivider()
