@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.data.text.searchKey
+import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.location.SegmentDirection
@@ -32,7 +33,6 @@ enum class LengthBand {
     Long;
 
     companion object {
-        private const val METERS_PER_MILE = 1609.344
         private const val IMPERIAL_SHORT_MILES = 1
         private const val IMPERIAL_LONG_MILES = 3
         private const val METRIC_SHORT_METERS = 2000.0
@@ -41,7 +41,8 @@ enum class LengthBand {
         /** The band [meters] falls in, in [units]. */
         fun of(meters: Long, units: UnitSystem): LengthBand {
             val (short, long) =
-                if (units == UnitSystem.Imperial) IMPERIAL_SHORT_MILES * METERS_PER_MILE to IMPERIAL_LONG_MILES * METERS_PER_MILE
+                if (units == UnitSystem.Imperial)
+                    IMPERIAL_SHORT_MILES * UnitConversions.METERS_PER_MILE to IMPERIAL_LONG_MILES * UnitConversions.METERS_PER_MILE
                 else METRIC_SHORT_METERS to METRIC_LONG_METERS
             return when {
                 meters < short -> Short
