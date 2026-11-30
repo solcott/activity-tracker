@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.TrailAttributesSanitizer
 import io.github.solcott.activitytracker.appview.db.PathCellIndex
+import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
 import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.PathTerrain
@@ -167,6 +168,7 @@ private fun JdbcTransaction.deletePaths(uris: List<String>) {
             .mapTo(mutableSetOf()) { it[PathSegments.segmentUri] }
     PathSegments.deleteWhere { pathUri inList uris }
     PathSectionSegments.deleteWhere { pathUri inList uris }
+    PathSectionMedia.deleteWhere { pathUri inList uris }
     PathCellIndex.deleteWhere { pathUri inList uris }
     PathTerrain.deleteWhere { pathUri inList uris }
     dropRecordFeatures(uris)

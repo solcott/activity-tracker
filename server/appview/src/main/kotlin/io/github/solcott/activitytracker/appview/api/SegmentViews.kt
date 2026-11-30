@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
+import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
 import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
@@ -596,13 +597,38 @@ class SegmentViews(
                         }
                 }
                 .toMap()
+        val media =
+            PathSectionMedia.selectAll().where { PathSectionMedia.pathUri eq path.value }.associateBy { it[PathSectionMedia.sectionOrder] }
         return listed
             .mapNotNull { uri -> bySegment[uri.value]?.let { it to uri } }
             .groupBy({ it.first }, { it.second })
             .entries
             .sortedBy { (section, _) -> section.first }
-            .map { (section, uris) -> GetPath.SectionView(section.second, uris) }
+            .map { (section, uris) ->
+                val row = media[section.first]
+                GetPath.SectionView(section.second, uris, row?.let(::sectionTextOf), row?.let(::sectionPhotoOf))
+            }
     }
+
+    /** A [PathSectionMedia] row's description (segments/path-media); null for none. */
+    private fun sectionTextOf(row: ResultRow): OfficialTextView? =
+        officialText(
+            row[PathSectionMedia.description],
+            row[PathSectionMedia.descriptionAttribution],
+            row[PathSectionMedia.descriptionLicense],
+        )
+
+    /** A [PathSectionMedia] row's photo, linked through the media redirect (segments/path-media); null for none. */
+    private fun sectionPhotoOf(row: ResultRow): OfficialPhotoView? =
+        officialPhoto(
+            row[PathSectionMedia.authorDid],
+            row[PathSectionMedia.photoCid],
+            row[PathSectionMedia.photoAlt],
+            row[PathSectionMedia.photoWidth],
+            row[PathSectionMedia.photoHeight],
+            row[PathSectionMedia.photoAttribution],
+            row[PathSectionMedia.photoLicense],
+        )
 
     /** The views of up to [GetPaths.MAX_URIS] paths, in the order asked, leaving out those not indexed. */
     suspend fun paths(viewer: Did?, params: GetPaths.Params): GetPaths.Output {
@@ -814,27 +840,43 @@ class SegmentViews(
     }
 
     /** A [Paths] row's official description (segments/path-media); null for none. */
-    private fun officialTextOf(row: ResultRow): OfficialTextView? {
-        val text = row[Paths.description]
-        val attribution = row[Paths.descriptionAttribution]
-        return if (text == null || attribution == null) null
-        else OfficialTextView(text, attribution, row[Paths.descriptionLicense].orEmpty())
-    }
+    private fun officialTextOf(row: ResultRow): OfficialTextView? =
+        officialText(row[Paths.description], row[Paths.descriptionAttribution], row[Paths.descriptionLicense])
+
+    private fun officialText(text: String?, attribution: String?, license: String?): OfficialTextView? =
+        if (text == null || attribution == null) null else OfficialTextView(text, attribution, license.orEmpty())
 
     /** A [Paths] row's official photo, linked through the media redirect (segments/path-media); null for none. */
-    private fun officialPhotoOf(row: ResultRow): OfficialPhotoView? {
-        val cid = row[Paths.photoCid]
-        val attribution = row[Paths.photoAttribution]
+    private fun officialPhotoOf(row: ResultRow): OfficialPhotoView? =
+        officialPhoto(
+            row[Paths.authorDid],
+            row[Paths.photoCid],
+            row[Paths.photoAlt],
+            row[Paths.photoWidth],
+            row[Paths.photoHeight],
+            row[Paths.photoAttribution],
+            row[Paths.photoLicense],
+        )
+
+    /** An official photo of [author]'s, linked through the media redirect (segments/path-media); null without a CID or credit. */
+    @Suppress("LongParameterList") // The stored columns of one photo.
+    private fun officialPhoto(
+        author: String,
+        cid: String?,
+        alt: String?,
+        width: Int?,
+        height: Int?,
+        attribution: String?,
+        license: String?,
+    ): OfficialPhotoView? {
         if (cid == null || attribution == null) return null
-        val width = row[Paths.photoWidth]
-        val height = row[Paths.photoHeight]
         val image =
             ActivityMediaView.Image(
-                fullsize = media.url(row[Paths.authorDid], cid),
-                alt = row[Paths.photoAlt],
+                fullsize = media.url(author, cid),
+                alt = alt,
                 aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
             )
-        return OfficialPhotoView(image, attribution, row[Paths.photoLicense].orEmpty())
+        return OfficialPhotoView(image, attribution, license.orEmpty())
     }
 
     /** [path]'s official photo (segments/path-media); null for none or a path that isn't indexed. */

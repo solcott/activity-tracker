@@ -543,6 +543,26 @@ object PathSectionSegments : Table("path_section_segments") {
     override val primaryKey = PrimaryKey(pathUri, segmentUri)
 }
 
+/**
+ * The official description and photo of a [PathSectionSegments] section, by its place in the path's record (segments/path-media), from the
+ * agency trail folded into it; a section without media has no row. Replaced with the path's sections and dropped with the path.
+ */
+object PathSectionMedia : Table("path_section_media") {
+    val pathUri = varchar("path_uri", 512)
+    val sectionOrder = integer("section_order")
+    val authorDid = varchar("author_did", 255)
+    val description = text("description").nullable()
+    val descriptionAttribution = varchar("description_attribution", 1000).nullable()
+    val descriptionLicense = varchar("description_license", 64).nullable()
+    val photoCid = varchar("photo_cid", 255).nullable()
+    val photoAlt = varchar("photo_alt", 1000).nullable()
+    val photoWidth = integer("photo_width").nullable()
+    val photoHeight = integer("photo_height").nullable()
+    val photoAttribution = varchar("photo_attribution", 1000).nullable()
+    val photoLicense = varchar("photo_license", 64).nullable()
+    override val primaryKey = PrimaryKey(pathUri, sectionOrder)
+}
+
 /** The [io.github.solcott.activitytracker.location.SegmentCells] each segment's line passes through. */
 object SegmentCellIndex : Table("segment_cells") {
     val cell = long("cell")

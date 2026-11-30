@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
@@ -798,6 +799,7 @@ class Indexer(
                 Segments to "deleteSegmentsBy",
                 DiveSites to "deleteDiveSitesBy",
                 Paths to "deletePathsBy",
+                PathSectionMedia to "deletePathsBy",
                 ActivityStreamFetchFailures to "dropOrphanedStreamData",
             )
 
