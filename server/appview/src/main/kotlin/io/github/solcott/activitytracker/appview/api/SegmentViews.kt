@@ -446,7 +446,8 @@ class SegmentViews(
         GetPathConditions.Output(
             segments = segments,
             segmentCount = listed.size,
-            // The trail's official photo counts among its photos (segments/path-media).
+            // The trail's official photo counts among its photos (segments/path-media), as the viewer opened from the trail's photos shows
+            // them. Section photos don't: one leads the viewer only when it's opened from its section.
             photoCount = photoCount(onPath, viewer) + if (officialPhotoOfPath(path) != null) 1 else 0,
             photos = trailPhotos(onPath, viewer, PATH_PHOTOS, null, avatars, media).photos,
         )

@@ -110,14 +110,14 @@ internal fun JdbcTransaction.upsertPath(
         Paths.update({ Paths.uri eq uri.value }) { it[terrainComplete] = false }
         jobs.enqueuePathElevation(uri.value, now)
     }
-    repathAround(uri, pieces, moved, refeatured || features.isNotEmpty())
+    repathAround(uri, pieces, moved, refeatured)
 }
 
 /**
  * Works out again which segments lie on the path at [uri], of [pieces]: when it [moved], its cells and every segment near it or held by it;
- * else, when [featured] (its features changed or it names any), the segments near it, which may lie on it by those features
- * (segments/segment-paths). Any rewrite of a path naming features does this, so segments indexed before membership read features catch up
- * as their paths refresh.
+ * else, when [featured] (its set of features changed), the segments near it, which may lie on it by those features
+ * (segments/segment-paths). An unchanged rewrite leaves them: whichever of a path and a segment gains its features last repaths the pair,
+ * since each record's first features after `record_features` began are a change.
  */
 private fun JdbcTransaction.repathAround(uri: AtUri, pieces: List<List<GeoPoint>>, moved: Boolean, featured: Boolean) {
     val cells = pieces.flatMapTo(mutableSetOf()) { SegmentCells.cellsOf(it) }
