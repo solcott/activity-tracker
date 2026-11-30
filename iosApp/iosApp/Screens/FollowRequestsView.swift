@@ -22,7 +22,7 @@ struct FollowRequestsView: View {
             RefreshStatusView(state: state.content, errorKind: .LoadFollowRequests) { send(FollowRequestsEvent.Retry.shared) }
                 .listStatusRow()
             if let notice = state.notice {
-                noticeRow(notice).listStatusRow()
+                SignInAgainNoticeRow(notice: notice) { send(FollowRequestsEvent.SignInAgain.shared) }.listStatusRow()
             }
             if accounts.isEmpty {
                 EmptyMessage(FollowRequestsTexts.shared.empty(tab: state.tab)).listStatusRow()
@@ -58,15 +58,6 @@ struct FollowRequestsView: View {
     }
 
     /// Why the last answer failed, or that the session must sign in again to decline, with Sign in again where that helps.
-    private func noticeRow(_ notice: SignInAgainNotice) -> some View {
-        VStack(spacing: 8) {
-            ErrorMessage(notice.error, layout: .row)
-            if notice.offersSignInAgain {
-                AppSecondaryButton(.actionSignInAgain) { send(FollowRequestsEvent.SignInAgain.shared) }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
 
     private func row(_ account: ProfileViewBasic) -> some View {
         let enabled = state.canAnswer(account: account)

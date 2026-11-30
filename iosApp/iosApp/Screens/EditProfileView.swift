@@ -76,12 +76,7 @@ struct EditProfileView: View {
             // Why the save failed, or that the session must sign in again, where it is seen with Save in the bar.
             if let notice = state.signInAgainNotice {
                 Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ErrorMessage(notice.error, layout: .row)
-                        if notice.offersSignInAgain {
-                            AppSecondaryButton(.actionSignInAgain) { send(EditProfileEvent.SignInAgain.shared) }
-                        }
-                    }
+                    SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(EditProfileEvent.SignInAgain.shared) }
                 }
             }
             Section { photo }
