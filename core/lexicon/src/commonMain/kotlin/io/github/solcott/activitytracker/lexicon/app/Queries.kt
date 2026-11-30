@@ -559,8 +559,18 @@ object GetPath {
      */
     @Immutable @Serializable data class SegmentSpan(val segment: AtUri, val piece: Int, val startMeters: Long, val endMeters: Long)
 
-    /** `app.activitytracker.feed.getPath#sectionView`: a section of the path and the URIs of the returned segments in it. */
-    @Immutable @Serializable data class SectionView(val name: String, val segments: List<AtUri>)
+    /**
+     * `app.activitytracker.feed.getPath#sectionView`: a section of the path, the URIs of the returned segments in it, and its land
+     * manager's [description] and [photo] (segments/path-media), null for none.
+     */
+    @Immutable
+    @Serializable
+    data class SectionView(
+        val name: String,
+        val segments: List<AtUri>,
+        val description: OfficialTextView? = null,
+        val photo: OfficialPhotoView? = null,
+    )
 
     val method = XrpcQuery(Nsid.FEED_GET_PATH, Params.serializer(), Output.serializer())
 }

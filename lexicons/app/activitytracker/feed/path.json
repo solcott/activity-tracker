@@ -81,6 +81,16 @@
           "maxLength": 1000,
           "items": { "type": "string", "format": "record-key" },
           "description": "Record keys of feed.segment records in the path's own repo, the segment importer's. A key naming no indexed segment is ignored."
+        },
+        "description": {
+          "type": "ref",
+          "ref": "#officialText",
+          "description": "The land manager's text about this section, from the agency trail folded into it (segments/path-media). Absent when none."
+        },
+        "photo": {
+          "type": "ref",
+          "ref": "#officialPhoto",
+          "description": "The land manager's photo of this section, its alt text the section's name (segments/path-media). Absent when none."
         }
       }
     }

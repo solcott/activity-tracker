@@ -907,6 +907,10 @@ data class PathSection(
     val name: String,
     /** Record keys of `feed.segment`s in the path's own repo, at most [MAX_SEGMENTS]. */
     val segments: List<String>,
+    /** The land manager's text about this section, from the agency trail folded into it (segments/path-media); null for none. */
+    val description: OfficialText? = null,
+    /** The land manager's photo of this section, its alt text the section's name (segments/path-media); null for none. */
+    val photo: OfficialPhoto? = null,
 ) {
     companion object {
         /** The lexicon's `maxLength` for [segments]. */

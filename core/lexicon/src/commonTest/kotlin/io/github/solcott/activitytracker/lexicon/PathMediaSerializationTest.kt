@@ -1,10 +1,12 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
+import io.github.solcott.activitytracker.lexicon.app.PathSection
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import kotlin.test.Test
@@ -37,6 +39,33 @@ class PathMediaSerializationTest {
         assertEquals(path, AtJson.decodeFromString(PathRecord.serializer(), json))
         val plain = AtJson.encodeToString(PathRecord.serializer(), path.copy(description = null, photo = null))
         assertFalse("description" in plain || "photo" in plain, "no media, no fields")
+    }
+
+    @Test
+    fun sectionMediaRoundTrips() {
+        val section =
+            PathSection(
+                "Limelight",
+                listOf("3klime"),
+                description = OfficialText("A downhill only trail.", "Draper City GIS Division", "CC-BY-4.0"),
+                photo = OfficialPhoto(blob, "Limelight", "Draper City GIS Division", "CC-BY-4.0", AspectRatio(2000, 1500)),
+            )
+        val path = PathRecord("Rush Trail", "trail", listOf("line"), "osm", "ODbL-1.0", at, sections = listOf(section))
+        assertEquals(path, AtJson.decodeFromString(PathRecord.serializer(), AtJson.encodeToString(PathRecord.serializer(), path)))
+        val plain = AtJson.encodeToString(PathSection.serializer(), section.copy(description = null, photo = null))
+        assertFalse("description" in plain || "photo" in plain, "no media, no fields")
+
+        val view =
+            AtJson.decodeFromString(
+                GetPath.SectionView.serializer(),
+                """{"name":"Limelight","segments":[],"description":{"text":"A downhill only trail.",""" +
+                    """"attribution":"Draper City GIS Division","license":"CC-BY-4.0"},""" +
+                    """"photo":{"image":{"fullsize":"u","alt":"Limelight"},""" +
+                    """"attribution":"Draper City GIS Division","license":"CC-BY-4.0"}}""",
+            )
+        assertEquals("A downhill only trail.", view.description?.text)
+        assertEquals("Limelight", view.photo?.image?.alt)
+        assertNull(AtJson.decodeFromString(GetPath.SectionView.serializer(), """{"name":"Trees","segments":[]}""").photo)
     }
 
     @Test

@@ -98,11 +98,21 @@
     },
     "sectionView": {
       "type": "object",
-      "description": "A section of the path (feed.path#section) and the URIs of the returned segments in it.",
+      "description": "A section of the path (feed.path#section), the URIs of the returned segments in it, and its media.",
       "required": ["name", "segments"],
       "properties": {
         "name": { "type": "string" },
-        "segments": { "type": "array", "items": { "type": "string", "format": "at-uri" } }
+        "segments": { "type": "array", "items": { "type": "string", "format": "at-uri" } },
+        "description": {
+          "type": "ref",
+          "ref": "app.activitytracker.feed.defs#officialTextView",
+          "description": "As feed.path#section's description. Absent when none."
+        },
+        "photo": {
+          "type": "ref",
+          "ref": "app.activitytracker.feed.defs#officialPhotoView",
+          "description": "As feed.path#section's photo, linked through the AppView's media redirect. Absent when none."
+        }
       }
     }
   }
