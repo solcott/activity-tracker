@@ -38,7 +38,7 @@
       "required": ["uri", "sport", "line"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
         "line": { "type": "string", "maxLength": 100000, "description": "As feed.segment#line." }
       }
     }

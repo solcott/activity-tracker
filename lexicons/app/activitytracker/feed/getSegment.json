@@ -41,7 +41,7 @@
       "required": ["uri", "sport", "name", "line"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
         "kind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "Absent means run." },
         "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Its current name." },
         "line": { "type": "string", "maxLength": 100000, "description": "Its line, as feed.segment's line is encoded." }

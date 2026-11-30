@@ -21,7 +21,7 @@ class SegmentSportTest {
             Sport.WALK to SegmentSportGroup.HIKE,
             Sport.RUCKING to SegmentSportGroup.HIKE,
             Sport.SNOWSHOE to SegmentSportGroup.HIKE,
-            Sport.XC_SKI to SegmentSportGroup.SKI,
+            Sport.XC_SKI to SegmentSportGroup.NORDIC,
             Sport.SKI to SegmentSportGroup.ALPINE,
             Sport.SNOWBOARD to SegmentSportGroup.ALPINE,
             Sport.KAYAK to SegmentSportGroup.PADDLE,
@@ -56,7 +56,7 @@ class SegmentSportTest {
         assertEquals(Grouped(SegmentSportGroup.RUN), SegmentSport.of(Sport.RUN, SubSport.TRACK))
         assertEquals(Grouped(SegmentSportGroup.RIDE), SegmentSport.of(Sport.RIDE, SubSport.MOUNTAIN))
         assertEquals(Grouped(SegmentSportGroup.RIDE), SegmentSport.of(Sport.RIDE, SubSport.GRAVEL))
-        assertEquals(Grouped(SegmentSportGroup.SKI), SegmentSport.of(Sport.XC_SKI, SubSport.SKATE))
+        assertEquals(Grouped(SegmentSportGroup.NORDIC), SegmentSport.of(Sport.XC_SKI, SubSport.SKATE))
         assertEquals(Grouped(SegmentSportGroup.HIKE), SegmentSport.of(Sport.WALK, SubSport.NORDIC))
     }
 
@@ -104,6 +104,7 @@ class SegmentSportTest {
                 SegmentSportGroup.HIKE to 200,
                 SegmentSportGroup.SKI to 200,
                 SegmentSportGroup.ALPINE to 200,
+                SegmentSportGroup.NORDIC to 200,
                 SegmentSportGroup.PADDLE to 200,
             ),
             minimums,
@@ -120,6 +121,7 @@ class SegmentSportTest {
                 SegmentSportGroup.HIKE to 8_333,
                 SegmentSportGroup.SKI to 33_333,
                 SegmentSportGroup.ALPINE to 33_333,
+                SegmentSportGroup.NORDIC to 33_333,
                 SegmentSportGroup.PADDLE to 6_944,
             ),
             caps,

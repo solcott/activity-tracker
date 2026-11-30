@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.lexicon.app
 /**
  * Which [SegmentSportGroup] an activity type can match segments in. An activity type maps to at most one group; indoor and virtual types
  * and whitewater map to none, so they never match a segment. Lift-served skiing and snowboarding are [SegmentSportGroup.ALPINE];
- * backcountry and cross-country skiing are [SegmentSportGroup.SKI].
+ * backcountry skiing is [SegmentSportGroup.SKI] and cross-country skiing [SegmentSportGroup.NORDIC].
  */
 object SegmentSport {
     /** An activity type's [group], and whether it's an e-bike ride (marked on its efforts). */
@@ -21,7 +21,7 @@ object SegmentSport {
             Sport.WALK to SegmentSportGroup.HIKE,
             Sport.RUCKING to SegmentSportGroup.HIKE,
             Sport.SNOWSHOE to SegmentSportGroup.HIKE,
-            Sport.XC_SKI to SegmentSportGroup.SKI,
+            Sport.XC_SKI to SegmentSportGroup.NORDIC,
             Sport.SNOWBOARD to SegmentSportGroup.ALPINE,
             Sport.KAYAK to SegmentSportGroup.PADDLE,
             Sport.CANOE to SegmentSportGroup.PADDLE,

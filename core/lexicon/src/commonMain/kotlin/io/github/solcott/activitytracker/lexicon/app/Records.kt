@@ -591,13 +591,18 @@ object SegmentSportGroup {
     const val RIDE = "ride"
     const val RUN = "run"
     const val HIKE = "hike"
-    /** Cross-country and backcountry skiing. */
+    /** Backcountry skiing and splitboarding: touring off the lifts. */
     const val SKI = "ski"
     /** Lift-served skiing and snowboarding: downhill runs and the lifts between them ([SegmentKind]). */
     const val ALPINE = "alpine"
+    /** Cross-country (nordic) skiing on groomed or tracked loops. */
+    const val NORDIC = "nordic"
     const val PADDLE = "paddle"
 
-    val all = listOf(RIDE, RUN, HIKE, SKI, ALPINE, PADDLE)
+    val all = listOf(RIDE, RUN, HIKE, SKI, ALPINE, NORDIC, PADDLE)
+
+    /** The groups on snow: lift-served, backcountry and nordic. */
+    val snow = listOf(ALPINE, SKI, NORDIC)
 
     /** The longest a segment of any group may be along its line, in meters. */
     const val MAX_METERS = 50_000
@@ -619,6 +624,7 @@ object SegmentSportGroup {
             RUN -> MAX_RUN_MM_PER_S
             HIKE -> MAX_HIKE_MM_PER_S
             SKI,
+            NORDIC,
             ALPINE -> MAX_SKI_MM_PER_S
             else -> MAX_PADDLE_MM_PER_S
         }

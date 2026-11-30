@@ -359,7 +359,7 @@
       "description": "A sport group that goes a path one way only, and which way (segments/segment-paths): its longest one-way segment's direction (segments/segment-direction).",
       "required": ["sport", "direction"],
       "properties": {
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
         "direction": { "type": "string", "maxLength": 32, "knownValues": ["uphill", "downhill", "northbound", "eastbound", "southbound", "westbound", "clockwise", "counterclockwise"] }
       }
     },
@@ -408,7 +408,7 @@
         "source": { "type": "string", "maxLength": 64, "knownValues": ["athlete", "osm", "agency"] },
         "license": { "type": "string", "maxLength": 64 },
         "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
-        "sports": { "type": "array", "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] }, "description": "The sport groups of the segments on it the viewer could get from a segment search, in the app's order." },
+        "sports": { "type": "array", "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] }, "description": "The sport groups of the segments on it the viewer could get from a segment search, in the app's order." },
         "groupCount": { "type": "integer", "minimum": 0, "description": "How many segment groups those segments form." },
         "oneWays": { "type": "array", "items": { "type": "ref", "ref": "#pathOneWay" }, "description": "The sport groups among sports whose segments on it are all served one-way, other than alpine, each with the way it goes (segments/segment-paths), in the app's order. Absent or empty when none." },
         "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
@@ -597,7 +597,7 @@
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
         "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The segment's current name, as segmentView's name." },
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
         "kind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "As feed.segment#kind. Absent means run." },
         "distanceMeters": { "type": "integer", "minimum": 0, "description": "The line's length, computed by the AppView." },
         "status": {

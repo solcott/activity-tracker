@@ -462,6 +462,8 @@ object SearchSegments {
         val maxLng: Int,
         /** Only this [SegmentSportGroup]. */
         val sport: String? = null,
+        /** Only these [SegmentSportGroup]s, at most [SegmentSportGroup.all]'s count; when set, [sport] is ignored. */
+        val sports: List<String>? = null,
         val limit: Int? = null,
         val cursor: String? = null,
     )
@@ -493,6 +495,8 @@ object SearchSegmentNames {
         val nearLng: Int? = null,
         /** Only this [SegmentSportGroup]. */
         val sport: String? = null,
+        /** Only these [SegmentSportGroup]s, at most [SegmentSportGroup.all]'s count; when set, [sport] is ignored. */
+        val sports: List<String>? = null,
         val limit: Int? = null,
         val cursor: String? = null,
     )
@@ -590,6 +594,8 @@ object SearchPathNames {
         val nearLng: Int? = null,
         /** Count only this [SegmentSportGroup]. */
         val sport: String? = null,
+        /** Only these [SegmentSportGroup]s, at most [SegmentSportGroup.all]'s count; when set, [sport] is ignored. */
+        val sports: List<String>? = null,
         val limit: Int? = null,
         val cursor: String? = null,
     )

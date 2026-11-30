@@ -14,7 +14,7 @@
           "sport": {
             "type": "string",
             "maxLength": 64,
-            "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"],
+            "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"],
             "description": "The sport group whose activities can match it. A segment whose group the AppView doesn't know isn't indexed."
           },
           "kind": {
