@@ -418,4 +418,79 @@ class SegmentPathsTest : SegmentTestBase() {
         assertEquals(onBoth, client.pathsOf("3ka"), "an athlete's is on both")
         assertEquals(onBoth, client.pathsOf("3kc", did = importer), "Clarks itself is on both trails, which share its tread")
     }
+
+    /** A `feed.path` from the importer under [rkey] along [line], naming [features]. */
+    private fun featuredPath(rkey: String, line: List<Pair<Double, Double>>, features: List<String>, sports: List<String>? = null) =
+        commit(
+            importer,
+            Nsid.FEED_PATH,
+            rkey,
+            pathJson(line, name = "Rush Trail", sports = sports)
+                .replace("\"createdAt\"", "\"features\":[${features.joinToString(",") { "\"$it\"" }}],\"createdAt\""),
+        )
+
+    /** A `feed.segment` from [did] under [rkey] along [line], naming [features]. */
+    private fun featuredSegment(
+        rkey: String,
+        line: List<Pair<Double, Double>>,
+        features: List<String>,
+        did: String = importer,
+        sport: String = "ride",
+    ) =
+        commit(
+            did,
+            Nsid.FEED_SEGMENT,
+            rkey,
+            segmentJson(path = line, sport = sport, name = "Rush: Gas Line ↔ Canyon Hollow")
+                .replace("\"createdAt\"", "\"features\":[${features.joinToString(",") { "\"$it\"" }}],\"createdAt\""),
+        )
+
+    /** Rush: 2 km north from the origin. A segment along 1.8 km of it and then 300 m east follows it for about 87%. */
+    private val rush = listOf(0.0 to 0.0, 0.0 to 2000.0)
+    private val gasLine = listOf(0.0 to 0.0, 0.0 to 1800.0, 300.0 to 1800.0)
+
+    @Test
+    fun anImportedSegmentLiesOnThePathNamingItsFeatures() = testApplication {
+        application { appView(config, db, verifier) }
+        featuredPath("rush", rush, listOf("us-ut-draper:TC_41"))
+        featuredSegment("3kg", gasLine, listOf("us-ut-draper:TC_41"))
+        featuredSegment("3kn", gasLine, emptyList())
+        featuredSegment("3ko", gasLine, listOf("us-ut-draper:TC_41", "us-ut-draper:TC_99"))
+        assertEquals(listOf(pathUri("rush")), client.pathsOf("3kg", did = importer), "87% is enough by its features")
+        assertEquals(emptyList(), client.pathsOf("3kn", did = importer), "with no features it needs 90%")
+        assertEquals(emptyList(), client.pathsOf("3ko", did = importer), "a feature the path doesn't name")
+    }
+
+    @Test
+    fun aPathsFeaturesDontPullInWhatOnlyTouchesIt() = testApplication {
+        application { appView(config, db, verifier) }
+        featuredPath("rush", rush, listOf("us-ut-draper:TC_41"))
+        // 100 m along Rush's end, then 1.9 km east.
+        featuredSegment("3kt", listOf(0.0 to 1900.0, 0.0 to 2000.0, 1900.0 to 2000.0), listOf("us-ut-draper:TC_41"))
+        assertEquals(emptyList(), client.pathsOf("3kt", did = importer))
+    }
+
+    @Test
+    fun featuresOnlyCountForTheImportersOwnAndOpenSports() = testApplication {
+        application { appView(config, db, verifier) }
+        featuredPath("rush", rush, listOf("us-ut-draper:TC_41"), sports = listOf("run", "hike"))
+        featuredSegment("3kr", gasLine, listOf("us-ut-draper:TC_41"))
+        assertEquals(emptyList(), client.pathsOf("3kr", did = importer), "not open to rides")
+        featuredPath("rush2", listOf(5000.0 to 0.0, 5000.0 to 2000.0), listOf("us-ut-draper:TC_41"))
+        // An athlete's segment 100 m along it, naming its feature: features aren't read from athletes.
+        featuredSegment("3ka", listOf(5000.0 to 1900.0, 5000.0 to 2000.0, 6900.0 to 2000.0), listOf("us-ut-draper:TC_41"), did = alice)
+        assertEquals(emptyList(), client.pathsOf("3ka"))
+    }
+
+    @Test
+    fun newFeaturesRepathSegments() = testApplication {
+        application { appView(config, db, verifier) }
+        featuredPath("rush", rush, emptyList())
+        featuredSegment("3kg", gasLine, listOf("us-ut-draper:TC_41"))
+        assertEquals(emptyList(), client.pathsOf("3kg", did = importer))
+        featuredPath("rush", rush, listOf("us-ut-draper:TC_41"))
+        assertEquals(listOf(pathUri("rush")), client.pathsOf("3kg", did = importer), "the path now names it")
+        featuredSegment("3kg", gasLine, emptyList())
+        assertEquals(emptyList(), client.pathsOf("3kg", did = importer), "the segment no longer names it")
+    }
 }

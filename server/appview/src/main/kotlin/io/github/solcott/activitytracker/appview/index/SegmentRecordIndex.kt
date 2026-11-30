@@ -138,12 +138,17 @@ internal fun JdbcTransaction.upsertSegment(
     }
     recomputeCurrentName(uri.value)
     // Only the importer's mapped features are honoured (segments/official-trail-status).
-    replaceRecordFeatures(
-        uri.value,
-        if (importer.isImporter(author)) FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_SEGMENT) else emptyList(),
-    )
+    val refeatured =
+        replaceRecordFeatures(
+            uri.value,
+            if (importer.isImporter(author)) FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_SEGMENT) else emptyList(),
+        )
     handoffOnIndex(uri, author, importer, newDuplicateOf.takeIf { newStatus == SegmentStatus.DUPLICATE })
-    if (!changed) return
+    if (!changed) {
+        // Its features may put it on the paths naming them, or take it off (segments/segment-paths).
+        if (refeatured) repathSegment(uri.value, author.value, kind, record.sport, line)
+        return
+    }
     deleteEfforts { segmentUri eq uri.value }
     resampleTerrain(uri.value, jobs, now)
     replaceSegmentCells(uri.value, line)

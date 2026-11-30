@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 // Official trail status (segments/official-trail-status): which features each importer record lies along, and the status they give it.
@@ -37,15 +38,29 @@ internal object FeatureKeys {
     fun datasetOf(feature: String): String? = feature.substringBefore(':', "").takeIf { DATASET.matches(it) }
 }
 
-/** Replaces [uri]'s features with [features] (already [FeatureKeys.cleaned]); none drops them. */
-internal fun JdbcTransaction.replaceRecordFeatures(uri: String, features: List<String>) {
+/** Replaces [uri]'s features with [features] (already [FeatureKeys.cleaned]); none drops them. Whether its set of features changed. */
+internal fun JdbcTransaction.replaceRecordFeatures(uri: String, features: List<String>): Boolean {
+    val before =
+        RecordFeatures.select(RecordFeatures.feature)
+            .where { RecordFeatures.uri eq uri }
+            .mapTo(mutableSetOf()) { it[RecordFeatures.feature] }
     RecordFeatures.deleteWhere { RecordFeatures.uri eq uri }
     RecordFeatures.batchInsert(features.withIndex()) { (index, feature) ->
         this[RecordFeatures.uri] = uri
         this[RecordFeatures.feature] = feature
         this[RecordFeatures.sortIndex] = index
     }
+    return before != features.toSet()
 }
+
+/** The features of each of [uris] that has any. */
+internal fun JdbcTransaction.recordFeatures(uris: Collection<String>): Map<String, Set<String>> =
+    if (uris.isEmpty()) emptyMap()
+    else
+        RecordFeatures.select(RecordFeatures.uri, RecordFeatures.feature)
+            .where { RecordFeatures.uri inList uris }
+            .groupBy({ it[RecordFeatures.uri] }, { it[RecordFeatures.feature] })
+            .mapValues { (_, features) -> features.toSet() }
 
 /** Drops the features of deleted records. */
 internal fun JdbcTransaction.dropRecordFeatures(uris: Collection<String>) {
