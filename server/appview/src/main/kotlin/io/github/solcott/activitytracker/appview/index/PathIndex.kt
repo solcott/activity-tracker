@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.TrailAttributesSanitizer
+import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.PathCellIndex
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.PathTerrain
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.withCellAmong
 import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.dropRecordFeatures
@@ -43,9 +45,6 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 
 private const val MAX_LAT = 90.0
 private const val MAX_LNG = 180.0
-
-/** How many cells one `IN` list carries, so a long path's thousands of cells don't make one huge query. */
-private const val CELL_CHUNK = 1_000
 
 /**
  * A path from [author]'s repo, indexed only when [author] is the segment [importer], with a name, a known kind and 1 to
@@ -178,18 +177,14 @@ private fun JdbcTransaction.deletePaths(uris: List<String>) {
 
 /** The segments with a cell among [cells]. */
 private fun JdbcTransaction.segmentsIn(cells: Collection<Long>): Set<String> =
-    cells.toSet().chunked(CELL_CHUNK).flatMapTo(mutableSetOf()) { chunk ->
-        SegmentCellIndex.select(SegmentCellIndex.segmentUri)
-            .where { SegmentCellIndex.cell inList chunk }
-            .map { it[SegmentCellIndex.segmentUri] }
-    }
+    withCellAmong(SegmentCellIndex.segmentUri, SegmentCellIndex.cell, cells)
 
 /**
  * Works out again which paths each of [uris] lies on, a batch at a time: the paths near a batch are read and decoded once, then each run
  * segment in it lies on those [PathOverlap] picks among them (a lift on none).
  */
 private fun JdbcTransaction.repathSegments(uris: Set<String>) {
-    for (chunk in uris.chunked(CELL_CHUNK)) {
+    for (chunk in uris.chunked(IN_LIST_CHUNK)) {
         PathSegments.deleteWhere { segmentUri inList chunk }
         val segments =
             Segments.select(Segments.uri, Segments.authorDid, Segments.kind, Segments.sport, Segments.line)

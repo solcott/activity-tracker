@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.OfficialFeatureStatus
 import io.github.solcott.activitytracker.appview.db.OfficialStatusDatasets
 import io.github.solcott.activitytracker.appview.db.tx
@@ -181,7 +182,7 @@ class OfficialStatusPoller(
             this[OfficialFeatureStatus.seenAt] = if (key in states) now else old?.seenAt ?: now
         }
         val seen = states.keys.filter { it in held && it !in changed }
-        for (chunk in seen.chunked(KEY_CHUNK)) {
+        for (chunk in seen.chunked(IN_LIST_CHUNK)) {
             OfficialFeatureStatus.update(
                 { (OfficialFeatureStatus.datasetId eq dataset.id) and (OfficialFeatureStatus.featureKey inList chunk) },
             ) {
@@ -224,7 +225,6 @@ class OfficialStatusPoller(
 
         private const val PAGE = 1_000
         private const val MAX_PAGES = 50
-        private const val KEY_CHUNK = 1_000
 
         /** How long a feature no read lists is kept, as unknown, before it's forgotten. */
         val UNLISTED_RETENTION = 30.days

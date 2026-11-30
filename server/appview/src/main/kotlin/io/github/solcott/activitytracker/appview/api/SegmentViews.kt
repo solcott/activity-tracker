@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
 import io.github.solcott.activitytracker.appview.index.duplicatesOf
@@ -588,8 +589,7 @@ class SegmentViews(
         val bySegment =
             listed
                 .map { it.value }
-                .chunked(SECTION_CHUNK)
-                .flatMap { chunk ->
+                .inChunks { chunk ->
                     PathSectionSegments.selectAll()
                         .where { (PathSectionSegments.pathUri eq path.value) and (PathSectionSegments.segmentUri inList chunk) }
                         .map {
@@ -798,8 +798,7 @@ class SegmentViews(
     /** The paths each of [segments] lies on. */
     private fun pathsOf(segments: List<String>): Map<String, List<String>> =
         segments
-            .chunked(PATH_LOOKUP_CHUNK)
-            .flatMap { chunk ->
+            .inChunks { chunk ->
                 PathSegments.selectAll()
                     .where { PathSegments.segmentUri inList chunk }
                     .map { it[PathSegments.segmentUri] to it[PathSegments.pathUri] }
@@ -899,10 +898,7 @@ class SegmentViews(
         val uris = bySport.values.flatMap { sports -> sports.values.flatten().map { it[Segments.uri] } }.distinct()
         if (uris.isEmpty()) return emptyMap()
         val full =
-            uris
-                .chunked(PATH_LOOKUP_CHUNK)
-                .flatMap { chunk -> Segments.selectAll().where { Segments.uri inList chunk }.toList() }
-                .associateBy { it[Segments.uri] }
+            uris.inChunks { chunk -> Segments.selectAll().where { Segments.uri inList chunk }.toList() }.associateBy { it[Segments.uri] }
         val records = full.mapValues { (_, row) -> AtJson.decodeFromString(SegmentRecord.serializer(), row[Segments.record]) }
         return bySport.mapValues { (_, sports) ->
             sports.mapNotNull { (sport, rows) ->
@@ -1345,9 +1341,6 @@ class SegmentViews(
         /** The most segment group members `getSegment` lists, as its lexicon caps them. */
         private const val MAX_ROUTE_MEMBERS = 100
 
-        /** How many segment URIs one path lookup carries. */
-        private const val PATH_LOOKUP_CHUNK = 1_000
-
         /** The batches of candidates one search reads at most: 300 rows at the default batch size. */
         private const val SEARCH_BATCHES = 3
 
@@ -1406,9 +1399,6 @@ internal data class DateWindow(val since: String?, val until: String?)
 
 /** The days [BoardPeriod.LAST_90_DAYS] covers, today included. */
 private const val LAST_DAYS = 90L
-
-/** How many segment URIs one `IN` list of `sectionsOf` carries. */
-private const val SECTION_CHUNK = 1_000
 
 /** A search box, 1e-7 degrees. */
 internal data class SearchBox(val minLat: Int, val minLng: Int, val maxLat: Int, val maxLng: Int)

@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Blocks
+import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.Mutes
+import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import org.jetbrains.exposed.v1.core.Column
@@ -61,15 +63,12 @@ internal fun JdbcTransaction.ownBlock(viewer: String, subject: String): String? 
 internal fun JdbcTransaction.ownMute(viewer: String, subject: String): String? =
     Mutes.select(Mutes.uri).where { (Mutes.authorDid eq viewer) and (Mutes.subjectDid eq subject) }.firstOrNull()?.get(Mutes.uri)
 
-/** Of [authors], those [viewer] mutes, in one query per [MUTE_LOOKUP_CHUNK] of them. */
+/** Of [authors], those [viewer] mutes, in one query per [IN_LIST_CHUNK] of them. */
 internal fun JdbcTransaction.mutedAmong(viewer: Did?, authors: Collection<String>): Set<String> {
     if (viewer == null || authors.isEmpty()) return emptySet()
-    return authors.distinct().chunked(MUTE_LOOKUP_CHUNK).flatMapTo(mutableSetOf()) { chunk ->
+    return authors.distinct().inChunksToSet { chunk ->
         Mutes.select(Mutes.subjectDid)
             .where { (Mutes.authorDid eq viewer.value) and (Mutes.subjectDid inList chunk) }
             .map { it[Mutes.subjectDid] }
     }
 }
-
-/** How many authors one `IN` list of [mutedAmong] carries. */
-private const val MUTE_LOOKUP_CHUNK = 500

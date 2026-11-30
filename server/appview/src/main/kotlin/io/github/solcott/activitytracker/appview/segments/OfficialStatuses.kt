@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.db.OfficialFeatureStatus
 import io.github.solcott.activitytracker.appview.db.OfficialStatusDatasets
 import io.github.solcott.activitytracker.appview.db.RecordFeatures
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
@@ -76,7 +77,7 @@ internal fun JdbcTransaction.dropRecordFeatures(uris: Collection<String>) {
 internal fun JdbcTransaction.officialStatusesOf(uris: Collection<String>, now: Instant): Map<String, OfficialStatus> {
     if (uris.isEmpty()) return emptyMap()
     val features =
-        uris.distinct().chunked(CHUNK).flatMap { chunk ->
+        uris.distinct().inChunks { chunk ->
             RecordFeatures.selectAll()
                 .where { RecordFeatures.uri inList chunk }
                 .map { Triple(it[RecordFeatures.uri], it[RecordFeatures.sortIndex], it[RecordFeatures.feature]) }
@@ -92,7 +93,7 @@ internal fun JdbcTransaction.officialStatusesOf(uris: Collection<String>, now: I
             .filter { it in datasets }
             .flatMap { id ->
                 val keys = features.filter { FeatureKeys.datasetOf(it.third) == id }.map { it.third.substringAfter(':') }.distinct()
-                keys.chunked(CHUNK).flatMap { chunk ->
+                keys.inChunks { chunk ->
                     OfficialFeatureStatus.selectAll()
                         .where { (OfficialFeatureStatus.datasetId eq id) and (OfficialFeatureStatus.featureKey inList chunk) }
                         .map {
@@ -156,5 +157,3 @@ internal fun derive(
 
 /** How many intervals a dataset may go unread before its statuses are hidden. */
 internal const val STALE_INTERVALS = 3
-
-private const val CHUNK = 1_000

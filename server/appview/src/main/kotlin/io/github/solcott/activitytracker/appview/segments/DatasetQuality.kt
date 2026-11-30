@@ -2,11 +2,13 @@ package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.TrailAttributesSanitizer
 import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
+import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentLineFits
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -63,7 +65,7 @@ internal fun JdbcTransaction.computeDatasetQuality(importer: Did?, threshold: In
     val published = segments.mapTo(mutableSetOf()) { it.first.removePrefix(prefix.orEmpty()) }
     val candidates = SegmentCandidateRows.select(SegmentCandidateRows.id).map { it[SegmentCandidateRows.id] }.filter { it !in published }
     val lines = segments.map { it.first } + candidates
-    val datasets = lines.chunked(CHUNK).flatMap { datasetsOf(it).entries }.associate { it.key to it.value }
+    val datasets = lines.inChunks { datasetsOf(it).entries }.associate { it.key to it.value }
     val fits = SegmentLineFits.selectAll().associate { it[SegmentLineFits.lineId] to it[SegmentLineFits.fitM] }
 
     val corrections = mutableMapOf<String, MutableMap<String, IntArray>>()
@@ -171,7 +173,5 @@ private fun JdbcTransaction.refitAllLines(threshold: Int) {
         .withDistinct()
         .mapTo(lines) { it[SegmentCandidateRiders.candidateId] }
     SegmentLineFits.select(SegmentLineFits.lineId).mapTo(lines) { it[SegmentLineFits.lineId] }
-    lines.chunked(CHUNK).forEach { refitLines(it, threshold) }
+    lines.chunked(IN_LIST_CHUNK).forEach { refitLines(it, threshold) }
 }
-
-private const val CHUNK = 500

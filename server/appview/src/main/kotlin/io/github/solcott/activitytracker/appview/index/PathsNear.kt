@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.PathCellIndex
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.withCellAmong
 import io.github.solcott.activitytracker.appview.segments.recordFeatures
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PathCandidate
@@ -11,9 +13,6 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 
 // Which of the paths near a segment it lies on (segments/segment-paths), read once for a batch of segments.
-
-/** How many paths or cells one `IN` list carries. */
-private const val NEAR_CHUNK = 1_000
 
 /**
  * Paths near some segments, decoded for [PathOverlap], who published them and the mapped features each names: only the segment importer's
@@ -42,14 +41,10 @@ internal class PathsNear(
 
 /** The paths with a cell among [cells]. */
 internal fun JdbcTransaction.candidatesIn(cells: Set<Long>): PathsNear {
-    val near =
-        cells.chunked(NEAR_CHUNK).flatMapTo(mutableSetOf()) { chunk ->
-            PathCellIndex.select(PathCellIndex.pathUri).where { PathCellIndex.cell inList chunk }.map { it[PathCellIndex.pathUri] }
-        }
-    val rows =
-        near.chunked(NEAR_CHUNK).flatMap { chunk ->
-            Paths.select(Paths.uri, Paths.authorDid, Paths.lines, Paths.sports).where { Paths.uri inList chunk }.toList()
-        }
+    val near = withCellAmong(PathCellIndex.pathUri, PathCellIndex.cell, cells)
+    val rows = near.inChunks { chunk ->
+        Paths.select(Paths.uri, Paths.authorDid, Paths.lines, Paths.sports).where { Paths.uri inList chunk }.toList()
+    }
     return PathsNear(
         rows.map { row -> PathCandidate(row[Paths.uri], piecesOf(row[Paths.lines]), row[Paths.sports]?.split(',')?.toSet().orEmpty()) },
         rows.mapTo(mutableSetOf()) { it[Paths.authorDid] },

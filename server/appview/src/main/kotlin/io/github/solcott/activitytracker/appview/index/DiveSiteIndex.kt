@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.api.countCreation
 import io.github.solcott.activitytracker.appview.db.DiveSiteCells
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
+import io.github.solcott.activitytracker.appview.db.withCellAmong
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.deleteSegmentNames
 import io.github.solcott.activitytracker.appview.segments.isImporter
@@ -146,8 +147,7 @@ private val KNOWN_SOURCES = setOf(SegmentSource.ATHLETE, SegmentSource.OSM, Segm
  */
 internal fun JdbcTransaction.diveSiteDuplicatesOf(centre: GeoPoint, before: IndexOrder? = null): List<String> {
     val near = SegmentCells.cellsOf(centre, CheckDiveSite.DUPLICATE_METERS.toDouble())
-    val inCells =
-        DiveSiteCells.select(DiveSiteCells.siteUri).where { DiveSiteCells.cell inList near }.map { it[DiveSiteCells.siteUri] }.toSet()
+    val inCells = withCellAmong(DiveSiteCells.siteUri, DiveSiteCells.cell, near)
     if (inCells.isEmpty()) return emptyList()
     return DiveSites.selectAll()
         .where { (DiveSites.uri inList inCells) and (DiveSites.status inList LIVE_STATUSES) }

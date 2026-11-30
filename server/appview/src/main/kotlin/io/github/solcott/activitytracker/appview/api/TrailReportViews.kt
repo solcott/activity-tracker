@@ -5,6 +5,8 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
+import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.appview.index.TRAIL_REPORT_CURRENT_WINDOW
 import io.github.solcott.activitytracker.appview.segments.ReportFacts
 import io.github.solcott.activitytracker.appview.segments.summarizeConditions
@@ -72,12 +74,11 @@ internal fun JdbcTransaction.conditionsOf(
 ): Map<String, TrailConditions> {
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     // The summary reads only the reports in the window, and the newest tagged one before it for a segment with nothing counted.
-    val current =
-        segments.chunked(LOOKUP_CHUNK).flatMap { chunk ->
-            TrailReports.selectAll()
-                .where { (TrailReports.segmentUri inList chunk) and (TrailReports.indexedAt greaterEq since) and reportsShownTo(viewer) }
-                .toList()
-        }
+    val current = segments.inChunks { chunk ->
+        TrailReports.selectAll()
+            .where { (TrailReports.segmentUri inList chunk) and (TrailReports.indexedAt greaterEq since) and reportsShownTo(viewer) }
+            .toList()
+    }
     val counted = current.filter { it[TrailReports.hasConditions] }.map { it[TrailReports.segmentUri] }.toSet()
     val rows = current + newestTaggedBefore(segments.filterNot { it in counted }, since, viewer)
     // Every segment with a report the viewer may see has a summary, as one with only older untagged reports still shows its photos.
@@ -128,7 +129,7 @@ private fun JdbcTransaction.newestTaggedBefore(segments: Collection<String>, sin
     if (segments.isEmpty()) return emptyList()
     val newest = TrailReports.indexedAt.max()
     val older = (TrailReports.hasConditions eq true) and (TrailReports.indexedAt less since) and reportsShownTo(viewer)
-    return segments.chunked(LOOKUP_CHUNK).flatMap { chunk ->
+    return segments.inChunks { chunk ->
         val times =
             TrailReports.select(TrailReports.segmentUri, newest)
                 .where { (TrailReports.segmentUri inList chunk) and older }
@@ -146,19 +147,17 @@ private fun JdbcTransaction.newestTaggedBefore(segments: Collection<String>, sin
 }
 
 /** Of [segments], those with any report [viewer] may see. */
-private fun JdbcTransaction.withReports(segments: Collection<String>, viewer: Did?): Set<String> =
-    segments.chunked(LOOKUP_CHUNK).flatMapTo(mutableSetOf()) { chunk ->
-        TrailReports.select(TrailReports.segmentUri)
-            .where { (TrailReports.segmentUri inList chunk) and reportsShownTo(viewer) }
-            .withDistinct()
-            .map { it[TrailReports.segmentUri] }
-    }
+private fun JdbcTransaction.withReports(segments: Collection<String>, viewer: Did?): Set<String> = segments.inChunksToSet { chunk ->
+    TrailReports.select(TrailReports.segmentUri)
+        .where { (TrailReports.segmentUri inList chunk) and reportsShownTo(viewer) }
+        .withDistinct()
+        .map { it[TrailReports.segmentUri] }
+}
 
 /** Each report's known tags, in [TrailCondition.all]'s order. */
 internal fun JdbcTransaction.tagsOf(reports: Collection<String>): Map<String, List<String>> =
     reports
-        .chunked(LOOKUP_CHUNK)
-        .flatMap { chunk ->
+        .inChunks { chunk ->
             TrailReportTags.selectAll()
                 .where { TrailReportTags.reportUri inList chunk }
                 .map { it[TrailReportTags.reportUri] to it[TrailReportTags.tag] }
@@ -170,8 +169,7 @@ internal fun JdbcTransaction.tagsOf(reports: Collection<String>): Map<String, Li
 private fun JdbcTransaction.photoCountsOf(segments: Collection<String>, viewer: Did?): Map<String, Int> {
     val count = TrailReportBlobs.reportUri.count()
     return segments
-        .chunked(LOOKUP_CHUNK)
-        .flatMap { chunk ->
+        .inChunks { chunk ->
             TrailReportBlobs.join(TrailReports, JoinType.INNER, TrailReportBlobs.reportUri, TrailReports.uri)
                 .select(TrailReports.segmentUri, count)
                 .where { (TrailReports.segmentUri inList chunk) and reportsListedTo(viewer) }
@@ -261,8 +259,7 @@ internal fun JdbcTransaction.trailReportViews(
     val tags = tagsOf(uris)
     val images =
         uris
-            .chunked(LOOKUP_CHUNK)
-            .flatMap { chunk ->
+            .inChunks { chunk ->
                 TrailReportBlobs.selectAll().where { TrailReportBlobs.reportUri inList chunk }.orderBy(TrailReportBlobs.sortIndex).toList()
             }
             .groupBy({ it[TrailReportBlobs.reportUri] }, { imageOf(it, media) })
@@ -312,8 +309,6 @@ private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image {
         aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
     )
 }
-
-private const val LOOKUP_CHUNK = 500
 
 /** A photo cursor's parts: the report's indexed time, its URI and the photo's index. */
 private const val PHOTO_CURSOR_PARTS = 3
