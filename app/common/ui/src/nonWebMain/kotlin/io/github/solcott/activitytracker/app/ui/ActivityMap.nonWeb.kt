@@ -51,7 +51,6 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 
@@ -77,7 +76,7 @@ actual fun ActivityMap(
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
     // and framing at the points themselves.
     val map = remember(polyline, gaps, ends) { RouteMap.of(polyline, gaps, ends) } ?: return
-    val routeJson = remember(map) { lineJson(map.pieces.map { it.points }) }
+    val route = remember(map) { lineGeoJson(map.pieces.map { it.points }) }
     // A cut's markers sit at the kept stretch's ends.
     val markers =
         remember(map, highlight, cut) {
@@ -85,18 +84,18 @@ actual fun ActivityMap(
         }
     val color = if (cut) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
     val highlightColor = if (cut) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-    val highlightJson =
+    val highlightData =
         remember(highlight) {
-            highlight?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }?.let { lineJson(listOf(RouteCurve.smooth(it))) }
+            highlight?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }?.let { lineGeoJson(listOf(RouteCurve.smooth(it))) }
         }
     val style = BaseStyle.Uri(if (isSystemInDarkTheme()) MapStyles.DARK else MapStyles.LIGHT)
     val mapState =
         rememberMapState(baseStyle = style) {
-            RouteLayers(routeJson, markers, color, dashed = cut) {
+            RouteLayers(route, markers, color, dashed = cut) {
                 // MapLibre Compose can't replace a source's data, so a new stretch makes a new source and layer, in this place in the
                 // order.
-                key(highlightJson) {
-                    val stretch = rememberGeoJsonSource(GeoJsonData.JsonString(highlightJson ?: lineJson(emptyList())))
+                key(highlightData) {
+                    val stretch = rememberGeoJsonSource(highlightData ?: lineGeoJson(emptyList()))
                     LineLayer(
                         id = "route-highlight",
                         source = stretch,

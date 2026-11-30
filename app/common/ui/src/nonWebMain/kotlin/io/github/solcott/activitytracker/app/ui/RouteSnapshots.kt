@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapSnapshotException
 import org.maplibre.compose.map.MapSnapshotter
+import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.style.BaseStyle
 
 /**
@@ -26,13 +27,13 @@ import org.maplibre.compose.style.BaseStyle
 @OptIn(ExperimentalAtomicApi::class)
 internal object RouteSnapshots {
     /** A route ready to draw: the line, its markers and the colour. */
-    private class Route(val routeJson: String, val markers: RouteMarkers<GeoPoint>?, val color: Color)
+    private class Route(val line: GeoJsonData, val markers: RouteMarkers<GeoPoint>?, val color: Color)
 
     private class Themed(style: String) {
         val route = mutableStateOf<Route?>(null)
         val snapshotter: MapSnapshotter by lazy {
             DefaultMapRuntime.instance.createSnapshotter(BaseStyle.Uri(style)) {
-                route.value?.let { RouteLayers(it.routeJson, it.markers, it.color) }
+                route.value?.let { RouteLayers(it.line, it.markers, it.color) }
             }
         }
     }
@@ -56,7 +57,7 @@ internal object RouteSnapshots {
         val route =
             Route(
                 // Drawn as curves through the stored points (feed/route-line-detail), as on the activity's page.
-                routeJson = lineJson(map.pieces.map { it.points }),
+                line = lineGeoJson(map.pieces.map { it.points }),
                 markers = RouteMarkers.of(map),
                 color = Color(snapshot.routeColor),
             )

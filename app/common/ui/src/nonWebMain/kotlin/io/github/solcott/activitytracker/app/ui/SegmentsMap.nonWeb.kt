@@ -55,7 +55,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
@@ -80,6 +82,9 @@ import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Feature
+import org.maplibre.spatialk.geojson.FeatureCollection
+import org.maplibre.spatialk.geojson.LineString
 import org.maplibre.spatialk.geojson.Position
 
 actual val interactiveMapSupported: Boolean = true
@@ -139,11 +144,11 @@ private fun SegmentsMapLibre(
     coveredBottom: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val runsJson = remember(segments) { featuresJson(segments.filterNot { it.lift }) }
-    val liftsJson = remember(segments) { featuresJson(segments.filter { it.lift }) }
+    val runsData = remember(segments) { featuresGeoJson(segments.filterNot { it.lift }) }
+    val liftsData = remember(segments) { featuresGeoJson(segments.filter { it.lift }) }
     // The selected and hovered runs: one small source, so a hover rebuilds a layer of a line or two.
     val highlighted = remember(selected, hovered, hoveredLines) { hoveredLines + listOfNotNull(selected, hovered) }
-    val selectedJson = remember(segments, highlighted) { featuresJson(segments.filter { !it.lift && it.uri in highlighted }) }
+    val selectedData = remember(segments, highlighted) { featuresGeoJson(segments.filter { !it.lift && it.uri in highlighted }) }
     val ratings = TrailRatingColors.current()
     val plain = MaterialTheme.colorScheme.primary
     val liftColor = MaterialTheme.colorScheme.outline
@@ -158,10 +163,10 @@ private fun SegmentsMapLibre(
     val mapState =
         rememberMapState(baseStyle = style) {
             // MapLibre Compose can't replace a source's data, so new lines make a new source and layer, in this place in the order.
-            key(liftsJson) {
+            key(liftsData) {
                 LineLayer(
                     id = "segments-lifts",
-                    source = rememberGeoJsonSource(GeoJsonData.JsonString(liftsJson)),
+                    source = rememberGeoJsonSource(liftsData),
                     color = const(liftColor),
                     width = const(2.dp),
                     // MapLibre measures dashes in line widths.
@@ -169,8 +174,8 @@ private fun SegmentsMapLibre(
                     cap = const(LineCap.Butt),
                 )
             }
-            key(runsJson) {
-                val runs = rememberGeoJsonSource(GeoJsonData.JsonString(runsJson))
+            key(runsData) {
+                val runs = rememberGeoJsonSource(runsData)
                 // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`.
                 LineLayer(
                     id = "segments-runs-casing",
@@ -199,10 +204,10 @@ private fun SegmentsMapLibre(
                     join = const(LineJoin.Round),
                 )
             }
-            key(selectedJson) {
+            key(selectedData) {
                 LineLayer(
                     id = "segments-selected",
-                    source = rememberGeoJsonSource(GeoJsonData.JsonString(selectedJson)),
+                    source = rememberGeoJsonSource(selectedData),
                     color = const(selectedColor),
                     width = const(5.dp),
                     cap = const(LineCap.Round),
@@ -338,16 +343,26 @@ private fun MapState.viewportNow(): MapViewport? {
     )
 }
 
-/** A GeoJSON FeatureCollection of [lines], each a LineString carrying its segment's URI; GeoJSON orders positions longitude first. */
-private fun featuresJson(lines: List<MapSegmentLine>): String =
-    lines.joinToString(",", prefix = """{"type":"FeatureCollection","features":[""", postfix = "]}") { line ->
-        val points = TrackMath.decodePolylineOrNull(line.polyline).orEmpty()
-        val coordinates = points.joinToString(",", prefix = "[", postfix = "]") { (lat, lng) -> "[$lng,$lat]" }
-        // A URI is an at:// string of DID and record-key characters, so it needs no escaping in a JSON string.
-        // The level is an enum name, "UNRATED" or "PLAIN" (not a trail), which need no escaping either.
-        val level = if (!line.trail) PLAIN else line.rating?.name ?: UNRATED
-        """{"type":"Feature","properties":{"uri":"${line.uri}","level":"$level"},"geometry":{"type":"LineString","coordinates":$coordinates}}"""
-    }
+/**
+ * A GeoJSON FeatureCollection of [lines], each a LineString carrying its segment's `uri` and rating `level`; a line whose polyline doesn't
+ * decode to two points, which no line string can hold, is left out.
+ */
+private fun featuresGeoJson(lines: List<MapSegmentLine>): GeoJsonData =
+    GeoJsonData.Features(
+        FeatureCollection(
+            lines.mapNotNull { line ->
+                val points = TrackMath.decodePolylineOrNull(line.polyline)?.takeIf { it.size >= 2 } ?: return@mapNotNull null
+                val level = if (!line.trail) PLAIN else line.rating?.name ?: UNRATED
+                Feature(
+                    LineString(points.map { it.toPosition() }),
+                    buildJsonObject {
+                        put("uri", line.uri)
+                        put("level", level)
+                    },
+                )
+            },
+        ),
+    )
 
 /** Saves a camera position as its centre and zoom, all the browse map changes. */
 private val CameraSaver =
