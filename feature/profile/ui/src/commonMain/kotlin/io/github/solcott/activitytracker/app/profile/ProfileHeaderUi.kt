@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,18 +123,20 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
     }
 }
 
-/** A small tonal label about the athlete: "Follows you", or a lock and "Approves followers". */
+/**
+ * A small tonal label about the athlete: "Follows you", or a lock and "Approves followers". The one badge shape and fill `VisibilityBadge`
+ * draws (DESIGN.md "Badges and audience").
+ */
 @Composable
 private fun Badge(text: String, icon: AppIcon? = null) {
     Row(
-        Modifier.clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon?.let { PlatformIcon(it, null, size = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        icon?.let { PlatformIcon(it, null, size = 14.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 

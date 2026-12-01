@@ -310,7 +310,7 @@ A read view and its edit form use the same anatomy, so a detail is in the same p
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it.
 - **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
-- **Small badges** ("Follows you", PR, a count): one shape per platform, a 4px continuous corner on a quiet fill (`MarkBadge`), never amber or violet.
+- **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
 
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.

@@ -109,8 +109,8 @@ struct StripChevron: View {
 }
 
 extension Animation {
-    /// How a strip opens or closes: a snappy spring, as the shared UI's strips move.
-    static let strip = Animation.snappy(duration: 0.35)
+    /// How a strip opens or closes: a smooth spring with no bounce, as the shared UI's `StripMotion` moves (DESIGN.md "Strips").
+    static let strip = Animation.smooth(duration: 0.35)
 }
 
 extension View {
