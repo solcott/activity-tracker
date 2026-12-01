@@ -24,7 +24,7 @@ struct ThresholdHistoryView: View {
                 } else {
                     Section {
                     } header: {
-                        Text(.zonesHistoryHelp).font(.subheadline.weight(.regular)).textCase(nil)
+                        SectionHeader(help: Text(.zonesHistoryHelp))
                     }
                     ForEach(groups, id: \.key) { group in
                         GroupSection(group: group, state: state)

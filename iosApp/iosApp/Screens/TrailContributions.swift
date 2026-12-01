@@ -30,11 +30,7 @@ struct QuickCheckSection: View {
                 AppSecondaryButton(.trailQuickAll, small: true) { send(TrailEvent.AllStillRight.shared) }
             }
         } header: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(.trailQuickTitle).font(.headline).foregroundStyle(.primary)
-                Text(.trailQuickBody).font(.subheadline).foregroundStyle(.secondary)
-            }
-            .textCase(nil)
+            SectionHeader(.trailQuickTitle, help: .trailQuickBody)
         }
     }
 
@@ -75,7 +71,7 @@ struct MissingDetailsSection: View {
                     }
                 }
             } header: {
-                if invite { Text(TrailTexts.shared.title).font(.headline).foregroundStyle(.primary).textCase(nil) }
+                if invite { SectionHeader(TrailTexts.shared.title) }
             }
         }
     }

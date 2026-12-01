@@ -192,16 +192,12 @@ struct FeedPage: View {
 }
 
 /// A day's header over its first item in the timeline (feed/feed-cards): "Today", "Yesterday" or the date, as Kotlin places them
-/// (`FeedDays`), set as a heading in the list's own type rather than a section's small caps.
+/// (`FeedDays`), in the system's header type as every section heading is (`SectionHeader`).
 struct DayHeader: View {
     let text: any AppText
 
     var body: some View {
-        Text(text)
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.primary)
-            .textCase(nil)
-            .accessibilityAddTraits(.isHeader)
+        SectionHeader(text)
     }
 }
 

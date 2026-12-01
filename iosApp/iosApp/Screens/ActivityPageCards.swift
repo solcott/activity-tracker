@@ -509,7 +509,7 @@ struct StatsSections: View {
             } header: {
                 VStack(alignment: .leading, spacing: 4) {
                     // The list's heading goes over its first group.
-                    if index == 0 { Text(FigureTexts.shared.allStats).font(.headline).foregroundStyle(.primary).textCase(nil) }
+                    if index == 0 { SectionHeader(FigureTexts.shared.allStats) }
                     Text(FigureTexts.shared.group(kind: group.kind))
                 }
             }

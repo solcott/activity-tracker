@@ -39,7 +39,7 @@ struct PrivacyZonesView: View {
                         row(zone, at: index)
                     }
                 } header: {
-                    Text(.privacyZonesHelp).font(.subheadline.weight(.regular)).textCase(nil)
+                    SectionHeader(help: Text(.privacyZonesHelp))
                 } footer: {
                     Text(.privacyZonesFromActivity)
                 }

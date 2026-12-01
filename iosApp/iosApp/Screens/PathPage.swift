@@ -416,58 +416,57 @@ struct PathConditionsSection: View {
     let openPhoto: (Int) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(.trailConditionsTitle).font(.headline)
-            if let summary = card.summary {
-                Text(summary).font(.subheadline).foregroundStyle(.secondary)
+        Section {
+            if let band = card.official {
+                OfficialBandView(band: band)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-        }
-        .listRowBackground(Color.clear)
-        if let band = card.official {
-            OfficialBandView(band: band)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-        }
-        ForEach(card.shownSegments, id: \.uri) { row in
-            Button {
-                open(row.uri)
-            } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: row.name).font(.body.weight(.medium))
-                        if let official = row.officialClosed {
-                            // Who closed it, in words as well as in red (segments/official-trail-status).
-                            ConditionLead(text: official, closed: true, font: .subheadline.weight(.semibold))
+            ForEach(card.shownSegments, id: \.uri) { row in
+                Button {
+                    open(row.uri)
+                } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: row.name).font(.body.weight(.medium))
+                            if let official = row.officialClosed {
+                                // Who closed it, in words as well as in red (segments/official-trail-status).
+                                ConditionLead(text: official, closed: true, font: .subheadline.weight(.semibold))
+                            }
+                            if let lead = row.lead {
+                                ConditionLead(
+                                    text: lead, closed: row.ridersClosed, font: .subheadline.weight(row.ridersClosed ? .semibold : .regular)
+                                )
+                            }
+                            if let riders = row.riders {
+                                Text(riders).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
-                        if let lead = row.lead {
-                            ConditionLead(
-                                text: lead, closed: row.ridersClosed, font: .subheadline.weight(row.ridersClosed ? .semibold : .regular))
-                        }
-                        if let riders = row.riders {
-                            Text(riders).font(.footnote).foregroundStyle(.secondary)
-                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        DisclosureMark()
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    DisclosureMark()
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .listRowBackground(Color.clear)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-        }
-        let photos = card.shownPhotos
-        if !photos.isEmpty {
-            TrailPhotoStrip(photos: photos, more: card.morePhotos, size: 72, open: openPhoto)
+                .buttonStyle(.plain)
                 .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            if let seeAll = card.seeAll {
-                AppTextButton(seeAll) {
-                    openPhoto(0)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+            }
+            let photos = card.shownPhotos
+            if !photos.isEmpty {
+                TrailPhotoStrip(photos: photos, more: card.morePhotos, size: 72, open: openPhoto)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                if let seeAll = card.seeAll {
+                    AppTextButton(seeAll) {
+                        openPhoto(0)
+                    }
+                    .listRowBackground(Color.clear)
                 }
-                .listRowBackground(Color.clear)
             }
+        } header: {
+            // Its heading in the system's header type, with how many of its segments have reports under it.
+            SectionHeader(Text(.trailConditionsTitle), help: card.summary.map { Text($0) })
         }
     }
 }

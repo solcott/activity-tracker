@@ -69,6 +69,27 @@
             }
         }
 
+        /// Section headings: a group's title alone, with a line of help under it, and help alone over a section with no title.
+        static var sectionHeaders: some View {
+            List {
+                Section {
+                    AppListRow(Text(verbatim: "Heart rate"), summary: Text(verbatim: "Followers"))
+                } header: {
+                    SectionHeader(Text(verbatim: "Details"))
+                }
+                Section {
+                    AppListRow(Text(verbatim: "Birthday"), summary: Text(verbatim: "Only me"))
+                } header: {
+                    SectionHeader(Text(verbatim: "About you"), help: Text(verbatim: "Who sees each detail, and what it holds"))
+                }
+                Section {
+                    AppListRow(Text(verbatim: "Home"), summary: Text(verbatim: "200 m"))
+                } header: {
+                    SectionHeader(help: Text(verbatim: "Hides your route near places you choose"))
+                }
+            }
+        }
+
         /// Choices ticked while chosen: one chosen, one not, and one with an icon and a second line at the row's wider spacing.
         static var checkRows: some View {
             List {
@@ -500,6 +521,7 @@
     #Preview("Fields") { DesignGallery.fields }
     #Preview("Form rows") { DesignGallery.formRows }
     #Preview("Rows") { DesignGallery.rows }
+    #Preview("Section headers") { DesignGallery.sectionHeaders }
     #Preview("Check rows") { DesignGallery.checkRows }
     #Preview("Page bar") { DesignGallery.pageBar }
     #Preview("Page bar with actions") { DesignGallery.pageBarActions }

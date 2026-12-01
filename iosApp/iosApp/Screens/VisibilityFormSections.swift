@@ -97,8 +97,6 @@ struct ActivityPrivacySection<More: View>: View {
                 Text(VisibilityTexts.shared.activityNote(fields: fields))
             }
         }
-        // Set off from the form's other sections, as the shared form does with its divider and heading.
-        .headerProminence(.increased)
     }
 }
 

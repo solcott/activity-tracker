@@ -43,11 +43,8 @@ struct ZonesView: View {
             Section {
                 threshold(.ThresholdHeartRate, label: .zonesThresholdHeartRate, model: thresholdHeartRate, field: state.thresholdHeartRate)
             } header: {
-                // What the defaults are for, over the thresholds, as the shared form opens with it.
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(.zonesDefaultHelp).font(.subheadline.weight(.regular)).textCase(nil)
-                    Text(.zonesThresholdsHeading)
-                }
+                // The thresholds' heading, with what the defaults are for under it.
+                SectionHeader(.zonesThresholdsHeading, help: .zonesDefaultHelp)
             }
             Section { threshold(.MaxHeartRate, label: .zonesMaxHeartRate, model: maxHeartRate, field: state.maxHeartRate) }
             Section { threshold(.RestingHeartRate, label: .zonesRestingHeartRate, model: restingHeartRate, field: state.restingHeartRate) }
