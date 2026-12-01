@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.trim.TrimPreview
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.parseClock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
@@ -72,13 +73,7 @@ internal object TrimValues {
     }
 
     /** `h:mm:ss`, `m:ss` or whole seconds as seconds. */
-    @Suppress("ReturnCount") // Each way the text doesn't read as a time.
-    private fun durationSeconds(text: String): Int? {
-        val parts = text.split(':').map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
-        if (parts.isEmpty() || parts.size > MAX_PARTS) return null
-        if (parts.drop(1).any { it >= SIXTY }) return null
-        return parts.fold(0L) { total, part -> total * SIXTY + part }.takeIf { it <= Int.MAX_VALUE }?.toInt()
-    }
+    private fun durationSeconds(text: String): Int? = parseClock(text)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
 
     /**
      * `hh:mm` on the manual entry's clock, as seconds since its start: the start's own minute is the start (the field shows no seconds),
@@ -104,9 +99,6 @@ internal object TrimValues {
         editor.utcOffsetMinutes?.let { UtcOffset(seconds = it * SIXTY).asTimeZone() } ?: TimeZone.currentSystemDefault()
 
     private const val DISTANCE_DECIMALS = 2
-
-    /** Hours, minutes and seconds. */
-    private const val MAX_PARTS = 3
     private const val SIXTY = 60
     private const val HOURS = 24
     private const val DAY_SECONDS = 86_400
