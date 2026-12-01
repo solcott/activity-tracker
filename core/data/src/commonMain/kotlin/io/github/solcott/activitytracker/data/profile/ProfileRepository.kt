@@ -297,8 +297,8 @@ class ProfileRepository(
 
     /**
      * Unfollows [profile]'s athlete, or cancels a follow request, and returns [profile] as it now stands (not following, one fewer follower
-     * unless the follow was still a request), with only its public details: the tier details a follower may see go with the follow. When no
-     * public details were read for the athlete, it has none.
+     * unless the follow was still a request), with only its public details: the tier details a follower may see go with the follow. A view
+     * never read through [profile] had no tier details laid under it, so it keeps its own.
      */
     suspend fun unfollow(profile: ProfileView): ProfileView {
         val rkey = profile.viewer?.following?.rkey ?: return profile
@@ -307,7 +307,9 @@ class ProfileRepository(
             DeleteRecord.Input(clients.did, Nsid.GRAPH_FOLLOW, rkey),
         )
         pendingFollows.wrote(profile.did, null)
-        return pendingFollows.applyTo(profile).copy(details = publicDetails.value[profile.did])
+        val unfollowed = pendingFollows.applyTo(profile)
+        val public = publicDetails.value
+        return if (profile.did in public) unfollowed.copy(details = public[profile.did]) else unfollowed
     }
 }
 

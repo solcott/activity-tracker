@@ -575,7 +575,7 @@ class ProfileRepositoryTest {
     }
 
     @Test
-    fun unfollowingAProfileNeverReadShowsNoDetails() = runTest {
+    fun unfollowingAProfileNeverReadKeepsItsOwnDetails() = runTest {
         val view =
             ProfileView(
                 did = bob,
@@ -583,7 +583,7 @@ class ProfileRepositoryTest {
                 details = ProfileDetails(gender = "male"),
                 viewer = ProfileViewerState(following = AtUri("at://$did/${Nsid.GRAPH_FOLLOW}/3k")),
             )
-        assertNull(repository().unfollow(view).details)
+        assertEquals(ProfileDetails(gender = "male"), repository().unfollow(view).details)
     }
 
     @Test
