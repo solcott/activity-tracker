@@ -29,9 +29,9 @@
 
 ## 5. Shared UI pieces and the Clubs tab
 
-- [ ] 5.1 Run `impeccable shape`/`craft` for the club screens against the merged DESIGN.md, and record the surface brief in `.impeccable/surfaces/`. Verify that the brief exists and matches design.md D9.
+- [x] 5.1 Run `impeccable shape`/`craft` for the club screens against the merged DESIGN.md, and record the surface brief in `.impeccable/surfaces/`. Verify that the brief exists and matches design.md D9.
 - [ ] 5.2 Add the club row and the header mosaic (cover plus home-area map) to `ui/adaptive` / `:app-common-ui` and `iosApp/iosApp/Design`, with design-gallery entries. Verify with screenshot tests in light and dark.
-- [ ] 5.3 Scaffold `feature/club/{api,presenter,ui}` with the `new-screen` skill, add `TopLevelDestination.Clubs` and the routes `/club/{id}` and `/clubs/invites` in `AppLinkRoutes`. Verify with `checkModuleBoundaries`, `checkSwiftExportSources` and the deep-link tests.
+- [x] 5.3 Scaffold `feature/club/{api,presenter,ui}` with the `new-screen` skill, add `TopLevelDestination.Clubs` and the routes `/club/{id}` and `/clubs/invites` in `AppLinkRoutes`. Verify with `checkModuleBoundaries`, `checkSwiftExportSources` and the deep-link tests.
 
 ## 6. Screens
 
