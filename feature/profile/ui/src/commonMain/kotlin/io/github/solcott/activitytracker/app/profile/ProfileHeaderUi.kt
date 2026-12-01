@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -115,28 +115,11 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (state.followsYou) Badge(ProfileTexts.followsYou.string())
-                    if (state.approvesFollowers) Badge(ProfileTexts.approvesFollowers.string(), AppIcon.Lock)
+                    if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
+                    if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
                 }
             }
         }
-    }
-}
-
-/**
- * A small tonal label about the athlete: "Follows you", or a lock and "Approves followers". The one badge shape and fill `VisibilityBadge`
- * draws (DESIGN.md "Badges and audience").
- */
-@Composable
-private fun Badge(text: String, icon: AppIcon? = null) {
-    Row(
-        Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon?.let { PlatformIcon(it, null, size = 14.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 
