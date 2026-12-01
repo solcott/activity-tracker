@@ -1,0 +1,219 @@
+# Design
+
+## Context
+
+See proposal.md for why. This design depends on these facts:
+
+- **The Atmosphere Groups spec** (`org.atgrp`, beta, 2026-11-27):
+  - A group is an account on a *group host*. Its `meta` and `members` spaces hold `about`, `config`, `membership`, `confirmation`, `role`, `rule`, `labeler` and the space index.
+  - The host decides every read and write from the space's `org.atgrp.policy` and the reader's roles.
+  - Members write into group spaces from their own PDS. Records written as the group (roles, memberships, rules, pins, labels) live in the group's repo, written through a group session.
+- **The reference host** is `bluesky-social/group-host` (Rust and SQLite, Apache-2.0 or MIT).
+  - `org.atgrp.internal.provisionGroup` creates a group for a person and returns a group session to an app listed in `PROVISIONING_CLIENTS`. Its `joinPolicy` default is `approval`.
+  - Other admins get group sessions through ordinary atproto OAuth against the group account. The host signs them in through their own PDS and checks their roles.
+  - The host's scope names map to scopes, for example `group.configure` to `include:org.atgrp.authManageAdmin` and membership actions to `space:org.atgrp.members?skey=self&collection=org.atgrp.membership&action=…`.
+- **Our AppView already syncs spaces it doesn't manage the way the spec expects:**
+  - It signs delegation tokens as its own `did:web`, calls `authorizeSpaceSync` with `notify`, and pulls verified `listRepoOps`.
+  - It keeps a set hash, reconciles every 5 minutes and contains failures per space (`SpaceSyncer`, spaces/appview-syncer).
+  - What differs is who admits it: a group host admits it by role, where our tier spaces are decided by our own `checkAccess`.
+- **Clients** have a hand-written Spaces client in `core/atproto` (spaces/client-protocol) and one OAuth session per signed-in account (`AuthCoordinator`, `SessionScope`).
+- **"Group" is already taken** by `feed/group-activities` and `segments/segment-groups`. This feature is **clubs** everywhere except the `org.atgrp` records it mirrors.
+
+## Goals / Non-Goals
+
+**Goals:**
+- A club made here is a standard Atmosphere group: another `org.atgrp` app can read it, join it and administer it.
+- The AppView serves club pages, membership and search. It never widens what the club's own policies let someone read.
+- Clubs on other group hosts can be joined and shown, as far as their policies let us read.
+- The spaces and roles are laid out so the later changes (feed, stats, discussions, events, moderation) only add spaces and records.
+
+**Non-Goals:**
+- Club feed, stats, discussions, events and moderation. They are separate changes, and v1's page only leaves room for them.
+- Club governance (voting), which the spec also leaves out.
+- Running group-host code of our own. We deploy the pinned reference image and don't fork it.
+- Migrating a club between hosts.
+
+## Decisions
+
+### D1. We host clubs on the pinned reference host
+We run `group-host` as a docker service beside the AppView, with its own handle domain (`*.clubs.<appview host>`). The app's OAuth client is in its `PROVISIONING_CLIENTS`, and the image is pinned by digest, as docker.md pins the relay and Jetstream. "Create club" calls `provisionGroup` and gets back the group's DID, its `meta` and `members` spaces, and a group session.
+
+*Alternatives:*
+- **Let users choose any host.** This gives no one-step creation, and every admin flow becomes a second OAuth.
+- **Write our own host.** That is a second PDS to maintain against a beta spec.
+
+Clubs on other hosts stay supported for reading and joining (D4).
+
+### D2. Fixed roles at creation, plus an `app` role for the AppView
+On creation the client writes, as the group:
+
+| Role | Permissions | `canAssign` |
+|---|---|---|
+| `admin` | `include:org.atgrp.authManageAdmin` | `*` |
+| `moderator` | `authModerate` and membership actions | `member` |
+| `member` | default | (none) |
+| `app` | read grants on `meta`, `members` and every club space this app adds later | (none) |
+
+The client then writes an `org.atgrp.membership` for the AppView's service DID holding `["app"]`.
+
+The AppView counts as a reader, never as a member: it is left out of member counts, lists and search. Admin settings show the app's access as a switch ("Show this club in Activity Tracker"), not as a member row, so an admin turns it off on purpose rather than by removing a stranger.
+
+*Alternative:* `publicRead` on every space. That would make every club's members public, which an invite-only club shouldn't be forced into.
+
+*Spike first (task 1):* check that group-host admits a repo-less `did:web` reader holding a role, and issues it a credential from our self-signed delegation token. If it doesn't, the fallback is that a public club's `meta` is `publicRead` and its `members` list is served only from what members' own clients report. Club search and member lists would then be weaker, and the design would need revisiting before the later changes.
+
+### D3. Two axes: who can find the club and who can join
+- **Join**, from `config.joinPolicy`:
+  - `open`: "Anyone can join"
+  - `approval`: "Approve requests"
+  - `invite`: "Invite only"
+- **Visibility**, from the space policies:
+  - *Public*: `meta` is `publicRead` and listed in search.
+  - *Unlisted*: `meta` is `publicRead`, the club page opens from a link, and it is not in search.
+  - *Private*: `meta` is read by members and `app` only. The club shows to non-members only through an invite.
+- **Member list** (a third, smaller choice): Anyone or Members only. This is `publicRead` on `members`.
+
+The defaults are Public, Approve requests, and members visible to Members only.
+
+### D4. Discovery: Jetstream first, notifyClub as a backstop
+- We add `org.atgrp.declaration` to `Nsid.indexedCollections`.
+- The AppView treats a declaration seen on Jetstream as "a club exists here" and starts syncing its `meta` and, if admitted, its `members` space.
+- Our relay may not crawl group hosts, foreign ones especially. So clients also call a new `app.activitytracker.club.notifyClub` (service auth) after creating, joining or opening a club by link. The AppView then tries the same sync.
+
+Syncing a club it isn't granted gives one of two levels:
+- **Limited:** the `meta` space can be read publicly. The page shows the about and join controls, the members show as "not shared with Activity Tracker", and the club is not in search.
+- **Unavailable:** nothing can be read. The link opens an "Unavailable in Activity Tracker" state.
+
+### D5. What the AppView stores, and to whom it serves it
+**Stored:**
+- `clubs`: DID, handle, `about`, `config`, `club.profile`, visibility, member list visibility, sync level.
+- `club_members`: member DID, roles, and whether membership and confirmation are both present.
+- `club_rules`.
+
+`club_members` is private data in the CLAUDE.md sense, and the privacy statement there gains it.
+
+**Served:**
+- A member row is served only when the club's `members` policy would let the viewer read it, recomputed per viewer: Anyone, or a confirmed member.
+- The member count is served to anyone who may see the club, since it shows nothing about who the members are.
+- A block hides each athlete from the other in member lists, as it does everywhere else.
+- A member is a member only with both records. A lone `membership` is "invited, not confirmed", shown only to admins. A lone `confirmation` is ignored, as the spec requires.
+
+**Not stored:** join requests. They are private host state, and admins read them live through `org.atgrp.listJoinRequests` with the group session.
+
+### D6. Sessions: the user session for participation, a group session for administration
+- **User session:** gains the `org.atgrp.authParticipate` permission set (`requestJoin`, `cancelJoinRequest`, `leaveGroup`) and a `space:` scope for the user's own `org.atgrp.inbox` space. The client creates the inbox, with `com.atproto.memberspace.policy` set to publicWrite and no members, the first time the user opens Clubs, and writes `confirmation` records into club `members` spaces.
+- **Group session:** one per administered club. It is kept in the secret store keyed by club DID and created by `provisionGroup` at creation or by "Manage club", which starts OAuth for the club's account. All writes as the club go through it: roles, memberships, rules, about and config.
+- Both sessions sit in `SessionScope`, so signing out drops them with the account.
+
+*Alternative:* the AppView acting as the club. We reject it: the AppView never writes to repos or spaces (CLAUDE.md data flow), and that stays true here.
+
+### D7. Lexicons
+- **Mirror `org.atgrp.*` exactly.** The records, methods and defs this change uses get a Kotlin mirror in `core/lexicon` under `lexicon.atgrp`, plus a copy of the JSON under `lexicons/org/atgrp/` taken from the spec at a pinned commit. We never extend their schemas.
+- **Our own data lives in `app.activitytracker.club.profile`**, keyed `self` in the club's `meta` space:
+  - `sports`: open-enum sport groups
+  - `homeLocation`: a coarse point plus a place name
+  - `cover`: an image blob
+  - `homeArea`: an optional bounding box for the map tile
+  - `kind`: an open enum, `club` (the default) or `organization`. It is reserved for add-trail-stewards, where an operator-verified organization can speak for the trails it looks after. Core only stores and returns it.
+- **Queries:** `club.getClub`, `club.getClubs` (mine, with my role), `club.searchClubs` (query, sport, near), `club.getMembers`, `club.getInvites` and `club.notifyClub`.
+
+### D8. Modules and navigation
+- **Feature modules:** `feature/club/{api,presenter,ui}`, with these screens:
+  - `ClubsHomeScreen` (the tab)
+  - `ClubScreen`
+  - `ClubSearchScreen`
+  - `CreateClubScreen`
+  - `ClubInvitesScreen`
+  - `ClubSettingsScreen` with sub-pages
+- **Navigation:** `TopLevelDestination` gains **Clubs**, between Search and You.
+- **Deep links:** `AppLinkRoutes` gains `/club/{handle-or-did}` and `/clubs/invites`.
+- **iOS:** draws every screen in SwiftUI from `iosApp/iosApp/Design`. The contracts pass the Swift export guards (no `Pair`, no Compose types).
+
+### D9. UI: screen-by-screen brief (impeccable shape, inside the Trailhead Board world)
+**Mode:** Operate. **Audience:** athletes deciding whether to join, and members checking in. Phone first, with wide windows for admins.
+
+**The world doesn't change.** Plain grey ground, white hairline cards at 16px, Ridgeline Violet only on the one main action and on selection, amber only on likes, and trail-sign colours never used for club colour. Every Compose screen is built from `ui/adaptive`, and iOS uses system lists, sheets and `.borderedProminent`.
+
+**Thesis.** The club page reads like a trailhead board for a group: where it goes, who's in it, the house rules, and one clear way in. It refuses the social-network banner page of chrome and counts.
+
+**Shared pieces only** (DESIGN.md: Card pages, Strips, Read and edit, Badges and audience):
+- **Cards:** a column of cards 12px apart with 16px padding. Each group has a section heading above it, 8px from what it names.
+- **Strips and rows:** forms and settings fold into summary strips (`AppSummaryStrip`, iOS `StripLabel`). Rows that open a page are `AppListRow`.
+- **Numbers:** every figure is value over label, through `AppStat` / `StatBlock`.
+- **Labels on rows:** role and status labels (Admin, Moderator, Pending, Invite only) are small badges (`MarkBadge`), never violet or amber. A non-public club carries a `VisibilityBadge`.
+- **Colour:** sports and places are ink or ink muted, because violet is only for what can be acted on. iOS screens use no colour literals.
+- **New pieces:** anything that repeats (a club row, the header mosaic) goes to `ui/adaptive` and `iosApp/iosApp/Design` the second time it's drawn.
+
+- **Clubs tab (home).**
+  - *Top:* an Invites row when any are pending. It shows a count and opens Invites, and is the only accent row.
+  - *Then:* "Your clubs", as rows with the avatar, name, sports icons and member count. Your role shows as a muted label (Admin, Moderator), plus a "Pending" label on requests.
+  - *Then:* "Find clubs", a search field that opens Club search, and below it "Near you", which lists up to five public clubs by home location.
+  - *Actions:* "Create club" is the region's one primary button. On iOS it sits in the toolbar's `+`.
+  - *Empty:* with no clubs, the search field and Create are the whole first viewport, with one line on what clubs are.
+- **Club page.**
+  - *Header mosaic:* the activity page's signature, reused. The cover photo is the large tile and the home-area map the side tile. With one of them missing, the other fills the width. With both missing, a plain header card shows.
+  - *Identity block:* the avatar overlaps the mosaic's lower edge, then the name (headline), the sports icons and the place, then a row of member faces with the count (Numbers Lead: the count is the value, "members" the muted label).
+  - *Main action, set by membership state:*
+
+    | State | Main action |
+    |---|---|
+    | Not a member, `open` | **Join** (primary) |
+    | Not a member, `approval` | **Request to join**, then "Requested" (secondary, with Cancel) |
+    | Not a member, `invite` | No button, a muted "Invite only" note. With an invite: **Accept invite** and Decline. |
+    | Member | A quiet "Member ▾" menu holding Leave, Invite people and, for admins, Manage club |
+
+  - *Below:* an About card (description and website), a Rules section (numbered rows, folded after three) and a Members section (first eight rows, then "See all").
+  - *Tabs:* the tab row (Overview, Feed, Events, Discussions) does not ship in v1. The page is laid out as Overview so later changes add tabs above it without moving it.
+  - *Wide windows:* a 400dp side pane holds the mosaic, identity and main action beside About, Rules and Members, as on the activity page.
+- **Club search.**
+  - Results are rows (avatar, name, sports, place and distance, member count, a join-policy label).
+  - Filter chips: sport (the browse chips) and Near me.
+  - A Join or Request button on each row is deliberately left out, so joining happens from the page after reading the rules.
+- **Create club.**
+  - Phone: a full-screen form. Wide windows: a 720dp column.
+  - One card of summary strips, each opening in place:
+    1. Name and avatar
+    2. Sports
+    3. Home (place search plus an optional area on the map)
+    4. Cover photo (optional)
+    5. Description
+    6. Access (who can find it, who can join, who can see members)
+  - Each strip's summary is its current choice, for example "Public · Approve requests · Members only".
+  - The Access choices are radio rows with one-line help.
+  - "Create club" is primary and disabled until there is a name and a sport. A strip with an error opens itself, and on failure the form stays filled and shows a `UiError`.
+- **Invites.** Rows: club avatar and name, sports and place, an optional message and the expiry. An invite record does not name who sent it, so the row names the club only. Each row has Accept (primary) and Decline (text). Accepting opens the club page as a member.
+- **Club settings (admin).**
+  - A settings list in the `ui/settings-layout` split on wide windows.
+  - **Read and edit:** the Profile and Access pages reuse Create club's strips, and the club page's About card shows those strips' titles and summaries without the fold.
+  - Sections, each with its own heading:
+    - Profile
+    - Access
+    - Join requests: the count as an `AppStat`, then rows with Approve (primary) and Deny (text)
+    - Members & roles: each row has a role badge and a menu limited to `canAssign`, with Remove
+    - Rules: reorder, add and edit
+    - Activity Tracker access: an `AppListRow` switch, with muted help explaining what turning it off hides
+    - Delete club
+  - An owner whose club has no description, rules or cover sees "Add…" rows on the club page that open the matching strip. Other viewers see nothing there.
+- **States everywhere:** content-loading (`ui/content-loading`), "Unavailable in Activity Tracker" (D4), limited clubs whose members aren't shared, and offline writes refused with a message. Club writes go straight to the host, not through the outbox.
+
+**Copy:** "Club", never "group", in the UI.
+
+## Risks / Trade-offs
+
+- **[The Atmosphere Groups spec and Spaces are both beta and may break.]** → Pin the spec commit for the lexicon copies and the host image by digest. Keep `org.atgrp` behind one client facade and one AppView module, and add a contract test against the pinned host in the docker stack.
+- **[group-host might not admit a repo-less `did:web` reader.]** → Task 1 is a spike, with the D2 fallback written down.
+- **[An admin removes the `app` role and the club goes dark.]** → The settings switch names the consequence. The AppView keeps the last synced `meta` read-only for 24 hours (as with `SpaceNotFound`), then drops the club's private rows.
+- **[Writes as the club bypass the outbox, so they fail offline.]** → This is accepted: admin actions are rare and need the host's answer, such as `canAssign` checks.
+- **[Handles on a clubs subdomain need DNS and TLS for wildcard handles.]** → The operator sets this up once, and the docker stack uses `*.clubs.test`.
+- **[The private member list is held by the AppView.]** → It is served by the club's own policy (D5), dropped with the club, and named in the privacy statement.
+
+## Migration Plan
+
+- **No data migration**, since the tables are new.
+- **Rollout order:** deploy group-host, then deploy the AppView with discovery, then clients behind a "Clubs" feature flag until the spike's fallback is ruled out.
+- **Rollback:** hide the tab. Clubs created in the meantime stay valid Atmosphere groups on our host.
+
+## Open Questions
+
+- The default club handle format: `name.clubs.<host>`, or a random slug when a name is taken. This can be settled when deploying. Any club can later switch to its own domain handle, and add-trail-stewards builds organization identity on that.
+- The exact size cap for cover images: start with the spec's avatar limit (2 MB) and tune it later.

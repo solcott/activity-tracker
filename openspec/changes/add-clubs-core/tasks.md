@@ -1,0 +1,48 @@
+# Tasks
+
+## 1. Spike: the reference host and our AppView as a reader
+
+- [ ] 1.1 Add a pinned `group-host` service to `docker/compose.yaml` (image digest, `*.clubs.test` handles, the app's client in `PROVISIONING_CLIENTS`), note it in `docker.md` and `scripts/dev.sh`. Verify that `scripts/dev.sh` brings it up and that `describeServer` answers.
+- [ ] 1.2 Provision a group with a script and grant the AppView's `did:web` an `app` role with read on `meta` and `members`. Then check that `authorizeSpaceSync` with the AppView's self-signed delegation token returns a credential and that `listRepoOps` reads the space. Record the outcome in design.md D2, and stop to revisit D2's fallback if it fails.
+- [ ] 1.3 Check whether the local relay crawls the group host, so that an `org.atgrp.declaration` reaches Jetstream. Record the outcome in design.md D4.
+
+## 2. Lexicons
+
+- [ ] 2.1 Copy the `org.atgrp` lexicons this change uses into `lexicons/org/atgrp/` from the spec at a pinned commit, and mirror them in `core/lexicon` under an `atgrp` package with `Nsid` entries (`lexicon-change` skill). Verify with round-trip serialization tests in `RecordSerializationTest`.
+- [ ] 2.2 Add `app.activitytracker.club.profile` (with `kind` as an open enum) and the `club.getClub`, `getClubs`, `searchClubs`, `getMembers`, `getInvites` and `notifyClub` lexicons, plus their Kotlin models and `XrpcQuery`/`XrpcProcedure` descriptors. Verify with serialization tests and a clean `lexicon-auditor` report.
+
+## 3. AppView: discovery, sync and storage
+
+- [ ] 3.1 Add a Flyway migration for `clubs`, `club_members`, `club_roles` and `club_rules`, written in H2-portable SQL. Verify that `:server-appview:test` migrates on H2.
+- [ ] 3.2 Add `org.atgrp.declaration` to `indexedCollections` and serve `club.notifyClub`, so both lead to a club sync. Verify with indexer tests for a declaration, a repeated notice and a non-group DID.
+- [ ] 3.3 Sync club `meta` and `members` spaces through `SpaceSyncer`, indexing only club records, tracking the sync level (full, limited, unavailable) and dropping members after 24 hours of refusals. Verify with sync tests over a fake group host covering grant, refusal, removal and foreign collections.
+- [ ] 3.4 Index membership and confirmation pairs, counting a member only when both are present and excluding the `app` member. Verify with tests for a lone confirmation, a lone membership and the AppView's own row.
+- [ ] 3.5 Serve `getClub`, `getClubs`, `getMembers` (enforcing the members-space policy per viewer, plus blocks) and `searchClubs` (public only, query, sports, distance, paging). Verify with route tests for each scenario in clubs/club-membership and clubs/club-search.
+- [ ] 3.6 Add club member lists to the privacy statement in CLAUDE.md and `appview.md`. Verify with `rules-check-drift`.
+
+## 4. Client data: scopes, sessions, host calls
+
+- [ ] 4.1 Add the participation set, inbox and confirmation scopes to the OAuth request and the hosted client metadata (`AtprotoConfig`). Verify with the OAuth tests and the client metadata test.
+- [ ] 4.2 Add a group-session store in `SessionScope` for sessions from `provisionGroup` and group OAuth, kept in secret storage, refreshed, and dropped on sign-out or refusal. Verify with `jvmTest` covering sign-out and a refused refresh.
+- [ ] 4.3 Add a `ClubRepository` over the hand-written XRPC and Spaces client: provision, write about/config/profile/roles/rules, membership and confirmation, `requestJoin`, `cancelJoinRequest`, `leaveGroup`, `listJoinRequests`, `denyJoinRequest`, invites and inbox creation. Verify with `MockEngine` tests for each call and for idempotent retry of a half-finished create.
+
+## 5. Shared UI pieces and the Clubs tab
+
+- [ ] 5.1 Run `impeccable shape`/`craft` for the club screens against the merged DESIGN.md, and record the surface brief in `.impeccable/surfaces/`. Verify that the brief exists and matches design.md D9.
+- [ ] 5.2 Add the club row and the header mosaic (cover plus home-area map) to `ui/adaptive` / `:app-common-ui` and `iosApp/iosApp/Design`, with design-gallery entries. Verify with screenshot tests in light and dark.
+- [ ] 5.3 Scaffold `feature/club/{api,presenter,ui}` with the `new-screen` skill, add `TopLevelDestination.Clubs` and the routes `/club/{id}` and `/clubs/invites` in `AppLinkRoutes`. Verify with `checkModuleBoundaries`, `checkSwiftExportSources` and the deep-link tests.
+
+## 6. Screens
+
+- [ ] 6.1 Clubs tab (invites row, My clubs, search entry, near you, Create, empty state). Verify with presenter tests, `:app-fixtures` samples, a screenshot test and `ContentLoadingConformanceTest`.
+- [ ] 6.2 Club page with the state-dependent main action, About, Rules, Members, limited and unavailable states, and the wide side pane. Verify with presenter tests for each membership state and screenshot tests at Compact and Expanded.
+- [ ] 6.3 Create club as summary strips, with the error-opens-strip behaviour and retry-safe create. Verify with presenter tests (disabled without name or sport, failure keeps input).
+- [ ] 6.4 Club search with the sport and Near me chips. Verify with presenter tests and a screenshot test.
+- [ ] 6.5 Invites list with accept and decline, and revocation by admins. Verify with presenter tests against a fake repository.
+- [ ] 6.6 Club settings in the settings split (profile, access, join requests, members & roles within `canAssign`, rules, the app-access switch with its warning, delete), with moderator gating. Verify with presenter tests for the admin and moderator views.
+- [ ] 6.7 SwiftUI screens for 6.1–6.6 from `iosApp/iosApp/Design`, with strings from `generateIosResources`. Verify with the iOS build and snapshot tests on the iOS 26 simulator.
+
+## 7. Integration
+
+- [ ] 7.1 On the local stack, with two accounts, run create, discover, search, request and approve, invite and accept, change roles, leave, then turn app access off and check the 24-hour drop (accelerated). Verify by following the `local-stack` smoke test steps.
+- [ ] 7.2 Run `./gradlew check`, and the iOS build with tests, through the `gradle-runner` agent. Verify that both pass.

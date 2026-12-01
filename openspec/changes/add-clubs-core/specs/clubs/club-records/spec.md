@@ -1,0 +1,73 @@
+# clubs/club-records Specification
+
+## Purpose
+
+Defines a club's records: which `org.atgrp` records and which of the app's own records describe a club, where each one lives, how the AppView discovers and syncs clubs, and what it stores and serves from them.
+
+## ADDED Requirements
+
+### Requirement: A club is a standard Atmosphere group
+A club SHALL be an Atmosphere group. Its name, description, avatar and website SHALL be its `org.atgrp.about`, its join policy its `org.atgrp.config`, and its rules its `org.atgrp.rule` records. The app SHALL write these records only in the form the `org.atgrp` lexicons define, and SHALL NOT add fields to them. A club the app creates SHALL be readable and joinable by any app that follows the Atmosphere Groups spec.
+
+#### Scenario: Read by another app
+- **WHEN** another Atmosphere Groups app opens a club made here
+- **THEN** it shows the club's name, description, avatar and join policy
+
+### Requirement: The club profile holds the app's own details
+A club's sports, home location, home area, cover photo and kind SHALL be one `app.activitytracker.club.profile` record, keyed `self`, in the club's `meta` space:
+- `sports`: one or more sport groups, an open enum.
+- `homeLocation`: a point rounded to about 1 km, plus a place name.
+- `homeArea`: an optional bounding box.
+- `cover`: an optional image of at most 2 MB.
+- `kind`: `club` or `organization`, an open enum.
+
+A club without the record SHALL show with no sports, place or cover.
+
+#### Scenario: Club from another app
+- **WHEN** a club created by another app has no club profile
+- **THEN** its page shows its about with no sports, place or cover, and search doesn't list it by sport or place
+
+### Requirement: A missing or unknown kind reads as a club
+A club profile with no `kind`, or with a value the reader doesn't know, SHALL read as `club`.
+
+#### Scenario: Unknown kind
+- **WHEN** a club profile's `kind` is a value this client doesn't know
+- **THEN** the club shows as an ordinary club
+
+### Requirement: The AppView discovers clubs
+- The AppView SHALL treat an `org.atgrp.declaration` seen in any repo on Jetstream as a club to sync.
+- It SHALL also accept `app.activitytracker.club.notifyClub`, called with the caller's service auth and naming a club, and SHALL then try to sync that club.
+- Repeated notices SHALL be harmless. A notice naming an account with no group spaces SHALL be ignored.
+
+#### Scenario: Created here
+- **WHEN** a club is created and the client calls `notifyClub`
+- **THEN** the AppView syncs the club, and its page loads from the AppView
+
+#### Scenario: Not a group
+- **WHEN** `notifyClub` names an ordinary athlete's DID
+- **THEN** nothing is synced
+
+### Requirement: The AppView syncs a club's meta and members spaces
+The AppView SHALL sync a club's `meta` and `members` spaces as it syncs athletes' spaces (spaces/appview-syncer). It SHALL read with the `app` role where it holds it, and otherwise only what the space's policy lets anyone read. A club whose `meta` can't be read SHALL be served as unavailable.
+
+#### Scenario: Limited club
+- **WHEN** a club on another host gives the AppView no role but its `meta` is publicly readable
+- **THEN** its page shows its about and join controls, says its members aren't shared with Activity Tracker, and search doesn't list it
+
+#### Scenario: Unavailable club
+- **WHEN** neither space of a club can be read
+- **THEN** opening its link shows that the club is unavailable in Activity Tracker
+
+### Requirement: Only club records are indexed
+From a club's `meta` and `members` spaces, the AppView SHALL index only `org.atgrp.about`, `config`, `rule`, `role`, `membership` and `confirmation`, and `app.activitytracker.club.profile`.
+
+#### Scenario: Other collection
+- **WHEN** a club's `meta` space holds a record of another collection
+- **THEN** the AppView doesn't index it
+
+### Requirement: What the AppView keeps and drops
+The AppView SHALL store a club's about, config, profile, rules, roles and confirmed members, and nothing else from its spaces. It SHALL NOT store join requests or invites. When it stops being able to read a club's `members` space, it SHALL keep serving the last synced club for at most 24 hours, then drop the club's members and serve only what it can still read.
+
+#### Scenario: Access removed
+- **WHEN** an admin removes the AppView's `app` membership
+- **THEN** within 24 hours the AppView no longer holds or serves that club's member list
