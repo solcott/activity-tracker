@@ -96,11 +96,11 @@ The rule SHALL apply on every page alike.
 - **THEN** both put 12dp between cards and 8dp between a heading and its card
 
 ### Requirement: Every group is headed
-A card of rows or strips that names a group SHALL have a section heading above it in the plain text colour. On iOS the heading SHALL be in mixed case, not small caps. A page SHALL NOT use intro text in place of a group's heading, and SHALL NOT style a label inside a card as a group heading.
+A card of rows or strips that names a group SHALL have a section heading above it in the plain text colour, unless the card's own strip title names it. On iOS the heading SHALL be the design system's `SectionHeader`, in mixed case and the system's header colour. A page SHALL NOT use intro text in place of a group's heading, and SHALL NOT style a label inside a card as a group heading.
 
 #### Scenario: Threshold history
 - **WHEN** the athlete opens Threshold history with heart rate and power changes
-- **THEN** each group has a heading above its card
+- **THEN** each group is a card whose strip title names it, under the page's help, and no label inside a card is styled as a heading
 
 #### Scenario: iOS header case
 - **WHEN** the activity page shows its Segments group on iOS

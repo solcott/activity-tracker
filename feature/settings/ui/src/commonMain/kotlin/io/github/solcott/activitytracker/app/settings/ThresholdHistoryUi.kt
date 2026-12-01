@@ -260,11 +260,12 @@ private fun HistoryRow(
         if (row.current) {
             Text(
                 stringResource(Res.string.zones_history_current),
-                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 2.dp),
+                // The badge shape `VisibilityBadge` draws (DESIGN.md "Badges and audience").
+                Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
         if (state.isRemoving(row)) {
