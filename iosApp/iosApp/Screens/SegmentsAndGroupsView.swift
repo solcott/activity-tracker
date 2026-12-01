@@ -38,9 +38,7 @@ struct SegmentsAndGroupsView: View {
             } footer: {
                 Text(SettingsTexts.shared.groupsNote(state: state))
             }
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
         }
         .pageTitle(Text(.settingsSegmentsAndGroups))
     }

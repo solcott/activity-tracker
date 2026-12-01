@@ -1,3 +1,4 @@
+import AppCommonApi
 import SwiftUI
 
 /// What the pages that list things beside a map share (segment browse, dive site browse and the Trail page), so they lay out and behave
@@ -298,6 +299,59 @@ struct MapBrowseList<Names: View, Area: View>: View {
         if let text = message(shows) {
             EmptyMessage(text)
         }
+    }
+}
+
+/// A browse page's area list: its refresh status, why it lists only some (`capped`), the rows nearest first, or why it lists none.
+struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
+    let area: KotlinContentState
+    let errorKind: UiError.Kind
+    let items: [Item]
+    let id: KeyPath<Item, ID>
+    /// What it says while it lists only the nearest, or nil while it lists them all.
+    let capped: (any AppText)?
+    let none: any AppText
+    let retry: () -> Void
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        ContentStateView(area, errorKind: errorKind, retry: retry) {
+            List {
+                RefreshStatusView(state: area, errorKind: errorKind, retry: retry).listStatusRow()
+                if let capped {
+                    EmptyMessage(capped).listStatusRow()
+                }
+                ForEach(items, id: id) { item in
+                    row(item)
+                }
+                if items.isEmpty {
+                    EmptyMessage(none).listStatusRow()
+                }
+            }
+            .listStyle(.plain)
+        }
+    }
+}
+
+/// A browse page's name results, page by page, or what a search that found nothing says (`MapBrowseNoResults`).
+struct MapBrowseNames<Item, Row: View>: View {
+    let browse: MapBrowseState
+    let results: KotlinPagedState
+    let errorKind: UiError.Kind
+    let id: (Item) -> String
+    let noResults: any AppText
+    let retry: () -> Void
+    let loadMore: () -> Void
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        PagedList(results, of: Item.self, errorKind: errorKind, id: id, retry: retry, loadMore: loadMore) {
+        } row: { item in
+            row(item)
+        } empty: {
+            MapBrowseNoResults(browse: browse, text: noResults)
+        }
+        .listStyle(.plain)
     }
 }
 

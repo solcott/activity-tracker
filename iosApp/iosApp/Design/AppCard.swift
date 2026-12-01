@@ -25,3 +25,21 @@ struct AppProgress: View {
         ProgressView().controlSize(small ? .small : .regular)
     }
 }
+
+extension View {
+    /// A tile inset in a card or row (a post's name proposal, a threshold's overview): the content across the width on the fill a field
+    /// uses, in a rounded box, `vertical` points from its top and bottom.
+    func insetTile(vertical: CGFloat = 12) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, vertical)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// A form's work in progress, a section of its own holding the spinner across the row (a save, a file being read).
+struct FormProgressSection: View {
+    var body: some View {
+        Section { AppProgress().frame(maxWidth: .infinity) }
+    }
+}

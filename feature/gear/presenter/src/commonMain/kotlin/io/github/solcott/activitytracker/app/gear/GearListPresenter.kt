@@ -1,17 +1,15 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
-import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.gear.GearCollection
@@ -37,11 +35,10 @@ fun GearListPresenter(navigator: Navigator, gear: GearRepository, collections: G
     val reload = rememberReload()
     val changes by gear.changes.collectAsState()
     val collectionChanges by collections.changes.collectAsState()
-    var totals by rememberRetained { mutableStateOf<Map<String, GearTotals>?>(null) }
-    LaunchedEffect(reload.key, changes) {
-        runSuspendCatching { gear.actorGear(gear.did.value) }
-            .onSuccess { items -> totals = items.associate { it.gear.uri.value to it.totals } }
-    }
+    val totals =
+        rememberRetainedExtra(reload.key, changes) {
+            runSuspendCatching { gear.actorGear(gear.did.value) }.getOrNull()?.associate { it.gear.uri.value to it.totals }
+        }
     val content =
         produceRetainedContentState(LoadedGear(), reload.key, changes, collectionChanges) {
             gear.gearAndCollectionsOutcome().map { outcome -> outcome.mapData { LoadedGear(it.items, it.collections) } }

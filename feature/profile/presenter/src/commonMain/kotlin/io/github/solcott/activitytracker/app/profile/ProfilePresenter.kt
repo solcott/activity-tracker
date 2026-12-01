@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
@@ -38,7 +39,6 @@ import io.github.solcott.activitytracker.data.feed.withRepostOverrides
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
-import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.profile.FollowRequests
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -157,17 +157,11 @@ fun ProfilePresenter(
     // Who may see each of the athlete's own details, for the About card's marks: read from their tier spaces, only on their own profile,
     // and afresh each time it shows, so coming back from edit profile shows what was saved. Kept while it reloads, so marks don't flicker;
     // a session without the spaces' grant, or a failed read, leaves the details unmarked.
-    var ownVisibility by rememberRetained { mutableStateOf<DetailsVisibility?>(null) }
-    LaunchedEffect(isSelf, reload.key) {
-        if (!isSelf) {
-            ownVisibility = null
-            return@LaunchedEffect
+    // An earlier read's marks may no longer be true (an edit since), so a failed read clears them rather than leaving stale ones.
+    val ownVisibility =
+        rememberRetainedExtra(reload.key, enabled = isSelf, clearOnFailure = true) {
+            runSuspendCatching { profiles.ownProfile() }.getOrNull()?.let { own -> own.visibility.takeUnless { own.needsSignIn } }
         }
-        runSuspendCatching { profiles.ownProfile() }
-            .onSuccess { own -> ownVisibility = own.visibility.takeUnless { own.needsSignIn } }
-            // An earlier read's marks may no longer be true (an edit since), so none rather than stale ones.
-            .onFailure { ownVisibility = null }
-    }
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,

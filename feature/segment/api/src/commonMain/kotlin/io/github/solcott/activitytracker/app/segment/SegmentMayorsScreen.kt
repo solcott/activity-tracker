@@ -43,7 +43,7 @@ data class SegmentMayorsState(
     fun crowned(entry: MayorEntry): Boolean = entry.rank == 1
 
     /** Whether [entry] is the viewer's own, marked as theirs wherever it shows. */
-    fun isOwn(entry: MayorEntry): Boolean = RankBoards.isOwn((entries.meta?.viewer ?: viewerEntry)?.athlete, entry.athlete)
+    fun isOwn(entry: MayorEntry): Boolean = RankBoards.isOwn(entries.meta?.viewer?.athlete, viewerEntry?.athlete, entry.athlete)
 
     /**
      * What the pinned [viewerEntry] needs to be Mayor ("8 more efforts to be Mayor"): the first entry's count less theirs, plus one, since

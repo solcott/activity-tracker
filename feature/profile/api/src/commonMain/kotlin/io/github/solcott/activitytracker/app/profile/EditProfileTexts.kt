@@ -54,7 +54,7 @@ object EditProfileTexts {
     fun nowHidden(group: DetailGroup): AppText = AppText.named("edit_profile_now_hidden", LabelText.detailGroup(group))
 
     /** The sports' names joined, or "None listed". */
-    fun sports(sports: List<String>): AppText = AppText.joined(sports.map(LabelText::sport)) ?: AppText.named("edit_profile_sports_none")
+    fun sports(sports: List<String>): AppText = LabelText.sports(sports, none = AppText.named("edit_profile_sports_none"))
 
     /** The sports field's label, its sheet's title, and the note that they're public. */
     val sportsLabel: AppText

@@ -11,11 +11,11 @@ import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
-/** Asks before blocking [author] from a trail report or photo's menu, as blocking from a profile or comment does. */
+/** Asks before blocking a trail report's or photo's author from its menu ([title], its `blockTitle`), as a profile asks. */
 @Composable
-internal fun TrailBlockConfirm(author: String, onBlock: () -> Unit, onDismiss: () -> Unit) {
+internal fun TrailBlockConfirm(title: AppText, onBlock: () -> Unit, onDismiss: () -> Unit) {
     AppAlertDialog(
-        title = AppText.named("block_confirm_title", AppText.written(author)).string(),
+        title = title.string(),
         message = ReportTexts.blockConfirmMessage.string(),
         actions = persistentListOf(AppDialogAction(ReportTexts.block.string(), destructive = true, onClick = onBlock)),
         cancelLabel = stringResource(Res.string.action_cancel),

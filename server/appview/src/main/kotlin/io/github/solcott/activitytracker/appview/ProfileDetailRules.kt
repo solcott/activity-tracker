@@ -170,5 +170,5 @@ internal object ProfileSportRules {
 
     /** The lexicon's `maxLength` of a profile's `sports`, and of each token. */
     const val MAX_SPORTS = 16
-    const val MAX_SPORT_LENGTH = 64
+    const val MAX_SPORT_LENGTH = io.github.solcott.activitytracker.appview.index.MAX_SPORT_LENGTH
 }

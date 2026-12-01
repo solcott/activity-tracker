@@ -754,7 +754,7 @@ class SegmentViews(
                     .values
                     .map { same -> same.minWith(NAME_HIT_ORDER) }
                     .sortedWith(NAME_HIT_ORDER.thenBy { it.key })
-            val page = ranked.drop(offset).take(limit)
+            val (page, cursor) = offsetPageAt(ranked, offset, limit)
             val pathRows = Paths.selectAll().where { Paths.uri inList page.filter { it.path }.map { it.key } }.toList()
             val pathViews = pathViews(viewer, pathRows).associateBy { it.uri.value }
             val groupKeys = page.filterNot { it.path }.map { it.key }
@@ -770,7 +770,7 @@ class SegmentViews(
                 if (hit.path) pathViews[hit.key]?.let { SearchPathNames.Result(path = it) }
                 else members[hit.key]?.let { SearchPathNames.Result(group = views(it, viewer)) }
             }
-            SearchPathNames.Output(results, (offset + limit).toString().takeIf { ranked.size > offset + limit })
+            SearchPathNames.Output(results, cursor)
         }
     }
 
@@ -920,10 +920,10 @@ class SegmentViews(
      * why they aren't ranked (segments/segment-efforts).
      */
     suspend fun activitySegments(viewer: Did?, params: GetActivitySegments.Params): GetActivitySegments.Output = db.tx {
-        requireVisibleActivity(params.activity.value, viewer)
+        val author = requireVisibleActivity(params.activity.value, viewer)
         val efforts = effortViews(viewer, SegmentEfforts.activityUri eq params.activity.value)
         val sport = Activities.select(Activities.sport).where { Activities.uri eq params.activity.value }.first()[Activities.sport]
-        val own = viewer != null && params.activity.authority == viewer.value
+        val own = viewer != null && author == viewer.value
         val reasons = if (own) notRankedReasons(params.activity.value) else emptyMap()
         // Only an active run has boards, and only the fastest of this activity's efforts on a board can be the athlete's entry on it, so
         // the rest skip the board queries.

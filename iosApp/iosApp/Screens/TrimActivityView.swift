@@ -73,9 +73,7 @@ private struct TrimForm: View {
         let texts = TrimTexts.shared
         let units = stats.units
         Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             if let map = editor.routeMap {
                 Section {
                     RouteMapView(map: map, cut: editor.kept != nil).listRowInsets(EdgeInsets())
@@ -252,19 +250,9 @@ private struct TrimExactSheet: View {
                 }
                 Section {
                     HStack {
-                        Button {
-                            send(TrimEvent.StepExact(later: false, units: stats.units))
-                        } label: {
-                            Text(.trimExactEarlier)
-                        }
-                        .buttonStyle(.bordered)
+                        AppSecondaryButton(inline: .trimExactEarlier) { send(TrimEvent.StepExact(later: false, units: stats.units)) }
                         Spacer()
-                        Button {
-                            send(TrimEvent.StepExact(later: true, units: stats.units))
-                        } label: {
-                            Text(.trimExactLater)
-                        }
-                        .buttonStyle(.bordered)
+                        AppSecondaryButton(inline: .trimExactLater) { send(TrimEvent.StepExact(later: true, units: stats.units)) }
                     }
                 }
             }

@@ -175,10 +175,10 @@ internal object QualityReport {
             val back = pointBack(fromEnd)
             val near = cells.stretchesAt(end).filter { it.tag !== way }.groupBy { it.tag }
             return near.values.any { stretches ->
-                val atEnd = stretches.minOf { StretchCells.metersTo(end, it.a, it.b) }
+                val atEnd = stretches.minOf { SegmentGeometry.toSegmentMeters(end, it.a, it.b) }
                 atEnd > JOINED_M &&
                     atEnd <= JUNCTION_NEAR_M &&
-                    stretches.minOf { StretchCells.metersTo(back, it.a, it.b) } > atEnd + APPROACH_GAIN_M
+                    stretches.minOf { SegmentGeometry.toSegmentMeters(back, it.a, it.b) } > atEnd + APPROACH_GAIN_M
             }
         }
 

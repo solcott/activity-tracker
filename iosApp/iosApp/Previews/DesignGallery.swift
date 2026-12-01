@@ -20,6 +20,24 @@
             .padding(24)
         }
 
+        /// Buttons at the size of the controls around them: a choice's answers, the chosen one filled, a form's inline actions, and a
+        /// destructive main action, filled red.
+        static var choiceButtons: some View {
+            VStack(spacing: 16) {
+                HStack(spacing: 8) {
+                    AppButton(.trailStillRight, filled: true, wide: true) {}
+                    AppButton(.trailChanged, filled: false, wide: true) {}
+                }
+                HStack {
+                    AppSecondaryButton(inline: .trimExactEarlier) {}
+                    Spacer()
+                    AppSecondaryButton(inline: .trimExactLater) {}
+                }
+                AppButton(.leaveConfirm, wide: true, role: .destructive) {}
+            }
+            .padding(24)
+        }
+
         static var fields: some View {
             VStack(spacing: 16) {
                 GalleryField(text: "alice.test")
@@ -244,6 +262,92 @@
                     Text(verbatim: "Run").font(.subheadline.weight(.medium))
                 }
                 .listStatusRow()
+            }
+        }
+
+        /// Chips' pieces: a chip that opens a sheet, with the menu chip's chevron, filled and not, and a menu chip's label in a menu of
+        /// its own.
+        static var chipPieces: some View {
+            List {
+                HStack(spacing: 8) {
+                    AppChip(filled: true) {
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "Ride, Run")
+                            AppMenuChipChevron()
+                        }
+                    }
+                    AppChip(filled: false) {
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "All types")
+                            AppMenuChipChevron()
+                        }
+                    }
+                    Menu {
+                        Button(String(localized: .actionEdit)) {}
+                    } label: {
+                        AppMenuChipLabel(Text(verbatim: "Last 30 days"), filled: true)
+                    }
+                    .chipStyle(filled: true)
+                }
+                .listStatusRow()
+            }
+        }
+
+        /// Tiles inset in a card: at the usual inset, and at a tighter one from top and bottom.
+        static var insetTiles: some View {
+            VStack(spacing: 16) {
+                AppCard {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: "Proposed name").font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: "Ridge Climb").font(.headline)
+                    }
+                    .insetTile()
+                }
+                AppCard {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "FTP").font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: "265 W").font(.headline)
+                    }
+                    .insetTile(vertical: 10)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(Color(.systemGroupedBackground))
+        }
+
+        /// Marks of how much is picked (all, part, none, and none muted less), and a photo's, picked and not.
+        static var selectionMarks: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
+                    SelectionMark(.all)
+                    SelectionMark(.partial)
+                    SelectionMark(.none)
+                    SelectionMark(.none, emptyStyle: .secondary)
+                }
+                .font(.title3)
+                HStack(spacing: 12) {
+                    Color.teal.frame(width: 72, height: 72).overlay(alignment: .topTrailing) {
+                        SelectionMark(onPhoto: true).font(.title3).padding(4)
+                    }
+                    Color.orange.frame(width: 72, height: 72).overlay(alignment: .topTrailing) {
+                        SelectionMark(onPhoto: false).font(.title3).padding(4)
+                    }
+                }
+            }
+            .padding(24)
+        }
+
+        /// A form's failure and work in progress, each in a section of its own, over the form's other rows.
+        static var formSections: some View {
+            Form {
+                FormErrorSection(offline)
+                FormErrorSection(.segmentCreateLimit)
+                FormErrorSection(nil as UiError?)
+                Section { Text(verbatim: "Title") }
+                FormProgressSection()
             }
         }
 
@@ -648,6 +752,7 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Choice buttons") { DesignGallery.choiceButtons }
     #Preview("Fields") { DesignGallery.fields }
     #Preview("Form rows") { DesignGallery.formRows }
     #Preview("Rows") { DesignGallery.rows }
@@ -662,6 +767,10 @@
     #Preview("Images") { DesignGallery.images }
     #Preview("Item rows") { DesignGallery.itemRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
+    #Preview("Chip pieces") { DesignGallery.chipPieces }
+    #Preview("Inset tiles") { DesignGallery.insetTiles }
+    #Preview("Selection marks") { DesignGallery.selectionMarks }
+    #Preview("Form sections") { DesignGallery.formSections }
     #Preview("Paged list") {
         TabView {
             ForEach(DesignGallery.pagedNames, id: \.self) { DesignGallery.paged($0) }

@@ -51,13 +51,10 @@ internal const val PATH_PHOTOS = 5
  * Reports [viewer] may see anywhere, summaries included: in no block with its author, served (no `!takedown` on it or its account, nor an
  * account that isn't active), and not hidden (`!hide`), the viewer's own excepted.
  */
-internal fun reportsShownTo(viewer: Did?): Op<Boolean> =
-    notBlocked(viewer, TrailReports.authorDid) and
-        served(viewer, TrailReports.authorDid, TrailReports.uri, TrailReports.cid) and
-        unhidden(viewer, TrailReports.authorDid, TrailReports.uri)
+internal fun reportsShownTo(viewer: Did?): Op<Boolean> = recordShownTo(viewer, TrailReports.authorDid, TrailReports.uri, TrailReports.cid)
 
 /** Reports a list or photo strip shows [viewer]: [reportsShownTo], less the authors they mute. */
-internal fun reportsListedTo(viewer: Did?): Op<Boolean> = reportsShownTo(viewer) and notMuted(viewer, TrailReports.authorDid)
+internal fun reportsListedTo(viewer: Did?): Op<Boolean> = recordListedTo(viewer, TrailReports.authorDid, TrailReports.uri, TrailReports.cid)
 
 /**
  * The conditions of each of [segments] as [viewer] sees them at [now], with [SEGMENT_PHOTOS] photos when [withPhotos]. A segment with no

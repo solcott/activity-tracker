@@ -52,11 +52,9 @@ private struct CreateSegmentForm: View {
         let texts = CreateSegmentTexts.shared
         let duplicates = state.duplicates.elements(as: SegmentView.self)
         Form {
-            if let error = state.actionError {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.actionError)
             if state.limitReached {
-                Section { ErrorMessage(.segmentCreateLimit, layout: .row) }
+                FormErrorSection(.segmentCreateLimit)
             }
             if !duplicates.isEmpty {
                 Section {

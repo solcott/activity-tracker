@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -65,6 +66,10 @@ data class TrailReportRow(
 
     val shownPhotos: List<PhotoThumb>
         get() = photos.toList()
+
+    /** Block's confirmation, naming the report's author. */
+    val blockTitle: AppText
+        get() = BlockTexts.confirmTitle(AppText.written(author))
 }
 
 sealed interface TrailReportsEvent {
@@ -157,6 +162,10 @@ data class TrailPhotoPage(
     /** Whether the viewer offers its report and segment, and Report or Block: a rider's photo, not the land manager's. */
     val fromRider: Boolean
         get() = !official
+
+    /** Block's confirmation, naming the photo's author. */
+    val blockTitle: AppText
+        get() = BlockTexts.confirmTitle(AppText.written(author))
 }
 
 sealed interface TrailPhotosEvent {

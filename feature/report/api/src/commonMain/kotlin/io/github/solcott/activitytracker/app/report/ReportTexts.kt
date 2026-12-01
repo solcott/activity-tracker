@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.report
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -69,7 +70,7 @@ object ReportTexts {
     fun blockOffer(authorName: String): AppText = AppText.named("report_block_offer", AppText.written(authorName))
 
     /** The host's Block confirmation for [offer], as the profile's Block asks it. */
-    fun blockConfirmTitle(offer: BlockOffer): AppText = AppText.named("block_confirm_title", AppText.written(offer.name))
+    fun blockConfirmTitle(offer: BlockOffer): AppText = BlockTexts.confirmTitle(AppText.written(offer.name))
 
     val blockConfirmMessage: AppText
         get() = AppText.named("block_confirm_message")

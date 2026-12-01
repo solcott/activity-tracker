@@ -1,18 +1,13 @@
 package io.github.solcott.activitytracker.app.segment
 
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.ui.LeaderCard
-import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
-import io.github.solcott.activitytracker.app.ui.OwnPlaceBar
+import io.github.solcott.activitytracker.app.ui.RankBoardScreen
 import io.github.solcott.activitytracker.app.ui.RankRow
-import io.github.solcott.activitytracker.app.ui.rankBoardRows
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.mayors_empty
@@ -29,40 +24,30 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(SegmentMayorsScreen::class, SessionScope::class)
 @Composable
 fun SegmentMayorsUi(state: SegmentMayorsState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.entries.canLoadMore) { state.eventSink(SegmentMayorsEvent.LoadMore) }
-
-    ListScreen(
+    RankBoardScreen(
         title = stringResource(Res.string.mayors_title, state.name),
+        entries = state.entries,
+        errorKind = UiError.Kind.LoadMayors,
+        emptyText = Res.string.mayors_empty,
         onBack = { state.eventSink(SegmentMayorsEvent.Back) },
+        onLoadMore = { state.eventSink(SegmentMayorsEvent.LoadMore) },
+        onRetry = { state.eventSink(SegmentMayorsEvent.Retry) },
+        key = { it.athlete.did.value },
+        ownPlace =
+            state.viewerEntry?.let { own ->
+                {
+                    MayorRow(
+                        state,
+                        own,
+                        note = state.gap?.string(),
+                        onClick = { state.eventSink(SegmentMayorsEvent.OpenAthlete(own.athlete.did)) },
+                    )
+                }
+            },
         modifier = modifier,
-        listState = listState,
-        verticalPadding = 4.dp,
         header = { SegmentBoardChipRow(state.filters) },
-        bottomBar = {
-            OwnPlaceBar(
-                state.viewerEntry?.let { own ->
-                    {
-                        MayorRow(
-                            state,
-                            own,
-                            note = state.gap?.string(),
-                            onClick = { state.eventSink(SegmentMayorsEvent.OpenAthlete(own.athlete.did)) },
-                        )
-                    }
-                },
-            )
-        },
-    ) {
-        rankBoardRows(
-            state.entries,
-            UiError.Kind.LoadMayors,
-            onRetry = { state.eventSink(SegmentMayorsEvent.Retry) },
-            emptyText = Res.string.mayors_empty,
-            key = { it.athlete.did.value },
-        ) { entry ->
-            MayorRow(state, entry, onClick = { state.eventSink(SegmentMayorsEvent.OpenAthlete(entry.athlete.did)) })
-        }
+    ) { entry ->
+        MayorRow(state, entry, onClick = { state.eventSink(SegmentMayorsEvent.OpenAthlete(entry.athlete.did)) })
     }
 }
 

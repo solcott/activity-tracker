@@ -38,7 +38,27 @@ internal fun notBlocked(viewer: Did?, other: Expression<String>): Op<Boolean> =
  * A third party's [account] that [viewer] may be shown in a list or count: in no block with them ([notBlocked]) and [listed]. Mutes apply
  * only where a query says so.
  */
-internal fun accountShownTo(viewer: Did?, account: Column<String>): Op<Boolean> = notBlocked(viewer, account) and listed(viewer, account)
+internal fun accountShownTo(viewer: Did?, account: Column<String>): Op<Boolean> = recordShownTo(viewer, account)
+
+/**
+ * A row by [author] (and, when given, the record [record] at [cid]) that [viewer] may be shown anywhere: in no block with its author
+ * ([notBlocked]), [served] and [unhidden], the viewer's own excepted from the last two. Without [record] it is an account's rule
+ * ([accountShownTo]).
+ */
+internal fun recordShownTo(
+    viewer: Did?,
+    author: Column<String>,
+    record: Column<String>? = null,
+    cid: Column<String>? = null,
+): Op<Boolean> = notBlocked(viewer, author) and served(viewer, author, record, cid) and unhidden(viewer, author, record)
+
+/** [recordShownTo], less the authors [viewer] mutes ([notMuted]): what a list or count of others' rows shows them. */
+internal fun recordListedTo(
+    viewer: Did?,
+    author: Column<String>,
+    record: Column<String>? = null,
+    cid: Column<String>? = null,
+): Op<Boolean> = recordShownTo(viewer, author, record, cid) and notMuted(viewer, author)
 
 /** True while [viewer] mutes [subject]. Mutes are one-way: only the muter's own reads apply it. */
 internal fun notMuted(viewer: Did?, subject: Expression<String>): Op<Boolean> =

@@ -68,9 +68,7 @@ private struct EditActivityForm: View {
     var body: some View {
         let enabled = !state.saving
         Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             ActivityDetailsSections(
                 title: state.title, titleHint: LabelText.shared.activityType(type: type), fields: details, enabled: enabled)
             if let gear = state.gear {
@@ -94,7 +92,7 @@ private struct EditActivityForm: View {
                 }
             }
             if state.saving {
-                Section { AppProgress().frame(maxWidth: .infinity) }
+                FormProgressSection()
             }
         }
     }

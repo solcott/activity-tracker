@@ -25,7 +25,7 @@ object EditGearTexts {
     fun kind(type: String, kind: String?): AppText = kind?.let { GearTexts.kind(type, it) } ?: AppText.named("gear_kind_none")
 
     /** The sports' names joined ("Ride, Run"), or "Any sport" for none. */
-    fun sports(sports: List<String>): AppText = AppText.joined(sports.map(LabelText::sport)) ?: AppText.named("gear_sports_none")
+    fun sports(sports: List<String>): AppText = LabelText.sports(sports, none = AppText.named("gear_sports_none"))
 
     /** The activity types' names joined, or "No activity types" for none. */
     fun defaultFor(types: List<ActivityType>): AppText =

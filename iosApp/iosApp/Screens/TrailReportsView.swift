@@ -24,18 +24,8 @@ struct TrailReportsView: View {
         }
         .pageTitle(Text(verbatim: state.name), subtitle: Text(.trailConditionsTitle))
         .cardSpacing()
-        .alert(
-            Text(.blockConfirmTitle(blocking?.author ?? "")), isPresented: .shown(blocking != nil) { blocking = nil },
-            presenting: blocking
-        ) { row in
-            Button(role: .destructive) {
-                send(TrailReportsEvent.Block(uri: row.uri))
-            } label: {
-                Text(.actionBlock)
-            }
-            Button(.actionCancel, role: .cancel) {}
-        } message: { _ in
-            Text(ReportTexts.shared.blockConfirmMessage)
+        .blockConfirmation(blocking, title: \.blockTitle, isPresented: .shown(blocking != nil) { blocking = nil }) { row in
+            send(TrailReportsEvent.Block(uri: row.uri))
         }
         .reporting(state.reporting)
     }
@@ -104,24 +94,10 @@ private struct TrailReportRowView: View {
 
     private var menu: some View {
         Menu {
-            if row.own {
-                Button(role: .destructive) {
-                    send(TrailReportsEvent.Delete(uri: row.uri))
-                } label: {
-                    Text(.trailReportDelete)
-                }
-            } else {
-                if offersReport {
-                    Button {
-                        send(TrailReportsEvent.Report(uri: row.uri))
-                    } label: {
-                        Text(.actionReport)
-                    }
-                }
-                Button(role: .destructive, action: block) {
-                    Text(.actionBlock)
-                }
-            }
+            RiderMenuItems(
+                own: row.own, removal: .trailReportDelete, offersReport: offersReport,
+                remove: { send(TrailReportsEvent.Delete(uri: row.uri)) }, report: { send(TrailReportsEvent.Report(uri: row.uri)) },
+                block: block)
         } label: {
             AppIconLabel(.more).foregroundStyle(.secondary)
         }
@@ -143,42 +119,27 @@ struct TrailPhotosView: View {
     var body: some View {
         let pages = state.pages
         let index = min(Int(state.index), max(pages.count - 1, 0))
-        ZStack {
-            Color.black.ignoresSafeArea()
-            ContentStateView(state.content, errorKind: .LoadTrailReports, retry: retry) {
-                if !pages.isEmpty {
-                    TabView(selection: Binding(get: { index }, set: { send(TrailPhotosEvent.Show(index: Int32($0))) })) {
-                        ForEach(Array(pages.enumerated()), id: \.offset) { offset, page in
-                            photo(page, index: offset).tag(offset)
-                        }
+        GalleryFrame(
+            state.content, errorKind: .LoadTrailReports, error: state.error, retry: retry, back: { send(TrailPhotosEvent.Back.shared) }
+        ) {
+            if !pages.isEmpty {
+                TabView(selection: Binding(get: { index }, set: { send(TrailPhotosEvent.Show(index: Int32($0))) })) {
+                    ForEach(Array(pages.enumerated()), id: \.offset) { offset, page in
+                        photo(page, index: offset).tag(offset)
                     }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .ignoresSafeArea()
                 }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .ignoresSafeArea()
             }
-            VStack(spacing: 8) {
-                bar(pages.indices.contains(index) ? pages[index] : nil)
-                Spacer()
-                RefreshStatusView(state: state.content, errorKind: .LoadTrailReports, retry: retry)
-                if let error = state.error { ErrorMessage(error, layout: .row) }
-                if pages.indices.contains(index) {
-                    caption(pages[index])
-                }
+        } bar: {
+            bar(pages.indices.contains(index) ? pages[index] : nil)
+        } caption: {
+            if pages.indices.contains(index) {
+                caption(pages[index])
             }
-            .padding(12)
         }
-        .environment(\.colorScheme, .dark)
-        .toolbar(.hidden, for: .navigationBar)
-        .accessibilityAction(.escape) { send(TrailPhotosEvent.Back.shared) }
-        .alert(Text(.blockConfirmTitle(pages.indices.contains(index) ? pages[index].author : "")), isPresented: $confirmingBlock) {
-            Button(role: .destructive) {
-                send(TrailPhotosEvent.Block.shared)
-            } label: {
-                Text(.actionBlock)
-            }
-            Button(.actionCancel, role: .cancel) {}
-        } message: {
-            Text(ReportTexts.shared.blockConfirmMessage)
+        .blockConfirmation(pages.indices.contains(index) ? pages[index] : nil, title: \.blockTitle, isPresented: $confirmingBlock) { _ in
+            send(TrailPhotosEvent.Block.shared)
         }
         .reporting(state.reporting)
     }
@@ -187,26 +148,10 @@ struct TrailPhotosView: View {
     private func bar(_ page: TrailPhotoPage?) -> some View {
         GalleryChrome(counter: state.position, showsMenu: page?.fromRider == true, close: { send(TrailPhotosEvent.Back.shared) }) {
             if let page {
-                if page.own {
-                    Button(role: .destructive) {
-                        send(TrailPhotosEvent.Remove.shared)
-                    } label: {
-                        Text(.trailPhotoRemove)
-                    }
-                } else {
-                    if state.reporting.available {
-                        Button {
-                            send(TrailPhotosEvent.Report.shared)
-                        } label: {
-                            Text(.actionReport)
-                        }
-                    }
-                    Button(role: .destructive) {
-                        confirmingBlock = true
-                    } label: {
-                        Text(.actionBlock)
-                    }
-                }
+                RiderMenuItems(
+                    own: page.own, removal: .trailPhotoRemove, offersReport: state.reporting.available,
+                    remove: { send(TrailPhotosEvent.Remove.shared) }, report: { send(TrailPhotosEvent.Report.shared) },
+                    block: { confirmingBlock = true })
             }
         }
     }
@@ -221,10 +166,7 @@ struct TrailPhotosView: View {
                 }
                 CreditLines(credit, color: .white.opacity(0.8), link: .white)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .galleryCaption()
         } else {
             riderCaption(page)
         }
@@ -252,10 +194,7 @@ struct TrailPhotosView: View {
             .buttonStyle(.borderless)
             .padding(.top, 4)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .galleryCaption()
     }
 
     /// A page: the photo fitted to the screen, or its label's cover with Show.
@@ -281,6 +220,52 @@ struct TrailPhotosView: View {
 
     private func send(_ event: any TrailPhotosEvent) {
         state.eventSink(event)
+    }
+}
+
+/// A trail report's or photo's menu items: on the viewer's own, its removal (worded `removal`); on anyone else's, Report while a labeler
+/// is set up (`offersReport`), then Block.
+private struct RiderMenuItems: View {
+    let own: Bool
+    let removal: LocalizedStringResource
+    let offersReport: Bool
+    let remove: () -> Void
+    let report: () -> Void
+    let block: () -> Void
+
+    var body: some View {
+        if own {
+            Button(role: .destructive, action: remove) {
+                Text(removal)
+            }
+        } else {
+            if offersReport {
+                Button(action: report) {
+                    Text(.actionReport)
+                }
+            }
+            Button(role: .destructive, action: block) {
+                Text(.actionBlock)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Block's confirmation for `subject`'s author, titled by Kotlin (`blockTitle`), as a profile or comment asks it.
+    fileprivate func blockConfirmation<Subject>(
+        _ subject: Subject?, title: @escaping (Subject) -> any AppText, isPresented: Binding<Bool>, block: @escaping (Subject) -> Void
+    ) -> some View {
+        alert(subject.map { Text(title($0)) } ?? Text(verbatim: ""), isPresented: isPresented, presenting: subject) { subject in
+            Button(role: .destructive) {
+                block(subject)
+            } label: {
+                Text(.actionBlock)
+            }
+            Button(.actionCancel, role: .cancel) {}
+        } message: { _ in
+            Text(ReportTexts.shared.blockConfirmMessage)
+        }
     }
 }
 

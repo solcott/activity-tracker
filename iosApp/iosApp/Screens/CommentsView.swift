@@ -122,10 +122,8 @@ struct CommentsPreviewRows: View {
         } label: {
             Text(preview.addComment)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 11)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+                .fieldBox()
         }
         .buttonStyle(.plain)
     }

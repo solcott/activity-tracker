@@ -57,23 +57,18 @@ fun AppListRow(
     placement: HighlightPlacement = HighlightPlacement.Gutter,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Row(
+    ListRowLayout(
+        title,
+        summary,
+        enabled,
+        clickable = onClick != null && enabled,
+        placement,
         modifier
             .fillMaxWidth()
             .highlight(selected = selected, placement = placement)
             .semantics { this.selected = selected }
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
-            .highlightInset(clickable = onClick != null && enabled, placement = placement)
-            .heightIn(min = ROW_MIN_HEIGHT)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
-            summary?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
-        }
         trailing?.invoke()
     }
 }
@@ -91,15 +86,39 @@ fun AppSwitchRow(
     enabled: Boolean = true,
     placement: HighlightPlacement = HighlightPlacement.Gutter,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Row(
+    ListRowLayout(
+        title,
+        summary,
+        enabled,
+        clickable = enabled,
+        placement,
         modifier
             .fillMaxWidth()
             .highlight(placement = placement)
-            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .highlightInset(clickable = enabled, placement = placement)
-            .heightIn(min = ROW_MIN_HEIGHT)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+    ) {
+        AppSwitch(checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/**
+ * The layout [AppListRow] and [AppSwitchRow] share: [title] over [summary], then [trailing], on [modifier] (the row's highlight and what a
+ * tap does), inset as a [clickable] row's highlight at its [placement] is and dimmed unless [enabled].
+ */
+@Composable
+@Suppress("LongParameterList") // The row's text, its state, and where its highlight sits.
+private fun ListRowLayout(
+    title: String,
+    summary: String?,
+    enabled: Boolean,
+    clickable: Boolean,
+    placement: HighlightPlacement,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.highlightInset(clickable = clickable, placement = placement).heightIn(min = ROW_MIN_HEIGHT).alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -107,7 +126,7 @@ fun AppSwitchRow(
             Text(title, color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
             summary?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         }
-        AppSwitch(checked, onCheckedChange = null, enabled = enabled)
+        trailing()
     }
 }
 

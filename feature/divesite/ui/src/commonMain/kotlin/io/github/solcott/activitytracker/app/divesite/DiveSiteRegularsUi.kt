@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -13,11 +12,8 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.ui.BoardChoiceChip
 import io.github.solcott.activitytracker.app.ui.BoardSegments
-import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
-import io.github.solcott.activitytracker.app.ui.OwnPlaceBar
+import io.github.solcott.activitytracker.app.ui.RankBoardScreen
 import io.github.solcott.activitytracker.app.ui.RankRow
-import io.github.solcott.activitytracker.app.ui.rankBoardRows
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.dive_site_regulars_empty
@@ -34,32 +30,24 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(DiveSiteRegularsScreen::class, SessionScope::class)
 @Composable
 fun DiveSiteRegularsUi(state: DiveSiteRegularsState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.entries.canLoadMore) { state.eventSink(DiveSiteRegularsEvent.LoadMore) }
-    ListScreen(
+    RankBoardScreen(
         title = stringResource(Res.string.dive_site_regulars_title, state.name),
+        entries = state.entries,
+        errorKind = UiError.Kind.LoadRegulars,
+        emptyText = Res.string.dive_site_regulars_empty,
         onBack = { state.eventSink(DiveSiteRegularsEvent.Back) },
+        onLoadMore = { state.eventSink(DiveSiteRegularsEvent.LoadMore) },
+        onRetry = { state.eventSink(DiveSiteRegularsEvent.Retry) },
+        key = { it.athlete.did.value },
+        ownPlace =
+            state.viewerEntry?.let { own ->
+                { RegularRow(state, own, onClick = { state.eventSink(DiveSiteRegularsEvent.OpenAthlete(own.athlete.did)) }) }
+            },
         modifier = modifier,
-        listState = listState,
         verticalPadding = 12.dp,
-        bottomBar = {
-            OwnPlaceBar(
-                state.viewerEntry?.let { own ->
-                    { RegularRow(state, own, onClick = { state.eventSink(DiveSiteRegularsEvent.OpenAthlete(own.athlete.did)) }) }
-                },
-            )
-        },
-    ) {
-        item(key = "filters") { Filters(state) }
-        rankBoardRows(
-            state.entries,
-            UiError.Kind.LoadRegulars,
-            onRetry = { state.eventSink(DiveSiteRegularsEvent.Retry) },
-            emptyText = Res.string.dive_site_regulars_empty,
-            key = { it.athlete.did.value },
-        ) { entry ->
-            RegularRow(state, entry, onClick = { state.eventSink(DiveSiteRegularsEvent.OpenAthlete(entry.athlete.did)) })
-        }
+        top = { item(key = "filters") { Filters(state) } },
+    ) { entry ->
+        RegularRow(state, entry, onClick = { state.eventSink(DiveSiteRegularsEvent.OpenAthlete(entry.athlete.did)) })
     }
 }
 

@@ -22,7 +22,7 @@ struct FeedFilterBar: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(FeedFilterTexts.shared.types(filter: filter))
-                    Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                    AppMenuChipChevron()
                 }
             }
             DateChip(state: state)
@@ -62,11 +62,7 @@ private struct DateChip: View {
             }
             .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 4) {
-                Text(FeedFilterTexts.shared.range(range: range)).lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
-            }
-            .chipLabel(filled: range != nil)
+            AppMenuChipLabel(Text(FeedFilterTexts.shared.range(range: range)), filled: range != nil)
         }
         .chipStyle(filled: range != nil)
     }
@@ -168,7 +164,7 @@ struct TypePickerSheet: View {
             Button {
                 eventSink(FeedFilterEvent.ToggleCategory(category: group.category))
             } label: {
-                SelectionMark(selection: picker.selectionOf(category: group.category))
+                SelectionMark(.of(picker.selectionOf(category: group.category))).accessibilityHidden(true)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -191,7 +187,7 @@ struct TypePickerSheet: View {
                 SportIcon(type).foregroundStyle(.tint)
                 label.foregroundStyle(.primary)
                 Spacer()
-                SelectionMark(selection: mark)
+                SelectionMark(.of(mark)).accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
@@ -200,20 +196,13 @@ struct TypePickerSheet: View {
     }
 }
 
-/// How much of a type or category is picked: a filled circle with a check, with a dash for part, or an empty circle.
-private struct SelectionMark: View {
-    let selection: FeedFilterSelection
-
-    var body: some View {
-        Image(systemName: symbol).foregroundStyle(selection == .None ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
-            .accessibilityHidden(true)
-    }
-
-    private var symbol: String {
+extension SelectionMark.Selection {
+    /// How much of a type or category the draft holds, as its mark shows it.
+    fileprivate static func of(_ selection: FeedFilterSelection) -> Self {
         switch selection {
-        case .All: "checkmark.circle.fill"
-        case .Partial: "minus.circle.fill"
-        default: "circle"
+        case .All: .all
+        case .Partial: .partial
+        default: .none
         }
     }
 }

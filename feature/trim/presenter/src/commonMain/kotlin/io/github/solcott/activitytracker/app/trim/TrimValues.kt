@@ -2,20 +2,28 @@ package io.github.solcott.activitytracker.app.trim
 
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.trim.TrimPreview
-import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatDecimal
-import io.github.solcott.activitytracker.data.units.parseDecimal
+import io.github.solcott.activitytracker.data.units.parseClock
 import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 
 /**
  * The exact value of one end of a trim (feed/activity-trim), as typed and stepped: a time into the activity by time, a distance in the
  * athlete's unit by distance, and a clock time for a manual entry, which has no samples to measure into.
  */
+/** A manual trim field's time of day: `07:05`, 24-hour, as the field is typed. */
+private val HOUR_MINUTE = LocalTime.Format {
+    hour()
+    char(':')
+    minute()
+}
+
 internal object TrimValues {
     /** The [start] or the end's value as the field shows it. */
     fun format(editor: TrimEditor, start: Boolean, units: UnitSystem): String {
@@ -24,10 +32,10 @@ internal object TrimValues {
         return when {
             editor.manual -> {
                 val at = Instant.fromEpochSeconds(editor.startedAtEpochSeconds + seconds).toLocalDateTime(zone(editor)).time
-                "${at.hour.toString().padStart(2, '0')}:${at.minute.toString().padStart(2, '0')}"
+                HOUR_MINUTE.format(at)
             }
             editor.byDistance && meters != null -> {
-                formatDecimal(UnitConversions.toDistanceUnit(meters, units), DISTANCE_DECIMALS, separator = '.', grouping = null)
+                DistanceFieldValue.format(meters, units, DISTANCE_DECIMALS, separator = '.')
             }
             else -> StatText.duration(seconds.toLong())
         }
@@ -40,8 +48,7 @@ internal object TrimValues {
         return when {
             editor.manual -> clockSeconds(typed, editor)
             editor.byDistance && distance != null -> {
-                val value = parseDecimal(typed)?.takeIf { it >= 0 } ?: return null
-                val meters = UnitConversions.fromDistanceUnit(value, units)
+                val meters = DistanceFieldValue.parse(typed, units)?.takeIf { it >= 0 } ?: return null
                 if (start) distance.startAt(meters) else distance.endAt(meters)
             }
             else -> durationSeconds(typed)
@@ -75,13 +82,7 @@ internal object TrimValues {
     }
 
     /** `h:mm:ss`, `m:ss` or whole seconds as seconds. */
-    @Suppress("ReturnCount") // Each way the text doesn't read as a time.
-    private fun durationSeconds(text: String): Int? {
-        val parts = text.split(':').map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
-        if (parts.isEmpty() || parts.size > MAX_PARTS) return null
-        if (parts.drop(1).any { it >= SIXTY }) return null
-        return parts.fold(0L) { total, part -> total * SIXTY + part }.takeIf { it <= Int.MAX_VALUE }?.toInt()
-    }
+    private fun durationSeconds(text: String): Int? = parseClock(text)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
 
     /**
      * `hh:mm` on the manual entry's clock, as seconds since its start: the start's own minute is the start (the field shows no seconds),
@@ -107,9 +108,6 @@ internal object TrimValues {
         editor.utcOffsetMinutes?.let { UtcOffset(seconds = it * SIXTY).asTimeZone() } ?: TimeZone.currentSystemDefault()
 
     private const val DISTANCE_DECIMALS = 2
-
-    /** Hours, minutes and seconds. */
-    private const val MAX_PARTS = 3
     private const val SIXTY = 60
     private const val HOURS = 24
     private const val DAY_SECONDS = 86_400
