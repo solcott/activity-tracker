@@ -2,10 +2,8 @@ package io.github.solcott.activitytracker.app.trim
 
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.trim.TrimPreview
-import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatDecimal
-import io.github.solcott.activitytracker.data.units.parseDecimal
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
@@ -27,7 +25,7 @@ internal object TrimValues {
                 "${at.hour.toString().padStart(2, '0')}:${at.minute.toString().padStart(2, '0')}"
             }
             editor.byDistance && meters != null -> {
-                formatDecimal(UnitConversions.toDistanceUnit(meters, units), DISTANCE_DECIMALS, separator = '.', grouping = null)
+                DistanceFieldValue.format(meters, units, DISTANCE_DECIMALS, separator = '.')
             }
             else -> StatText.duration(seconds.toLong())
         }
@@ -40,8 +38,7 @@ internal object TrimValues {
         return when {
             editor.manual -> clockSeconds(typed, editor)
             editor.byDistance && distance != null -> {
-                val value = parseDecimal(typed)?.takeIf { it >= 0 } ?: return null
-                val meters = UnitConversions.fromDistanceUnit(value, units)
+                val meters = DistanceFieldValue.parse(typed, units)?.takeIf { it >= 0 } ?: return null
                 if (start) distance.startAt(meters) else distance.endAt(meters)
             }
             else -> durationSeconds(typed)
