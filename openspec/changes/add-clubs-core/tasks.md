@@ -14,12 +14,12 @@
 
 ## 3. AppView: discovery, sync and storage
 
-- [ ] 3.1 Add a Flyway migration for `clubs`, `club_members`, `club_roles` and `club_rules`, written in H2-portable SQL. Verify that `:server-appview:test` migrates on H2.
-- [ ] 3.2 Add `org.atgrp.declaration` to `indexedCollections` and serve `club.notifyClub`, so both lead to a club sync. Verify with indexer tests for a declaration, a repeated notice and a non-group DID, and that a notice for a club the AppView isn't in yet makes it call `requestJoin` with its own service auth (design D2).
+- [x] 3.1 Add a Flyway migration for `clubs`, `club_members`, `club_roles` and `club_rules`, written in H2-portable SQL. Verify that `:server-appview:test` migrates on H2.
+- [x] 3.2 Add `org.atgrp.declaration` to `indexedCollections` and serve `club.notifyClub`, so both lead to a club sync. Verify with indexer tests for a declaration, a repeated notice and a non-group DID, and that a notice for a club the AppView isn't in yet makes it call `requestJoin` with its own service auth (design D2).
 - [ ] 3.3 Sync club `meta`, `members` and club spaces through `SpaceSyncer`, indexing only club records, tracking the sync level (full, limited, unavailable) and dropping members after 24 hours of refusals. Verify with sync tests over a fake group host covering grant, refusal, removal and foreign collections, and on the local stack that `listRepoOps` reads a club's spaces with the `app` role (the half of spike 1.2 left open).
-- [ ] 3.4 Index membership and confirmation pairs, counting a member only when both are present and excluding the `app` member, and serve each member's Owner, Admin or Moderator role. Verify with tests for a lone confirmation, a lone membership, the AppView's own row and role labels.
-- [ ] 3.5 Serve `getClub`, `getClubs`, `getMembers` (enforcing the members-space policy per viewer, plus blocks) and `searchClubs` (public only, query, sports, distance, paging). Verify with route tests for each scenario in clubs/club-membership and clubs/club-search.
-- [ ] 3.6 Add club member lists to the privacy statement in CLAUDE.md and `appview.md`. Verify with `rules-check-drift`.
+- [x] 3.4 Index membership and confirmation pairs, counting a member only when both are present and excluding the `app` member, and serve each member's Owner, Admin or Moderator role. Verify with tests for a lone confirmation, a lone membership, the AppView's own row and role labels.
+- [x] 3.5 Serve `getClub`, `getClubs`, `getMembers` (enforcing the members-space policy per viewer, plus blocks) and `searchClubs` (public only, query, sports, distance, paging). Verify with route tests for each scenario in clubs/club-membership and clubs/club-search.
+- [x] 3.6 Add club member lists to the privacy statement in CLAUDE.md and `appview.md`. Verify with `rules-check-drift`.
 
 ## 4. Client data: scopes, sessions, host calls
 
