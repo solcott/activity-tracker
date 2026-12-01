@@ -154,6 +154,14 @@ class ClubViewsTest : SpaceSyncFixture() {
     }
 
     @Test
+    fun aMemberWithNoProfileHereIsListedByDid() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", membersPublic = true, memberships = mapOf(alice to listOf("owner", "member")))
+        val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", bob).bodyAsText(), GetMembers.Output.serializer())
+        assertEquals(listOf(alice to "handle.invalid"), members.members.map { it.actor.did.value to it.actor.handle.value })
+    }
+
+    @Test
     fun aBlockHidesAMemberButNotFromTheCount() = testApplication {
         application { appView(config, db, verifier) }
         listOf(alice, bob, carol).forEach(::profile)

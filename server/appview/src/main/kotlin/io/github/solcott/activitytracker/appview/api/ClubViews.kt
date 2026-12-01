@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSearchText
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
+import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -31,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -134,8 +136,10 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .sortedWith(compareBy<Pair<String, List<String>>> { rank(it.second) }.thenBy { it.first })
         val page = rows.drop(offset).take(limit)
         val profiles = basicProfiles(page.map { it.first }, avatars)
-        val members = page.mapNotNull { (did, roles) ->
-            profiles[did]?.let { ClubMemberView(it, roles.filter { role -> role in SHOWN_ROLES }) }
+        // A member who never used this app (they joined from another Atmosphere app) has no profile here: shown by DID alone.
+        val members = page.map { (did, roles) ->
+            val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
+            ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES })
         }
         GetMembers.Output(members, (offset + limit).toString().takeIf { rows.size > offset + limit })
     }
