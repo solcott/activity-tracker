@@ -4,7 +4,8 @@
 
 - [ ] 1.1 Add a pinned `group-host` service to `docker/compose.yaml` (image digest, `*.clubs.test` handles, the app's client in `PROVISIONING_CLIENTS`), note it in `docker.md` and `scripts/dev.sh`. Verify that `scripts/dev.sh` brings it up and that `describeServer` answers.
 - [ ] 1.2 Provision a group with a script and grant the AppView's `did:web` an `app` role with read on `meta` and `members`. Then check that `authorizeSpaceSync` with the AppView's self-signed delegation token returns a credential and that `listRepoOps` reads the space. Record the outcome in design.md D2, and stop to revisit D2's fallback if it fails.
-- [ ] 1.3 Check whether the local relay crawls the group host, so that an `org.atgrp.declaration` reaches Jetstream. Record the outcome in design.md D4.
+- [ ] 1.3 On the provisioned group, write the owner, admin, moderator, member and app roles from design.md D2. Check that the host refuses an admin making an admin or removing an owner, that its last-configurer guard counts owners, whether creating a club space needs the owner's permission set, and what revoking a stepped-down owner's app passwords and group tokens takes. Record the outcome in design.md D2.
+- [ ] 1.4 Check whether the local relay crawls the group host, so that an `org.atgrp.declaration` reaches Jetstream. Record the outcome in design.md D4.
 
 ## 2. Lexicons
 
@@ -16,7 +17,7 @@
 - [ ] 3.1 Add a Flyway migration for `clubs`, `club_members`, `club_roles` and `club_rules`, written in H2-portable SQL. Verify that `:server-appview:test` migrates on H2.
 - [ ] 3.2 Add `org.atgrp.declaration` to `indexedCollections` and serve `club.notifyClub`, so both lead to a club sync. Verify with indexer tests for a declaration, a repeated notice and a non-group DID.
 - [ ] 3.3 Sync club `meta` and `members` spaces through `SpaceSyncer`, indexing only club records, tracking the sync level (full, limited, unavailable) and dropping members after 24 hours of refusals. Verify with sync tests over a fake group host covering grant, refusal, removal and foreign collections.
-- [ ] 3.4 Index membership and confirmation pairs, counting a member only when both are present and excluding the `app` member. Verify with tests for a lone confirmation, a lone membership and the AppView's own row.
+- [ ] 3.4 Index membership and confirmation pairs, counting a member only when both are present and excluding the `app` member, and serve each member's Owner, Admin or Moderator role. Verify with tests for a lone confirmation, a lone membership, the AppView's own row and role labels.
 - [ ] 3.5 Serve `getClub`, `getClubs`, `getMembers` (enforcing the members-space policy per viewer, plus blocks) and `searchClubs` (public only, query, sports, distance, paging). Verify with route tests for each scenario in clubs/club-membership and clubs/club-search.
 - [ ] 3.6 Add club member lists to the privacy statement in CLAUDE.md and `appview.md`. Verify with `rules-check-drift`.
 
@@ -39,8 +40,9 @@
 - [ ] 6.3 Create club as summary strips, with the error-opens-strip behaviour and retry-safe create. Verify with presenter tests (disabled without name or sport, failure keeps input).
 - [ ] 6.4 Club search with the sport and Near me chips. Verify with presenter tests and a screenshot test.
 - [ ] 6.5 Invites list with accept and decline, and revocation by admins. Verify with presenter tests against a fake repository.
-- [ ] 6.6 Club settings in the settings split (profile, access, join requests, members & roles within `canAssign`, rules, the app-access switch with its warning, delete), with moderator gating. Verify with presenter tests for the admin and moderator views.
-- [ ] 6.7 SwiftUI screens for 6.1–6.6 from `iosApp/iosApp/Design`, with strings from `generateIosResources`. Verify with the iOS build and snapshot tests on the iOS 26 simulator.
+- [ ] 6.6 Club settings in the settings split (profile, access, join requests, members & roles within `canAssign`, rules, the app-access switch with its warning), gated by role: owners also get admin and owner management, the one-owner note and Delete club, and moderators get only requests and members. Verify with presenter tests for the owner, admin and moderator views.
+- [ ] 6.7 Hand over the club: a member picker, a confirm sheet (stay admin or leave), the owner written before the caller's is removed, and the caller's group session dropped afterwards. Verify with presenter and repository tests for success, a failed promotion (caller stays owner), the last-owner refusal and the three-owner cap.
+- [ ] 6.8 SwiftUI screens for 6.1–6.7 from `iosApp/iosApp/Design`, with strings from `generateIosResources`. Verify with the iOS build and snapshot tests on the iOS 26 simulator.
 
 ## 7. Integration
 

@@ -60,8 +60,8 @@ Join requests SHALL be read live from the club's host, only by members whose rol
 
 ### Requirement: Leaving and removal
 - A member SHALL be able to leave a club. The app SHALL leave through the host and delete their confirmation.
-- An admin or moderator SHALL be able to remove a member whose roles they may assign. Removal SHALL delete the member's membership.
-- The last admin SHALL NOT be able to leave or be removed.
+- An owner, admin or moderator SHALL be able to remove a member only when every role that member holds is one they may assign. Removal SHALL delete the member's membership.
+- The last owner SHALL NOT be able to leave or be removed (clubs/club-hosting).
 - A removed or departed athlete SHALL be served as a non-member at once.
 
 #### Scenario: Leave
@@ -76,7 +76,7 @@ Join requests SHALL be read live from the club's host, only by members whose rol
 - The member count SHALL be served to anyone who may see the club.
 - Member rows SHALL be served only to viewers the club's `members` space admits for reading: anyone, when the club shows its members to Anyone, otherwise only its confirmed members.
 - A block between a viewer and a member SHALL leave that member out of the viewer's list.
-- Each member row SHALL carry the member's roles, shown only as Admin or Moderator labels.
+- Each member row SHALL carry the member's roles, shown only as Owner, Admin or Moderator labels.
 
 #### Scenario: Private member list
 - **WHEN** a non-member opens a club that shows members to Members only

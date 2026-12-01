@@ -44,15 +44,27 @@ We run `group-host` as a docker service beside the AppView, with its own handle 
 
 Clubs on other hosts stay supported for reading and joining (D4).
 
-### D2. Fixed roles at creation, plus an `app` role for the AppView
-On creation the client writes, as the group:
+### D2. Fixed roles at creation: an owner tier, plus an `app` role for the AppView
+Atmosphere Groups has no owner: every holder of a role with `canAssign: *` can remove every other, the creator included, and anyone who can write roles or policies can grant anything. So the clubs we create put an owner tier on top, built only from standard role records, so the host enforces it through `canAssign` and other apps see ordinary roles. On creation the client writes, as the group:
 
 | Role | Permissions | `canAssign` |
 |---|---|---|
-| `admin` | `include:org.atgrp.authManageAdmin` | `*` |
+| `owner` | `include:org.atgrp.authManageAdmin` (roles, policies, spaces, deletion) | `*` |
+| `admin` | `authManageBasic`, `authManageMembers`, `authModerate` (profile, members, moderation; no role or policy writes) | `moderator`, `member`, `app` |
 | `moderator` | `authModerate` and membership actions | `member` |
 | `member` | default | (none) |
 | `app` | read grants on `meta`, `members` and every club space this app adds later | (none) |
+
+- **Owners.** The creator is the first owner. A club has one to three owners, so a club whose only owner disappears isn't stuck. With one owner, club settings show a muted note suggesting a second.
+- **Admins.** Admins can't make or remove admins or owners, because neither role is in their `canAssign`. That rules out a coup between admins.
+- **Hand over.** "Hand over the club" picks a member and, in one membership write each, gives them `owner` and removes it from the caller. The caller can keep `admin` or leave. It is refused if no owner would remain.
+- **Stepping down.** When an athlete loses `owner` or `admin`, the app drops their group session for the club. It also revokes, through the host, any app passwords and group tokens they made. The host already narrows their sessions to their new roles.
+- **Promotions** apply only to confirmed members. Invites carry no role, so a new admin is invited, joins, then is promoted.
+- **Later work:** owners adding a personal recovery key to the club's DID (`addRecoveryKey`), so the club survives losing its host. Its permissions on group-host still need checking.
+
+*Alternatives:*
+- Flat admins, as the spec has them: any admin can remove the creator.
+- A single owner: a vanished owner leaves the club stuck until an operator steps in.
 
 The client then writes an `org.atgrp.membership` for the AppView's service DID holding `["app"]`.
 
@@ -60,7 +72,7 @@ The AppView counts as a reader, never as a member: it is left out of member coun
 
 *Alternative:* `publicRead` on every space. That would make every club's members public, which an invite-only club shouldn't be forced into.
 
-*Spike first (task 1):* check that group-host admits a repo-less `did:web` reader holding a role, and issues it a credential from our self-signed delegation token. If it doesn't, the fallback is that a public club's `meta` is `publicRead` and its `members` list is served only from what members' own clients report. Club search and member lists would then be weaker, and the design would need revisiting before the later changes.
+*Spike first (task 1):* check that group-host enforces `canAssign` as the table expects (an admin is refused when making an admin or removing an owner), that its last-configurer guard counts owners, and whether creating club spaces needs the owner's permission set. Also check that group-host admits a repo-less `did:web` reader holding a role, and issues it a credential from our self-signed delegation token. If it doesn't, the fallback is that a public club's `meta` is `publicRead` and its `members` list is served only from what members' own clients report. Club search and member lists would then be weaker, and the design would need revisiting before the later changes.
 
 ### D3. Two axes: who can find the club and who can join
 - **Join**, from `config.joinPolicy`:
@@ -182,17 +194,18 @@ Syncing a club it isn't granted gives one of two levels:
   - The Access choices are radio rows with one-line help.
   - "Create club" is primary and disabled until there is a name and a sport. A strip with an error opens itself, and on failure the form stays filled and shows a `UiError`.
 - **Invites.** Rows: club avatar and name, sports and place, an optional message and the expiry. An invite record does not name who sent it, so the row names the club only. Each row has Accept (primary) and Decline (text). Accepting opens the club page as a member.
-- **Club settings (admin).**
-  - A settings list in the `ui/settings-layout` split on wide windows.
+- **Club settings (owners and admins).**
+  - A settings list in the `ui/settings-layout` split on wide windows. Each page shows only what the viewer's roles can change.
   - **Read and edit:** the Profile and Access pages reuse Create club's strips, and the club page's About card shows those strips' titles and summaries without the fold.
   - Sections, each with its own heading:
     - Profile
     - Access
     - Join requests: the count as an `AppStat`, then rows with Approve (primary) and Deny (text)
-    - Members & roles: each row has a role badge and a menu limited to `canAssign`, with Remove
+    - Members & roles: each row has a role badge and a menu limited to the viewer's `canAssign` (Make owner, Make admin, Make moderator, Remove), with owners and admins listed first
+    - Owners only: "Hand over the club", a member picker, then a confirm sheet naming what the caller keeps (stay admin or leave)
     - Rules: reorder, add and edit
     - Activity Tracker access: an `AppListRow` switch, with muted help explaining what turning it off hides
-    - Delete club
+    - Owners only: Delete club, behind a confirm step that names the club
   - An owner whose club has no description, rules or cover sees "Add…" rows on the club page that open the matching strip. Other viewers see nothing there.
 - **States everywhere:** content-loading (`ui/content-loading`), "Unavailable in Activity Tracker" (D4), limited clubs whose members aren't shared, and offline writes refused with a message. Club writes go straight to the host, not through the outbox.
 

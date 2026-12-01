@@ -32,7 +32,7 @@ The club page's one main action SHALL depend on the viewer's state:
 | Not a member, `open` club | Join |
 | Not a member, `approval` club | Request to join, which becomes Requested with Cancel |
 | Not a member, `invite` club | An "Invite only" note, or Accept and Decline when they hold an invite |
-| Member | A Member menu with Leave and Invite people, plus Manage club for admins and moderators |
+| Member | A Member menu with Leave and Invite people, plus Manage club for owners, admins and moderators |
 
 A club that isn't public SHALL carry its visibility badge.
 
@@ -69,10 +69,9 @@ Create SHALL be disabled until there is a name and a sport. A failed create SHAL
 An admin SHALL be able to:
 - edit the club's about, profile and the three access choices
 - approve and deny join requests
-- change members' roles within what their roles may assign, and remove members
+- make and remove moderators and members
 - add, edit, reorder and delete rules
 - switch "Show this club in Activity Tracker"
-- delete the club
 
 A moderator SHALL see only join requests and members. Each change SHALL be saved to the club's host at once, and a failure SHALL leave the earlier value shown and say what failed.
 
@@ -83,6 +82,13 @@ A moderator SHALL see only join requests and members. Each change SHALL be saved
 #### Scenario: Offline
 - **WHEN** an admin changes the join policy with no connection
 - **THEN** the app says it couldn't save, and the earlier policy stays shown
+
+### Requirement: Owners also manage admins and owners
+An owner SHALL also be able to make and remove admins and owners, hand the club over, and delete the club. No one else SHALL be offered these.
+
+#### Scenario: Admin's view
+- **WHEN** an admin opens Manage club
+- **THEN** they see no Hand over, Delete club, Make admin or Make owner
 
 ### Requirement: Clubs open from links
 A club SHALL open from `/club/{handle or DID}`, and the invites list from `/clubs/invites`, on the web app's own paths, the app's https links and the app's scheme. A club the AppView can't read SHALL open on an "Unavailable in Activity Tracker" state.

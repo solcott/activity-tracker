@@ -8,12 +8,16 @@ Athletes train with clubs: a Saturday ride group, a running crew, a masters swim
 
 - **Our own group host.** Run the pinned reference host (`bluesky-social/group-host`) beside the AppView, locally in the docker stack and in production, with the app registered as its provisioning client.
 - **Create a club.** One step from the app: the host provisions a group account, and the app writes the club's `org.atgrp.about` (name, description, avatar, website) and `org.atgrp.config` (join policy `open`, `approval` or `invite`). It also writes our `app.activitytracker.club.profile` to the club's `meta` space: sports, home location and area, cover photo, and a `kind` (`club`, or `organization` for trail organizations and other local groups, used by a later change). The creator becomes its admin.
-- **Roles.** Every club the app creates has `admin`, `moderator`, `member` (the default) and `app` roles. The `app` role is held by the AppView's DID and lets it read the club's spaces so it can serve them.
+- **Roles.** Every club the app creates has `owner`, `admin`, `moderator`, `member` (the default) and `app` roles. The creator is its first owner.
+  - A club has one to three owners, and only owners add or remove admins and owners, change roles, or delete the club.
+  - Admins run the club day to day.
+  - The `app` role is held by the AppView's DID and lets it read the club's spaces so it can serve them.
+- **Handing over.** An owner can make a member an admin or an owner, and can hand the club over: make a member owner and step down in one step. Stepping down drops their access to act as the club.
 - **Join and leave.** An open club admits at once, an approval club queues a request that admins approve or deny, and an invite-only club admits only with an invite. Members can leave, and a requester can cancel. A member counts only when both the club's `org.atgrp.membership` and the member's `org.atgrp.confirmation` exist.
 - **Invites.** Admins invite athletes by handle. Invites arrive in the invitee's `org.atgrp.inbox` space and show in the app's invites list, where the invitee accepts or declines.
 - **A Clubs tab** between Search and You, holding My clubs, pending invites, clubs near you and Create club.
 - **Club page and search.** A club page whose header is a mosaic of the cover photo and a home-area map, with header, about, rules, member count and members. A My clubs list. A search over public, listed clubs by name, sport and place.
-- **Admin settings.** Edit about, profile and join policy, manage rules, promote and demote members (within each role's `canAssign`), and remove members.
+- **Club settings.** Admins edit about, profile and join policy, manage rules and join requests, and promote, demote or remove moderators and members. Owners also manage admins and owners, hand the club over and delete it.
 - **AppView.** It discovers clubs from `org.atgrp.declaration` records on Jetstream, syncs each club's `meta` and `members` spaces as a syncer, indexes clubs and confirmed members, and serves `app.activitytracker.club.*` queries. Clients also announce a club with `club.notifyClub`, because our relay may not crawl group hosts. A non-public club's members are served only to its members.
 - **Clients.** A user session gains the scopes for joining, leaving and the invites inbox. An admin gets a group session per club for writes as the club.
 
