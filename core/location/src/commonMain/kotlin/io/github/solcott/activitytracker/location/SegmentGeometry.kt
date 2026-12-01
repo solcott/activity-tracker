@@ -374,8 +374,8 @@ object SegmentGeometry {
         return ((-ax) * dx + (-ay) * dy).div(len2).coerceIn(0.0, 1.0)
     }
 
-    /** Distance from [p] to the stretch a→b, in meters. */
-    internal fun toSegmentMeters(p: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
+    /** Distance from [p] to the stretch a→b, in meters (equirectangular about [p], fine at segment scale), clamped to its ends. */
+    fun toSegmentMeters(p: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
         val f = projection(p, a, b)
         val (ax, ay) = local(a, p)
         val (bx, by) = local(b, p)
