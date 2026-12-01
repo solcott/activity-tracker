@@ -7,15 +7,24 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.parseDecimal
 import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 
 /**
  * The exact value of one end of a trim (feed/activity-trim), as typed and stepped: a time into the activity by time, a distance in the
  * athlete's unit by distance, and a clock time for a manual entry, which has no samples to measure into.
  */
+/** A manual trim field's time of day: `07:05`, 24-hour, as the field is typed. */
+private val HOUR_MINUTE = LocalTime.Format {
+    hour()
+    char(':')
+    minute()
+}
+
 internal object TrimValues {
     /** The [start] or the end's value as the field shows it. */
     fun format(editor: TrimEditor, start: Boolean, units: UnitSystem): String {
@@ -24,7 +33,7 @@ internal object TrimValues {
         return when {
             editor.manual -> {
                 val at = Instant.fromEpochSeconds(editor.startedAtEpochSeconds + seconds).toLocalDateTime(zone(editor)).time
-                "${at.hour.toString().padStart(2, '0')}:${at.minute.toString().padStart(2, '0')}"
+                HOUR_MINUTE.format(at)
             }
             editor.byDistance && meters != null -> {
                 formatDecimal(UnitConversions.toDistanceUnit(meters, units), DISTANCE_DECIMALS, separator = '.', grouping = null)
