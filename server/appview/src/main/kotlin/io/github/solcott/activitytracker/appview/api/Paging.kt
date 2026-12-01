@@ -1,5 +1,8 @@
+@file:Suppress("TooManyFunctions") // Every cursor and paging helper the views share, in one place.
+
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ExpressionWithColumnType
 import org.jetbrains.exposed.v1.core.Op
@@ -45,6 +48,17 @@ internal inline fun <T> nextCursor(rows: List<T>, pageSize: Int, cursorFor: (T) 
 
 /** The row offset an offset-paged query's [cursor] names: 0 without one, or when it isn't a number. */
 internal fun offsetOf(cursor: String?): Int = cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+
+/** One page of [all] at the offset in [cursor], [Paging.clamp]ed to [limit], and the next page's cursor while there may be more. */
+internal fun <T> offsetPage(all: List<T>, limit: Int?, cursor: String?): OffsetPage<T> =
+    offsetPageAt(all, offsetOf(cursor), Paging.clamp(limit))
+
+/** The [pageSize] items of [all] from [offset], and the next page's cursor while [all] holds more past it. */
+internal fun <T> offsetPageAt(all: List<T>, offset: Int, pageSize: Int): OffsetPage<T> =
+    OffsetPage(all.drop(offset).take(pageSize), (offset + pageSize).toString().takeIf { offset + pageSize < all.size })
+
+/** One offset-paged page: its [items], and the [cursor] of the next page, null on the last. */
+internal data class OffsetPage<T>(val items: List<T>, val cursor: String?)
 
 /** The cursor of the page after [offset] when [read] filled it ([pageSize] rows); null when it was the last. */
 internal fun nextOffset(offset: Int, pageSize: Int, read: Int): String? = (offset + pageSize).toString().takeIf { read == pageSize }

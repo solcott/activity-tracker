@@ -160,7 +160,9 @@ internal class ProposalTable(
 
     /**
      * The proposals a list shows a known [viewer]: [listedTo], and not by an athlete the viewer blocks, mutes or is blocked by.
-     * `getSegment`'s name proposals and trail detail suggestions both list by it.
+     * `getSegment`'s name proposals and trail detail suggestions both list by it. Not `recordListedTo`: a proposal's labels are checked by
+     * [notLabelled] at the versions its kind counts, and `!takedown` on it hides it from its author too, which `served` and `unhidden`
+     * wouldn't.
      */
     fun shownTo(viewer: Did?): Op<Boolean> =
         listedTo(viewer?.let { stringParam(it.value) }) and notBlocked(viewer, author) and notMuted(viewer, author)

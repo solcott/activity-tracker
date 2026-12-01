@@ -110,7 +110,7 @@ fun Route.xrpcRoutes(
     verifier: ServiceAuthVerifier,
     managingAppVerifier: ServiceAuthVerifier,
 ) {
-    xrpcQuery(GetTimeline.method, verifier) { params, viewer -> views.timeline(requireViewer(viewer), params) }
+    xrpcViewerQuery(GetTimeline.method, verifier) { params, viewer -> views.timeline(viewer, params) }
     xrpcQuery(GetAuthorActivities.method, verifier) { params, viewer -> views.authorActivities(viewer, params) }
     xrpcQuery(GetAuthorPosts.method, verifier) { params, viewer -> views.authorPosts(viewer, params) }
     xrpcQuery(GetPost.method, verifier) { params, viewer -> views.post(viewer, params) }
@@ -118,9 +118,9 @@ fun Route.xrpcRoutes(
     xrpcQuery(GetImportBatch.method, verifier) { params, viewer -> views.importBatch(viewer, params) }
     xrpcQuery(GetActivity.method, verifier) { params, viewer -> views.activity(viewer, params) }
     xrpcQuery(GetActivityStreams.method, verifier) { params, viewer -> streams.streams(viewer, params) }
-    xrpcQuery(GetActivityInvites.method, verifier) { params, viewer -> invites.invites(requireViewer(viewer), params) }
-    xrpcQuery(GetActivityInvite.method, verifier) { params, viewer -> invites.invite(requireViewer(viewer), params) }
-    xrpcQuery(GetActivityInvitees.method, verifier) { params, viewer -> invites.invitees(requireViewer(viewer), params) }
+    xrpcViewerQuery(GetActivityInvites.method, verifier) { params, viewer -> invites.invites(viewer, params) }
+    xrpcViewerQuery(GetActivityInvite.method, verifier) { params, viewer -> invites.invite(viewer, params) }
+    xrpcViewerQuery(GetActivityInvitees.method, verifier) { params, viewer -> invites.invitees(viewer, params) }
     xrpcQuery(GetLikes.method, verifier) { params, viewer -> views.likes(viewer, params) }
     xrpcQuery(GetReposts.method, verifier) { params, viewer -> views.reposts(viewer, params) }
     xrpcQuery(GetQuotes.method, verifier) { params, viewer -> views.quotes(viewer, params) }
@@ -130,14 +130,14 @@ fun Route.xrpcRoutes(
     xrpcQuery(GetActorGear.method, verifier) { params, viewer -> views.actorGear(viewer, params) }
     xrpcQuery(GetGearActivities.method, verifier) { params, viewer -> views.gearActivities(viewer, params) }
     xrpcQuery(GetDiveSiteDives.method, verifier) { params, viewer -> views.diveSiteDives(viewer, params) }
-    xrpcQuery(SearchActors.method, verifier) { params, viewer -> search.search(requireViewer(viewer), params) }
+    xrpcViewerQuery(SearchActors.method, verifier) { params, viewer -> search.search(viewer, params) }
     xrpcQuery(GetFollowers.method, verifier) { params, viewer -> graph.followers(viewer, params) }
     xrpcQuery(GetFollows.method, verifier) { params, viewer -> graph.follows(viewer, params) }
-    xrpcQuery(GetFollowRequests.method, verifier) { params, viewer -> graph.followRequests(requireViewer(viewer), params) }
-    xrpcQuery(GetBlocks.method, verifier) { params, viewer -> graph.blocks(requireViewer(viewer), params) }
-    xrpcQuery(GetMutes.method, verifier) { params, viewer -> graph.mutes(requireViewer(viewer), params) }
+    xrpcViewerQuery(GetFollowRequests.method, verifier) { params, viewer -> graph.followRequests(viewer, params) }
+    xrpcViewerQuery(GetBlocks.method, verifier) { params, viewer -> graph.blocks(viewer, params) }
+    xrpcViewerQuery(GetMutes.method, verifier) { params, viewer -> graph.mutes(viewer, params) }
     // The managing-app callout from an athlete's PDS, whose token is addressed to the managing app rather than the AppView.
-    xrpcQuery(ManagedSpace.CheckAccess.method, managingAppVerifier) { params, issuer -> spaceAccess.check(requireViewer(issuer), params) }
+    xrpcViewerQuery(ManagedSpace.CheckAccess.method, managingAppVerifier) { params, issuer -> spaceAccess.check(issuer, params) }
 }
 
 /** Segments and the efforts on them ([SegmentViews]). */
@@ -155,7 +155,7 @@ fun Route.segmentRoutes(segments: SegmentViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetTrailReports.method, verifier) { params, viewer -> segments.trailReports(viewer, params) }
     xrpcQuery(GetTrailPhotos.method, verifier) { params, viewer -> segments.trailPhotos(viewer, params) }
     xrpcQuery(GetPathConditions.method, verifier) { params, viewer -> segments.pathConditions(viewer, params) }
-    xrpcProcedure(CheckSegment.method, verifier) { input, caller -> segments.check(requireViewer(caller), input) }
+    xrpcProcedure(CheckSegment.method, verifier) { input, caller -> segments.check(caller, input) }
 }
 
 /**
@@ -168,8 +168,8 @@ fun Route.diveSiteRoutes(sites: DiveSiteViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(SearchDiveSiteNames.method, verifier) { params, viewer -> sites.searchNames(viewer, params) }
     xrpcQuery(GetDiveSiteConditions.method, verifier) { params, viewer -> sites.conditions(viewer, params) }
     xrpcQuery(GetDiveSiteRegulars.method, verifier) { params, viewer -> sites.regulars(viewer, params) }
-    xrpcProcedure(CheckDiveSite.method, verifier) { input, caller -> sites.check(requireViewer(caller), input) }
-    xrpcProcedure(CheckDiveSites.method, verifier) { input, caller -> sites.checkImported(requireViewer(caller), input) }
+    xrpcProcedure(CheckDiveSite.method, verifier) { input, caller -> sites.check(caller, input) }
+    xrpcProcedure(CheckDiveSites.method, verifier) { input, caller -> sites.checkImported(caller, input) }
 }
 
 /**
@@ -177,12 +177,12 @@ fun Route.diveSiteRoutes(sites: DiveSiteViews, verifier: ServiceAuthVerifier) {
  * only. `put` and `finish` write to the AppView's own staging tables, never to a repo or space; `check` writes nothing.
  */
 fun Route.segmentCandidateRoutes(candidates: SegmentCandidateViews, verifier: ServiceAuthVerifier) {
-    xrpcProcedure(PutSegmentCandidates.method, verifier) { input, caller -> candidates.put(requireViewer(caller), input) }
-    xrpcProcedure(FinishSegmentCandidates.method, verifier) { input, caller -> candidates.finish(requireViewer(caller), input) }
-    xrpcQuery(GetRiddenSegmentCandidates.method, verifier) { params, viewer -> candidates.ridden(requireViewer(viewer), params) }
-    xrpcQuery(GetSegmentLines.method, verifier) { params, viewer -> candidates.segmentLines(requireViewer(viewer), params) }
-    xrpcProcedure(CheckSegmentCandidates.method, verifier) { input, caller -> candidates.check(requireViewer(caller), input) }
-    xrpcQuery(GetHandoffs.method, verifier) { params, viewer -> candidates.handoffs(requireViewer(viewer), params) }
+    xrpcProcedure(PutSegmentCandidates.method, verifier) { input, caller -> candidates.put(caller, input) }
+    xrpcProcedure(FinishSegmentCandidates.method, verifier) { input, caller -> candidates.finish(caller, input) }
+    xrpcViewerQuery(GetRiddenSegmentCandidates.method, verifier) { params, viewer -> candidates.ridden(viewer, params) }
+    xrpcViewerQuery(GetSegmentLines.method, verifier) { params, viewer -> candidates.segmentLines(viewer, params) }
+    xrpcProcedure(CheckSegmentCandidates.method, verifier) { input, caller -> candidates.check(caller, input) }
+    xrpcViewerQuery(GetHandoffs.method, verifier) { params, viewer -> candidates.handoffs(viewer, params) }
 }
 
 /**
@@ -198,7 +198,7 @@ fun Route.segmentCandidateRoutes(candidates: SegmentCandidateViews, verifier: Se
  */
 fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations?, verifier: ServiceAuthVerifier) {
     xrpcProcedure(NotifySpace.method, verifier) { input, caller ->
-        syncer?.announce(announced(input.space, requireViewer(caller)))
+        syncer?.announce(announced(input.space, caller))
         JsonObject(emptyMap())
     }
     unauthenticatedProcedure(Space.ConfirmRegistration.method) { input ->
@@ -263,10 +263,17 @@ private fun <P, O> Route.xrpcQuery(
     }
 }
 
+/** Serves a typed query that needs a viewer, refusing a call without one with [AuthException] once its params decode. */
+private fun <P, O> Route.xrpcViewerQuery(
+    method: XrpcQuery<P, O>,
+    verifier: ServiceAuthVerifier,
+    handler: suspend (params: P, viewer: Did) -> O,
+) = xrpcQuery(method, verifier) { params, viewer -> handler(params, requireViewer(viewer)) }
+
 /** The moderator routes (`moderation/private-subjects`); each needs service auth. */
 fun Route.moderationRoutes(moderators: ModeratorSubjects, verifier: ServiceAuthVerifier) {
-    xrpcQuery(GetSubject.method, verifier) { params, viewer -> moderators.subject(requireViewer(viewer), params.uri) }
-    xrpcQuery(GetModerationRole.method, verifier) { _, viewer -> moderators.role(requireViewer(viewer)) }
+    xrpcViewerQuery(GetSubject.method, verifier) { params, viewer -> moderators.subject(viewer, params.uri) }
+    xrpcViewerQuery(GetModerationRole.method, verifier) { _, viewer -> moderators.role(viewer) }
 }
 
 /**
