@@ -1,18 +1,16 @@
 package io.github.solcott.activitytracker.app.divesite
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
-import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
+import io.github.solcott.activitytracker.app.rememberBoardSummary
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -53,16 +51,10 @@ fun DiveSitePresenter(screen: DiveSiteScreen, navigator: Navigator, sites: DiveS
 
     // Conditions and the top Regular are extra: a failed read leaves the last shown, or none, and never an error.
     val conditions = rememberRetainedExtra(reload.key) { sites.conditions(uri).dataOrNull() }
-    var regulars by rememberRetained { mutableStateOf<RegularsSummary?>(null) }
-    LaunchedEffect(active, reload.key) {
-        if (!active) {
-            regulars = null
-            return@LaunchedEffect
+    val regulars =
+        rememberBoardSummary(reload.key, enabled = active, viewerOf = { it.viewer }, summary = ::RegularsSummary) {
+            sites.regularsPage(uri, RegularsPeriod.ALL_TIME, LeaderboardScope.EVERYONE, limit = 1)
         }
-        sites.regularsPage(uri, RegularsPeriod.ALL_TIME, LeaderboardScope.EVERYONE, limit = 1).dataOrNull()?.let {
-            regulars = RegularsSummary(it.items.firstOrNull(), it.meta.viewer)
-        }
-    }
 
     val placeNames =
         rememberPlaceNames(

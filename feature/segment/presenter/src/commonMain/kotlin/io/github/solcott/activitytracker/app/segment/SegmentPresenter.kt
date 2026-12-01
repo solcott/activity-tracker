@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
+import io.github.solcott.activitytracker.app.rememberBoardSummary
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -34,7 +35,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.combineOutcomes
-import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentStates
 import io.github.solcott.uistate.contentStatesOf
@@ -169,37 +169,25 @@ fun SegmentPresenter(
 private fun shownAfter(group: GroupSwitcher?, switch: SegmentEvent.SwitchGroup, shown: String): String =
     group?.offering(switch.uri)?.value ?: shown
 
-/** What the page shows of an active segment's two boards: each in brief, or null before it's read, when it failed, or when inactive. */
-private class BoardReads {
-    var mayor by mutableStateOf<MayorSummary?>(null)
-    var leaderboard by mutableStateOf<LeaderboardSummary?>(null)
-}
-
 /**
  * The Mayor (segments/segment-mayors) and the leaderboard's leader (segments/segment-leaderboards) of [uri] on [board], read at one entry
  * each while [active]. Both are extra: a failed read leaves the last one shown, or none, and the card shows without it.
  */
 @Composable
-private fun rememberBoards(segments: SegmentRepository, uri: AtUri, board: String?, active: Boolean, loadKey: Int): BoardReads {
-    val reads = rememberRetained { BoardReads() }
-    LaunchedEffect(active, uri, loadKey) {
-        if (!active) {
-            reads.mayor = null
-            reads.leaderboard = null
-            return@LaunchedEffect
-        }
-        segments.mayorsPage(uri, MayorPeriod.LAST_90_DAYS, LeaderboardScope.EVERYONE, board, limit = 1).dataOrNull()?.let {
-            reads.mayor = MayorSummary(it.items.firstOrNull(), it.meta.viewer)
-        }
-    }
-    LaunchedEffect(active, uri, loadKey) {
-        if (!active) return@LaunchedEffect
-        segments.leaderboardPage(uri, LeaderboardPeriod.ALL_TIME, LeaderboardScope.EVERYONE, board, limit = 1).dataOrNull()?.let {
-            reads.leaderboard = LeaderboardSummary(it.items.firstOrNull(), it.meta.viewer)
-        }
-    }
-    return reads
-}
+private fun rememberBoards(segments: SegmentRepository, uri: AtUri, board: String?, active: Boolean, loadKey: Int): BoardReads =
+    BoardReads(
+        mayor =
+            rememberBoardSummary(uri, loadKey, enabled = active, viewerOf = { it.viewer }, summary = ::MayorSummary) {
+                segments.mayorsPage(uri, MayorPeriod.LAST_90_DAYS, LeaderboardScope.EVERYONE, board, limit = 1)
+            },
+        leaderboard =
+            rememberBoardSummary(uri, loadKey, enabled = active, viewerOf = { it.viewer }, summary = ::LeaderboardSummary) {
+                segments.leaderboardPage(uri, LeaderboardPeriod.ALL_TIME, LeaderboardScope.EVERYONE, board, limit = 1)
+            },
+    )
+
+/** What the page shows of an active segment's two boards: each in brief, or null before it's read, when it failed, or when inactive. */
+private class BoardReads(val mayor: MayorSummary?, val leaderboard: LeaderboardSummary?)
 
 /** The trails and roads at [pathUris], by name, for the heading (segments/segment-page); extra, and left out when they fail to load. */
 @Composable

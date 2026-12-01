@@ -6,6 +6,7 @@ import androidx.compose.runtime.key
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.dataresult.Outcome
+import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.circuit.Paging
@@ -49,3 +50,16 @@ fun <E, M> rememberRankBoard(
     return RankBoard(paging, viewerOf, athleteOf)
 }
 
+/**
+ * A board in brief on its place's page, its first entry and the viewer's own, which [viewerOf] reads from the page meta, made into a
+ * summary by [summary]: read by [page], one entry's page, each time [keys] change while [enabled] (the place is active). Extra, as
+ * [rememberRetainedExtra] is: a failed read leaves the last one shown, or none.
+ */
+@Composable
+fun <E, M, S : Any> rememberBoardSummary(
+    vararg keys: Any?,
+    enabled: Boolean,
+    viewerOf: (M) -> E?,
+    summary: (leader: E?, viewer: E?) -> S,
+    page: suspend () -> Outcome<Page<E, M>>,
+): S? = rememberRetainedExtra(*keys, enabled = enabled) { page().dataOrNull()?.let { summary(it.items.firstOrNull(), viewerOf(it.meta)) } }
