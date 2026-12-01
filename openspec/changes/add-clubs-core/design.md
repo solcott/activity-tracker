@@ -58,7 +58,7 @@ Atmosphere Groups has no owner: every holder of a role with `canAssign: *` can r
 - **Owners.** The creator is the first owner. A club has one to three owners, so a club whose only owner disappears isn't stuck. With one owner, club settings show a muted note suggesting a second.
 - **Admins.** Admins can't make or remove admins or owners, because neither role is in their `canAssign`. That rules out a coup between admins.
 - **Hand over.** "Hand over the club" picks a member and, in one membership write each, gives them `owner` and removes it from the caller. The caller can keep `admin` or leave. It is refused if no owner would remain.
-- **Stepping down.** When an athlete loses `owner` or `admin`, the app drops their group session for the club. It also revokes, through the host, any app passwords and group tokens they made. The host already narrows their sessions to their new roles.
+- **Stepping down.** When an athlete loses `owner` or `admin`, the app drops their group session for the club. The host needs no revoking call: it checks the member's roles at every write, a group token lasts 15 minutes and is never refreshed, and every app password a member made goes, with its sessions, once they no longer hold `repo:*` (spike 1.3).
 - **Promotions** apply only to confirmed members. Invites carry no role, so a new admin is invited, joins, then is promoted.
 - **Later work:** owners adding a personal recovery key to the club's DID (`addRecoveryKey`), so the club survives losing its host. Its permissions on group-host still need checking.
 
@@ -66,13 +66,20 @@ Atmosphere Groups has no owner: every holder of a role with `canAssign: *` can r
 - Flat admins, as the spec has them: any admin can remove the creator.
 - A single owner: a vanished owner leaves the club stuck until an operator steps in.
 
-The client then writes an `org.atgrp.membership` for the AppView's service DID holding `["app"]`.
+**The AppView joins as a reader.** The host admits a membership only for someone who asked to join, and every membership must hold `member`. So after creation the client calls `notifyClub`, the AppView calls `org.atgrp.requestJoin` itself with service auth signed by its own key, and the client, acting as the club, approves that request with `["member", "app"]`. An invite-only club refuses every request (`JoinClosed`), and the AppView has no inbox for an invite, so the client creates every club with `approval`, admits the AppView, and only then writes the chosen join policy. Turning "Show this club in Activity Tracker" back on for an invite-only club does the same: approval for the moment the AppView is admitted, then invite again; requests that arrive in that moment stay pending for admins.
 
 The AppView counts as a reader, never as a member: it is left out of member counts, lists and search. Admin settings show the app's access as a switch ("Show this club in Activity Tracker"), not as a member row, so an admin turns it off on purpose rather than by removing a stranger.
 
 *Alternative:* `publicRead` on every space. That would make every club's members public, which an invite-only club shouldn't be forced into.
 
-*Spike first (task 1):* check that group-host enforces `canAssign` as the table expects (an admin is refused when making an admin or removing an owner), that its last-configurer guard counts owners, and whether creating club spaces needs the owner's permission set. Also check that group-host admits a repo-less `did:web` reader holding a role, and issues it a credential from our self-signed delegation token. If it doesn't, the fallback is that a public club's `meta` is `publicRead` and its `members` list is served only from what members' own clients report. Club search and member lists would then be weaker, and the design would need revisiting before the later changes.
+*Spike results (tasks 1.2–1.4, group-host 0.8.0, 2026-12-01):*
+- A new group starts with the host's `admin` (everything, `canAssign: *`) and `member` (default). The client builds the table above in this order: write `owner` with the host admin's permissions, give the creator `["owner", "member"]`, write `moderator` and `app`, then rewrite `admin` narrower. `canAssign` may name only roles that already exist (`no such roles`).
+- An admin is refused making an owner, taking `owner` from someone and ejecting an owner (`NotAssignable`), writing roles (`ScopeMissing`) and creating a space (`Forbidden`). It may edit `about`.
+- The last owner can't give up `owner` (`LastConfigurer`): the guard counts holders of `authManageAdmin`, which here are the owners.
+- The owner creates `app.activitytracker.space.club` with an `org.atgrp.policy` granting `owner` and `admin` the profile collection. Whether an admin's group token can then write the profile is checked in task 4.3, which writes it with DPoP.
+- The AppView, a repo-less `did:web`, may `requestJoin` with service auth it signs, and once it holds `app` and `member`, `authorizeSpaceSync` with its own delegation token gives it a credential for `meta`, `members` and the club space. Reading with `listRepoOps` is checked by the real syncer (task 3.3).
+
+*What the spike set out to check:* check that group-host lets the owner create the `app.activitytracker.space.club` space and lets `owner` and `admin` write the profile there as the club (D7), that it enforces `canAssign` as the table expects (an admin is refused when making an admin or removing an owner), that its last-configurer guard counts owners, and whether creating club spaces needs the owner's permission set. Also check that group-host admits a repo-less `did:web` reader holding a role, and issues it a credential from our self-signed delegation token. If it doesn't, the fallback is that a public club's `meta` is `publicRead` and its `members` list is served only from what members' own clients report. Club search and member lists would then be weaker, and the design would need revisiting before the later changes.
 
 ### D3. Two axes: who can find the club and who can join
 - **Join**, from `config.joinPolicy`:
@@ -90,7 +97,8 @@ The defaults are Public, Approve requests, and members visible to Members only.
 ### D4. Discovery: Jetstream first, notifyClub as a backstop
 - We add `org.atgrp.declaration` to `Nsid.indexedCollections`.
 - The AppView treats a declaration seen on Jetstream as "a club exists here" and starts syncing its `meta` and, if admitted, its `members` space.
-- Our relay may not crawl group hosts, foreign ones especially. So clients also call a new `app.activitytracker.club.notifyClub` (service auth) after creating, joining or opening a club by link. The AppView then tries the same sync.
+- Our relay crawls our group host once it's registered (locally a `group-host-crawl` one-shot through the relay's admin API; deployed, the host's `PDS_CRAWLERS` names our relay), and a new club's declaration then reaches Jetstream (spike 1.4). A Private club, whose `meta` isn't `publicRead`, publishes no declaration, so only `notifyClub` finds it.
+- Our relay may not crawl other group hosts. So clients also call a new `app.activitytracker.club.notifyClub` (service auth) after creating, joining or opening a club by link. The AppView then tries the same sync, and if it isn't a member yet it calls `requestJoin` (D2).
 
 Syncing a club it isn't granted gives one of two levels:
 - **Limited:** the `meta` space can be read publicly. The page shows the about and join controls, the members show as "not shared with Activity Tracker", and the club is not in search.
@@ -98,7 +106,7 @@ Syncing a club it isn't granted gives one of two levels:
 
 ### D5. What the AppView stores, and to whom it serves it
 **Stored:**
-- `clubs`: DID, handle, `about`, `config`, `club.profile`, visibility, member list visibility, sync level.
+- `clubs`: DID, handle, `about`, `config`, `club.profile` (from the club space), visibility, member list visibility, sync level.
 - `club_members`: member DID, roles, and whether membership and confirmation are both present.
 - `club_rules`.
 
@@ -121,13 +129,13 @@ Syncing a club it isn't granted gives one of two levels:
 
 ### D7. Lexicons
 - **Mirror `org.atgrp.*` exactly.** The records, methods and defs this change uses get a Kotlin mirror in `core/lexicon` under `lexicon.atgrp`, plus a copy of the JSON under `lexicons/org/atgrp/` taken from the spec at a pinned commit. We never extend their schemas.
-- **Our own data lives in `app.activitytracker.club.profile`**, keyed `self` in the club's `meta` space:
+- **Our own data lives in `app.activitytracker.club.profile`**, keyed `self` in the club's own `app.activitytracker.space.club` space (key `self`), not in `meta`. The host lets a group write only `about`, `config` and labels in `meta` (group-host's spaces design), so the profile needs a space of ours. The client creates it at creation, right after the roles, with a policy that follows `meta`'s: `publicRead` when the club is Public or Unlisted, otherwise read for every role and `app`, and the permission to write the profile as the club for `owner` and `admin`. Changing the club's visibility updates both policies. Later changes may keep other club-wide settings of ours there. The profile holds:
   - `sports`: open-enum sport groups
   - `homeLocation`: a coarse point plus a place name
   - `cover`: an image blob
   - `homeArea`: an optional bounding box for the map tile
   - `kind`: an open enum, `club` (the default) or `organization`. It is reserved for add-trail-stewards, where an operator-verified organization can speak for the trails it looks after. Core only stores and returns it.
-- **Queries:** `club.getClub`, `club.getClubs` (mine, with my role), `club.searchClubs` (query, sport, near), `club.getMembers`, `club.getInvites` and `club.notifyClub`.
+- **Queries:** `club.getClub`, `club.getClubs` (mine, with my role), `club.searchClubs` (query, sport, near), `club.getMembers`, `club.getClubViews` (rows for named clubs: the client reads its own inbox, since the AppView stores no invites, and asks for the clubs behind them) and `club.notifyClub`.
 
 ### D8. Modules and navigation
 - **Feature modules:** `feature/club/{api,presenter,ui}`, with these screens:

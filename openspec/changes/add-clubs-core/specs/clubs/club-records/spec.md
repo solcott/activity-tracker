@@ -14,14 +14,19 @@ A club SHALL be an Atmosphere group. Its name, description, avatar and website S
 - **THEN** it shows the club's name, description, avatar and join policy
 
 ### Requirement: The club profile holds the app's own details
-A club's sports, home location, home area, cover photo and kind SHALL be one `app.activitytracker.club.profile` record, keyed `self`, in the club's `meta` space:
+A club's sports, home location, home area, cover photo and kind SHALL be one `app.activitytracker.club.profile` record, keyed `self`, in the club's `app.activitytracker.space.club` space:
 - `sports`: one or more sport groups, an open enum.
 - `homeLocation`: a point rounded to about 1 km, plus a place name.
 - `homeArea`: an optional bounding box.
 - `cover`: an optional image of at most 2 MB.
 - `kind`: `club` or `organization`, an open enum.
 
-A club without the record SHALL show with no sports, place or cover.
+#### Scenario: Profile follows meta's audience
+- **WHEN** a Private club's profile is read by someone who isn't a member
+- **THEN** the host refuses the read, as it refuses that reader the club's `meta`
+
+### Requirement: A club without a profile still shows
+A club without the club profile record SHALL show with no sports, place or cover.
 
 #### Scenario: Club from another app
 - **WHEN** a club created by another app has no club profile
@@ -48,7 +53,7 @@ A club profile with no `kind`, or with a value the reader doesn't know, SHALL re
 - **THEN** nothing is synced
 
 ### Requirement: The AppView syncs a club's meta and members spaces
-The AppView SHALL sync a club's `meta` and `members` spaces as it syncs athletes' spaces (spaces/appview-syncer). It SHALL read with the `app` role where it holds it, and otherwise only what the space's policy lets anyone read. A club whose `meta` can't be read SHALL be served as unavailable.
+The AppView SHALL sync a club's `meta`, `members` and club spaces as it syncs athletes' spaces (spaces/appview-syncer). It SHALL read with the `app` role where it holds it, and otherwise only what the space's policy lets anyone read. A club whose `meta` can't be read SHALL be served as unavailable.
 
 #### Scenario: Limited club
 - **WHEN** a club on another host gives the AppView no role but its `meta` is publicly readable
@@ -59,7 +64,7 @@ The AppView SHALL sync a club's `meta` and `members` spaces as it syncs athletes
 - **THEN** opening its link shows that the club is unavailable in Activity Tracker
 
 ### Requirement: Only club records are indexed
-From a club's `meta` and `members` spaces, the AppView SHALL index only `org.atgrp.about`, `config`, `rule`, `role`, `membership` and `confirmation`, and `app.activitytracker.club.profile`.
+From a club's `meta`, `members` and club spaces, the AppView SHALL index only `org.atgrp.about`, `config`, `rule`, `role`, `membership` and `confirmation`, and `app.activitytracker.club.profile` from the club space.
 
 #### Scenario: Other collection
 - **WHEN** a club's `meta` space holds a record of another collection

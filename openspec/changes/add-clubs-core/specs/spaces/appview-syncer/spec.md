@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: The AppView syncs club spaces it is admitted to by role
-The AppView SHALL sync a club's `meta` and `members` spaces with the same credentials, notifications, verification, periodic reconcile and failure containment it uses for tier spaces. The club's host, not the AppView, SHALL decide whether it may read, and the AppView SHALL never write to them. A refused club space SHALL be retried with backoff, and dropped after 24 hours of refusals as clubs/club-records says.
+The AppView SHALL sync a club's `meta`, `members` and `app.activitytracker.space.club` spaces with the same credentials, notifications, verification, periodic reconcile and failure containment it uses for tier spaces. The club's host, not the AppView, SHALL decide whether it may read, and the AppView SHALL never write to them. A refused club space SHALL be retried with backoff, and dropped after 24 hours of refusals as clubs/club-records says.
 
 #### Scenario: Refused after access removed
 - **WHEN** a club's host starts refusing the AppView's credential for the `members` space
 - **THEN** the AppView keeps syncing other spaces, retries this one with backoff, and drops its members after 24 hours
 
 ### Requirement: Only club records are indexed from club spaces
-From a club's `meta` and `members` spaces, the AppView SHALL index only the records clubs/club-records names. It SHALL ignore activities, posts and every other collection written there.
+From a club's `meta`, `members` and club spaces, the AppView SHALL index only the records clubs/club-records names. It SHALL ignore activities, posts and every other collection written there.
 
 #### Scenario: Activity in a club space
 - **WHEN** a member writes a `feed.activity` into a club's `members` space

@@ -7,7 +7,7 @@ Athletes train with clubs: a Saturday ride group, a running crew, a masters swim
 ## What Changes
 
 - **Our own group host.** Run the pinned reference host (`bluesky-social/group-host`) beside the AppView, locally in the docker stack and in production, with the app registered as its provisioning client.
-- **Create a club.** One step from the app: the host provisions a group account, and the app writes the club's `org.atgrp.about` (name, description, avatar, website) and `org.atgrp.config` (join policy `open`, `approval` or `invite`). It also writes our `app.activitytracker.club.profile` to the club's `meta` space: sports, home location and area, cover photo, and a `kind` (`club`, or `organization` for trail organizations and other local groups, used by a later change). The creator becomes its admin.
+- **Create a club.** One step from the app: the host provisions a group account, and the app writes the club's `org.atgrp.about` (name, description, avatar, website) and `org.atgrp.config` (join policy `open`, `approval` or `invite`). It also creates a club space of ours (`app.activitytracker.space.club`, readable by the same people as `meta`, since the host lets a club write only `about` and `config` in `meta`) and writes our `app.activitytracker.club.profile` there: sports, home location and area, cover photo, and a `kind` (`club`, or `organization` for trail organizations and other local groups, used by a later change). The creator becomes its admin.
 - **Roles.** Every club the app creates has `owner`, `admin`, `moderator`, `member` (the default) and `app` roles. The creator is its first owner.
   - A club has one to three owners, and only owners add or remove admins and owners, change roles, or delete the club.
   - Admins run the club day to day.
@@ -37,7 +37,7 @@ Athletes train with clubs: a Saturday ride group, a running crew, a masters swim
 
 ## Impact
 
-- New lexicons `app.activitytracker.club.profile`, `club.getClub`, `club.getClubs`, `club.searchClubs`, `club.getMembers`, `club.getInvites` and `club.notifyClub`, plus a Kotlin mirror of the `org.atgrp` records and methods in `core/lexicon`.
+- New lexicons `app.activitytracker.space.club` (a space type), `app.activitytracker.club.profile`, `club.getClub`, `club.getClubs`, `club.searchClubs`, `club.getMembers`, `club.getClubViews` and `club.notifyClub`, plus a Kotlin mirror of the `org.atgrp` records and methods in `core/lexicon`.
 - AppView: club discovery, club space sync, the `clubs`, `club_members` and `club_roles` tables (Flyway), routes and views. The privacy statement in CLAUDE.md gains club member lists.
 - Docker stack: a pinned `group-host` service, its `PROVISIONING_CLIENTS` and OAuth client config, and `scripts/dev.sh`.
 - Clients: OAuth scopes, a group-session store, new `feature/club/{api,presenter,ui}` modules, `:app-fixtures` samples, a Clubs destination, deep links, and SwiftUI screens.

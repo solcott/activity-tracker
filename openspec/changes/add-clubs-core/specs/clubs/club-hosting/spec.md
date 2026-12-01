@@ -14,11 +14,14 @@ The deployment SHALL run a pinned version of the Atmosphere Groups reference hos
 - **THEN** the club is a group account on the local group host, and the app shows its page
 
 ### Requirement: Creating a club provisions a group in one step
-Creating a club SHALL provision a group account on the app's group host for the creator, and SHALL write the club's `org.atgrp.about`, `org.atgrp.config` and `app.activitytracker.club.profile` in its `meta` space. It SHALL make the creator a member holding the `owner` role. If any step fails, the app SHALL report the failure and SHALL NOT show the club as created. Retrying SHALL complete the same club rather than provision a second one.
+Creating a club SHALL provision a group account on the app's group host for the creator, and SHALL write the club's `org.atgrp.about` and `org.atgrp.config` in its `meta` space, create its `app.activitytracker.space.club` space with the same readers as `meta`, and write its `app.activitytracker.club.profile` there. It SHALL make the creator a member holding the `owner` role.
 
 #### Scenario: Created
 - **WHEN** Alice creates "Lone Peak Riders" with sport Ride and the Approve requests policy
 - **THEN** a group account exists with that about, `joinPolicy: approval` and sport Ride, and Alice is its owner
+
+### Requirement: A failed create is retried, never duplicated
+If any step of creating a club fails, the app SHALL report the failure and SHALL NOT show the club as created. Retrying SHALL complete the same club rather than provision a second one.
 
 #### Scenario: Profile write fails
 - **WHEN** provisioning succeeds but writing the club's profile fails
@@ -30,7 +33,7 @@ Every club the app creates SHALL have these roles:
 - `admin`: manages profile, memberships and moderation, and assigns `moderator`, `member` and `app`.
 - `moderator`: manages memberships and assigns `member`.
 - `member`: the default for those who join.
-- `app`: reads `meta` and `members` only.
+- `app`: reads `meta`, `members` and the club space only.
 
 The app SHALL offer only the role changes the member's `canAssign` allows.
 
@@ -72,11 +75,18 @@ When an athlete loses `owner` or `admin`, whether by stepping down, a hand-over 
 - **THEN** Alice can no longer act as the club from any app, and app passwords she made for it no longer work
 
 ### Requirement: The AppView reads clubs through the `app` role
-At creation, the club SHALL grant the AppView's service DID a membership holding only the `app` role. The AppView SHALL NOT count as a member: it SHALL be left out of member counts, member lists and every member-facing view. An admin SHALL be able to turn this access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the admin turns it off, that the club's members and private details will stop showing in the app.
+At creation, the AppView SHALL ask to join the club with its own service auth, and the club SHALL admit it holding only the `app` and `member` roles, whatever the club's join policy. The AppView SHALL NOT count as a member: it SHALL be left out of member counts, member lists and every member-facing view.
 
 #### Scenario: Member count
 - **WHEN** a club has its creator and the AppView's `app` membership
 - **THEN** its member count is 1
+
+#### Scenario: Invite-only club
+- **WHEN** Alice creates an invite-only club
+- **THEN** the AppView is admitted with `app`, and the club's join policy is invite only once it is
+
+### Requirement: Admins choose whether the app reads the club
+An admin SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the admin turns it off, that the club's members and private details will stop showing in the app.
 
 #### Scenario: Access turned off
 - **WHEN** an admin turns off "Show this club in Activity Tracker"

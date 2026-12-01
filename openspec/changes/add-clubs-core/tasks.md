@@ -2,21 +2,21 @@
 
 ## 1. Spike: the reference host and our AppView as a reader
 
-- [ ] 1.1 Add a pinned `group-host` service to `docker/compose.yaml` (image digest, `*.clubs.test` handles, the app's client in `PROVISIONING_CLIENTS`), note it in `docker.md` and `scripts/dev.sh`. Verify that `scripts/dev.sh` brings it up and that `describeServer` answers.
-- [ ] 1.2 Provision a group with a script and grant the AppView's `did:web` an `app` role with read on `meta` and `members`. Then check that `authorizeSpaceSync` with the AppView's self-signed delegation token returns a credential and that `listRepoOps` reads the space. Record the outcome in design.md D2, and stop to revisit D2's fallback if it fails.
-- [ ] 1.3 On the provisioned group, write the owner, admin, moderator, member and app roles from design.md D2. Check that the host refuses an admin making an admin or removing an owner, that its last-configurer guard counts owners, whether creating a club space needs the owner's permission set, and what revoking a stepped-down owner's app passwords and group tokens takes. Record the outcome in design.md D2.
-- [ ] 1.4 Check whether the local relay crawls the group host, so that an `org.atgrp.declaration` reaches Jetstream. Record the outcome in design.md D4.
+- [x] 1.1 Add a pinned `group-host` service to `docker/compose.yaml` (image digest, `*.clubs.test` handles, the app's client in `PROVISIONING_CLIENTS`), note it in `docker.md` and `scripts/dev.sh`. Verify that `scripts/dev.sh` brings it up and that `describeServer` answers.
+- [ ] 1.2 Provision a group with a script and grant the AppView's `did:web` an `app` role with read on `meta`, `members` and the club space. Then check that `authorizeSpaceSync` with the AppView's self-signed delegation token returns a credential and that `listRepoOps` reads the space. Record the outcome in design.md D2, and stop to revisit D2's fallback if it fails.
+- [x] 1.3 On the provisioned group, write the owner, admin, moderator, member and app roles from design.md D2. Check that the host refuses an admin making an admin or removing an owner, that its last-configurer guard counts owners, whether creating a club space needs the owner's permission set, and what revoking a stepped-down owner's app passwords and group tokens takes. Record the outcome in design.md D2.
+- [x] 1.4 Check whether the local relay crawls the group host, so that an `org.atgrp.declaration` reaches Jetstream. Record the outcome in design.md D4.
 
 ## 2. Lexicons
 
-- [ ] 2.1 Copy the `org.atgrp` lexicons this change uses into `lexicons/org/atgrp/` from the spec at a pinned commit, and mirror them in `core/lexicon` under an `atgrp` package with `Nsid` entries (`lexicon-change` skill). Verify with round-trip serialization tests in `RecordSerializationTest`.
-- [ ] 2.2 Add `app.activitytracker.club.profile` (with `kind` as an open enum) and the `club.getClub`, `getClubs`, `searchClubs`, `getMembers`, `getInvites` and `notifyClub` lexicons, plus their Kotlin models and `XrpcQuery`/`XrpcProcedure` descriptors. Verify with serialization tests and a clean `lexicon-auditor` report.
+- [x] 2.1 Copy the `org.atgrp` lexicons this change uses into `lexicons/org/atgrp/` from the spec at a pinned commit, and mirror them in `core/lexicon` under an `atgrp` package with `Nsid` entries (`lexicon-change` skill). Verify with round-trip serialization tests in `RecordSerializationTest`.
+- [x] 2.2 Add the `app.activitytracker.space.club` space type (holding `club.profile`), `app.activitytracker.club.profile` (with `kind` as an open enum) and the `club.getClub`, `getClubs`, `searchClubs`, `getMembers`, `getClubViews` and `notifyClub` lexicons, plus their Kotlin models and `XrpcQuery`/`XrpcProcedure` descriptors. Verify with serialization tests and a clean `lexicon-auditor` report.
 
 ## 3. AppView: discovery, sync and storage
 
 - [ ] 3.1 Add a Flyway migration for `clubs`, `club_members`, `club_roles` and `club_rules`, written in H2-portable SQL. Verify that `:server-appview:test` migrates on H2.
-- [ ] 3.2 Add `org.atgrp.declaration` to `indexedCollections` and serve `club.notifyClub`, so both lead to a club sync. Verify with indexer tests for a declaration, a repeated notice and a non-group DID.
-- [ ] 3.3 Sync club `meta` and `members` spaces through `SpaceSyncer`, indexing only club records, tracking the sync level (full, limited, unavailable) and dropping members after 24 hours of refusals. Verify with sync tests over a fake group host covering grant, refusal, removal and foreign collections.
+- [ ] 3.2 Add `org.atgrp.declaration` to `indexedCollections` and serve `club.notifyClub`, so both lead to a club sync. Verify with indexer tests for a declaration, a repeated notice and a non-group DID, and that a notice for a club the AppView isn't in yet makes it call `requestJoin` with its own service auth (design D2).
+- [ ] 3.3 Sync club `meta`, `members` and club spaces through `SpaceSyncer`, indexing only club records, tracking the sync level (full, limited, unavailable) and dropping members after 24 hours of refusals. Verify with sync tests over a fake group host covering grant, refusal, removal and foreign collections, and on the local stack that `listRepoOps` reads a club's spaces with the `app` role (the half of spike 1.2 left open).
 - [ ] 3.4 Index membership and confirmation pairs, counting a member only when both are present and excluding the `app` member, and serve each member's Owner, Admin or Moderator role. Verify with tests for a lone confirmation, a lone membership, the AppView's own row and role labels.
 - [ ] 3.5 Serve `getClub`, `getClubs`, `getMembers` (enforcing the members-space policy per viewer, plus blocks) and `searchClubs` (public only, query, sports, distance, paging). Verify with route tests for each scenario in clubs/club-membership and clubs/club-search.
 - [ ] 3.6 Add club member lists to the privacy statement in CLAUDE.md and `appview.md`. Verify with `rules-check-drift`.
@@ -25,7 +25,7 @@
 
 - [ ] 4.1 Add the participation set, inbox and confirmation scopes to the OAuth request and the hosted client metadata (`AtprotoConfig`). Verify with the OAuth tests and the client metadata test.
 - [ ] 4.2 Add a group-session store in `SessionScope` for sessions from `provisionGroup` and group OAuth, kept in secret storage, refreshed, and dropped on sign-out or refusal. Verify with `jvmTest` covering sign-out and a refused refresh.
-- [ ] 4.3 Add a `ClubRepository` over the hand-written XRPC and Spaces client: provision, write about/config/profile/roles/rules, membership and confirmation, `requestJoin`, `cancelJoinRequest`, `leaveGroup`, `listJoinRequests`, `denyJoinRequest`, invites and inbox creation. Verify with `MockEngine` tests for each call and for idempotent retry of a half-finished create.
+- [ ] 4.3 Add a `ClubRepository` over the hand-written XRPC and Spaces client: provision, write about/config/profile/roles/rules, membership and confirmation, `requestJoin`, `cancelJoinRequest`, `leaveGroup`, `listJoinRequests`, `denyJoinRequest`, invites and inbox creation. Verify with `MockEngine` tests for each call and for idempotent retry of a half-finished create, and on the local stack that an admin's group token writes the club profile in the club space (spike 1.3 left this open).
 
 ## 5. Shared UI pieces and the Clubs tab
 
