@@ -8,6 +8,11 @@ plugins {
 // MapLibre's desktop renderer loads its native library through the FFM API. Declared before use: script vals initialize in order.
 val maplibreJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 
+// Compose 1.13's synchronous live resize: Metal on macOS and Direct3D on Windows draw each frame of a window resize in step with it,
+// so the edges don't stutter or flash white. It needs the Compose content to fill the whole window, which the app's does.
+val smoothResizeJvmArgs =
+    listOf("-Dskiko.rendering.macos.metalSynchronousLiveResize=true", "-Dskiko.rendering.windows.direct3DSynchronousLiveResize=true")
+
 // Desktop application shell (the JVM counterpart of :androidApp / :webApp): owns the Metro graph, main() and the OAuth loopback
 // listener. Shared UI and JVM actuals live in :composeApp. Mostly a dev target: run it with hot reload (`hotRun --auto`).
 dependencies {
@@ -82,7 +87,7 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.solcott.activitytracker.desktop.MainKt"
-        jvmArgs += maplibreJvmArgs
+        jvmArgs += maplibreJvmArgs + smoothResizeJvmArgs
     }
 }
 
@@ -122,7 +127,7 @@ val macLocationHelper =
 // Compose Hot Reload launches through its own tasks (hotRun, hotRunAsync), not `run`, so configure both. `-PoauthPort=` moves the
 // OAuth loopback listener off its default port, e.g. to run two instances.
 tasks.withType<JavaExec>().configureEach {
-    if (name.startsWith("hotRun")) jvmArgs(maplibreJvmArgs) // `run` gets them from compose.desktop.application.
+    if (name.startsWith("hotRun")) jvmArgs(maplibreJvmArgs + smoothResizeJvmArgs) // `run` gets them from compose.desktop.application.
     if (name == "run" || name.startsWith("hotRun")) {
         providers.gradleProperty("oauthPort").orNull?.let { systemProperty("activitytracker.oauthPort", it) }
         if (macLocationHelper != null) {
