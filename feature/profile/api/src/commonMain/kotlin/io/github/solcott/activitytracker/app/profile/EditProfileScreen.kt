@@ -164,6 +164,27 @@ data class EditProfileState(
                 UnitSystem.Imperial -> HeightConversions.isValidFeetInchesText(height.text.toString(), heightInches.text.toString())
             }
 
+    /**
+     * Whether every field of [group] holds what the lexicon allows; a folded group that doesn't opens itself, so Save never waits on a
+     * hidden field.
+     */
+    fun groupValid(group: DetailGroup): Boolean =
+        when (group) {
+            DetailGroup.Location -> detailValid(locality.text.toString()) && detailValid(region.text.toString())
+            DetailGroup.Gender -> detailValid(gender.text.toString())
+            DetailGroup.Body -> heightValid && weightValid
+            DetailGroup.BirthDate,
+            DetailGroup.Training -> true
+        }
+
+    /** Whether the display name's counter shows ([EditProfileTexts.counterShown]). */
+    val displayNameCounterShown: Boolean
+        get() = EditProfileTexts.counterShown(displayName.text.toString(), DISPLAY_NAME_MAX_LENGTH)
+
+    /** Whether the bio's counter shows ([EditProfileTexts.counterShown]). */
+    val descriptionCounterShown: Boolean
+        get() = EditProfileTexts.counterShown(description.text.toString(), DESCRIPTION_MAX_LENGTH)
+
     /** Whether a locality, region or self-described gender of [text] fits its limit. */
     fun detailValid(text: String): Boolean = text.length <= DETAIL_MAX_LENGTH
 

@@ -5644,13 +5644,13 @@
         }
       }
     },
-    "edit_profile_details_help" : {
+    "edit_profile_details_help_short" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each section has its own setting for who can see it, which covers every field in that section. Followers are people who follow you, and Mutuals are people you follow who also follow you."
+            "value" : "Each section has its own audience. Mutuals are people you follow who follow you back."
           }
         }
       }
@@ -5798,6 +5798,17 @@
         }
       }
     },
+    "edit_profile_photo_edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit photo"
+          }
+        }
+      }
+    },
     "edit_profile_photo_remove" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5827,6 +5838,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sports"
+          }
+        }
+      }
+    },
+    "edit_profile_sports_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
           }
         }
       }
@@ -5871,6 +5893,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None listed"
+          }
+        }
+      }
+    },
+    "edit_profile_summary_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
