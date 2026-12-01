@@ -59,9 +59,9 @@ enum class ProfileFactKind {
 }
 
 /**
- * One row of the About card: its [label] leading and [value] trailing. [audience] ("Followers", "Mutuals", "Only me") shows only on the
- * athlete's own profile, for a detail no one else may see in full (anyone not admitted never receives it), with [audienceDescription] for a
- * screen reader; both are null for a public detail and on anyone else's profile.
+ * One row of the About card: its [label] leading and [value] trailing. [audience] ("Public", "Followers", "Mutuals", "Only me") shows only
+ * on the athlete's own profile, marking who may see each detail (anyone not admitted never receives it), with [audienceDescription] for a
+ * screen reader; both are null on anyone else's profile.
  */
 @Immutable
 data class ProfileFact(
@@ -125,7 +125,6 @@ object ProfileTexts {
         )
     }
 
-    /** A row's label: "Location", "Age", "Training"… */
     /**
      * Who may see [group] on the athlete's own profile: its tier, Only me when none is chosen (as edit profile shows it), and Public for
      * when they joined (null [group]), which is the public record's.
@@ -144,6 +143,7 @@ object ProfileTexts {
             audience == Visibility.PUBLIC,
         )
 
+    /** A row's label: "Location", "Age", "Training"… */
     fun factLabel(kind: ProfileFactKind): AppText =
         AppText.named(
             when (kind) {
