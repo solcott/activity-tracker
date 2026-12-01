@@ -57,6 +57,58 @@ enum ZoneRows {
         Text(ZoneTexts.shared.basis(basis: model.basis)).font(.footnote).foregroundStyle(.secondary)
     }
 
+    /// `zones` as one bar, each segment as wide as Kotlin's `ZoneBar.weights` makes it and the tint growing stronger toward the hardest
+    /// (`ZoneBar.tone`). Only a picture of the rows under it, so VoiceOver skips it.
+    struct ZoneBarView: View {
+        let zones: [Zone]
+
+        var body: some View {
+            let weights = ZoneBar.shared.weights(zones: zones).map { CGFloat($0) }
+            let total = max(weights.reduce(0, +), 1)
+            GeometryReader { geometry in
+                let gaps = CGFloat(max(weights.count - 1, 0)) * 2
+                HStack(spacing: 2) {
+                    ForEach(Array(weights.enumerated()), id: \.offset) { index, weight in
+                        Rectangle()
+                            .fill(.tint.opacity(Double(ZoneBar.shared.tone(index: Int32(index), count: Int32(weights.count)))))
+                            .frame(width: max((geometry.size.width - gaps) * weight / total, 0))
+                    }
+                }
+            }
+            .frame(height: 8)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// One kind of zone folded to a row: its heading over its model in brief (and what it still needs). Open, its model picker, its bar
+    /// and its zones follow as rows; choosing a model sends `onPick` with its token.
+    struct KindGroup: View {
+        let kind: ZoneKind
+        let model: ZoneModel
+        let models: [ZoneModel]
+        let zones: [Zone]?
+        let paceUnit: PaceUnit
+        let enabled: Bool
+        @Binding var isExpanded: Bool
+        let onPick: (String) -> Void
+
+        var body: some View {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                ZoneRows.modelPicker(model: model, models: models, enabled: enabled, onPick: onPick)
+                if let zones, !zones.isEmpty {
+                    ZoneBarView(zones: zones).padding(.vertical, 4)
+                }
+                ZoneRows.zones(zones, model: model, kind: kind, paceUnit: paceUnit)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ZoneTexts.shared.heading(kind: kind)).foregroundStyle(.primary)
+                    Text(ZoneTexts.shared.kindSummary(model: model, zones: zones)).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
     /// A choice of `models` for one kind of zone, by token, each named as Kotlin names it, with what the chosen one is based on under
     /// the label. Choosing sends `onPick` with the token.
     static func modelPicker(

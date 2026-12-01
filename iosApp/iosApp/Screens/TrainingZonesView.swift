@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// The athlete's training zones (ui/settings-layout), drawn from the states `TrainingZonesPresenter` publishes: who can see them, the
-/// threshold history, the default zones and each sport's own, and adding a sport. What it says and when each part shows is Kotlin's
+/// The athlete's training zones (ui/settings-layout), drawn from the states `TrainingZonesPresenter` publishes: who can see them, then
+/// the default zones and each sport's own folded to strips under the Zones heading, with adding a sport as the last row, then the
+/// threshold history. What it says and when each part shows is Kotlin's
 /// (`TrainingZonesTexts`, `ZoneTexts`, `VisibilityTexts`, the state's getters), shared with the Compose page.
 ///
 /// Alone it is titled in the stack's bar; beside Settings' list, in its own header. The default zones and a sport's zones it opens show
 /// beside the list too, with a way back here.
 struct TrainingZonesView: View {
     let state: TrainingZonesState
+
+    /// The open strip: the visibility's, the defaults', a sport's token, or none.
+    @State private var open: String?
 
     var body: some View {
         ContentStateView(state.content, as: TrainingZones.self, errorKind: .LoadProfile, retry: { send(TrainingZonesEvent.Retry.shared) }) {
@@ -31,24 +35,62 @@ struct TrainingZonesView: View {
     @ViewBuilder private func content(_ zones: TrainingZones) -> some View {
         if zones.hasZones {
             Section {
-                AppPickerRow(
-                    String(localized: .visibilityLabel),
-                    selection: Binding(get: { state.visibility }, set: { send(TrainingZonesEvent.VisibilityChanged(visibility: $0)) }),
-                    options: state.visibilityOptions.elements(as: String.self),
-                    optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }
-                )
-                .disabled(state.savingVisibility)
-            } header: {
-                Text(.zonesVisibilityHeading)
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(.zonesVisibilityHelp)
-                    if let note = VisibilityTexts.shared.followersNote(
-                        selected: state.visibility, approvesFollowers: zones.approvesFollowers)
-                    {
-                        Text(note)
+                DisclosureGroup(isExpanded: expanded(Self.visibilityKey)) {
+                    AppPickerRow(
+                        String(localized: .visibilityLabel),
+                        selection: Binding(get: { state.visibility }, set: { send(TrainingZonesEvent.VisibilityChanged(visibility: $0)) }),
+                        options: state.visibilityOptions.elements(as: String.self),
+                        optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }
+                    )
+                    .disabled(state.savingVisibility)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(.zonesVisibilityHelp)
+                        if let note = VisibilityTexts.shared.followersNote(
+                            selected: state.visibility, approvesFollowers: zones.approvesFollowers)
+                        {
+                            Text(note)
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                } label: {
+                    HStack(spacing: 8) {
+                        stripLabel(Text(.zonesVisibilityHeading), summary: Text(.zonesVisibilityStripHelp))
+                        Spacer(minLength: 8)
+                        AudienceMark(
+                            audience: VisibilityTexts.shared.mark(visibility: state.visibility),
+                            description: VisibilityTexts.shared.markDescription(visibility: state.visibility),
+                            isPublic: state.visibilityPublic)
                     }
                 }
+            }
+        }
+        Section {
+            set(zones.defaults, key: Self.defaultsKey) { send(TrainingZonesEvent.EditDefaults.shared) }
+            ForEach(zones.sports.elements(as: ZoneSummary.self), id: \.sport) { sport in
+                if let name = sport.sport {
+                    set(sport, key: name) { send(TrainingZonesEvent.EditSport(sport: name)) }
+                }
+            }
+            let addable = zones.addableSports.elements(as: String.self)
+            if !addable.isEmpty {
+                Menu {
+                    ForEach(addable, id: \.self) { sport in
+                        Button(Labels.sport(sport)) { send(TrainingZonesEvent.EditSport(sport: sport)) }
+                    }
+                } label: {
+                    Label {
+                        Text(.zonesAddSport)
+                    } icon: {
+                        Image(AppIcon.add)
+                    }
+                }
+            }
+        } header: {
+            SectionHeader(.zonesSetsHeading, help: .zonesSetsHelp)
+        } footer: {
+            if !zones.addableSports.elements(as: String.self).isEmpty {
+                Text(.zonesSportsHelp)
             }
         }
         if zones.hasHistory {
@@ -56,35 +98,34 @@ struct TrainingZonesView: View {
                 AppListRow(Text(.zonesHistory), opens: { send(TrainingZonesEvent.History.shared) })
             }
         }
-        summary(zones.defaults) { send(TrainingZonesEvent.EditDefaults.shared) }
-        ForEach(zones.sports.elements(as: ZoneSummary.self), id: \.sport) { sport in
-            if let name = sport.sport {
-                summary(sport) { send(TrainingZonesEvent.EditSport(sport: name)) }
-            }
-        }
-        let addable = zones.addableSports.elements(as: String.self)
-        if !addable.isEmpty {
-            Section {
-                Menu {
-                    ForEach(addable, id: \.self) { sport in
-                        Button(Labels.sport(sport)) { send(TrainingZonesEvent.EditSport(sport: sport)) }
-                    }
-                } label: {
-                    Text(.zonesAddSport)
-                }
-            } footer: {
-                Text(.zonesSportsHelp)
-            }
+    }
+
+    private static let visibilityKey = "visibility"
+    private static let defaultsKey = "defaults"
+
+    /// Whether the strip under `key` is open: one at a time, none when the page opens, as the shared page does.
+    private func expanded(_ key: String) -> Binding<Bool> {
+        Binding(get: { open == key }, set: { open = $0 ? key : nil })
+    }
+
+    /// A strip's label: its name over what it holds in brief.
+    private func stripLabel(_ title: Text, summary: Text) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title.foregroundStyle(.primary)
+            summary.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
         }
     }
 
-    /// One set of zones: its heading with Edit, its thresholds, then each kind of zone it offers (pace zones where offered, heart rate,
-    /// power where offered), and what it applies to under it.
-    private func summary(_ summary: ZoneSummary, edit: @escaping () -> Void) -> some View {
-        Section {
+    /// One set of zones folded to a strip: its name over its thresholds in brief. Open, what it applies to, every threshold it uses (a
+    /// sport's own, or marked as the default's), each kind of zone it offers with its bar and zones, then Edit.
+    private func set(_ summary: ZoneSummary, key: String, edit: @escaping () -> Void) -> some View {
+        DisclosureGroup(isExpanded: expanded(key)) {
+            Text(TrainingZonesTexts.shared.help(summary: summary)).font(.footnote).foregroundStyle(.secondary)
             ForEach(Array(TrainingZonesTexts.shared.thresholds(summary: summary).enumerated()), id: \.offset) { _, line in
                 LabeledContent {
-                    Text(line.value).foregroundStyle(line.muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                    Text(line.value)
+                        .fontWeight(line.muted ? .regular : .medium)
+                        .foregroundStyle(line.muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                 } label: {
                     Text(line.label)
                 }
@@ -98,27 +139,26 @@ struct TrainingZonesView: View {
             if summary.offers(kind: .Power) {
                 kind(.Power, model: summary.powerModel, zones: summary.powerZones?.elements(as: Zone.self), paceUnit: summary.paceUnit)
             }
-        } header: {
-            HStack {
-                Text(TrainingZonesTexts.shared.heading(summary: summary)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button(.actionEdit, action: edit).textCase(nil)
-            }
-        } footer: {
-            Text(TrainingZonesTexts.shared.help(summary: summary))
+            Button(.actionEdit, action: edit)
+        } label: {
+            stripLabel(
+                Text(TrainingZonesTexts.shared.heading(summary: summary)),
+                summary: Text(TrainingZonesTexts.shared.summary(summary: summary)))
         }
     }
 
-    /// A kind of zone's heading with the model it comes from, then its zones.
+    /// A kind of zone in an open set: its heading with the model it comes from, its bar, then its zones.
     @ViewBuilder private func kind(_ kind: ZoneKind, model: ZoneModel, zones: [Zone]?, paceUnit: PaceUnit) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(ZoneTexts.shared.heading(kind: kind)).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
                 Text(ZoneTexts.shared.model(model: model)).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
             }
-            ZoneRows.basis(model)
+            .accessibilityElement(children: .combine)
+            if let zones, !zones.isEmpty {
+                ZoneRows.ZoneBarView(zones: zones)
+            }
         }
-        .accessibilityElement(children: .combine)
         ZoneRows.zones(zones, model: model, kind: kind, paceUnit: paceUnit)
     }
 

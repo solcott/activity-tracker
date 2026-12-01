@@ -110,6 +110,7 @@ typealias ZoneKindOption = SettingsPackage.ZoneKindOption
 typealias ZoneThreshold = SettingsPackage.ZoneThreshold
 typealias ZoneThresholdLine = SettingsPackage.ZoneThresholdLine
 typealias ZoneTexts = SettingsPackage.ZoneTexts
+typealias ZoneBar = SettingsPackage.ZoneBar
 typealias TrainingZonesTexts = SettingsPackage.TrainingZonesTexts
 typealias SportZonesTexts = SettingsPackage.SportZonesTexts
 typealias PrivacyZonesTexts = SettingsPackage.PrivacyZonesTexts

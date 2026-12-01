@@ -11,6 +11,8 @@ struct SportZonesView: View {
     @State private var thresholdHeartRate: TextFieldModel
     @State private var maxHeartRate: TextFieldModel
     @State private var power: TextFieldModel
+    /// The open kind of zone, or none: the first the sport offers when the page opens (pace where it has pace zones).
+    @State private var open: ZoneKind?
 
     init(state: SportZonesState) {
         self.state = state
@@ -18,6 +20,7 @@ struct SportZonesView: View {
         _thresholdHeartRate = State(initialValue: ThresholdFields.model(state.thresholdHeartRate, .ThresholdHeartRate))
         _maxHeartRate = State(initialValue: ThresholdFields.model(state.maxHeartRate, .MaxHeartRate))
         _power = State(initialValue: ThresholdFields.model(state.functionalThresholdPower, .Power))
+        _open = State(initialValue: state.offers(kind: .Speed) ? .Speed : .HeartRate)
     }
 
     var body: some View {
@@ -53,23 +56,25 @@ struct SportZonesView: View {
                     field(.Power, label: .sportZonesThresholdPower, model: power, state: state.functionalThresholdPower)
                 }
             } header: {
-                Text(.zonesThresholdsHeading)
-            } footer: {
-                Text(SportZonesTexts.shared.help(sport: state.sport))
+                SectionHeader(.zonesThresholdsHeading, help: SportZonesTexts.shared.help(sport: state.sport))
             }
-            if state.offers(kind: .Speed) {
-                kind(.Speed, model: state.speedModel, models: state.speedModels.elements(as: ZoneModel.self), zones: state.speedZones) {
-                    send(SportZonesEvent.SpeedModelChanged(token: $0))
+            Section {
+                if state.offers(kind: .Speed) {
+                    kind(.Speed, model: state.speedModel, models: state.speedModels.elements(as: ZoneModel.self), zones: state.speedZones) {
+                        send(SportZonesEvent.SpeedModelChanged(token: $0))
+                    }
                 }
-            }
-            kind(
-                .HeartRate, model: state.heartRateModel, models: state.heartRateModels.elements(as: ZoneModel.self),
-                zones: state.heartRateZones
-            ) { send(SportZonesEvent.HeartRateModelChanged(token: $0)) }
-            if state.offers(kind: .Power) {
-                kind(.Power, model: state.powerModel, models: state.powerModels.elements(as: ZoneModel.self), zones: state.powerZones) {
-                    send(SportZonesEvent.PowerModelChanged(token: $0))
+                kind(
+                    .HeartRate, model: state.heartRateModel, models: state.heartRateModels.elements(as: ZoneModel.self),
+                    zones: state.heartRateZones
+                ) { send(SportZonesEvent.HeartRateModelChanged(token: $0)) }
+                if state.offers(kind: .Power) {
+                    kind(.Power, model: state.powerModel, models: state.powerModels.elements(as: ZoneModel.self), zones: state.powerZones) {
+                        send(SportZonesEvent.PowerModelChanged(token: $0))
+                    }
                 }
+            } header: {
+                SectionHeader(.zonesSetsHeading)
             }
             if state.saved {
                 Section {
@@ -98,16 +103,15 @@ struct SportZonesView: View {
         SportZonesTexts.shared.defaultHint(state: state, threshold: threshold).map { Text($0) }
     }
 
-    /// A kind of zone: its model, and the zones it gives or what it needs, pace zones per the sport's pace unit.
+    /// A kind of zone folded to its model: open, its picker, bar and zones, pace zones per the sport's pace unit. One is open at a time,
+    /// the first the sport offers when the page opens, as the shared form does.
     private func kind(
         _ kind: ZoneKind, model: ZoneModel, models: [ZoneModel], zones: (any KotlinCollection)?, onPick: @escaping (String) -> Void
     ) -> some View {
-        Section {
-            ZoneRows.modelPicker(model: model, models: models, enabled: state.loaded, onPick: onPick)
-            ZoneRows.zones(zones?.elements(as: Zone.self), model: model, kind: kind, paceUnit: state.paceUnit)
-        } header: {
-            Text(ZoneTexts.shared.heading(kind: kind))
-        }
+        ZoneRows.KindGroup(
+            kind: kind, model: model, models: models, zones: zones?.elements(as: Zone.self), paceUnit: state.paceUnit,
+            enabled: state.loaded,
+            isExpanded: Binding(get: { open == kind }, set: { open = $0 ? kind : nil }), onPick: onPick)
     }
 
     private func send(_ event: any SportZonesEvent) {
