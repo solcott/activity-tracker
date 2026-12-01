@@ -8,7 +8,7 @@ jdk = "25"
 agp = "9.5.1"
 ksp = "2.3.14"
 # Compose Multiplatform. Its material3 shares this version (from 1.13, on Jetpack Material3 1.5).
-composeMultiplatform = "1.13.0-rc01"
+composeMultiplatform = "1.13.0"
 metro = "1.6.0"
 detekt = "2.0.0-alpha.6"
 composeRules = "0.6.8"
