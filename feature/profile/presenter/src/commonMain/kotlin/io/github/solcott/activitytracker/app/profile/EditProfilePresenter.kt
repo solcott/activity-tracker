@@ -153,6 +153,10 @@ fun EditProfilePresenter(
                 sports = if (event.sport in current) current - event.sport else (current + event.sport).take(ProfileSports.MAX)
             }
 
+            is EditProfileEvent.SetSports -> {
+                sports = event.sports.distinct().take(ProfileSports.MAX)
+            }
+
             else -> {
                 form.update(event)
             }
@@ -225,6 +229,7 @@ private class Form(
             EditProfileEvent.Retry,
             is EditProfileEvent.ApproveFollowersChanged,
             is EditProfileEvent.ToggleSport,
+            is EditProfileEvent.SetSports,
             EditProfileEvent.Back,
             EditProfileEvent.RemoveAvatar,
             is EditProfileEvent.AvatarPicked -> Unit

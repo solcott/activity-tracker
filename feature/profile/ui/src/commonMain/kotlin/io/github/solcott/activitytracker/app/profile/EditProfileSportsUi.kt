@@ -39,7 +39,9 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier) {
-    var choosing by remember { mutableStateOf(false) }
+    // The list the sheet opened on, so Cancel can put it back (each tick applies at once); null while the sheet is closed.
+    var opened by remember { mutableStateOf<List<String>?>(null) }
+    val choosing = opened != null
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(EditProfileTexts.sportsLabel.string(), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -47,14 +49,14 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
                 SportPill(
                     sport.label.string(),
                     { ActivityTypeIcon(sport.type, it, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    onClick = { choosing = true },
+                    onClick = { opened = state.sports },
                     enabled = state.loaded,
                 )
             }
             SportPill(
                 EditProfileTexts.sportsAdd.string(),
                 { PlatformIcon(AppIcon.Add, null, it, tint = MaterialTheme.colorScheme.primary, size = 18.dp) },
-                onClick = { choosing = true },
+                onClick = { opened = state.sports },
                 enabled = state.loaded,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -66,13 +68,16 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
         )
     }
     if (choosing) {
-        AppBottomSheet(onDismiss = { choosing = false }, sheetState = rememberAppSheetState()) {
+        AppBottomSheet(onDismiss = { opened = null }, sheetState = rememberAppSheetState()) {
             AppSheetHeader(
                 title = EditProfileTexts.sportsChoose.string(),
                 cancelLabel = stringResource(Res.string.action_cancel),
-                onCancel = { choosing = false },
+                onCancel = {
+                    opened?.let { state.eventSink(EditProfileEvent.SetSports(it)) }
+                    opened = null
+                },
                 confirmLabel = stringResource(Res.string.gear_sports_done),
-                onConfirm = { choosing = false },
+                onConfirm = { opened = null },
             )
             // The limit, in the error colour once it's reached: a tick past it does nothing, so it says why.
             Text(

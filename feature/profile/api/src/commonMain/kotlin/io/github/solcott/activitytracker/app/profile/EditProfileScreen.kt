@@ -249,6 +249,9 @@ sealed interface EditProfileEvent {
     /** Lists [sport] (a `Sport` token) on the profile, or takes it off; more than [ProfileSports.MAX] are ignored. */
     data class ToggleSport(val sport: String) : EditProfileEvent
 
+    /** Puts the listed sports back to [sports] (`Sport` tokens), as the sports sheet's Cancel does with the list it opened on. */
+    data class SetSports(val sports: List<String>) : EditProfileEvent
+
     data object Save : EditProfileEvent
 
     /** Loads the profile again after a failed first load. */

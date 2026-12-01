@@ -44,6 +44,9 @@ class EditProfilePresenterTest {
 
             loaded.eventSink(EditProfileEvent.ToggleSport("ride"))
             awaitUntil { it.sports == listOf("run", "ride") }.eventSink(EditProfileEvent.ToggleSport("run"))
+            // The sheet's Cancel puts back the list it opened on.
+            awaitUntil { it.sports == listOf("ride") }.eventSink(EditProfileEvent.ToggleSport("swim"))
+            awaitUntil { it.sports == listOf("ride", "swim") }.eventSink(EditProfileEvent.SetSports(listOf("ride")))
             val picked = awaitUntil { it.sports == listOf("ride") }
             // At most the lexicon's 16: a seventeenth pick is ignored.
             (1..20).forEach { picked.eventSink(EditProfileEvent.ToggleSport("s$it")) }
