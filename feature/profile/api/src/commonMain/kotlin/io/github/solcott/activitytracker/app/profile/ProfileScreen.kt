@@ -166,6 +166,21 @@ data class ProfileState(
     val sports: List<ProfileSport>
         get() = profile?.let(ProfileTexts::sports).orEmpty()
 
+    /**
+     * The owner's "Add sports" in place of the sports, which opens Edit profile (DESIGN.md "Read and edit"): only on their own profile with
+     * none.
+     */
+    val offersAddSports: Boolean
+        get() = isSelf && profile != null && sports.isEmpty()
+
+    /** The owner's "Add details" in the About card while it holds only when they joined: only on their own profile. */
+    val offersAddDetails: Boolean
+        get() =
+            isSelf &&
+                profile?.details.let {
+                    it == null || listOf(it.location, it.birthDate, it.gender, it.height, it.weight, it.training).all { v -> v == null }
+                }
+
     /** The counts under the header. */
     val counts: List<ProfileCount>
         get() = profile?.let(ProfileTexts::counts).orEmpty()

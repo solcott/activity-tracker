@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.shownName
@@ -47,6 +48,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -72,7 +76,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         Identity(state, profile)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.bio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        Sports(state.sports.toImmutableList())
+        Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
         ProfileActionsRow(state)
         About(state)
@@ -133,10 +137,23 @@ private fun Badge(text: String, icon: AppIcon? = null) {
     }
 }
 
-/** The sports the athlete lists, each its icon and name in a hairline pill; nothing when they list none. */
+/**
+ * The sports the athlete lists, each its icon and name in a hairline pill. With none, the owner sees edit profile's Add pill ([onAdd],
+ * which opens Edit profile) and anyone else nothing (DESIGN.md "Read and edit").
+ */
 @Composable
-private fun Sports(sports: ImmutableList<ProfileSport>) {
-    if (sports.isEmpty()) return
+private fun Sports(sports: ImmutableList<ProfileSport>, onAdd: (() -> Unit)?) {
+    if (sports.isEmpty()) {
+        onAdd?.let {
+            SportPill(
+                ProfileTexts.addSports.string(),
+                { PlatformIcon(AppIcon.Add, null, it, tint = MaterialTheme.colorScheme.primary, size = 18.dp) },
+                onClick = onAdd,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        return
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         sports.forEach { sport ->
             SportPill(sport.label.string(), { ActivityTypeIcon(sport.type, it, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
@@ -222,18 +239,22 @@ private fun About(state: ProfileState) {
     val country = state.profile?.details?.location?.country?.let { countryName(it) }
     val rows = remember(state.profile, state.ownVisibility, state.isSelf, now, units, country) { state.aboutRows(now, units, country) }
     if (rows.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(ProfileTexts.about.string())
+    Column {
+        AppSectionHeader(ProfileTexts.about.string(), gap = AppSectionHeaderGap)
         AppCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 rows.forEachIndexed { index, fact ->
-                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    if (index > 0) AppStripDivider()
                     FactRow(fact)
+                }
+                if (state.offersAddDetails) {
+                    AppStripDivider()
+                    AddDetailsRow { state.eventSink(ProfileEvent.EditProfile) }
                 }
             }
         }
         if (rows.any { it.audience != null }) {
-            AppSectionFooter(ProfileTexts.aboutOwnNote.string())
+            AppSectionFooter(ProfileTexts.aboutOwnNote.string(), Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -252,9 +273,32 @@ private fun FactRow(fact: ProfileFact) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(fact.label.string(), style = MaterialTheme.typography.bodyLarge)
-            Text(fact.value.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Two lines at most, as edit profile's strip summaries (DESIGN.md "Read and edit").
+            Text(
+                fact.value.string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audiencePublic) }
+    }
+}
+
+/** The owner's Add details at the end of an About card with nothing but when they joined: opens Edit profile. */
+@Composable
+private fun AddDetailsRow(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Bleed)
+            .clickable(role = Role.Button, onClick = onClick)
+            .highlightInset(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlatformIcon(AppIcon.Add, null, tint = MaterialTheme.colorScheme.primary)
+        Text(ProfileTexts.addDetails.string(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 

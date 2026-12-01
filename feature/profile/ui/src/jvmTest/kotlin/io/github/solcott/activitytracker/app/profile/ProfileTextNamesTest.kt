@@ -62,6 +62,7 @@ class ProfileTextNamesTest {
                 ProfileFactKind.entries.map(ProfileTexts::factLabel) +
                 ProfileTexts.counts(profile.copy(activitiesCount = 1, followersCount = 2)).flatMap { listOf(it.figure, it.label) } +
                 listOf(ProfileTexts.about, ProfileTexts.aboutOwnNote, ProfileTexts.followsYou, ProfileTexts.approvesFollowers) +
+                listOf(ProfileTexts.addSports, ProfileTexts.addDetails) +
                 FollowLabel.entries.map(ProfileTexts::follow) +
                 ProfileTexts.ownEntries(own).map { it.label }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }

@@ -207,6 +207,14 @@ object ProfileTexts {
     val aboutOwnNote: AppText
         get() = AppText.named("profile_about_own_note")
 
+    /** The owner's row where their sports would be ([ProfileState.offersAddSports]). */
+    val addSports: AppText
+        get() = AppText.named("profile_add_sports")
+
+    /** The owner's row in an About card with no details yet ([ProfileState.offersAddDetails]). */
+    val addDetails: AppText
+        get() = AppText.named("profile_add_details")
+
     /** The badge saying the athlete follows the viewer. */
     val followsYou: AppText
         get() = AppText.named("profile_follows_you")

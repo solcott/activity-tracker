@@ -91,6 +91,10 @@ object ProfileSamples {
     val own: ProfileState
         get() = loaded.copy(isSelf = true, viewerDid = Fixed.ALICE.value)
 
+    /** The viewer's own profile with no sports and no details yet: Add sports and Add details show (DESIGN.md "Read and edit"). */
+    val ownEmpty: ProfileState
+        get() = state(ContentStates.loaded(profile.copy(sports = null, details = null))).copy(isSelf = true, viewerDid = Fixed.ALICE.value)
+
     val all: Map<String, ProfileState>
         get() =
             mapOf(
@@ -101,6 +105,7 @@ object ProfileSamples {
                 SampleKind.REFRESHING to refreshing,
                 SampleKind.REFRESH_FAILED to refreshFailed,
                 "self" to own,
+                "ownEmpty" to ownEmpty,
                 "posts" to posts,
                 "noPosts" to noPosts,
                 "postsFailed" to postsFailed,

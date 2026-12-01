@@ -17612,6 +17612,28 @@
         }
       }
     },
+    "profile_add_details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add details"
+          }
+        }
+      }
+    },
+    "profile_add_sports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add sports"
+          }
+        }
+      }
+    },
     "profile_approves_followers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30218,17 +30240,6 @@
         }
       }
     },
-    "zones_history_collapsed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapsed"
-          }
-        }
-      }
-    },
     "zones_history_current" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30313,17 +30324,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expand all"
-          }
-        }
-      }
-    },
-    "zones_history_expanded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expanded"
           }
         }
       }
