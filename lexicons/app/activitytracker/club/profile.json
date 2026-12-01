@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.profile",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A club's sports, home, cover and kind, written as the club in its app.activitytracker.space.club space. Its name, description, avatar and website are its org.atgrp.about.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["sports", "createdAt"],
+        "properties": {
+          "sports": {
+            "type": "array",
+            "minLength": 1,
+            "maxLength": 10,
+            "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
+            "description": "Segment sport groups, an open enum. A reader ignores values it doesn't know."
+          },
+          "homeLocation": { "type": "ref", "ref": "app.activitytracker.club.defs#place" },
+          "homeArea": { "type": "ref", "ref": "app.activitytracker.club.defs#area" },
+          "cover": { "type": "blob", "accept": ["image/png", "image/jpeg", "image/webp"], "maxSize": 2000000 },
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "knownValues": ["club", "organization"],
+            "description": "organization is a trail organization or other local group. Absent or unknown reads as club."
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.notifyClub",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Tells the AppView a club exists or changed (after creating, joining or opening one by link), so it syncs it, and asks to join it as a reader if it isn't one yet. Harmless to repeat; an account that isn't a group is ignored. Requires auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "club"
+          ],
+          "properties": {
+            "club": {
+              "type": "string",
+              "format": "did"
+            }
+          }
+        }
+      }
+    }
+  }
+}

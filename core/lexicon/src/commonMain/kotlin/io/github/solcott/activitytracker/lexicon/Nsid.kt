@@ -227,6 +227,21 @@ object Nsid {
     /** Procedure: an athlete tells the AppView one of their [SPACE_ATHLETE] spaces exists, so it syncs it. */
     const val SPACE_NOTIFY_SPACE = "$NAMESPACE.space.notifySpace"
 
+    /**
+     * A club's sports, home, cover and kind (clubs/club-records), written as the club in its [SPACE_CLUB] space and indexed only from
+     * there, so it isn't in [indexedCollections].
+     */
+    const val CLUB_PROFILE = "$NAMESPACE.club.profile"
+    const val CLUB_GET_CLUB = "$NAMESPACE.club.getClub"
+    const val CLUB_GET_CLUBS = "$NAMESPACE.club.getClubs"
+    const val CLUB_GET_CLUB_VIEWS = "$NAMESPACE.club.getClubViews"
+    const val CLUB_SEARCH_CLUBS = "$NAMESPACE.club.searchClubs"
+    const val CLUB_GET_MEMBERS = "$NAMESPACE.club.getMembers"
+    /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
+    const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
+    /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */
+    const val SPACE_CLUB = "$NAMESPACE.space.club"
+
     /*
      * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names
      * whatever NAMESPACE becomes.

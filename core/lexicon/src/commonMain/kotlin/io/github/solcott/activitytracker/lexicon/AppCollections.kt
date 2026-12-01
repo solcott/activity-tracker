@@ -18,6 +18,7 @@ object AppCollections {
                 Nsid.ACTOR_PROFILE,
                 Nsid.ACTOR_ROUTE_TRIM,
                 Nsid.ACTOR_SEGMENT_PREFS,
+                Nsid.CLUB_PROFILE,
                 Nsid.FEED_ACTIVITY,
                 Nsid.FEED_ACTIVITY_DETAILS,
                 Nsid.FEED_ACTIVITY_DEVICES,

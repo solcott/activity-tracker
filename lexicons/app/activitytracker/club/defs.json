@@ -1,0 +1,88 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.defs",
+  "defs": {
+    "place": {
+      "type": "object",
+      "description": "A club's home: a point rounded to about 1 km, and its place name.",
+      "required": ["lat", "lng", "name"],
+      "properties": {
+        "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees, rounded to 0.01 degrees." },
+        "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees, rounded to 0.01 degrees." },
+        "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "Such as Draper, Utah." }
+      }
+    },
+    "area": {
+      "type": "object",
+      "description": "The box a club rides in, drawn as the map in its header.",
+      "required": ["minLat", "minLng", "maxLat", "maxLng"],
+      "properties": {
+        "minLat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees." },
+        "minLng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
+        "maxLat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees." },
+        "maxLng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." }
+      }
+    },
+    "clubViewBasic": {
+      "type": "object",
+      "description": "What a club row shows: in search, My clubs and invites.",
+      "required": ["did", "handle", "displayName", "sports", "kind", "joinPolicy", "visibility", "memberCount", "access"],
+      "properties": {
+        "did": { "type": "string", "format": "did" },
+        "handle": { "type": "string", "format": "handle", "description": "handle.invalid when it doesn't resolve back to the club's DID." },
+        "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+        "avatar": { "type": "string", "format": "uri" },
+        "sports": { "type": "array", "items": { "type": "string" }, "description": "Empty when the club has no club.profile." },
+        "homeLocation": { "type": "ref", "ref": "#place" },
+        "kind": { "type": "string", "knownValues": ["club", "organization"] },
+        "joinPolicy": { "type": "string", "knownValues": ["open", "approval", "invite"], "description": "org.atgrp.config's. An unknown value means invite." },
+        "visibility": { "type": "string", "knownValues": ["public", "unlisted", "private"] },
+        "memberCount": { "type": "integer", "minimum": 0, "description": "Confirmed members, the AppView never among them." },
+        "access": { "type": "string", "knownValues": ["full", "limited", "unavailable"], "description": "How much of the club the AppView may read: full with its app role, limited to a publicly readable meta, or nothing." },
+        "distance": { "type": "integer", "minimum": 0, "description": "Meters from the point searched near, when results are ranked by distance." },
+        "viewer": { "type": "ref", "ref": "#viewerState" }
+      }
+    },
+    "clubView": {
+      "type": "object",
+      "description": "A club page: its row's fields plus about, cover, area, rules and who may see its members.",
+      "required": ["basic", "memberListVisibility", "rules"],
+      "properties": {
+        "basic": { "type": "ref", "ref": "#clubViewBasic" },
+        "description": { "type": "string", "maxLength": 20000, "maxGraphemes": 2000 },
+        "website": { "type": "string", "format": "uri" },
+        "cover": { "type": "string", "format": "uri" },
+        "homeArea": { "type": "ref", "ref": "#area" },
+        "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"] },
+        "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": ["uri", "title", "text"],
+      "properties": {
+        "uri": { "type": "string", "description": "The org.atgrp.rule's space record URI, which reports cite." },
+        "title": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+        "text": { "type": "string", "maxLength": 20000, "maxGraphemes": 2000 }
+      }
+    },
+    "viewerState": {
+      "type": "object",
+      "description": "The signed-in viewer's standing in the club, as far as the AppView has synced it. A pending join request is the host's, not here.",
+      "required": ["member", "roles"],
+      "properties": {
+        "member": { "type": "boolean", "description": "Both their membership and their confirmation are there." },
+        "unconfirmed": { "type": "boolean", "description": "The club wrote their membership (an approved request) but their confirmation is missing: the client writes it." },
+        "roles": { "type": "array", "items": { "type": "string" }, "description": "Role keys of their membership, such as owner, admin, moderator and member." }
+      }
+    },
+    "memberView": {
+      "type": "object",
+      "required": ["actor", "roles"],
+      "properties": {
+        "actor": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "roles": { "type": "array", "items": { "type": "string" }, "description": "Role keys; clients label only owner, admin and moderator." }
+      }
+    }
+  }
+}
