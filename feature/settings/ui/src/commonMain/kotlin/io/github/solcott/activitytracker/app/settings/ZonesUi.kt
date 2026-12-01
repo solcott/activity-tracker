@@ -28,6 +28,8 @@ import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -75,13 +77,16 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(ZonesEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(Res.string.zones_default_help), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(Res.string.zones_thresholds_heading), style = MaterialTheme.typography.titleMedium)
+                AppSectionHeader(
+                    stringResource(Res.string.zones_thresholds_heading),
+                    help = stringResource(Res.string.zones_default_help),
+                    inset = 0.dp,
+                )
                 ThresholdField(state, state.thresholdHeartRate, ZoneThreshold.ThresholdHeartRate, Res.string.zones_threshold_heart_rate)
                 ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
                 ThresholdField(state, state.restingHeartRate, ZoneThreshold.RestingHeartRate, Res.string.zones_resting_heart_rate)
                 ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
-                Text(stringResource(Res.string.zones_auto_update_help), style = MaterialTheme.typography.bodySmall)
+                AppSectionFooter(stringResource(Res.string.zones_auto_update_help), inset = 0.dp)
                 HorizontalDivider()
                 ZoneSection(
                     kind = ZoneKind.HeartRate,
@@ -160,7 +165,7 @@ internal fun ZoneSection(
     paceUnit: PaceUnit = PaceUnit.PerKilometer,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(ZoneTexts.heading(kind).string(), style = MaterialTheme.typography.titleMedium)
+        AppSectionHeader(ZoneTexts.heading(kind).string(), inset = 0.dp)
         val items = models.map { AppMenuItem(ZoneTexts.model(it).string(), checked = it == model) { onPick(it.token) } }.toImmutableList()
         MenuField(
             ZoneTexts.model(model).string(),

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -70,7 +71,7 @@ fun DetailVisibilityPicker(
             DetailsSummaryRow(fields, expanded, onToggle = { expanded = !expanded })
             AnimatedVisibility(expanded) { CategoryPickers(fields, enabled, Modifier.padding(top = 4.dp), resets = true) }
         } else {
-            Text(stringResource(Res.string.detail_visibility_heading), style = MaterialTheme.typography.labelLarge)
+            AppSectionHeader(stringResource(Res.string.detail_visibility_heading), inset = 0.dp)
             CategoryPickers(fields, enabled)
         }
     }

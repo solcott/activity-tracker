@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -31,7 +32,7 @@ internal fun TogetherWith(state: ActivityDetailPage, modifier: Modifier = Modifi
     if (!state.showsGroup) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.partners.isNotEmpty()) {
-            Text(ActivityPageTexts.togetherWith.string(), style = MaterialTheme.typography.titleMedium)
+            AppSectionHeader(ActivityPageTexts.togetherWith.string(), inset = 0.dp)
             state.partners.forEach { partner ->
                 val name = partner.author.shownName
                 Row(

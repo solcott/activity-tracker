@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
@@ -62,7 +63,7 @@ fun ReportUi(state: ReportState, modifier: Modifier = Modifier) {
             Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(ReportTexts.reasonPrompt.string(), style = MaterialTheme.typography.titleSmall)
+            AppSectionHeader(ReportTexts.reasonPrompt.string(), inset = 0.dp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ReportTexts.reasons.forEach { choice ->
                     AppFilterChip(

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -33,8 +34,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The Trail details section (segments/trail-attributes): its heading when [titled], then one card per [groups] entry (Difficulty, Surface &
- * width, Access & season), each with its title and its rows, a row's label beside what the data says. A Website row is a link that opens
- * its URL in the system browser, only after [TrailTexts.website] checks its scheme again. Nothing when [groups] is empty.
+ * width, Access & season) under that group's heading, a row's label beside what the data says. A Website row is a link that opens its URL
+ * in the system browser, only after [TrailTexts.website] checks its scheme again. Nothing when [groups] is empty.
  */
 @Composable
 internal fun TrailDetailGroups(
@@ -48,26 +49,34 @@ internal fun TrailDetailGroups(
     onOpen: (String) -> Unit = {},
 ) {
     if (groups.isEmpty()) return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (titled) Text(TrailTexts.title.string(), style = MaterialTheme.typography.titleMedium)
-        lastConfirmed?.let {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PlatformIcon(AppIcon.Check, null, tint = MaterialTheme.colorScheme.primary, size = 16.dp)
-                Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // More room above each group's heading than between it and its card, so a heading reads as its card's.
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (titled || lastConfirmed != null) {
+            Column {
+                if (titled) AppSectionHeader(TrailTexts.title.string())
+                // The check mark stays with the line, so it sits under the heading rather than as its plain help.
+                lastConfirmed?.let {
+                    Row(
+                        Modifier.padding(horizontal = AppSectionInset),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PlatformIcon(AppIcon.Check, null, tint = MaterialTheme.colorScheme.primary, size = 16.dp)
+                        Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
         for (group in groups) {
-            AppCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // The card's heading, set apart from its rows by weight, colour and a hairline.
-                    Text(
-                        group.title.string(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    for (row in group.rows) TrailDetailRow(row, onOpen, onOpenSegment)
+            Column {
+                AppSectionHeader(group.title.string())
+                AppCard(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(horizontal = AppSectionInset, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        for (row in group.rows) TrailDetailRow(row, onOpen, onOpenSegment)
+                    }
                 }
             }
         }

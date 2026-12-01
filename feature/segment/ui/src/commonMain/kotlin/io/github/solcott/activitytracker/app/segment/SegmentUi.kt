@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -174,7 +175,8 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
                 item { MissingDetails(state.trail, invite = state.invitesTrailDetails) }
             }
             if (!lift) item { SegmentNames(state, segment) }
-            item { Text(SegmentPageTexts.efforts(lift).string(), style = MaterialTheme.typography.titleMedium) }
+            // Over the efforts' rows, whose text starts at the list's edge, with more room above it than under it.
+            item { AppSectionHeader(SegmentPageTexts.efforts(lift).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
             if (state.efforts.isEmpty()) {
                 item { Text(SegmentPageTexts.noEfforts.string(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }

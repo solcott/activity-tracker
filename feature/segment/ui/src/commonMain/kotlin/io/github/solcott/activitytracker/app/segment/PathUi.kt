@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.app.ui.SelectableRow
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -139,7 +140,7 @@ private fun PathProfileChart(state: PathState, hover: MapBrowseHover, onScrub: (
         Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp).testTag(TestTags.PATH_PROFILE),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(state.profileTitle.string(), style = MaterialTheme.typography.titleSmall)
+        AppSectionHeader(state.profileTitle.string(), inset = 0.dp)
         LineChartUi(chart, Modifier.fillMaxWidth(), height = PROFILE_HEIGHT, onScrub = onScrub)
     }
 }

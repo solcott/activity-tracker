@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -241,11 +242,9 @@ private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = 
 @Composable
 fun TrainingLoadCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
     if (figures.isEmpty()) return
-    AppCard(modifier) {
-        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CardTitle(stringResource(Res.string.page_training_load), mark = null)
-            Rows(figures)
-        }
+    Column(modifier) {
+        AppSectionHeader(stringResource(Res.string.page_training_load))
+        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 4.dp)) { Rows(figures) } }
     }
 }
 
@@ -259,11 +258,7 @@ fun StatsList(
 ) {
     if (groups.isEmpty()) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        Text(
-            stringResource(Res.string.page_all_stats),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
+        AppSectionHeader(stringResource(Res.string.page_all_stats))
         groups.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
                 row.forEach { StatsGroupCard(it, Modifier.weight(1f), onOpenGear) }
@@ -275,13 +270,8 @@ fun StatsList(
 
 @Composable
 private fun StatsGroupCard(group: StatsGroup, modifier: Modifier = Modifier, onOpenGear: ((String) -> Unit)? = null) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            groupTitle(group.kind),
-            Modifier.padding(horizontal = CARD_PADDING).semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Column(modifier) {
+        AppSectionHeader(groupTitle(group.kind))
         AppCard { Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 4.dp)) { Rows(group.rows, onOpenGear) } }
     }
 }
@@ -294,26 +284,28 @@ private fun StatsGroupCard(group: StatsGroup, modifier: Modifier = Modifier, onO
 fun AvgMaxTable(rows: ImmutableList<AvgMaxRow>, modifier: Modifier = Modifier) {
     if (rows.isEmpty()) return
     val showsMin = FigureTexts.showsMin(rows)
-    AppCard(modifier) {
-        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CardTitle(stringResource(Res.string.page_avg_max_heading), mark = null)
-            AvgMaxLine(
-                null,
-                stringResource(Res.string.detail_avg),
-                stringResource(Res.string.detail_min).takeIf { showsMin },
-                stringResource(Res.string.detail_max),
-                MaterialTheme.typography.labelMedium,
-            )
-            val missing = StatText.missing.string()
-            rows.forEach { row ->
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Column(modifier) {
+        AppSectionHeader(stringResource(Res.string.page_avg_max_heading))
+        AppCard {
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AvgMaxLine(
-                    avgMaxLabel(row.metric),
-                    row.avg?.let { figureText(it) } ?: missing,
-                    if (showsMin) row.min?.let { figureText(it) }.orEmpty() else null,
-                    row.max?.let { figureText(it) } ?: missing,
-                    MaterialTheme.typography.bodyMedium,
+                    null,
+                    stringResource(Res.string.detail_avg),
+                    stringResource(Res.string.detail_min).takeIf { showsMin },
+                    stringResource(Res.string.detail_max),
+                    MaterialTheme.typography.labelMedium,
                 )
+                val missing = StatText.missing.string()
+                rows.forEach { row ->
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    AvgMaxLine(
+                        avgMaxLabel(row.metric),
+                        row.avg?.let { figureText(it) } ?: missing,
+                        if (showsMin) row.min?.let { figureText(it) }.orEmpty() else null,
+                        row.max?.let { figureText(it) } ?: missing,
+                        MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
     }

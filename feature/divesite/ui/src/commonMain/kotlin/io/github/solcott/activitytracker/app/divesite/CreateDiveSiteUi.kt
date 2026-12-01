@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -80,10 +81,7 @@ fun CreateDiveSiteUi(state: CreateDiveSiteState, modifier: Modifier = Modifier) 
 private fun Form(state: CreateDiveSiteState, outline: String, padding: PaddingValues) {
     ReadableScrollColumn(padding, Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ActivityMap(outline, Modifier.fillMaxWidth(), ends = RouteEnds.HIDDEN)
-        Text(
-            CreateDiveSiteTexts.radius(state.radius, LocalUnitSystem.current).string(),
-            style = MaterialTheme.typography.titleSmall,
-        )
+        AppSectionHeader(CreateDiveSiteTexts.radius(state.radius, LocalUnitSystem.current).string(), inset = 0.dp)
         AppSlider(
             value = state.radius.toFloat(),
             onValueChange = { state.eventSink(CreateDiveSiteEvent.RadiusChanged(it.roundToInt())) },

@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.app.ui.activityTypeMatcher
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -125,7 +126,7 @@ private fun ActivityTypeSheet(
             )
             val quick = field.quickTypes.filter(offered).toImmutableList()
             if (needle.isEmpty() && quick.isNotEmpty()) {
-                Text(stringResource(Res.string.sport_picker_quick), style = MaterialTheme.typography.labelLarge)
+                AppSectionHeader(stringResource(Res.string.sport_picker_quick), inset = 0.dp)
                 QuickTypeChips(quick, isSelected = { it == selected }, onClick = choose)
             }
             if (groups.isEmpty()) Text(stringResource(Res.string.sport_picker_no_matches), style = MaterialTheme.typography.bodyMedium)
@@ -133,13 +134,7 @@ private fun ActivityTypeSheet(
         // Full height, so the sheet doesn't jump as the search narrows the list.
         LazyColumn(Modifier.fillMaxSize()) {
             if (needle.isEmpty() && groups.isNotEmpty()) {
-                item(key = "allTypes") {
-                    Text(
-                        stringResource(Res.string.sport_picker_all_types),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
+                item(key = "allTypes") { AppSectionHeader(stringResource(Res.string.sport_picker_all_types), Modifier.padding(top = 8.dp)) }
             }
             sportTypeList(
                 groups,

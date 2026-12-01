@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRangeSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -77,7 +78,7 @@ private fun Form(state: CreateSegmentState, route: String, padding: PaddingValue
     val units = LocalUnitSystem.current
     ReadableScrollColumn(padding, Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ActivityMap(route, Modifier.fillMaxWidth(), gaps = state.routeGaps, highlight = state.highlight)
-        Text(CreateSegmentTexts.range.string(), style = MaterialTheme.typography.titleSmall)
+        AppSectionHeader(CreateSegmentTexts.range.string(), inset = 0.dp)
         AppRangeSlider(
             value = state.start..state.end,
             onValueChange = { range -> state.eventSink(CreateSegmentEvent.SelectionChanged(range.start, range.endInclusive)) },

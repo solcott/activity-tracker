@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -99,7 +100,11 @@ fun PrivacyZonesUi(state: PrivacyZonesState, modifier: Modifier = Modifier) {
                     }
                 }
                 HorizontalDivider()
-                Text(stringResource(Res.string.privacy_zones_hide_ends), style = MaterialTheme.typography.titleMedium)
+                AppSectionHeader(
+                    stringResource(Res.string.privacy_zones_hide_ends),
+                    help = stringResource(Res.string.privacy_zones_hide_ends_help),
+                    inset = 0.dp,
+                )
                 DistanceField(
                     selected = state.hideEndsMeters,
                     choices = state.hideEndsChoices,
@@ -107,7 +112,6 @@ fun PrivacyZonesUi(state: PrivacyZonesState, modifier: Modifier = Modifier) {
                     enabled = enabled,
                     onSelect = { state.eventSink(PrivacyZonesEvent.HideEndsChanged(it)) },
                 )
-                Text(stringResource(Res.string.privacy_zones_hide_ends_help), style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Text(
                     stringResource(Res.string.privacy_zones_others_note),

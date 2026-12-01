@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
@@ -75,14 +76,11 @@ fun PlaceNames(
             AppSecondaryButton(onClick = { send(PlaceNameEvent.ProposeName) }) { Text(PlaceNameTexts.propose.string()) }
         }
         if (proposals.isNotEmpty()) {
-            Text(PlaceNameTexts.proposals.string(), style = MaterialTheme.typography.titleMedium)
-            if (canVote && !canVoteHere) {
-                Text(
-                    PlaceNameTexts.votingUnavailable.string(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            AppSectionHeader(
+                PlaceNameTexts.proposals.string(),
+                help = PlaceNameTexts.votingUnavailable.string().takeIf { canVote && !canVoteHere },
+                inset = 0.dp,
+            )
             proposals.forEach { proposal ->
                 Proposal(
                     proposal,

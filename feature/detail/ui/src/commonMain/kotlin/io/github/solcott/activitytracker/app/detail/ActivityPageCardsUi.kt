@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.string
@@ -165,11 +166,7 @@ internal fun CardGrid(
                 if (row.heading) {
                     key(MORE_CHARTS) {
                         AnimatedVisibility(visibleState = remember { MutableTransitionState(false) }.apply { targetState = true }) {
-                            Text(
-                                ActivityPageTexts.moreCharts.string(),
-                                Modifier.padding(top = 4.dp).semantics { heading() },
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                            AppSectionHeader(ActivityPageTexts.moreCharts.string(), Modifier.padding(top = 4.dp))
                         }
                     }
                 }

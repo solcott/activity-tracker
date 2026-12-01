@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -131,23 +132,20 @@ private fun RegularsCard(regulars: RegularsSummary, onClick: () -> Unit, modifie
 @Composable
 private fun Conditions(conditions: DiveSiteConditions, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
-    AppCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(DiveSiteTexts.conditionsTitle.string(), style = MaterialTheme.typography.titleSmall)
-            Text(
-                DiveSiteTexts.conditionsFrom(conditions).string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            for (line in DiveSiteTexts.conditionLines(conditions, units)) Text(line.string())
-            for (line in DiveSiteTexts.monthLines(conditions, units)) Text(line.string(), style = MaterialTheme.typography.bodySmall)
+    Column(modifier.fillMaxWidth()) {
+        AppSectionHeader(DiveSiteTexts.conditionsTitle.string(), help = DiveSiteTexts.conditionsFrom(conditions).string())
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (line in DiveSiteTexts.conditionLines(conditions, units)) Text(line.string())
+                for (line in DiveSiteTexts.monthLines(conditions, units)) Text(line.string(), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
 
 /** The dives at the site, newest first, each opening its page, then the next page's spinner or failure, or that there are none. */
 private fun LazyListScope.dives(state: DiveSiteState) {
-    item { Text(DiveSiteTexts.dives.string(), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium) }
+    item { AppSectionHeader(DiveSiteTexts.dives.string(), Modifier.padding(top = 8.dp)) }
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(DiveSiteEvent.RetryDives) }
     items(state.dives.items, key = { it.uri.value }) { dive ->
         val open = { state.eventSink(DiveSiteEvent.OpenDive(dive.uri)) }

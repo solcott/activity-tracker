@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
@@ -51,7 +52,7 @@ internal fun EditCombinationSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(CombinationTexts.members.string(), style = MaterialTheme.typography.labelLarge)
+            AppSectionHeader(CombinationTexts.members.string(), inset = 0.dp)
             activity.members.orEmpty().forEach { member ->
                 val name = memberName(member)
                 Row(verticalAlignment = Alignment.CenterVertically) {

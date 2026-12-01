@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -160,8 +161,7 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
 @Composable
 private fun ImportHeader(group: UploadImport, state: UploadsState) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(UploadImportTexts.source(group.source).string(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        AppSectionHeader(UploadImportTexts.source(group.source).string(), inset = 0.dp) {
             if (state.offersCancelRest(group)) {
                 val description = UploadImportTexts.cancelRest(group).string()
                 AppTextButton(

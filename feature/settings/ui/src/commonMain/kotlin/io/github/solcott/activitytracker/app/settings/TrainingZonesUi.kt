@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -146,8 +147,7 @@ private fun ThresholdRow(line: ZoneThresholdLine, modifier: Modifier = Modifier)
 /** "Heart rate zones" with the model they come from beside it. */
 @Composable
 private fun ZoneKindHeading(heading: String, model: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(heading, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    AppSectionHeader(heading, modifier.padding(top = 8.dp), inset = 0.dp) {
         Text(model, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -179,8 +179,11 @@ private fun AddSport(addable: ImmutableList<String>, onAdd: (String) -> Unit, mo
 @Composable
 private fun VisibilitySection(state: TrainingZonesState, approvesFollowers: Boolean, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.zones_visibility_heading), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(Res.string.zones_visibility_help), style = MaterialTheme.typography.bodySmall)
+        AppSectionHeader(
+            stringResource(Res.string.zones_visibility_heading),
+            help = stringResource(Res.string.zones_visibility_help),
+            inset = 0.dp,
+        )
         VisibilityPicker(
             state.visibility,
             { state.eventSink(TrainingZonesEvent.VisibilityChanged(it)) },

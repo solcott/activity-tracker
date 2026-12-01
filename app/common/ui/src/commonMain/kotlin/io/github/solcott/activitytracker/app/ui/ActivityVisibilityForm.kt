@@ -10,10 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -40,11 +38,7 @@ fun ActivityVisibilityForm(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        Text(
-            stringResource(Res.string.activity_privacy_heading),
-            Modifier.padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        )
+        AppSectionHeader(stringResource(Res.string.activity_privacy_heading), Modifier.padding(top = 8.dp), inset = 0.dp)
         VisibilityPicker(
             fields.activity,
             onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.segment.EffortRow
 import io.github.solcott.activitytracker.app.segment.SegmentKindIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -66,25 +67,27 @@ internal fun LazyListScope.lifts(state: ActivityDetailPage) {
 /** [lifts] in a card (segments/segment-lifts): each lift's name, how many times it was ridden and the time on it, with no PR or rank. */
 @Composable
 fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.padding(CARD_PADDING)) {
-            Text(stringResource(Res.string.detail_section_lifts), style = MaterialTheme.typography.titleMedium)
-            lifts.forEach { lift ->
-                Row(
-                    Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Bleed).clickable { onOpen(lift) }.highlightInset(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SegmentKindIcon(SegmentSportGroup.ALPINE, SegmentKind.LIFT)
-                    Column(Modifier.weight(1f)) {
-                        Text(lift.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            ActivityPageTexts.liftRides(lift).string(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+    Column(modifier) {
+        AppSectionHeader(stringResource(Res.string.detail_section_lifts))
+        AppCard {
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                lifts.forEach { lift ->
+                    Row(
+                        Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Bleed).clickable { onOpen(lift) }.highlightInset(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SegmentKindIcon(SegmentSportGroup.ALPINE, SegmentKind.LIFT)
+                        Column(Modifier.weight(1f)) {
+                            Text(lift.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                ActivityPageTexts.liftRides(lift).string(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(ActivityPageTexts.liftTime(lift), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     }
-                    Text(ActivityPageTexts.liftTime(lift), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -98,14 +101,16 @@ fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, 
  */
 @Composable
 fun SegmentEffortsCard(groups: ImmutableList<SegmentEffortGroup>, onOpen: (EffortView) -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.padding(CARD_PADDING)) {
-            Text(stringResource(Res.string.detail_section_segments), style = MaterialTheme.typography.titleMedium)
-            groups.forEachIndexed { i, group ->
-                if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                // Every bar in a group starts past its deepest indent, so the bars share one axis and their spans line up.
-                val barIndent = INDENT * group.rows.maxOf { it.depth }
-                group.rows.forEach { row -> SegmentEffortRowItem(row, barIndent, onOpen) }
+    Column(modifier) {
+        AppSectionHeader(stringResource(Res.string.detail_section_segments))
+        AppCard {
+            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+                groups.forEachIndexed { i, group ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    // Every bar in a group starts past its deepest indent, so the bars share one axis and their spans line up.
+                    val barIndent = INDENT * group.rows.maxOf { it.depth }
+                    group.rows.forEach { row -> SegmentEffortRowItem(row, barIndent, onOpen) }
+                }
             }
         }
     }

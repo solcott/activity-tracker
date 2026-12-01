@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.handleLabel
@@ -114,12 +115,7 @@ fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizonta
 /** The count over the threads, as a list section's heading reads (`AppListSection`); the screen's bar already says they're comments. */
 @Composable
 private fun CommentsHeader(state: CommentsState, modifier: Modifier = Modifier) {
-    Text(
-        CommentsTexts.count(state).string(),
-        modifier.padding(top = 4.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
+    AppSectionHeader(CommentsTexts.count(state).string(), modifier.padding(top = 4.dp), inset = 0.dp)
 }
 
 @Composable
