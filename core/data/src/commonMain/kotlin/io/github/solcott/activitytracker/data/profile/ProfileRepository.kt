@@ -317,7 +317,9 @@ class ProfileRepository(
         )
         pendingFollows.wrote(profile.did, null)
         val unfollowed = pendingFollows.applyTo(profile)
+        // Used once: the next read of the profile lays its details again.
         val laid = laidDetails.value[profile.did]
+        laidDetails.update { it - profile.did }
         return if (laid != null && laid.shown == profile.details) unfollowed.copy(details = laid.public) else unfollowed
     }
 }
