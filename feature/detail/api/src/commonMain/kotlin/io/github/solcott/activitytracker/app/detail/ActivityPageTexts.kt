@@ -167,7 +167,7 @@ object ActivityPageTexts {
     val hiddenShow: AppText = AppText.named("label_hidden_show")
 
     /** What the map draws ([ActivityDetailPage.route]) for a native map; null with no route. */
-    fun routeMap(page: ActivityDetailPage): RouteMap? = page.route?.let { RouteMap.of(it.polyline, it.gaps, it.ends) }
+    fun routeMap(page: ActivityDetailPage): RouteMap? = page.route?.routeMap
 
     /** The map's lock on the owner's page, when the Map category is narrower than the activity; null otherwise. */
     fun mapLock(page: ActivityDetailPage): LockLine? =

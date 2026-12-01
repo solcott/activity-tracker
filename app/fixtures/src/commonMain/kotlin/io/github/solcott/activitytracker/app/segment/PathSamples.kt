@@ -106,33 +106,24 @@ object PathSamples {
 
     /** [loaded] with its segments' conditions (segments/trail-reports): Ridge Run closed, on the map too. */
     val conditions: PathState
-        get() {
-            // The roll-up's closed segment is this page's stretch, so its row and its line show it.
-            val stretch = groups[1].shown
-            val card = TrailReportSamples.pathCard
-            val rows =
-                card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
-            return loaded.copy(
-                conditions = card.copy(segments = rows.toImmutableList()),
-                mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
-            )
-        }
+        get() = withConditions(TrailReportSamples.pathCard)
 
     /**
      * [loaded] with the trail officially closed by Draper City (segments/official-trail-status): its band in the card, Lone Peak (this
      * page's stretch) officially closed first, its row and line marked Closed.
      */
     val officialClosed: PathState
-        get() {
-            val stretch = groups[1].shown
-            val card = TrailReportSamples.pathCardOfficial
-            val rows =
-                card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
-            return loaded.copy(
-                conditions = card.copy(segments = rows.toImmutableList()),
-                mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
-            )
-        }
+        get() = withConditions(TrailReportSamples.pathCardOfficial)
+
+    /** [loaded] with [card]'s conditions, whose first, closed segment is this page's stretch, so its row and its line show it. */
+    private fun withConditions(card: PathConditionsCard): PathState {
+        val stretch = groups[1].shown
+        val rows = card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
+        return loaded.copy(
+            conditions = card.copy(segments = rows.toImmutableList()),
+            mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
+        )
+    }
 
     /**
      * [loaded] with its land manager's photo and description (segments/path-media), both Draper City's under CC BY 4.0, so one line credits

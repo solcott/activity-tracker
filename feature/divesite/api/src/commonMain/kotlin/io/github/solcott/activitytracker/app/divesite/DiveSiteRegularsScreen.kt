@@ -47,7 +47,7 @@ data class DiveSiteRegularsState(
     fun accents(entry: DiveSiteRegularEntry): Boolean = entry.rank == 1
 
     /** Whether [entry] is the viewer's own, marked as theirs wherever it shows. */
-    fun isOwn(entry: DiveSiteRegularEntry): Boolean = RankBoards.isOwn((entries.meta?.viewer ?: viewerEntry)?.athlete, entry.athlete)
+    fun isOwn(entry: DiveSiteRegularEntry): Boolean = RankBoards.isOwn(entries.meta?.viewer?.athlete, viewerEntry?.athlete, entry.athlete)
 }
 
 sealed interface DiveSiteRegularsEvent {

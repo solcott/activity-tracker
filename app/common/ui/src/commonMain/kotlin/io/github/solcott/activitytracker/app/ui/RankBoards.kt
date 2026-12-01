@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
@@ -227,6 +229,46 @@ fun <E : Any> LazyListScope.rankBoardRows(
     pagedRows(entries, errorKind, onRetry, key, empty = null, row)
     pagedFooter(entries, errorKind, onRetry) {
         EmptyListText(stringResource(emptyText), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * A rank board's screen (segments' leaderboards and Mayors, a dive site's Regulars): a [ListScreen] titled [title], with [header] under its
+ * bar and [top] items over the [rankBoardRows] of [entries], each drawn by [row], which loads the next page at the end; and [ownPlace], the
+ * viewer's own row while it isn't among them, in an [OwnPlaceBar].
+ */
+@Composable
+@Suppress("LongParameterList") // A paged board's state, its events and the pieces a board fills in.
+fun <E : Any> RankBoardScreen(
+    title: String,
+    entries: PagedState<E, *>,
+    errorKind: UiError.Kind,
+    emptyText: StringResource,
+    onBack: () -> Unit,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
+    key: (E) -> Any,
+    ownPlace: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = 4.dp,
+    header: (@Composable () -> Unit)? = null,
+    top: LazyListScope.() -> Unit = {},
+    row: @Composable (E) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    LoadMoreAtEnd(listState, entries.canLoadMore, onLoadMore)
+
+    ListScreen(
+        title = title,
+        onBack = onBack,
+        modifier = modifier,
+        listState = listState,
+        verticalPadding = verticalPadding,
+        header = header,
+        bottomBar = { OwnPlaceBar(ownPlace) },
+    ) {
+        top()
+        rankBoardRows(entries, errorKind, onRetry, emptyText, key, row)
     }
 }
 

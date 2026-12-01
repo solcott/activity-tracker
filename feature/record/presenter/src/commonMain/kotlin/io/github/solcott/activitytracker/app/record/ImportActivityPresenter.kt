@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityPage
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.app.uiErrorOf
@@ -640,11 +641,8 @@ private fun pendingThresholds(training: TrainingDetails?, activity: ImportedActi
  * import still works.
  */
 @Composable
-private fun rememberOwnProfile(profiles: ProfileRepository): OwnProfile? {
-    var own by rememberRetained { mutableStateOf<OwnProfile?>(null) }
-    LaunchedEffect(Unit) { runSuspendCatching { profiles.ownProfile() }.onSuccess { own = it } }
-    return own
-}
+private fun rememberOwnProfile(profiles: ProfileRepository): OwnProfile? =
+    rememberRetainedExtra(Unit) { runSuspendCatching { profiles.ownProfile() }.getOrNull() }
 
 /**
  * Updates thresholds from a saved [activity], when the athlete was shown changes ([previewed]). The activity is saved either way; a failed
