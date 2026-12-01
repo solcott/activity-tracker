@@ -193,34 +193,41 @@ class RuleParityTest : CommentTestBase() {
         }
     }
 
+    /** `mayPair` and `pairRuleHolds` on a pair of [a]'s and [b]'s activities, with grouping choices [modeA] and [modeB]. */
+    private fun pairOutcome(a: String, modeA: String, b: String, modeB: String): Pair<Boolean, Boolean> =
+        transaction(db) {
+            ActivityGroupPairs.deleteAll()
+            listOf(a to modeA, b to modeB).forEach { (did, mode) ->
+                GroupPrefs.upsert {
+                    it[GroupPrefs.did] = did
+                    it[GroupPrefs.mode] = mode
+                    it[updatedAt] = 0
+                }
+            }
+            ActivityGroupPairs.insert {
+                it[activityA] = "at://$a/${Nsid.FEED_ACTIVITY}/3ka"
+                it[activityB] = "at://$b/${Nsid.FEED_ACTIVITY}/3kb"
+                it[authorA] = a
+                it[authorB] = b
+                it[visibilityA] = Visibility.PUBLIC
+                it[visibilityB] = Visibility.PUBLIC
+                it[matchedAt] = 0
+            }
+            mayPair(a, modeA, b, modeB) to ActivityGroupPairs.selectAll().where { pairRuleHolds() }.any()
+        }
+
     @Test
     fun mayPairAgreesWithPairRuleHoldsOverEveryGraph() {
         val modes = listOf(GroupMode.OFF, GroupMode.CONNECTED, GroupMode.ANYONE, "sometimes")
+        val cases = modes.flatMap { modeA ->
+            modes.flatMap { modeB -> listOf(alice to bob, bob to alice).map { Triple(modeA, modeB, it) } }
+        }
         var paired = 0
         for (state in matrix(alice, bob)) {
             apply(alice, bob, state)
-            for (modeA in modes) for (modeB in modes) for ((a, b) in listOf(alice to bob, bob to alice)) {
-                val (kotlin, sql) =
-                    transaction(db) {
-                        ActivityGroupPairs.deleteAll()
-                        listOf(a to modeA, b to modeB).forEach { (did, mode) ->
-                            GroupPrefs.upsert {
-                                it[GroupPrefs.did] = did
-                                it[GroupPrefs.mode] = mode
-                                it[updatedAt] = 0
-                            }
-                        }
-                        ActivityGroupPairs.insert {
-                            it[activityA] = "at://$a/${Nsid.FEED_ACTIVITY}/3ka"
-                            it[activityB] = "at://$b/${Nsid.FEED_ACTIVITY}/3kb"
-                            it[authorA] = a
-                            it[authorB] = b
-                            it[visibilityA] = Visibility.PUBLIC
-                            it[visibilityB] = Visibility.PUBLIC
-                            it[matchedAt] = 0
-                        }
-                        mayPair(a, modeA, b, modeB) to ActivityGroupPairs.selectAll().where { pairRuleHolds() }.any()
-                    }
+            for ((modeA, modeB, pair) in cases) {
+                val (a, b) = pair
+                val (kotlin, sql) = pairOutcome(a, modeA, b, modeB)
                 val on = GroupMode.isOn(modeA) && GroupMode.isOn(modeB)
                 val connected = modeA == GroupMode.CONNECTED || modeB == GroupMode.CONNECTED
                 val expected = on && !state.blocked && (!connected || state.bEffectivelyFollowsA || state.aFollowsB)

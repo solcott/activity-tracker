@@ -23,7 +23,18 @@ class InviteGrantTest {
 
     /** The core fields an invite grants; the rest (the description, temperature, devices, photos, dive data…) stay the inviter's. */
     private val grantedCore =
-        setOf("sport", "subSport", "title", "elapsedTime", "movingTime", "distance", "elevationGain", "elevationLoss", "utcOffset", "createdAt")
+        setOf(
+            "sport",
+            "subSport",
+            "title",
+            "elapsedTime",
+            "movingTime",
+            "distance",
+            "elevationGain",
+            "elevationLoss",
+            "utcOffset",
+            "createdAt",
+        )
 
     private val full =
         ActivityRecord(
