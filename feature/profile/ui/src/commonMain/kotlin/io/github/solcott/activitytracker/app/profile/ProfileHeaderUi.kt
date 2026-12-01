@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -138,16 +139,41 @@ private fun Sports(sports: ImmutableList<ProfileSport>) {
     if (sports.isEmpty()) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         sports.forEach { sport ->
-            Row(
-                Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ActivityTypeIcon(sport.type, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(sport.label.string(), style = MaterialTheme.typography.labelLarge)
-            }
+            SportPill(sport.label.string(), { ActivityTypeIcon(sport.type, it, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
         }
+    }
+}
+
+/**
+ * A sport as the profile lists it: its [icon] (given the icon's size) and [label] in a hairline pill. With [onClick] the pill is a button
+ * (edit profile's, which open the sports sheet), its press layer clipped to the pill.
+ */
+@Composable
+internal fun SportPill(
+    label: String,
+    icon: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Row(
+        modifier
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            // Clipped only when it's a button, so its press layer stays in the pill; the profile's pills draw as they always have.
+            .then(
+                if (onClick != null) {
+                    Modifier.clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon(Modifier.size(18.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = color)
     }
 }
 

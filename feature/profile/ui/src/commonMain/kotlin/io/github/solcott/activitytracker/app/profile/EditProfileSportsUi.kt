@@ -2,8 +2,9 @@ package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -15,10 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.TapField
+import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
 import io.github.solcott.activitytracker.app.ui.rememberOpenCategories
@@ -30,19 +33,32 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_sports_done
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The sports listed on the profile, as a field that opens a sheet of each category's sports to tick, with a note that everyone sees them.
+ * The sports listed on the profile, as the profile shows them: a pill each, then Add. Any of them opens a sheet of each category's sports
+ * to tick. A note says everyone sees them.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier) {
     var choosing by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TapField(
-            state.sportsLabel.string(),
-            EditProfileTexts.sportsLabel.string(),
-            onClick = { choosing = true },
-            Modifier.fillMaxWidth(),
-            state.loaded,
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(EditProfileTexts.sportsLabel.string(), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EditProfileTexts.sportPills(state).forEach { sport ->
+                SportPill(
+                    sport.label.string(),
+                    { ActivityTypeIcon(sport.type, it, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = { choosing = true },
+                    enabled = state.loaded,
+                )
+            }
+            SportPill(
+                EditProfileTexts.sportsAdd.string(),
+                { PlatformIcon(AppIcon.Add, null, it, tint = MaterialTheme.colorScheme.primary, size = 18.dp) },
+                onClick = { choosing = true },
+                enabled = state.loaded,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(
             EditProfileTexts.sportsHint.string(),
             style = MaterialTheme.typography.bodySmall,
