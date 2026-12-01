@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -111,7 +110,12 @@ private fun CategoryPickers(fields: VisibilityFields, enabled: Boolean, modifier
 @Composable
 private fun Resets(fields: VisibilityFields, enabled: Boolean) {
     if (!fields.offersMatchActivity && !fields.offersDefaults) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            columnGap(8.dp)
+        },
+    ) {
         if (fields.offersMatchActivity) {
             AppTextButton(onClick = { fields.eventSink(VisibilityEvent.MatchActivity) }, enabled = enabled) {
                 Text(stringResource(Res.string.detail_visibility_match_activity))

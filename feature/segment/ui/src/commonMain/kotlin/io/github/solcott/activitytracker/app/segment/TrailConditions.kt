@@ -5,8 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +61,6 @@ import org.jetbrains.compose.resources.stringResource
  * icon, and its riders line; the other tags as chips; the newest note; or, with nothing current, that there's nothing and the last report.
  * Then the photo strip with "+13" over its last one and See all, the question for a recent rider, and Report conditions and Add photos.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ConditionsCard(card: ConditionsCard, send: (ReportEvent) -> Unit, modifier: Modifier = Modifier) {
     AppCard(modifier.fillMaxWidth().testTag(CONDITIONS_CARD_TAG)) {
@@ -91,7 +90,12 @@ internal fun ConditionsCard(card: ConditionsCard, send: (ReportEvent) -> Unit, m
                 }
             }
             if (card.tags.isNotEmpty() && card.empty == null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlexBox(
+                    config = {
+                        wrap(FlexWrap.Wrap)
+                        gap(8.dp)
+                    },
+                ) {
                     card.tags.forEach { ConditionChip(it) }
                 }
             }

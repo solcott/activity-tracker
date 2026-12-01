@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -72,7 +72,6 @@ fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
     ReportingHost(state.reporting)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReportRow(row: TrailReportRow, heading: AppText?, state: TrailReportsState) {
     Column {
@@ -99,7 +98,12 @@ private fun ReportRow(row: TrailReportRow, heading: AppText?, state: TrailReport
                     RowMenu(row, state)
                 }
                 if (row.tags.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlexBox(
+                        config = {
+                            wrap(FlexWrap.Wrap)
+                            gap(8.dp)
+                        },
+                    ) {
                         row.tags.forEach { ConditionChip(it, closed = TrailReportTexts.isClosed(it)) }
                     }
                 }

@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -96,7 +96,6 @@ private fun Photo(page: TrailPhotoPage, zoomed: Boolean, onTap: () -> Unit) {
 }
 
 /** Who took the shown photo, when and with which report, its alt text, and See report and See segment, wrapping when they don't fit. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
     Column(
@@ -113,7 +112,9 @@ private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
         Text(page.author, color = Color.White, style = MaterialTheme.typography.titleSmall)
         Text(page.caption.string(), color = Color.White.copy(alpha = MUTED_ALPHA), style = MaterialTheme.typography.bodySmall)
         page.alt?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium) }
-        FlowRow {
+        FlexBox(
+            config = { wrap(FlexWrap.Wrap) },
+        ) {
             AppTextButton(onClick = { state.eventSink(TrailPhotosEvent.OpenReport) }) {
                 Text(stringResource(Res.string.trail_photo_see_report), color = Color.White)
             }
