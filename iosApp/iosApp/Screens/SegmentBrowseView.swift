@@ -49,9 +49,7 @@ struct SegmentBrowseView: View {
         let chips = list.elements(as: (any BrowseChip).self)
         return AppMenuChip(
             nil, filled: filled,
-            selection: Binding(
-                get: { chips.firstIndex { state.isChosen(chip: $0) } ?? 0 },
-                set: { send(chips[$0].event) }),
+            selection: .chosenIndex(in: chips, isChosen: { state.isChosen(chip: $0) }) { send($0.event) },
             options: Array(chips.indices),
             optionLabel: { AppStrings.string(chips[$0].label) })
     }

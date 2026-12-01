@@ -113,11 +113,7 @@ struct PathPage: View {
             }
             if state.searchable {
                 let sorts = state.sorts
-                Picker(
-                    selection: Binding(
-                        get: { sorts.firstIndex { state.isChosen(sort: $0) } ?? 0 },
-                        set: { send(state.sortEvent(sort: sorts[$0])) })
-                ) {
+                Picker(selection: .chosenIndex(in: sorts, isChosen: { state.isChosen(sort: $0) }) { send(state.sortEvent(sort: $0)) }) {
                     ForEach(Array(sorts.enumerated()), id: \.offset) { index, sort in
                         Text(PathTexts.shared.sort(option: sort)).tag(index)
                     }
