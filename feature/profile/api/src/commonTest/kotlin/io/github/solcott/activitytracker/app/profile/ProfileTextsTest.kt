@@ -132,6 +132,19 @@ class ProfileTextsTest {
     }
 
     @Test
+    fun theOwnerIsOfferedAddDetailsWhileTheAboutCardWouldShowOnlyWhenTheyJoined() {
+        assertTrue(state(bob, isSelf = true).offersAddDetails)
+        // Training with no default threshold shows no row, so it still offers Add details.
+        val overridesOnly = bob.copy(details = ProfileDetails(training = TrainingDetails(heartRateZoneModel = "frielRunning")))
+        assertTrue(state(overridesOnly, isSelf = true).offersAddDetails)
+        val withFtp = bob.copy(details = ProfileDetails(training = TrainingDetails(functionalThresholdPower = 250)))
+        assertFalse(state(withFtp, isSelf = true).offersAddDetails)
+        assertFalse(state(bob.copy(details = ProfileDetails(gender = "female")), isSelf = true).offersAddDetails)
+        assertFalse(state(bob, isSelf = false).offersAddDetails)
+        assertFalse(state(null, isSelf = true).offersAddDetails)
+    }
+
+    @Test
     fun onlyTheAthletesOwnProfileMarksEachDetailsAudience() {
         val visibility =
             DetailsVisibility(

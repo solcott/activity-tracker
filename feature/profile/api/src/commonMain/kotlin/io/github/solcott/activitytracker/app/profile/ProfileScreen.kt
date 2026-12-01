@@ -175,11 +175,7 @@ data class ProfileState(
 
     /** The owner's "Add details" in the About card while it holds only when they joined: only on their own profile. */
     val offersAddDetails: Boolean
-        get() =
-            isSelf &&
-                profile?.details.let {
-                    it == null || listOf(it.location, it.birthDate, it.gender, it.height, it.weight, it.training).all { v -> v == null }
-                }
+        get() = isSelf && profile?.let { !ProfileTexts.hasAboutDetails(it.details) } == true
 
     /** The counts under the header. */
     val counts: List<ProfileCount>

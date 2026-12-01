@@ -126,6 +126,19 @@ object ProfileTexts {
     }
 
     /**
+     * Whether [details] give the About card a row beyond when the athlete joined, as [aboutRows] lays them out: training counts only with a
+     * default threshold set, since a sport's override or the history shows no row.
+     */
+    fun hasAboutDetails(details: ProfileDetails?): Boolean =
+        details != null &&
+            (details.location.let { it != null && (it.locality != null || it.region != null || it.country != null) } ||
+                details.birthDate != null ||
+                details.gender != null ||
+                details.height != null ||
+                details.weight != null ||
+                details.training?.let(::training) != null)
+
+    /**
      * Who may see [group] on the athlete's own profile: its tier, Only me when none is chosen (as edit profile shows it), and Public for
      * when they joined (null [group]), which is the public record's.
      */
