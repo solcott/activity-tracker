@@ -96,6 +96,16 @@ object FigureTexts {
     fun cardTitle(card: MetricCard): AppText = if (card.pace != null) AppText.named("chart_pace") else section(card.section)
 
     /**
+     * A card's first row read as one sentence, for a screen reader: its title, then its first two headline figures, each its label and
+     * value ("Heart rate, Average 142 bpm, Max 171 bpm"), the values read as [value] reads them.
+     */
+    fun cardSpoken(card: MetricCard, units: UnitSystem, now: Instant, zone: TimeZone): AppText =
+        AppText.joined(
+            listOf(cardTitle(card)) +
+                card.headline.take(SPOKEN_HEADLINES).map { AppText.named(SPACE_PAIR, label(it), value(it.value, units, now, zone)) },
+        ) ?: cardTitle(card)
+
+    /**
      * How many columns the hero lays [count] figures out in (feed/activity-page-layout): three or fewer on one row, so a short page reads
      * as a short post; four two by two, so none sits alone on a row; more three to a row, or two when the column is [narrow] (under
      * [HERO_THREE_COLUMNS_WIDTH] wide).
@@ -218,6 +228,9 @@ object FigureTexts {
     /** "%1$s · %2$s". */
     const val DOT_PAIR = "text_dot_pair"
 
+    /** "%1$s %2$s". */
+    private const val SPACE_PAIR = "text_space_pair"
+
     /** "%1$s → %2$s". */
     const val ARROW_PAIR = "text_arrow_pair"
 
@@ -285,6 +298,7 @@ object FigureTexts {
         }
     }
 
+    private const val SPOKEN_HEADLINES = 2
     private const val FEW_HERO_FIGURES = 3
     private const val FOUR_HERO_FIGURES = 4
     private const val THREE_COLUMNS = 3

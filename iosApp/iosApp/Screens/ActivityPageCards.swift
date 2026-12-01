@@ -322,13 +322,9 @@ struct CardHeaderRow: View {
         FigureValueText.string(figure.value, units: stats.units, clock: clock)
     }
 
-    /// The row read as one sentence: its title, then each headline figure's label and value.
+    /// The row read as one sentence: its title, then each headline figure's label and value (`FigureTexts.cardSpoken`).
     private var spoken: String {
-        let title = AppStrings.string(FigureTexts.shared.cardTitle(card: card))
-        let figures = card.headline.elements(as: Figure.self).prefix(2).map {
-            "\(AppStrings.string(FigureTexts.shared.label(figure: $0))) \(value($0))"
-        }
-        return ([title] + figures).joined(separator: ", ")
+        clock.string(FigureTexts.shared.cardSpoken(card: card, units: stats.units, now: clock.now, zone: clock.kotlinZone))
     }
 }
 
