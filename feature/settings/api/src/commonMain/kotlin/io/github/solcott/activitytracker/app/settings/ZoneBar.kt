@@ -14,7 +14,8 @@ object ZoneBar {
      * has no width of its own, so it takes the median of the bounded ones; with none bounded, every zone is as wide.
      */
     fun weights(zones: List<Zone>): List<Int> {
-        val bounded = zones.mapNotNull { zone -> zone.high?.takeIf { zone.low > 0 }?.let { it - zone.low + 1 } }.sorted()
+        // Every width is at least 1, since a bar segment can't be 0 wide: two zones starting at one rounded value leave one empty.
+        val bounded = zones.mapNotNull { zone -> zone.high?.takeIf { zone.low > 0 }?.let { (it - zone.low + 1).coerceAtLeast(1) } }.sorted()
         val open = bounded.getOrNull(bounded.size / 2) ?: 1
         return zones.map { zone ->
             val high = zone.high

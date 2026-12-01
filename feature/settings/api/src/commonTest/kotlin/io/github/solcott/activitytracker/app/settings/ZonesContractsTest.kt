@@ -24,6 +24,22 @@ import kotlinx.collections.immutable.toImmutableList
 /** What the zones contracts offer both UIs (dev/ios-swift-interop, "Zones are named the same in both UIs" in dev/shared-display-text). */
 class ZonesContractsTest {
     @Test
+    fun zoneBarWeightsAreNeverZeroWhenZonesStartAtOneValue() {
+        // Two zones rounded to one start leave the first with no range of its own, and most of the bounded ones here are empty.
+        val zones =
+            listOf(
+                Zone("1", ZoneName.Recovery, 0, 29),
+                Zone("2", ZoneName.Aerobic, 30, 29),
+                Zone("3", ZoneName.Tempo, 30, 29),
+                Zone("4", ZoneName.SubThreshold, 30, 31),
+                Zone("5", ZoneName.Recovery, 32, null),
+            )
+        val weights = ZoneBar.weights(zones)
+        assertEquals(zones.size, weights.size)
+        assertTrue(weights.all { it >= 1 }, "weights $weights")
+    }
+
+    @Test
     fun aSportsKindsAreObjectsInTheOrderTheyShow() {
         assertEquals(listOf(ZoneKind.HeartRate, ZoneKind.Power), ZoneKindOption.forSport(null).map { it.kind })
         assertEquals(listOf(ZoneKind.HeartRate, ZoneKind.Power, ZoneKind.Speed), ZoneKindOption.forSport(Sport.RUN).map { it.kind })
