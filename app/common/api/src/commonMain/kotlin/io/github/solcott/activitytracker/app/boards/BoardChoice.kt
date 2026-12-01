@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.boards
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -47,6 +48,25 @@ object RankBoardTexts {
         BoardChoice.of(LeaderboardScope.all, chosen, narrows = chosen != LeaderboardScope.EVERYONE) {
             AppText.named("leaderboard_scope_$it")
         }
+
+    /**
+     * A board's date range, a [BoardPeriod] value (a segment's leaderboard and Mayors offer them all, a dive site's Regulars all time, this
+     * year and last year).
+     */
+    fun periodLabel(period: String): AppText =
+        AppText.named(
+            when (period) {
+                BoardPeriod.TODAY -> "board_period_today"
+                BoardPeriod.ALL_TIME -> "leaderboard_period_all_time"
+                BoardPeriod.THIS_YEAR -> "leaderboard_period_year"
+                BoardPeriod.LAST_YEAR -> "mayor_period_last_year"
+                BoardPeriod.THIS_MONTH -> "leaderboard_period_month"
+                BoardPeriod.LAST_MONTH -> "mayor_period_last_month"
+                BoardPeriod.THIS_WEEK -> "mayor_period_this_week"
+                BoardPeriod.LAST_WEEK -> "mayor_period_last_week"
+                else -> "mayor_period_last_90_days"
+            },
+        )
 
     /** A place on a board: a label, not a quantity, so never grouped (ui/number-format). */
     fun rank(rank: Int): AppText = AppText.written(rank.toString())
