@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Every value the athlete's thresholds have had (ui/settings-layout), drawn from the states `ThresholdHistoryPresenter` publishes: the
-/// defaults, then each sport with history, as a group that expands to each threshold's value now, its change, its step chart and its
+/// defaults, then each sport with history, as a group whose row (its name over what it covers, its counts, a chevron) expands to each threshold's value now, its change, its step chart and its
 /// values (each removable), or collapses to a tile per threshold with its sparkline. What it says and charts is Kotlin's
 /// (`ThresholdHistoryTexts`, the state's getters), shared with the Compose page.
 ///
@@ -61,17 +61,17 @@ private struct GroupSection: View {
             Button {
                 state.eventSink(ThresholdHistoryEvent.ToggleGroup(sport: group.sport))
             } label: {
+                // As the zone pages' strips: the name over what it covers, its counts, and a trailing chevron.
                 HStack(spacing: 12) {
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.tint)
-                        .rotationEffect(.degrees(group.expanded ? 90 : 0))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(texts.heading(group: group)).font(.headline).foregroundStyle(.primary)
-                        Text(texts.help(group: group)).font(.caption).foregroundStyle(.secondary)
+                        Text(texts.heading(group: group)).foregroundStyle(.primary)
+                        Text(texts.help(group: group)).font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     Text(texts.summary(group: group)).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    Image(group.expanded ? AppIcon.chevronUp : AppIcon.chevronDown)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
                 .contentShape(Rectangle())
             }
@@ -153,10 +153,10 @@ private struct ValueRow: View {
             if row.current {
                 Text(.zonesHistoryCurrent)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(.onAccent))
+                    .foregroundStyle(.tint)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
-                    .background(Color.accentColor, in: Capsule())
+                    .background(Color.accentColor.opacity(0.15), in: Capsule())
             }
             if state.isRemoving(row: row) {
                 AppProgress(small: true).frame(width: 28)
