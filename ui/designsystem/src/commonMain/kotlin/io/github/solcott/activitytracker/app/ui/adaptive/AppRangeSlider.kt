@@ -54,10 +54,11 @@ fun AppRangeSlider(
     precision: ((below: Dp) -> Float)? = null,
     onPrecisionChange: (Float?) -> Unit = {},
 ) {
+    // Controlled: Material's state-taking slider only reports a drag through onValueChange, so the state follows value.
+    val state = remember(valueRange) { RangeSliderState(value.start, value.endInclusive, trackRange = valueRange) }
+    state.startValue = value.start
+    state.endValue = value.endInclusive
     if (labels == null && precision == null) {
-        val state = remember(valueRange) { RangeSliderState(value.start, value.endInclusive, trackRange = valueRange) }
-        state.startValue = value.start
-        state.endValue = value.endInclusive
         RangeSlider(
             state = state,
             onValueChange = onValueChange,
@@ -72,14 +73,13 @@ fun AppRangeSlider(
         val thumbWidth = remember { mutableIntStateOf(0) }
         val startInteractions = remember { MutableInteractionSource() }
         RangeSlider(
-            value = value,
+            state = state,
             onValueChange = onValueChange,
-            valueRange = valueRange,
             // Material's thumbs read as "Range start" with a percentage; the two nodes below say what they are instead.
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
-            startInteractionSource = startInteractions,
+            startThumbInteractionSource = startInteractions,
             startThumb = {
                 SliderDefaults.Thumb(
                     interactionSource = startInteractions,
