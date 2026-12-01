@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -241,7 +242,8 @@ private fun FactRow(fact: ProfileFact) {
             Text(fact.value.string(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
             if (audience != null) {
                 Row(
-                    Modifier.semantics { description?.let { contentDescription = it } },
+                    // The description stands for the visible word, so it's read once.
+                    Modifier.clearAndSetSemantics { contentDescription = description ?: audience },
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
