@@ -1,48 +1,61 @@
 package io.github.solcott.activitytracker.app.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.sportLabel
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_edit
 import io.github.solcott.activitytracker.composeApp.resources.zones_add_sport
 import io.github.solcott.activitytracker.composeApp.resources.zones_history
+import io.github.solcott.activitytracker.composeApp.resources.zones_sets_heading
+import io.github.solcott.activitytracker.composeApp.resources.zones_sets_help
 import io.github.solcott.activitytracker.composeApp.resources.zones_sports_help
 import io.github.solcott.activitytracker.composeApp.resources.zones_title
 import io.github.solcott.activitytracker.composeApp.resources.zones_visibility_heading
 import io.github.solcott.activitytracker.composeApp.resources.zones_visibility_help
+import io.github.solcott.activitytracker.composeApp.resources.zones_visibility_strip_help
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.training.Zone
@@ -77,57 +90,130 @@ fun TrainingZonesUi(state: TrainingZonesState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The visibility, the history, then the defaults and each sport, and adding a sport. */
+/**
+ * Who sees the zones, then the defaults and each sport folded to strips in one card with Add a sport as its last row, then the history. One
+ * strip is open at a time.
+ */
 @Composable
 private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Modifier = Modifier) {
+    // The open strip: a sport's token, DEFAULTS, VISIBILITY, or none; kept across a rotation.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val toggle = { key: String -> open = if (open == key) null else key }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (zones.hasZones) {
-            VisibilitySection(state, zones.approvesFollowers)
-            HorizontalDivider()
+            StripCard {
+                FoldStrip(
+                    title = stringResource(Res.string.zones_visibility_heading),
+                    summary = stringResource(Res.string.zones_visibility_strip_help),
+                    isOpen = open == VISIBILITY,
+                    onToggle = { toggle(VISIBILITY) },
+                    trailing = {
+                        AudienceMark(
+                            VisibilityTexts.mark(state.visibility).string(),
+                            VisibilityTexts.markDescription(state.visibility).string(),
+                            state.visibilityPublic,
+                        )
+                    },
+                ) {
+                    Text(
+                        stringResource(Res.string.zones_visibility_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    VisibilityPicker(
+                        state.visibility,
+                        { state.eventSink(TrainingZonesEvent.VisibilityChanged(it)) },
+                        zones.approvesFollowers,
+                        Modifier.fillMaxWidth(),
+                        enabled = !state.savingVisibility,
+                        options = state.visibilityOptions,
+                    )
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppSectionHeader(stringResource(Res.string.zones_sets_heading), help = stringResource(Res.string.zones_sets_help))
+            StripCard {
+                SetStrip(
+                    zones.defaults,
+                    open == DEFAULTS,
+                    { toggle(DEFAULTS) },
+                    onEdit = { state.eventSink(TrainingZonesEvent.EditDefaults) },
+                )
+                zones.sports.forEach { summary ->
+                    val sport = summary.sport ?: return@forEach
+                    StripDivider()
+                    SetStrip(summary, open == sport, { toggle(sport) }, onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) })
+                }
+                if (zones.addableSports.isNotEmpty()) {
+                    StripDivider()
+                    AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
+                }
+            }
+            if (zones.addableSports.isNotEmpty()) AppSectionFooter(stringResource(Res.string.zones_sports_help))
         }
         if (zones.hasHistory) {
-            AppSecondaryButton(onClick = { state.eventSink(TrainingZonesEvent.History) }) { Text(stringResource(Res.string.zones_history)) }
-            HorizontalDivider()
+            StripCard {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .highlight(placement = HighlightPlacement.Bleed)
+                        .clickable(role = Role.Button) { state.eventSink(TrainingZonesEvent.History) }
+                        .highlightInset(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.zones_history), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
-        ZoneSummarySection(zones.defaults, onEdit = { state.eventSink(TrainingZonesEvent.EditDefaults) })
-        zones.sports.forEach { summary ->
-            HorizontalDivider()
-            val sport = summary.sport ?: return@forEach
-            ZoneSummarySection(summary, onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) })
-        }
-        HorizontalDivider()
-        AddSport(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
     }
 }
 
-/** One set of zones: a heading with an Edit button, its thresholds, then each kind of zone it offers. */
+private const val VISIBILITY = "visibility"
+private const val DEFAULTS = "defaults"
+
+/**
+ * One set of zones as a strip: its name over its thresholds in brief. Open, every threshold it uses (a sport's own, or marked as the
+ * default's), each kind of zone it offers with its bar and rows, then Edit.
+ */
 @Composable
-private fun ZoneSummarySection(summary: ZoneSummary, onEdit: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(TrainingZonesTexts.heading(summary).string(), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+private fun SetStrip(summary: ZoneSummary, isOpen: Boolean, onToggle: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+    FoldStrip(
+        title = TrainingZonesTexts.heading(summary).string(),
+        summary = TrainingZonesTexts.summary(summary).string(),
+        isOpen = isOpen,
+        onToggle = onToggle,
+        modifier = modifier,
+    ) {
+        Text(
+            TrainingZonesTexts.help(summary).string(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { TrainingZonesTexts.thresholds(summary).forEach { ThresholdRow(it) } }
+        if (summary.offers(ZoneKind.Speed)) ZoneKindBlock(summary, ZoneKind.Speed, summary.speedModel, summary.speedZones)
+        ZoneKindBlock(summary, ZoneKind.HeartRate, summary.heartRateModel, summary.heartRateZones)
+        if (summary.offers(ZoneKind.Power)) ZoneKindBlock(summary, ZoneKind.Power, summary.powerModel, summary.powerZones)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             AppTextButton(onClick = onEdit) { Text(stringResource(Res.string.action_edit)) }
         }
-        Text(TrainingZonesTexts.help(summary).string(), style = MaterialTheme.typography.bodySmall)
-        Thresholds(summary)
-        if (summary.offers(ZoneKind.Speed)) ZoneKindSection(summary, ZoneKind.Speed, summary.speedModel, summary.speedZones)
-        ZoneKindSection(summary, ZoneKind.HeartRate, summary.heartRateModel, summary.heartRateZones)
-        if (summary.offers(ZoneKind.Power)) ZoneKindSection(summary, ZoneKind.Power, summary.powerModel, summary.powerZones)
     }
 }
 
-/** One kind of zone in a set: its heading with the model beside it, then its zones. */
+/** One kind of zone in an open set: its heading with the model beside it, its bar, then its zones. */
 @Composable
-private fun ZoneKindSection(summary: ZoneSummary, kind: ZoneKind, model: ZoneModel, zones: ImmutableList<Zone>?) {
-    ZoneKindHeading(ZoneTexts.heading(kind).string(), ZoneTexts.model(model).string())
-    ZoneList(model, zones) { ZoneTexts.range(it, kind, summary.paceUnit).string() }
-}
-
-/** The thresholds a set of zones uses; for a sport, one it doesn't set itself is marked as the default's. */
-@Composable
-private fun Thresholds(summary: ZoneSummary, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TrainingZonesTexts.thresholds(summary).forEach { ThresholdRow(it) }
+private fun ZoneKindBlock(summary: ZoneSummary, kind: ZoneKind, model: ZoneModel, zones: ImmutableList<Zone>?) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(ZoneTexts.heading(kind).string(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(
+                ZoneTexts.model(model).string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        zones?.let { ZoneBarUi(it) }
+        ZoneList(model, zones) { ZoneTexts.range(it, kind, summary.paceUnit).string() }
     }
 }
 
@@ -139,59 +225,42 @@ private fun ThresholdRow(line: ZoneThresholdLine, modifier: Modifier = Modifier)
         Text(
             line.value.string(),
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (line.muted) null else FontWeight.Medium,
             color = if (line.muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
-/** "Heart rate zones" with the model they come from beside it. */
+/** The zones card's last row: Add a sport, opening a menu of the sports that could get their own zones. */
 @Composable
-private fun ZoneKindHeading(heading: String, model: String, modifier: Modifier = Modifier) {
-    AppSectionHeader(heading, modifier.padding(top = 8.dp), inset = 0.dp) {
-        Text(model, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** A menu of the sports that could get their own zones. */
-@Composable
-private fun AddSport(addable: ImmutableList<String>, onAdd: (String) -> Unit, modifier: Modifier = Modifier) {
-    if (addable.isEmpty()) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.zones_sports_help), style = MaterialTheme.typography.bodySmall)
-        var expanded by remember { mutableStateOf(false) }
-        Box {
-            AppSecondaryButton(onClick = { expanded = true }) { Text(stringResource(Res.string.zones_add_sport)) }
-            val items =
-                addable
-                    .map { sport ->
-                        AppMenuItem(sportLabel(sport)) {
-                            expanded = false
-                            onAdd(sport)
-                        }
-                    }
-                    .toImmutableList()
-            AppMenu(expanded = expanded, onDismiss = { expanded = false }, items = items)
+private fun AddSportRow(addable: ImmutableList<String>, onAdd: (String) -> Unit, modifier: Modifier = Modifier) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Row(
+            Modifier.fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Bleed)
+                .clickable(role = Role.Button) { expanded = true }
+                .highlightInset(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlatformIcon(AppIcon.Add, null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(Res.string.zones_add_sport),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
-    }
-}
-
-/** Who can see every set of zones: one setting for the defaults and each sport, saved as soon as it's picked. */
-@Composable
-private fun VisibilitySection(state: TrainingZonesState, approvesFollowers: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(
-            stringResource(Res.string.zones_visibility_heading),
-            help = stringResource(Res.string.zones_visibility_help),
-            inset = 0.dp,
-        )
-        VisibilityPicker(
-            state.visibility,
-            { state.eventSink(TrainingZonesEvent.VisibilityChanged(it)) },
-            approvesFollowers,
-            Modifier.fillMaxWidth(),
-            enabled = !state.savingVisibility,
-            options = state.visibilityOptions,
-        )
+        val items =
+            addable
+                .map { sport ->
+                    AppMenuItem(sportLabel(sport)) {
+                        expanded = false
+                        onAdd(sport)
+                    }
+                }
+                .toImmutableList()
+        AppMenu(expanded = expanded, onDismiss = { expanded = false }, items = items)
     }
 }
 

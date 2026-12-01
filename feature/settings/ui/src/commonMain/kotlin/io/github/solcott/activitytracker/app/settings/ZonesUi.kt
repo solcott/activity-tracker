@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -25,12 +28,13 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -48,6 +52,7 @@ import io.github.solcott.activitytracker.composeApp.resources.zones_ftp
 import io.github.solcott.activitytracker.composeApp.resources.zones_max_heart_rate
 import io.github.solcott.activitytracker.composeApp.resources.zones_model
 import io.github.solcott.activitytracker.composeApp.resources.zones_resting_heart_rate
+import io.github.solcott.activitytracker.composeApp.resources.zones_sets_heading
 import io.github.solcott.activitytracker.composeApp.resources.zones_threshold_heart_rate
 import io.github.solcott.activitytracker.composeApp.resources.zones_thresholds_heading
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -72,42 +77,61 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
                 title = stringResource(Res.string.zones_default_title),
                 onBack = { state.eventSink(ZonesEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    if (state.loaded) {
+                        AppTextButton(onClick = { state.eventSink(ZonesEvent.Save) }, enabled = state.canSave) {
+                            Text(LabelText.save(state.saving).string())
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(ZonesEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppSectionHeader(
-                    stringResource(Res.string.zones_thresholds_heading),
-                    help = stringResource(Res.string.zones_default_help),
-                    inset = 0.dp,
-                )
-                ThresholdField(state, state.thresholdHeartRate, ZoneThreshold.ThresholdHeartRate, Res.string.zones_threshold_heart_rate)
-                ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
-                ThresholdField(state, state.restingHeartRate, ZoneThreshold.RestingHeartRate, Res.string.zones_resting_heart_rate)
-                ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
-                AppSectionFooter(stringResource(Res.string.zones_auto_update_help), inset = 0.dp)
-                HorizontalDivider()
-                ZoneSection(
-                    kind = ZoneKind.HeartRate,
-                    model = state.heartRateModel,
-                    models = state.heartRateModels,
-                    zones = state.heartRateZones,
-                    enabled = state.loaded,
-                    onPick = { state.eventSink(ZonesEvent.HeartRateModelChanged(it)) },
-                )
-                HorizontalDivider()
-                ZoneSection(
-                    kind = ZoneKind.Power,
-                    model = state.powerModel,
-                    models = state.powerModels,
-                    zones = state.powerZones,
-                    enabled = state.loaded,
-                    onPick = { state.eventSink(ZonesEvent.PowerModelChanged(it)) },
-                )
+            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 state.error?.let { ErrorText(it) }
-                AppButton(onClick = { state.eventSink(ZonesEvent.Save) }, enabled = state.canSave) {
-                    Text(LabelText.save(state.saving).string())
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppSectionHeader(
+                        stringResource(Res.string.zones_thresholds_heading),
+                        help = stringResource(Res.string.zones_default_help),
+                    )
+                    AppCard {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ThresholdField(
+                                state,
+                                state.thresholdHeartRate,
+                                ZoneThreshold.ThresholdHeartRate,
+                                Res.string.zones_threshold_heart_rate,
+                            )
+                            ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
+                            ThresholdField(
+                                state,
+                                state.restingHeartRate,
+                                ZoneThreshold.RestingHeartRate,
+                                Res.string.zones_resting_heart_rate,
+                            )
+                            ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
+                        }
+                    }
+                    AppSectionFooter(stringResource(Res.string.zones_auto_update_help))
+                }
+                ZoneKindsCard {
+                    zoneKindStrip(
+                        kind = ZoneKind.HeartRate,
+                        model = state.heartRateModel,
+                        models = state.heartRateModels,
+                        zones = state.heartRateZones,
+                        enabled = state.loaded,
+                        onPick = { state.eventSink(ZonesEvent.HeartRateModelChanged(it)) },
+                    )
+                    zoneKindStrip(
+                        kind = ZoneKind.Power,
+                        model = state.powerModel,
+                        models = state.powerModels,
+                        zones = state.powerZones,
+                        enabled = state.loaded,
+                        onPick = { state.eventSink(ZonesEvent.PowerModelChanged(it)) },
+                    )
                 }
             }
         }
@@ -149,32 +173,70 @@ private fun ThresholdField(
     }
 }
 
+/** One kind of zone a [ZoneKindsCard] folds to a strip. */
+internal class ZoneKindStrip(
+    val kind: ZoneKind,
+    val model: ZoneModel,
+    val models: ImmutableList<ZoneModel>,
+    val zones: ImmutableList<Zone>?,
+    val enabled: Boolean,
+    val onPick: (String) -> Unit,
+    val paceUnit: PaceUnit,
+)
+
+/** What a [ZoneKindsCard] holds: its strips in order. */
+internal class ZoneKindsScope {
+    val strips = mutableListOf<ZoneKindStrip>()
+
+    fun zoneKindStrip(
+        kind: ZoneKind,
+        model: ZoneModel,
+        models: ImmutableList<ZoneModel>,
+        zones: ImmutableList<Zone>?,
+        enabled: Boolean,
+        onPick: (String) -> Unit,
+        paceUnit: PaceUnit = PaceUnit.PerKilometer,
+    ) {
+        strips += ZoneKindStrip(kind, model, models, zones, enabled, onPick, paceUnit)
+    }
+}
+
 /**
- * A kind of zone's model picker, and the zones it gives (read-only), or what's missing to work them out. A speed zone reads as paces per
- * [paceUnit].
+ * The zones a form's thresholds give, under a Zones heading: a strip per kind folded to its model (and what it still needs), opening to its
+ * model picker, its bar and its zones (read-only). One is open at a time, the first when the page opens.
  */
 @Composable
-internal fun ZoneSection(
-    kind: ZoneKind,
-    model: ZoneModel,
-    models: ImmutableList<ZoneModel>,
-    zones: ImmutableList<Zone>?,
-    enabled: Boolean,
-    onPick: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    paceUnit: PaceUnit = PaceUnit.PerKilometer,
-) {
+internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope.() -> Unit) {
+    val kinds = ZoneKindsScope().apply(strips).strips
+    var open by rememberSaveable { mutableStateOf(kinds.firstOrNull()?.kind?.name) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(ZoneTexts.heading(kind).string(), inset = 0.dp)
-        val items = models.map { AppMenuItem(ZoneTexts.model(it).string(), checked = it == model) { onPick(it.token) } }.toImmutableList()
-        MenuField(
-            ZoneTexts.model(model).string(),
-            stringResource(Res.string.zones_model),
-            items,
-            Modifier.fillMaxWidth(),
-            enabled = enabled,
-        )
-        ZoneList(model, zones) { ZoneTexts.range(it, kind, paceUnit).string() }
+        AppSectionHeader(stringResource(Res.string.zones_sets_heading))
+        StripCard {
+            kinds.forEachIndexed { index, strip ->
+                if (index > 0) StripDivider()
+                val name = strip.kind.name
+                FoldStrip(
+                    title = ZoneTexts.heading(strip.kind).string(),
+                    summary = ZoneTexts.kindSummary(strip.model, strip.zones).string(),
+                    isOpen = open == name,
+                    onToggle = { open = if (open == name) null else name },
+                ) {
+                    val items =
+                        strip.models
+                            .map { AppMenuItem(ZoneTexts.model(it).string(), checked = it == strip.model) { strip.onPick(it.token) } }
+                            .toImmutableList()
+                    MenuField(
+                        ZoneTexts.model(strip.model).string(),
+                        stringResource(Res.string.zones_model),
+                        items,
+                        Modifier.fillMaxWidth(),
+                        enabled = strip.enabled,
+                    )
+                    strip.zones?.let { ZoneBarUi(it) }
+                    ZoneList(strip.model, strip.zones) { ZoneTexts.range(it, strip.kind, strip.paceUnit).string() }
+                }
+            }
+        }
     }
 }
 
