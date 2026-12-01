@@ -572,6 +572,9 @@ class ProfileRepositoryTest {
         val unfollowed = repo.unfollow(followed)
         assertNull(unfollowed.viewer?.following)
         assertEquals(ProfileDetails(location = Location(country = "CA"), weight = 75_000), unfollowed.details)
+        // A view of Bob read some other way keeps its own details.
+        val elsewhere = followed.copy(details = ProfileDetails(location = Location(country = "US")))
+        assertEquals(elsewhere.details, repo.unfollow(elsewhere).details)
     }
 
     @Test
