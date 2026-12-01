@@ -222,7 +222,7 @@ Spacing runs on a 4px base. In order of use: 8px between related items, 16px for
 ### Card pages
 Most pages are a column of cards, some under a section heading.
 - **Between cards:** 12px, on every page (iOS: `cardSpacing()`).
-- **Heading to card:** 8px. A heading has more space above it (the 12px card gap plus its own top inset) than below.
+- **Heading to card:** 8px; to a list's rows 4px, since a row's own highlight inset makes up the rest. A heading has more space above it (the 12px card gap plus its own top inset) than below.
 - **Card padding:** 16px for a card of content. A card of rows pads 16px at the sides and 4px top and bottom, since each row brings its own highlight inset.
 - **Tiles inside a card:** one tonal step (Surface Container; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
 

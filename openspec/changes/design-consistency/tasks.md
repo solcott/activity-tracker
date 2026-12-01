@@ -7,11 +7,11 @@
 
 ## 2. Shared Compose components
 
-- [ ] 2.1 Add `AppStripCard`, `AppStripDivider` and `AppSummaryStrip` to `ui/designsystem/.../ui/adaptive/AppStrip.kt`. Promote them from `ZoneStripsUi.kt`, with one rotating `ChevronDown` in `onSurfaceVariant`, a shared `StripMotion`, one-control semantics with an expanded state, and `openKey`/`onOpen`. Delete the settings internals. Verify: a jvmTest UI test opens and closes a strip and asserts the expanded semantics, and `ZoneStripsUi` callers compile.
-- [ ] 2.2 Make `CardHeader` in `app/common/ui/.../detail/PageCardsUi.kt` use the shared chevron and `StripMotion`. Verify: the activity detail UI tests pass.
-- [ ] 2.3 Add `AppStat`: value over label, semibold, tabular figures, muted label. Verify: a component screenshot preview at `@PreviewComponentVariants`.
-- [ ] 2.4 Share the 400dp side pane, the 1040 cards cap and the 640 two-up threshold beside `ReadableWidth.kt`, used by `ActivityDetailUi.kt` and `ProfileUi.kt`. Verify: there are no local `SIDE_PANE_WIDTH` constants left (grep).
-- [ ] 2.5 Make `AppSectionHeader` own its 8dp bottom gap. Verify: the `AppSection` screenshot preview changes only in that gap.
+- [x] 2.1 Add `AppStripCard`, `AppStripDivider` and `AppSummaryStrip` to `ui/designsystem/.../ui/adaptive/AppStrip.kt`. Promote them from `ZoneStripsUi.kt`, with one rotating `ChevronDown` in `onSurfaceVariant`, a shared `StripMotion`, one-control semantics with an expanded state, and `openKey`/`onOpen`. Delete the settings internals. Verify: a jvmTest UI test opens and closes a strip and asserts the expanded semantics, and `ZoneStripsUi` callers compile.
+- [x] 2.2 Make `CardHeader` in `app/common/ui/.../detail/PageCardsUi.kt` use the shared chevron and `StripMotion`. Verify: the activity detail UI tests pass.
+- [x] 2.3 Add `AppStat`: value over label, semibold, tabular figures, muted label. Verify: a component screenshot preview at `@PreviewComponentVariants`.
+- [x] 2.4 Share the 400dp side pane, the 1040 cards cap and the 640 two-up threshold beside `ReadableWidth.kt`, used by `ActivityDetailUi.kt` and `ProfileUi.kt`. Verify: there are no local `SIDE_PANE_WIDTH` constants left (grep).
+- [x] 2.5 Make `AppSectionHeader` own its gap: 4dp above rows by default (`AppListHeaderGap`, since a row's highlight inset adds the rest) and 8dp above a card (`AppSectionHeaderGap`). Verify: no screenshot reference changes until a card page opts in (8.1).
 
 ## 3. Shared iOS views
 
