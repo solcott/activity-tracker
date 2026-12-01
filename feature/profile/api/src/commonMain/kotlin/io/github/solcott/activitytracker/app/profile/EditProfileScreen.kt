@@ -250,7 +250,10 @@ sealed interface EditProfileEvent {
     data class ToggleSport(val sport: String) : EditProfileEvent
 
     /** Puts the listed sports back to [sports] (`Sport` tokens), as the sports sheet's Cancel does with the list it opened on. */
-    data class SetSports(val sports: List<String>) : EditProfileEvent
+    data class SetSports(val sports: ImmutableList<String>) : EditProfileEvent {
+        /** For Swift, whose export gives no initialiser to a class that takes an immutable collection (dev/ios-swift-interop). */
+        constructor(sports: List<String>) : this(sports.toImmutableList())
+    }
 
     data object Save : EditProfileEvent
 

@@ -20,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -46,7 +47,7 @@ class EditProfilePresenterTest {
             awaitUntil { it.sports == listOf("run", "ride") }.eventSink(EditProfileEvent.ToggleSport("run"))
             // The sheet's Cancel puts back the list it opened on.
             awaitUntil { it.sports == listOf("ride") }.eventSink(EditProfileEvent.ToggleSport("swim"))
-            awaitUntil { it.sports == listOf("ride", "swim") }.eventSink(EditProfileEvent.SetSports(listOf("ride")))
+            awaitUntil { it.sports == listOf("ride", "swim") }.eventSink(EditProfileEvent.SetSports(persistentListOf("ride")))
             val picked = awaitUntil { it.sports == listOf("ride") }
             // At most the lexicon's 16: a seventeenth pick is ignored.
             (1..20).forEach { picked.eventSink(EditProfileEvent.ToggleSport("s$it")) }

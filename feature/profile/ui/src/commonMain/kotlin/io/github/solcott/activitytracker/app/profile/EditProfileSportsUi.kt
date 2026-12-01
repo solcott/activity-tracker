@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.gear_sports_done
+import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -40,7 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier) {
     // The list the sheet opened on, so Cancel can put it back (each tick applies at once); null while the sheet is closed.
-    var opened by remember { mutableStateOf<List<String>?>(null) }
+    var opened by remember { mutableStateOf<ImmutableList<String>?>(null) }
     val choosing = opened != null
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(EditProfileTexts.sportsLabel.string(), style = MaterialTheme.typography.bodyLarge)
