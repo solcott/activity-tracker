@@ -1354,6 +1354,28 @@
         }
       }
     },
+    "chart_break_readout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@–%3$@"
+          }
+        }
+      }
+    },
+    "chart_break_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ from %2$@ to %3$@."
+          }
+        }
+      }
+    },
     "chart_cadence" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1530,6 +1552,39 @@
         }
       }
     },
+    "chart_gaps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ gap · %3$@"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ gaps · %3$@"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "chart_gear_value" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1673,6 +1728,61 @@
         }
       }
     },
+    "chart_no_data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data"
+          }
+        }
+      }
+    },
+    "chart_no_signal_cadence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cadence"
+          }
+        }
+      }
+    },
+    "chart_no_signal_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No heart rate"
+          }
+        }
+      }
+    },
+    "chart_no_signal_power" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No power"
+          }
+        }
+      }
+    },
+    "chart_no_signal_speed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No speed"
+          }
+        }
+      }
+    },
     "chart_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1680,6 +1790,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pace"
+          }
+        }
+      }
+    },
+    "chart_paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused %1$@"
+          }
+        }
+      }
+    },
+    "chart_pauses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ pause · %3$@"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ pauses · %3$@"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

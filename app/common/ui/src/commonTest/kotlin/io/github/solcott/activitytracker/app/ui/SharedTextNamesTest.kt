@@ -7,7 +7,11 @@ import io.github.solcott.activitytracker.app.activitylist.CardPreviews
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
+import io.github.solcott.activitytracker.app.chart.ChartTexts
 import io.github.solcott.activitytracker.app.detail.AvgMaxMetric
+import io.github.solcott.activitytracker.app.detail.CardLines
+import io.github.solcott.activitytracker.app.detail.ChartBreak
+import io.github.solcott.activitytracker.app.detail.ChartBreakKind
 import io.github.solcott.activitytracker.app.detail.DetailSection
 import io.github.solcott.activitytracker.app.detail.Figure
 import io.github.solcott.activitytracker.app.detail.FigureKey
@@ -17,6 +21,7 @@ import io.github.solcott.activitytracker.app.detail.FigureValue
 import io.github.solcott.activitytracker.app.detail.GasMix
 import io.github.solcott.activitytracker.app.detail.LapRow
 import io.github.solcott.activitytracker.app.detail.LapTableTexts
+import io.github.solcott.activitytracker.app.detail.LineSeries
 import io.github.solcott.activitytracker.app.detail.PaceKind
 import io.github.solcott.activitytracker.app.detail.StatsGroupKind
 import io.github.solcott.activitytracker.app.detail.StreamKind
@@ -247,6 +252,26 @@ class SharedTextNamesTest {
                         }
                     }
                 }
+        assertAllExist(texts)
+    }
+
+    @Test
+    fun everyChartBreakNamesAString() {
+        val gaps = persistentListOf(ChartBreak(0, 300, ChartBreakKind.Paused), ChartBreak(400, 700, ChartBreakKind.NoSignal))
+        // The channels with a "No …" of their own; any other reads chart_no_data.
+        val kinds =
+            listOf(
+                StreamKind.HeartRate,
+                StreamKind.Power,
+                StreamKind.Cadence,
+                StreamKind.StepCadence,
+                StreamKind.StrokeCadence,
+                StreamKind.Speed,
+            )
+        val marks = kinds.flatMap { CardLines.breakMarks(LineSeries(it, persistentListOf(), null, null, breaks = gaps)) }
+        val texts =
+            marks.flatMap { listOf(it.label, it.readout, ChartTexts.breakSpoken(it.label, 0, 300)) } +
+                listOf(ChartTexts.breakCluster(marks.filter { it.paused }), ChartTexts.breakCluster(marks), AppText.named("chart_no_data"))
         assertAllExist(texts)
     }
 

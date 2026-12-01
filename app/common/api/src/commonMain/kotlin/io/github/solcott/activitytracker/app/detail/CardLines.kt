@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.chart.ChartBreakMark
 import io.github.solcott.activitytracker.app.chart.ChartLine
 import io.github.solcott.activitytracker.app.chart.ChartMark
+import io.github.solcott.activitytracker.app.chart.ChartTexts
 import io.github.solcott.activitytracker.app.chart.ChartTick
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.LinePoint
@@ -192,7 +194,10 @@ object CardLines {
                     AppText.named("chart_marker_elevation", at, text(values[i]), StreamUnits.text(StreamKind.Elevation, height, units))
                 } ?: AppText.named("chart_marker", at, text(values[i]))
             }
-        val notes = listOfNotNull(dive?.let { depthNotes(it) }, AppText.named("chart_left_right_help").takeIf { right != null })
+        val breaks = breakMarks(series)
+        val notes =
+            listOfNotNull(dive?.let { depthNotes(it) }, AppText.named("chart_left_right_help").takeIf { right != null }) +
+                series.breaks.mapIndexed { i, gap -> ChartTexts.breakSpoken(breaks[i].label, gap.from, gap.to) }
         return LineChart.of(
             points = points,
             xMin = 0.0,
@@ -208,8 +213,25 @@ object CardLines {
             others = others,
             marks = dive?.let { depthMarks(it) }.orEmpty(),
             fillAbove = series.kind == StreamKind.Depth,
+            breaks = breaks,
         )
     }
+
+    /** Where [series]'s line breaks, each labelled as a pause or as its channel missing ("No heart rate"), with its readout. */
+    fun breakMarks(series: LineSeries): List<ChartBreakMark> =
+        series.breaks.map { gap ->
+            val paused = gap.kind == ChartBreakKind.Paused
+            val label = if (paused) ChartTexts.paused(gap.to - gap.from) else ChartTexts.noSignal(channelOf(series.kind))
+            ChartBreakMark(gap.from.toDouble(), gap.to.toDouble(), label, ChartTexts.breakReadout(label, gap.from, gap.to), paused)
+        }
+
+    /** The name a channel's "No …" label goes by: a cadence read as steps or strokes is still the cadence sensor's. */
+    private fun channelOf(kind: StreamKind): String =
+        when (kind) {
+            StreamKind.StepCadence,
+            StreamKind.StrokeCadence -> "cadence"
+            else -> kind.name.replace(Regex("(?<=[a-z])(?=[A-Z])"), "_").lowercase()
+        }
 
     /**
      * A chart of every tank on one scale, the first filled and the rest as more lines, headed by each tank's maximum (untitled, as its card
