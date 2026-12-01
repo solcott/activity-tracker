@@ -21,6 +21,8 @@ import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
+import io.github.solcott.activitytracker.appview.db.GraphEdges
+import io.github.solcott.activitytracker.appview.db.HeldGraphEdges
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
@@ -454,13 +456,7 @@ class Indexer(
 
             Nsid.GRAPH_FOLLOW -> {
                 val record = AtJson.decodeFromJsonElement(FollowRecord.serializer(), json)
-                Follows.upsert {
-                    it[Follows.uri] = uri.value
-                    it[authorDid] = author.value
-                    it[subjectDid] = record.subject.value
-                    it[createdAt] = record.createdAt.toEpochMilliseconds()
-                    it[indexedAt] = now
-                }
+                putEdge(Follows, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
                 regroupRecent(author, record.subject, segmentJobs, now)
             }
 
@@ -915,21 +911,18 @@ private fun JdbcTransaction.upsertBlockOrMute(
 ) {
     if (collection == Nsid.GRAPH_BLOCK) {
         val record = AtJson.decodeFromJsonElement(BlockRecord.serializer(), json)
-        if (uri.rkey == BlockRecord.rkey(record.subject))
+        keptAtRkey(Blocks, uri, BlockRecord.rkey(record.subject), placement.origin) {
             upsertBlock(uri, placement, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
-        else deleteBlockOrMute(collection, uri, placement)
+        }
     } else {
         val record = AtJson.decodeFromJsonElement(MuteRecord.serializer(), json)
-        if (uri.rkey == MuteRecord.rkey(record.subject)) upsertMute(uri, placement, author, record, now)
-        else deleteBlockOrMute(collection, uri, placement)
+        keptAtRkey(Mutes, uri, MuteRecord.rkey(record.subject), placement.origin) { upsertMute(uri, placement, author, record, now) }
     }
 }
 
 /** A block (either kind) or mute deleted from [placement]'s origin. */
-private fun JdbcTransaction.deleteBlockOrMute(collection: String, uri: AtUri, placement: Placement) {
-    if (collection == Nsid.GRAPH_MUTE) Mutes.deleteWhere { (Mutes.uri eq uri.value) and (origin eq placement.origin) }
-    else Blocks.deleteWhere { (Blocks.uri eq uri.value) and (origin eq placement.origin) }
-}
+private fun JdbcTransaction.deleteBlockOrMute(collection: String, uri: AtUri, placement: Placement) =
+    deleteEdge(if (collection == Nsid.GRAPH_MUTE) Mutes else Blocks, uri, placement.origin)
 
 @Suppress("LongParameterList") // The block, and where it's from.
 internal fun JdbcTransaction.upsertBlock(uri: AtUri, placement: Placement, author: Did, subject: Did, createdAt: Long, now: Long) {
@@ -937,40 +930,52 @@ internal fun JdbcTransaction.upsertBlock(uri: AtUri, placement: Placement, autho
     // A block ends grouping between the two: an unblock pairs them again only once one of their tracks is matched again.
     dropPairsBetween(author, subject)
     dropInvitePairsBetween(author, subject)
-    Blocks.upsert {
-        it[Blocks.uri] = uri.value
-        it[origin] = placement.origin
-        it[authorDid] = author.value
-        it[subjectDid] = subject.value
-        it[Blocks.createdAt] = createdAt
-        it[indexedAt] = now
-    }
+    putEdge(Blocks, uri, author, subject, createdAt, now, placement.origin)
 }
 
 private fun JdbcTransaction.upsertMute(uri: AtUri, placement: Placement, author: Did, record: MuteRecord, now: Long) {
     require(record.subject != author) { "mute of self" }
-    Mutes.upsert {
-        it[Mutes.uri] = uri.value
-        it[origin] = placement.origin
-        it[authorDid] = author.value
-        it[subjectDid] = record.subject.value
-        it[createdAt] = record.createdAt.toEpochMilliseconds()
-        it[indexedAt] = now
-    }
+    putEdge(Mutes, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now, placement.origin)
 }
 
 /** One approval per pair: only the one at rkey = its subject counts, so deleting that record really removes the follower. */
-private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author: Did, uri: AtUri, now: Long) {
-    if (uri.rkey != FollowApprovalRecord.rkey(record.subject)) {
-        FollowApprovals.deleteWhere { FollowApprovals.uri eq uri.value }
-        return
+private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author: Did, uri: AtUri, now: Long) =
+    keptAtRkey(FollowApprovals, uri, FollowApprovalRecord.rkey(record.subject)) {
+        putEdge(FollowApprovals, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
     }
-    FollowApprovals.upsert {
-        it[FollowApprovals.uri] = uri.value
-        it[authorDid] = author.value
-        it[subjectDid] = record.subject.value
-        it[createdAt] = record.createdAt.toEpochMilliseconds()
-        it[indexedAt] = now
+
+/**
+ * One edge per pair, at [rkey] (its subject's): [put] runs only for a record there, so deleting that record always removes the edge. Under
+ * any other rkey whatever [uri] held in [table] (from [origin], for [HeldGraphEdges]) is deleted instead.
+ */
+private inline fun JdbcTransaction.keptAtRkey(table: GraphEdges, uri: AtUri, rkey: String, origin: String? = null, put: () -> Unit) {
+    if (uri.rkey == rkey) put() else deleteEdge(table, uri, origin)
+}
+
+/** [table]'s edge at [uri], from [origin] when the table is [HeldGraphEdges] (and then only that origin's copy). */
+private fun JdbcTransaction.deleteEdge(table: GraphEdges, uri: AtUri, origin: String?) {
+    if (table is HeldGraphEdges) table.deleteWhere { (table.uri eq uri.value) and (table.origin eq checkNotNull(origin)) }
+    else table.deleteWhere { table.uri eq uri.value }
+}
+
+/** Upserts [author]'s edge at [uri] to [subject] into [table], from [origin] when the table is [HeldGraphEdges]. */
+@Suppress("LongParameterList") // The edge, and where it's from.
+private fun JdbcTransaction.putEdge(
+    table: GraphEdges,
+    uri: AtUri,
+    author: Did,
+    subject: Did,
+    createdAt: Long,
+    now: Long,
+    origin: String? = null,
+) {
+    table.upsert {
+        it[table.uri] = uri.value
+        if (table is HeldGraphEdges) it[table.origin] = checkNotNull(origin) { "no origin for ${table.tableName}" }
+        it[table.authorDid] = author.value
+        it[table.subjectDid] = subject.value
+        it[table.createdAt] = createdAt
+        it[table.indexedAt] = now
     }
 }
 

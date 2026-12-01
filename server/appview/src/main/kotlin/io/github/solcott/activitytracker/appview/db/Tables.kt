@@ -934,7 +934,11 @@ object CommentHides : Table("comment_hides") {
     override val primaryKey = PrimaryKey(uri, origin)
 }
 
-object Follows : Table("follows") {
+/**
+ * A graph edge table: [authorDid]'s record at [uri] about [subjectDid] (a follow, an approval, a block or a mute), with its claimed
+ * [createdAt] and when it was indexed. The column names are each table's migrations'.
+ */
+open class GraphEdges(name: String) : Table(name) {
     val uri = varchar("uri", 512)
     val authorDid = varchar("author_did", 255)
     val subjectDid = varchar("subject_did", 255)
@@ -942,44 +946,28 @@ object Follows : Table("follows") {
     val indexedAt = long("indexed_at")
     override val primaryKey = PrimaryKey(uri)
 }
+
+/** [GraphEdges] that may come from more than one place, each row with the [origin] it was indexed from. */
+open class HeldGraphEdges(name: String) : GraphEdges(name) {
+    val origin = varchar("origin", 512)
+}
+
+object Follows : GraphEdges("follows")
 
 /**
  * `graph.followApproval` records: [authorDid] approved [subjectDid]'s follow. Only approvals stored at rkey = their subject are indexed, so
  * there's at most one per pair and deleting it removes the follower.
  */
-object FollowApprovals : Table("follow_approvals") {
-    val uri = varchar("uri", 512)
-    val authorDid = varchar("author_did", 255)
-    val subjectDid = varchar("subject_did", 255)
-    val createdAt = long("created_at")
-    val indexedAt = long("indexed_at")
-    override val primaryKey = PrimaryKey(uri)
-}
+object FollowApprovals : GraphEdges("follow_approvals")
 
 /**
  * Blocks: `graph.block` from the author's interactions space ([origin] is its URI) or `app.bsky.graph.block` from their repo ([origin] is
  * `repo`). A pair is blocked while any row names it, in either direction (`blocked` in `api/Blocks.kt`).
  */
-object Blocks : Table("blocks") {
-    val uri = varchar("uri", 512)
-    val origin = varchar("origin", 512)
-    val authorDid = varchar("author_did", 255)
-    val subjectDid = varchar("subject_did", 255)
-    val createdAt = long("created_at")
-    val indexedAt = long("indexed_at")
-    override val primaryKey = PrimaryKey(uri)
-}
+object Blocks : HeldGraphEdges("blocks")
 
 /** `graph.mute` records from the author's interactions space. */
-object Mutes : Table("mutes") {
-    val uri = varchar("uri", 512)
-    val origin = varchar("origin", 512)
-    val authorDid = varchar("author_did", 255)
-    val subjectDid = varchar("subject_did", 255)
-    val createdAt = long("created_at")
-    val indexedAt = long("indexed_at")
-    override val primaryKey = PrimaryKey(uri)
-}
+object Mutes : HeldGraphEdges("mutes")
 
 /** Labels from the trusted labelers, the newest per source, subject and value; [uri] is a record's AT-URI or an account's DID. */
 object Labels : Table("labels") {
