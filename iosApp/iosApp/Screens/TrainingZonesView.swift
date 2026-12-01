@@ -77,8 +77,12 @@ struct TrainingZonesView: View {
                         Button(Labels.sport(sport)) { send(TrainingZonesEvent.EditSport(sport: sport)) }
                     }
                 } label: {
+                    // What adding a sport means is the row's own line, inside the card, as the shared page puts it.
                     Label {
-                        Text(.zonesAddSport)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(.zonesAddSport)
+                            Text(.zonesSportsHelp).font(.footnote).foregroundStyle(.secondary)
+                        }
                     } icon: {
                         Image(AppIcon.add)
                     }
@@ -86,10 +90,6 @@ struct TrainingZonesView: View {
             }
         } header: {
             SectionHeader(.zonesSetsHeading, help: .zonesSetsHelp)
-        } footer: {
-            if !zones.addableSports.elements(as: String.self).isEmpty {
-                Text(.zonesSportsHelp)
-            }
         }
         if zones.hasHistory {
             Section {
