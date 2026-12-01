@@ -50,12 +50,9 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
                 .orderBy(ActivityInvites.createdAt to SortOrder.DESC, ActivityInvites.rkey to SortOrder.ASC)
                 .toList()
         val pending = unaccepted.asSequence().filter { inviteLive(it) }.take(offset + pageSize + 1).toList()
-        val page = pending.drop(offset).take(pageSize)
+        val (page, cursor) = offsetPageAt(pending, offset, pageSize)
         val inviters = basicProfiles(page.map { it[ActivityInvites.inviterDid] }, avatars)
-        GetActivityInvites.Output(
-            invites = page.mapNotNull { inviteView(it, inviters) },
-            cursor = (offset + pageSize).takeIf { it < pending.size }?.toString(),
-        )
+        GetActivityInvites.Output(invites = page.mapNotNull { inviteView(it, inviters) }, cursor = cursor)
     }
 
     /** The pair of the outer query's invite, if its copy is paired. */

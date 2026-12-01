@@ -130,11 +130,3 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
         return rows.mapNotNull { profiles[it[other]] }.distinctBy { it.did } to next
     }
 }
-
-/** One page of [all] at the offset in [cursor], and the next page's cursor while there may be more. */
-private fun <T> offsetPage(all: List<T>, limit: Int?, cursor: String?): Pair<List<T>, String?> {
-    val pageSize = Paging.clamp(limit)
-    val offset = offsetOf(cursor)
-    val page = all.drop(offset).take(pageSize)
-    return page to (offset + pageSize).toString().takeIf { offset + pageSize < all.size }
-}
