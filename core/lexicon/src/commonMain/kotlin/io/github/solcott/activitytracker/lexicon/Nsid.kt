@@ -297,5 +297,6 @@ object Nsid {
             GRAPH_FOLLOW,
             GRAPH_FOLLOW_APPROVAL,
             BSKY_GRAPH_BLOCK,
+            ATGRP_DECLARATION,
         )
 }

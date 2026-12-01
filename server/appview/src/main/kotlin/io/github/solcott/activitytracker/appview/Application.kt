@@ -70,6 +70,8 @@ import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.sync.BskyBlockBackfill
+import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
+import io.github.solcott.activitytracker.appview.sync.ClubSpaces
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncOutcomes
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
@@ -125,7 +127,9 @@ fun main() {
     val registrations = signingKey?.let { SyncRegistrations(db, config.publicUrl) }
     val credentials = signingKey?.let { spaceCredentials(config, it, checkNotNull(registrations), guarded, identity) }
     val member = credentials?.let { SpaceMember(it, guarded) }
-    val syncer = member?.let { SpaceSyncer(db, indexer, it, outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None) }
+    val syncer = member?.let {
+        SpaceSyncer(db, indexer, it, outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None, clubs = ClubSpaces(db, it))
+    }
     // An operator's reindex of one account (admin/repo-reindex): its DID document resolved afresh, its repo fetched through [guarded].
     val reindexer = RepoReindexer(db, indexer, guarded, identity::refreshDid, syncer?.let { it::resyncAccount }, config.reindex)
     val spaceBlobs = member?.let(::MemberSpaceBlobs)
@@ -137,6 +141,7 @@ fun main() {
     // An `#identity` event: every cache of that account's identity forgets it, so the next use asks again (identity/outbound-requests).
     identityChanges.onChange { did -> forgetIdentity(did, outbound, verifier, pds, credentials) }
     val blockBackfill = BskyBlockBackfill(db, indexer, guarded, pds)
+    val clubs = syncer?.let { ClubDiscovery.of(db, it, indexer, outbound, pds, Did(config.serviceDid), signingKey) }
     val accounts = AccountsPage(db, indexer, blockBackfill, reindexer, syncer)
     embeddedServer(Netty, port = config.port) {
             val ozone = ozoneOf(config, outbound.http, outbound.configuredIdentity)
@@ -160,6 +165,7 @@ fun main() {
                 ozone = ozone,
                 segmentJobs = indexer.segmentJobs,
                 registrations = registrations,
+                clubs = clubs,
                 adminOAuth = AtprotoAdminOAuth(guarded, identity),
                 adminPages = adminPages(config, db, indexer, health, accounts),
                 metrics = metrics,
@@ -341,6 +347,8 @@ fun Application.appView(
     segmentJobs: SegmentJobs = SegmentJobs(),
     /** The syncer's notification tokens, which `confirmRegistration` and `notifySpaceUpdate` are checked against; null with no syncer. */
     registrations: SyncRegistrations? = null,
+    /** Club discovery (`notifyClub`); null with no syncer. */
+    clubs: ClubDiscovery? = null,
     /** How admins prove who they are; the admin site is mounted only with this and at least one configured admin (admin/admin-site). */
     adminOAuth: AdminOAuth? = null,
     /** The operator pages the admin site shows besides its home and audit log. */
@@ -398,6 +406,7 @@ fun Application.appView(
                 ozone,
                 segmentJobs,
                 registrations,
+                clubs,
             )
         }
     }
@@ -426,6 +435,7 @@ private fun Route.publicRoutes(
     ozone: OzoneClient?,
     segmentJobs: SegmentJobs,
     registrations: SyncRegistrations?,
+    clubs: ClubDiscovery?,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
@@ -456,7 +466,7 @@ private fun Route.publicRoutes(
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     diveSiteRoutes(DiveSiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
-    spaceSyncRoutes(syncer, registrations, verifier)
+    spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
 }

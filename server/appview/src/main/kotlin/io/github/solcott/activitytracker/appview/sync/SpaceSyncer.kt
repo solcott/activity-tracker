@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.appview.sync
 
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.Indexer
-import io.github.solcott.activitytracker.appview.index.spaceRkeys
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.everyRound
@@ -77,7 +77,15 @@ class SpaceSyncer(
     parallelism: Int = 4,
     /** Told how each sync ends, for the metrics (dev/worker-telemetry). */
     private val outcomes: SyncOutcomes = SyncOutcomes.None,
+    /** Clubs' spaces (clubs/club-records), or null when this AppView syncs none. */
+    private val clubs: SpaceIndex? = null,
 ) {
+    private val athletes = AthleteSpaces(indexer)
+
+    /** What [space] is indexed with: a club's space by [clubs], an athlete's by the [Indexer]. */
+    private fun indexOf(space: SpaceUri): SpaceIndex =
+        if (ClubSpaceTypes.isClubSpace(space)) checkNotNull(clubs) { "Club spaces aren't synced here: $space" } else athletes
+
     private val log = LoggerFactory.getLogger(SpaceSyncer::class.java)
     private val wakeups = Channel<Unit>(Channel.CONFLATED)
     private val permits = Semaphore(parallelism)
@@ -99,9 +107,11 @@ class SpaceSyncer(
     /** Spaces notified while a sync of them ran, which may have read the log before the write: they're pulled again at once. */
     private val renotified = ConcurrentHashMap.newKeySet<String>()
 
-    /** An athlete says their tier or interactions [space] exists. Idempotent; the space is synced soon after. */
+    /**
+     * An athlete says their tier or interactions [space] exists, or a club's space was found. Idempotent; the space is synced soon after.
+     */
     suspend fun announce(space: SpaceUri) {
-        require(isSyncable(space)) { "Not a syncable athlete space: $space" }
+        require(isSyncable(space) || (clubs != null && ClubSpaceTypes.isClubSpace(space))) { "Not a syncable space: $space" }
         val now = clock.now().toEpochMilliseconds()
         db.tx {
             SpaceSync.insertIgnore {
@@ -199,6 +209,7 @@ class SpaceSyncer(
                             registeredUntil == null || registeredUntil - renewalMargin.inWholeMilliseconds <= now.toEpochMilliseconds()
                         val renewed = member.authorize(space, renew).expiresAt.toEpochMilliseconds()
                         val synced = pullOrBackfill(space, state, now)
+                        indexOf(space).synced(space)
                         db.tx {
                             SpaceSync.update({ SpaceSync.space eq space.value }) {
                                 it[repoRev] = synced.rev
@@ -261,12 +272,13 @@ class SpaceSyncer(
             attempt++
             val head = headCommit(member, space)
             val hash = LtHash()
-            val indexed = Indexer.spaceCollections(space.skey)
+            val index = indexOf(space)
+            val indexed = index.collections(space)
             val listed = listAll(space, hash, indexed)
             if (hash.digest().contentEquals(head?.data?.decode() ?: EMPTY_DIGEST)) {
                 for (collection in indexed) {
                     val kept = listed[collection].orEmpty()
-                    (db.tx { spaceRkeys(space, collection) } - kept).forEach { indexer.spaceDelete(space, collection, it) }
+                    (db.tx { index.rkeys(this, space, collection) } - kept).forEach { index.delete(space, collection, it) }
                 }
                 log.info("Backfilled {} at rev {}", space, head?.rev)
                 return Synced(head?.rev, hash.state())
@@ -303,7 +315,7 @@ class SpaceSyncer(
                 hash.add(LtHash.element(record.collection, record.rkey, record.cid.value))
                 if (record.collection !in indexed) return@forEach
                 listed.getOrPut(record.collection) { mutableSetOf() } += record.rkey
-                record.value?.let { indexer.spaceWrite(space, record.collection, record.rkey, record.cid.value, it, whileSynced = true) }
+                record.value?.let { indexOf(space).write(space, record.collection, record.rkey, record.cid.value, it) }
             }
             cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
         } while (cursor != null)
@@ -349,8 +361,8 @@ class SpaceSyncer(
             val value = op.value
             val cid = op.cid
             when {
-                cid == null -> indexer.spaceDelete(space, op.collection, op.rkey)
-                value != null -> indexer.spaceWrite(space, op.collection, op.rkey, cid.value, value, whileSynced = true)
+                cid == null -> indexOf(space).delete(space, op.collection, op.rkey)
+                value != null -> indexOf(space).write(space, op.collection, op.rkey, cid.value, value)
                 else -> log.warn("{} op {}/{} at {} has no value; skipped", space, op.collection, op.rkey, op.rev)
             }
         }
@@ -373,7 +385,7 @@ class SpaceSyncer(
     /** The space is gone, as [reason] says: stop syncing it and drop what was indexed from it. */
     private suspend fun dropped(space: SpaceUri, reason: String) {
         log.info("{} {}; dropping it", space, reason)
-        indexer.dropSpace(space)
+        indexOf(space).drop(space)
         db.tx { SpaceSync.deleteWhere { SpaceSync.space eq space.value } }
         renotified.remove(space.value)
         outcomes.outcome(SyncOutcome.DROPPED)

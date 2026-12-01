@@ -1,0 +1,245 @@
+package io.github.solcott.activitytracker.appview
+
+import io.github.solcott.activitytracker.appview.api.PdsLookup
+import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubRoles
+import io.github.solcott.activitytracker.appview.db.ClubRules
+import io.github.solcott.activitytracker.appview.db.ClubSports
+import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.SpaceSync
+import io.github.solcott.activitytracker.appview.index.HandleLookup
+import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
+import io.github.solcott.activitytracker.appview.sync.ClubJoiner
+import io.github.solcott.activitytracker.appview.sync.ClubSpaces
+import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
+import io.github.solcott.activitytracker.atproto.space.SpaceMember
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
+
+/** The AppView reading clubs with its app role (clubs/club-records, spaces/appview-syncer), against a fake group host. */
+class ClubSyncTest : SpaceSyncFixture() {
+    private val club = Did("did:plc:club")
+    private val dave = "did:plc:dave"
+    private val meta = SpaceUri.of(club, Nsid.ATGRP_META, "self")
+    private val members = SpaceUri.of(club, Nsid.ATGRP_MEMBERS, "self")
+    private val clubSpace = SpaceUri.of(club, Nsid.SPACE_CLUB, "self")
+    private val member = SpaceMember(credentials, pds.client)
+    private val clubSyncer = SpaceSyncer(db, indexer, member, clock, clubs = ClubSpaces(db, member, clock))
+    private val joiner =
+        ClubJoiner(
+            pds.client,
+            PdsLookup { did -> "http://${did.value.substringAfterLast(':')}pds.test" },
+            Did(service),
+            key.jwtAlg,
+            key::sign,
+        )
+    private val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, joiner, clock)
+
+    init {
+        indexer.clubSightings = discovery
+    }
+
+    private fun syncClubs() = runBlocking { clubSyncer.runDue(this) }
+
+    /** A club with about, config, public policies, a profile, roles, a rule, and alice (owner) and carol (invited) as memberships. */
+    private fun seedClub(membersPublic: Boolean = false) {
+        pds.put(
+            meta,
+            Nsid.ATGRP_ABOUT,
+            "self",
+            """{"${'$'}type":"org.atgrp.about","displayName":"Lone Péak Riders","description":"Dawn rides"}""",
+        )
+        pds.put(meta, Nsid.ATGRP_CONFIG, "self", """{"${'$'}type":"org.atgrp.config","joinPolicy":"approval"}""")
+        pds.put(meta, POLICY, "self", policy(public = true))
+        pds.put(members, POLICY, "self", policy(public = membersPublic))
+        pds.put(
+            members,
+            Nsid.ATGRP_ROLE,
+            "owner",
+            """{"${'$'}type":"org.atgrp.role","canAssign":["*"],"permissions":["include:org.atgrp.authManageAdmin"]}""",
+        )
+        pds.put(members, Nsid.ATGRP_ROLE, "member", """{"${'$'}type":"org.atgrp.role","default":true}""")
+        pds.put(members, Nsid.ATGRP_RULE, "3kr1", """{"${'$'}type":"org.atgrp.rule","title":"No drop","text":"We regroup.","order":0}""")
+        pds.put(members, Nsid.ATGRP_MEMBERSHIP, alice, membership("owner", "member"))
+        pds.put(members, Nsid.ATGRP_MEMBERSHIP, carol, membership("member"))
+        pds.put(
+            clubSpace,
+            Nsid.CLUB_PROFILE,
+            "self",
+            """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride","run"],"createdAt":"2026-10-14T07:00:00Z",""" +
+                """"homeLocation":{"lat":405200000,"lng":-1118600000,"name":"Draper, Utah"},"kind":"club"}""",
+        )
+        pds.putWriter(members, Did(alice), Nsid.ATGRP_CONFIRMATION, "self", CONFIRMATION)
+        pds.putWriter(members, Did(dave), Nsid.ATGRP_CONFIRMATION, "self", CONFIRMATION)
+    }
+
+    private fun membership(vararg roles: String) =
+        """{"${'$'}type":"org.atgrp.membership","roles":[${roles.joinToString { "\"$it\"" }}],"createdAt":"2026-10-14T07:00:00Z"}"""
+
+    private fun policy(public: Boolean) =
+        """{"${'$'}type":"$POLICY","policy":{"${'$'}type":"org.atgrp.policy","grants":[{"role":"member","read":true}],"publicRead":$public}}"""
+
+    private fun declare() = commit(club.value, Nsid.ATGRP_DECLARATION, "self", """{"${'$'}type":"org.atgrp.declaration"}""")
+
+    private fun clubRow() = transaction(db) { Clubs.selectAll().where { Clubs.did eq club.value }.singleOrNull() }
+
+    /** (has membership, confirmed, joined) by member DID. */
+    private fun memberRows(): Map<String, Triple<Boolean, Boolean, Boolean>> =
+        transaction(db) {
+            ClubMembers.selectAll()
+                .where { ClubMembers.clubDid eq club.value }
+                .associate {
+                    it[ClubMembers.memberDid] to
+                        Triple(it[ClubMembers.hasMembership], it[ClubMembers.confirmed], it[ClubMembers.joinedAt] != null)
+                }
+        }
+
+    @Test
+    fun declarationSyncsTheClubsSpacesWithoutMakingItAnAthlete() {
+        seedClub()
+        declare()
+        syncClubs()
+
+        val row = clubRow()!!
+        assertEquals("Lone Péak Riders", row[Clubs.displayName])
+        assertEquals("lone peak riders lonepeak.clubs.test", row[Clubs.searchName], "folded for search")
+        assertEquals("approval", row[Clubs.joinPolicy])
+        assertTrue(row[Clubs.metaPublic])
+        assertFalse(row[Clubs.membersPublic])
+        assertEquals("Draper, Utah", row[Clubs.homeName])
+        assertEquals(ClubAccess.FULL, row[Clubs.access])
+        assertEquals(setOf("ride", "run"), transaction(db) { ClubSports.selectAll().map { it[ClubSports.sport] }.toSet() })
+        assertEquals(setOf("owner", "member"), transaction(db) { ClubRoles.selectAll().map { it[ClubRoles.rkey] }.toSet() })
+        assertEquals(listOf("No drop"), transaction(db) { ClubRules.selectAll().map { it[ClubRules.title] } })
+        assertTrue(transaction(db) { Actors.selectAll().where { Actors.did eq club.value }.empty() }, "a club isn't an athlete")
+        // No join request for a club only seen on Jetstream.
+        assertTrue(pds.joinRequests.isEmpty())
+    }
+
+    @Test
+    fun aMemberNeedsBothHalves() {
+        seedClub()
+        declare()
+        syncClubs()
+
+        assertEquals(
+            mapOf(
+                alice to Triple(true, true, true),
+                // Invited (a membership), not confirmed.
+                carol to Triple(true, false, false),
+                // A lone confirmation is kept but never counts.
+                dave to Triple(false, true, false),
+            ),
+            memberRows(),
+        )
+
+        // Carol confirms; dave's confirmation goes and with it his row.
+        pds.putWriter(members, Did(carol), Nsid.ATGRP_CONFIRMATION, "self", CONFIRMATION)
+        pds.removeWriter(members, Did(dave))
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(mapOf(alice to Triple(true, true, true), carol to Triple(true, true, true)), memberRows())
+
+        // Alice leaves: the club deletes her membership and she deletes her confirmation.
+        pds.delete(members, Nsid.ATGRP_MEMBERSHIP, alice)
+        pds.deleteWriter(members, Did(alice), Nsid.ATGRP_CONFIRMATION, "self")
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(mapOf(carol to Triple(true, true, true)), memberRows())
+    }
+
+    @Test
+    fun otherCollectionsInClubSpacesAreIgnored() {
+        seedClub()
+        pds.put(meta, Nsid.FEED_ACTIVITY, "3kf1", activity())
+        pds.put(members, Nsid.FEED_POST, "3kp1", """{"${'$'}type":"${Nsid.FEED_POST}","text":"hi","createdAt":"2026-10-14T07:00:00Z"}""")
+        declare()
+        syncClubs()
+
+        assertTrue(activities().isEmpty())
+        assertEquals(ClubAccess.FULL, clubRow()!![Clubs.access])
+    }
+
+    @Test
+    fun refusedMembersLeaveALimitedClubAfterADay() {
+        seedClub()
+        declare()
+        syncClubs()
+        assertEquals(3, memberRows().size)
+
+        // An owner turned the app's access off: the members and club spaces now answer SpaceNotFound, meta stays public.
+        pds.notFound += members
+        pds.notFound += clubSpace
+        // Past the cached credential's 10 minutes, so the next sync asks the host.
+        clock.now += 15.minutes
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(3, memberRows().size, "kept for now")
+
+        clock.now += 25.hours
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertTrue(memberRows().isEmpty())
+        assertEquals(ClubAccess.LIMITED, clubRow()!![Clubs.access])
+        assertNull(clubRow()!![Clubs.homeName], "the profile went with its space")
+        assertEquals("Lone Péak Riders", clubRow()!![Clubs.displayName])
+    }
+
+    @Test
+    fun notifyClubAsksToJoinAndIgnoresAccountsThatArentGroups() {
+        // Not a group: the host answers GroupNotFound, and nothing is synced.
+        assertFalse(runBlocking { discovery.notified(Did(bob)) })
+        assertTrue(transaction(db) { SpaceSync.selectAll().empty() })
+        assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
+
+        pds.joinAnswers[club] = null
+        seedClub()
+        assertTrue(runBlocking { discovery.notified(club) })
+        val (issuer, audience) = pds.joinRequests.last()
+        assertEquals(Did(service), issuer, "the AppView asks as itself")
+        assertEquals("did:web:clubpds.test", audience, "for the host's DID")
+        syncClubs()
+        assertEquals(ClubAccess.FULL, clubRow()!![Clubs.access])
+
+        // A repeated notice is harmless: the same three spaces, still one club.
+        assertTrue(runBlocking { discovery.notified(club) })
+        syncClubs()
+        assertEquals(3, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
+        assertEquals(1, transaction(db) { Clubs.selectAll().count() })
+    }
+
+    @Test
+    fun anInviteOnlyClubIsStillSynced() {
+        pds.joinAnswers[club] = "JoinClosed"
+        seedClub()
+        assertTrue(runBlocking { discovery.notified(club) })
+        syncClubs()
+        assertEquals("Lone Péak Riders", clubRow()!![Clubs.displayName])
+    }
+
+    /** Every club space due now. */
+    private fun JdbcTransaction.clubDue() {
+        SpaceSync.update({ SpaceSync.authorityDid eq club.value }) { it[SpaceSync.nextAttemptAt] = 0 }
+    }
+
+    private companion object {
+        const val POLICY = "com.atproto.space.policy"
+        const val CONFIRMATION = "{\"\$type\":\"org.atgrp.confirmation\",\"createdAt\":\"2026-10-14T07:00:00Z\"}"
+    }
+}

@@ -1,0 +1,168 @@
+package io.github.solcott.activitytracker.appview.sync
+
+import io.github.solcott.activitytracker.appview.Outbound
+import io.github.solcott.activitytracker.appview.api.PdsLookup
+import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
+import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.ClubSightings
+import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
+import io.github.solcott.activitytracker.appview.index.HandleLookup
+import io.github.solcott.activitytracker.appview.index.HandleVerifier
+import io.github.solcott.activitytracker.appview.index.Indexer
+import io.github.solcott.activitytracker.appview.index.ensureClub
+import io.github.solcott.activitytracker.atproto.xrpc.RequestAuthenticator
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.NoParams
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
+import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
+import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
+import java.util.Base64
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.slf4j.LoggerFactory
+
+/**
+ * How the AppView finds clubs (clubs/club-records, design D4):
+ * - [sighted]: an `org.atgrp.declaration` in a repo on Jetstream, which a group publishes while its meta is public. Its spaces are synced
+ *   as far as they let the AppView read; it never asks to join a club only seen.
+ * - [notified]: `club.notifyClub`, from an athlete of this app who made, joined or opened the club. The AppView asks to join it as a reader
+ *   ([ClubJoiner]), which also tells a group from any other account: a `GroupNotFound` ends it there, syncing nothing.
+ */
+class ClubDiscovery(
+    private val db: Database,
+    private val syncer: SpaceSyncer,
+    private val handles: HandleLookup,
+    private val joiner: ClubJoiner?,
+    private val clock: Clock = Clock.System,
+) : ClubSightings {
+    private val log = LoggerFactory.getLogger(ClubDiscovery::class.java)
+
+    override suspend fun sighted(club: Did) = found(club)
+
+    /** `notifyClub` named [club]. Returns false when it isn't a group, so nothing is synced. */
+    suspend fun notified(club: Did): Boolean {
+        val joined = joiner?.requestJoin(club)
+        if (joined == ClubJoiner.Answer.NOT_A_GROUP) return false
+        found(club)
+        return true
+    }
+
+    companion object {
+        /**
+         * Club discovery for [syncer], told of the declarations [indexer] sees, asking to join with [signingKey] as [serviceDid] when there
+         * is one.
+         */
+        @Suppress("LongParameterList") // What discovery, the join request and the sightings need.
+        fun of(
+            db: Database,
+            syncer: SpaceSyncer,
+            indexer: Indexer,
+            outbound: Outbound,
+            pds: PdsLookup,
+            serviceDid: Did,
+            signingKey: AppViewSigningKey?,
+        ): ClubDiscovery {
+            val joiner = signingKey?.let { ClubJoiner(outbound.guarded, pds, serviceDid, it.jwtAlg, it::sign) }
+            return ClubDiscovery(db, syncer, HandleVerifier(outbound.identity), joiner).also { indexer.clubSightings = it }
+        }
+    }
+
+    private suspend fun found(club: Did) {
+        val handle = handles.handleFor(club)
+        db.tx { ensureClub(club, clock.now().toEpochMilliseconds(), handle) }
+        ClubSpaceTypes.spacesOf(club).forEach { syncer.announce(it) }
+        log.debug("Syncing club {} ({})", club, handle)
+    }
+}
+
+/**
+ * Asks a club's host to admit the AppView as a reader (`org.atgrp.requestJoin`, design D2), with service auth it signs with its own key for
+ * the host's DID. An owner's client then approves it with the `app` role. Repeating it is harmless: the host answers an existing request or
+ * membership.
+ */
+class ClubJoiner(
+    private val http: HttpClient,
+    private val pds: PdsLookup,
+    private val issuer: Did,
+    /** The JWT `alg` of [sign]'s signatures. */
+    private val alg: String,
+    /** Signs the JWT signing input; a raw (`r || s`) low-S ECDSA signature. */
+    private val sign: suspend (ByteArray) -> ByteArray,
+    private val clock: Clock = Clock.System,
+    private val random: Random = Random.Default,
+) {
+    enum class Answer {
+        /** Admitted, or a request is waiting. */
+        ASKED,
+        /** An invite-only club: the owner's client admits the AppView while the policy is approval. */
+        CLOSED,
+        NOT_A_GROUP,
+        /** The host couldn't be reached or answered something else: tried again on the next notice. */
+        FAILED,
+    }
+
+    suspend fun requestJoin(club: Did): Answer {
+        val endpoint = pds.pdsFor(club) ?: return Answer.NOT_A_GROUP
+        return try {
+            val host = XrpcClient(http, endpoint).query(DescribeServer.method, NoParams).did
+            val client = XrpcClient(http, endpoint, Bearer(token(host, Nsid.ATGRP_REQUEST_JOIN)))
+            client.procedure(RequestJoin.method, RequestJoin.Input(club))
+            Answer.ASKED
+        } catch (e: XrpcException) {
+            when (e.error) {
+                GROUP_NOT_FOUND -> Answer.NOT_A_GROUP
+                JOIN_CLOSED -> Answer.CLOSED
+                else -> Answer.FAILED
+            }
+        }
+    }
+
+    /** Service auth from [issuer] to [audience] for [lxm], shaped as a PDS mints it: 60 s, a random `jti`. */
+    private suspend fun token(audience: Did, lxm: String): String {
+        val header = buildJsonObject {
+            put("alg", alg)
+            put("typ", "JWT")
+        }
+        val iat = clock.now().epochSeconds
+        val payload = buildJsonObject {
+            put("iss", issuer.value)
+            put("aud", audience.value)
+            put("lxm", lxm)
+            put("iat", iat)
+            put("exp", iat + LIFETIME.inWholeSeconds)
+            put("jti", random.nextBytes(JTI_BYTES).toHexString())
+        }
+        val input = "${b64(header.toString().encodeToByteArray())}.${b64(payload.toString().encodeToByteArray())}"
+        return "$input.${b64(sign(input.encodeToByteArray()))}"
+    }
+
+    private class Bearer(private val token: String) : RequestAuthenticator {
+        override suspend fun authenticate(request: HttpRequestBuilder, nsid: String) {
+            request.header(HttpHeaders.Authorization, "Bearer $token")
+        }
+
+        override suspend fun shouldRetry(response: HttpResponse) = false
+    }
+
+    private companion object {
+        private val URL_ENCODER = Base64.getUrlEncoder().withoutPadding()
+
+        fun b64(bytes: ByteArray): String = URL_ENCODER.encodeToString(bytes)
+
+        const val GROUP_NOT_FOUND = "GroupNotFound"
+        const val JOIN_CLOSED = "JoinClosed"
+        val LIFETIME = 60.seconds
+        const val JTI_BYTES = 16
+    }
+}

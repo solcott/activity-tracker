@@ -6,8 +6,10 @@ import io.github.solcott.activitytracker.appview.AppViewConfig
 import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
 import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
+import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.ops.Readiness
+import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -65,6 +67,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
@@ -196,9 +199,19 @@ fun Route.segmentCandidateRoutes(candidates: SegmentCandidateViews, verifier: Se
  *   notice). A write by the authority, a removal, a lapsed registration or a deletion notice makes the space due; only the sync's own
  *   `SpaceDeleted` answer drops it.
  */
-fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations?, verifier: ServiceAuthVerifier) {
+fun Route.spaceSyncRoutes(
+    syncer: SpaceSyncer?,
+    registrations: SyncRegistrations?,
+    verifier: ServiceAuthVerifier,
+    clubs: ClubDiscovery? = null,
+) {
     xrpcProcedure(NotifySpace.method, verifier) { input, caller ->
         syncer?.announce(announced(input.space, caller))
+        JsonObject(emptyMap())
+    }
+    // Any athlete may name a club they made, joined or opened; one that isn't a group is ignored (clubs/club-records).
+    xrpcProcedure(NotifyClub.method, verifier) { input, _ ->
+        clubs?.notified(input.club)
         JsonObject(emptyMap())
     }
     unauthenticatedProcedure(Space.ConfirmRegistration.method) { input ->
@@ -209,9 +222,11 @@ fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations
         requireIssued(registrations, input.space, input.token)
         val space = input.space
         when (val update = input.update) {
-            // Only the authority writes to an athlete's space; another repo's update has nothing for the AppView.
-            is SpaceUpdate.RepoWrite -> if (update.repo == space.authority) syncer?.notified(space)
-            is SpaceUpdate.RepoRemoved -> if (update.repo == space.authority) syncer?.notified(space)
+            // Only the authority writes to an athlete's space; another repo's update has nothing for the AppView. A club's members space
+            // also holds its members' confirmations, which a sync reads from the writer set.
+            is SpaceUpdate.RepoWrite,
+            is SpaceUpdate.RepoRemoved ->
+                if (writer(update) == space.authority || ClubSpaceTypes.isClubSpace(space)) syncer?.notified(space)
             is SpaceUpdate.SpaceDeleted,
             is SpaceUpdate.RegistrationExpired -> syncer?.notified(space, reauthorize = true)
             is SpaceUpdate.Unknown -> Unit
@@ -219,6 +234,13 @@ fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations
         JsonObject(emptyMap())
     }
 }
+
+private fun writer(update: SpaceUpdate): Did? =
+    when (update) {
+        is SpaceUpdate.RepoWrite -> update.repo
+        is SpaceUpdate.RepoRemoved -> update.repo
+        else -> null
+    }
 
 /** A call back from a space host is answered only with the token this AppView registered for [space]. */
 private suspend fun requireIssued(registrations: SyncRegistrations?, space: SpaceUri, token: String) {
