@@ -17,6 +17,7 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -46,48 +47,48 @@ internal fun JdbcTransaction.partnersOf(
     avatars: AvatarUrls,
 ): Map<String, List<GroupPartner>> {
     if (activities.isEmpty()) return emptyMap()
-    val rule = pairRuleHolds()
-    fun side(mine: Column<String>, theirs: Column<String>, theirAuthor: Column<String>, theirTier: Column<String>) =
-        ActivityGroupPairs.join(Activities, JoinType.INNER, theirs, Activities.uri)
-            .select(mine, theirs, theirAuthor, ActivityGroupPairs.matchedAt)
+    // One side of a pair table: the partner in [theirs] by [theirAuthor] of each of the activities in [mine], at [theirTier], while [rule]
+    // holds, also shown when [alsoSeen] holds.
+    @Suppress("LongParameterList") // The pair table's columns for one side, and its rule.
+    fun side(
+        pairs: Table,
+        mine: Column<String>,
+        theirs: Column<String>,
+        theirAuthor: Column<String>,
+        theirTier: Column<String>,
+        at: Column<Long>,
+        rule: Op<Boolean>,
+        alsoSeen: Op<Boolean>? = null,
+    ) =
+        pairs.join(Activities, JoinType.INNER, theirs, Activities.uri)
+            .select(mine, theirs, theirAuthor, at)
             .where {
-                (mine inList activities) and
-                    rule and
-                    visibleTo(
-                        viewer,
-                        visibility = theirTier,
-                        author = Activities.authorDid,
-                        record = Activities.uri,
-                        cid = Activities.cid,
-                    ) and
-                    recordListedTo(viewer, theirAuthor)
+                val seen = visibleTo(viewer, visibility = theirTier)
+                (mine inList activities) and rule and (alsoSeen?.let { it or seen } ?: seen) and recordListedTo(viewer, theirAuthor)
             }
-            .orderBy(ActivityGroupPairs.matchedAt to SortOrder.DESC)
-            .map { Triple(it[mine], it[theirs] to it[theirAuthor], it[ActivityGroupPairs.matchedAt]) }
+            .orderBy(at to SortOrder.DESC)
+            .map { Triple(it[mine], it[theirs] to it[theirAuthor], it[at]) }
+    val rule = pairRuleHolds()
     val inviteRule = invitePairRuleHolds()
     // The pair's two athletes always see each other, whatever its tiers, while the partner's activity is served: the inviter already sees
     // who joined, and adding granted the invitee the original.
     val member = viewer?.let { (ActivityInvitePairs.inviterDid eq it.value) or (ActivityInvitePairs.inviteeDid eq it.value) } ?: Op.FALSE
     fun inviteSide(mine: Column<String>, theirs: Column<String>, theirAuthor: Column<String>, theirTier: Column<String>) =
-        ActivityInvitePairs.join(Activities, JoinType.INNER, theirs, Activities.uri)
-            .select(mine, theirs, theirAuthor, ActivityInvitePairs.pairedAt)
-            .where {
-                (mine inList activities) and
-                    inviteRule and
-                    ((member and served(viewer, theirAuthor, theirs, Activities.cid)) or
-                        visibleTo(
-                            viewer,
-                            visibility = theirTier,
-                            author = Activities.authorDid,
-                            record = Activities.uri,
-                            cid = Activities.cid,
-                        )) and
-                    recordListedTo(viewer, theirAuthor)
-            }
-            .map { Triple(it[mine], it[theirs] to it[theirAuthor], it[ActivityInvitePairs.pairedAt]) }
+        side(
+            ActivityInvitePairs,
+            mine,
+            theirs,
+            theirAuthor,
+            theirTier,
+            ActivityInvitePairs.pairedAt,
+            inviteRule,
+            alsoSeen = member and served(viewer, theirAuthor, theirs, Activities.cid),
+        )
+    fun groupSide(mine: Column<String>, theirs: Column<String>, theirAuthor: Column<String>, theirTier: Column<String>) =
+        side(ActivityGroupPairs, mine, theirs, theirAuthor, theirTier, ActivityGroupPairs.matchedAt, rule)
     val rows =
-        side(ActivityGroupPairs.activityA, ActivityGroupPairs.activityB, ActivityGroupPairs.authorB, ActivityGroupPairs.visibilityB) +
-            side(ActivityGroupPairs.activityB, ActivityGroupPairs.activityA, ActivityGroupPairs.authorA, ActivityGroupPairs.visibilityA) +
+        groupSide(ActivityGroupPairs.activityA, ActivityGroupPairs.activityB, ActivityGroupPairs.authorB, ActivityGroupPairs.visibilityB) +
+            groupSide(ActivityGroupPairs.activityB, ActivityGroupPairs.activityA, ActivityGroupPairs.authorA, ActivityGroupPairs.visibilityA) +
             inviteSide(
                 ActivityInvitePairs.originalUri,
                 ActivityInvitePairs.copyUri,
