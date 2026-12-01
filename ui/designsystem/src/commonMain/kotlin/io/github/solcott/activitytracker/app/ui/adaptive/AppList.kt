@@ -43,8 +43,8 @@ fun AppListSectionTitle(text: String, modifier: Modifier = Modifier) {
 /**
  * One row of a list: a [title] with an optional [summary] of its current value. With [onClick] it opens something. [trailing] holds a
  * control or the chevron of a row that opens a page. [selected] marks the row whose page shows beside the list. [placement] is `Gutter` in
- * a list spanning the window and `Bleed` in a card, where the row's text lines up with the card's. A row holding a switch is
- * [AppSwitchRow].
+ * a list spanning the window, `Fill` for a row spanning a card (DESIGN.md "Card rows") and `Bleed` for one inside a card's body. A row
+ * holding a switch is [AppSwitchRow].
  */
 @Composable
 fun AppListRow(
@@ -64,7 +64,7 @@ fun AppListRow(
             .highlight(selected = selected, placement = placement)
             .semantics { this.selected = selected }
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
-            .highlightInset(clickable = onClick != null && enabled)
+            .highlightInset(clickable = onClick != null && enabled, placement = placement)
             .heightIn(min = ROW_MIN_HEIGHT)
             .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
@@ -97,7 +97,7 @@ fun AppSwitchRow(
             .fillMaxWidth()
             .highlight(placement = placement)
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .highlightInset(clickable = enabled)
+            .highlightInset(clickable = enabled, placement = placement)
             .heightIn(min = ROW_MIN_HEIGHT)
             .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,

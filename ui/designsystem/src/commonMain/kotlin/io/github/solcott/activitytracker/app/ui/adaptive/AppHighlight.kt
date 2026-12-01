@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -38,6 +39,15 @@ object AppHighlight {
     /** How far a [HighlightPlacement.Gutter] highlight stays inside its row's edges. */
     val Gutter: Dp = 4.dp
 
+    /** A card's side padding: how far a [HighlightPlacement.Fill] highlight reaches past its row, and its content's inset. */
+    val CardHorizontal: Dp = 16.dp
+
+    /**
+     * Between a [HighlightPlacement.Fill] row's top and bottom and its content: 12dp, so a card's first and last rows keep the room from
+     * its edges that the card's own padding gave them before its rows filled it.
+     */
+    val CardVertical: Dp = 12.dp
+
     /** The content's padding inside the highlight. */
     val inset: PaddingValues = PaddingValues(horizontal = Horizontal, vertical = Vertical)
 }
@@ -58,6 +68,14 @@ enum class HighlightPlacement {
      * spans a list's full width.
      */
     Gutter,
+
+    /**
+     * Past the row's edges by a card's side padding ([AppHighlight.CardHorizontal]), with square corners, for a row spanning a card's width
+     * in a card padded 16dp at the sides and nothing above or below (a card's toggle or header row, a strip, a row of a card of rows). It
+     * reaches the card's edges, the card's own clip rounds the corners it touches (DESIGN.md "Card rows"), and given the same placement its
+     * [highlightInset] keeps the content where the card's padding puts it.
+     */
+    Fill,
 }
 
 /**
@@ -77,8 +95,9 @@ fun Modifier.highlight(
             HighlightPlacement.Inside -> this
             HighlightPlacement.Bleed -> this.outdent(AppHighlight.Horizontal)
             HighlightPlacement.Gutter -> this.padding(horizontal = AppHighlight.Gutter)
+            HighlightPlacement.Fill -> this.outdent(AppHighlight.CardHorizontal)
         }
-    val clipped = placed.clip(AppHighlight.shape)
+    val clipped = if (placement == HighlightPlacement.Fill) placed.clipToBounds() else placed.clip(AppHighlight.shape)
     return when {
         selected -> clipped.background(colors.secondaryContainer)
         hovered -> clipped.background(colors.surfaceContainerHigh)
@@ -89,15 +108,23 @@ fun Modifier.highlight(
 /**
  * Pads a [highlight]ed row's content by [AppHighlight.inset] and, while it's [clickable], shows the hand cursor over it. It's at least the
  * minimum touch size tall unless [compact], which pads a line of text inside running content by [AppHighlight.CompactVertical] instead, so
- * it keeps its line. A row that opens nothing in some states keeps the same padding with [clickable] false, so it doesn't move.
+ * it keeps its line. A row that opens nothing in some states keeps the same padding with [clickable] false, so it doesn't move. A
+ * [HighlightPlacement.Fill] row passes its [placement] so its content keeps the card's 16dp at the sides and 12dp above and below.
  */
 @Composable
-fun Modifier.highlightInset(compact: Boolean = false, clickable: Boolean = true): Modifier {
+fun Modifier.highlightInset(
+    compact: Boolean = false,
+    clickable: Boolean = true,
+    placement: HighlightPlacement = HighlightPlacement.Inside,
+): Modifier {
     val pointer = if (clickable) handCursor() else this
+    val fill = placement == HighlightPlacement.Fill
+    val horizontal = if (fill) AppHighlight.CardHorizontal else AppHighlight.Horizontal
     return if (compact) {
-        pointer.padding(horizontal = AppHighlight.Horizontal, vertical = AppHighlight.CompactVertical)
+        pointer.padding(horizontal = horizontal, vertical = AppHighlight.CompactVertical)
     } else {
-        pointer.heightIn(min = LocalMinimumInteractiveComponentSize.current).padding(AppHighlight.inset)
+        val vertical = if (fill) AppHighlight.CardVertical else AppHighlight.Vertical
+        pointer.heightIn(min = LocalMinimumInteractiveComponentSize.current).padding(horizontal = horizontal, vertical = vertical)
     }
 }
 
