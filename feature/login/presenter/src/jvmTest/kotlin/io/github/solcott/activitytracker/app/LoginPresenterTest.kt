@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app
 
-import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.login.Expiry
@@ -21,6 +20,7 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves

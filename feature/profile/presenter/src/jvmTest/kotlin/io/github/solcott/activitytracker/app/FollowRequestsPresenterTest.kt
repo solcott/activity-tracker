@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app
 
-import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +16,7 @@ import io.github.solcott.activitytracker.app.profile.FollowRequestsScreen
 import io.github.solcott.activitytracker.app.profile.FollowRequestsState
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves

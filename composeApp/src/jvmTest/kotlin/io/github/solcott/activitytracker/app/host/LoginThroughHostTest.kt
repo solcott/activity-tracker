@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.host
 
-import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import co.touchlab.kermit.Logger
 import com.slack.circuit.runtime.presenter.Presenter
 import io.github.solcott.activitytracker.app.login.LoginEvent
@@ -18,6 +17,7 @@ import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves

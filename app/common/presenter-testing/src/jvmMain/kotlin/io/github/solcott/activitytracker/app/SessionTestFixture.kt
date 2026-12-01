@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app
 
-import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -19,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.DataExporter
