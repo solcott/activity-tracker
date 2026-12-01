@@ -57,6 +57,14 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.stepCharts, size: CGSize(width: 393, height: 520), named: "stepCharts")
     }
 
+    @Test func strips() { assertAppSnapshot(of: DesignGallery.strips, size: CGSize(width: 393, height: 520), named: "strips") }
+
+    @Test func stats() { assertAppSnapshot(of: DesignGallery.stats, size: CGSize(width: 393, height: 220), named: "stats") }
+
+    @Test func marks() { assertAppSnapshot(of: DesignGallery.marks, size: panel, named: "marks") }
+
+    @Test func zoneBar() { assertAppSnapshot(of: DesignGallery.zoneBar, size: CGSize(width: 393, height: 60), named: "zoneBar") }
+
     @Test func icons() { assertAppSnapshot(of: DesignGallery.icons, size: panel, named: "icons") }
 
     @Test func photos() { assertAppSnapshot(of: DesignGallery.photos, size: panel, named: "photos") }

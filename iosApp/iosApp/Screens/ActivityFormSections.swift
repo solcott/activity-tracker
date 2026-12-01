@@ -242,7 +242,7 @@ struct GearFieldSheet: View {
                         }
                     } footer: {
                         if let notAdded = GearFieldTexts.shared.notAdded(field: field) {
-                            Text(notAdded).foregroundStyle(.red)
+                            Text(notAdded).foregroundStyle(.error)
                         }
                     }
                 }
@@ -375,7 +375,7 @@ struct ActivityTypeSheet: View {
                     Section {
                         ForEach(quickTypes, id: \.key) { choice($0) }
                     } header: {
-                        Text(.sportPickerQuick)
+                        SectionHeader(Text(.sportPickerQuick))
                     }
                 }
                 if groups.isEmpty {

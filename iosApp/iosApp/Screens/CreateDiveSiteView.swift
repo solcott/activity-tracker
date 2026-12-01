@@ -65,7 +65,7 @@ private struct CreateDiveSiteForm: View {
                         }
                     }
                 } header: {
-                    Text(.createDiveSiteDuplicates)
+                    SectionHeader(Text(.createDiveSiteDuplicates))
                 }
             }
             Section {

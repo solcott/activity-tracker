@@ -371,6 +371,126 @@
             }
         }
 
+        private static func written(_ text: String) -> any AppText { AppText.Companion.shared.written(text: text) }
+
+        /// Strips: settings strips folded and open (a title over its summary, one with who may see it at the end, one with a summary
+        /// too long for two lines), and a strip of figures closed with its glance and open with its chevron turned.
+        static var strips: some View {
+            List {
+                Section {
+                    DisclosureGroup(isExpanded: .constant(false)) {
+                        EmptyView()
+                    } label: {
+                        StripLabel(Text(verbatim: "Heart rate"), summary: Text(verbatim: "Max heart rate · 5 zones"))
+                    }
+                    DisclosureGroup(isExpanded: .constant(false)) {
+                        EmptyView()
+                    } label: {
+                        StripLabel(Text(verbatim: "Location"), summary: Text(verbatim: "Burlington, Vermont, United States")) {
+                            AudienceMark(audience: written("Followers"), description: nil, isPublic: false)
+                        }
+                    }
+                    DisclosureGroup(isExpanded: .constant(true)) {
+                        Text(verbatim: "Zones from your threshold pace").font(.footnote).foregroundStyle(.secondary)
+                    } label: {
+                        StripLabel(
+                            Text(verbatim: "Running"),
+                            summary: Text(
+                                verbatim: "Threshold pace 4:30 /km · Max heart rate 188 bpm · FTP 260 W · Resting heart rate 48 bpm")
+                        ) {
+                            AudienceMark(audience: written("Public"), description: nil, isPublic: true)
+                        }
+                    }
+                }
+                Section {
+                    figureStrip(open: false)
+                    figureStrip(open: true)
+                }
+            }
+        }
+
+        private static func figureStrip(open: Bool) -> some View {
+            FigureStripHeader(open: open, toggle: {}, spoken: Text(verbatim: "Heart rate"), hint: Text(verbatim: "")) {
+                HStack(spacing: 8) {
+                    Text(verbatim: "Heart rate").font(.headline)
+                    MarkBadge(text: written("Only me"))
+                }
+            } figures: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "148").font(.title3.weight(.semibold)).monospacedDigit()
+                    Text(verbatim: "Avg bpm").font(.caption).foregroundStyle(.secondary)
+                }
+            } glance: {
+                LineChartView(chart: Samples.sparklineChart, height: 28, interactive: false)
+                ZoneStripBar(rows: zoneRows)
+            }
+        }
+
+        /// Stats: three counts in equal columns, and one led from the leading edge.
+        static var stats: some View {
+            VStack(spacing: 24) {
+                HStack(spacing: 0) {
+                    StatBlock(value: Text(verbatim: "128"), label: Text(verbatim: "Activities")).frame(maxWidth: .infinity)
+                    Divider().frame(height: 32)
+                    StatBlock(value: Text(verbatim: "1,204"), label: Text(verbatim: "Followers")).frame(maxWidth: .infinity)
+                    Divider().frame(height: 32)
+                    StatBlock(value: Text(verbatim: "87"), label: Text(verbatim: "Following")).frame(maxWidth: .infinity)
+                }
+                StatBlock(value: Text(verbatim: "42.2 km"), label: Text(verbatim: "Distance"), alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(24)
+        }
+
+        /// Marks: who may see each detail, lined up down a column; the badges, plain and with an icon; and notices, plain and an error.
+        static var marks: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    AudienceMark(audience: written("Public"), description: nil, isPublic: true)
+                    AudienceMark(audience: written("Followers"), description: nil, isPublic: false)
+                    AudienceMark(audience: written("Only me"), description: nil, isPublic: false)
+                }
+                FlowRow(spacing: 6, lineSpacing: 6) {
+                    MarkBadge(text: written("Only me"))
+                    MarkBadge(text: written("Follows you"))
+                    MarkBadge(text: written("Approves followers"), icon: .lock)
+                }
+                FlowRow(spacing: 8, lineSpacing: 8) {
+                    SportCapsule {
+                        SportIcon(KotlinActivityType(sport: "run", subSport: nil), size: 18).foregroundStyle(.secondary)
+                        Text(verbatim: "Run")
+                    }
+                    SportCapsule {
+                        Image(AppIcon.add).imageScale(.small)
+                        Text(verbatim: "Add")
+                    }
+                    .foregroundStyle(Color.accentColor)
+                }
+                NoticeChip(notice: NoticeText(text: written("Labelled: graphic media"), isError: false))
+                NoticeChip(
+                    notice: NoticeText(
+                        text: written("This activity was taken down for breaking the community guidelines."), isError: true))
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        /// Time in zones as one bar in the zone palette, recovery through purple.
+        static var zoneBar: some View {
+            ZoneStripBar(rows: zoneRows).padding(24)
+        }
+
+        private static var zoneRows: [ZoneRow] {
+            let tones: [(ZoneTone, Double)] = [
+                (.Recovery, 0.08), (.Blue, 0.22), (.Green, 0.34), (.Yellow, 0.18), (.Orange, 0.1), (.Red, 0.06), (.Purple, 0.02),
+            ]
+            return tones.enumerated().map { index, tone in
+                ZoneRow(
+                    label: written("Z\(index + 1)"), name: written(""), range: written(""), time: written(""), fraction: tone.1,
+                    tone: tone.0)
+            }
+        }
+
         static var icons: some View {
             VStack(alignment: .leading, spacing: 16) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 12) {
@@ -550,6 +670,10 @@
     #Preview("Activity charts") { DesignGallery.activityCharts }
     #Preview("Step charts") { DesignGallery.stepCharts }
     #Preview("Layered charts") { DesignGallery.layeredCharts }
+    #Preview("Strips") { DesignGallery.strips }
+    #Preview("Stats") { DesignGallery.stats }
+    #Preview("Marks") { DesignGallery.marks }
+    #Preview("Zone bar") { DesignGallery.zoneBar }
     #Preview("Icons") { DesignGallery.icons }
     #Preview("Photos") { DesignGallery.photos }
     #Preview("Likes") { DesignGallery.likes }

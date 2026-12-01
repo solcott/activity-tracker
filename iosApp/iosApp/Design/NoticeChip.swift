@@ -12,9 +12,9 @@ struct NoticeChip: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .foregroundStyle(notice.isError ? Color.red : Color.primary)
+            .foregroundStyle(notice.isError ? Color.error : Color.primary)
             .background(
-                notice.isError ? Color.red.opacity(0.15) : Color(.secondarySystemFill),
+                notice.isError ? Color.error.opacity(0.15) : Color(.secondarySystemFill),
                 in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

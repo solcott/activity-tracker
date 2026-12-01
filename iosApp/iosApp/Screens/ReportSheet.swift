@@ -39,7 +39,7 @@ struct ReportSheet: View {
                     reasonRow(choice)
                 }
             } header: {
-                Text(ReportTexts.shared.reasonPrompt)
+                SectionHeader(Text(ReportTexts.shared.reasonPrompt))
             }
             Section {
                 AppTextField(label: ReportTexts.shared.note(state: state), model: note, state: state.note, layout: .multiline)

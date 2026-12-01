@@ -121,7 +121,7 @@ struct TypePickerSheet: View {
                             }
                         }
                     } header: {
-                        Text(.sportPickerQuick)
+                        SectionHeader(Text(.sportPickerQuick))
                     }
                 }
                 if groups.isEmpty {

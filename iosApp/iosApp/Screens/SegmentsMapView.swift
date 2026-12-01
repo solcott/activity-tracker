@@ -286,7 +286,7 @@ struct ClosedBadge: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Color.red, in: Capsule())
+        .background(Color.error, in: Capsule())
         .overlay(Capsule().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
     }
 }

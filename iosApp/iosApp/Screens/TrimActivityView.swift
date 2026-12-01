@@ -150,7 +150,7 @@ private struct TrimForm: View {
                         }
                     }
                 } header: {
-                    Text(.trimSuggestTitle)
+                    SectionHeader(Text(.trimSuggestTitle))
                 }
             }
             Section {
@@ -167,7 +167,7 @@ private struct TrimForm: View {
             } footer: {
                 VStack(alignment: .leading) {
                     ForEach(Array(texts.effortNotes(editor: editor).enumerated()), id: \.offset) { _, note in
-                        Text(note).foregroundStyle(.red)
+                        Text(note).foregroundStyle(.error)
                     }
                 }
             }

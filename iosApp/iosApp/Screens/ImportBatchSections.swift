@@ -33,7 +33,7 @@ struct ImportBatchSections: View {
                     ImportBatchRowView(row: row, batch: batch, enabled: enabled, send: send)
                 }
             } header: {
-                Text(month.heading)
+                SectionHeader(Text(month.heading))
             }
         }
         if let gear = state.gear {
@@ -48,7 +48,7 @@ struct ImportBatchSections: View {
         ActivityPrivacySection(fields: state.visibility, label: AppStrings.string(texts.batchVisibilityHeading), enabled: enabled)
         Section {
             if let failure = texts.saveFailure(state: state, batch: batch) {
-                Text(failure).font(.subheadline).foregroundStyle(.red)
+                Text(failure).font(.subheadline).foregroundStyle(.error)
             }
             Button {
                 send(state.saveBatchEvent(source: CatalogText.shared))
@@ -74,7 +74,7 @@ struct ImportBatchSections: View {
                 Text(texts.exportNote(export: export)).font(.subheadline)
             }
             if let skipped = texts.skipped(batch: batch) {
-                Text(skipped).font(.footnote).foregroundStyle(.red)
+                Text(skipped).font(.footnote).foregroundStyle(.error)
             }
             if let ignored = texts.ignored(batch: batch) {
                 Text(ignored).font(.footnote).foregroundStyle(.secondary)
@@ -224,7 +224,7 @@ struct ImportItemSheet: View {
                     Section {
                         ImportComparison(row: row, matched: matched, duplicate: duplicate)
                     } header: {
-                        if duplicate.exactCopy { Text(texts.compareExact) }
+                        if duplicate.exactCopy { SectionHeader(Text(texts.compareExact)) }
                     }
                 }
                 if let preview = item.preview {
@@ -292,7 +292,7 @@ struct NewDevicesSections: View {
             Section {
                 Text(texts.newDevicesHelp).font(.footnote).foregroundStyle(.secondary)
             } header: {
-                Text(texts.newDevicesTitle)
+                SectionHeader(Text(texts.newDevicesTitle))
             }
             ForEach(cards, id: \.id) { card in
                 NewDeviceSection(card: card, fields: fields, enabled: enabled)

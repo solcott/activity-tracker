@@ -30,7 +30,7 @@ struct VisibilityFormSections<ActivityNote: View, DetailsNote: View>: View {
             Section {
                 rows.categoryPickers.disabled(!categoriesEnabled)
             } header: {
-                Text(.detailVisibilityHeading)
+                SectionHeader(Text(.detailVisibilityHeading))
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(.detailVisibilityHelp)
@@ -84,7 +84,7 @@ struct ActivityPrivacySection<More: View>: View {
             }
             more()
         } header: {
-            Text(.activityPrivacyHeading)
+            SectionHeader(Text(.activityPrivacyHeading))
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 // Said once, whether the activity or (shown) a detail is for followers.

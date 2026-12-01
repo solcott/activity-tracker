@@ -34,7 +34,7 @@ struct GearListView: View {
                 Section {
                     items(group.items.elements(as: GearRow.self))
                 } header: {
-                    Text(GearListTexts.shared.section(type: group.type))
+                    SectionHeader(Text(GearListTexts.shared.section(type: group.type)))
                 }
             }
             let retired = lists.retired.elements(as: GearRow.self)
@@ -42,7 +42,7 @@ struct GearListView: View {
                 Section {
                     items(retired)
                 } header: {
-                    Text(GearListTexts.shared.section(type: nil))
+                    SectionHeader(Text(GearListTexts.shared.section(type: nil)))
                 }
             }
         }
@@ -63,7 +63,7 @@ struct GearListView: View {
                 Text(.gearCollectionNew)
             }
         } header: {
-            Text(.gearCollections)
+            SectionHeader(Text(.gearCollections))
         } footer: {
             if lists.explainsCollections {
                 Text(.gearCollectionsHelp)

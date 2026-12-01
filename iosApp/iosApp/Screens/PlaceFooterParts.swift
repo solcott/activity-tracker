@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A place's status (a segment's or a dive site's: proposed, duplicate, archived) in the tint, what it means under it, and Open the
+/// A place's status (a segment's or a dive site's: proposed, duplicate, archived), what it means under it, and Open the
 /// original when it is a duplicate of one. Its words are Kotlin's (`PlaceTexts`), as the shared pages' are.
 struct PlaceStatusHelp: View {
     let status: (any AppText)?
@@ -11,7 +11,7 @@ struct PlaceStatusHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let status {
-                Text(status).font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                Text(status).font(.subheadline.weight(.semibold))
             }
             Text(help).font(.footnote).foregroundStyle(.secondary)
         }

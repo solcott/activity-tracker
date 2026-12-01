@@ -9,6 +9,8 @@ import SwiftUI
 struct EditProfileView: View {
     let state: EditProfileState
 
+    /// The photo badge, sized with the text so its pencil grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .caption) private var photoBadge: CGFloat = 26
     @State private var displayName: TextFieldModel
     @State private var bio: TextFieldModel
     @State private var locality: TextFieldModel
@@ -165,9 +167,9 @@ struct EditProfileView: View {
         ProfilePhotoView(avatar: state.avatar, name: displayName.text, size: 80)
             .overlay(alignment: .bottomTrailing) {
                 Image(AppIcon.manualEntry)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(Color(.onAccent))
-                    .frame(width: 26, height: 26)
+                    .frame(width: photoBadge, height: photoBadge)
                     .background(Color.accentColor, in: Circle())
                     .overlay(Circle().strokeBorder(Color(uiColor: .secondarySystemGroupedBackground), lineWidth: 2))
                     .offset(x: 2, y: 2)
@@ -233,22 +235,24 @@ struct EditProfileView: View {
 
     private func stripLabel(_ group: DetailGroup) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(LabelText.shared.detailGroup(group: group)).foregroundStyle(.primary)
-                    Text(EditProfileTexts.shared.summary(state: state, group: group, countryName: countries.name(of: state.country)))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 8)
+            StripLabel(
+                Text(LabelText.shared.detailGroup(group: group)),
+                summary: Text(EditProfileTexts.shared.summary(state: state, group: group, countryName: countries.name(of: state.country)))
+            ) {
                 AudienceMark(
                     audience: EditProfileTexts.shared.audience(state: state, group: group),
                     description: EditProfileTexts.shared.audienceDescription(state: state, group: group),
                     isPublic: EditProfileTexts.shared.audiencePublic(state: state, group: group))
             }
             if state.isNowHidden(group: group) {
-                Text(EditProfileTexts.shared.nowHidden(group: group)).font(.footnote).foregroundStyle(.orange)
+                // A note, not an alarm (DESIGN.md "Amber Is Kudos"): muted, with the hidden eye.
+                Label {
+                    Text(EditProfileTexts.shared.nowHidden(group: group))
+                } icon: {
+                    Image(AppIcon.hide)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -353,7 +357,7 @@ struct ProfileSportsSheet: View {
             .safeAreaInset(edge: .top) {
                 Text(EditProfileTexts.shared.sportsLimit)
                     .font(.footnote)
-                    .foregroundStyle(state.sportsFull ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(state.sportsFull ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal)
                     .padding(.vertical, 4)
@@ -431,21 +435,6 @@ struct CountrySheet: View {
 /// The detail groups edit profile edits, in its order (Kotlin's `DetailGroup.profile`, a list of enums Swift can't read).
 enum DetailGroups {
     static let edited: [DetailGroup] = [.Location, .BirthDate, .Gender, .Body]
-}
-
-/// A sport in a hairline capsule, as the profile lists it.
-struct SportCapsule<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        HStack(spacing: 6) { content() }
-            .font(.subheadline)
-            .padding(.leading, 10)
-            .padding(.trailing, 12)
-            .padding(.vertical, 6)
-            .overlay(Capsule().strokeBorder(Color(uiColor: .separator)))
-            .contentShape(Capsule())
-    }
 }
 
 #if DEBUG

@@ -81,7 +81,7 @@ struct PathPage: View {
             }
             let levels = state.levels
             if !levels.isEmpty {
-                Section(header: Text(PathTexts.shared.difficulty)) {
+                Section(header: SectionHeader(Text(PathTexts.shared.difficulty))) {
                     ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
                         Toggle(isOn: Binding(get: { state.isChosen(level: level) }, set: { _ in send(state.levelEvent(level: level)) })) {
                             Text(PathTexts.shared.level(option: level))
@@ -91,7 +91,7 @@ struct PathPage: View {
             }
             let ways = state.ways
             if !ways.isEmpty {
-                Section(header: Text(PathTexts.shared.direction)) {
+                Section(header: SectionHeader(Text(PathTexts.shared.direction))) {
                     ForEach(Array(ways.enumerated()), id: \.offset) { _, way in
                         Toggle(isOn: Binding(get: { state.isChosen(way: way) }, set: { _ in send(state.wayEvent(way: way)) })) {
                             Text(PathTexts.shared.way(choice: way))
@@ -101,7 +101,7 @@ struct PathPage: View {
             }
             let lengths = state.lengths
             if !lengths.isEmpty {
-                Section(header: Text(PathTexts.shared.length)) {
+                Section(header: SectionHeader(Text(PathTexts.shared.length))) {
                     ForEach(Array(lengths.enumerated()), id: \.offset) { _, length in
                         Toggle(
                             isOn: Binding(get: { state.isChosen(length: length) }, set: { _ in send(state.lengthEvent(length: length)) })
@@ -255,27 +255,20 @@ struct PathPage: View {
         .listStatusRow()
     }
 
-    /// The Trail details folded to one line (segments/trail-attributes): up to three values and the control that unfolds the cards under
-    /// it, and folds them again.
+    /// The Trail details folded to a strip (segments/trail-attributes, DESIGN.md "Strips"): a disclosure group in a section of its own,
+    /// titled Trail details over up to three values, opening the detail sections under it.
     private var detailsFold: some View {
-        let expanded = state.detailsExpanded
-        return Button {
-            send(PathEvent.ToggleDetails.shared)
-        } label: {
-            HStack(spacing: 8) {
-                if let summary = state.detailsSummary() {
-                    Text(summary).frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    Spacer()
-                }
-                Text(TrailTexts.shared.title).foregroundStyle(.tint)
-                Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tint)
-                    .accessibilityHidden(true)
+        let expanded = Binding(
+            get: { state.detailsExpanded },
+            set: { open in if open != state.detailsExpanded { send(PathEvent.ToggleDetails.shared) } })
+        return Section {
+            DisclosureGroup(isExpanded: expanded) {
+                EmptyView()
+            } label: {
+                StripLabel(Text(TrailTexts.shared.title), summary: state.detailsSummary().map { Text($0) })
             }
-            .contentShape(Rectangle())
+            .accessibilityHint(Text(TrailTexts.shared.toggleLabel(expanded: state.detailsExpanded)))
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text(TrailTexts.shared.toggleLabel(expanded: expanded)))
     }
 
     /// A segment group's row, as browse draws one: its name without the importer's direction, then its details line, marked while
@@ -286,7 +279,7 @@ struct PathPage: View {
         // The viewer's own place reads in the row's text colour, apart from the grey details (segments/path-page).
         let yours = leader.flatMap { PathTexts.shared.yours(leader: $0) }.map { Text($0).foregroundStyle(.primary) }
         // A closed segment says so under its name, in words as well as in red (segments/trail-reports).
-        let closed = state.conditions?.closedLine(uri: group.shown.uri.value).map { Text($0).foregroundStyle(.red) }
+        let closed = state.conditions?.closedLine(uri: group.shown.uri.value).map { Text($0).foregroundStyle(.error) }
         return AppItemRow(
             Text(PathTexts.shared.name(group: group)),
             lines: (closed.map { [$0] } ?? []) + [Text(PathTexts.shared.details(group: group, units: stats.units))]

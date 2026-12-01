@@ -48,14 +48,14 @@ struct UploadsView: View {
                 Section {
                     itemRow(current)
                 } header: {
-                    Text(.uploadsUploadingNow)
+                    SectionHeader(Text(.uploadsUploadingNow))
                 }
             }
             if !queue.own.isEmpty {
                 Section {
                     ForEach(queue.own, id: \.id) { itemRow($0) }
                 } header: {
-                    Text(.uploadsYours)
+                    SectionHeader(Text(.uploadsYours))
                 }
             }
             ForEach(queue.imports, id: \.id) { group in importSection(group) }
@@ -63,14 +63,14 @@ struct UploadsView: View {
                 Section {
                     ForEach(queue.finished, id: \.id) { itemRow($0) }
                 } header: {
-                    Text(.uploadsFinished)
+                    SectionHeader(Text(.uploadsFinished))
                 }
             }
             if !queue.refusedOther.isEmpty {
                 Section {
                     ForEach(queue.refusedOther, id: \.rkey) { changeRow($0) }
                 } header: {
-                    Text(.uploadsRefusedOther)
+                    SectionHeader(Text(.uploadsRefusedOther))
                 }
             }
             if queue.isEmpty {
@@ -134,7 +134,7 @@ struct UploadsView: View {
             clock.text(texts.saved(group: group, now: clock.now, zone: clock.kotlinZone)).font(.subheadline).foregroundStyle(.secondary)
             if let save = texts.saveStatus(group: group) {
                 Text(save).font(.subheadline).foregroundStyle(
-                    group.save is ImportSaveStopped ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    group.save is ImportSaveStopped ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
             }
             Text(texts.progress(group: group)).font(.subheadline)
             if let counts = texts.counts(group: group) {
@@ -219,7 +219,7 @@ private struct UploadRow<Actions: View>: View {
     private var labels: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: name).foregroundStyle(.primary)
-            detail.font(.subheadline).foregroundStyle(refused ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+            detail.font(.subheadline).foregroundStyle(refused ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

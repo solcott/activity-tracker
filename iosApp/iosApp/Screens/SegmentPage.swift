@@ -63,7 +63,7 @@ struct SegmentPage: View {
                 Section {
                     LineChartView(chart: chart).padding(.vertical, 4)
                 } header: {
-                    Text(texts.extremes(profile: profile, units: stats.units))
+                    SectionHeader(Text(texts.extremes(profile: profile, units: stats.units)))
                 }
             }
             // What riders say it's like now (segments/trail-reports).
@@ -99,7 +99,7 @@ struct SegmentPage: View {
                     EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
                 }
             } header: {
-                Text(texts.efforts(lift: lift))
+                SectionHeader(Text(texts.efforts(lift: lift)))
             }
             Section {
                 SegmentFooter(state: state, segment: segment, openOriginal: { send(SegmentEvent.OpenOriginal.shared) })
@@ -208,8 +208,7 @@ private struct SegmentFigures: View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
                 VStack(spacing: 2) {
-                    Text(figure.value).font(.headline).monospacedDigit()
-                    Text(figure.label).font(.caption).foregroundStyle(.secondary)
+                    StatBlock(value: Text(figure.value), label: Text(figure.label), font: .headline)
                     if let detail = figure.detail {
                         Text(detail).font(.caption2).foregroundStyle(.secondary)
                     }
@@ -327,10 +326,10 @@ struct EffortLine: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let rank = texts.rank(effort: effort) {
-                Text(rank).font(.footnote.weight(.bold)).foregroundStyle(.tint)
+                Text(rank).font(.footnote.weight(.bold))
             }
             if let pr = texts.pr(effort: effort) {
-                Text(pr).font(.footnote.weight(.bold)).foregroundStyle(Color(.like))
+                Text(pr).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
             }
             Text(verbatim: texts.time(effort: effort)).fontWeight(.medium).monospacedDigit()
         }

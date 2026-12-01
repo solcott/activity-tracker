@@ -196,7 +196,7 @@ struct ImportPreviewSections: View {
             Section {
                 Text(texts.addingTo(target: target)).font(.subheadline)
                 if state.tooFarFromTarget {
-                    Text(texts.tooFar).font(.footnote).foregroundStyle(.red)
+                    Text(texts.tooFar).font(.footnote).foregroundStyle(.error)
                 }
             }
         }
@@ -296,7 +296,7 @@ struct ImportFormSections: View {
                     Text(texts.thresholdChange(change: change)).font(.subheadline)
                 }
             } header: {
-                Text(texts.thresholdsHeading)
+                SectionHeader(Text(texts.thresholdsHeading))
             }
         }
         if let gear = state.gear {
@@ -345,7 +345,7 @@ struct GearSection: View {
         Section {
             GearFieldRow(field: gear, enabled: enabled)
             ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
-                Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.red)
+                Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.error)
             }
         } footer: {
             if let footer { Text(footer) }
@@ -386,7 +386,7 @@ struct DuplicateWarningView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
                 .font(.footnote)
-                .foregroundStyle(.red)
+                .foregroundStyle(.error)
                 .fixedSize(horizontal: false, vertical: true)
             Picker(selection: Binding(get: { info.action }, set: onAction)) {
                 ForEach(choices, id: \.action) { choice in
@@ -542,7 +542,7 @@ struct SavedImportList: View {
                         .padding(.vertical, 4)
                     }
                 } header: {
-                    Text(texts.suggestionsTitle)
+                    SectionHeader(Text(texts.suggestionsTitle))
                 } footer: {
                     Text(texts.suggestionsExplained)
                 }

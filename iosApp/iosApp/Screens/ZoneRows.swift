@@ -3,10 +3,11 @@ import SwiftUI
 /// The rows the zones pages share (ui/settings-layout): a kind of zone's model and what it is based on, then its zones, or what the
 /// model needs to work them out. What each says is Kotlin's (`ZoneTexts`), shared with the Compose pages.
 enum ZoneRows {
-    /// A computed zone: its label in the tint, its name, and its range trailing, on one line when they fit; otherwise the range goes
+    /// A computed zone: its palette colour as a swatch beside its label, its name, and its range trailing, on one line when they fit; otherwise the range goes
     /// under the name at the trailing edge, so neither a name nor a range breaks inside a word.
     struct ZoneRow: View {
         let zone: Zone
+        let tone: ZoneTone
         let kind: ZoneKind
         let paceUnit: PaceUnit
 
@@ -29,11 +30,13 @@ enum ZoneRows {
             .accessibilityElement(children: .combine)
         }
 
+        /// The label in the plain text colour, its zone's colour as a swatch: a yellow label wouldn't read (DESIGN.md "The Zone Palette Rule").
         private var label: some View {
-            Text(ZoneTexts.shared.label(zone: zone))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.tint)
-                .frame(minWidth: 56, alignment: .leading)
+            HStack(spacing: 8) {
+                Circle().fill(ZoneColors.color(tone)).frame(width: 10, height: 10)
+                Text(ZoneTexts.shared.label(zone: zone)).font(.subheadline.weight(.semibold))
+            }
+            .frame(minWidth: 56, alignment: .leading)
         }
 
         private var name: some View { Text(ZoneTexts.shared.name(zone: zone)) }
@@ -46,7 +49,14 @@ enum ZoneRows {
     /// `zones` as rows, or, while the model can't work them out (nil), what it needs.
     @ViewBuilder static func zones(_ zones: [Zone]?, model: ZoneModel, kind: ZoneKind, paceUnit: PaceUnit) -> some View {
         if let zones {
-            ForEach(zones, id: \.label) { zone in ZoneRow(zone: zone, kind: kind, paceUnit: paceUnit) }
+            ForEach(Array(zones.enumerated()), id: \.element.label) { index, zone in
+                ZoneRow(
+                    zone: zone,
+                    tone: ZoneBar.shared.tone(index: Int32(index), count: Int32(zones.count)),
+                    kind: kind,
+                    paceUnit: paceUnit
+                )
+            }
         } else {
             Text(ZoneTexts.shared.missing(basis: model.basis)).foregroundStyle(.secondary)
         }
@@ -57,8 +67,8 @@ enum ZoneRows {
         Text(ZoneTexts.shared.basis(basis: model.basis)).font(.footnote).foregroundStyle(.secondary)
     }
 
-    /// `zones` as one bar, each segment as wide as Kotlin's `ZoneBar.weights` makes it and the tint growing stronger toward the hardest
-    /// (`ZoneBar.tone`). Only a picture of the rows under it, so VoiceOver skips it.
+    /// `zones` as one bar, each segment as wide as Kotlin's `ZoneBar.weights` makes it and in its zone's palette colour (`ZoneBar.tone`).
+    /// Only a picture of the rows under it, so VoiceOver skips it.
     struct ZoneBarView: View {
         let zones: [Zone]
 
@@ -70,7 +80,7 @@ enum ZoneRows {
                 HStack(spacing: 2) {
                     ForEach(Array(weights.enumerated()), id: \.offset) { index, weight in
                         Rectangle()
-                            .fill(.tint.opacity(Double(ZoneBar.shared.tone(index: Int32(index), count: Int32(weights.count)))))
+                            .fill(ZoneColors.color(ZoneBar.shared.tone(index: Int32(index), count: Int32(weights.count))))
                             .frame(width: max((geometry.size.width - gaps) * weight / total, 0))
                     }
                 }
@@ -101,10 +111,8 @@ enum ZoneRows {
                 }
                 ZoneRows.zones(zones, model: model, kind: kind, paceUnit: paceUnit)
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ZoneTexts.shared.heading(kind: kind)).foregroundStyle(.primary)
-                    Text(ZoneTexts.shared.kindSummary(model: model, zones: zones)).font(.subheadline).foregroundStyle(.secondary)
-                }
+                StripLabel(
+                    Text(ZoneTexts.shared.heading(kind: kind)), summary: Text(ZoneTexts.shared.kindSummary(model: model, zones: zones)))
             }
         }
     }

@@ -19,12 +19,12 @@ struct SettingsView: View {
                     selected: layout.marks(SettingsRows.account),
                     opens: { open(SettingsRows.account) })
             } header: {
-                Text(.settingsSectionAccount)
+                SectionHeader(Text(.settingsSectionAccount))
             }
             Section {
                 units
             } header: {
-                Text(.settingsSectionGeneral)
+                SectionHeader(Text(.settingsSectionGeneral))
             }
             Section {
                 row(
@@ -40,19 +40,19 @@ struct SettingsView: View {
                     summary: SettingsTexts.shared.segmentMatching(on: state.segmentMatching),
                     opens: SettingsRows.segmentsAndGroups)
             } header: {
-                Text(.settingsSectionPrivacy)
+                SectionHeader(Text(.settingsSectionPrivacy))
             }
             Section {
                 row(.settingsZones, opens: SettingsRows.trainingZones)
                 row(.settingsGear, opens: SettingsRows.gear)
             } header: {
-                Text(.settingsSectionTraining)
+                SectionHeader(Text(.settingsSectionTraining))
             }
             Section {
                 row(.settingsBlockedAccounts, opens: SettingsRows.blocked)
                 row(.settingsMutedAccounts, opens: SettingsRows.muted)
             } header: {
-                Text(.settingsSectionSafety)
+                SectionHeader(Text(.settingsSectionSafety))
             }
         }
         .listStyle(.insetGrouped)

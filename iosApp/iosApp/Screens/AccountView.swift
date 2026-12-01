@@ -26,22 +26,22 @@ struct AccountView: View {
                 }
                 AppListRow(Text(.accountServer), summary: Text(verbatim: state.pdsHost))
             } header: {
-                Text(.accountSectionIdentity)
+                SectionHeader(Text(.accountSectionIdentity))
             }
             Section {
                 grant
             } header: {
-                Text(.accountSectionSignIn)
+                SectionHeader(Text(.accountSectionSignIn))
             }
             Section {
                 Text(.accountManagedByServer(state.pdsHost))
             } header: {
-                Text(.accountSectionManaged)
+                SectionHeader(Text(.accountSectionManaged))
             }
             Section {
                 export
             } header: {
-                Text(.accountSectionExport)
+                SectionHeader(Text(.accountSectionExport))
             }
             Section {
                 Button(.profileSignOut) { state.eventSink(AccountEvent.SignOut.shared) }
@@ -58,7 +58,7 @@ struct AccountView: View {
                 }
                 .disabled(state.ending)
             } header: {
-                Text(.accountSectionLeave)
+                SectionHeader(Text(.accountSectionLeave))
             }
         }
         .listStyle(.insetGrouped)

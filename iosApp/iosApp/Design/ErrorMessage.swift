@@ -54,7 +54,7 @@ struct ErrorMessage: View {
     }
 
     private var message: some View {
-        text.foregroundStyle(.red)
+        text.foregroundStyle(.error)
     }
 
     @ViewBuilder private var retryButton: some View {

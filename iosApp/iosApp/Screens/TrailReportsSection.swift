@@ -68,10 +68,11 @@ struct TrailConditionsSection: View {
                 }
             }
         } header: {
-            HStack {
-                Text(.trailConditionsTitle)
+            // The one Trail conditions heading, as the trail page's: the shared header, its count trailing.
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(Text(.trailConditionsTitle))
                 Spacer()
-                if let count = card.count { Text(count) }
+                if let count = card.count { Text(count).font(.footnote).foregroundStyle(.secondary).textCase(nil) }
             }
         }
     }
@@ -123,19 +124,19 @@ struct OfficialBandView: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(band.closed ? AppIcon.closed : AppIcon.check)
-                .foregroundStyle(band.closed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .foregroundStyle(band.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(band.title).font(.subheadline.weight(.semibold))
-                Text(band.detail).font(.footnote).foregroundStyle(band.closed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                Text(band.detail).font(.footnote).foregroundStyle(band.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(band.closed ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+        .foregroundStyle(band.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            band.closed ? AnyShapeStyle(Color.red.opacity(0.12)) : AnyShapeStyle(Color(.secondarySystemFill)),
+            band.closed ? AnyShapeStyle(Color.error.opacity(0.12)) : AnyShapeStyle(Color(.secondarySystemFill)),
             in: RoundedRectangle(cornerRadius: 8, style: .continuous),
         )
         .accessibilityElement(children: .combine)
@@ -156,7 +157,7 @@ struct ConditionLead: View {
             Text(text)
         }
         .font(font)
-        .foregroundStyle(closed ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+        .foregroundStyle(closed ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
     }
 }
 
@@ -174,10 +175,10 @@ struct ConditionTags: View {
                         Text(tag)
                     }
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.error)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Color.red.opacity(0.15), in: Capsule())
+                    .background(Color.error.opacity(0.15), in: Capsule())
                 } else {
                     Text(tag)
                         .font(.footnote)
@@ -354,7 +355,7 @@ struct TrailReportSheetView: View {
                 }
             }
         } header: {
-            Text(title)
+            SectionHeader(Text(title))
         }
     }
 
@@ -402,7 +403,7 @@ struct TrailReportSheetView: View {
                 }
             }
         } header: {
-            Text(.trailPhotosTitle)
+            SectionHeader(Text(.trailPhotosTitle))
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(.trailPhotosLimit)

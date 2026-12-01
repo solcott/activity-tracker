@@ -230,7 +230,7 @@ struct LeaderCardView: View {
         Button(action: open) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     if let leader {
                         let name = AppPackage.getShownName(leader)
                         HStack(spacing: 12) {
@@ -238,7 +238,7 @@ struct LeaderCardView: View {
                             if stacked {
                                 VStack(alignment: .leading, spacing: 0) {
                                     if let value {
-                                        Text(value).font(.headline)
+                                        Text(value).font(.headline).monospacedDigit()
                                     }
                                     Text(verbatim: name).font(.subheadline).lineLimit(1)
                                 }
@@ -246,7 +246,7 @@ struct LeaderCardView: View {
                             } else {
                                 Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
                                 if let value {
-                                    Text(value).fontWeight(.medium)
+                                    Text(value).fontWeight(.semibold).monospacedDigit()
                                 }
                             }
                         }

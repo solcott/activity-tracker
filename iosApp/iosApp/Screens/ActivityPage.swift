@@ -158,7 +158,7 @@ private struct ActivityColumn: View {
             }
             .listStyle(.insetGrouped)
             .cardSpacing()
-            .cardMotion(PageCard.openKey(page, openings: openings))
+            .stripMotion(PageCard.openKey(page, openings: openings))
             // Tried again while an opening card moves the rows, since a list scrolls only to a row it has placed.
             .task(id: pending) {
                 guard let key = pending else { return }
@@ -259,7 +259,7 @@ private struct ActivityPanes: View {
             }
             .listStyle(.insetGrouped)
             .cardSpacing()
-            .cardMotion(PageCard.openKey(page, openings: openings))
+            .stripMotion(PageCard.openKey(page, openings: openings))
             .frame(maxWidth: 1_040)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
@@ -268,23 +268,6 @@ private struct ActivityPanes: View {
             }
         }
         .frame(maxWidth: .infinity)
-    }
-}
-
-extension View {
-    /// Animates a card opening or closing (feed/activity-page-layout): its row grows or shrinks in place and the rows after it move to
-    /// their new places, as the shared page's cards do. With Reduce Motion the change is immediate.
-    func cardMotion(_ open: String) -> some View {
-        modifier(CardMotion(open: open))
-    }
-}
-
-private struct CardMotion: ViewModifier {
-    let open: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content.animation(reduceMotion ? nil : .snappy(duration: 0.35), value: open)
     }
 }
 
@@ -534,7 +517,7 @@ private struct ActivitySections {
                 }
             }
         } header: {
-            if row.contains(where: \.heading) { Text(texts.moreCharts).transition(.opacity) }
+            if row.contains(where: \.heading) { SectionHeader(Text(texts.moreCharts)).transition(.opacity) }
         }
     }
 
@@ -558,7 +541,7 @@ private struct ActivitySections {
                     setThresholds: { send(ActivityDetailEvent.OpenTrainingZones.shared) })
             }
         } header: {
-            if item.heading { Text(texts.moreCharts).transition(.opacity) }
+            if item.heading { SectionHeader(Text(texts.moreCharts)).transition(.opacity) }
         }
     }
 
@@ -583,7 +566,7 @@ private struct ActivitySections {
                     effortGroup(group, first: groupIndex == 0)
                 }
             } header: {
-                Text(texts.segmentsHeading)
+                SectionHeader(Text(texts.segmentsHeading))
             }
         }
         let lifts = page.lifts.elements(as: LiftRides.self)
@@ -609,7 +592,7 @@ private struct ActivitySections {
                     .accessibilityAddTraits(.isButton)
                 }
             } header: {
-                Text(texts.liftsHeading)
+                SectionHeader(Text(texts.liftsHeading))
             }
         }
     }
@@ -639,14 +622,7 @@ private struct ActivityHeader: View {
                     send(ActivityDetailEvent.OpenAuthor.shared)
                 }
                 .font(.subheadline.weight(.semibold))
-                if let badge = card.badge() {
-                    Text(badge)
-                        .font(.caption2)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        .accessibilityLabel(card.badgeDescription().map { Text($0) } ?? Text(badge))
-                }
+                MarkBadge(text: card.badge(), description: card.badgeDescription())
             }
             if let start = page.page.start {
                 HStack(spacing: 8) {
@@ -663,7 +639,7 @@ private struct ActivityHeader: View {
                     } icon: {
                         SportIcon(card.type)
                     }
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.secondary)
                     // The device gives way first, as the shared header's weighted device text does.
                     .layoutPriority(1)
                     if let device = texts.deviceLine(activity: activity) {
@@ -875,7 +851,7 @@ private struct ActivityTogether: View {
                 }
             }
         } header: {
-            if !page.partners.elements(as: GroupPartner.self).isEmpty { Text(texts.togetherWith) }
+            if !page.partners.elements(as: GroupPartner.self).isEmpty { SectionHeader(Text(texts.togetherWith)) }
         }
     }
 
@@ -968,7 +944,7 @@ struct EffortSpanBar: View {
             let width = geometry.size.width
             Capsule().fill(Color(.secondarySystemFill))
                 .overlay(alignment: .leading) {
-                    Capsule().fill(Color.accentColor)
+                    Capsule().fill(Color(.secondaryLabel))
                         .frame(width: max(geometry.size.height, width * (end - start)))
                         .offset(x: width * start)
                 }

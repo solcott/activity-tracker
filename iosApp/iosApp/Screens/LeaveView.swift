@@ -37,34 +37,34 @@ struct LeaveView: View {
         Section {
             bullets(LeaveTexts.shared.deletedLines())
         } header: {
-            Text(.leaveSectionDeleted)
+            SectionHeader(Text(.leaveSectionDeleted))
         }
         Section {
             bullets(LeaveTexts.shared.staysLines(handle: state.handle))
         } header: {
-            Text(.leaveSectionStays)
+            SectionHeader(Text(.leaveSectionStays))
         }
         Section {
             places
         } header: {
-            Text(.leaveSectionPlaces)
+            SectionHeader(Text(.leaveSectionPlaces))
         }
         if state.showsDeviceWork {
             Section {
                 bullets(LeaveTexts.shared.deviceLines(state: state))
             } header: {
-                Text(.leaveSectionDevice)
+                SectionHeader(Text(.leaveSectionDevice))
             }
         }
         Section {
             export
         } header: {
-            Text(.leaveSectionExport)
+            SectionHeader(Text(.leaveSectionExport))
         }
         Section {
             confirm
         } header: {
-            Text(.leaveSectionConfirm)
+            SectionHeader(Text(.leaveSectionConfirm))
         }
     }
 

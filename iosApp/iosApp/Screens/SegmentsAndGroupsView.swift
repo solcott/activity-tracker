@@ -27,14 +27,14 @@ struct SegmentsAndGroupsView: View {
                     .disabled(!state.canChangeBracketBoards)
                 }
             } header: {
-                Text(.settingsSegmentsHeading)
+                SectionHeader(Text(.settingsSegmentsHeading))
             } footer: {
                 Text(SettingsTexts.shared.segmentsNote(state: state))
             }
             Section {
                 groups
             } header: {
-                Text(.settingsGroupsHeading)
+                SectionHeader(Text(.settingsGroupsHeading))
             } footer: {
                 Text(SettingsTexts.shared.groupsNote(state: state))
             }

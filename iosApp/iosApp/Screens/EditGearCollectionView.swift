@@ -67,7 +67,7 @@ struct EditGearCollectionView: View {
                     }
                 }
             } header: {
-                Text(.gearCollectionItems)
+                SectionHeader(Text(.gearCollectionItems))
             } footer: {
                 if !state.canAdd { Text(.gearCollectionFull) }
             }

@@ -49,7 +49,9 @@ struct ThresholdHistoryView: View {
     }
 }
 
-/// The defaults or one sport: its header, which expands or collapses it, then each threshold in full, or a tile for each.
+/// The defaults or one sport as a strip (DESIGN.md "Strips"): a disclosure group labelled as the zone pages' strips are, its name over what
+/// it covers and its counts, opening to each threshold in full. Closed, a tile for each threshold shows under it. Kotlin holds which are
+/// open, so Expand all opens them together.
 private struct GroupSection: View {
     let group: ThresholdHistoryGroup
     let state: ThresholdHistoryState
@@ -58,33 +60,28 @@ private struct GroupSection: View {
         let texts = ThresholdHistoryTexts.shared
         let thresholds = group.thresholds.elements(as: ThresholdHistorySection.self)
         Section {
-            Button {
-                state.eventSink(ThresholdHistoryEvent.ToggleGroup(sport: group.sport))
-            } label: {
-                // As the zone pages' strips: the name over what it covers, its counts, and a trailing chevron.
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(texts.heading(group: group)).foregroundStyle(.primary)
-                        Text(texts.help(group: group)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    Text(texts.summary(group: group)).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
-                    Image(group.expanded ? AppIcon.chevronUp : AppIcon.chevronDown)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(Text(texts.expansion(group: group)))
-            if group.expanded {
+            DisclosureGroup(isExpanded: expanded) {
                 ForEach(thresholds, id: \.threshold) { section in
                     ThresholdRows(section: section, state: state)
                 }
-            } else {
+            } label: {
+                StripLabel(Text(texts.heading(group: group)), summary: Text(texts.help(group: group))) {
+                    Text(texts.summary(group: group)).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                }
+            }
+            if !group.expanded {
                 Overview(thresholds: thresholds)
             }
         }
+    }
+
+    /// Open while Kotlin says so; a tap asks it to toggle.
+    private var expanded: Binding<Bool> {
+        Binding(
+            get: { group.expanded },
+            set: { open in
+                if open != group.expanded { state.eventSink(ThresholdHistoryEvent.ToggleGroup(sport: group.sport)) }
+            })
     }
 }
 
@@ -151,12 +148,13 @@ private struct ValueRow: View {
             }
             Spacer(minLength: 8)
             if row.current {
+                // The badge shape `MarkBadge` draws (DESIGN.md "Badges and audience").
                 Text(.zonesHistoryCurrent)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tint)
-                    .padding(.horizontal, 8)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.accentColor.opacity(0.15), in: Capsule())
+                    .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
             if state.isRemoving(row: row) {
                 AppProgress(small: true).frame(width: 28)
@@ -192,8 +190,9 @@ private struct Overview: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], alignment: .leading, spacing: 8) {
             ForEach(thresholds, id: \.threshold) { section in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(texts.label(threshold: section.threshold)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Text(texts.current(section: section)).font(.headline)
+                    StatBlock(
+                        value: Text(texts.current(section: section)), label: Text(texts.label(threshold: section.threshold)),
+                        alignment: .leading, font: .headline)
                     if let chart = texts.chart(section: section, detailed: false) {
                         LineChartView(chart: chart, height: 26, interactive: false)
                     }
@@ -210,14 +209,16 @@ private struct Overview: View {
     }
 }
 
-/// How a threshold moved, in the accent colour, or "Only value" in the secondary one; nothing when there's nothing to compare.
+/// How a threshold moved, in the plain text colour, or "Only value" in the secondary one; nothing when there's nothing to compare.
 private struct ChangeLine: View {
     let section: ThresholdHistorySection
 
     var body: some View {
         if let change = ThresholdHistoryTexts.shared.change(section: section) {
             Text(change)
-                .foregroundStyle(ThresholdHistoryTexts.shared.changed(section: section) ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(
+                    ThresholdHistoryTexts.shared.changed(section: section) ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)
+                )
                 .lineLimit(1)
         }
     }

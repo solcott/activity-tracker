@@ -123,7 +123,7 @@ struct TrailSheetView: View {
                     Section {
                         ForEach(suggestions, id: \.uri) { row in SuggestionRowView(row: row, send: fields.eventSink) }
                     } header: {
-                        Text(.trailSuggestedHeading)
+                        SectionHeader(Text(.trailSuggestedHeading))
                     } footer: {
                         Text(.trailVotesPrivate)
                     }
@@ -229,7 +229,7 @@ struct TrailPickerView: View {
                         .disabled(option.current)
                     }
                 } header: {
-                    if let current = picker.current { Text(current).textCase(nil) }
+                    if let current = picker.current { SectionHeader(Text(current)) }
                 } footer: {
                     Text(.trailSuggestPublic)
                 }

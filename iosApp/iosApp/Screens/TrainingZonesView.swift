@@ -54,9 +54,7 @@ struct TrainingZonesView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 } label: {
-                    HStack(spacing: 8) {
-                        stripLabel(Text(.zonesVisibilityHeading), summary: Text(.zonesVisibilityStripHelp))
-                        Spacer(minLength: 8)
+                    StripLabel(Text(.zonesVisibilityHeading), summary: Text(.zonesVisibilityStripHelp)) {
                         AudienceMark(
                             audience: VisibilityTexts.shared.mark(visibility: state.visibility),
                             description: VisibilityTexts.shared.markDescription(visibility: state.visibility),
@@ -108,14 +106,6 @@ struct TrainingZonesView: View {
         Binding(get: { open == key }, set: { open = $0 ? key : nil })
     }
 
-    /// A strip's label: its name over what it holds in brief.
-    private func stripLabel(_ title: Text, summary: Text) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            title.foregroundStyle(.primary)
-            summary.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-        }
-    }
-
     /// One set of zones folded to a strip: its name over its thresholds in brief. Open, what it applies to, every threshold it uses (a
     /// sport's own, or marked as the default's), each kind of zone it offers with its bar and zones, then Edit.
     private func set(_ summary: ZoneSummary, key: String, edit: @escaping () -> Void) -> some View {
@@ -141,7 +131,7 @@ struct TrainingZonesView: View {
             }
             Button(.actionEdit, action: edit)
         } label: {
-            stripLabel(
+            StripLabel(
                 Text(TrainingZonesTexts.shared.heading(summary: summary)),
                 summary: Text(TrainingZonesTexts.shared.summary(summary: summary)))
         }

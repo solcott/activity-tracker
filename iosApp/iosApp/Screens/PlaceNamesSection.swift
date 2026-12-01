@@ -81,7 +81,7 @@ struct PlaceNamesSection: View {
                 AppIconButton(.chevronDown, label: texts.voteDown(proposal: proposal), filled: down) {
                     send(texts.voteEvent(proposal: proposal, up: false))
                 }
-                .foregroundStyle(down ? Color.red : Color.secondary)
+                .foregroundStyle(down ? Color.error : Color.secondary)
                 .accessibilityAddTraits(down ? .isSelected : [])
                 .disabled(!fields.canVoteHere)
                 // Tinted controls keep their colour when disabled, so a vote this session can't send is dimmed as well.

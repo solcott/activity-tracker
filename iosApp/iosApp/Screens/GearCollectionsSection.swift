@@ -16,7 +16,7 @@ struct GearCollectionsSection: View {
                 }
             }
         } header: {
-            Text(.gearCollections)
+            SectionHeader(Text(.gearCollections))
         }
     }
 }

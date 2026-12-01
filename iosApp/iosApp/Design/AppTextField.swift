@@ -93,12 +93,12 @@ struct AppTextField: View {
                     .padding(.vertical, 11)
                     .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
                     .overlay {
-                        if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.red, lineWidth: 1) }
+                        if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.error, lineWidth: 1) }
                     }
             case .row:
                 HStack(spacing: 12) {
                     label
-                        .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                        .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
                         .fixedSize()
                         .accessibilityHidden(true)
                     field(axis: .horizontal).multilineTextAlignment(.trailing)
@@ -113,13 +113,13 @@ struct AppTextField: View {
                     .padding(.vertical, 11)
                     .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
                     .overlay {
-                        if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.red, lineWidth: 1) }
+                        if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.error, lineWidth: 1) }
                     }
             }
             if let supportingText {
                 Text(supportingText)
                     .font(.caption)
-                    .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                     .padding(.leading, layout == .stacked || layout == .bare ? 4 : 0)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -134,7 +134,7 @@ struct AppTextField: View {
     private var caption: some View {
         label
             .font(.caption)
-            .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+            .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
             .padding(.leading, layout == .stacked ? 4 : 0)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)

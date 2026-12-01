@@ -199,7 +199,7 @@ struct LineChartView: View, Equatable {
     private func momentMarks() -> some ChartContent {
         let marks: [ChartMark] = (0..<chart.markCount).map { chart.markAt(index: $0) }
         ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-            let color: Color = mark.warning ? Color.red : Color(.systemTeal)
+            let color: Color = mark.warning ? Color.error : Color(.systemTeal)
             let alignment: Alignment = mark.warning ? .bottom : .top
             RuleMark(x: .value("x", mark.x))
                 .foregroundStyle(color)

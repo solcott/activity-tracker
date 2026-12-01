@@ -151,13 +151,13 @@ private struct TrailDetailRow: View {
                         Image(systemName: "person.2.fill").accessibilityHidden(true)
                         Text(source)
                     }
-                    .font(.footnote).foregroundStyle(.tint)
+                    .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     Text(source).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if let note = row.note {
-                Text(note).font(.footnote.weight(.medium)).foregroundStyle(.tint)
+                Text(note).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
             }
         }
     }

@@ -24,7 +24,8 @@ enum FigureRuns {
     }
 }
 
-/// A label over its value, the value large with its unit smaller: the hero's and a card's headline.
+/// A value over its label (DESIGN.md "Stat Block", as `StatBlock`), the value large with its unit smaller: the hero's and a card's
+/// headline.
 struct FigureBlock: View {
     let figure: Figure
     var font: Font = .title2
@@ -39,6 +40,11 @@ struct FigureBlock: View {
     var body: some View {
         let label = Text(FigureTexts.shared.label(figure: figure)).font(.caption).foregroundStyle(.secondary)
         VStack(alignment: .leading, spacing: 2) {
+            FigureRuns.text(
+                FigureValueText.string(figure.value, units: stats.units, clock: clock), font: font.weight(.semibold), unitFont: unitFont
+            )
+            .monospacedDigit()
+            .fixedSize(horizontal: oneLine, vertical: false)
             // The badge beside the label when both fit the column, else under it, so neither is cut.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
@@ -51,11 +57,6 @@ struct FigureBlock: View {
                 }
             }
             .frame(idealWidth: oneLine ? 0 : nil, alignment: .leading)
-            FigureRuns.text(
-                FigureValueText.string(figure.value, units: stats.units, clock: clock), font: font.weight(.semibold), unitFont: unitFont
-            )
-            .monospacedDigit()
-            .fixedSize(horizontal: oneLine, vertical: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -95,19 +96,11 @@ struct FigureRowView: View {
     }
 }
 
-/// A narrower category's badge (Followers, Mutuals, Only me) on the owner's page; nothing for none.
-struct MarkBadge: View {
-    let mark: String?
-
-    var body: some View {
-        if let badge = ActivityPageTexts.shared.mark(mark: mark) {
-            Text(badge)
-                .font(.caption2)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                .accessibilityLabel(ActivityPageTexts.shared.markDescription(mark: mark).map { Text($0) } ?? Text(badge))
-        }
+extension MarkBadge {
+    /// A narrower category's badge (Followers, Mutuals, Only me) on the owner's page; nothing for none.
+    init(mark: String?) {
+        self.init(
+            text: ActivityPageTexts.shared.mark(mark: mark), description: ActivityPageTexts.shared.markDescription(mark: mark))
     }
 }
 
@@ -272,50 +265,25 @@ struct CardHeaderRow: View {
     @Environment(\.clock) private var clock
 
     var body: some View {
-        if let toggle {
-            Button(action: toggle) { row.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: spoken))
-                .accessibilityHint(Text(FigureTexts.shared.cardToggle(open: open)))
-                .accessibilityAddTraits(open ? [.isButton, .isHeader] : .isButton)
-        } else {
-            row.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-        }
-    }
-
-    private var row: some View {
         let headline = card.headline.elements(as: Figure.self)
         let spark = CardChartsCache.spark(card, charts, stats.units)
         let zones = card.zones == nil ? [] : ZoneTimeRows.shared.of(card: card)
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(FigureTexts.shared.cardTitle(card: card)).font(.headline)
-                    MarkBadge(mark: card.mark)
-                }
-                figures(headline)
+        FigureStripHeader(
+            open: open, toggle: toggle, spoken: Text(verbatim: spoken), hint: Text(FigureTexts.shared.cardToggle(open: open)),
+            showsGlance: spark != nil || !zones.isEmpty
+        ) {
+            HStack(spacing: 8) {
+                Text(FigureTexts.shared.cardTitle(card: card)).font(.headline)
+                MarkBadge(mark: card.mark)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if spark != nil || !zones.isEmpty {
-                VStack(spacing: 4) {
-                    if let spark {
-                        LineChartView(chart: spark, height: 28, interactive: false)
-                    }
-                    if !zones.isEmpty {
-                        ZoneStripBar(rows: zones)
-                    }
-                }
-                .frame(width: 104)
-                // Kept in the layout, so the title and figures don't move as it fades.
-                .opacity(open ? 0 : 1)
-                .accessibilityHidden(open)
+        } figures: {
+            figures(headline)
+        } glance: {
+            if let spark {
+                LineChartView(chart: spark, height: 28, interactive: false)
             }
-            if toggle != nil {
-                Image(.chevronDown)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(open ? 180 : 0))
+            if !zones.isEmpty {
+                ZoneStripBar(rows: zones)
             }
         }
     }
@@ -467,7 +435,7 @@ struct AvgMaxSection: View {
                 }
                 .anchored(anchor)
             } header: {
-                Text(texts.avgMaxHeading)
+                SectionHeader(Text(texts.avgMaxHeading))
             }
         }
     }
@@ -487,7 +455,7 @@ struct TrainingLoadSection: View {
             Section {
                 ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in FigureRowView(figure: figure) }
             } header: {
-                Text(FigureTexts.shared.trainingLoad)
+                SectionHeader(Text(FigureTexts.shared.trainingLoad))
             }
         }
     }

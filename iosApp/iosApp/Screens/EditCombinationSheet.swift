@@ -28,7 +28,7 @@ struct EditCombinationSheet: View {
                         }
                     }
                 } header: {
-                    Text(texts.members)
+                    SectionHeader(Text(texts.members))
                 }
                 if let sources = page.dataSources {
                     DataSourcesSection(sources: sources, send: send)
@@ -110,7 +110,7 @@ private struct DataSourcesSection: View {
                 }
             }
         } header: {
-            Text(texts.dataSources)
+            SectionHeader(Text(texts.dataSources))
         }
     }
 

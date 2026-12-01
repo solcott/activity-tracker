@@ -267,10 +267,10 @@ struct ProfileHeader: View {
         if state.followsYou || state.approvesFollowers {
             FlowRow(spacing: 6, lineSpacing: 6) {
                 if state.followsYou {
-                    ProfileBadge(text: ProfileTexts.shared.followsYou, icon: nil)
+                    MarkBadge(text: ProfileTexts.shared.followsYou)
                 }
                 if state.approvesFollowers {
-                    ProfileBadge(text: ProfileTexts.shared.approvesFollowers, icon: .lock)
+                    MarkBadge(text: ProfileTexts.shared.approvesFollowers, icon: .lock)
                 }
             }
         }
@@ -287,44 +287,31 @@ struct ProfileHeader: View {
         }
     }
 
-    /// The sports the athlete lists, each its icon and name in a hairline capsule; nothing when they list none.
+    /// The sports the athlete lists, each its icon and name in a hairline capsule. With none, the owner sees Add sports, which opens Edit
+    /// profile, and anyone else nothing (DESIGN.md "Read and edit").
     @ViewBuilder private var sports: some View {
         let sports = state.sports
-        if !sports.isEmpty {
+        if state.offersAddSports {
+            Button {
+                state.eventSink(ProfileEvent.EditProfile.shared)
+            } label: {
+                SportCapsule {
+                    Image(AppIcon.add)
+                    Text(ProfileTexts.shared.addSports)
+                }
+                .foregroundStyle(.tint)
+            }
+            .buttonStyle(.plain)
+        } else if !sports.isEmpty {
             FlowRow(spacing: 8, lineSpacing: 8) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { _, sport in
-                    HStack(spacing: 6) {
+                    SportCapsule {
                         SportIcon(sport.type, size: 18).foregroundStyle(.secondary)
-                        Text(sport.label).font(.subheadline)
+                        Text(sport.label)
                     }
-                    .padding(.leading, 10)
-                    .padding(.trailing, 12)
-                    .padding(.vertical, 6)
-                    .overlay(Capsule().strokeBorder(Color(uiColor: .separator)))
-                    .accessibilityElement(children: .combine)
                 }
             }
         }
-    }
-}
-
-/// A small tonal label about the athlete: "Follows you", or a lock and "Approves followers".
-struct ProfileBadge: View {
-    let text: any AppText
-    let icon: AppIcon?
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if let icon {
-                Image(icon).imageScale(.small)
-            }
-            Text(text)
-        }
-        .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -349,14 +336,10 @@ struct ProfileCounts: View {
     }
 
     @ViewBuilder private func cell(_ count: ProfileCount) -> some View {
-        let figures = VStack(spacing: 2) {
-            // The system's label colours, not the button's tint: the figures lead, and tapping a count is the row's affordance.
-            Text(count.figure).font(.title3.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
-            Text(count.label).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
-        }
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        // The system's label colours, not the button's tint: the figures lead, and tapping a count is the row's affordance.
+        let figures = StatBlock(value: Text(count.figure), label: Text(count.label))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         if let event = count.event {
             Button {
                 send(event)
@@ -384,8 +367,19 @@ struct ProfileAbout: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, fact in
                     row(fact)
                 }
+                if state.offersAddDetails {
+                    Button {
+                        state.eventSink(ProfileEvent.EditProfile.shared)
+                    } label: {
+                        Label {
+                            Text(ProfileTexts.shared.addDetails)
+                        } icon: {
+                            Image(AppIcon.add)
+                        }
+                    }
+                }
             } header: {
-                Text(ProfileTexts.shared.about)
+                SectionHeader(Text(ProfileTexts.shared.about))
             } footer: {
                 if rows.contains(where: { $0.audience != nil }) {
                     Text(ProfileTexts.shared.aboutOwnNote)
@@ -399,7 +393,8 @@ struct ProfileAbout: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(fact.label)
-                Text(fact.value).font(.subheadline).foregroundStyle(.secondary)
+                // Two lines at most, as edit profile's strip summaries (DESIGN.md "Read and edit").
+                Text(fact.value).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 8)
             if let audience = fact.audience {
