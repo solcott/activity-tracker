@@ -476,7 +476,8 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
     /**
      * Each of [primaries]' other recordings, oldest first, given each primary's visibility: a recording counts only at its primary's
      * visibility, so it never shows anyone more than the primary does, and only while it's [served] to [viewer] (a taken-down recording is
-     * listed only to its author).
+     * listed only to its author). It must also be [visibleTo] the viewer: the indexer keeps `recording_of` only within one author, so at
+     * the primary's tier that always holds, but the read doesn't rest on that.
      */
     private fun JdbcTransaction.recordingsOf(primaries: Map<String, String>, viewer: Did?): Map<String, List<RecordingView>> =
         if (primaries.isEmpty()) {
@@ -484,7 +485,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         } else {
             Activities.select(Activities.uri, Activities.recordingOf, Activities.startedAt, Activities.record, Activities.visibility)
                 .where {
-                    (Activities.recordingOf inList primaries.keys) and served(viewer, Activities.authorDid, Activities.uri, Activities.cid)
+                    (Activities.recordingOf inList primaries.keys) and visibleTo(viewer)
                 }
                 .orderBy(Activities.startedAt to SortOrder.ASC, Activities.uri to SortOrder.ASC)
                 .filter { primaries[it[Activities.recordingOf]] == it[Activities.visibility] }
