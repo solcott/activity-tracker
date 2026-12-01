@@ -429,7 +429,7 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
             }
             putJsonArray("response_types") { add("code") }
             putJsonArray("redirect_uris") { add("${config.oauthRedirectScheme}:/oauth/callback") }
-            put("scope", OAuthClientConfig.DEFAULT_SCOPE)
+            put("scope", OAuthClientConfig.DECLARED_SCOPE)
             put("token_endpoint_auth_method", "none")
             put("dpop_bound_access_tokens", true)
         }

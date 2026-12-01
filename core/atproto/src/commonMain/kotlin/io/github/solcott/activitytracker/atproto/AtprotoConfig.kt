@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.atproto
 
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 
 /**
  * Network endpoints and OAuth client identity. The app ships a local-stack config (docker PLC/PDS/AppView) and a production config; see
@@ -34,18 +35,39 @@ data class OAuthClientConfig(
          * Scopes: identity, generic repo/blob access (narrow to `repo:<nsid>` scopes once PDSes widely support them), and the athlete space
          * type: reading any athlete's spaces (`authority=*`, still gated by each space's policy), reading their own, writing records and
          * creating and updating their own spaces. The PDS adds the space type's declared collections at sign-in, so it must resolve the
-         * declaration (`lexicons/.../space/athlete.json`).
+         * declaration (`lexicons/.../space/athlete.json`). Clubs add Atmosphere Groups' participation set ([AtgrpScopes.PARTICIPATE]):
+         * reading clubs' meta, writing one's own confirmation in a club's members space, one's own invite inbox, and joining, leaving and
+         * reporting; the PDS resolves it from `atgrp.org`'s lexicons (locally, from `lexicons.test`). It goes before the space scope, which
+         * the PDS's granted scope extends with the declared collections.
          */
         const val DEFAULT_SCOPE =
-            "atproto transition:generic space:${Nsid.SPACE_ATHLETE}?authority=*&action=read&action=read_self&action=create" +
+            "atproto transition:generic ${AtgrpScopes.PARTICIPATE} " +
+                "space:${Nsid.SPACE_ATHLETE}?authority=*&action=read&action=read_self&action=create" +
                 "&action=update&action=delete&manage=create&manage=update&manage=delete"
+
+        /**
+         * What the app asks for as a club's account (clubs/club-hosting, design D6), from `provisionGroup` or signing in to the club:
+         * managing it (roles, memberships, rules, about, config) and writing its club space's profile. A group host grants a space write
+         * only for the collections a scope names, reading no declaration, so the profile is named. The host narrows a grant to the member's
+         * roles.
+         */
+        const val CLUB_SCOPE =
+            "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&action=read&action=create" +
+                "&action=update&action=delete&manage=create&manage=update"
+
+        /**
+         * Every scope the app may ask for, which its client metadata's `scope` declares: an authorization server, and a group host's
+         * `provisionGroup`, grant only those. Signing in asks for [DEFAULT_SCOPE] alone.
+         */
+        val DECLARED_SCOPE: String = (DEFAULT_SCOPE.split(' ') + CLUB_SCOPE.split(' ')).distinct().joinToString(" ")
 
         /**
          * ATProto "loopback" development client: no hosted metadata required. Only valid for redirect URIs on 127.0.0.1 / [::1], so this is
          * used by the web target in development.
          */
         fun loopback(redirectUri: String, scope: String = DEFAULT_SCOPE): OAuthClientConfig {
-            val clientId = "http://localhost?redirect_uri=${redirectUri.encodeUriComponent()}&scope=${scope.encodeUriComponent()}"
+            val declared = (scope.split(' ') + DECLARED_SCOPE.split(' ')).distinct().joinToString(" ")
+            val clientId = "http://localhost?redirect_uri=${redirectUri.encodeUriComponent()}&scope=${declared.encodeUriComponent()}"
             return OAuthClientConfig(clientId, redirectUri, scope)
         }
     }
