@@ -26,7 +26,7 @@ A segment SHALL be a `feed.segment` record in its creator's repo, never in a spa
 - **THEN** the AppView indexes the segment without it
 
 ### Requirement: A segment's sport group decides what can match it
-Every segment SHALL have exactly one sport group: `ride`, `run`, `hike`, `ski`, `alpine` or `paddle`. Each activity type SHALL map to at most one sport group, and an activity type without one SHALL never match a segment. E-bike rides SHALL map to `ride` and be marked as e-bike. Lift-served skiing (a `ski` activity that isn't backcountry or indoor) and snowboarding SHALL map to `alpine`. Cross-country and backcountry skiing SHALL map to `ski`.
+Every segment SHALL have exactly one sport group: `ride`, `run`, `hike`, `ski`, `alpine`, `nordic` or `paddle`. Each activity type SHALL map to at most one sport group, and an activity type without one SHALL never match a segment. E-bike rides SHALL map to `ride` and be marked as e-bike. Lift-served skiing (a `ski` activity that isn't backcountry or indoor) and snowboarding SHALL map to `alpine`. Backcountry skiing SHALL map to `ski`. Cross-country skiing SHALL map to `nordic`.
 
 #### Scenario: Trail run on a run segment
 - **WHEN** an athlete's trail run passes a `run` segment
@@ -35,6 +35,10 @@ Every segment SHALL have exactly one sport group: `ride`, `run`, `hike`, `ski`, 
 #### Scenario: Ride on a run segment
 - **WHEN** an athlete's road ride passes a `run` segment
 - **THEN** it never matches the segment
+
+#### Scenario: Skate ski on a nordic loop
+- **WHEN** an athlete's cross-country ski passes a `nordic` segment
+- **THEN** it can match the segment, and never a `ski` segment it also passes
 
 #### Scenario: Indoor activity
 - **WHEN** an activity type is indoor, such as a treadmill run or an indoor ride

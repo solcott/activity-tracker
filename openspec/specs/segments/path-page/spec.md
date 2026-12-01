@@ -41,7 +41,7 @@ The Trail page SHALL list the segments on the path that the viewer may see, one 
 - **THEN** those rows run from the longest to the shortest inside the section, and the section takes its place in the list by its longest row
 
 ### Requirement: The Trail page keeps the browse sport filter
-When opened from browse with one sport group chosen, the Trail page SHALL open listing only that group's segments, with that group chosen in its sport chips (`segments/path-filters`), from which any other sport group or All MAY be chosen.
+When opened from browse with one sport group chosen, the Trail page SHALL open listing only that group's segments, with that group chosen in its sport chips (`segments/path-filters`), from which any other sport group or All MAY be chosen. When opened under Ski & snowboard with every kind of snow, it SHALL open on the first snow group the trail has.
 
 #### Scenario: Opened with Ride
 - **WHEN** an athlete with Ride chosen opens Ann's
@@ -50,6 +50,10 @@ When opened from browse with one sport group chosen, the Trail page SHALL open l
 #### Scenario: Showing all sports
 - **WHEN** that athlete chooses All
 - **THEN** the page lists Ann's segment groups for every sport
+
+#### Scenario: Opened under Ski & snowboard
+- **WHEN** an athlete with Ski & snowboard and every kind of snow chosen opens a trail with only nordic segments
+- **THEN** the page opens with Nordic ski chosen
 
 ### Requirement: The Trail page draws its path and segments
 Where the segment page draws a map, the Trail page SHALL draw the path's line framed whole, muted, with its listed segments' lines over it, each in its rating level's colour for the page's sport group (`segments/trail-ratings`), and the legend of the levels it draws. A segment whose conditions lead with Closed (`segments/trail-reports`) SHALL also be marked on the map with a label reading Closed, in the error colour with its icon, so it is told apart without colour.

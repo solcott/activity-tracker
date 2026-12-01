@@ -17,4 +17,4 @@
 - [x] 4.3 Compose and iOS chip rows, strings, samples and screenshots
 
 ## 5. Rollout
-- [ ] 5.1 Run `refine` for each imported region to move nordic pistes to `nordic`
+- [x] 5.1 Run `refine` for each imported region to move nordic pistes to `nordic`

@@ -167,7 +167,7 @@ Where the map is shown, the athlete SHALL choose whether a name search covers Th
 - **THEN** the list shows matching trails and roads wherever they are, nearest the map's centre first, and the map stays where it was
 
 ### Requirement: Browse can be limited to one sport group
-The browse screen SHALL let the athlete choose one sport group or all. The choice SHALL apply to the map, the list and name results, which SHALL show only paths and segment groups with a segment of that group, and SHALL be kept while the screen is kept. A row SHALL describe only that group's segments, and the Trail page SHALL open with that group chosen.
+The browse screen SHALL offer sport chips All, Ride, Run, Hike, Ski & snowboard and Paddle. Ski & snowboard SHALL browse the `alpine`, `ski` and `nordic` groups together, and a second row under it SHALL narrow them to Resort (`alpine`), Backcountry (`ski`) or Nordic (`nordic`), or All. The choice SHALL apply to the map, the list and name results, which SHALL show only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept. A row SHALL describe only the chosen group's segments when one group is chosen, and the Trail page SHALL open with that group chosen. Leaving Ski & snowboard SHALL forget the snow choice.
 
 #### Scenario: Only runs
 - **WHEN** an athlete chooses the run sport group over a park with ride-only and run trails
@@ -176,6 +176,14 @@ The browse screen SHALL let the athlete choose one sport group or all. The choic
 #### Scenario: One group, both directions
 - **WHEN** an athlete chooses Ride and Ann's has ride segments in 3 segment groups
 - **THEN** the list has one "Ann's" row reading Ride · 3 segments
+
+#### Scenario: Every kind of snow
+- **WHEN** an athlete chooses Ski & snowboard over a resort beside nordic loops
+- **THEN** the resort's runs and the nordic loops are listed, and Resort, Backcountry and Nordic are offered under the chips
+
+#### Scenario: Nordic only
+- **WHEN** that athlete then chooses Nordic
+- **THEN** only the nordic loops are listed
 
 ### Requirement: Web lists trails and roads without a map
 The web app SHALL show the browse screen as the search box, the sport filter and the name results list only, with no map, no area browsing and no scope choice: every name search SHALL cover Everywhere, ordered by match alone. A blank query SHALL show a prompt to search by name.
@@ -266,3 +274,18 @@ A trail or road's row SHALL say, after its sport groups, which of them go one wa
 #### Scenario: Two-way trail
 - **WHEN** a row lists Ann's, with no one-way sport group
 - **THEN** its row reads as before, "Trail · 5.40 mi · Ride, Run, Hike · 3 segments"
+
+### Requirement: Browse can be limited to a surface
+Under All, Ride, Run and Hike the browse screen SHALL offer a second row of Any surface, Paved, Mixed and Unpaved. A trail, road or segment group SHALL be paved when at least 80% of its length of known surface is paved, unpaved when at most 20% is, and mixed otherwise; a path is judged by its own surfaces, else by any of its segments', and a segment group by any of its members'. A row of unknown surface SHALL show only under Any surface. Choosing a surface SHALL hide rows and lines without loading again. Ski & snowboard and Paddle SHALL offer no surface row, and choosing either SHALL clear the surface.
+
+#### Scenario: Paved only
+- **WHEN** an athlete chooses Paved over an area with a paved road and dirt trails
+- **THEN** only the road is drawn and listed
+
+#### Scenario: Mixed
+- **WHEN** a trail is half paved and half dirt
+- **THEN** it is listed under Mixed and not under Paved or Unpaved
+
+#### Scenario: Snow has no surface
+- **WHEN** an athlete with Paved chosen chooses Ski & snowboard
+- **THEN** the surface row is replaced by the snow row and no surface narrows the list
