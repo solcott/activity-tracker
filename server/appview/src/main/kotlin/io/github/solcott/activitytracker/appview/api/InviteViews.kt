@@ -153,31 +153,8 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
         )
     }
 
-    /**
-     * The activity's record with every tier's details laid over it, narrowest winning, holding only what an invite grants: its core figures
-     * and its Start time, Map and Pace/Speed fields (the average and top speed, not the laps' speeds). Nothing personal to the inviter
-     * (heart rate, power, calories, cadence, temperature, dive data, gear, devices, photos, description) nor any feed card preview is kept.
-     */
-    private fun JdbcTransaction.granted(activity: ResultRow): ActivityRecord {
-        val full = exactRecord(activity)
-        return ActivityRecord(
-            sport = full.sport,
-            subSport = full.subSport,
-            startedAt = full.startedAt,
-            utcOffset = full.utcOffset,
-            elapsedTime = full.elapsedTime,
-            movingTime = full.movingTime,
-            distance = full.distance,
-            elevationGain = full.elevationGain,
-            elevationLoss = full.elevationLoss,
-            avgSpeed = full.avgSpeed,
-            maxSpeed = full.maxSpeed,
-            polyline = full.polyline,
-            polylineGaps = full.polylineGaps,
-            title = full.title,
-            createdAt = full.createdAt,
-        )
-    }
+    /** The activity's record with every tier's details laid over it, narrowest winning, as an invite grants it ([invitedRecord]). */
+    private fun JdbcTransaction.granted(activity: ResultRow): ActivityRecord = invitedRecord(exactRecord(activity))
 
     private fun uriOf(invite: ResultRow) =
         AtUri.of(Did(invite[ActivityInvites.inviterDid]), Nsid.FEED_ACTIVITY_INVITE, invite[ActivityInvites.rkey])
@@ -189,3 +166,27 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
         val GRANTED = setOf(DetailCategory.START_TIME, DetailCategory.MAP, DetailCategory.SPEED)
     }
 }
+
+/**
+ * Of [full], an activity's record with every tier's details laid over it, only what an invite grants: its core figures and its Start time,
+ * Map and Pace/Speed fields ([InviteViews.GRANTED]; the average and top speed, not the laps' speeds). Nothing personal to the inviter (heart
+ * rate, power, calories, cadence, temperature, dive data, gear, devices, photos, description) nor any feed card preview is kept.
+ */
+internal fun invitedRecord(full: ActivityRecord): ActivityRecord =
+    ActivityRecord(
+        sport = full.sport,
+        subSport = full.subSport,
+        startedAt = full.startedAt,
+        utcOffset = full.utcOffset,
+        elapsedTime = full.elapsedTime,
+        movingTime = full.movingTime,
+        distance = full.distance,
+        elevationGain = full.elevationGain,
+        elevationLoss = full.elevationLoss,
+        avgSpeed = full.avgSpeed,
+        maxSpeed = full.maxSpeed,
+        polyline = full.polyline,
+        polylineGaps = full.polylineGaps,
+        title = full.title,
+        createdAt = full.createdAt,
+    )

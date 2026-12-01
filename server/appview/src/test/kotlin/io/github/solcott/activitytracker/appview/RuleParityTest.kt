@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace.CheckAcces
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.and
@@ -36,7 +37,7 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 /**
  * Rules kept twice, once in Kotlin and once as SQL (or as two SQL shapes), checked against each other over the same fixtures, so a change
  * to one side that the other misses fails here: `mayPair` against `pairRuleHolds`, `SpaceAccess.canRead` against `visibleTo`'s tier
- * admission, and `commentTier` against `commentsVisibleTo`.
+ * admission (over every follow, approval and block between two athletes too), and `commentTier` against `commentsVisibleTo`.
  *
  * Alice is the athlete. Bob follows her; carol and she follow each other; dave follows no one she knows but erin, whose follows need
  * approval and who hasn't approved him; erin follows alice, who blocks her.
@@ -147,6 +148,114 @@ class RuleParityTest : CommentTestBase() {
                     val expected = admitsTier(viewer?.value, commentTier(row, Subject.ACTIVITY))
                     assertEquals(expected, row[Comments.uri] in shown, "${viewer?.value} on ${row[Comments.uri]}")
                 }
+            }
+        }
+    }
+
+    /**
+     * The athlete [a] and the other athlete [b]'s graph as one state of [matrix]: [a]'s follow policy, [b]'s follow of [a] and whether [a]
+     * approved it, [a]'s follow of [b], and a block made by either.
+     */
+    private data class GraphState(
+        val approvePolicy: Boolean,
+        val bFollowsA: Boolean,
+        val approved: Boolean,
+        val aFollowsB: Boolean,
+        val block: String?,
+    ) {
+        val bEffectivelyFollowsA = bFollowsA && (!approvePolicy || approved)
+        val blocked = block != null
+    }
+
+    /** Every [GraphState] between [a] and [b], where a block is made by either. */
+    private fun matrix(a: String, b: String): List<GraphState> =
+        listOf(false, true).flatMap { approvePolicy ->
+            listOf(false to false, true to false, true to true).flatMap { (bFollowsA, approved) ->
+                listOf(false, true).flatMap { aFollowsB ->
+                    listOf(null, a, b).map { block -> GraphState(approvePolicy, bFollowsA, approved, aFollowsB, block) }
+                }
+            }
+        }
+
+    /** Sets [a] and [b]'s graph to [state] through the indexer, undoing whatever the last state set. */
+    private fun apply(a: String, b: String, state: GraphState) {
+        val policy = if (state.approvePolicy) ""","followPolicy":"approve"""" else ""
+        commit(a, Nsid.ACTOR_PROFILE, "self", """{"displayName":"a"$policy}""")
+        commit(b, Nsid.ACTOR_PROFILE, "self", """{"displayName":"b"}""")
+        if (state.bFollowsA) follow(b, a) else unfollow(b, a)
+        if (state.aFollowsB) follow(a, b) else unfollow(a, b)
+        val approval = if (state.approved) """{"subject":"$b","createdAt":"2026-10-01T09:00:00Z"}""" else null
+        commit(a, Nsid.GRAPH_FOLLOW_APPROVAL, b, approval)
+        for (blocker in listOf(a, b)) {
+            val subject = if (blocker == a) b else a
+            val record = if (state.block == blocker) """{"subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""" else null
+            commit(blocker, Nsid.BSKY_GRAPH_BLOCK, "3kb${blocker.last()}", record)
+        }
+    }
+
+    @Test
+    fun mayPairAgreesWithPairRuleHoldsOverEveryGraph() {
+        val modes = listOf(GroupMode.OFF, GroupMode.CONNECTED, GroupMode.ANYONE, "sometimes")
+        var paired = 0
+        for (state in matrix(alice, bob)) {
+            apply(alice, bob, state)
+            for (modeA in modes) for (modeB in modes) for ((a, b) in listOf(alice to bob, bob to alice)) {
+                val (kotlin, sql) =
+                    transaction(db) {
+                        ActivityGroupPairs.deleteAll()
+                        listOf(a to modeA, b to modeB).forEach { (did, mode) ->
+                            GroupPrefs.upsert {
+                                it[GroupPrefs.did] = did
+                                it[GroupPrefs.mode] = mode
+                                it[updatedAt] = 0
+                            }
+                        }
+                        ActivityGroupPairs.insert {
+                            it[activityA] = "at://$a/${Nsid.FEED_ACTIVITY}/3ka"
+                            it[activityB] = "at://$b/${Nsid.FEED_ACTIVITY}/3kb"
+                            it[authorA] = a
+                            it[authorB] = b
+                            it[visibilityA] = Visibility.PUBLIC
+                            it[visibilityB] = Visibility.PUBLIC
+                            it[matchedAt] = 0
+                        }
+                        mayPair(a, modeA, b, modeB) to ActivityGroupPairs.selectAll().where { pairRuleHolds() }.any()
+                    }
+                val on = GroupMode.isOn(modeA) && GroupMode.isOn(modeB)
+                val connected = modeA == GroupMode.CONNECTED || modeB == GroupMode.CONNECTED
+                val expected = on && !state.blocked && (!connected || state.bEffectivelyFollowsA || state.aFollowsB)
+                assertEquals(kotlin, sql, "$a ($modeA) with $b ($modeB) in $state")
+                assertEquals(expected, kotlin, "$a ($modeA) with $b ($modeB) in $state, by hand")
+                if (kotlin) paired++
+            }
+        }
+        assertTrue(paired > 0, "the matrix pairs someone")
+    }
+
+    @Test
+    fun canReadAgreesWithVisibleToOverEveryGraph() = runBlocking {
+        val tiers = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF, "acquaintances")
+        tiers.forEach { post("3k$it", it) }
+        val access = SpaceAccess(db, Did("did:web:appview.test"))
+        for (state in matrix(alice, bob)) {
+            apply(alice, bob, state)
+            for (tier in tiers) {
+                val space = SpaceUri.of(Did(alice), Nsid.SPACE_ATHLETE, tier)
+                val canRead = access.check(Did(alice), CheckAccess.Params(space, repo = Did(bob))).read
+                val admitted =
+                    transaction(db) {
+                        Activities.select(Activities.uri).where { (Activities.uri eq uri("3k$tier")) and visibleTo(Did(bob)) }.any()
+                    }
+                val expected =
+                    !state.blocked &&
+                        when (tier) {
+                            Visibility.PUBLIC -> true
+                            Visibility.FOLLOWERS -> state.bEffectivelyFollowsA
+                            Visibility.MUTUALS -> state.bEffectivelyFollowsA && state.aFollowsB
+                            else -> false
+                        }
+                assertEquals(canRead, admitted, "bob reading alice's $tier tier in $state")
+                assertEquals(expected, canRead, "bob reading alice's $tier tier in $state, by hand")
             }
         }
     }
