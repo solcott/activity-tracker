@@ -163,7 +163,10 @@ fun ProfilePresenter(
             ownVisibility = null
             return@LaunchedEffect
         }
-        runSuspendCatching { profiles.ownProfile() }.onSuccess { own -> ownVisibility = own.visibility.takeUnless { own.needsSignIn } }
+        runSuspendCatching { profiles.ownProfile() }
+            .onSuccess { own -> ownVisibility = own.visibility.takeUnless { own.needsSignIn } }
+            // An earlier read's marks may no longer be true (an edit since), so none rather than stale ones.
+            .onFailure { ownVisibility = null }
     }
     return ProfileState(
         content = header.mapContent { profile },
