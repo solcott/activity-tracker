@@ -79,7 +79,7 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
                 onBack = { state.eventSink(ThresholdHistoryEvent.Back) },
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    if (state.content.data?.isNotEmpty() == true) {
+                    if (state.content.data.isNotEmpty()) {
                         AppIconButton(
                             if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
                             ThresholdHistoryTexts.toggleAll(state).string(),

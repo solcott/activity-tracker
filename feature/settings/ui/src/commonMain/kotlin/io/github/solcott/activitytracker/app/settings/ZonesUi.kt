@@ -176,6 +176,8 @@ private fun ThresholdField(
 }
 
 /** One kind of zone a [ZoneKindsCard] folds to a strip. */
+// What one strip shows and does, carried as one value; grouping it further would only rename the fields.
+@Suppress("LongParameterList")
 internal class ZoneKindStrip(
     val kind: ZoneKind,
     val model: ZoneModel,
@@ -190,6 +192,7 @@ internal class ZoneKindStrip(
 internal class ZoneKindsScope {
     val strips = mutableListOf<ZoneKindStrip>()
 
+    @Suppress("LongParameterList") // A [ZoneKindStrip]'s fields, named at each call.
     fun zoneKindStrip(
         kind: ZoneKind,
         model: ZoneModel,

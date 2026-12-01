@@ -147,11 +147,11 @@ private fun Badge(text: String, icon: AppIcon? = null) {
 @Composable
 private fun Sports(sports: ImmutableList<ProfileSport>, onAdd: (() -> Unit)?) {
     if (sports.isEmpty()) {
-        onAdd?.let {
+        onAdd?.let { add ->
             SportPill(
                 ProfileTexts.addSports.string(),
                 { PlatformIcon(AppIcon.Add, null, it, tint = MaterialTheme.colorScheme.primary, size = 18.dp) },
-                onClick = onAdd,
+                onClick = add,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
