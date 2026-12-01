@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.host
 
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import co.touchlab.kermit.Logger
 import com.slack.circuit.runtime.presenter.Presenter
 import io.github.solcott.activitytracker.app.login.LoginEvent
@@ -71,7 +72,7 @@ class LoginThroughHostTest {
         )
     private val store = RoomOAuthStore(db, Clock.System, InMemorySecretCipher(), Logger)
     private val manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
-    private val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+    private val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
     private val presenter = LoginPresenter(AuthCoordinator(auth, AuthBrowser {}, Logger), auth, recorder)
 
     /** As the app graph's generated factory answers: the sign-in presenter for the sign-in screen, nothing for any other. */

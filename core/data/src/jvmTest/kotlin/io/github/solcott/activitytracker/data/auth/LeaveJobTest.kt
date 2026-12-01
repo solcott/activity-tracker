@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.auth
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
@@ -44,7 +45,15 @@ class LeaveJobTest {
         val marks = AccountMarks(s.db)
         val exports = testDataExports(s.db)
         val auth =
-            AuthRepository(s.manager, s.db, pds.http, ActivityRecorder(FakeLocationTracker(), Clock.System), testImportSaves(s.db), exports)
+            AuthRepository(
+                s.manager,
+                s.db,
+                pds.http,
+                ActivityRecorder(FakeLocationTracker(), Clock.System),
+                testImportSaves(s.db),
+                exports,
+                testClubSessions(s.db),
+            )
         val job =
             LeaveJob(
                 s.db,

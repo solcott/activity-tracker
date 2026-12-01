@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -132,6 +133,7 @@ class FollowRequestsPresenterTest {
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
                 testImportSaves(db),
                 testDataExports(db),
+                testClubSessions(db),
             )
         return { FollowRequestsPresenter(navigator, requests, auth) }
     }

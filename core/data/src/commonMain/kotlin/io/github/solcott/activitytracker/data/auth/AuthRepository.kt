@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
+import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
@@ -48,6 +49,7 @@ class AuthRepository(
     private val recorder: ActivityRecorder,
     private val saves: ImportSaves,
     private val exports: DataExports,
+    private val clubSessions: GroupSessionStore,
 ) {
     val session: StateFlow<OAuthSession?>
         get() = sessionManager.session
@@ -89,6 +91,7 @@ class AuthRepository(
         withContext(NonCancellable) {
             saves.signedOut(ending.did)
             exports.signedOut(ending.did)
+            clubSessions.signedOut(ending.did)
             lastEnd.value = EndedSession(ending.did, ending.handle, EndedSession.Reason.Left)
             sessionManager.signOut(revoke = true)
             db.feed().clearAll()
@@ -119,6 +122,8 @@ class AuthRepository(
             sessionManager.session.value?.did?.let { saves.signedOut(it) }
             // A data export stops and is deleted, staged files and all (auth/data-export).
             sessionManager.session.value?.did?.let { exports.signedOut(it) }
+            // The athlete's sessions as clubs go with their own (clubs/club-hosting); an expiry keeps them for signing back in.
+            sessionManager.session.value?.did?.let { clubSessions.signedOut(it) }
             lastEnd.value = signingInAgain?.let { EndedSession(it.did, it.handle, EndedSession.Reason.SignInAgain) }
         } else {
             lastEnd.value = EndedSession(expired.did, expired.handle, EndedSession.Reason.Expired)

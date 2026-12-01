@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -721,7 +722,7 @@ class SessionTestFixture {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
             )
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
-        val auth = AuthRepository(manager, db, http, recorder, saves, exports)
+        val auth = AuthRepository(manager, db, http, recorder, saves, exports, testClubSessions(db))
         val marks = AccountMarks(db)
         return Repos(
             activities,

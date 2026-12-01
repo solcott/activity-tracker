@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.login.Expiry
@@ -80,7 +81,7 @@ class LoginPresenterTest {
                 oauth = OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
             )
         manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
-        auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+        auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
         return LoginPresenter(AuthCoordinator(auth, AuthBrowser { opened += it }, Logger), auth, recorder)
     }
 

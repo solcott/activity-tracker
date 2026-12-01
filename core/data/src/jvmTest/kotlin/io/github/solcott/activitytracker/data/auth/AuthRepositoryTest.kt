@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.atproto.oauth.SessionExpiredException
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -121,7 +122,7 @@ class AuthRepositoryTest {
     fun anExpiredSessionIsClearedLikeASignOutButKeepsRecording() = runTest {
         signedIn()
         val recorder = recorder()
-        val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+        val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
         backgroundScope.launch { auth.endExpiredSessions() }
         recorder.start(did)
         advanceUntilIdle()
@@ -146,7 +147,7 @@ class AuthRepositoryTest {
         val exports = testDataExports(db, files)
         db.dataExports().insert(DataExportEntity("3kexport", did, "alice.test", "pds.test", createdAt = 0))
         files.write("3kexport", "README.txt", "readme".encodeToByteArray())
-        val auth = AuthRepository(manager, db, http, recorder(), testImportSaves(db), exports)
+        val auth = AuthRepository(manager, db, http, recorder(), testImportSaves(db), exports, testClubSessions(db))
 
         auth.signOut()
 
@@ -158,7 +159,7 @@ class AuthRepositoryTest {
     fun aChosenSignOutStopsTheRecordingAndRevokes() = runTest {
         signedIn()
         val recorder = recorder()
-        val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+        val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
         recorder.start(did)
         advanceUntilIdle()
 
@@ -175,7 +176,7 @@ class AuthRepositoryTest {
     fun signingInAgainEndsTheSessionAsASignOutDoesButKeepsTheAccount() = runTest {
         signedIn()
         val recorder = recorder()
-        val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+        val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
         recorder.start(did)
         advanceUntilIdle()
 
@@ -192,7 +193,7 @@ class AuthRepositoryTest {
     @Test
     fun aChosenSignOutForgetsAnEarlierSignInAgain() = runTest {
         signedIn()
-        val auth = AuthRepository(manager, db, http, recorder(), testImportSaves(db), testDataExports(db))
+        val auth = AuthRepository(manager, db, http, recorder(), testImportSaves(db), testDataExports(db), testClubSessions(db))
         auth.signInAgain()
         signedIn()
 
@@ -204,7 +205,7 @@ class AuthRepositoryTest {
     @Test
     fun aCompletedSignInClearsTheExpiry() = runTest {
         signedIn()
-        val auth = AuthRepository(manager, db, http, recorder(), testImportSaves(db), testDataExports(db))
+        val auth = AuthRepository(manager, db, http, recorder(), testImportSaves(db), testDataExports(db), testClubSessions(db))
         backgroundScope.launch { auth.endExpiredSessions() }
         assertFailsWith<SessionExpiredException> { manager.freshSession(forceRefresh = true) }
         auth.lastEnd.first { it != null }
