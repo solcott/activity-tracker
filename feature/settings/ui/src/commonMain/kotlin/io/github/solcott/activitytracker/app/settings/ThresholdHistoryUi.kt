@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -46,12 +43,14 @@ import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -84,6 +83,15 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
                 title = stringResource(Res.string.zones_history),
                 onBack = { state.eventSink(ThresholdHistoryEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    if (state.content.data?.isNotEmpty() == true) {
+                        AppIconButton(
+                            if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
+                            ThresholdHistoryTexts.toggleAll(state).string(),
+                            onClick = { state.eventSink(ThresholdHistoryEvent.ToggleAll) },
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
@@ -97,7 +105,9 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
                     if (groups.isEmpty()) {
                         item { Text(stringResource(Res.string.zones_history_empty), Modifier.padding(top = 16.dp)) }
                     } else {
-                        item { Intro(state) }
+                        // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names
+                        // itself.
+                        item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(top = 8.dp)) }
                         items(groups, key = { "group/${it.sport}" }) { group -> GroupCard(group, state, Modifier.animateContentSize()) }
                         item { Spacer(Modifier.heightIn(min = 16.dp)) }
                     }
@@ -107,43 +117,19 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
     }
 }
 
-/** What the screen holds, and one icon button to expand or collapse every group. */
-@Composable
-private fun Intro(state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(Res.string.zones_history_help),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        AppIconButton(
-            if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
-            ThresholdHistoryTexts.toggleAll(state).string(),
-            onClick = { state.eventSink(ThresholdHistoryEvent.ToggleAll) },
-        )
-    }
-}
-
 /** The defaults or one sport: a header that expands or collapses it, then each threshold in full, or an overview tile for each. */
 @Composable
 private fun GroupCard(group: ThresholdHistoryGroup, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Surface(
-        modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column {
+    AppCard(modifier) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             GroupHeader(group, onToggle = { state.eventSink(ThresholdHistoryEvent.ToggleGroup(group.sport)) })
             if (group.expanded) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                group.thresholds.forEachIndexed { i, section ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DIVIDER_ALPHA))
+                group.thresholds.forEach { section ->
+                    StripDivider()
                     ThresholdBlock(section, state)
                 }
             } else {
-                Overview(group, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
+                Overview(group, Modifier.padding(bottom = 16.dp))
             }
         }
     }
@@ -155,26 +141,18 @@ private fun GroupHeader(group: ThresholdHistoryGroup, onToggle: () -> Unit, modi
     Row(
         modifier
             .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Gutter)
+            .highlight(placement = HighlightPlacement.Bleed)
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics { stateDescription = stateText }
-            .highlightInset()
-            .heightIn(min = 48.dp),
+            .highlightInset(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PlatformIcon(
-            AppIcon.Chevron,
-            contentDescription = null,
-            modifier = Modifier.rotate(if (group.expanded) EXPANDED_ROTATION else 0f),
-            tint = MaterialTheme.colorScheme.primary,
-            size = 20.dp,
-        )
-        Column(Modifier.weight(1f)) {
-            Text(ThresholdHistoryTexts.heading(group).string(), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(ThresholdHistoryTexts.heading(group).string(), style = MaterialTheme.typography.bodyLarge)
             Text(
                 ThresholdHistoryTexts.help(group).string(),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -182,6 +160,11 @@ private fun GroupHeader(group: ThresholdHistoryGroup, onToggle: () -> Unit, modi
             ThresholdHistoryTexts.summary(group).string(),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PlatformIcon(
+            if (group.expanded) AppIcon.ChevronUp else AppIcon.ChevronDown,
+            null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -230,7 +213,7 @@ private fun OverviewTile(section: ThresholdHistorySection, modifier: Modifier = 
 /** One threshold in full: its value now and how it moved, a chart when it has two dated values, then its values newest first. */
 @Composable
 private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(thresholdLabel(section.threshold), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Column(horizontalAlignment = Alignment.End) {
@@ -305,10 +288,11 @@ private fun HistoryRow(
         if (row.current) {
             Text(
                 stringResource(Res.string.zones_history_current),
-                Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
+                Modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
         if (state.isRemoving(row)) {
@@ -359,7 +343,6 @@ private fun ChangeText(section: ThresholdHistorySection, style: TextStyle, modif
     Text(text, modifier, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private const val EXPANDED_ROTATION = 90f
 private const val DIVIDER_ALPHA = 0.5f
 private val OVERVIEW_TILE_WIDTH = 165.dp
 private val VALUE_WIDTH = 92.dp
