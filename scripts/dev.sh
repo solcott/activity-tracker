@@ -150,11 +150,13 @@ ensure_mode() {
     set_env PDS_HOSTNAME "$want"
     set_env RELAY_CRAWL_HOST "$want"
     set_env PDS_INVITE_REQUIRED true
+    set_env GROUP_HOST_DID_WEB_SCHEME https
     ok "device mode: PDS https://$want, PLC https://$(sibling plc "$want"), AppView https://$(sibling appview "$want") (from $(device_host_source))"
   else
     set_env PDS_HOSTNAME ""
     set_env RELAY_CRAWL_HOST ""
     set_env PDS_INVITE_REQUIRED ""
+    set_env GROUP_HOST_DID_WEB_SCHEME ""
     ok "localhost mode"
     warn "physical phones need device mode: set $DEVICE_HOST_KEY in ${USER_PROPS/#$HOME/~} and run scripts/dev.sh device-setup (README)"
   fi
@@ -183,6 +185,8 @@ ensure_docker() {
   "${COMPOSE[@]}" up -d --remove-orphans
   wait_http "http://localhost:2583/xrpc/_health" 180 "PDS :2583" || die "PDS not healthy; see: ${COMPOSE[*]} logs pds"
   wait_http "http://localhost:2470/xrpc/_health" 180 "relay :2470" || die "relay not healthy; see: ${COMPOSE[*]} logs relay"
+  wait_http "http://localhost:2600/xrpc/_health" 120 "group host :2600" ||
+    die "group host not healthy; see: ${COMPOSE[*]} logs group-host"
   local waited=0
   until "${COMPOSE[@]}" exec -T appview-db pg_isready -U appview >/dev/null 2>&1; do
     ((waited >= 60)) && die "AppView Postgres not ready; see: ${COMPOSE[*]} logs appview-db"
