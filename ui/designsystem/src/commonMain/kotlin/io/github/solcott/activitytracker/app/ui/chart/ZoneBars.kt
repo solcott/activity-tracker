@@ -82,6 +82,12 @@ fun ZoneStrip(fractions: ImmutableList<Float>, modifier: Modifier = Modifier) {
 }
 
 /**
+ * Zone [index] (0 the lowest) of [count] in the training zones' fixed palette (DESIGN.md "The Zone Palette Rule"): the colour that zone
+ * takes wherever it is drawn, on an activity's zone times and on the settings zone pages alike.
+ */
+@Composable @ReadOnlyComposable fun zoneColor(index: Int, count: Int): Color = ZonePalette.current().color(index, count)
+
+/**
  * Training zones' fixed palette (DESIGN.md "Training zones"): Material's 400 tones on a light surface and its 300 tones on a dark one, as
  * the grade bands step, so each zone stays distinct from the surface in both themes. The iOS app's catalog colours are the same.
  */

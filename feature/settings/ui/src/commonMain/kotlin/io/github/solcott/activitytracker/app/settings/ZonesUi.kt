@@ -1,12 +1,16 @@
 package io.github.solcott.activitytracker.app.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,6 +50,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.chart.zoneColor
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.zones_auto_update
@@ -256,27 +262,31 @@ internal fun ZoneList(model: ZoneModel, zones: ImmutableList<Zone>?, modifier: M
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            zones.forEach { ZoneRow(it, range(it)) }
+            zones.forEachIndexed { index, zone -> ZoneRow(zone, range(zone), zoneColor(index, zones.size)) }
         }
     }
 }
 
 @Composable
-private fun ZoneRow(zone: Zone, range: String, modifier: Modifier = Modifier) {
+private fun ZoneRow(zone: Zone, range: String, color: Color, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            ZoneTexts.label(zone).string(),
+        // The zone's palette colour as a swatch beside its label, never as the label's own colour: a yellow label wouldn't read.
+        Row(
             Modifier.widthIn(min = ZONE_LABEL_WIDTH),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(ZONE_SWATCH).background(color, CircleShape))
+            Text(ZoneTexts.label(zone).string(), style = MaterialTheme.typography.labelLarge)
+        }
         Text(ZoneTexts.name(zone).string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(range, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 private val ZONE_LABEL_WIDTH = 64.dp
+private val ZONE_SWATCH = 10.dp
