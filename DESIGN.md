@@ -175,12 +175,18 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 - **Trail ratings** (`trail-*`): Easiest is a white line on a dark casing, Easy green, Intermediate blue, Difficult black, Extreme a double black line with a white centre, and unrated grey. Every non-Easiest line sits on a white casing so it reads on any basemap. Dark mode brightens green and blue slightly (`#43A047`, `#1E88E5`) and unrated to `#8A8A8A`. Defined once in `TrailRatingColors` and mirrored by `TrailRatingStyle.swift`.
 - **Route markers** (`route-start`, `route-end`, `route-break`): green start, red end, amber pause or break.
 - **Grade bands**: five steps from green to red for gradient on charts (light `#43A047 → #9E9D24 → #F57F17 → #EF6C00 → #D32F2F`, dark `#81C784 → #D4E157 → #FFD54F → #FFB74D → #E57373`).
-- **Training zones**: recovery grey, then blue, green, yellow, orange, red and purple (`ZoneBars.kt`).
+- **Training zones**: recovery grey, then blue, green, yellow, orange, red and purple (`ZoneBars.kt`). The same seven colours wherever a zone is drawn: an activity's zone times, a strip's zone bar, the settings zone pages' bars and their Z1… labels.
 
 ### Named Rules
 **The Sign Colours Mean Difficulty Rule.** Green, blue and black lines with their casings are reserved for trail ratings. Never use them as decoration, category colour or brand.
 
-**The Amber Is Kudos Rule.** The warm accent marks likes and highlights. It never becomes a second call to action.
+**The Amber Is Kudos Rule.** The warm accent marks likes and highlights. It never becomes a second call to action, a warning, a personal record, a leader's title or a chart's default first series.
+
+**The Violet Is For Doing Rule.** Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted.
+
+**The Zone Palette Rule.** Zones are drawn in the training-zone palette on every page, settings included. Never as a ramp of the brand colour, so the same zone looks the same wherever it appears.
+
+**The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a warning is Error or muted text with an icon, and a palette lives in `Design/`.
 
 **The No Orange Primary Rule.** The brand primary is never orange, in this palette or any future one. Orange may appear only inside semantic palettes (zones, grades, route breaks), where it carries data.
 
@@ -212,6 +218,16 @@ Screens lay out by window width, never by platform (`WithWindowWidth`):
 The navigation shell follows the same widths. Android shows a bottom bar on phones and a rail on tablets and mid-width windows. Desktop and web switch to a sidebar from 840dp. iOS uses the system `TabView` with a `NavigationStack` per tab. Settings splits into a list beside its page on wide windows.
 
 Spacing runs on a 4px base. In order of use: 8px between related items, 16px for card padding and screen gutters, 12px between groups, 4px for tight pairs, then 24px and 32px for section breaks. Text columns cap at 720px with at least 16px side padding. Density is the platform's own: 48dp touch targets on touch screens, 40dp with a pointer.
+
+### Card pages
+Most pages are a column of cards, some under a section heading.
+- **Between cards:** 12px, on every page (iOS: `cardSpacing()`).
+- **Heading to card:** 8px. A heading has more space above it (the 12px card gap plus its own top inset) than below.
+- **Card padding:** 16px for a card of content. A card of rows pads 16px at the sides and 4px top and bottom, since each row brings its own highlight inset.
+- **Tiles inside a card:** one tonal step (Surface Container; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
+
+### Wide windows
+Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. Map pages (trails, segments, dive sites) follow map browse's own split instead.
 
 ## Elevation & Depth
 
@@ -270,11 +286,31 @@ Every background that changes on hover, press or selection, other than buttons, 
 
 ### Lists
 - **Style** (`AppListSection`, `AppListRow`): a titled group of rows under a section heading (below). A row has a title, an optional summary of its value, and a chevron when it opens something or a trailing control. On iOS, form rows keep the picker or toggle on one line at the trailing edge while the label wraps.
+- **One row, every time:** a row that opens a page ("All data", "History") and a row with a switch ("Approve followers", "Update automatically") are `AppListRow` with a chevron or trailing control, inside a card or a list. Never a hand-built `Row`.
 
 ### Section headings
 - **Placement:** a heading that names a group (a card of rows like About or Details, a list's section, a run of cards like Segments) sits outside, above what it names, as iOS's grouped lists put a section's header. A title that names a card itself (a metric card with its figures, a strip that opens, a prompt with its own buttons) stays inside that card as its first line.
 - **Style** (`AppSectionHeader` in Compose, `SectionHeader` or the system `Section` header on iOS): `titleSmall` in the plain text colour, never the brand's violet, inset to line up with the text of the card or rows below (16px). An optional one-line help sits under the title; a note about the whole group goes under it (`AppSectionFooter`, a `Section` footer on iOS).
-- **Rhythm:** more space above a heading than between it and what it names.
+- **Rhythm:** more space above a heading than between it and what it names: 8px below it, the card gap and its inset above (Card pages, under Layout). The heading owns its gap, so a wrapper never adds its own.
+- **Every group is named the same way:** a card of rows or strips that names a group has a heading above it, also when its neighbours do. Intro text for a page is a footer-style note under a heading, never a heading's stand-in. On iOS every group header is `SectionHeader` (mixed case), never a bare `Text` in a `Section` header, which the system sets in small caps.
+- **No heading inside a card:** a label inside a card (a zone kind, a threshold's name, Photos) is a strip title or a row label, not a `titleSmall` look-alike of a group heading.
+
+### Strips (signature)
+The redesigns' main move: a card shows what it holds on one line and opens in place, so a page reads as a summary and every figure is a tap away. Two kinds, one behaviour.
+- **Summary strip** (`AppSummaryStrip` in an `AppStripCard`; iOS `StripLabel` as a `DisclosureGroup`'s label in a grouped `Section`): the title in `bodyLarge` (iOS body), under it a muted summary of at most two lines, then an optional trailing value or `AudienceMark`. Several share a card, split by a 1px Outline Variant hairline (`AppStripDivider`; the list draws it on iOS). At most one is open per card; a strip with an error opens itself. Used for settings, edit forms and grouped details (Edit profile, zones, threshold history, trail details).
+- **Figure strip** (`CardHeader` on a page card; iOS `FigureStripHeader`): the title in `titleMedium` (iOS headline), the lead figure larger than its label, the second figure muted, then a sparkline or zone bar that fades when it opens. Each is its own card, and opening it reveals the card's chart. Used for metric cards on the activity page.
+- **Chevron:** one chevron-down at the trailing edge, turning half a turn when open, in ink muted (iOS `.secondary`). An iOS `DisclosureGroup` keeps the system's chevron. Never two swapped icons, never violet, never on the leading side.
+- **Motion:** one spring for every strip (`StripMotion`; iOS `stripMotion`), no bounce. Nothing else animates.
+- **Accessibility:** the whole line is one control with the strip's name that says whether it's open.
+- **Not a strip:** a tree of sections on a map sheet stays a list; a page link stays a row.
+
+### Read and edit
+A read view and its edit form use the same anatomy, so a detail is in the same place in both. The read view's rows are the edit strips' title and summary without the fold: About on the profile mirrors Edit profile's strips, and Training zones mirrors the zone pages. On their own page, an owner whose detail or sports are empty sees an "Add…" row that opens the edit form; other viewers see nothing there. A read view's value wraps to the same two lines as the strip's summary.
+
+### Badges and audience
+- **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it.
+- **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
+- **Small badges** ("Follows you", PR, a count): one shape per platform, a 4px continuous corner on a quiet fill (`MarkBadge`), never amber or violet.
 
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
@@ -284,6 +320,9 @@ A map line or swatch drawn in trail-sign colours on a contrasting casing: white 
 
 ### Stat Block (signature)
 A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.
+- **Order:** the value over its label, everywhere: the hero, an open card's headline, profile counts, segment figures, a feed card's stats, overview tiles. A strip's single line reads value then label.
+- **Drawing:** one component per platform (`AppStat`; iOS `StatBlock`), with tabular figures so columns of numbers line up.
+- **Tables are the exception:** in a label-and-value table (a card's other figures, threshold rows), the label leads on the left and the value sits on the right, at body size and medium weight.
 
 ## Do's and Don'ts
 
@@ -295,8 +334,16 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** check every new colour in both light and dark schemes; the bright amber is for dark only.
 - **Do** let numbers lead: values larger and heavier than their labels and units.
 - **Do** give icon-only buttons a content description.
+- **Do** fold a group of details into strips that open in place, from the shared strip, never a new one per screen.
+- **Do** put the value over its label in every stat, from `AppStat` / `StatBlock`.
+- **Do** keep cards 12px apart with 16px padding, and a heading 8px above what it names.
+- **Do** draw zones in the training-zone palette, wherever they appear.
+- **Do** add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.
 
 ### Don't:
+- **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
+- **Don't** hand-build a strip, a stat, a toggle row or a page-link row.
+- **Don't** use colour literals in iOS screens.
 - **Don't** use orange as the brand primary, now or in any replacement palette.
 - **Don't** use trail-sign green, blue or black for anything but difficulty ratings.
 - **Don't** add custom drop shadows to cards or rows.
