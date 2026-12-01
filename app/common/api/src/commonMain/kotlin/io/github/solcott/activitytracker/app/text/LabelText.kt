@@ -18,6 +18,9 @@ object LabelText {
     /** A sport's name. The lexicon's sport is an open enum, so an unknown token shows capitalized as it is. */
     fun sport(sport: String): AppText = AppText.Named("sport_$sport", fallback = AppText.written(sport.replaceFirstChar { it.uppercase() }))
 
+    /** The [sports]' names joined ("Ride, Run"), or [none] when there are none. */
+    fun sports(sports: List<String>, none: AppText): AppText = AppText.joined(sports.map(::sport)) ?: none
+
     /** The sub-sport's own name ("Mountain Bike Ride"), or the sport's when the type is generic or its sub-sport is unknown. */
     fun activityType(type: ActivityType): AppText =
         type.subSport?.let { AppText.Named("sub_sport_${type.sport}_$it", fallback = sport(type.sport)) } ?: sport(type.sport)

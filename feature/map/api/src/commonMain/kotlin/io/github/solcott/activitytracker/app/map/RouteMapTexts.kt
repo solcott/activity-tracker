@@ -11,5 +11,5 @@ object RouteMapTexts {
         content?.let { it.title?.let(AppText::written) ?: LabelText.activityType(it.activityType) } ?: AppText.written("")
 
     /** The route a native map draws, as the detail page's map draws it; null with no route. */
-    fun routeMap(content: RouteMapContent): RouteMap? = content.route?.let { RouteMap.of(it.polyline, it.gaps, it.ends) }
+    fun routeMap(content: RouteMapContent): RouteMap? = content.route?.routeMap
 }
