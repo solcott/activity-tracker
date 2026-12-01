@@ -38,9 +38,7 @@ struct EditGearCollectionView: View {
     private var form: some View {
         let members = state.members.elements(as: GearRow.self)
         return Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             Section {
                 AppTextField(
                     label: .gearCollectionName, model: name, state: state.name, layout: .row,

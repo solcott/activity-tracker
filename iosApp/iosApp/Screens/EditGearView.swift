@@ -68,9 +68,7 @@ struct EditGearView: View {
     private var form: some View {
         Form {
             // Why the save failed, where it is seen with Save in the bar.
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             Section {
                 AppTextField(
                     label: .gearName, model: name, state: state.name, layout: .row,

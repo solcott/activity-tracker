@@ -35,34 +35,22 @@ struct DiveSiteBrowseView: View {
     }
 
     private var area: some View {
-        ContentStateView(state.area, errorKind: .LoadAreaDiveSites, retry: retry) {
-            List {
-                RefreshStatusView(state: state.area, errorKind: .LoadAreaDiveSites, retry: retry).listStatusRow()
-                if state.areaCapped {
-                    EmptyMessage(DiveSiteBrowseTexts.shared.capped).listStatusRow()
-                }
-                ForEach(state.areaSites, id: \.site.uri.value) { browsed in
-                    row(browsed.site, details: DiveSiteBrowseTexts.shared.details(browsed: browsed, units: stats.units))
-                }
-                if state.areaSites.isEmpty {
-                    EmptyMessage(DiveSiteBrowseTexts.shared.noneHere).listStatusRow()
-                }
-            }
-            .listStyle(.plain)
+        MapBrowseAreaList(
+            area: state.area, errorKind: .LoadAreaDiveSites, items: state.areaSites, id: \.site.uri.value,
+            capped: state.areaCapped ? DiveSiteBrowseTexts.shared.capped : nil, none: DiveSiteBrowseTexts.shared.noneHere, retry: retry
+        ) { browsed in
+            row(browsed.site, details: DiveSiteBrowseTexts.shared.details(browsed: browsed, units: stats.units))
         }
     }
 
     private var names: some View {
-        PagedList(
-            state.results, of: DiveSiteView.self, errorKind: .SearchDiveSites, id: { $0.uri.value }, retry: retry,
+        MapBrowseNames(
+            browse: state.browse, results: state.results, errorKind: .SearchDiveSites, id: { (site: DiveSiteView) in site.uri.value },
+            noResults: DiveSiteBrowseTexts.shared.noResults(state: state), retry: retry,
             loadMore: { send(DiveSiteBrowseEvent.LoadMore.shared) }
-        ) {
-        } row: { site in
+        ) { site in
             row(site, details: DiveSiteBrowseTexts.shared.details(site: site, units: stats.units))
-        } empty: {
-            MapBrowseNoResults(browse: state.browse, text: DiveSiteBrowseTexts.shared.noResults(state: state))
         }
-        .listStyle(.plain)
     }
 
     /// A site: its current name, then its details line. A tap selects it, showing it on the map, and a tap on the selected one opens it

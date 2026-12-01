@@ -140,7 +140,7 @@ private fun RowMenu(row: TrailReportRow, state: TrailReportsState) {
     }
     if (confirmingBlock) {
         TrailBlockConfirm(
-            row.author,
+            row.blockTitle,
             onBlock = {
                 confirmingBlock = false
                 send(TrailReportsEvent.Block(row.uri))

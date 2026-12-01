@@ -3,19 +3,33 @@ import SwiftUI
 /// A screen's main action: the filled button in the app's colour (ui/ios-design-system).
 ///
 /// Its label is drawn in the colour that reads on the fill (`OnAccentColor`, the theme's on-primary), since the system's white label
-/// doesn't on the dark theme's light violet.
+/// doesn't on the dark theme's light violet. A destructive one (`role`) is filled red with the system's label instead.
 struct AppButton: View {
     private let button: AppStyledButton
 
-    /// `small` is the size for a list row's trailing end (Approve), and the default the size of a screen's own buttons.
-    init(_ title: LocalizedStringResource, small: Bool = false, action: @escaping () -> Void) {
-        button = AppStyledButton(title: Text(title), filled: true, small: small, wide: false, action: action)
+    /// `small` is the size for a list row's trailing end (Approve), and the default the size of a screen's own buttons. `wide` fills the
+    /// width it's given, and a destructive `role` fills it red (Leave's Delete my account).
+    init(
+        _ title: LocalizedStringResource, small: Bool = false, wide: Bool = false, role: ButtonRole? = nil, action: @escaping () -> Void
+    ) {
+        button = AppStyledButton(title: Text(title), filled: true, size: small ? .small : .large, wide: wide, role: role, action: action)
     }
 
     /// A button whose label Kotlin chose (a profile's Follow). `wide` fills the width it's given, as a bar of controls shares it
     /// (Record's).
     init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
-        button = AppStyledButton(title: Text(title), filled: true, small: small, wide: wide, action: action)
+        button = AppStyledButton(title: Text(title), filled: true, size: small ? .small : .large, wide: wide, action: action)
+    }
+
+    /// One of a choice's buttons in line with what it answers (a trail detail's answers, a name's vote): filled while `filled` (the
+    /// answer chosen, or the vote still to give), else tinted as `AppSecondaryButton` is, at the size of the controls around it.
+    init(_ title: LocalizedStringResource, filled: Bool, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: filled, size: nil, wide: wide, action: action)
+    }
+
+    /// A choice's button whose label Kotlin chose.
+    init(_ title: any AppText, filled: Bool, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: filled, size: nil, wide: wide, action: action)
     }
 
     var body: some View { button }
@@ -27,45 +41,55 @@ struct AppSecondaryButton: View {
 
     /// `small` is the size for a list row's trailing end (Unblock), and the default the size of a screen's own buttons.
     init(_ title: LocalizedStringResource, small: Bool = false, action: @escaping () -> Void) {
-        button = AppStyledButton(title: Text(title), filled: false, small: small, wide: false, action: action)
+        button = AppStyledButton(title: Text(title), filled: false, size: small ? .small : .large, wide: false, action: action)
     }
 
     /// A button whose label Kotlin chose. `wide` fills the width it's given, as `AppButton`'s does.
     init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
-        button = AppStyledButton(title: Text(title), filled: false, small: small, wide: wide, action: action)
+        button = AppStyledButton(title: Text(title), filled: false, size: small ? .small : .large, wide: wide, action: action)
+    }
+
+    /// An action among a form's controls, at their size rather than a screen's (Trim's Earlier and Later).
+    init(inline title: LocalizedStringResource, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: false, size: nil, wide: false, action: action)
     }
 
     var body: some View { button }
 }
 
-/// What `AppButton` and `AppSecondaryButton` share: the app's colour filled, or tinted, at a screen's or a row's size.
+/// What `AppButton` and `AppSecondaryButton` share: the app's colour filled, or tinted, at a screen's or a row's size, or with no `size`
+/// at the size of the controls around it.
 private struct AppStyledButton: View {
     let title: Text
     let filled: Bool
-    let small: Bool
+    let size: ControlSize?
     let wide: Bool
+    var role: ButtonRole?
     let action: () -> Void
+    @Environment(\.controlSize) private var aroundSize
 
     var body: some View {
         if filled {
-            Button(action: action) { AppButtonLabel(title: title).wideLabel(wide) }
+            Button(role: role, action: action) { AppButtonLabel(title: title, onAccent: role != .destructive).wideLabel(wide) }
                 .buttonStyle(.borderedProminent)
-                .controlSize(small ? .small : .large)
+                .controlSize(size ?? aroundSize)
         } else {
-            Button(action: action) { title.wideLabel(wide) }
+            Button(role: role, action: action) { title.wideLabel(wide) }
                 .buttonStyle(.bordered)
-                .controlSize(small ? .small : .large)
+                .controlSize(size ?? aroundSize)
         }
     }
 }
 
 private struct AppButtonLabel: View {
     let title: Text
+    /// Whether the fill is the app's colour, which the label reads on; a destructive button's red takes the system's label.
+    let onAccent: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         // A disabled button keeps the system's dimmed label.
-        if isEnabled {
+        if isEnabled && onAccent {
             title.foregroundStyle(Color(.onAccent))
         } else {
             title

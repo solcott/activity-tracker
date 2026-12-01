@@ -144,10 +144,9 @@ private struct GroupChoices: View {
                 .disabled(true)
             } else if directions.count > 1 {
                 Picker(
-                    selection: Binding(
-                        get: { directions.firstIndex { group.isCurrent(direction: $0) } ?? 0 },
-                        set: { index in if let event = group.directionEvent(direction: directions[index]) { send(event) } }
-                    )
+                    selection: .chosenIndex(in: directions, isChosen: { group.isCurrent(direction: $0) }) {
+                        if let event = group.directionEvent(direction: $0) { send(event) }
+                    }
                 ) {
                     ForEach(directions.indices, id: \.self) { index in
                         Text(GroupSwitcherTexts.shared.direction(direction: directions[index])).tag(index)

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
@@ -299,7 +300,7 @@ object ProfileTexts {
     fun block(blocking: Boolean): AppText = AppText.named(if (blocking) "action_unblock" else "action_block")
 
     /** The block confirmation's title, naming the athlete. */
-    fun blockConfirmTitle(name: AppText): AppText = AppText.named("block_confirm_title", name)
+    fun blockConfirmTitle(name: AppText): AppText = BlockTexts.confirmTitle(name)
 
     /** What the block confirmation says: they won't be told, and Public activities stay visible outside the app. */
     val blockConfirmMessage: AppText

@@ -298,9 +298,7 @@ struct TrailReportSheetView: View {
                         isError: !sheet.noteFits)
                 }
                 photos
-                if let error = fields.error {
-                    Section { ErrorMessage(error, layout: .row) }
-                }
+                FormErrorSection(fields.error)
             }
             .disabled(sheet.posting)
             .navigationTitle(Text(.trailReportSheetTitle))
@@ -492,11 +490,8 @@ struct TrailAddPhotosView: View {
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    Image(systemName: photo.selected ? "checkmark.circle.fill" : "circle")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.accentColor)
+                    SelectionMark(onPhoto: photo.selected)
                         .font(.title3)
-                        .shadow(radius: 1)
                         .padding(4)
                 }
                 .opacity(photo.enabled ? 1 : 0.4)

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.shownName
@@ -301,7 +302,7 @@ object CommentsTexts {
         get() = AppText.named("delete_comment_message")
 
     /** "Block Carol?", naming the comment's [author]. */
-    fun blockTitle(author: AppText): AppText = AppText.named("block_confirm_title", author)
+    fun blockTitle(author: AppText): AppText = BlockTexts.confirmTitle(author)
 
     val blockMessage: AppText
         get() = AppText.named("block_confirm_message")

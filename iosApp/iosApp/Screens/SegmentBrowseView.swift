@@ -49,42 +49,28 @@ struct SegmentBrowseView: View {
         let chips = list.elements(as: (any BrowseChip).self)
         return AppMenuChip(
             nil, filled: filled,
-            selection: Binding(
-                get: { chips.firstIndex { state.isChosen(chip: $0) } ?? 0 },
-                set: { send(chips[$0].event) }),
+            selection: .chosenIndex(in: chips, isChosen: { state.isChosen(chip: $0) }) { send($0.event) },
             options: Array(chips.indices),
             optionLabel: { AppStrings.string(chips[$0].label) })
     }
 
     private var area: some View {
-        ContentStateView(state.area, errorKind: .LoadAreaSegments, retry: retry) {
-            List {
-                RefreshStatusView(state: state.area, errorKind: .LoadAreaSegments, retry: retry).listStatusRow()
-                if state.areaCapped {
-                    EmptyMessage(SegmentBrowseTexts.shared.capped).listStatusRow()
-                }
-                ForEach(state.areaRows, id: \.row.key.value) { run in
-                    row(run.row, details: SegmentBrowseTexts.shared.details(run: run, units: stats.units))
-                }
-                if state.areaRows.isEmpty {
-                    EmptyMessage(SegmentBrowseTexts.shared.noneHere).listStatusRow()
-                }
-            }
-            .listStyle(.plain)
+        MapBrowseAreaList(
+            area: state.area, errorKind: .LoadAreaSegments, items: state.areaRows, id: \.row.key.value,
+            capped: state.areaCapped ? SegmentBrowseTexts.shared.capped : nil, none: SegmentBrowseTexts.shared.noneHere, retry: retry
+        ) { run in
+            row(run.row, details: SegmentBrowseTexts.shared.details(run: run, units: stats.units))
         }
     }
 
     private var names: some View {
-        PagedList(
-            state.results, of: (any BrowseRow).self, errorKind: .SearchSegments, id: { $0.key.value }, retry: retry,
+        MapBrowseNames(
+            browse: state.browse, results: state.results, errorKind: .SearchSegments, id: { (result: any BrowseRow) in result.key.value },
+            noResults: SegmentBrowseTexts.shared.noResults(state: state), retry: retry,
             loadMore: { send(SegmentBrowseEvent.LoadMore.shared) }
-        ) {
-        } row: { result in
+        ) { result in
             row(result, details: SegmentBrowseTexts.shared.details(row: result, units: stats.units))
-        } empty: {
-            MapBrowseNoResults(browse: state.browse, text: SegmentBrowseTexts.shared.noResults(state: state))
         }
-        .listStyle(.plain)
     }
 
     /// A row: a trail or road (its Trail page opens), or a segment group on none (its segment opens), with its name and details line. A

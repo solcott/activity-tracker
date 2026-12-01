@@ -40,11 +40,7 @@ struct BoardSegments: View {
 
     var body: some View {
         let options = choice.options.elements(as: BoardOption.self)
-        Picker(
-            selection: Binding(
-                get: { options.firstIndex(where: choice.isChosen(option:)) ?? 0 },
-                set: { send(options[$0].value) })
-        ) {
+        Picker(selection: .chosenIndex(in: options, isChosen: choice.isChosen(option:)) { send($0.value) }) {
             ForEach(options.indices, id: \.self) { index in
                 Text(options[index].label).tag(index)
             }
@@ -106,9 +102,7 @@ struct BoardMenu: View {
         if choice.offersMenu {
             AppMenuChip(
                 nil, filled: choice.narrows,
-                selection: Binding(
-                    get: { options.firstIndex(where: choice.isChosen(option:)) ?? 0 },
-                    set: { send(options[$0].value) }),
+                selection: .chosenIndex(in: options, isChosen: choice.isChosen(option:)) { send($0.value) },
                 options: Array(options.indices), optionLabel: { AppStrings.string(options[$0].label) })
         } else {
             Text(choice.label).font(.subheadline.weight(.medium)).padding(.vertical, 6)

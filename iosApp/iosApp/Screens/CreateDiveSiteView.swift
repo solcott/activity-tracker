@@ -51,11 +51,9 @@ private struct CreateDiveSiteForm: View {
         let limits = LexiconAppPackage.DiveSiteRecord.Companion.shared
         let duplicates = state.duplicates.elements(as: DiveSiteView.self)
         Form {
-            if let error = state.actionError {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.actionError)
             if state.limitReached {
-                Section { ErrorMessage(.createDiveSiteLimit, layout: .row) }
+                FormErrorSection(.createDiveSiteLimit)
             }
             if !duplicates.isEmpty {
                 Section {
