@@ -113,6 +113,25 @@ object StreamAnalytics {
     }
 
     /**
+     * The stretches of [time] longer than [gapLimit] with no sample at all: the recorder was paused (or auto-paused), so every channel's
+     * line breaks there. Each runs from the last sample before it to the first after; a stream logged every 30 s or 60 s has none.
+     */
+    fun pauses(time: List<Int>): List<TimeGap> = gaps(time)
+
+    /**
+     * The stretches where [values] has no sample for longer than its [gapLimit], the gaps [averaged] breaks the line at: a pause, or the
+     * channel alone missing (a heart rate strap dropping out) while time samples go on.
+     */
+    fun gaps(time: List<Int>, values: List<Double?>): List<TimeGap> =
+        gaps(time.indices.mapNotNull { i -> values.getOrNull(i)?.let { time[i] } })
+
+    /** The stretches between [times] (seconds, in order) longer than their [gapLimit]. */
+    private fun gaps(times: List<Int>): List<TimeGap> {
+        val limit = gapLimit(times)
+        return times.zipWithNext().filter { (a, b) -> b - a > limit }.map { (a, b) -> TimeGap(a, b) }
+    }
+
+    /**
      * The longest stretch between samples at [times] (seconds, in order) that a chart joins with a line: the map's
      * [CombinedRoute.BREAK_SECONDS], or [GAP_INTERVALS] of the usual gap between samples when that's longer, so a stream logged every 30 s
      * or 60 s still draws as one line.
@@ -133,6 +152,12 @@ object StreamAnalytics {
 
 /** A point of a line chart: the mean [value] of a run of samples at the mean of their [seconds]; [gapBefore] when a gap precedes it. */
 data class ChartPoint(val seconds: Int, val value: Double, val gapBefore: Boolean = false)
+
+/** A stretch of an activity's time with no samples, from the last one before it at [from] to the first after at [to], in seconds. */
+data class TimeGap(val from: Int, val to: Int) {
+    val seconds: Int
+        get() = to - from
+}
 
 /** A point of a mean-max curve: the best [average] over any window of [seconds]. */
 data class BestAverage(val seconds: Int, val average: Int)
