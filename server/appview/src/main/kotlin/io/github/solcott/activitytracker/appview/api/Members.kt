@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
+import io.github.solcott.activitytracker.appview.index.MAX_SPORT_LENGTH
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -104,7 +106,7 @@ internal fun JdbcTransaction.membersOf(combined: Collection<String>, viewer: Did
                     startedAt = Instant.fromEpochMilliseconds(it[Activities.startedAt]),
                     elapsedTime = record.elapsedTime.coerceAtLeast(0),
                     sport = record.sport.take(MAX_SPORT_LENGTH),
-                    device = record.device?.take(MAX_MEMBER_DEVICE_LENGTH),
+                    device = record.device?.take(MAX_DEVICE_LENGTH),
                 )
             }
     }
@@ -161,6 +163,3 @@ private fun validMemberRows(where: () -> Op<Boolean>) =
                 )
         }
 
-/** A member's sport and device as `#memberView` allows them: the record's own are untrusted. */
-private const val MAX_SPORT_LENGTH = 64
-private const val MAX_MEMBER_DEVICE_LENGTH = 256

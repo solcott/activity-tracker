@@ -308,7 +308,11 @@ internal fun boundedPhotos(media: List<ActivityMedia>?): List<ActivityMedia.Imag
 private val PHOTO_TYPES = setOf("image/webp", "image/jpeg")
 
 // Records are untrusted, so free text is clamped to the lexicon maxLength (or the column size) before it's stored.
-private const val MAX_SPORT_LENGTH = 64
+/** The most of a record's `sport` and `subSport` the index and views keep: the column size. */
+internal const val MAX_SPORT_LENGTH = 64
+
+/** The lexicon `maxLength` of an activity's `device`, which `#recordingView` and `#memberView` hold to as well. */
+internal const val MAX_DEVICE_LENGTH = 256
 internal const val MAX_URI_LENGTH = 512
 private const val MAX_SENSOR_KIND_LENGTH = 64
 private const val MAX_SENSOR_NAME_LENGTH = 128

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -523,8 +524,6 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
 class XrpcError(val status: Int, val error: String, override val message: String, override val cause: Throwable? = null) :
     Exception(message, cause)
 
-/** A recording's device as `#recordingView` allows it: the record's own is untrusted. */
-private const val MAX_DEVICE_LENGTH = 256
 
 /**
  * The indexer kept only photos it can serve (see `Indexer.boundedPhotos`). A non-public activity's photos get URLs signed for [viewer];
