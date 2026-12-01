@@ -18,8 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * A titled group of [AppListRow]s, like a section of Settings. It has a coloured heading over plain rows. [content] stacks top to bottom
- * and may also hold other controls (a segmented control), padded by the caller.
+ * A titled group of [AppListRow]s, like a section of Settings: the app's one section heading ([AppSectionHeader]) over plain rows.
+ * [content] stacks top to bottom and may also hold other controls (a segmented control), padded by the caller.
  */
 @Composable
 fun AppListSection(title: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -30,17 +30,12 @@ fun AppListSection(title: String?, modifier: Modifier = Modifier, content: @Comp
 }
 
 /**
- * An [AppListSection]'s coloured heading on its own, for a list that lays its sections out as items (a month of a batch). It pads only
- * above and below; [modifier] insets it where the list's rows are inset.
+ * An [AppListSection]'s heading on its own, for a list that lays its sections out as items (a month of a batch): [AppSectionHeader] with
+ * room above it. [modifier] insets it where the list's rows are inset.
  */
 @Composable
 fun AppListSectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier.padding(top = 16.dp, bottom = 4.dp),
-        color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmall,
-    )
+    AppSectionHeader(text, modifier.padding(top = 16.dp), inset = 0.dp)
 }
 
 /**

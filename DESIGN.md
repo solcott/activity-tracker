@@ -269,7 +269,12 @@ Every background that changes on hover, press or selection, other than buttons, 
 - **Error:** the stroke and supporting text turn Error. The text says what's wrong ("Enter a number").
 
 ### Lists
-- **Style** (`AppListSection`, `AppListRow`): a titled group of rows under a heading in the brand colour. A row has a title, an optional summary of its value, and a chevron when it opens something or a trailing control. On iOS, form rows keep the picker or toggle on one line at the trailing edge while the label wraps.
+- **Style** (`AppListSection`, `AppListRow`): a titled group of rows under a section heading (below). A row has a title, an optional summary of its value, and a chevron when it opens something or a trailing control. On iOS, form rows keep the picker or toggle on one line at the trailing edge while the label wraps.
+
+### Section headings
+- **Placement:** a heading that names a group (a card of rows like About or Details, a list's section, a run of cards like Segments) sits outside, above what it names, as iOS's grouped lists put a section's header. A title that names a card itself (a metric card with its figures, a strip that opens, a prompt with its own buttons) stays inside that card as its first line.
+- **Style** (`AppSectionHeader` in Compose, `SectionHeader` or the system `Section` header on iOS): `titleSmall` in the plain text colour, never the brand's violet, inset to line up with the text of the card or rows below (16px). An optional one-line help sits under the title; a note about the whole group goes under it (`AppSectionFooter`, a `Section` footer on iOS).
+- **Rhythm:** more space above a heading than between it and what it names.
 
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
