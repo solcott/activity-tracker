@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -202,16 +203,11 @@ private fun rememberBoards(segments: SegmentRepository, uri: AtUri, board: Strin
 
 /** The trails and roads at [pathUris], by name, for the heading (segments/segment-page); extra, and left out when they fail to load. */
 @Composable
-private fun rememberTrails(segments: SegmentRepository, pathUris: ImmutableList<AtUri>): ImmutableList<SegmentTrail> {
-    var trails by rememberRetained { mutableStateOf<ImmutableList<SegmentTrail>>(persistentListOf()) }
-    LaunchedEffect(pathUris) {
-        trails =
-            if (pathUris.isEmpty()) {
-                persistentListOf()
-            } else {
-                runSuspendCatching { segments.pathViews(pathUris) }.getOrNull()?.map { SegmentTrail(it.uri, it.name) }?.toImmutableList()
-                    ?: trails
-            }
-    }
-    return trails
-}
+private fun rememberTrails(segments: SegmentRepository, pathUris: ImmutableList<AtUri>): ImmutableList<SegmentTrail> =
+    rememberRetainedExtra(pathUris) {
+        if (pathUris.isEmpty()) {
+            persistentListOf()
+        } else {
+            runSuspendCatching { segments.pathViews(pathUris) }.getOrNull()?.map { SegmentTrail(it.uri, it.name) }?.toImmutableList()
+        }
+    } ?: persistentListOf()

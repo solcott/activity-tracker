@@ -14,12 +14,12 @@ import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
@@ -52,8 +52,7 @@ fun DiveSitePresenter(screen: DiveSiteScreen, navigator: Navigator, sites: DiveS
     val active = site?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE } == true
 
     // Conditions and the top Regular are extra: a failed read leaves the last shown, or none, and never an error.
-    var conditions by rememberRetained { mutableStateOf<DiveSiteConditions?>(null) }
-    LaunchedEffect(reload.key) { sites.conditions(uri).dataOrNull()?.let { conditions = it } }
+    val conditions = rememberRetainedExtra(reload.key) { sites.conditions(uri).dataOrNull() }
     var regulars by rememberRetained { mutableStateOf<RegularsSummary?>(null) }
     LaunchedEffect(active, reload.key) {
         if (!active) {

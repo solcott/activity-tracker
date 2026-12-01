@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -16,6 +15,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.browse.MapSelection
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
@@ -23,7 +23,6 @@ import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
-import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -89,8 +88,7 @@ fun PathPresenter(
 
     // The trail's conditions are extra (segments/trail-reports): the page shows without them, and no error, when they fail to load.
     val zone = remember { TimeZones.device() }
-    var rollUp by rememberRetained { mutableStateOf<GetPathConditions.Output?>(null) }
-    LaunchedEffect(screen.uri, retry) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.onSuccess { rollUp = it } }
+    val rollUp = rememberRetainedExtra(screen.uri, retry) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
     val official = path?.officialStatus
     val conditions = remember(rollUp, official) { rollUp?.let { PathConditionsTexts.card(it, clock.now(), zone, official) } }
     val closed = remember(conditions) { conditions?.segments.orEmpty().filter { it.closed }.map { it.uri }.toSet() }
