@@ -93,8 +93,10 @@ class ProfileRepository(
                 displayName = pending.record.displayName,
                 description = pending.record.description,
                 followPolicy = pending.record.followPolicy.toFollowPolicy(),
-                sports = pending.record.sports.takeUnless { it.isEmpty() },
-                createdAt = pending.record.createdAt ?: view.createdAt,
+                // As the AppView keeps them, so the overlay matches its view once indexed and is dropped.
+                sports = ProfileSports.clean(pending.record.sports).takeUnless { it.isEmpty() },
+                // The AppView's date once it has one: it may have clamped a record dated ahead of it.
+                createdAt = view.createdAt ?: pending.record.createdAt,
                 details = if (pending.details == null) view.details else pending.details.takeUnless { it == ProfileDetails() },
                 avatar =
                     if (avatarCid == view.avatar?.substringAfterLast('/')) view.avatar
