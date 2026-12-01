@@ -29,11 +29,13 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
@@ -102,7 +104,7 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
     // The open strip: a sport's token, DEFAULTS, VISIBILITY, or none; kept across a rotation.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val toggle = { key: String -> open = if (open == key) null else key }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (zones.hasZones) {
             AppStripCard {
                 AppSummaryStrip(
@@ -134,8 +136,12 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppSectionHeader(stringResource(Res.string.zones_sets_heading), help = stringResource(Res.string.zones_sets_help))
+        Column {
+            AppSectionHeader(
+                stringResource(Res.string.zones_sets_heading),
+                help = stringResource(Res.string.zones_sets_help),
+                gap = AppSectionHeaderGap,
+            )
             AppStripCard {
                 SetStrip(
                     zones.defaults,
@@ -153,20 +159,17 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                     AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
                 }
             }
-            if (zones.addableSports.isNotEmpty()) AppSectionFooter(stringResource(Res.string.zones_sports_help))
+            if (zones.addableSports.isNotEmpty())
+                AppSectionFooter(stringResource(Res.string.zones_sports_help), Modifier.padding(top = 8.dp))
         }
         if (zones.hasHistory) {
             AppStripCard {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .highlight(placement = HighlightPlacement.Bleed)
-                        .clickable(role = Role.Button) { state.eventSink(TrainingZonesEvent.History) }
-                        .highlightInset(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(Res.string.zones_history), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                AppListRow(
+                    stringResource(Res.string.zones_history),
+                    onClick = { state.eventSink(TrainingZonesEvent.History) },
+                    placement = HighlightPlacement.Bleed,
+                    trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                )
             }
         }
     }
@@ -208,7 +211,7 @@ private fun SetStrip(summary: ZoneSummary, isOpen: Boolean, onToggle: () -> Unit
 private fun ZoneKindBlock(summary: ZoneSummary, kind: ZoneKind, model: ZoneModel, zones: ImmutableList<Zone>?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(ZoneTexts.heading(kind).string(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(ZoneTexts.heading(kind).string(), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Text(
                 ZoneTexts.model(model).string(),
                 style = MaterialTheme.typography.bodySmall,

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -59,15 +58,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.countryName
@@ -125,7 +122,7 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
         },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.signInAgainNotice?.let { notice ->
                     ErrorText(notice.error)
                     if (notice.offersSignInAgain) {
@@ -357,18 +354,13 @@ private fun NowHidden(group: DetailGroup) {
 @Composable
 private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .toggleable(state.approveFollowers, enabled = state.loaded && !state.saving, role = Role.Switch) {
-                    state.eventSink(EditProfileEvent.ApproveFollowersChanged(it))
-                }
-                .highlightInset(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(Res.string.edit_profile_approve_followers), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            AppSwitch(state.approveFollowers, onCheckedChange = null, enabled = state.loaded && !state.saving)
-        }
+        AppSwitchRow(
+            stringResource(Res.string.edit_profile_approve_followers),
+            state.approveFollowers,
+            { state.eventSink(EditProfileEvent.ApproveFollowersChanged(it)) },
+            enabled = state.loaded && !state.saving,
+            placement = HighlightPlacement.Bleed,
+        )
         Text(
             stringResource(Res.string.edit_profile_approve_followers_help),
             style = MaterialTheme.typography.bodySmall,

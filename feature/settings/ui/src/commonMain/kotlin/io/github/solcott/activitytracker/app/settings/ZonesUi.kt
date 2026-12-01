@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -24,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -38,17 +36,16 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.chart.zoneColor
 import io.github.solcott.activitytracker.app.ui.string
@@ -97,12 +94,13 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
         },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(ZonesEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.error?.let { ErrorText(it) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column {
                     AppSectionHeader(
                         stringResource(Res.string.zones_thresholds_heading),
                         help = stringResource(Res.string.zones_default_help),
+                        gap = AppSectionHeaderGap,
                     )
                     AppCard {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -122,7 +120,7 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
                             ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
                         }
                     }
-                    AppSectionFooter(stringResource(Res.string.zones_auto_update_help))
+                    AppSectionFooter(stringResource(Res.string.zones_auto_update_help), Modifier.padding(top = 8.dp))
                 }
                 ZoneKindsCard {
                     zoneKindStrip(
@@ -167,18 +165,13 @@ private fun ThresholdField(
             lineLimits = TextFieldLineLimits.SingleLine,
         )
         val checked = state.autoUpdates(threshold)
-        Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .toggleable(checked, enabled = state.loaded, role = Role.Switch) {
-                    state.eventSink(ZonesEvent.AutoUpdateChanged(threshold.token, it))
-                }
-                .highlightInset(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(Res.string.zones_auto_update), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            AppSwitch(checked, onCheckedChange = null, enabled = state.loaded)
-        }
+        AppSwitchRow(
+            stringResource(Res.string.zones_auto_update),
+            checked,
+            { state.eventSink(ZonesEvent.AutoUpdateChanged(threshold.token, it)) },
+            enabled = state.loaded,
+            placement = HighlightPlacement.Bleed,
+        )
     }
 }
 
@@ -218,8 +211,8 @@ internal class ZoneKindsScope {
 internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope.() -> Unit) {
     val kinds = ZoneKindsScope().apply(strips).strips
     var open by rememberSaveable { mutableStateOf(kinds.firstOrNull()?.kind?.name) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.zones_sets_heading))
+    Column(modifier) {
+        AppSectionHeader(stringResource(Res.string.zones_sets_heading), gap = AppSectionHeaderGap)
         AppStripCard {
             kinds.forEachIndexed { index, strip ->
                 if (index > 0) AppStripDivider()

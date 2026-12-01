@@ -58,7 +58,7 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(row.name, style = MaterialTheme.typography.titleSmall)
+                    Text(row.name, style = MaterialTheme.typography.bodyLarge)
                     row.officialClosed?.let { OfficialClosedLine(it) }
                     row.riders?.let {
                         Text(
@@ -73,7 +73,7 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
         }
         if (card.photos.isNotEmpty()) {
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.path_photos_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(Res.string.path_photos_title), style = MaterialTheme.typography.labelLarge)
                 Column {
                     PhotoStrip(
                         card.photos,

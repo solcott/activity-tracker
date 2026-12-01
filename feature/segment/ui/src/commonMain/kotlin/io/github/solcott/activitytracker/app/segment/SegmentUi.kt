@@ -229,7 +229,7 @@ private fun Heading(state: SegmentState, segment: SegmentView) {
 @Composable
 private fun Figures(figures: ImmutableList<SegmentFigure>) {
     AppCard(Modifier.testTag(SEGMENT_FIGURES_TAG)) {
-        Row(Modifier.padding(vertical = 12.dp, horizontal = 4.dp)) {
+        Row(Modifier.padding(vertical = 16.dp, horizontal = 4.dp)) {
             figures.forEach { figure ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     AppStat(
@@ -252,7 +252,7 @@ private fun Figures(figures: ImmutableList<SegmentFigure>) {
 private fun ProfileCard(profile: SegmentProfile) {
     val units = LocalUnitSystem.current
     AppCard {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Text(
                 SegmentPageTexts.extremes(profile, units).string(),
                 style = MaterialTheme.typography.labelLarge,

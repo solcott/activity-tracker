@@ -187,7 +187,7 @@ private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHis
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(thresholdLabel(section.threshold), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(thresholdLabel(section.threshold), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     ThresholdHistoryTexts.current(section).string(),

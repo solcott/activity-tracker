@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -49,8 +50,8 @@ internal fun TrailDetailGroups(
     onOpen: (String) -> Unit = {},
 ) {
     if (groups.isEmpty()) return
-    // More room above each group's heading than between it and its card, so a heading reads as its card's.
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Cards 12dp apart and each heading 8dp above its card (DESIGN.md "Card pages"), so a heading reads as its card's.
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (titled || lastConfirmed != null) {
             Column {
                 if (titled) AppSectionHeader(TrailTexts.title.string())
@@ -69,10 +70,10 @@ internal fun TrailDetailGroups(
         }
         for (group in groups) {
             Column {
-                AppSectionHeader(group.title.string())
+                AppSectionHeader(group.title.string(), gap = AppSectionHeaderGap)
                 AppCard(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.padding(horizontal = AppSectionInset, vertical = 12.dp),
+                        Modifier.padding(AppSectionInset),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         for (row in group.rows) TrailDetailRow(row, onOpen, onOpenSegment)

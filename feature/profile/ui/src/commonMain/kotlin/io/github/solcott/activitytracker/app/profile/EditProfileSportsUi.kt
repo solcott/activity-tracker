@@ -43,7 +43,7 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
     var opened by remember { mutableStateOf<List<String>?>(null) }
     val choosing = opened != null
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(EditProfileTexts.sportsLabel.string(), style = MaterialTheme.typography.titleSmall)
+        Text(EditProfileTexts.sportsLabel.string(), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EditProfileTexts.sportPills(state).forEach { sport ->
                 SportPill(

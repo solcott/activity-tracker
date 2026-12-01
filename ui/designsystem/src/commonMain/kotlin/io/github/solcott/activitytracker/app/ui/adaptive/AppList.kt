@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -40,7 +42,9 @@ fun AppListSectionTitle(text: String, modifier: Modifier = Modifier) {
 
 /**
  * One row of a list: a [title] with an optional [summary] of its current value. With [onClick] it opens something. [trailing] holds a
- * control (a switch). [selected] marks the row whose page shows beside the list.
+ * control or the chevron of a row that opens a page. [selected] marks the row whose page shows beside the list. [placement] is `Gutter` in
+ * a list spanning the window and `Bleed` in a card, where the row's text lines up with the card's. A row holding a switch is
+ * [AppSwitchRow].
  */
 @Composable
 fun AppListRow(
@@ -50,13 +54,14 @@ fun AppListRow(
     onClick: (() -> Unit)? = null,
     selected: Boolean = false,
     enabled: Boolean = true,
+    placement: HighlightPlacement = HighlightPlacement.Gutter,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier
             .fillMaxWidth()
-            .highlight(selected = selected, placement = HighlightPlacement.Gutter)
+            .highlight(selected = selected, placement = placement)
             .semantics { this.selected = selected }
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
             .highlightInset(clickable = onClick != null && enabled)
@@ -70,6 +75,39 @@ fun AppListRow(
             summary?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         }
         trailing?.invoke()
+    }
+}
+
+/**
+ * An [AppListRow] holding a switch: the whole row toggles [checked] and reads as one switch, the [AppSwitch] trailing (DESIGN.md "Lists").
+ */
+@Composable
+fun AppSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    enabled: Boolean = true,
+    placement: HighlightPlacement = HighlightPlacement.Gutter,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .highlight(placement = placement)
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .highlightInset(clickable = enabled)
+            .heightIn(min = ROW_MIN_HEIGHT)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+            summary?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+        }
+        AppSwitch(checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

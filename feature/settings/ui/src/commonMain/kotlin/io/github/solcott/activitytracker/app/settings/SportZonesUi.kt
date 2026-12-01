@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -60,10 +61,14 @@ fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
         },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(SportZonesEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.error?.let { ErrorText(it) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppSectionHeader(stringResource(Res.string.zones_thresholds_heading), help = SportZonesTexts.help(state.sport).string())
+                Column {
+                    AppSectionHeader(
+                        stringResource(Res.string.zones_thresholds_heading),
+                        help = SportZonesTexts.help(state.sport).string(),
+                        gap = AppSectionHeaderGap,
+                    )
                     AppCard { SportThresholds(state, Modifier.padding(16.dp)) }
                 }
                 ZoneKindsCard {
