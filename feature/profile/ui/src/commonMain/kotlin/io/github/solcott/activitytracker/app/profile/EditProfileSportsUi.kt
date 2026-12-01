@@ -69,6 +69,7 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
         )
     }
     if (choosing) {
+        // Swiping the sheet away keeps the ticks, as Done does and as the iOS sheet (Done alone) does; only Cancel puts them back.
         AppBottomSheet(onDismiss = { opened = null }, sheetState = rememberAppSheetState()) {
             AppSheetHeader(
                 title = EditProfileTexts.sportsChoose.string(),
