@@ -61,7 +61,7 @@ internal fun TrailDetailGroups(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        PlatformIcon(AppIcon.Check, null, tint = MaterialTheme.colorScheme.primary, size = 16.dp)
+                        PlatformIcon(AppIcon.Check, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -171,7 +171,7 @@ private fun SourceLine(row: TrailDetail) {
                 it.string(),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

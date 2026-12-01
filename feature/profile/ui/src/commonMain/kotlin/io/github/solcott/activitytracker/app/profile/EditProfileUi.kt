@@ -341,12 +341,19 @@ private fun DetailStrip(
             PlatformIcon(if (isOpen) AppIcon.ChevronUp else AppIcon.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.isNowHidden(group)) {
-            Text(
-                EditProfileTexts.nowHidden(group).string(),
+            // A note, not an alarm (DESIGN.md "Amber Is Kudos"): muted, with the hidden eye.
+            Row(
                 Modifier.padding(bottom = 12.dp),
-                color = MaterialTheme.colorScheme.tertiary,
-                style = MaterialTheme.typography.bodySmall,
-            )
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlatformIcon(AppIcon.Hide, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
+                Text(
+                    EditProfileTexts.nowHidden(group).string(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         if (isOpen) {
             Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

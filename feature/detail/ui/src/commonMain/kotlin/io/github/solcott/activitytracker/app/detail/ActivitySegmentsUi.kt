@@ -145,7 +145,7 @@ private fun SegmentEffortRowItem(row: SegmentEffortRow, barIndent: Dp, onOpen: (
 /** A thin track with the stretch from [start] to [end] (fractions of its width) filled. */
 @Composable
 private fun SpanBar(start: Float, end: Float, modifier: Modifier = Modifier) {
-    val fill = MaterialTheme.colorScheme.primary
+    val fill = MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier
             .fillMaxWidth()

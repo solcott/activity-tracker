@@ -339,11 +339,11 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
         val device = ActivityPageTexts.deviceLine(activity)
         ActivityPageTexts.typeLine(activity)?.let { type ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     type.string(),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 device?.let { DeviceText(it.string(), Modifier.weight(1f, fill = false)) }
             }

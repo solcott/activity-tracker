@@ -180,13 +180,13 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 ### Named Rules
 **The Sign Colours Mean Difficulty Rule.** Green, blue and black lines with their casings are reserved for trail ratings. Never use them as decoration, category colour or brand.
 
-**The Amber Is Kudos Rule.** The warm accent marks likes and highlights. It never becomes a second call to action, a warning, a personal record, a leader's title or a chart's default first series.
+**The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment among violet lines on a map and a highlighted stretch of a route. It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
 
 **The Violet Is For Doing Rule.** Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted.
 
 **The Zone Palette Rule.** Zones are drawn in the training-zone palette on every page, settings included. Never as a ramp of the brand colour, so the same zone looks the same wherever it appears.
 
-**The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a warning is Error or muted text with an icon, and a palette lives in `Design/`.
+**The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a failure is `.error` (`Design/AppColors.swift`), a warning is muted text with an icon, and a palette (`ZoneColors`, `RouteColors`) lives in `Design/`. Photos are the exception: a full-screen photo viewer sits on black, and a mark over a photo keeps a small shadow so it reads on any picture.
 
 **The No Orange Primary Rule.** The brand primary is never orange, in this palette or any future one. Orange may appear only inside semantic palettes (zones, grades, route breaks), where it carries data.
 

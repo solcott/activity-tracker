@@ -36,7 +36,7 @@ fun PlaceStatus(
 ) {
     help ?: return
     Column(modifier.padding(top = 8.dp)) {
-        label?.let { Text(it.string(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary) }
+        label?.let { Text(it.string(), style = MaterialTheme.typography.labelLarge) }
         Text(help.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (offersOriginal) {
             AppTextButton(onClick = onOpenOriginal) { Text(PlaceTexts.openOriginal.string()) }

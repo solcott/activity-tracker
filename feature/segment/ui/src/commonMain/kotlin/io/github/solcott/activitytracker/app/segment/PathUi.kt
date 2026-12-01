@@ -255,7 +255,7 @@ private fun DetailsFold(state: PathState) {
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(TrailTexts.title.string(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(TrailTexts.title.string(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             PlatformIcon(if (expanded) AppIcon.ChevronUp else AppIcon.ChevronDown, null)
         }
         if (expanded) {

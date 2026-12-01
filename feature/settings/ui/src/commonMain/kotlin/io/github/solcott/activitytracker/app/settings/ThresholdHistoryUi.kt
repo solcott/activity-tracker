@@ -289,11 +289,11 @@ private fun HistoryRow(
         if (row.current) {
             Text(
                 stringResource(Res.string.zones_history_current),
-                Modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(50))
                     .padding(horizontal = 10.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (state.isRemoving(row)) {
@@ -340,7 +340,7 @@ private fun RemoveButton(
 private fun ChangeText(section: ThresholdHistorySection, style: TextStyle, modifier: Modifier = Modifier) {
     val text = changeText(section) ?: return
     val color =
-        if (ThresholdHistoryTexts.changed(section)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        if (ThresholdHistoryTexts.changed(section)) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Text(text, modifier, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
