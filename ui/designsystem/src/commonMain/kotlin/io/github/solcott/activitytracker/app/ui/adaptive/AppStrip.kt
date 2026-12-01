@@ -82,8 +82,10 @@ fun AppStripDivider(modifier: Modifier = Modifier) {
 
 /**
  * One strip of an [AppStripCard]: [title] in `bodyLarge` over [summary], muted and at most two lines, anything [trailing] (who sees it),
- * and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight bleeding to the card's edges. Open, [content]
- * grows out from under the row on [StripMotion].
+ * and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight bleeding to the card's edges. A [note] about the
+ * group (a warning that it changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone
+ * wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no
+ * [content], what it opens lives outside the card (the trail page's detail cards).
  */
 @Composable
 fun AppSummaryStrip(
@@ -92,12 +94,19 @@ fun AppSummaryStrip(
     isOpen: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    rowModifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    note: (@Composable () -> Unit)? = null,
+    onClickLabel: String? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(modifier) {
         Row(
-            Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Bleed).stripToggle(isOpen, onToggle).highlightInset(),
+            rowModifier
+                .fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Bleed)
+                .stripToggle(isOpen, onToggle, onClickLabel)
+                .highlightInset(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -114,8 +123,11 @@ fun AppSummaryStrip(
             trailing?.invoke(this)
             AppStripChevron(isOpen)
         }
-        AnimatedVisibility(visible = isOpen, enter = StripMotion.enter, exit = StripMotion.exit) {
-            Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        note?.let { Box(Modifier.padding(bottom = 12.dp)) { it() } }
+        if (content != null) {
+            AnimatedVisibility(visible = isOpen, enter = StripMotion.enter, exit = StripMotion.exit) {
+                Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            }
         }
     }
 }

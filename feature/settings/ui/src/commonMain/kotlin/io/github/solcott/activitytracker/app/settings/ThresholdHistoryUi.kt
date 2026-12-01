@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,9 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +39,6 @@ import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -51,14 +46,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
@@ -118,55 +112,35 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
     }
 }
 
-/** The defaults or one sport: a header that expands or collapses it, then each threshold in full, or an overview tile for each. */
+/**
+ * The defaults or one sport as the shared summary strip: its name over what it covers, how many values it holds, and the chevron. Closed,
+ * an overview tile for each threshold shows under it; open, each threshold in full. The presenter holds which are open, so Expand all can
+ * open them together.
+ */
 @Composable
 private fun GroupCard(group: ThresholdHistoryGroup, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            GroupHeader(group, onToggle = { state.eventSink(ThresholdHistoryEvent.ToggleGroup(group.sport)) })
-            if (group.expanded) {
-                group.thresholds.forEach { section ->
+    AppStripCard(modifier) {
+        AppSummaryStrip(
+            ThresholdHistoryTexts.heading(group).string(),
+            ThresholdHistoryTexts.help(group).string(),
+            group.expanded,
+            onToggle = { state.eventSink(ThresholdHistoryEvent.ToggleGroup(group.sport)) },
+            trailing = {
+                Text(
+                    ThresholdHistoryTexts.summary(group).string(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            note = if (group.expanded) null else ({ Overview(group) }),
+        ) {
+            Column {
+                group.thresholds.forEachIndexed { index, section ->
                     AppStripDivider()
-                    ThresholdBlock(section, state)
+                    ThresholdBlock(section, state, last = index == group.thresholds.lastIndex)
                 }
-            } else {
-                Overview(group, Modifier.padding(bottom = 16.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun GroupHeader(group: ThresholdHistoryGroup, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val stateText = ThresholdHistoryTexts.expansion(group).string()
-    Row(
-        modifier
-            .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Bleed)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics { stateDescription = stateText }
-            .highlightInset(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(ThresholdHistoryTexts.heading(group).string(), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                ThresholdHistoryTexts.help(group).string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            ThresholdHistoryTexts.summary(group).string(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        PlatformIcon(
-            if (group.expanded) AppIcon.ChevronUp else AppIcon.ChevronDown,
-            null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -194,17 +168,10 @@ private fun OverviewTile(section: ThresholdHistorySection, modifier: Modifier = 
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            thresholdLabel(section.threshold),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
+        AppStat(
             ThresholdHistoryTexts.current(section).string(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            thresholdLabel(section.threshold),
+            valueStyle = MaterialTheme.typography.titleMedium,
         )
         ThresholdHistoryTexts.chart(section, detailed = false)?.let { LineChartUi(it, height = SPARKLINE_HEIGHT, interactive = false) }
         ChangeText(section, MaterialTheme.typography.labelSmall)
@@ -213,8 +180,12 @@ private fun OverviewTile(section: ThresholdHistorySection, modifier: Modifier = 
 
 /** One threshold in full: its value now and how it moved, a chart when it has two dated values, then its values newest first. */
 @Composable
-private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHistoryState, last: Boolean, modifier: Modifier = Modifier) {
+    // The strip's own padding closes the last block.
+    Column(
+        modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (last) 0.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(thresholdLabel(section.threshold), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Column(horizontalAlignment = Alignment.End) {

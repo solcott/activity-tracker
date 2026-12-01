@@ -843,8 +843,6 @@
         <item quantity="one">%1$d value</item>
         <item quantity="other">%1$d values</item>
     </plurals>
-    <string name="zones_history_expanded">Expanded</string>
-    <string name="zones_history_collapsed">Collapsed</string>
     <string name="zones_history_only_value">Only value</string>
     <string name="zones_history_change_up">+%1$s since %2$s</string>
     <string name="zones_history_change_down">−%1$s since %2$s</string>

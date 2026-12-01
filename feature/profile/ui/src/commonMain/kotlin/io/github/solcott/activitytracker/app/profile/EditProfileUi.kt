@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.profile
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -57,6 +55,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -249,52 +251,50 @@ private val BADGE_SIZE = 28.dp
 private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) {
     // A group's name, kept across a rotation; the one open strip, or none.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.edit_profile_details_heading), help = EditProfileTexts.detailsHelp.string())
-        AppCard {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                DetailGroup.profile.forEachIndexed { index, group ->
-                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    DetailStrip(
-                        group,
-                        state,
-                        // An invalid group stays open so its error shows, since Save waits on it.
-                        isOpen = open == group.name || !state.groupValid(group),
-                        onToggle = { open = if (open == group.name) null else group.name },
-                    ) {
-                        when (group) {
-                            DetailGroup.Location -> {
-                                DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
-                                DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
-                                CountryField(
-                                    state.country,
-                                    { state.eventSink(EditProfileEvent.CountryChanged(it)) },
-                                    enabled = state.loaded,
-                                )
-                            }
-                            DetailGroup.BirthDate ->
-                                BirthDateField(
-                                    state.birthDate,
-                                    EditProfileTexts.birthDate(state)?.string().orEmpty(),
-                                    { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
-                                    enabled = state.loaded,
-                                )
-                            DetailGroup.Gender ->
-                                GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
-                            DetailGroup.Body -> {
-                                HeightFields(state)
-                                AppTextField(
-                                    state.weight,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    enabled = state.loaded,
-                                    label = state.weightLabel.string(),
-                                    isError = !state.weightValid,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    lineLimits = TextFieldLineLimits.SingleLine,
-                                )
-                            }
-                            DetailGroup.Training -> Unit
+    Column(modifier) {
+        AppSectionHeader(
+            stringResource(Res.string.edit_profile_details_heading),
+            help = EditProfileTexts.detailsHelp.string(),
+            gap = AppSectionHeaderGap,
+        )
+        AppStripCard {
+            DetailGroup.profile.forEachIndexed { index, group ->
+                if (index > 0) AppStripDivider()
+                DetailStrip(
+                    group,
+                    state,
+                    // An invalid group stays open so its error shows, since Save waits on it.
+                    isOpen = open == group.name || !state.groupValid(group),
+                    onToggle = { open = if (open == group.name) null else group.name },
+                ) {
+                    when (group) {
+                        DetailGroup.Location -> {
+                            DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
+                            DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
+                            CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
                         }
+                        DetailGroup.BirthDate ->
+                            BirthDateField(
+                                state.birthDate,
+                                EditProfileTexts.birthDate(state)?.string().orEmpty(),
+                                { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
+                                enabled = state.loaded,
+                            )
+                        DetailGroup.Gender ->
+                            GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
+                        DetailGroup.Body -> {
+                            HeightFields(state)
+                            AppTextField(
+                                state.weight,
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = state.loaded,
+                                label = state.weightLabel.string(),
+                                isError = !state.weightValid,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                            )
+                        }
+                        DetailGroup.Training -> Unit
                     }
                 }
             }
@@ -303,8 +303,8 @@ private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) 
 }
 
 /**
- * One detail group as a strip: its name over what it holds, who may see it (as the profile's About card marks it) and a chevron. Open, its
- * fields follow, then who may see all of them. The warning that it was public until now shows either way.
+ * One detail group as the shared summary strip: its name over what it holds, who may see it (as the profile's About card marks it) and the
+ * chevron. Open, its fields follow, then who may see all of them. The note that it was public until now shows either way.
  */
 @Composable
 private fun DetailStrip(
@@ -318,57 +318,38 @@ private fun DetailStrip(
     val country = state.country.takeIf { it.isNotEmpty() }?.let { countryName(it) }
     val audience = EditProfileTexts.audience(state, group).string()
     val audienceDescription = EditProfileTexts.audienceDescription(state, group).string()
-    Column(modifier.animateContentSize()) {
-        Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .clickable(role = Role.Button, onClick = onToggle)
-                .highlightInset(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(detailGroupLabel(group), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    EditProfileTexts.summary(state, group, country).string(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            AudienceMark(audience, audienceDescription, EditProfileTexts.audiencePublic(state, group))
-            PlatformIcon(if (isOpen) AppIcon.ChevronUp else AppIcon.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (state.isNowHidden(group)) {
-            // A note, not an alarm (DESIGN.md "Amber Is Kudos"): muted, with the hidden eye.
-            Row(
-                Modifier.padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlatformIcon(AppIcon.Hide, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
-                Text(
-                    EditProfileTexts.nowHidden(group).string(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        if (isOpen) {
-            Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                fields()
-                VisibilityPicker(
-                    state.visibilityOf(group),
-                    { state.eventSink(EditProfileEvent.VisibilityChanged(group, it)) },
-                    state.approveFollowers,
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    enabled = state.loaded,
-                    // Named for every field it covers, so it doesn't read as belonging to the last field above it.
-                    label = visibilityScopeLabel(group),
-                )
-            }
-        }
+    AppSummaryStrip(
+        detailGroupLabel(group),
+        EditProfileTexts.summary(state, group, country).string(),
+        isOpen,
+        onToggle,
+        modifier,
+        trailing = { AudienceMark(audience, audienceDescription, EditProfileTexts.audiencePublic(state, group)) },
+        note = if (state.isNowHidden(group)) ({ NowHidden(group) }) else null,
+    ) {
+        fields()
+        VisibilityPicker(
+            state.visibilityOf(group),
+            { state.eventSink(EditProfileEvent.VisibilityChanged(group, it)) },
+            state.approveFollowers,
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            enabled = state.loaded,
+            // Named for every field it covers, so it doesn't read as belonging to the last field above it.
+            label = visibilityScopeLabel(group),
+        )
+    }
+}
+
+/** That [group] was public until now: a note, not an alarm (DESIGN.md "Amber Is Kudos"), so muted, with the hidden eye. */
+@Composable
+private fun NowHidden(group: DetailGroup) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        PlatformIcon(AppIcon.Hide, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
+        Text(
+            EditProfileTexts.nowHidden(group).string(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

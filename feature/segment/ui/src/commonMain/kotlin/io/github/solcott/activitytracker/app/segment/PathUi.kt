@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,10 +46,13 @@ import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -233,39 +237,29 @@ private fun PathList(
 }
 
 /**
- * The Trail details folded to one line (segments/trail-attributes): up to three values and a control that unfolds the cards under it, and
- * folds them again.
+ * The Trail details folded to the shared summary strip in a card of its own (segments/trail-attributes): its title over up to three values,
+ * opening the detail cards, each under its heading, beneath that card.
  */
 @Composable
 private fun DetailsFold(state: PathState) {
     val expanded = state.detailsExpanded
-    Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            // Its hover and press fill reach past the column by the row's inner padding, so its text still lines up with the header's.
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .clickable(onClickLabel = TrailTexts.toggleLabel(expanded).string()) { state.eventSink(PathEvent.ToggleDetails) }
-                .testTag(TestTags.PATH_DETAILS_TOGGLE)
-                .highlightInset(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                state.detailsSummary()?.string().orEmpty(),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(TrailTexts.title.string(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            PlatformIcon(if (expanded) AppIcon.ChevronUp else AppIcon.ChevronDown, null)
-        }
-        if (expanded) {
-            TrailDetailGroups(
-                state.trailGroups().toImmutableList(),
-                Modifier.padding(bottom = 4.dp),
-                titled = false,
-                onOpenSegment = { state.eventSink(PathEvent.Open(AtUri(it))) },
-            )
-        }
+    AppStripCard(Modifier.padding(top = 12.dp)) {
+        AppSummaryStrip(
+            TrailTexts.title.string(),
+            state.detailsSummary()?.string().orEmpty(),
+            expanded,
+            onToggle = { state.eventSink(PathEvent.ToggleDetails) },
+            onClickLabel = TrailTexts.toggleLabel(expanded).string(),
+            rowModifier = Modifier.testTag(TestTags.PATH_DETAILS_TOGGLE),
+        )
+    }
+    AnimatedVisibility(visible = expanded, enter = StripMotion.enter, exit = StripMotion.exit) {
+        TrailDetailGroups(
+            state.trailGroups().toImmutableList(),
+            Modifier.padding(top = 12.dp),
+            titled = false,
+            onOpenSegment = { state.eventSink(PathEvent.Open(AtUri(it))) },
+        )
     }
 }
 
