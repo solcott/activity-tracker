@@ -255,7 +255,6 @@ struct EditProfileView: View {
     }
 }
 
-/// The profile photo at 72 points, round: one picked and not yet saved from its bytes, the saved one from its URL, or the initial.
 /// The sports listed on the profile: each category's bare sports to tick (`TypeChoiceList`, the gear form's), in a stack of its own for
 /// its title and Done. A tap ticks or unticks at once, as the shared sheet does, so Done only closes it.
 struct ProfileSportsSheet: View {
@@ -278,6 +277,7 @@ struct ProfileSportsSheet: View {
     }
 }
 
+/// The profile photo at 72 points, round: one picked and not yet saved from its bytes, the saved one from its URL, or the initial.
 struct ProfilePhotoView: View {
     let avatar: (any AvatarImage)?
     let name: String
