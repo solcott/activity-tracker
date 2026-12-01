@@ -150,14 +150,14 @@ private fun thresholdRange(threshold: String): LongRange =
 /** The `actor.profile#sports` constraints, which the indexer applies before storing them: records are untrusted. */
 internal object ProfileSportRules {
     /**
-     * The profile's sports as stored: at most [MAX_SPORTS] distinct tokens, each trimmed, non-blank and at most [MAX_SPORT_LENGTH]
-     * characters, as a JSON array; null when none are left.
+     * The profile's sports as stored: at most [MAX_SPORTS] distinct tokens, each trimmed, non-blank and at most [MAX_SPORT_LENGTH] UTF-8
+     * bytes (as the lexicon counts), as a JSON array; null when none are left.
      */
     fun encodeSports(sports: List<String>?): String? =
         sports
             .orEmpty()
             .map(String::trim)
-            .filter { it.isNotEmpty() && it.length <= MAX_SPORT_LENGTH }
+            .filter { it.isNotEmpty() && it.encodeToByteArray().size <= MAX_SPORT_LENGTH }
             .distinct()
             .take(MAX_SPORTS)
             .takeIf { it.isNotEmpty() }

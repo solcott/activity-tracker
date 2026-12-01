@@ -124,12 +124,14 @@ class ProfileDetailsTest {
     fun sportsAndCreatedAtAreServedClampedAndCleared() = testApplication {
         application { appView(config, db, verifier, pds) }
         val tooLong = "x".repeat(65)
+        // 40 characters but 80 UTF-8 bytes: over the lexicon's 64, which counts bytes.
+        val tooManyBytes = "é".repeat(40)
         val many = (1..20).joinToString(",") { "\"s$it\"" }
         commit(
             alice,
             Nsid.ACTOR_PROFILE,
             "self",
-            """{"sports":["run"," ride ","","run","$tooLong",$many],"createdAt":"2025-03-04T10:00:00Z"}""",
+            """{"sports":["run"," ride ","","run","$tooLong","$tooManyBytes",$many],"createdAt":"2025-03-04T10:00:00Z"}""",
         )
         val shown = client.profile(null)
         assertEquals(listOf("run", "ride") + (1..14).map { "s$it" }, shown.sports)
