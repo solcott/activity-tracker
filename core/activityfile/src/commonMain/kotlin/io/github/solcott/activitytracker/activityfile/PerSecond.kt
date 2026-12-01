@@ -61,7 +61,10 @@ object PerSecond {
         return seconds
     }
 
-    /** The middle of [values] (the upper one of an even count), or 0 when empty. */
+    /**
+     * The middle of [values] (the upper one of an even count), or 0 when empty: the upper one on purpose, unlike `medianOf`'s mean of the
+     * middle two, so the interval stays a gap the stream recorded, in whole seconds.
+     */
     private fun median(values: List<Int>): Int = values.sorted().getOrElse(values.size / 2) { 0 }
 
     /** Coggan's normalized power from [seconds] of watts (see [hold]): the 4th-power mean of 30 s rolling averages. Null under 30 s. */
