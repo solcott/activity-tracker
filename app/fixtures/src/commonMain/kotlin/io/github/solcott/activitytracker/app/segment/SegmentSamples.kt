@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeTrailAttributes
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.data.segments.BoardMeta
@@ -38,6 +39,15 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailDetail
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.TrailDifficulty
+import io.github.solcott.activitytracker.lexicon.app.TrailDog
+import io.github.solcott.activitytracker.lexicon.app.TrailLit
+import io.github.solcott.activitytracker.lexicon.app.TrailSource
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
@@ -140,9 +150,169 @@ object SegmentSamples {
                 LIFT to lift,
                 ELEVATION to elevation,
                 ELEVATION_FROM_EFFORTS to elevationFromEfforts,
-            )
+                TRAIL to trail,
+                TRAIL_COMMUNITY to trailCommunity,
+                TRAIL_SHEET to trailSheet,
+                TRAIL_SUGGEST to trailSuggest,
+                TRAIL_QUICK_CHECK to trailQuickCheck,
+                TRAIL_INVITE to trailInvite,
+            ) + TrailReportSamples.all
 
     const val LIFT = "lift"
+    const val TRAIL = "trail"
+
+    /**
+     * An imported ride segment with Trail details (segments/trail-attributes): its surface, MTB scale and access rows, and no hiking
+     * difficulty, which doesn't fit a ride.
+     */
+    val trail: SegmentState
+        get() =
+            state(
+                    ContentStates.loaded(
+                        segment.copy(
+                            record = segment.record.copy(source = SegmentSource.OSM, license = "ODbL-1.0"),
+                            trail = fakeTrailAttributes(),
+                        ),
+                    ),
+                )
+                .copy(credit = SegmentCredit.OpenStreetMap("ODbL-1.0"))
+
+    const val TRAIL_COMMUNITY = "trailCommunity"
+    const val TRAIL_SHEET = "trailSheet"
+    const val TRAIL_SUGGEST = "trailSuggest"
+    const val TRAIL_QUICK_CHECK = "trailQuickCheck"
+    const val TRAIL_INVITE = "trailInvite"
+
+    /**
+     * [trail] as a rider sees it (segments/trail-detail-suggestions): each detail's source, riders' adopted dogs value, Maya's open
+     * lighting suggestion, and the month riders last confirmed it.
+     */
+    val trailCommunity: SegmentState
+        get() {
+            val maya = fakeProfileBasic(Fixed.BOB).copy(displayName = "Maya Chen")
+            val view =
+                checkNotNull(trail.segment)
+                    .copy(
+                        trail = fakeTrailAttributes().copy(dog = TrailDog.NO),
+                        trailDetails =
+                            listOf(
+                                TrailDetailInfo(TrailDetail.SAC_SCALE, TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.MTB_SCALE, TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.TRAIL_CLASS, TrailSource.USFS),
+                                TrailDetailInfo(TrailDetail.SURFACE, TrailSource.OSM, confirmations = 8, confirmedMonth = "2026-10"),
+                                TrailDetailInfo(TrailDetail.SMOOTHNESS, TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.WIDTH, TrailSource.USFS),
+                                TrailDetailInfo(TrailDetail.LIT, TrailSource.OSM, mayHaveChanged = true),
+                                TrailDetailInfo(
+                                    TrailDetail.DOG,
+                                    TrailSource.COMMUNITY,
+                                    riders = 12,
+                                    confirmations = 3,
+                                    confirmedMonth = "2026-11",
+                                ),
+                                TrailDetailInfo(TrailDetail.HORSE, TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.SEASON, TrailSource.USFS),
+                                TrailDetailInfo(TrailDetail.OPERATOR, TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.WEBSITE, TrailSource.OSM),
+                            ),
+                        trailSuggestions =
+                            listOf(
+                                TrailDetailSuggestionView(
+                                    uri = Fixed.uri(maya.did, Nsid.FEED_TRAIL_DETAIL_SUGGESTION, "3ksuggest1"),
+                                    cid = Fixed.cid("3ksuggest1"),
+                                    detail = TrailDetail.LIT,
+                                    value = TrailAttributes(lit = TrailLit.NO),
+                                    author = maya,
+                                    openedAt = Fixed.NOW - 5.days,
+                                    up = 4,
+                                    down = 1,
+                                ),
+                            ),
+                        viewer = SegmentViewerState(canVoteOnTrailDetails = true, canSuggestTrailDetails = true, recentEffort = true),
+                    )
+            return trail.copy(content = ContentStates.loaded(view))
+        }
+
+    /**
+     * [trail] imported from a mapped city dataset (segments/trail-datasets): Draper City's CC BY 4.0 data, its difficulty (Moderate),
+     * surface, dogs, horses and operator from "Local trail data", and the credit naming the licence with a link to its deed.
+     */
+    val localDataset: SegmentState
+        get() {
+            val local = setOf(TrailDetail.DIFFICULTY, TrailDetail.SURFACE, TrailDetail.DOG, TrailDetail.HORSE, TrailDetail.OPERATOR)
+            val base = checkNotNull(trail.segment)
+            val view =
+                base.copy(
+                    record =
+                        base.record.copy(
+                            name = "Oak Vista",
+                            source = SegmentSource.AGENCY,
+                            license = "CC-BY-4.0",
+                            attribution = "Draper City GIS Division",
+                        ),
+                    trail =
+                        fakeTrailAttributes().copy(difficulty = TrailDifficulty.MODERATE, dog = TrailDog.LEASHED, operator = "Draper City"),
+                    trailDetails =
+                        listOf(
+                                TrailDetail.DIFFICULTY,
+                                TrailDetail.SAC_SCALE,
+                                TrailDetail.MTB_SCALE,
+                                TrailDetail.TRAIL_CLASS,
+                                TrailDetail.SURFACE,
+                                TrailDetail.SMOOTHNESS,
+                                TrailDetail.WIDTH,
+                                TrailDetail.LIT,
+                                TrailDetail.DOG,
+                                TrailDetail.HORSE,
+                                TrailDetail.SEASON,
+                                TrailDetail.OPERATOR,
+                                TrailDetail.WEBSITE,
+                            )
+                            .map { TrailDetailInfo(it, if (it in local) TrailSource.LOCAL else TrailSource.OSM) },
+                )
+            return trail.copy(content = ContentStates.loaded(view), credit = SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"))
+        }
+
+    /** [trailCommunity] with the lighting sheet open: its source, the viewer's answer, and Maya's suggestion. */
+    val trailSheet: SegmentState
+        get() = trailCommunity.let {
+            it.copy(trail = TrailFields(sheet = TrailContributionTexts.sheet(checkNotNull(it.segment), TrailDetail.LIT, Fixed.ALICE.value)))
+        }
+
+    /** [trailCommunity] with the picker suggesting a width open, Doubletrack chosen. */
+    val trailSuggest: SegmentState
+        get() = trailCommunity.let {
+            it.copy(
+                trail = TrailFields(picker = TrailContributionTexts.picker(checkNotNull(it.segment), TrailDetail.WIDTH).copy(selected = 1)),
+            )
+        }
+
+    /** [trailCommunity] after a recent ride: the quick check, surface answered still right. */
+    val trailQuickCheck: SegmentState
+        get() = trailCommunity.let { state ->
+            val check = checkNotNull(TrailContributionTexts.quickCheck(checkNotNull(state.segment)))
+            state.copy(
+                trail =
+                    TrailFields(
+                        quickCheck =
+                            check.copy(
+                                rows =
+                                    check.rows
+                                        .map { if (it.key == TrailDetail.SURFACE) it.copy(answer = TrailDetailVoteDirection.STILL) else it }
+                                        .toImmutableList(),
+                            ),
+                    ),
+            )
+        }
+
+    /** An athlete's segment with no details, to a regular: the invitation to describe it. */
+    val trailInvite: SegmentState
+        get() {
+            val view = segment.copy(viewer = SegmentViewerState(canVoteOnTrailDetails = true, canSuggestTrailDetails = true))
+            return state(ContentStates.loaded(view))
+                .copy(trail = TrailFields(missing = TrailContributionTexts.missing(view).toImmutableList()))
+        }
+
     const val ELEVATION = "elevation"
     const val ELEVATION_FROM_EFFORTS = "elevationFromEfforts"
 
@@ -243,8 +413,9 @@ object SegmentSamples {
         }
 
     /**
-     * An active OpenStreetMap segment the viewer starred, with a profile, its Mayor and the viewer's place on that board, and the viewer's
-     * efforts: their PR in 3rd, one from an activity excluded from leaderboards, and an e-bike ride's.
+     * An active OpenStreetMap segment the viewer starred, as the Segment page's whole layout shows it (segments/segment-page): a profile,
+     * its leaderboard's leader and the viewer's place, its Mayor and the viewer's place on that board, the trail it lies on, Trail details
+     * in all three cards, and the viewer's efforts: their PR in 3rd, one from an activity excluded from leaderboards, and an e-bike ride's.
      */
     val openStreetMap: SegmentState
         get() {
@@ -255,7 +426,13 @@ object SegmentSamples {
                         distanceMeters = 1_600,
                         status = SegmentStatus.ACTIVE,
                     )
-                    .copy(elevationGain = 84, elevationLoss = 12, elevationSource = SegmentElevationSource.TERRAIN)
+                    .copy(
+                        elevationGain = 84,
+                        elevationLoss = 12,
+                        elevationSource = SegmentElevationSource.TERRAIN,
+                        paths = listOf(NOTCH_TRAIL.uri),
+                        trail = fakeTrailAttributes().copy(trailClass = 2, gradePercent = 6),
+                    )
             val basic = fakeSegmentBasic(osm)
             return SegmentState(
                 content = ContentStates.loaded(osm),
@@ -263,8 +440,9 @@ object SegmentSamples {
                 efforts =
                     persistentListOf(
                         fakeEffort(basic, elapsed = 312, startedOn = "2026-05-31", rank = 3, best = true),
-                        fakeEffort(basic, elapsed = 330, startedOn = "2026-05-12").copy(notRanked = NotRanked.EXCLUDED),
-                        fakeEffort(basic, elapsed = 3_725, startedOn = "2026-04-02").copy(eBike = true),
+                        fakeEffort(basic, elapsed = 330, startedOn = "2026-05-12", startOffset = 1_200)
+                            .copy(notRanked = NotRanked.EXCLUDED),
+                        fakeEffort(basic, elapsed = 3_725, startedOn = "2026-04-02", startOffset = 1_800).copy(eBike = true),
                     ),
                 starred = true,
                 credit = SegmentCredit.OpenStreetMap("ODbL-1.0"),
@@ -273,9 +451,21 @@ object SegmentSamples {
                         leader = fakeMayorEntry(athlete = fakeProfileBasic(Fixed.BOB), efforts = 14),
                         viewer = fakeMayorEntry(rank = 4, efforts = 3),
                     ),
+                leaderboard =
+                    LeaderboardSummary(
+                        leader = fakeLeaderboardEntry(athlete = fakeProfileBasic(Fixed.CAROL), elapsed = 252),
+                        viewer = fakeLeaderboardEntry(rank = 3, elapsed = 312),
+                    ),
+                trails = persistentListOf(NOTCH_TRAIL),
                 profile = fakeProfile(1_600, maxGradePercent = 12.4) { at -> CLIMB_START_M + climbProfile(at) },
             )
         }
+
+    /** [openStreetMap] with both boards' reads failed (segments/segment-leaderboards): the Leaderboard card alone, with no leader. */
+    val boardsFailed: SegmentState
+        get() = openStreetMap.copy(leaderboard = null, mayor = null)
+
+    private val NOTCH_TRAIL = SegmentTrail(Fixed.uri(Did("did:plc:importer"), Nsid.FEED_PATH, "notch-road"), "Notch Road")
 
     /** A duplicate of an earlier segment, from an agency's trail data: its status and Open the original, and no efforts. */
     val duplicate: SegmentState
@@ -351,19 +541,23 @@ object SegmentSamples {
         get() =
             mapOf(
                 OPEN_STREET_MAP to openStreetMap,
+                BOARDS_FAILED to boardsFailed,
                 DUPLICATE to duplicate,
                 GROUP to group,
                 ONE_WAY to oneWay,
                 GROUP_BY_CLIMB to groupByClimb,
+                LOCAL_DATASET to localDataset,
             )
 
     const val RENAMED = "renamed"
     const val VOTING_UNAVAILABLE = "votingUnavailable"
     const val OPEN_STREET_MAP = "openStreetMap"
+    const val BOARDS_FAILED = "boardsFailed"
     const val DUPLICATE = "duplicate"
     const val GROUP = "group"
     const val ONE_WAY = "oneWay"
     const val GROUP_BY_CLIMB = "groupByClimb"
+    const val LOCAL_DATASET = "localDataset"
 }
 
 object SegmentMapSamples {
@@ -372,6 +566,13 @@ object SegmentMapSamples {
     /** An OpenStreetMap segment: its credit over the map's corner. */
     val credited: SegmentMapState
         get() = SegmentMapState(ContentStates.loaded(content.copy(credit = SegmentCredit.OpenStreetMap("ODbL-1.0"))))
+
+    /** A mapped city dataset's segment: Draper City named, and its CC BY 4.0 licence linking to its deed. */
+    val attributionLicence: SegmentMapState
+        get() =
+            SegmentMapState(
+                ContentStates.loaded(content.copy(credit = SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"))),
+            )
 
     /** An agency's segment, naming the agency. */
     val agency: SegmentMapState
@@ -382,7 +583,7 @@ object SegmentMapSamples {
 
     /** Every shared sample and the credited ones, for the native page's previews and snapshots. */
     val variants: Map<String, SegmentMapState>
-        get() = all + mapOf("credited" to credited, "agency" to agency)
+        get() = all + mapOf("credited" to credited, "agency" to agency, "attributionLicence" to attributionLicence)
 }
 
 object SegmentLeaderboardSamples {
@@ -400,11 +601,12 @@ object SegmentLeaderboardSamples {
 
     /**
      * States beyond content loading: a ride board with its e-bike type, an age group and a weight class chosen, four entries and the
-     * viewer's own place at 140 (`filtered`), and the same choices while their first page loads (`firstPage`). Kept apart from [all], whose
-     * keys are the content-loading conformance set.
+     * viewer's own place at 140, pinned with their gap to first (`filtered`), the same choices while their first page loads (`firstPage`),
+     * and the viewer second, among the loaded rows (`ownRow`). Kept apart from [all], whose keys are the content-loading conformance set.
      */
     val variants: Map<String, SegmentLeaderboardState>
         get() {
+            val viewer = fakeLeaderboardEntry(140, fakeProfileBasic(Fixed.ALICE), elapsed = 402)
             val filtered =
                 SegmentLeaderboardState(
                     name,
@@ -424,11 +626,16 @@ object SegmentLeaderboardSamples {
                                 fakeLeaderboardEntry(3, fakeProfileBasic(DAVE, displayName = "Dave"), elapsed = 271),
                                 fakeLeaderboardEntry(4, fakeProfileBasic(ERIN, displayName = "Erin"), elapsed = 3_725),
                             ),
-                            meta,
+                            BoardMeta(viewer),
                         ),
-                    viewerEntry = fakeLeaderboardEntry(140, fakeProfileBasic(Fixed.ALICE), elapsed = 402),
+                    viewerEntry = viewer,
                 )
-            return mapOf("filtered" to filtered, "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null))
+            val ownRow = SegmentLeaderboardState(name, entries = PagedStates.loaded(entries, BoardMeta(entries[1]), PagedStates.NEXT))
+            return mapOf(
+                "filtered" to filtered,
+                "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null),
+                "ownRow" to ownRow,
+            )
         }
 }
 
@@ -442,12 +649,14 @@ object SegmentMayorsSamples {
         get() = pagedSamples(entries, meta) { SegmentMayorsState(name, entries = it) }
 
     /**
-     * A hike segment's board for this week, with a walk type to choose and the viewer's own place at 58 (`filtered`). Kept apart from
-     * [all], whose keys are the content-loading conformance set.
+     * A hike segment's board for this week, with a walk type to choose and the viewer's own place at 58, pinned with what it takes to be
+     * Mayor (`filtered`), and the viewer second, among the loaded rows (`ownRow`). Kept apart from [all], whose keys are the
+     * content-loading conformance set.
      */
     val variants: Map<String, SegmentMayorsState>
         get() =
             mapOf(
+                "ownRow" to SegmentMayorsState(name, entries = PagedStates.end(entries, BoardMeta(entries[1]))),
                 "filtered" to
                     SegmentMayorsState(
                         name,
@@ -464,12 +673,15 @@ object SegmentMayorsSamples {
                                     fakeMayorEntry(1, fakeProfileBasic(Fixed.BOB), 1_204),
                                     fakeMayorEntry(2, fakeProfileBasic(Fixed.CAROL), 9),
                                 ),
-                                meta,
+                                BoardMeta(MAYORS_VIEWER),
                             ),
-                        viewerEntry = fakeMayorEntry(58, fakeProfileBasic(Fixed.ALICE), 1),
+                        viewerEntry = MAYORS_VIEWER,
                     ),
             )
 }
+
+/** The viewer on the filtered Mayors board, 58th with one effort. */
+private val MAYORS_VIEWER = fakeMayorEntry(58, fakeProfileBasic(Fixed.ALICE), 1)
 
 object StarredSegmentsSamples {
     val segments: ImmutableList<StarredSegment> =

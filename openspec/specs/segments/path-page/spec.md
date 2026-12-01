@@ -41,18 +41,30 @@ The Trail page SHALL list the segments on the path that the viewer may see, one 
 - **THEN** those rows run from the longest to the shortest inside the section, and the section takes its place in the list by its longest row
 
 ### Requirement: The Trail page keeps the browse sport filter
-When opened from browse with one sport group chosen, the Trail page SHALL list only that group's segments and SHALL offer to show all sport groups.
+When opened from browse with one sport group chosen, the Trail page SHALL open listing only that group's segments, with that group chosen in its sport chips (`segments/path-filters`), from which any other sport group or All MAY be chosen.
 
 #### Scenario: Opened with Ride
 - **WHEN** an athlete with Ride chosen opens Ann's
-- **THEN** the page lists Ann's ride segments only, with a way to show all
+- **THEN** the page lists Ann's ride segments only, with Ride chosen in the sport chips
+
+#### Scenario: Showing all sports
+- **WHEN** that athlete chooses All
+- **THEN** the page lists Ann's segment groups for every sport
 
 ### Requirement: The Trail page draws its path and segments
-Where the segment page draws a map, the Trail page SHALL draw the path's line framed whole, muted, with its listed segments' lines over it.
+Where the segment page draws a map, the Trail page SHALL draw the path's line framed whole, muted, with its listed segments' lines over it, each in its rating level's colour for the page's sport group (`segments/trail-ratings`), and the legend of the levels it draws. A segment whose conditions lead with Closed (`segments/trail-reports`) SHALL also be marked on the map with a label reading Closed, in the error colour with its icon, so it is told apart without colour.
 
 #### Scenario: Opening Ann's
 - **WHEN** an athlete opens Ann's with three segment groups
 - **THEN** the map shows all of Ann's line with the three groups' lines drawn over it
+
+#### Scenario: Rated stretches
+- **WHEN** an athlete opens Ann's from browse with Ride chosen, and its two stretches are IMBA Easy and Intermediate
+- **THEN** the stretches are drawn green and blue over the muted path, and the legend lists Easy and Intermediate
+
+#### Scenario: Closed stretch
+- **WHEN** an athlete opens Kingdom Loop, whose Ridge Run segment leads with Closed
+- **THEN** Ridge Run's line keeps its rating colour and carries a "Closed" label on the map
 
 ### Requirement: The Trail page's map and list share a selection
 As in browse: tapping a segment's line SHALL select its row, drawn highlighted and its row scrolled to and marked. On a touch screen, tapping an unselected row SHALL select it, and tapping the selected row SHALL open it as `segments/segment-groups` says. With a pointer, clicking a row SHALL open it. Tapping away from every line SHALL clear the selection. Back SHALL return to the page as it was.
@@ -113,8 +125,19 @@ On iOS the Trail page SHALL be drawn natively with the system's navigation bar, 
 - **WHEN** alice taps a stretch's line on the native Trail page's map
 - **THEN** the stretch is highlighted and marked in the list, scrolled into view
 
+### Requirement: The Trail page's list is a sheet over the map on a phone
+On a phone, and in any narrow window that draws a map, the Trail page SHALL draw its map filling the page and its list in a sheet over it, as Apple Maps does, which rests low with only its top showing, halfway (where it opens), or over the whole map. Dragging its grabber, or its list while it is below its top, SHALL move it to the nearest of those; at its top the list SHALL scroll, and a pull down from the list's top SHALL move the sheet down. The grabber SHALL offer a screen reader an action that moves the sheet to its next height. The map SHALL frame the path in the part the resting sheet leaves open, and keep its attribution above the sheet. Selecting a line on the map while the sheet rests low SHALL raise it halfway. With the map beside the list it SHALL lay out as before. The native iPhone page SHALL also run the map and the sheet on under the bars, the list's last rows scrolling up from under the tab bar, and shade the selected row without separators around it.
+
+#### Scenario: Pulling the list up over the map
+- **WHEN** alice drags Ann's list up on her phone while its sheet is halfway
+- **THEN** the sheet rises over the map and the list scrolls only once it is at the top
+
+#### Scenario: A line tapped under a low sheet
+- **WHEN** alice's sheet rests low and she taps a stretch's line on the map
+- **THEN** the sheet rises halfway with the stretch's row marked and scrolled into view
+
 ### Requirement: The Trail page folds a section's rows together
-When at least two of the page's segment-group rows are in one of the path's sections (`segments/segment-paths`), the Trail page SHALL list them under one collapsible section row, named after the section, with the length of its longest row and the sport groups and direction wording of its rows, as a segment group's row words them. A section with only one listed row SHALL be listed as that plain row. A row is in the section that its shown segment is in.
+When at least two of the page's segment-group rows are in one of the path's sections (`segments/segment-paths`), the Trail page SHALL list them under one collapsible section row, named after the section, with the length of its longest row and the sport groups and direction wording of its rows, as a segment group's row words them. A section with only one listed row SHALL be listed as that plain row, unless the section has a photo or a description, in which case it SHALL be listed as a section row holding that one row. A row is in the section that its shown segment is in.
 
 #### Scenario: Through the Trees
 - **WHEN** the Rush page lists "Rush › Through the Trees Trail" (4.16 mi), its spans to Bonneville Shoreline and Canyon Hollow, and "Rush - Through the Trees Trail" (1.07 mi), all in the Through the Trees Trail section
@@ -125,8 +148,12 @@ When at least two of the page's segment-group rows are in one of the path's sect
 - **THEN** each is listed as a plain row among the sections, by length
 
 #### Scenario: One row left after the sport filter
-- **WHEN** the Rush page lists only ride segments, and only one Limelight row is ridden
-- **THEN** Limelight is listed as a plain row
+- **WHEN** the Rush page lists only ride segments, only one Through the Trees Trail row is ridden, and that section has no media
+- **THEN** Through the Trees Trail is listed as a plain row
+
+#### Scenario: One row in a section with media
+- **WHEN** the Rush page lists only one Limelight row, and the Limelight section has a description
+- **THEN** Limelight is listed as a section row holding that row, so its description can show
 
 ### Requirement: Sections open expanded and can all be collapsed
 Each section SHALL be shown expanded when the page loads, and tapping its section row SHALL collapse or expand it. When the page lists two or more sections, it SHALL offer one control that expands every section, or collapses every one, depending on the sections' state. A section SHALL keep its state while the page stays open, including after returning from a segment page.
@@ -156,3 +183,107 @@ On iOS the native Trail page SHALL show sections with the system's own disclosur
 #### Scenario: Collapsing on iOS
 - **WHEN** alice taps the disclosure of Through the Trees Trail on the native Rush page
 - **THEN** its rows are hidden, and tapping the line of one of them on the map shows them again with that row marked
+
+### Requirement: Trail rows show their board's leader
+A segment-group row on the Trail page SHALL show, after its name and details, the fastest time on its shown segment's board (as `getPath` serves it, `segments/segment-leaderboards`) and the leader's handle under it, the time set heavier than the row's text and aligned to the trailing edge, so times line up down the list. A row whose segment has no leader SHALL show no column, its name and details using the full width.
+
+#### Scenario: Ranked stretch
+- **WHEN** an athlete opens Ann's, and Kate leads its "Lupine Hiking ↔ Potato Hill" segment with 4:31
+- **THEN** that row ends with 4:31 and Kate's handle under it
+
+#### Scenario: Lift
+- **WHEN** a resort's Trail page lists a lift
+- **THEN** the lift's row has no time column
+
+#### Scenario: No one on the board
+- **WHEN** a row's segment is active but no effort the viewer may see is on its board
+- **THEN** the row has no time column
+
+### Requirement: Trail rows show the viewer's own place
+When the viewer is on a row's board, the row SHALL add a line under its details with their time and place, worded as the Segment page's Leaderboard card words them. A viewer not on the board SHALL see no such line.
+
+#### Scenario: Viewer on the board
+- **WHEN** a viewer ranked 12th with 14:02 opens Ann's
+- **THEN** the "Ann's" row reads "You: 14:02 · #12" under its details
+
+#### Scenario: Viewer leads
+- **WHEN** the viewer holds the fastest time on a row's board
+- **THEN** the row shows their time and handle in its column and "You: <time> · #1" under its details
+
+### Requirement: Trail rows share one anatomy
+A Trail page row SHALL be laid out alike on every platform: the rating swatch on the name's first line, a wrapped name and the lines under it starting under the name's text, then the time column. On iOS a disclosure chevron SHALL follow the column; Android, desktop and web SHALL show none. A row's column SHALL keep its width at large text sizes, the name and details wrapping beside it.
+
+#### Scenario: Long name
+- **WHEN** a rated row's name wraps onto two lines on a phone
+- **THEN** its swatch sits beside the first line and the second line, the details and the viewer's line start under the name's first letter
+
+#### Scenario: Large text
+- **WHEN** the athlete's text size is at its largest
+- **THEN** each row's time and handle stay whole at the trailing edge and its name wraps beside them
+
+### Requirement: The Trail page shows its conditions
+The Trail page SHALL show a Conditions card at the head of its list when any listed segment has current conditions or the trail has photos. It SHALL say how many of its segments have reports in the last 14 days, list each such segment with its summary, riders and age, Closed ones first, each opening that segment, and show a strip of the trail's newest photos with the total. iOS SHALL draw it natively.
+
+#### Scenario: Kingdom Loop
+- **WHEN** a viewer opens Kingdom Loop, where 3 of its 8 segments have current reports and Ridge Run's leads with Closed
+- **THEN** the card reads "Reports on 3 of 8 segments, last 14 days" and lists Ridge Run first with Closed
+
+#### Scenario: Quiet trail
+- **WHEN** no segment of a trail has reports or photos
+- **THEN** the Trail page shows no Conditions card
+
+#### Scenario: Segment row marks Closed
+- **WHEN** Ridge Run leads with Closed
+- **THEN** its row in the segment list reads "Closed · 1 day ago" under its name
+
+### Requirement: The Trail page shows its official status
+When a trail or any of its listed segments has an official status, the Trail page SHALL show its Conditions card with the trail's official status first, and SHALL list officially closed segments before the others in it. A segment row SHALL read "Closed by <who sets it>" under its name when it is officially closed. iOS SHALL draw it natively.
+
+#### Scenario: Trail closed
+- **WHEN** a viewer opens Oak Vista Trail, officially closed by Draper City
+- **THEN** its Conditions card leads with "Closed by Draper City"
+
+#### Scenario: One segment closed
+- **WHEN** one of a trail's six segments is officially closed and the others are open
+- **THEN** that segment is listed first in the card, and its row reads "Closed by Draper City"
+
+### Requirement: The Trail page shows its official photo
+When a trail has a photo, the Trail page SHALL show it after the conditions card and the trail's summary line, credited directly under it with its attribution and licence, and SHALL open the trail's photos with it first when tapped. A photo that fails to load SHALL leave only its credit. iOS SHALL draw it natively.
+
+#### Scenario: Draper trail
+- **WHEN** a viewer opens Oak Vista Trail, which has a photo and a description from Draper City
+- **THEN** the page shows its conditions, its summary line, then the photo credited "Photo and text: Draper City GIS Division · CC BY 4.0"
+
+#### Scenario: Photo fails to load
+- **WHEN** the photo can't be loaded
+- **THEN** no empty box shows, and its credit line stays
+
+### Requirement: The Trail page shows its official description
+When a trail has a description, the Trail page SHALL show it after the photo, folded to 4 lines with a control to read all of it, credited after it unless the photo's credit already names its source. With neither a photo nor a description, the page SHALL lay out as before. iOS SHALL draw it natively.
+
+#### Scenario: Long description
+- **WHEN** a trail's description runs past 4 lines
+- **THEN** it shows folded with a "More" control, and "Less" folds it again
+
+#### Scenario: Short description
+- **WHEN** a trail's description fits in 4 lines
+- **THEN** it is shown whole, with no control
+
+#### Scenario: Plain OSM trail
+- **WHEN** a trail has neither a description nor a photo
+- **THEN** the Trail page lays out as before
+
+### Requirement: An expanded section shows its media
+When a section has a photo or a description, the Trail page SHALL show them while the section is expanded, between its section row and its first row, at its rows' indent: the photo as a small square beside the description, which is folded to 3 lines with a control to read all of it, then their credit, worded as the trail's own media's is. Tapping the photo SHALL open the photo viewer with it first. A collapsed section SHALL show neither. A photo that fails to load SHALL leave only its credit. iOS SHALL draw them natively inside the section's disclosure content.
+
+#### Scenario: Limelight on Rush
+- **WHEN** a viewer opens Rush Trail and its Limelight section is expanded
+- **THEN** Draper's Limelight photo, "Photo and text: Draper City GIS Division · CC BY 4.0" and the folded description show above the Limelight rows
+
+#### Scenario: Collapsed
+- **WHEN** the viewer collapses Limelight
+- **THEN** its media are hidden with its rows
+
+#### Scenario: Section without media
+- **WHEN** the Through the Trees Trail section has no media
+- **THEN** it lays out as before

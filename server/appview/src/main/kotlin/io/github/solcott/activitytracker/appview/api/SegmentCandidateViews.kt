@@ -1,13 +1,13 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.ImportQuality
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateCells
-import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
+import io.github.solcott.activitytracker.appview.db.SegmentDatasets
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
-import io.github.solcott.activitytracker.appview.index.MAX_LINE_CHARS
 import io.github.solcott.activitytracker.appview.index.MAX_NAME_LENGTH
 import io.github.solcott.activitytracker.appview.index.MAX_TOKEN_LENGTH
 import io.github.solcott.activitytracker.appview.index.duplicatesOf
@@ -17,15 +17,22 @@ import io.github.solcott.activitytracker.appview.index.validAttribution
 import io.github.solcott.activitytracker.appview.index.validKind
 import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validName
+import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
+import io.github.solcott.activitytracker.appview.segments.deleteCandidateRiders
+import io.github.solcott.activitytracker.appview.segments.requireImporter
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.DatasetAgreement
+import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
@@ -33,11 +40,12 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
-import io.ktor.http.HttpStatusCode
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -59,6 +67,7 @@ import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.upsert
 
 /**
  * The segment importer's calls (segments/segment-candidates), refused with `NotImporter` to anyone but [importer], and to everyone when
@@ -94,27 +103,47 @@ class SegmentCandidateViews(
                 rejected += SegmentCandidateRejection(candidate.id.take(SegmentCandidates.MAX_ID_LENGTH), e.message ?: "invalid")
             }
         }
-        if (valid.isNotEmpty()) db.tx { stage(valid.values, input.region, input.revision, now) }
+        if (valid.isNotEmpty())
+            db.tx {
+                stage(valid.values, input.region, input.revision, now)
+                recordDatasets(valid.values)
+            }
         return PutSegmentCandidates.Output(rejected)
     }
 
-    /** Removes the region's candidates staged in any other revision, with their cells and riders. */
+    /**
+     * Removes the region's candidates staged in any other revision, with their cells, riders and line fits, and stores the run's quality
+     * report in place of the region's earlier one when given (segments/segment-import). A report over [SegmentQualityReport.MAX_BYTES]
+     * encoded, or outside the lexicon's limits ([validReport]), isn't stored, and the run still finishes.
+     */
     suspend fun finish(caller: Did, input: FinishSegmentCandidates.Input): FinishSegmentCandidates.Output {
         requireImporter(caller)
         requireRun(input.region, input.revision)
+        val report = input.quality?.let { AtJson.encodeToString(SegmentQualityReport.serializer(), it) }
+        val storeReport =
+            report != null && validReport(checkNotNull(input.quality)) && report.encodeToByteArray().size <= SegmentQualityReport.MAX_BYTES
+        val now = clock.now().toEpochMilliseconds()
         val removed = db.tx {
             val stale =
                 SegmentCandidateRows.select(SegmentCandidateRows.id)
                     .where { (SegmentCandidateRows.region eq input.region) and (SegmentCandidateRows.revision neq input.revision) }
                     .map { it[SegmentCandidateRows.id] }
             if (stale.isNotEmpty()) {
-                SegmentCandidateRiders.deleteWhere { candidateId inList stale }
+                deleteCandidateRiders { candidateId inList stale }
                 SegmentCandidateCells.deleteWhere { candidateId inList stale }
                 SegmentCandidateRows.deleteWhere { id inList stale }
             }
+            if (storeReport) {
+                ImportQuality.upsert {
+                    it[region] = input.region
+                    it[revision] = input.revision
+                    it[ImportQuality.report] = checkNotNull(report)
+                    it[finishedAt] = now
+                }
+            }
             stale.size
         }
-        return FinishSegmentCandidates.Output(removed)
+        return FinishSegmentCandidates.Output(removed, qualityStored = storeReport.takeIf { report != null })
     }
 
     /**
@@ -237,6 +266,8 @@ class SegmentCandidateViews(
             kind = row[SegmentCandidateRows.kind].takeIf { it != SegmentKind.RUN },
             oneWay = true.takeIf { row[SegmentCandidateRows.oneWay] },
             climb = SegmentClimbs.of(row[SegmentCandidateRows.climb]),
+            trail = TrailAttributesSanitizer.decoded(row[SegmentCandidateRows.trail]),
+            features = row[SegmentCandidateRows.features]?.lines()?.filter { it.isNotEmpty() }?.ifEmpty { null },
         )
 
     /** A candidate that passed validation, with its decoded line. */
@@ -246,7 +277,45 @@ class SegmentCandidateViews(
         val kind: String,
         val line: List<GeoPoint>,
         val attribution: String?,
+        /** Its dataset, when it names a valid one. */
+        val dataset: String?,
     )
+
+    /**
+     * Whether [report] keeps `importer.defs#qualityReport`'s limits: at most [MAX_REPORT_DATASETS] datasets with at most
+     * [MAX_REPORT_DETAILS] completeness counts each, at most [MAX_REPORT_AGREEMENT] agreements, dataset ids as candidate ids are, details
+     * at most [SegmentCandidates.MAX_ID_LENGTH] characters, and no negative count.
+     */
+    private fun validReport(report: SegmentQualityReport): Boolean =
+        report.datasets.size <= MAX_REPORT_DATASETS &&
+            report.datasets.all(::validDataset) &&
+            report.agreement.orEmpty().let { it.size <= MAX_REPORT_AGREEMENT && it.all(::validAgreement) }
+
+    private fun validDataset(d: DatasetQuality): Boolean =
+        SegmentCandidates.ID_PATTERN.matches(d.dataset) &&
+            minOf(d.features, d.sparseLines, d.spikes, d.missedJunctions) >= 0 &&
+            d.completeness.orEmpty().let { c -> c.size <= MAX_REPORT_DETAILS && c.all { validDetail(it.detail) && it.given >= 0 } }
+
+    private fun validAgreement(a: DatasetAgreement): Boolean =
+        SegmentCandidates.ID_PATTERN.matches(a.dataset) &&
+            SegmentCandidates.ID_PATTERN.matches(a.other) &&
+            validDetail(a.detail) &&
+            minOf(a.sharedMeters, a.agreedMeters) >= 0
+
+    private fun validDetail(detail: String) = detail.length <= SegmentCandidates.MAX_ID_LENGTH
+
+    /**
+     * Records each candidate's dataset (segments/trail-data-quality) by its id, for the segment published from it too; never deleted, so a
+     * segment keeps its dataset once its candidate leaves staging. A dataset that isn't a valid id is left as it was.
+     */
+    private fun JdbcTransaction.recordDatasets(batch: Collection<Staged>) {
+        val named = batch.mapNotNull { staged -> staged.dataset?.let { staged.candidate.id to it } }
+        if (named.isEmpty()) return
+        SegmentDatasets.batchUpsert(named, shouldReturnGeneratedValues = false) { (id, dataset) ->
+            this[SegmentDatasets.candidateId] = id
+            this[SegmentDatasets.dataset] = dataset
+        }
+    }
 
     /** Validates [candidate] as a segment is validated, and its attribution; throws [IllegalArgumentException] naming what's wrong. */
     private fun validated(candidate: SegmentCandidate): Staged {
@@ -258,7 +327,8 @@ class SegmentCandidateViews(
         val name = validName(candidate.name)
         val line = validLine(candidate.sport, candidate.line)
         val kind = validKind(candidate.sport, candidate.kind, fromImporter = true)
-        return Staged(candidate, name, kind, line, validAttribution(candidate.attribution))
+        val dataset = candidate.dataset?.takeIf(SegmentCandidates.ID_PATTERN::matches)
+        return Staged(candidate, name, kind, line, validAttribution(candidate.attribution), dataset)
     }
 
     /** Stores [batch], clearing the riders and replacing the cells of the new and changed candidates, and queues those to be counted. */
@@ -298,11 +368,14 @@ class SegmentCandidateViews(
             this[SegmentCandidateRows.attribution] = staged.attribution
             this[SegmentCandidateRows.oneWay] = candidate.oneWay == true
             this[SegmentCandidateRows.climb] = SegmentClimbs.of(candidate.climb)
+            this[SegmentCandidateRows.trail] = TrailAttributesSanitizer.encoded(candidate.trail)
+            this[SegmentCandidateRows.features] =
+                FeatureKeys.cleaned(candidate.features, OfficialFeatures.MAX_ON_SEGMENT).ifEmpty { null }?.joinToString("\n")
             this[SegmentCandidateRows.ridden] = candidate.id !in changedIds && old.getValue(candidate.id)[SegmentCandidateRows.ridden]
             this[SegmentCandidateRows.stagedAt] = now
         }
         if (changedIds.isEmpty()) return
-        SegmentCandidateRiders.deleteWhere { candidateId inList changedIds }
+        deleteCandidateRiders { candidateId inList changedIds }
         SegmentCandidateCells.deleteWhere { candidateId inList changedIds }
         SegmentCandidateCells.batchInsert(
             changed.flatMap { staged -> SegmentCells.cellsOf(staged.line).map { staged.candidate.id to it } },
@@ -314,13 +387,7 @@ class SegmentCandidateViews(
     }
 
     private fun requireImporter(caller: Did) {
-        if (importer == null || caller != importer) {
-            throw XrpcError(
-                HttpStatusCode.Forbidden.value,
-                SegmentCandidates.NOT_IMPORTER,
-                "Only the segment importer may use candidate calls",
-            )
-        }
+        importer.requireImporter(caller, "use candidate calls")
     }
 
     private fun requireRun(region: String, revision: String) {
@@ -336,6 +403,11 @@ class SegmentCandidateViews(
 
     private companion object {
         /** `importer.defs#candidate.line`'s maxLength, as `feed.segment#line`'s. */
-        const val MAX_LINE_LENGTH = MAX_LINE_CHARS
+        const val MAX_LINE_LENGTH = SegmentRecord.MAX_LINE_CHARS
+
+        /** `importer.defs#qualityReport`'s array limits. */
+        const val MAX_REPORT_DATASETS = 64
+        const val MAX_REPORT_DETAILS = 64
+        const val MAX_REPORT_AGREEMENT = 2048
     }
 }

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.feed
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterSamples
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
@@ -42,7 +43,14 @@ object FeedSamples {
                 rkey = "3kactivity2",
                 author = fakeProfileBasic(Fixed.BOB),
                 record =
-                    fakeActivityRecord(sport = Sport.RUN, title = "Lunch Run", distance = 8_200, movingTime = 2_460, elevationGain = 60),
+                    fakeActivityRecord(
+                        sport = Sport.RUN,
+                        title = "Lunch Run",
+                        distance = 8_200,
+                        movingTime = 2_460,
+                        elevationGain = 60,
+                        device = "Activity Tracker for Android",
+                    ),
                 likeCount = 0,
                 commentCount = 0,
             ),
@@ -159,6 +167,27 @@ object FeedSamples {
     val askingGroups: FeedState
         get() = state(ContentStates.loaded(items)).copy(askGroups = true)
 
+    /**
+     * The timeline over two days under day headers (feed/feed-cards): a ride, a post and a treadmill run's splits, then a dive's depth the
+     * day before.
+     */
+    val days: FeedState
+        get() =
+            state(
+                ContentStates.loaded(
+                    persistentListOf(
+                        TimelineItem.Activity(activities[0]),
+                        TimelineItem.Post(fakePost()),
+                        TimelineItem.Activity(ActivityCardSamples.splits),
+                        TimelineItem.Activity(
+                            ActivityCardSamples.depth.copy(
+                                record = ActivityCardSamples.depth.record.copy(startedAt = Fixed.STARTED_AT - 1.days),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
     val all: Map<String, FeedState>
         get() =
             mapOf(
@@ -175,6 +204,7 @@ object FeedSamples {
                 "reposted" to reposted,
                 "quotes" to quotes,
                 "askingGroups" to askingGroups,
+                "days" to days,
             )
 
     /**

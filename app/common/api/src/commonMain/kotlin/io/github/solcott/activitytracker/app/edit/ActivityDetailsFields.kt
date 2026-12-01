@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.app.edit
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.activitylist.CardPreviewOption
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -23,6 +23,8 @@ data class ActivityDetailsFields(
     /** How many media the activity can hold. */
     val maxMedia: Int,
     val eventSink: (DetailsEvent) -> Unit,
+    /** What its feed card shows (feed/feed-cards); null where the form doesn't offer the choice. */
+    val cardPreview: CardPreviewField? = null,
 ) {
     val canAddMedia: Boolean
         get() = media.size < maxMedia
@@ -30,6 +32,20 @@ data class ActivityDetailsFields(
     /** [description] for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
     val about: TextFieldState
         get() = description
+}
+
+/**
+ * The feed card choice (feed/feed-cards): automatic, then each preview the activity has something for, the media one appearing once it has
+ * a route or a photo. [chosen] is a [io.github.solcott.activitytracker.lexicon.app.CardPreview] token, or null for automatic.
+ */
+@Immutable
+data class CardPreviewField(val options: ImmutableList<CardPreviewOption>, val chosen: String?) {
+    /** The option shown as chosen: [chosen], or automatic when the activity no longer has anything for it. */
+    val chosenIndex: Int
+        get() = options.indexOfFirst { it.choice == chosen }.coerceAtLeast(0)
+
+    /** The event choosing the option at [index]. */
+    fun choose(index: Int): DetailsEvent = DetailsEvent.ChooseCardPreview(options.getOrNull(index)?.choice)
 }
 
 /** A photo picked and compressed on the device, and how big it came out. */
@@ -54,6 +70,9 @@ sealed interface DetailsEvent {
 
     /** Removes one of [ActivityDetailsFields.media], by index. */
     data class RemoveMedia(val index: Int) : DetailsEvent
+
+    /** What the feed card shows: a [io.github.solcott.activitytracker.lexicon.app.CardPreview] token, or null for automatic. */
+    data class ChooseCardPreview(val choice: String?) : DetailsEvent
 }
 
 /** What the details form says that follows a rule (dev/shared-display-text), chosen here for the shared and the native form. */
@@ -64,8 +83,8 @@ object DetailsFormTexts {
             "details_photos_count",
             fields.maxMedia,
             persistentListOf(
-                AppText.written(formatWhole(fields.media.size.toLong())),
-                AppText.written(formatWhole(fields.maxMedia.toLong())),
+                AppText.whole(fields.media.size.toLong()),
+                AppText.whole(fields.maxMedia.toLong()),
             ),
         )
 }

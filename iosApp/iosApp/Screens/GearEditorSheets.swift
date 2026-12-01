@@ -35,12 +35,12 @@ struct TypeChoiceSheet: View {
         switch choice {
         case .sports:
             TypeChoiceList(
-                groups: SportTypeGroups.shared.gearSports.elements(as: SportTypeGroup.self),
+                groups: state.sportGroups.elements(as: SportTypeGroup.self),
                 isChosen: { state.isForSport(sport: $0.sport) },
                 toggle: { state.eventSink(EditGearEvent.ToggleSport(sport: $0.sport)) })
         case .defaultFor:
             TypeChoiceList(
-                groups: SportTypeGroups.shared.allTypes.elements(as: SportTypeGroup.self),
+                groups: state.defaultForGroups.elements(as: SportTypeGroup.self),
                 isChosen: { state.isDefaultFor(type: $0) },
                 toggle: { state.eventSink(EditGearEvent.ToggleDefault(type: $0)) })
         }
@@ -48,40 +48,33 @@ struct TypeChoiceSheet: View {
 }
 
 /// Activity types by category (`SportTypeGroups`), each with its icon and a checkmark when chosen. A sport with sub-sports under it
-/// (`SportTypeRow.nested`) discloses them, collapsed at first as the shared picker's are; its own row still ticks it.
+/// (`SportTypeRow.nested`) discloses them, collapsed at first as the shared picker's are; its own row still ticks it. The categories fold
+/// to a row each, those holding a tick open.
 struct TypeChoiceList: View {
     let groups: [SportTypeGroup]
     let isChosen: (KotlinActivityType) -> Bool
     let toggle: (KotlinActivityType) -> Void
     @State private var expanded: Set<String> = []
+    @State private var openCategories: Set<SportCategory>
+
+    init(
+        groups: [SportTypeGroup], isChosen: @escaping (KotlinActivityType) -> Bool,
+        toggle: @escaping (KotlinActivityType) -> Void
+    ) {
+        self.groups = groups
+        self.isChosen = isChosen
+        self.toggle = toggle
+        _openCategories = State(initialValue: categoriesHolding(groups, isChosen))
+    }
 
     var body: some View {
         List {
-            ForEach(groups, id: \.category) { group in
-                Section {
-                    ForEach(group.rows.elements(as: SportTypeRow.self), id: \.type.key) { row in
-                        let nested = row.nested.elements(as: KotlinActivityType.self)
-                        if nested.isEmpty {
-                            choice(row.type)
-                        } else {
-                            DisclosureGroup(isExpanded: isExpanded(row.type.sport)) {
-                                ForEach(nested, id: \.key) { choice($0) }
-                            } label: {
-                                choice(row.type)
-                            }
-                        }
-                    }
-                } header: {
-                    Text(group.label)
-                }
+            SportTypeGroupsList(groups: groups, expanded: $expanded, openCategories: $openCategories) { group in
+                Text(group.label)
+            } row: { type, _ in
+                choice(type)
             }
         }
-    }
-
-    private func isExpanded(_ sport: String) -> Binding<Bool> {
-        Binding(
-            get: { expanded.contains(sport) },
-            set: { open in if open { expanded.insert(sport) } else { expanded.remove(sport) } })
     }
 
     private func choice(_ type: KotlinActivityType) -> some View {
@@ -93,11 +86,6 @@ struct TypeChoiceList: View {
             Text(LabelText.shared.activityType(type: type)).foregroundStyle(.primary)
         }
     }
-}
-
-extension KotlinActivityType {
-    /// What tells one type from another in a list.
-    var key: String { "\(sport)/\(subSport ?? "")" }
 }
 
 /// The gear form's photo at 72 points: the saved photo from its URL, the picked one from its bytes, or the placeholder.
@@ -124,45 +112,16 @@ struct GearPhotoView: View {
     }
 }
 
-extension KotlinByteString {
-    /// The bytes as Swift's `Data`.
-    var data: Data { ExportedKotlinPackages.kotlinx.io.bytestring.toNSData(self) as Data }
-}
-
-/// A native form's photo pick (dev/ios-swift-interop): the picked image's bytes compressed for upload, then sent in the form's event.
-/// Bytes that aren't a picture send nothing. `Photo` is what the compression gives: an activity or gear photo (`PhotoPick`, compressed
-/// in Swift with libwebp through Kotlin's steps) or a profile photo's JPEG (`AvatarPick`, Kotlin's).
-struct PhotoPickOf<Photo> {
-    let compress: (Data) async -> Photo?
-
-    /// Loads the picked image with `load`, compresses it, and sends it with `send`; nothing when there is none or it isn't a picture.
-    func pick(_ load: () async throws -> Data?, send: (Photo) -> Void) async {
-        guard let data = try? await load(), let photo = await compress(data) else { return }
-        send(photo)
-    }
-}
-
-/// An activity or gear photo's pick, compressed by `PhotoCompressor`, which reads a HEIC itself (ios-libwebp-photos).
-typealias PhotoPick = PhotoPickOf<PickedPhoto>
-
-extension PhotoPickOf where Photo == PickedPhoto {
-    /// Compresses with `PhotoCompressor`, off the main actor, as WebP.
-    static var app: PhotoPick {
-        PhotoPick { data in
-            guard let photo = await PhotoCompressor.compress(data) else { return nil }
-            return PickedPhoto(
-                bytes: ExportedKotlinPackages.kotlinx.io.bytestring.toByteString(photo.bytes as NSData), mimeType: "image/webp",
-                width: Int32(photo.width), height: Int32(photo.height))
-        }
-    }
-}
-
 #if DEBUG
     #Preview("Sports sheet") {
-        TypeChoiceSheet(choice: .sports, state: Samples.editGear["loaded"]!)
+        if let editGear = Samples.editGear["loaded"] {
+            TypeChoiceSheet(choice: .sports, state: editGear)
+        }
     }
 
     #Preview("Default-for sheet") {
-        TypeChoiceSheet(choice: .defaultFor, state: Samples.editGear["loaded"]!)
+        if let editGear = Samples.editGear["loaded"] {
+            TypeChoiceSheet(choice: .defaultFor, state: editGear)
+        }
     }
 #endif

@@ -26,10 +26,4 @@ struct LoginTextTests {
             AppStrings.string(LoginTexts.shared.left(handle: "alice.test"))
                 == "You've left Activity Tracker. Your atproto account alice.test and its other apps are unchanged.")
     }
-
-    @Test func aBlankHandleCannotBeSubmitted() {
-        #expect(!LoginText.canSubmit(""))
-        #expect(!LoginText.canSubmit("   "))
-        #expect(LoginText.canSubmit("alice.test"))
-    }
 }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
-import io.github.solcott.activitytracker.data.units.formatWhole
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -23,18 +22,32 @@ object FeedFilterTexts {
                 AppText.Plural(
                     "feed_filter_types_more",
                     more,
-                    persistentListOf(LabelText.activityType(sorted.first()), AppText.written(formatWhole(more.toLong()))),
+                    persistentListOf(LabelText.activityType(sorted.first()), AppText.whole(more.toLong())),
                 )
             }
         }
     }
 
+    /**
+     * What a part-picked category's row says beside its mark, so a folded category never hides a pick: how many of its types are picked, as
+     * "2 of 9". Null for a category picked whole or not at all, whose mark says it alone.
+     */
+    fun categoryPicked(category: CategorySelection): AppText? =
+        if (category.selection == Selection.Partial) {
+            AppText.named(
+                "feed_filter_category_picked",
+                AppText.whole(category.picked.toLong()),
+                AppText.whole(category.types.size.toLong()),
+            )
+        } else {
+            null
+        }
+
     /** What the date chip says for [range], and each date menu choice: any time for none, else the range. */
     fun range(range: DateRange?): AppText =
         when (range) {
             null -> AppText.named("feed_filter_any_time")
-            is DateRange.LastDays ->
-                AppText.Plural("feed_filter_last_days", range.days, persistentListOf(AppText.written(formatWhole(range.days.toLong()))))
+            is DateRange.LastDays -> AppText.count("feed_filter_last_days", range.days)
             DateRange.ThisYear -> AppText.named("feed_filter_this_year")
             is DateRange.Custom ->
                 AppText.named(

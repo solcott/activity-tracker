@@ -188,6 +188,23 @@
           "type": "array",
           "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
           "description": "Labels on the comment; the commenter's account labels are on author. Absent when there are none."
+        },
+        "likeCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Distinct athletes whose like on the comment the viewer is shown: givers who may still see the comment (its subject at its current visibility, and its audience and its thread root's audience), with no block between them and the commenter or the viewer."
+        },
+        "viewer": { "type": "ref", "ref": "#commentViewerState" }
+      }
+    },
+    "commentViewerState": {
+      "type": "object",
+      "description": "The signed-in viewer's relation to a comment.",
+      "properties": {
+        "like": {
+          "type": "string",
+          "format": "at-uri",
+          "description": "URI of the viewer's like on the comment, if any. A like on a comment whose effective tier isn't public is stored in the giver's interactions space, under the same repo-style URI."
         }
       }
     },
@@ -233,13 +250,148 @@
         }
       }
     },
+    "trailAttributes": {
+      "type": "object",
+      "description": "What the segment importer's source data says about a trail or road (segments/trail-attributes): OpenStreetMap tags or a public agency's fields, combined over the ways the line follows. Every field is optional and absent means unknown, never a default. Served only for the segment importer's records, with any value outside a field's vocabulary or range dropped.",
+      "properties": {
+        "surfaces": { "type": "array", "maxLength": 8, "items": { "type": "ref", "ref": "#trailSurface" }, "description": "Each surface's whole-number share of the length whose surface is known, largest first; the shares sum to at most 100, rounding and dropped small shares making up the rest." },
+        "smoothness": { "type": "string", "maxLength": 32, "knownValues": ["excellent", "good", "intermediate", "bad", "very_bad", "horrible", "very_horrible", "impassable"], "description": "The roughest smoothness along at least 50 m of the line." },
+        "sacScale": { "type": "string", "maxLength": 32, "knownValues": ["hiking", "mountain_hiking", "demanding_mountain_hiking", "alpine_hiking", "demanding_alpine_hiking", "difficult_alpine_hiking"], "description": "The hardest SAC hiking grade along at least 50 m of the line." },
+        "mtbScale": { "type": "integer", "minimum": 0, "maximum": 6, "description": "The hardest MTB scale (S0-S6) along at least 50 m of the line." },
+        "mtbScaleImba": { "type": "integer", "minimum": 0, "maximum": 4, "description": "The hardest IMBA trail difficulty, as OSM mtb:scale:imba (0 white circle, easiest, to 4 double black diamond) along at least 50 m of the line." },
+        "mtbScaleUphill": { "type": "integer", "minimum": 0, "maximum": 5, "description": "The hardest MTB uphill scale along at least 50 m of the line." },
+        "pisteDifficulty": { "type": "string", "maxLength": 32, "knownValues": ["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"], "description": "The hardest piste difficulty along at least 50 m of the line." },
+        "pisteGrooming": { "type": "string", "maxLength": 32, "knownValues": ["classic", "skating", "classic_skating", "mogul", "backcountry", "scooter"], "description": "How the piste is groomed, covering the most of the line." },
+        "trailClass": { "type": "integer", "minimum": 1, "maximum": 5, "description": "An agency's trail class, 1 (minimally developed) to 5 (fully developed): the least developed along at least 50 m of the line." },
+        "difficulty": { "type": "string", "maxLength": 32, "knownValues": ["easy", "moderate", "difficult", "very_difficult"], "description": "A source-neutral rating for the trail's sport group, as a local or state dataset rates it or riders adopted: the hardest along at least 50 m of the line." },
+        "visibility": { "type": "string", "maxLength": 32, "knownValues": ["excellent", "good", "intermediate", "bad", "horrible", "no"], "description": "The worst trail visibility along at least 50 m of the line." },
+        "widthCm": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "The typical width in centimetres: the length-weighted median of the known widths." },
+        "gradePercent": { "type": "integer", "minimum": 0, "maximum": 1000, "description": "An agency's typical grade in percent: the steepest along at least 50 m of the line." },
+        "lit": { "type": "string", "maxLength": 16, "knownValues": ["yes", "partly", "no"], "description": "Yes when at least 90% of the line is lit, no when at least 90% is known unlit and none lit, partly otherwise when any of it is lit." },
+        "dog": { "type": "string", "maxLength": 16, "knownValues": ["yes", "leashed", "no"], "description": "The strictest known rule for dogs along the line." },
+        "horse": { "type": "string", "maxLength": 16, "knownValues": ["designated", "yes", "no"], "description": "The most open known rule for horses along the line, so riders know whether they may meet them." },
+        "wheelchair": { "type": "string", "maxLength": 16, "knownValues": ["yes", "limited", "no"], "description": "No or limited when any of the line is; yes only when at least 90% of it is known accessible." },
+        "seasons": { "type": "array", "minLength": 1, "maxLength": 6, "items": { "type": "string", "maxLength": 16, "knownValues": ["spring", "summer", "autumn", "winter", "dry_season", "wet_season"] }, "description": "The seasons it is open in. Empty is not allowed; a seasonal trail with no season known has seasonal set instead." },
+        "seasonal": { "type": "boolean", "description": "True when it is open only part of the year, with no seasons or dates known." },
+        "openFrom": { "type": "string", "minLength": 5, "maxLength": 5, "description": "The first day it is open each year, as MM-DD. Given only with openUntil." },
+        "openUntil": { "type": "string", "minLength": 5, "maxLength": 5, "description": "The last day it is open each year, as MM-DD. Given only with openFrom." },
+        "operator": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who maintains it, as the source writes it." },
+        "website": { "type": "string", "format": "uri", "maxLength": 512, "description": "An http or https URL about it. Clients open it only in the system browser and only after checking its scheme." },
+        "sources": { "type": "ref", "ref": "#trailSources", "description": "Where the importer took each attribute from: the source giving it along the most of the line (segments/trail-attributes). Absent from records extracted before sources were kept." }
+      }
+    },
+    "trailSources": {
+      "type": "object",
+      "description": "The source of each trail detail, keyed by trailDetailInfo#detail: osm (OpenStreetMap), usfs (Forest Service), nps (Park Service), blm (Bureau of Land Management) or local (a mapped city, county or state dataset, which the record's attribution names). A detail with no key has no known source.",
+      "properties": {
+        "surface": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "smoothness": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "sacScale": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "mtbScale": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "mtbScaleImba": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "mtbScaleUphill": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "pisteDifficulty": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "pisteGrooming": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "trailClass": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "difficulty": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "visibility": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "width": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "grade": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "lit": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "dog": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "horse": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "wheelchair": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "season": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "operator": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] },
+        "website": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local"] }
+      }
+    },
+    "trailDetailInfo": {
+      "type": "object",
+      "description": "Where one served trail detail came from and how riders see it (segments/trail-detail-suggestions). Never says who confirmed it.",
+      "required": ["detail", "source"],
+      "properties": {
+        "detail": { "type": "string", "maxLength": 32, "knownValues": ["surface", "smoothness", "sacScale", "mtbScale", "mtbScaleImba", "mtbScaleUphill", "pisteDifficulty", "pisteGrooming", "trailClass", "difficulty", "visibility", "width", "grade", "lit", "dog", "horse", "wheelchair", "season", "operator", "website"] },
+        "source": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local", "imported", "community"], "description": "community when riders adopted it, imported when the importer's source is unknown, local for a mapped city, county or state dataset (the segment's attribution names it)." },
+        "riders": { "type": "integer", "minimum": 0, "description": "For a community value: the distinct riders whose up votes adopted it." },
+        "confirmations": { "type": "integer", "minimum": 0, "description": "Distinct riders who said the value in effect is still right in the last 365 days. Served by getSegment only." },
+        "confirmedMonth": { "type": "string", "minLength": 7, "maxLength": 7, "description": "The month of the latest of those confirmations, YYYY-MM, served only once at least 2 riders confirmed. Served by getSegment only." },
+        "mayHaveChanged": { "type": "boolean", "description": "In the last 90 days at least 3 riders said it changed, outnumbering those who said it's still right. Served by getSegment only." },
+        "viewerConfirmation": { "type": "ref", "ref": "#trailDetailViewerVote", "description": "The viewer's own counted confirmation of the value in effect. Served by getSegment only." }
+      }
+    },
+    "trailDetailSuggestionView": {
+      "type": "object",
+      "description": "An open trail detail suggestion with its vote totals (segments/trail-detail-suggestions). Never says who voted, except the viewer's own vote.",
+      "required": ["uri", "cid", "detail", "value", "author", "openedAt", "up", "down"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid", "description": "The version votes count for; a vote names it in its subject." },
+        "detail": { "type": "string", "maxLength": 32, "description": "As feed.trailDetailSuggestion#detail." },
+        "value": { "type": "ref", "ref": "#trailAttributes", "description": "Holding only the detail's fields." },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "openedAt": { "type": "string", "format": "datetime", "description": "When it was accepted, or last edited." },
+        "up": { "type": "integer", "minimum": 0 },
+        "down": { "type": "integer", "minimum": 0 },
+        "viewerVote": { "type": "ref", "ref": "#trailDetailViewerVote" }
+      }
+    },
+    "trailDetailViewerVote": {
+      "type": "object",
+      "description": "The viewer's own counted vote on a suggestion, or confirmation of a value in effect.",
+      "required": ["uri", "direction"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "The vote record, in the viewer's interactions space." },
+        "direction": { "type": "string", "maxLength": 16, "knownValues": ["up", "down", "still", "changed"] }
+      }
+    },
+    "trailSurface": {
+      "type": "object",
+      "description": "A surface and its share of a line (segments/trail-attributes).",
+      "required": ["surface", "percent"],
+      "properties": {
+        "surface": { "type": "string", "maxLength": 32, "knownValues": ["paved", "compacted", "gravel", "dirt", "grass", "rock", "sand", "wood", "snow", "other"], "description": "The surface, with every source value mapped onto these (segments/trail-attributes); other for one that maps to none." },
+        "percent": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    },
     "pathOneWay": {
       "type": "object",
       "description": "A sport group that goes a path one way only, and which way (segments/segment-paths): its longest one-way segment's direction (segments/segment-direction).",
       "required": ["sport", "direction"],
       "properties": {
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
         "direction": { "type": "string", "maxLength": 32, "knownValues": ["uphill", "downhill", "northbound", "eastbound", "southbound", "westbound", "clockwise", "counterclockwise"] }
+      }
+    },
+    "officialStatus": {
+      "type": "object",
+      "description": "Whether a trail's land manager says it is open or closed right now (segments/official-trail-status): closed when any feature it lies along is closed, open when every one is open. The same for every viewer.",
+      "required": ["state", "checkedAt", "source"],
+      "properties": {
+        "state": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed"] },
+        "since": { "type": "string", "format": "datetime", "description": "When a poll first saw this state. Absent when it was so before the first poll." },
+        "checkedAt": { "type": "string", "format": "datetime", "description": "When the land manager's layer was last read successfully." },
+        "source": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who sets it, such as Draper City." }
+      }
+    },
+    "officialTextView": {
+      "type": "object",
+      "description": "A land manager's text about a trail (segments/path-media) as a viewer sees it.",
+      "required": ["text", "attribution", "license"],
+      "properties": {
+        "text": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000, "description": "Plain text, paragraphs separated by a blank line." },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "license": { "type": "string", "maxLength": 64, "description": "An SPDX identifier, such as CC-BY-4.0." }
+      }
+    },
+    "officialPhotoView": {
+      "type": "object",
+      "description": "A land manager's photo of a trail (segments/path-media) as a viewer sees it.",
+      "required": ["image", "attribution", "license"],
+      "properties": {
+        "image": { "type": "ref", "ref": "#imageView", "description": "Linked through the AppView's media redirect, never the land manager's server." },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+        "license": { "type": "string", "maxLength": 64, "description": "An SPDX identifier, such as CC-BY-4.0." }
       }
     },
     "pathView": {
@@ -256,9 +408,13 @@
         "source": { "type": "string", "maxLength": 64, "knownValues": ["athlete", "osm", "agency"] },
         "license": { "type": "string", "maxLength": 64 },
         "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
-        "sports": { "type": "array", "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] }, "description": "The sport groups of the segments on it the viewer could get from a segment search, in the app's order." },
+        "sports": { "type": "array", "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] }, "description": "The sport groups of the segments on it the viewer could get from a segment search, in the app's order." },
         "groupCount": { "type": "integer", "minimum": 0, "description": "How many segment groups those segments form." },
-        "oneWays": { "type": "array", "items": { "type": "ref", "ref": "#pathOneWay" }, "description": "The sport groups among sports whose segments on it are all served one-way, other than alpine, each with the way it goes (segments/segment-paths), in the app's order. Absent or empty when none." }
+        "oneWays": { "type": "array", "items": { "type": "ref", "ref": "#pathOneWay" }, "description": "The sport groups among sports whose segments on it are all served one-way, other than alpine, each with the way it goes (segments/segment-paths), in the app's order. Absent or empty when none." },
+        "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
+        "description": { "type": "ref", "ref": "#officialTextView", "description": "As feed.path#description (segments/path-media). Absent when it has none." },
+        "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." }
       }
     },
     "segmentView": {
@@ -283,6 +439,10 @@
         "elevationLoss": { "type": "integer", "minimum": 0, "description": "Meters descended from start to end, derived like elevationGain. Absent when it has none." },
         "oneWay": { "type": "boolean", "description": "True when its sport group may travel its line only this way (segments/segment-direction): the segment importer's segment whose record says oneWay. Absent or false for every other segment." },
         "climb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "As feed.segment#climb (segments/segment-direction): served only for the segment importer's segment whose record holds uphill or downhill. Absent for every other segment; judge from elevationGain and elevationLoss then." },
+        "trail": { "type": "ref", "ref": "#trailAttributes", "description": "The segment's effective trail details (segments/trail-detail-suggestions): each adopted community value over the importer's value, the importer's taken from feed.segment#trail only for the segment importer's segment, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
+        "trailDetails": { "type": "array", "maxLength": 32, "items": { "type": "ref", "ref": "#trailDetailInfo" }, "description": "One entry per detail trail holds: where it came from and, from getSegment, how riders confirmed it." },
+        "trailSuggestions": { "type": "array", "maxLength": 200, "items": { "type": "ref", "ref": "#trailDetailSuggestionView" }, "description": "Open trail detail suggestions the viewer may see. Served by app.activitytracker.feed.getSegment only." },
+        "conditions": { "type": "ref", "ref": "#trailConditions", "description": "What riders reported about the segment (segments/trail-reports), as the viewer may see it. Its photos are served by app.activitytracker.feed.getSegment only. Absent when it has no reports the viewer may see." },
         "elevationSource": {
           "type": "string",
           "maxLength": 16,
@@ -307,7 +467,8 @@
           "items": { "type": "ref", "ref": "#segmentNameProposalView" },
           "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSegment only."
         },
-        "viewer": { "type": "ref", "ref": "#segmentViewerState" }
+        "viewer": { "type": "ref", "ref": "#segmentViewerState" },
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." }
       }
     },
     "segmentNameAdoption": {
@@ -355,7 +516,79 @@
       "properties": {
         "best": { "type": "ref", "ref": "#effortView", "description": "The viewer's own fastest effort on the segment; absent when they have none." },
         "canProposeName": { "type": "boolean", "description": "The viewer may propose a name now (segments/segment-names). Served by getSegment only; absent means false." },
-        "canVoteOnNames": { "type": "boolean", "description": "The viewer may vote on name proposals: they have an effort on the segment. Served by getSegment only; absent means false." }
+        "canVoteOnNames": { "type": "boolean", "description": "The viewer may vote on name proposals: they have an effort on the segment. Served by getSegment only; absent means false." },
+        "canSuggestTrailDetails": { "type": "boolean", "description": "The viewer may suggest trail detail values (segments/trail-detail-suggestions): the segment is active, not a lift, and they're a regular. Served by getSegment only; absent means false." },
+        "closedTrailDetails": { "type": "array", "maxLength": 32, "items": { "type": "string", "maxLength": 32 }, "description": "Details the viewer may not suggest now: in a cooldown after an adoption, or holding their own open suggestion. Served by getSegment only." },
+        "canVoteOnTrailDetails": { "type": "boolean", "description": "The viewer may confirm trail details and vote on suggestions: they have an effort on the segment. Served by getSegment only; absent means false." },
+        "recentEffort": { "type": "boolean", "description": "The viewer has an effort on the segment dated in the last 14 days. Served by getSegment only; absent means false." },
+        "canReportConditions": { "type": "boolean", "description": "The viewer may post a trail report on the segment now (segments/trail-reports): it is active and not a lift, they have an effort on it that began in the last 30 days, and they haven't reached today's limit. Served by getSegment only; absent means false." },
+        "lastEffortAt": { "type": "string", "format": "datetime", "description": "When the viewer's newest effort on the segment began, only when that was in the last 30 days. Served by getSegment only." }
+      }
+    },
+    "trailConditions": {
+      "type": "object",
+      "description": "A segment's conditions from trail reports (segments/trail-reports). Current conditions come from reports in the last 14 days, counting each rider's latest report with tags.",
+      "required": ["riders", "tags", "photoCount"],
+      "properties": {
+        "lead": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "The tag the summary leads with (feed.trailReport#conditions): closed when the newest counted report names it, otherwise the surface tag (dry, tacky, wet, muddy, snow, ice) counted by the most riders, the newest breaking a tie. Absent when no current report names one."
+        },
+        "leadRiders": { "type": "integer", "minimum": 0, "description": "How many riders' counted reports name lead." },
+        "riders": { "type": "integer", "minimum": 0, "description": "How many riders' reports count now." },
+        "latestAt": { "type": "string", "format": "datetime", "description": "When the newest counted report was indexed. Absent when none counts." },
+        "tags": { "type": "array", "maxLength": 16, "items": { "type": "ref", "ref": "#trailConditionTag" }, "description": "Every current tag but lead with its riders, most riders first, ties in the tag order of feed.trailReport#conditions." },
+        "latestNote": { "type": "ref", "ref": "#trailReportView", "description": "The newest current report with a note." },
+        "lastReportAt": { "type": "string", "format": "datetime", "description": "When there are no current conditions: when the newest older report with tags was indexed." },
+        "lastReportTags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The tags of the report lastReportAt dates." },
+        "photoCount": { "type": "integer", "minimum": 0 },
+        "photos": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#trailPhotoView" }, "description": "The 4 newest photos. Served by app.activitytracker.feed.getSegment only." }
+      }
+    },
+    "trailConditionTag": {
+      "type": "object",
+      "required": ["value", "riders"],
+      "properties": {
+        "value": { "type": "string", "maxLength": 32 },
+        "riders": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "trailReportView": {
+      "type": "object",
+      "description": "A trail report (feed.trailReport) as the viewer may see it.",
+      "required": ["uri", "cid", "segment", "author", "conditions", "images", "indexedAt", "current"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid" },
+        "segment": { "type": "string", "format": "at-uri" },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "conditions": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "Its known tags, in the order of feed.trailReport#conditions." },
+        "note": { "type": "string" },
+        "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
+        "indexedAt": { "type": "string", "format": "datetime", "description": "When the AppView first indexed it, which dates it." },
+        "current": { "type": "boolean", "description": "Indexed in the last 14 days." },
+        "labels": {
+          "type": "array",
+          "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
+          "description": "Labels on the report, which apply to each of its photos too; the author's account labels are on author. Absent when there are none."
+        }
+      }
+    },
+    "trailPhotoView": {
+      "type": "object",
+      "description": "One photo of a trail report.",
+      "required": ["image", "report", "cid", "position", "segment", "author", "indexedAt"],
+      "properties": {
+        "image": { "type": "ref", "ref": "#imageView" },
+        "report": { "type": "string", "format": "at-uri", "description": "The feed.trailReport holding it." },
+        "cid": { "type": "string", "format": "cid", "description": "The report's CID, for a report on the photo." },
+        "position": { "type": "integer", "minimum": 1, "description": "Its place among the report's photos, from 1." },
+        "segment": { "type": "string", "format": "at-uri" },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "conditions": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The report's known tags." },
+        "indexedAt": { "type": "string", "format": "datetime" },
+        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "The report's labels." }
       }
     },
     "segmentViewBasic": {
@@ -364,7 +597,7 @@
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
         "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The segment's current name, as segmentView's name." },
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"] },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] },
         "kind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "As feed.segment#kind. Absent means run." },
         "distanceMeters": { "type": "integer", "minimum": 0, "description": "The line's length, computed by the AppView." },
         "status": {

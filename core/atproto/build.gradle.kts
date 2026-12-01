@@ -18,6 +18,7 @@ kotlin {
             implementation(libs.ktor.client.engine.defaults)
             implementation(libs.ktor.client.logging)
             implementation(libs.ktor.serialization.json)
+            implementation(libs.multibase)
         }
         commonTest.dependencies {
             implementation(libs.kermit.test)

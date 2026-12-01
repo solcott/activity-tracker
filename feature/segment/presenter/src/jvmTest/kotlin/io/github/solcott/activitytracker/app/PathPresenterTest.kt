@@ -1,28 +1,57 @@
 package io.github.solcott.activitytracker.app
 
+import co.touchlab.kermit.Logger
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.segment.LevelOption
 import io.github.solcott.activitytracker.app.segment.PathEvent
 import io.github.solcott.activitytracker.app.segment.PathListItem
 import io.github.solcott.activitytracker.app.segment.PathPresenter
 import io.github.solcott.activitytracker.app.segment.PathScreen
+import io.github.solcott.activitytracker.app.segment.PathSort
 import io.github.solcott.activitytracker.app.segment.PathState
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.segment.SortOption
+import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
+import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.segment.contentOf
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.segments.TrailReports
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailCondition
+import io.github.solcott.activitytracker.lexicon.app.TrailConditions
+import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.uistate.ContentState
@@ -34,7 +63,11 @@ import io.ktor.http.headersOf
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -96,6 +129,8 @@ class PathPresenterTest {
 
     /** What the AppView answers. */
     private var output = GetPath.Output(anns, listOf(stretch, wholeRide, wholeRun))
+    /** What `getPathConditions` answers (segments/trail-reports); null answers not found, which the page shows without. */
+    private var rollUp: GetPathConditions.Output? = null
 
     /** How many times the page asked for the path. */
     private val pathLoads = AtomicInteger()
@@ -113,6 +148,9 @@ class PathPresenterTest {
                             headers = json,
                         )
                     }
+                    Nsid.FEED_GET_PATH_CONDITIONS ->
+                        rollUp?.let { respond(AtJson.encodeToString(GetPathConditions.Output.serializer(), it), headers = json) }
+                            ?: respond("", HttpStatusCode.NotFound)
                     else -> respond("", HttpStatusCode.NotFound)
                 }
             },
@@ -121,8 +159,13 @@ class PathPresenterTest {
         }
 
     private suspend fun test(screen: PathScreen, navigator: FakeNavigator, block: suspend CircuitReceiveTurbine<PathState>.() -> Unit) {
-        val (_, _, clients) = signedInTestSession(http, did = Did("did:plc:alice"))
-        presenterTestOf({ PathPresenter(screen, navigator, SegmentRepository(clients)) }, block = block)
+        val (db, _, clients) = signedInTestSession(http, did = Did("did:plc:alice"))
+        val units =
+            UnitsRepository(ProfileRepository(clients, Clock.System, Logger, TrainingNarrowing {}), Clock.System, Logger, UnitSystem.Metric)
+        val feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        val reports =
+            TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed)
+        presenterTestOf({ PathPresenter(screen, navigator, SegmentRepository(clients), units, reports, Clock.System) }, block = block)
     }
 
     @Test
@@ -135,6 +178,135 @@ class PathPresenterTest {
             assertEquals("OpenStreetMap", loaded.credit?.let { it::class.simpleName })
             assertEquals(3, loaded.mapLines.size, "the trail's line and each group's")
             assertTrue(loaded.mapLines.first().lift, "the trail's line drawn muted under them")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/trail-ratings: each segment's line takes its own sport group's level; the muted path line is never rated. */
+    @Test
+    fun segmentLinesTakeTheirLevelOverAnUnratedPath() = runTest {
+        val easyRide = wholeRide.copy(trail = TrailAttributes(mtbScaleImba = 1))
+        val hardRun = stretch.copy(trail = TrailAttributes(sacScale = TrailSacScale.DEMANDING_MOUNTAIN_HIKING, mtbScaleImba = 1))
+        output = GetPath.Output(anns.copy(trail = TrailAttributes(mtbScaleImba = 4)), listOf(hardRun, easyRide, wholeRun))
+        val screen = PathScreen(anns.uri.value)
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null }
+            assertEquals(
+                listOf(null, TrailRating.EASY, TrailRating.DIFFICULT),
+                loaded.mapLines.map { it.rating },
+                "the path, the ride by IMBA, the run by SAC",
+            )
+            assertEquals(listOf(TrailRating.EASY, TrailRating.DIFFICULT), loaded.groups.map { it.rating }, "rows agree with their lines")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/trail-attributes: the Trail page shows every scale its trail holds, whatever sport it was opened with. */
+    @Test
+    fun theTrailPageShowsEveryScale() = runTest {
+        output = GetPath.Output(anns.copy(trail = TrailAttributes(sacScale = "hiking", mtbScale = 1, lit = "yes")), listOf(stretch))
+        val screen = PathScreen(anns.uri.value, sport = "ride")
+        test(screen, FakeNavigator(screen)) {
+            val rows = awaitUntil { it.path != null }.trailDetails()
+            assertEquals(
+                listOf("trail_detail_hiking", "trail_detail_mtb", "trail_detail_lit"),
+                rows.map { (it.label as AppText.Named).name },
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/trail-attributes: a path served with no `trail` has no Trail details. */
+    @Test
+    fun aPathWithoutTrailAttributesHasNoTrailDetails() = runTest {
+        val screen = PathScreen(anns.uri.value)
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null }
+            assertTrue(loaded.trailDetails().isEmpty())
+            assertFalse(loaded.offersDetails, "no Trail details line or control")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/trail-attributes: the Trail details open folded, and the control unfolds and folds them. */
+    @Test
+    fun trailDetailsOpenFoldedAndToggle() = runTest {
+        output = GetPath.Output(anns.copy(trail = TrailAttributes(dog = "leashed", mtbScale = 1)), listOf(stretch))
+        val screen = PathScreen(anns.uri.value)
+        test(screen, FakeNavigator(screen)) {
+            val folded = awaitUntil { it.path != null }
+            assertFalse(folded.detailsExpanded)
+            assertTrue(folded.offersDetails)
+            assertEquals(AppText.named("trail_dog_leashed"), folded.detailsSummary())
+            folded.eventSink(PathEvent.ToggleDetails)
+            awaitUntil { it.detailsExpanded }.eventSink(PathEvent.ToggleDetails)
+            awaitUntil { !it.detailsExpanded }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/path-media: the description opens folded and toggles; the official photo leads the viewer, before the strip's photos. */
+    @Test
+    fun theOfficialMediaFoldAndLeadThePhotos() = runTest {
+        val photo =
+            OfficialPhotoView(ActivityMediaView.Image("https://appview.test/img/media/x/bafkreioak", "Ann's"), "Draper City", "CC-BY-4.0")
+        val text = OfficialTextView("A loop.\n\nBring water.", "Draper City", "CC-BY-4.0")
+        output = GetPath.Output(anns.copy(description = text, photo = photo), listOf(stretch))
+        val screen = PathScreen(anns.uri.value)
+        val navigator = FakeNavigator(screen)
+        test(screen, navigator) {
+            val folded = awaitUntil { it.path != null }
+            assertFalse(folded.descriptionExpanded)
+            assertEquals(listOf("A loop.", "Bring water."), folded.paragraphs)
+            assertNull(folded.descriptionCredit, "the photo's line credits both")
+            assertEquals(
+                AppText.named("path_media_credit", AppText.written("Draper City"), AppText.written("CC BY 4.0")),
+                folded.photoCredit?.text,
+            )
+            folded.eventSink(PathEvent.ToggleDescription)
+            awaitUntil { it.descriptionExpanded }.eventSink(PathEvent.OpenOfficialPhoto)
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, official = true), navigator.awaitNextScreen())
+            folded.eventSink(PathEvent.OpenPhoto(2))
+            assertEquals(
+                TrailPhotosScreen(path = anns.uri.value, start = 2),
+                navigator.awaitNextScreen(),
+                "the viewer places the official photo",
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** segments/path-media: a lone row stays under a section with media, whose description folds and whose photo leads the viewer. */
+    @Test
+    fun aSectionsMediaKeepItAndLeadItsPhotos() = runTest {
+        val photo =
+            OfficialPhotoView(
+                ActivityMediaView.Image("https://appview.test/img/media/x/bafkreilime", "Limelight"),
+                "Draper City",
+                "CC-BY-4.0",
+            )
+        val text = OfficialTextView("Downhill only.", "Draper City", "CC-BY-4.0")
+        output =
+            GetPath.Output(
+                anns,
+                listOf(stretch),
+                listOf(GetPath.SectionView("Limelight", listOf(stretch.uri), description = text, photo = photo)),
+            )
+        val screen = PathScreen(anns.uri.value)
+        val navigator = FakeNavigator(screen)
+        test(screen, navigator) {
+            val loaded = awaitUntil { it.path != null }
+            val section = loaded.shown.items.single() as PathListItem.Section
+            assertEquals(1, section.rows.size, "one row, kept as a section for its media")
+            assertEquals(listOf("Downhill only."), section.paragraphs)
+            assertEquals(
+                AppText.named("path_media_credit", AppText.written("Draper City"), AppText.written("CC BY 4.0")),
+                section.photoCredit?.text,
+            )
+            assertFalse(loaded.isTextExpanded(section))
+            loaded.eventSink(loaded.toggleTextEvent(section))
+            awaitUntil { it.isTextExpanded(section) }.eventSink(loaded.openPhotoEvent(section))
+            assertEquals(TrailPhotosScreen(path = anns.uri.value, section = "Limelight", official = true), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -160,16 +332,148 @@ class PathPresenterTest {
     }
 
     @Test
-    fun opensNarrowedToTheBrowseSportUntilShowAll() = runTest {
+    fun opensOnTheBrowseSportAndAnySportCanBeChosen() = runTest {
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val ride = awaitUntil { it.path != null }
-            assertTrue(ride.offersAllSports)
+            assertEquals(listOf("ride", "run"), ride.sports, "the path's sport groups, after All")
             assertEquals(listOf(wholeRide.uri), ride.groups.map { it.shown.uri }, "only the ride group")
-            ride.eventSink(PathEvent.ShowAllSports)
+            ride.eventSink(ride.sportEvent("run"))
+            val run = awaitUntil { it.sport == "run" }
+            assertEquals(listOf(wholeRun.uri, stretch.uri), run.groups.map { it.shown.uri })
+            run.eventSink(run.sportEvent(null))
             val all = awaitUntil { it.sport == null && it.groups.size == 2 }
             assertEquals(listOf(wholeRide.uri, stretch.uri), all.groups.map { it.shown.uri })
-            assertEquals(1, pathLoads.get(), "showing every sport regroups what loaded")
+            assertEquals(1, pathLoads.get(), "choosing a sport regroups what loaded")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun rated(segment: SegmentView, imba: Int) = segment.copy(trail = TrailAttributes(mtbScaleImba = imba))
+
+    /** Four ride rows on Ann's, so the search and filters show: Easy, Intermediate, Difficult and an unrated one. */
+    private val ratedRides =
+        listOf(
+            rated(segment("r1", "Ann's: Lot → Ridge", "ride", 1_200.0), 1),
+            rated(segment("r2", "Ann's: Ridge → Summit", "ride", 2_400.0), 2),
+            rated(segment("r3", "Ann's: Summit Drop", "ride", 3_600.0), 3),
+            segment("r4", "Carol's Loop", "ride", 800.0),
+        )
+
+    @Test
+    fun aFilterNarrowsTheRowsAndLinesAndDropsAHiddenSelection() = runTest {
+        output = GetPath.Output(anns, ratedRides)
+        val screen = PathScreen(anns.uri.value, sport = "ride")
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
+            assertTrue(loaded.searchable)
+            assertEquals(
+                listOf(TrailRating.EASY, TrailRating.INTERMEDIATE, TrailRating.DIFFICULT, null),
+                loaded.levels.map { it.rating },
+            )
+            loaded.eventSink(loaded.selectEvent(ratedRides[0].uri.value))
+            val selected = awaitUntil { it.selected == ratedRides[0].uri }
+            selected.eventSink(selected.levelEvent(LevelOption(TrailRating.INTERMEDIATE)))
+            val blue = awaitUntil { it.groups.size == 1 && it.selected == null }
+            assertEquals(listOf(ratedRides[1].uri), blue.groups.map { it.shown.uri })
+            assertEquals(2, blue.mapLines.size, "the path's line and the one row's")
+            assertTrue(blue.filtersActive)
+            blue.eventSink(PathEvent.ClearFilters)
+            awaitUntil { it.groups.size == 4 && !it.filtersActive }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Ann's profile (segments/path-profile): its one piece, with each rated ride's stretch along it, end to end. */
+    private val annsProfile =
+        GetPath.PathProfile(
+            pieces = listOf(GetPath.PieceProfile(0, List(101) { 15_000 + it * 20 }, lengthMeters = 5_000, maxGrade = 40)),
+            gain = 200,
+            loss = 0,
+            spans =
+                listOf(
+                    GetPath.SegmentSpan(ratedRides[0].uri, 0, 0, 1_200),
+                    GetPath.SegmentSpan(ratedRides[1].uri, 0, 1_200, 3_600),
+                    GetPath.SegmentSpan(ratedRides[2].uri, 0, 1_400, 5_000),
+                ),
+        )
+
+    @Test
+    fun theProfilesStretchesFollowTheFiltersAndTheSelection() = runTest {
+        output = GetPath.Output(anns, ratedRides, profile = annsProfile)
+        val screen = PathScreen(anns.uri.value, sport = "ride")
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.profileChart != null }
+            assertEquals(3, loaded.profileChart?.spanCount, "the unrated loop has no span")
+            assertEquals(null, loaded.profileChart?.selectedSpan)
+            assertTrue(loaded.summary(UnitSystem.Metric).toString().contains("path_climb_up"), "the summary says how much it climbs")
+
+            loaded.eventSink(loaded.selectEvent(ratedRides[1].uri.value))
+            val selected = awaitUntil { it.selected == ratedRides[1].uri && it.profileChart?.selectedSpan != null }
+            assertEquals(TrailRating.INTERMEDIATE, selected.profileChart?.selectedSpan?.rating)
+            val base = selected.profileBase
+
+            selected.eventSink(selected.sortEvent(SortOption(PathSort.Name)))
+            val sorted = awaitUntil { it.filter.sort == PathSort.Name }
+            assertEquals(selected.profileChart?.spans, sorted.profileChart?.spans, "sorting changes no stretch")
+            assertTrue(base === sorted.profileBase, "nor the chart under them")
+
+            sorted.eventSink(sorted.levelEvent(LevelOption(TrailRating.DIFFICULT)))
+            val black = awaitUntil { it.groups.size == 1 }
+            assertEquals(1, black.profileChart?.spanCount, "only the Difficult row's stretch")
+            assertEquals(null, black.profileChart?.selectedSpan, "the hidden selection is no longer shaded")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun noProfileNoChart() = runTest {
+        output = GetPath.Output(anns, ratedRides)
+        val screen = PathScreen(anns.uri.value, sport = "ride")
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
+            assertEquals(null, loaded.profileChart)
+            assertEquals(null, loaded.profile)
+            assertTrue(!loaded.summary(UnitSystem.Metric).toString().contains("path_climb_up"))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theSearchNarrowsAndNothingMatchingIsNotEmpty() = runTest {
+        output = GetPath.Output(anns, ratedRides)
+        val screen = PathScreen(anns.uri.value, sport = "ride")
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
+            loaded.query.edit { replace(0, length, "SUMMIT") }
+            val found = awaitUntil { it.groups.size == 2 }
+            assertEquals(listOf(ratedRides[2].uri, ratedRides[1].uri), found.groups.map { it.shown.uri })
+            found.query.edit { replace(0, length, "nowhere") }
+            val none = awaitUntil { it.groups.isEmpty() }
+            assertTrue(none.noMatches)
+            assertFalse(none.empty)
+            none.eventSink(PathEvent.ClearFilters)
+            val cleared = awaitUntil { it.groups.size == 4 }
+            assertEquals("", cleared.query.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun switchingSportDropsALevelNoRowHas() = runTest {
+        output =
+            GetPath.Output(
+                anns,
+                ratedRides + segment("h1", "Ann's Hike", "hike", 1_000.0).copy(trail = TrailAttributes(sacScale = TrailSacScale.HIKING)),
+            )
+        val screen = PathScreen(anns.uri.value, sport = "ride")
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
+            loaded.eventSink(loaded.levelEvent(LevelOption(TrailRating.DIFFICULT)))
+            val black = awaitUntil { it.groups.size == 1 }
+            black.eventSink(black.sportEvent("hike"))
+            val hike = awaitUntil { it.sport == "hike" && it.groups.size == 1 && !it.filtersActive }
+            assertEquals("Ann's Hike", hike.groups.single().shown.currentName)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -179,6 +483,21 @@ class PathPresenterTest {
             is PathListItem.Group -> item.group.shown.currentName
             is PathListItem.Section -> "[${item.name}: ${item.rows.joinToString { it.shown.currentName }}]"
         }
+    }
+
+    @Test
+    fun aServedLeaderReachesItsSegmentsRow() {
+        fun entry(rank: Int, elapsed: Long) =
+            LeaderboardEntry(
+                rank,
+                ProfileViewBasic(carol, Handle("carol.test")),
+                EffortView(SegmentViewBasic(stretch.uri, "Stretch", "ride", 2_100), stretch.uri, 0, elapsed, "2026-10-06"),
+            )
+        val leader = GetPath.SegmentLeader(stretch.uri, "ride", entry(1, 768), viewer = entry(12, 842))
+        val content = contentOf(output.copy(leaders = listOf(leader)), sport = null)
+        val row = content.groups.single { it.shown.uri == stretch.uri }
+        assertEquals(leader, content.leaderOf(row))
+        assertEquals(listOf(null), content.groups.filter { it !== row }.map(content::leaderOf).distinct(), "the others have none")
     }
 
     @Test
@@ -250,5 +569,62 @@ class PathPresenterTest {
         val state = PathState(ContentState(contentOf(single, null)))
         assertEquals(1, state.sections.size)
         assertTrue(!state.offersAllSections)
+    }
+
+    /** segments/trail-reports: the Trail page lists its segments' conditions, closed first, and marks a closed line on its map. */
+    @Test
+    fun conditionsListClosedFirstAndMarkTheMap() = runTest {
+        fun conditions(lead: String) =
+            TrailConditions(lead = lead, leadRiders = 1, riders = 1, latestAt = Clock.System.now(), tags = emptyList(), photoCount = 0)
+        rollUp =
+            GetPathConditions.Output(
+                segments =
+                    listOf(
+                        GetPathConditions.SegmentConditions(stretch.uri, stretch.currentName, conditions(TrailCondition.CLOSED)),
+                        GetPathConditions.SegmentConditions(wholeRide.uri, wholeRide.currentName, conditions(TrailCondition.MUDDY)),
+                    ),
+                segmentCount = 3,
+                photoCount = 0,
+            )
+        val screen = PathScreen(anns.uri.value)
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.conditions != null }
+            assertEquals(listOf(stretch.uri.value, wholeRide.uri.value), loaded.conditions!!.segments.map { it.uri })
+            assertNotNull(loaded.conditions!!.closedLine(stretch.uri.value))
+            assertEquals(listOf(stretch.uri.value), loaded.mapLines.filter { it.closed }.map { it.uri })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * segments/official-trail-status: the trail's own official status heads its card, and an officially closed segment is Closed on the
+     * map.
+     */
+    @Test
+    fun anOfficialClosureHeadsTheCardAndMarksTheMap() = runTest {
+        val closed = OfficialStatus(OfficialTrailState.CLOSED, checkedAt = Clock.System.now(), source = "Draper City")
+        output = GetPath.Output(anns.copy(officialStatus = closed), listOf(stretch, wholeRide, wholeRun))
+        rollUp =
+            GetPathConditions.Output(
+                segments =
+                    listOf(
+                        GetPathConditions.SegmentConditions(
+                            stretch.uri,
+                            stretch.currentName,
+                            TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                            closed,
+                        ),
+                    ),
+                segmentCount = 3,
+                photoCount = 0,
+            )
+        val screen = PathScreen(anns.uri.value)
+        test(screen, FakeNavigator(screen)) {
+            val loaded = awaitUntil { it.path != null && it.conditions?.official != null }
+            assertTrue(loaded.conditions!!.official!!.closed)
+            assertNotNull(loaded.conditions!!.closedLine(stretch.uri.value))
+            assertEquals(listOf(stretch.uri.value), loaded.mapLines.filter { it.closed }.map { it.uri })
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

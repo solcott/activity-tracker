@@ -108,9 +108,11 @@ class FeedFilterPresenterTest {
 
             var state = send(opened, FeedFilterEvent.ToggleType(ActivityType(Sport.ROW, SubSport.INDOOR)))
             assertEquals(Selection.Partial, gym(state).selection, "a sub-sport filed under the category counts")
+            assertEquals(1, gym(state).picked, "the row says how many of its types are picked")
 
             state = send(state, FeedFilterEvent.ToggleCategory(SportCategory.Gym))
             assertEquals(Selection.All, gym(state).selection)
+            assertEquals(gym(state).types.size, gym(state).picked)
             val draft = assertNotNull(state.typePicker).draft
             val gymTypes = SportCatalog.categories.first { it.category == SportCategory.Gym }.types
             assertEquals(true, gymTypes.all { type -> type in draft || ActivityType(type.sport) in draft })

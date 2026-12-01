@@ -104,6 +104,9 @@
         static var postPage: [String: PostPageState] { PostPackage.PostPageSamples.shared.all }
         static var postPageVariants: [String: PostPageState] { PostPackage.PostPageSamples.shared.variants }
         static var postQuotes: [String: PostQuotesState] { PostPackage.PostQuotesSamples.shared.all }
+        /// A subject's Comments screen (feed/comments) in each state it shows, states beyond content loading apart.
+        static var comments: [String: CommentsScreenState] { CommentsPackage.CommentsSamples.shared.all }
+        static var commentsVariants: [String: CommentsScreenState] { CommentsPackage.CommentsSamples.shared.variants }
         static var quoteSheet: [String: QuoteFields] {
             PostsPackage.QuoteSheetSamples.shared.all.merging(PostsPackage.QuoteSheetSamples.shared.variants) { first, _ in first }
         }
@@ -112,7 +115,7 @@
         /// host runs it: at the default, or narrowed for a narrowed feed.
         static var feed: [String: FeedState] { FeedPackage.FeedSamples.shared.all }
         static var feedVariants: [String: FeedState] { FeedPackage.FeedSamples.shared.variants }
-        static var feedFilterBar: FeedFilterState { feedFilter["loaded"]! }
+        static var feedFilterBar: FeedFilterState { FeedFilterPackage.FeedFilterSamples.shared.`default` }
         static func feedFilterBar(for state: FeedState) -> FeedFilterState {
             state.filter.isNarrowed ? FeedFilterPackage.FeedFilterSamples.shared.narrowed : feedFilterBar
         }
@@ -134,15 +137,26 @@
         /// The segment page (ios-native-charts) in each state it shows, states beyond content loading apart.
         static var segment: [String: SegmentState] { SegmentPackage.SegmentSamples.shared.all }
         static var segmentVariants: [String: SegmentState] { SegmentPackage.SegmentSamples.shared.variants }
+        /// Trail reports (segments/trail-reports): a segment's reports list in each loading state and the photo viewer; the Trail page
+        /// with its conditions is `path["conditions"]`.
+        static var trailReports: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsAll }
+        static var trailPhotos: TrailPhotosState { SegmentPackage.TrailReportSamples.shared.photos }
         /// Line charts for the design gallery: one untinted with a gap, and a segment's profile tinted by grade.
         static var plainChart: LineChart { AppPackage.chart.LineChartSamples.shared.plain }
         static var profileChart: LineChart { AppPackage.chart.LineChartSamples.shared.profile }
+        static var spannedChart: LineChart { AppPackage.chart.LineChartSamples.shared.spanned }
         /// An activity card's lines (ios-native-activity-page): a run's pace, inverted, and a ride's heart rate, each its average dashed.
         static var paceChart: LineChart { AppPackage.chart.LineChartSamples.shared.pace }
         static var heartRateChart: LineChart { AppPackage.chart.LineChartSamples.shared.heartRate }
         /// The activity page (ios-native-activity-page) in each state it shows, states beyond content loading apart.
         static var activityDetail: [String: ActivityDetailState] { DetailPackage.ActivityDetailSamples.shared.all }
         static var activityDetailVariants: [String: ActivityDetailState] { DetailPackage.ActivityDetailSamples.shared.variants }
+        /// The page's mosaic in each shape it takes (feed/activity-page-layout): a route with photos, a dive's photo alone, a ski day,
+        /// a strength session's sets, and an activity with neither route nor photos.
+        static var activityDetailMosaics: [String: ActivityDetailState] { DetailPackage.ActivityDetailMosaicSamples.shared.variants }
+        /// All data in each loading state, and opened from the laps' Show all.
+        static var activityData: [String: ActivityDataState] { DetailPackage.ActivityDataSamples.shared.all }
+        static var activityDataAtLaps: ActivityDataState { DetailPackage.ActivityDataSamples.shared.atLaps }
         /// The sample ride's laps and elevation cards and the charts they draw from, for a card on its own.
         static var rideLaps: MetricCard { DetailPackage.ActivityDetailSamples.shared.rideLaps }
         static var rideElevation: MetricCard { DetailPackage.ActivityDetailSamples.shared.rideElevation }
@@ -181,6 +195,7 @@
         /// Create segment (ios-native-create-segment) in each state it shows, states beyond content loading apart.
         static var createSegment: [String: CreateSegmentState] { SegmentPackage.CreateSegmentSamples.shared.all }
         static var createSegmentVariants: [String: CreateSegmentState] { SegmentPackage.CreateSegmentSamples.shared.variants }
+        static var trim: [String: TrimState] { TrimPackage.TrimSamples.shared.all }
         static var importActivity: [String: ImportActivityState] { RecordPackage.ImportActivitySamples.shared.all }
         static var importActivityVariants: [String: ImportActivityState] { RecordPackage.ImportActivitySamples.shared.variants }
         /// Record (ios-native-record) in each state it shows.
@@ -194,7 +209,7 @@
         static var clock: ShownClock {
             ShownClock.fixed(
                 atEpochSeconds: ExportedKotlinPackages.io.github.solcott.activitytracker.app.fixtures.Fixed.shared.NOW.epochSeconds,
-                zone: TimeZone(identifier: "UTC")!)
+                zone: .gmt)
         }
 
         /// A paged list in each state of ui/content-loading, around items a test gives.

@@ -7,11 +7,13 @@ import io.github.solcott.activitytracker.location.ElevationGain
 import io.github.solcott.activitytracker.location.GainLoss
 import io.github.solcott.activitytracker.location.SegmentPass
 import io.github.solcott.activitytracker.location.TimedPoint
+import io.github.solcott.activitytracker.location.medianOf
 import kotlin.math.roundToLong
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -72,7 +74,8 @@ internal fun JdbcTransaction.deleteEfforts(where: SegmentEfforts.() -> Op<Boolea
 
 /**
  * Replaces the efforts [where] selects with those [insert] writes, which returns the segments they're on, and recomputes the effort
- * elevation of every segment either set was on once, after both ([deleteEfforts]).
+ * elevation of every segment either set was on once, after both ([deleteEfforts]); the fit of every imported line the deleted efforts gave
+ * a distance to is dropped and both sets' lines are marked for refitting ([markLinesForRefit]).
  */
 internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boolean>, insert: () -> Collection<String>) {
     val segments =
@@ -80,8 +83,25 @@ internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boole
             .where { SegmentEfforts.where() }
             .withDistinct()
             .map { it[SegmentEfforts.segmentUri] }
+    // Lines whose fit drew on the efforts going lose it now, and are refitted from what's left (segments/trail-data-quality).
+    val fitted =
+        SegmentEfforts.select(SegmentEfforts.segmentUri)
+            .where { SegmentEfforts.where() and SegmentEfforts.fitM.isNotNull() }
+            .withDistinct()
+            .map { it[SegmentEfforts.segmentUri] }
     SegmentEfforts.deleteWhere { SegmentEfforts.where() }
-    recomputeEffortElevation(segments + insert())
+    markLinesForRefit(fitted, drop = true)
+    val inserted = insert()
+    recomputeEffortElevation(segments + inserted)
+    if (inserted.isNotEmpty()) {
+        markLinesForRefit(
+            SegmentEfforts.select(SegmentEfforts.segmentUri)
+                .where { (SegmentEfforts.segmentUri inList inserted.toSet()) and SegmentEfforts.fitM.isNotNull() }
+                .withDistinct()
+                .map { it[SegmentEfforts.segmentUri] },
+            drop = false,
+        )
+    }
 }
 
 /**
@@ -98,19 +118,12 @@ internal fun JdbcTransaction.recomputeEffortElevation(segmentUris: Collection<St
                         SegmentEfforts.elevationLossM.isNotNull()
                 }
                 .groupBy({ it[SegmentEfforts.authorDid] }, { it[SegmentEfforts.elevationGainM] to it[SegmentEfforts.elevationLossM] })
-        val gain = median(byAthlete.values.map { efforts -> median(efforts.map { it.first?.toDouble() }) })
-        val loss = median(byAthlete.values.map { efforts -> median(efforts.map { it.second?.toDouble() }) })
+        val gain = medianOf(byAthlete.values.mapNotNull { efforts -> medianOf(efforts.mapNotNull { it.first?.toDouble() }) })
+        val loss = medianOf(byAthlete.values.mapNotNull { efforts -> medianOf(efforts.mapNotNull { it.second?.toDouble() }) })
         Segments.update({ Segments.uri eq uri }) {
             it[effortGainM] = gain?.roundToLong()
             it[effortLossM] = loss?.roundToLong()
             it[effortAthletes] = byAthlete.size
         }
     }
-}
-
-private fun median(values: List<Double?>): Double? {
-    val sorted = values.filterNotNull().sorted()
-    if (sorted.isEmpty()) return null
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
 }

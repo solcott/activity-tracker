@@ -85,6 +85,7 @@ extension ScreenRegistry {
 
         // Posts (ios-native-post-card): a post's page and its quotes, drawn with the native post card; Report waits.
         registry.register(PostPageScreen.self, PostPageState.self) { state in PostPage(state: state) }
+        registry.register(CommentsScreen.self, CommentsScreenState.self) { state in CommentsView(state: state) }
         registry.register(PostQuotesScreen.self, PostQuotesState.self) { state in PostQuotesView(state: state) }
 
         // The feed (ios-native-feed), the Feed tab's root, with the native filter bar, activity, import and post cards.
@@ -112,9 +113,14 @@ extension ScreenRegistry {
 
         // The segment page (ios-native-charts), with the native chart, map and names.
         registry.register(SegmentScreen.self, SegmentState.self) { state in SegmentPage(state: state) }
+        // Trail reports (segments/trail-reports): every report on a segment and their photos full screen, over the segment or Trail page.
+        registry.register(TrailReportsScreen.self, TrailReportsState.self) { state in TrailReportsView(state: state) }
+        registry.register(TrailPhotosScreen.self, TrailPhotosState.self) { state in TrailPhotosView(state: state) }
 
         // The activity page (ios-native-activity-page), with the native map, charts, comments and menus.
         registry.register(ActivityDetailScreen.self, ActivityDetailState.self) { state in ActivityPage(state: state) }
+        // All data (feed/activity-page-layout): every figure, the avg/max table, the full tables and the sources, pushed over the page.
+        registry.register(ActivityDataScreen.self, ActivityDataState.self) { state in ActivityDataView(state: state) }
 
         // Threshold history (ios-native-leftovers), opened from Training zones, with the native step charts.
         registry.register(ThresholdHistoryScreen.self, ThresholdHistoryState.self) { state in ThresholdHistoryView(state: state) }
@@ -131,6 +137,7 @@ extension ScreenRegistry {
         registry.register(CreateDiveSiteScreen.self, CreateDiveSiteState.self) { state in CreateDiveSiteView(state: state) }
         // Create segment (ios-native-create-segment), over the activity page.
         registry.register(CreateSegmentScreen.self, CreateSegmentState.self) { state in CreateSegmentView(state: state) }
+        registry.register(TrimScreen.self, TrimState.self) { state in TrimActivityView(state: state) }
         // The import screen (ios-native-import), over the feed and, adding a recording, over the activity page.
         registry.register(ImportActivityScreen.self, ImportActivityState.self) { state in ImportActivityView(state: state) }
         // Record (ios-native-record), over the feed and from the recording's notification.

@@ -118,6 +118,9 @@ data class ActivityView(
 
 @Immutable @Serializable data class ActivityViewerState(val like: AtUri? = null)
 
+/** `app.activitytracker.feed.defs#commentViewerState`: the viewer's [like] on a comment. */
+@Immutable @Serializable data class CommentViewerState(val like: AtUri? = null)
+
 /**
  * `app.activitytracker.moderation.defs#label`: a label from a labeler the AppView trusts, already checked, newest, neither negated nor
  * expired. [value] is an open set: clients ignore values they don't know.
@@ -201,6 +204,9 @@ data class CommentView(
     val parent: StrongRef? = null,
     /** Labels on the comment; its commenter's are on [author]. Null when there are none. */
     val labels: List<LabelView>? = null,
+    /** Distinct athletes whose like the viewer is shown, while they may still see the comment. Null from an AppView that doesn't count. */
+    val likeCount: Long? = null,
+    val viewer: CommentViewerState? = null,
 ) {
     /** This comment as a strong ref, for a reply to it. */
     val ref: StrongRef
@@ -281,6 +287,17 @@ data class SegmentView(
      */
     val climb: String? = null,
     /**
+     * The effective trail details (segments/trail-detail-suggestions): each adopted community value over the importer's, the importer's
+     * from [SegmentRecord.trail] only for the segment importer's segment, cleaned; null when nothing is known.
+     */
+    val trail: TrailAttributes? = null,
+    /** One entry per detail [trail] holds: where it came from and, from `getSegment`, how riders confirmed it. */
+    val trailDetails: List<TrailDetailInfo> = emptyList(),
+    /** Open trail detail suggestions the viewer may see; only from `getSegment`. */
+    val trailSuggestions: List<TrailDetailSuggestionView> = emptyList(),
+    /** What riders reported (segments/trail-reports), as the viewer may see it; its photos only from `getSegment`. Null with no reports. */
+    val conditions: TrailConditions? = null,
+    /**
      * The current name: the latest adopted community name in effect, or [record]'s name (the original) when there's none. Null from older
      * AppViews; use [currentName].
      */
@@ -290,6 +307,8 @@ data class SegmentView(
     /** Open name proposals the viewer may see; only from `getSegment`. */
     val nameProposals: List<SegmentNameProposalView> = emptyList(),
     val viewer: SegmentViewerState? = null,
+    /** What its land manager says right now (segments/official-trail-status); null when nothing current is known. */
+    val officialStatus: OfficialStatus? = null,
 ) {
     /** [name], or the original name when the AppView didn't send one. */
     val currentName: String
@@ -325,7 +344,49 @@ data class PathView(
      * The sport groups among [sports] that go it one way only, other than alpine, each with its way, in app order (segments/segment-paths).
      */
     val oneWays: List<PathOneWay> = emptyList(),
+    /** As [PathRecord.trail], cleaned (segments/trail-attributes); null when nothing is known. */
+    val trail: TrailAttributes? = null,
+    /** What its land manager says right now (segments/official-trail-status); null when nothing current is known. */
+    val officialStatus: OfficialStatus? = null,
+    /** As [PathRecord.description] (segments/path-media); null for none. */
+    val description: OfficialTextView? = null,
+    /** As [PathRecord.photo], linked through the AppView (segments/path-media); null for none. */
+    val photo: OfficialPhotoView? = null,
 )
+
+/** `app.activitytracker.feed.defs#officialTextView`: a land manager's text about a trail (segments/path-media). */
+@Immutable @Serializable data class OfficialTextView(val text: String, val attribution: String, val license: String)
+
+/**
+ * `app.activitytracker.feed.defs#officialPhotoView`: a land manager's photo of a trail (segments/path-media), linked through the AppView.
+ */
+@Immutable @Serializable data class OfficialPhotoView(val image: ActivityMediaView.Image, val attribution: String, val license: String)
+
+/**
+ * `app.activitytracker.feed.defs#officialStatus`: whether a trail's land manager says it is open or closed right now
+ * (segments/official-trail-status), read live from their published layer. The same for every viewer.
+ */
+@Immutable
+@Serializable
+data class OfficialStatus(
+    /** An [OfficialTrailState] value. */
+    val state: String,
+    /** When a poll first saw this state; null when it was so before the first poll. */
+    val since: Instant? = null,
+    /** When the land manager's layer was last read successfully. */
+    val checkedAt: Instant,
+    /** Who sets it, such as "Draper City": at most 100 graphemes. */
+    val source: String,
+) {
+    val closed: Boolean
+        get() = state == OfficialTrailState.CLOSED
+}
+
+/** Known values of [OfficialStatus.state]; an open string. */
+object OfficialTrailState {
+    const val OPEN = "open"
+    const val CLOSED = "closed"
+}
 
 /**
  * `app.activitytracker.feed.defs#pathOneWay`: a [sport] group that goes a path one way only, in [direction], a segment direction's word
@@ -382,6 +443,70 @@ data class SegmentViewerState(
     val canProposeName: Boolean = false,
     /** The viewer has an effort on the segment, so may vote on its name proposals; only from `getSegment`. */
     val canVoteOnNames: Boolean = false,
+    /** The viewer may suggest trail detail values (segments/trail-detail-suggestions); only from `getSegment`. */
+    val canSuggestTrailDetails: Boolean = false,
+    /** [TrailDetail] names the viewer may not suggest now: in a cooldown, or holding their own open suggestion; only from `getSegment`. */
+    val closedTrailDetails: List<String> = emptyList(),
+    /** The viewer has an effort on the segment, so may confirm its trail details and vote on suggestions; only from `getSegment`. */
+    val canVoteOnTrailDetails: Boolean = false,
+    /** The viewer has an effort on the segment dated in the last 14 days; only from `getSegment`. */
+    val recentEffort: Boolean = false,
+    /** The viewer may post a trail report on the segment now (segments/trail-reports); only from `getSegment`. */
+    val canReportConditions: Boolean = false,
+    /** When the viewer's newest effort on the segment began, only when in the last 30 days; only from `getSegment`. */
+    val lastEffortAt: Instant? = null,
+)
+
+/**
+ * `app.activitytracker.feed.defs#trailDetailInfo`: where one served trail [detail] came from and how riders see it
+ * (segments/trail-detail-suggestions). Never says who confirmed it.
+ */
+@Immutable
+@Serializable
+data class TrailDetailInfo(
+    /** A [TrailDetail] name. */
+    val detail: String,
+    /** A [TrailSource] value. */
+    val source: String,
+    /** For a [TrailSource.COMMUNITY] value: the distinct riders whose up votes adopted it. */
+    val riders: Int? = null,
+    /** Distinct riders who said it's still right in the last 365 days; only from `getSegment`. */
+    val confirmations: Int? = null,
+    /** The month of the latest confirmation, `YYYY-MM`, once at least 2 riders confirmed; only from `getSegment`. */
+    val confirmedMonth: String? = null,
+    /** Riders recently say it changed; only from `getSegment`. */
+    val mayHaveChanged: Boolean = false,
+    /** The viewer's own counted confirmation; only from `getSegment`. */
+    val viewerConfirmation: TrailDetailViewerVote? = null,
+)
+
+/** `app.activitytracker.feed.defs#trailDetailSuggestionView`: an open trail detail suggestion with its totals. */
+@Immutable
+@Serializable
+data class TrailDetailSuggestionView(
+    val uri: AtUri,
+    /** The version votes count for. */
+    val cid: Cid,
+    /** A [TrailDetail] name. */
+    val detail: String,
+    /** Only [detail]'s fields. */
+    val value: TrailAttributes,
+    val author: ProfileViewBasic,
+    /** When it was accepted, or last edited. */
+    val openedAt: Instant,
+    val up: Int,
+    val down: Int,
+    val viewerVote: TrailDetailViewerVote? = null,
+)
+
+/** `app.activitytracker.feed.defs#trailDetailViewerVote`: the viewer's own counted vote or confirmation. */
+@Immutable
+@Serializable
+data class TrailDetailViewerVote(
+    /** The vote record, in the viewer's `interactions` space. */
+    val uri: AtUri,
+    /** A [TrailDetailVoteDirection] value. */
+    val direction: String,
 )
 
 /** `app.activitytracker.feed.defs#segmentViewBasic` */

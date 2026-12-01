@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -15,37 +16,36 @@ import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.spatialk.geojson.MultiLineString
+import org.maplibre.spatialk.geojson.MultiPoint
+import org.maplibre.spatialk.geojson.Position
 
 /**
- * An activity's route as the map draws it, shared by the live map and the feed's map images: [routeJson] (a [lineJson]) in [color] on a
- * white casing, then [above] (the live map's highlighted stretch), then [markers] on top.
+ * An activity's route as the map draws it, shared by the live map and the feed's map images: [route] (a [lineGeoJson]) as a thin line in
+ * [color] with no casing, then [above] (the live map's highlighted stretch), then [markers] on top.
  */
 @Composable
 internal fun RouteLayers(
-    routeJson: String,
+    route: GeoJsonData,
     markers: RouteMarkers<GeoPoint>?,
     color: Color,
+    dashed: Boolean = false,
     above: @Composable () -> Unit = {},
 ) {
-    val route = rememberGeoJsonSource(GeoJsonData.JsonString(routeJson))
-    LineLayer(
-        id = "route-casing",
-        source = route,
-        color = const(Color.White),
-        width = const(7.dp),
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-    )
+    val routeSource = rememberGeoJsonSource(route)
     LineLayer(
         id = "route",
-        source = route,
+        source = routeSource,
         color = const(color),
-        width = const(4.dp),
+        width = const(3.dp),
+        // MapLibre measures dashes in line widths: short dashes with room between, as a trim's cut parts are drawn.
+        dasharray = if (dashed) const(listOf(CUT_DASH, CUT_SPACE)) else const(emptyList<Number>()),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )
     above()
-    markers?.let { RouteMarkerLayers(it) }
+    // MapLibre Compose can't replace a source's data, so markers that move (a trim's kept ends) make new sources.
+    markers?.let { key(it) { RouteMarkerLayers(it) } }
 }
 
 /**
@@ -54,8 +54,8 @@ internal fun RouteLayers(
  */
 @Composable
 private fun RouteMarkerLayers(markers: RouteMarkers<GeoPoint>) {
-    val connectorJson = remember(markers.breaks) { lineJson(markers.breaks.map { listOf(it.stop, it.resume) }) }
-    val connectors = rememberGeoJsonSource(GeoJsonData.JsonString(connectorJson))
+    val connectorData = remember(markers.breaks) { lineGeoJson(markers.breaks.map { listOf(it.stop, it.resume) }) }
+    val connectors = rememberGeoJsonSource(connectorData)
     LineLayer(
         id = "route-break-connectors",
         source = connectors,
@@ -91,7 +91,7 @@ private fun RouteMarkerLayers(markers: RouteMarkers<GeoPoint>) {
 
 /** A dot at each of [at] of [radius], ringed [ringWidth] wide (MapLibre strokes outside a circle's radius, so the ring is taken off it). */
 @Composable
-private fun MarkerLayer(
+internal fun MarkerLayer(
     id: String,
     at: ImmutableList<GeoPoint>,
     radius: Dp,
@@ -99,7 +99,7 @@ private fun MarkerLayer(
     ring: Color,
     ringWidth: Dp = RouteMarkers.RING,
 ) {
-    val source = rememberGeoJsonSource(GeoJsonData.JsonString(pointsJson(at)))
+    val source = rememberGeoJsonSource(pointsGeoJson(at))
     CircleLayer(
         id = id,
         source = source,
@@ -110,12 +110,14 @@ private fun MarkerLayer(
     )
 }
 
-/** A GeoJSON MultiPoint of [points], longitude first. */
-internal fun pointsJson(points: List<GeoPoint>): String =
-    points.joinToString(",", prefix = """{"type":"MultiPoint","coordinates":[""", postfix = "]}") { (lat, lng) -> "[$lng,$lat]" }
+/** A GeoJSON MultiPoint of [points]. */
+internal fun pointsGeoJson(points: List<GeoPoint>): GeoJsonData = GeoJsonData.Features(MultiPoint(points.map { it.toPosition() }))
 
-/** A GeoJSON MultiLineString of [pieces]; GeoJSON orders each position longitude first. */
-internal fun lineJson(pieces: List<List<GeoPoint>>): String =
-    pieces.joinToString(",", prefix = """{"type":"MultiLineString","coordinates":[""", postfix = "]}") { piece ->
-        piece.joinToString(",", prefix = "[", postfix = "]") { (lat, lng) -> "[$lng,$lat]" }
-    }
+/** A GeoJSON MultiLineString of [pieces], leaving out any piece of fewer than two points, which no line string can hold. */
+internal fun lineGeoJson(pieces: List<List<GeoPoint>>): GeoJsonData =
+    GeoJsonData.Features(MultiLineString(pieces.filter { it.size >= 2 }.map { piece -> piece.map { it.toPosition() } }))
+
+internal fun GeoPoint.toPosition(): Position = Position(longitude = lng, latitude = lat)
+
+private const val CUT_DASH = 1
+private const val CUT_SPACE = 2

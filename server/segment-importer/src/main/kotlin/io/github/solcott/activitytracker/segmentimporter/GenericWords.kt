@@ -8,6 +8,10 @@ internal class GenericWords private constructor(val language: String, private va
     val known: Boolean
         get() = words.isNotEmpty()
 
+    /** Its generic words, longest first, lowercased: what [NameAgreement] drops wherever they stand. */
+    val phrases: List<String>
+        get() = words.map { it.lowercase() }
+
     /**
      * [name], one OSM, route or agency name, without a trailing generic word: from each side of a `<Parent> - <Section>` name, and from
      * before a trailing parenthesised qualifier.

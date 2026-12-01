@@ -3,7 +3,7 @@ import SwiftUI
 /// The feed (feed/feed-filter, feed/posts, feed/import-cards, data/outbox), the Feed tab's root, drawn from the states `FeedPresenter`
 /// publishes: one inset grouped list of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
 /// refresh's failure and a failed action, the segments and grouping prompts, and the timeline as native activity, import and post cards
-/// in its order, or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
+/// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
 /// load's progress or failure shows under it. Its large title names the scope, which a chip leading the filters chooses (a large
 /// title shows no title menu) as the title's menu does once it collapses inline; Add sits in the bar; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
 ///
@@ -13,7 +13,7 @@ import SwiftUI
 struct FeedPage: View {
     let state: FeedState
     /// The filter bar's state where no host runs it (previews and snapshots); never given in the app.
-    var filterSample: FeedFilterState? = nil
+    var filterSample: FeedFilterState?
     @Environment(\.hostRecord) private var record
     @Environment(\.clock) private var clock
 
@@ -23,14 +23,15 @@ struct FeedPage: View {
             filterBar.listStatusRow()
             switch shown.sealedType() {
             case .progress:
-                AppProgress().frame(maxWidth: .infinity).padding(.vertical, 24).listStatusRow()
+                FirstLoadStatus(error: nil, inList: true, retry: refresh)
             case .failure(let failure):
-                ErrorMessage(failure.value.error, retry: refresh).frame(maxWidth: .infinity).padding(.vertical, 24).listStatusRow()
+                FirstLoadStatus(error: failure.value.error, inList: true, retry: refresh)
             case .content:
                 loaded
             }
         }
         .listStyle(.insetGrouped)
+        .cardSpacing()
         .pullToRefresh(refreshing: refreshing(shown)) { refresh() }
         .pageTitle(Text(FeedTexts.shared.title(state: state))) { addMenu }
         .toolbarTitleMenu { scopeMenu }
@@ -100,7 +101,7 @@ struct FeedPage: View {
                 }
             }
         } label: {
-            Image(.add).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            AppIconLabel(.add)
         }
         .accessibilityLabel(Text(FeedTexts.shared.add()))
     }
@@ -129,8 +130,15 @@ struct FeedPage: View {
         if state.askGroups {
             Section { GroupsPrompt(send: send) }
         }
+        let days = state.dayHeaders(now: clock.now, zone: clock.kotlinZone)
         ForEach(items, id: \.key) { entry in
-            Section { row(entry.item) }
+            Section {
+                row(entry.item)
+            } header: {
+                if let day = days[entry.key] {
+                    DayHeader(text: day)
+                }
+            }
         }
         if let empty = FeedTexts.shared.empty(state: state) {
             VStack(spacing: 8) {
@@ -155,13 +163,11 @@ struct FeedPage: View {
 
     @ViewBuilder private func row(_ item: Any) -> some View {
         if let activity = item as? TimelineItem.Activity {
-            let uri = activity.view.uri.value
             ActivityCardView(
-                content: ActivityCardContent.Companion.shared.of(activity: activity.view, viewerDid: state.viewerDid),
-                revealed: state.revealed.contains(key: uri),
-                send: { send(FeedEvent.Activity(event: $0)) },
-                reveal: { state.revealed.eventSink(uri) }
-            )
+                activity: activity.view,
+                viewerDid: state.viewerDid,
+                revealed: state.revealed
+            ) { send(FeedEvent.Activity(event: $0)) }
         } else if let card = item as? TimelineItem.ImportCard {
             FeedImportCard(card: card.card) { send(FeedEvent.OpenImportBatch(card: card.card)) }
         } else if let post = item as? TimelineItem.Post {
@@ -182,6 +188,20 @@ struct FeedPage: View {
 
     private func send(_ event: any FeedEvent) {
         state.eventSink(event)
+    }
+}
+
+/// A day's header over its first item in the timeline (feed/feed-cards): "Today", "Yesterday" or the date, as Kotlin places them
+/// (`FeedDays`), set as a heading in the list's own type rather than a section's small caps.
+struct DayHeader: View {
+    let text: any AppText
+
+    var body: some View {
+        Text(text)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(.primary)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -229,13 +249,11 @@ struct FeedImportCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Avatar(url: card.author.avatar, name: AppStrings.string(ImportCardTexts.shared.author(card: card)), size: 32)
-                    .blur(radius: ImportCardTexts.shared.avatarBlurred(card: card) ? 6 : 0)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ImportCardTexts.shared.author(card: card)).font(.subheadline.weight(.semibold))
-                    Text(ImportCardTexts.shared.range(card: card, zone: clock.kotlinZone)).font(.footnote).foregroundStyle(.secondary)
-                }
+            CardAuthorLine(
+                avatar: card.author.avatar, name: ImportCardTexts.shared.author(card: card),
+                blurred: ImportCardTexts.shared.avatarBlurred(card: card)
+            ) {
+                Text(ImportCardTexts.shared.range(card: card, zone: clock.kotlinZone))
             }
             Text(ImportCardTexts.shared.title(card: card)).font(.headline)
             Text(ImportCardTexts.shared.summary(card: card, units: stats.units)).font(.subheadline)

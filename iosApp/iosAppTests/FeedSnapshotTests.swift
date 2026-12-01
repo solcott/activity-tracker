@@ -13,7 +13,7 @@ import Testing
 struct FeedSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "unsent", "paused", "imported", "posts", "reposted",
-        "quotes", "askingGroups",
+        "quotes", "askingGroups", "days",
     ]
     nonisolated private static let variants = [
         "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow",

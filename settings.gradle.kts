@@ -99,6 +99,9 @@ listOf(
         "feature/segment/api",
         "feature/segment/presenter",
         "feature/segment/ui",
+        "feature/trim/api",
+        "feature/trim/presenter",
+        "feature/trim/ui",
         "feature/settings/api",
         "feature/settings/presenter",
         "feature/settings/ui",
@@ -123,10 +126,14 @@ listOf(
         "feature/post/api",
         "feature/post/presenter",
         "feature/post/ui",
+        "feature/comments/api",
+        "feature/comments/presenter",
+        "feature/comments/ui",
         "web/sqlite-worker",
         "server/appview",
         "server/segment-importer",
         "server/terrain",
+        "server/trail-datasets",
     )
     .forEach { dir ->
         val path = ":" + dir.replace('/', '-')

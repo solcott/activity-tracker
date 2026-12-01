@@ -28,15 +28,13 @@ struct ProposePlaceNameSheet: View {
                         Button(.actionCancel) { send(ProposePlaceNameEvent.Cancel.shared) }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        if state.sending {
-                            AppProgress(small: true)
-                        } else {
-                            Button {
-                                send(ProposePlaceNameEvent.Send.shared)
-                            } label: {
-                                Text(ProposePlaceNameTexts.shared.confirm(state: state))
-                            }
-                            .disabled(!state.canSend)
+                        AppBarAction(
+                            ProposePlaceNameTexts.shared.confirm(state: state),
+                            busy: state.sending,
+                            smallSpinner: true,
+                            enabled: state.canSend
+                        ) {
+                            send(ProposePlaceNameEvent.Send.shared)
                         }
                     }
                 }
@@ -138,23 +136,15 @@ private struct PlaceNamesModifier: ViewModifier {
     }
 
     private var presented: Binding<Bool> {
-        Binding(
-            get: { record != nil && fields.sheet != nil },
-            set: { isShown in
-                if !isShown && fields.sheet != nil {
-                    fields.eventSink(PlaceNameEvent.Sheet(event: ProposePlaceNameOuterEvent.Closed.shared))
-                }
-            })
+        .shown(record != nil && fields.sheet != nil) {
+            fields.eventSink(PlaceNameEvent.Sheet(event: ProposePlaceNameOuterEvent.Closed.shared))
+        }
     }
 
     private var confirming: Binding<Bool> {
-        Binding(
-            get: { fields.confirmDelete != nil && shown == nil },
-            set: { isShown in
-                if !isShown && fields.confirmDelete != nil {
-                    fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: false))
-                }
-            })
+        .shown(fields.confirmDelete != nil && shown == nil) {
+            fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: false))
+        }
     }
 
     private func outer(_ event: any SubCircuitOuterEvent) {

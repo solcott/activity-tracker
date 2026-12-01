@@ -93,6 +93,17 @@ class ActivityDraftTest {
     }
 
     @Test
+    fun aTitleAndDescriptionFromAFileAreTrimmedAndCutToTheirLimits() {
+        val draft =
+            ActivityDraft.fromImport(imported(emptyList()), ActivityType(Sport.RUN), title = "  ${"t".repeat(140)}")
+                .withDetails(description = "n".repeat(1_500), diveSite = null, photos = emptyList())
+        val record = draft.toRecord(start)
+        assertEquals("t".repeat(ActivityRecord.MAX_TITLE_GRAPHEMES), record.title)
+        assertEquals("n".repeat(ActivityRecord.MAX_DESCRIPTION_GRAPHEMES), record.description)
+        assertNull(draft.copy(title = " ", description = "\n").toRecord(start).title, "blank saves none")
+    }
+
+    @Test
     fun aPoolSwimsLengthsGoInTheStreamsAndItsPoolLengthOnTheRecord() {
         val streams = ActivityStreamData(time = listOf(0, 30), lengths = listOf(Length(0, 30, SwimStroke.FREESTYLE, 15)))
         val swim = imported(emptyList()).copy(poolLengthCentimeters = 2500, streams = streams)
@@ -344,6 +355,14 @@ class ActivityDraftTest {
         val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null, zone = TimeZone.of("Europe/Paris"))
 
         assertEquals(120, draft.toRecord(start).utcOffset, "Paris in September is on summer time")
+    }
+
+    @Test
+    fun aRecordingNamesTheAppAsItsDevice() {
+        val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)
+        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null)
+
+        assertEquals(inAppRecorderName, draft.toRecord(start).device, "null on desktop and web, which can't record")
     }
 
     @Test

@@ -18,6 +18,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.uploads_cancel
@@ -38,6 +41,7 @@ internal fun ItemRow(item: UploadItem, state: UploadsState) {
     Column {
         Row(
             Modifier.fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Bleed)
                 .then(
                     if (opens && uri != null) {
                         Modifier.clickable(role = Role.Button) { state.eventSink(UploadsEvent.OpenActivity(uri.value)) }
@@ -45,7 +49,7 @@ internal fun ItemRow(item: UploadItem, state: UploadsState) {
                         Modifier
                     },
                 )
-                .padding(vertical = 4.dp),
+                .highlightInset(clickable = opens && uri != null),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -92,16 +96,6 @@ private fun CancelButton(name: AppText, busy: Boolean, onClick: () -> Unit) {
     AppTextButton(onClick = onClick, Modifier.semantics { contentDescription = description }, enabled = !busy) {
         Text(stringResource(Res.string.uploads_cancel))
     }
-}
-
-@Composable
-internal fun SectionTitle(text: String) {
-    Text(
-        text,
-        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 @Composable

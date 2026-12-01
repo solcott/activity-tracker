@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
+import io.github.solcott.activitytracker.app.boards.RankBoards
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.divesites.RegularsMeta
 import io.github.solcott.activitytracker.lexicon.Did
@@ -44,6 +45,9 @@ data class DiveSiteRegularsState(
 
     /** Whether [entry]'s rank is drawn in the accent colour: the top regular alone. */
     fun accents(entry: DiveSiteRegularEntry): Boolean = entry.rank == 1
+
+    /** Whether [entry] is the viewer's own, marked as theirs wherever it shows. */
+    fun isOwn(entry: DiveSiteRegularEntry): Boolean = RankBoards.isOwn((entries.meta?.viewer ?: viewerEntry)?.athlete, entry.athlete)
 }
 
 sealed interface DiveSiteRegularsEvent {

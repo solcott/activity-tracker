@@ -5,6 +5,7 @@ import AppCommonApi
 import ComSlackCircuitCircuitRuntime
 import ComSlackCircuitCircuitxSubcircuit
 import CoreTextfield
+import FeatureCommentsApi
 import FeatureDetailApi
 import FeatureDivesiteApi
 import FeatureEditApi
@@ -197,6 +198,8 @@ typealias VisibilityFields = AppPackage.visibility.VisibilityFields
 typealias VisibilityEvent = AppPackage.visibility.VisibilityEvent
 typealias CategoryVisibility = AppPackage.visibility.CategoryVisibility
 typealias VisibilityTexts = AppPackage.visibility.VisibilityTexts
+typealias DetailsSummary = AppPackage.visibility.DetailsSummary
+typealias DetailsSummaryLine = AppPackage.visibility.DetailsSummaryLine
 typealias ContentShown = AppPackage.ContentShown
 typealias PagedShown = AppPackage.PagedShown
 typealias SignInAgainNotice = AppPackage.SignInAgainNotice
@@ -270,6 +273,7 @@ typealias DiveSiteRegularsState = DiveSitePackage.DiveSiteRegularsState
 typealias DiveSiteRegularsEvent = DiveSitePackage.DiveSiteRegularsEvent
 typealias LexiconAppPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app
 typealias SegmentView = LexiconAppPackage.SegmentView
+typealias OfficialPhotoView = LexiconAppPackage.OfficialPhotoView
 typealias LeaderboardEntry = LexiconAppPackage.LeaderboardEntry
 typealias MayorEntry = LexiconAppPackage.MayorEntry
 typealias DiveSiteRegularEntry = LexiconAppPackage.DiveSiteRegularEntry
@@ -298,6 +302,8 @@ typealias ActivityListPackage = AppPackage.activitylist
 typealias ActivityCardContent = ActivityListPackage.ActivityCardContent
 typealias ActivityListEvent = ActivityListPackage.ActivityListEvent
 typealias LockLine = ActivityListPackage.LockLine
+typealias CardPreviewOption = ActivityListPackage.CardPreviewOption
+typealias CardRunRow = ActivityListPackage.CardRunRow
 typealias NoticeText = AppPackage.moderation.NoticeText
 typealias Revealed = AppPackage.moderation.Revealed
 typealias LabeledText = TextPackage.LabeledText
@@ -363,7 +369,7 @@ typealias BlurReason = ExportedKotlinPackages.io.github.solcott.activitytracker.
 typealias ModerationTexts = AppPackage.moderation.ModerationTexts
 
 // Posts (ios-native-post-card): the post card's content and events, the quote sheet, the comment list, the post page and the quotes
-// list, and the profile's Posts tab. Kotlin's loaded `PostPage` is `LoadedPostPage` here, beside the native `PostPage` view.
+// list, the comments block and Comments screen, and the profile's Posts tab. Kotlin's loaded `PostPage` is `LoadedPostPage` here, beside the native `PostPage` view.
 typealias PostsPackage = AppPackage.posts
 typealias PostPackage = AppPackage.post
 typealias InteractionsPackage = AppPackage.interactions
@@ -385,6 +391,14 @@ typealias CommentMenuItem = InteractionsPackage.CommentMenuItem
 typealias CommentConfirmation = InteractionsPackage.CommentConfirmation
 typealias CommentAction = InteractionsPackage.CommentAction
 typealias LikesList = InteractionsPackage.LikesList
+typealias CommentsPreview = InteractionsPackage.CommentsPreview
+typealias CommentPreviewRow = InteractionsPackage.CommentPreviewRow
+typealias CommentsPreviewEvent = InteractionsPackage.CommentsPreviewEvent
+typealias CommentsPackage = AppPackage.comments
+typealias CommentsScreen = CommentsPackage.CommentsScreen
+typealias CommentsScreenState = CommentsPackage.CommentsScreenState
+typealias CommentsScreenEvent = CommentsPackage.CommentsScreenEvent
+typealias CommentsPage = CommentsPackage.CommentsPage
 typealias PostPageScreen = PostPackage.PostPageScreen
 typealias PostPageState = PostPackage.PostPageState
 typealias PostPageEvent = PostPackage.PostPageEvent
@@ -453,6 +467,7 @@ typealias MapBreak = AppPackage.MapBreak
 typealias MapBounds = AppPackage.MapBounds
 typealias MapFrame = AppPackage.MapFrame
 typealias RouteEnds = AppPackage.RouteEnds
+typealias ShownRoute = AppPackage.ShownRoute
 typealias GeoPoint = ExportedKotlinPackages.io.github.solcott.activitytracker.location.GeoPoint
 typealias PlaceTexts = SegmentPackage.PlaceTexts
 typealias PlaceNameTexts = NamesPackage.PlaceNameTexts
@@ -478,10 +493,13 @@ typealias SegmentMapEvent = SegmentPackage.SegmentMapEvent
 typealias SegmentMapContent = SegmentPackage.SegmentMapContent
 typealias SegmentCredit = SegmentPackage.SegmentCredit
 typealias SegmentCreditTexts = SegmentPackage.SegmentCreditTexts
+typealias CreditLine = SegmentPackage.CreditLine
+typealias PathMediaTexts = SegmentPackage.PathMediaTexts
 typealias SegmentBrowseScreen = SegmentPackage.SegmentBrowseScreen
 typealias SegmentBrowseState = SegmentPackage.SegmentBrowseState
 typealias SegmentBrowseEvent = SegmentPackage.SegmentBrowseEvent
 typealias SegmentBrowseTexts = SegmentPackage.SegmentBrowseTexts
+typealias BrowseChip = SegmentPackage.BrowseChip
 typealias BrowsedRow = SegmentPackage.BrowsedRow
 typealias BrowseRow = SegmentPackage.BrowseRow
 typealias PathScreen = SegmentPackage.PathScreen
@@ -490,6 +508,19 @@ typealias PathEvent = SegmentPackage.PathEvent
 typealias PathContent = SegmentPackage.PathContent
 typealias PathListItem = SegmentPackage.PathListItem
 typealias PathTexts = SegmentPackage.PathTexts
+typealias TrailDetail = SegmentPackage.TrailDetail
+typealias TrailDetailGroup = SegmentPackage.TrailDetailGroup
+typealias TrailTexts = SegmentPackage.TrailTexts
+typealias TrailFields = SegmentPackage.TrailFields
+typealias TrailSheet = SegmentPackage.TrailSheet
+typealias SuggestionRow = SegmentPackage.SuggestionRow
+typealias TrailPicker = SegmentPackage.TrailPicker
+typealias TrailPickOption = SegmentPackage.TrailPickOption
+typealias QuickCheck = SegmentPackage.QuickCheck
+typealias QuickCheckRow = SegmentPackage.QuickCheckRow
+typealias MissingDetail = SegmentPackage.MissingDetail
+typealias VaryingSegment = SegmentPackage.VaryingSegment
+typealias TrailEvent = SegmentPackage.TrailEvent
 typealias SegmentGroupRow = SegmentPackage.SegmentGroupRow
 typealias GroupSwitcher = SegmentPackage.GroupSwitcher
 typealias GroupDirection = SegmentPackage.GroupDirection
@@ -503,6 +534,8 @@ typealias MapBrowseTexts = AppPackage.browse.MapBrowseTexts
 typealias SegmentsMap = AppPackage.SegmentsMap
 typealias MapSegment = AppPackage.MapSegment
 typealias MapSegmentRole = AppPackage.MapSegmentRole
+typealias RatingLegendEntry = AppPackage.RatingLegendEntry
+typealias TrailRating = SegmentPackage.TrailRating
 typealias MapViewport = AppPackage.MapViewport
 typealias MapCameraRequest = AppPackage.MapCameraRequest
 typealias AcceptInviteScreen = InvitesPackage.AcceptInviteScreen
@@ -514,7 +547,9 @@ typealias LineChart = AppPackage.chart.LineChart
 typealias LinePoint = AppPackage.chart.LinePoint
 typealias ChartTick = AppPackage.chart.ChartTick
 typealias ChartDot = AppPackage.chart.ChartDot
+typealias ChartSpan = AppPackage.chart.ChartSpan
 typealias ChartAxis = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.ChartAxis
+typealias ZoneTone = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.ZoneTone
 typealias BandStop = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.BandStop
 typealias SegmentScreen = SegmentPackage.SegmentScreen
 typealias SegmentState = SegmentPackage.SegmentState
@@ -522,9 +557,38 @@ typealias SegmentEvent = SegmentPackage.SegmentEvent
 typealias SegmentPageTexts = SegmentPackage.SegmentPageTexts
 typealias SegmentProfile = SegmentPackage.SegmentProfile
 typealias MayorSummary = SegmentPackage.MayorSummary
+typealias LeaderboardSummary = SegmentPackage.LeaderboardSummary
+typealias SegmentFigure = SegmentPackage.SegmentFigure
+typealias SegmentTrail = SegmentPackage.SegmentTrail
 typealias SegmentTexts = SegmentPackage.SegmentTexts
 typealias EffortTexts = SegmentPackage.EffortTexts
 typealias EffortView = LexiconAppPackage.EffortView
+// Trail reports (segments/trail-reports): the Segment page's Conditions card and report sheet, the reports list, the photo viewer and the
+// Trail page's card. Their sheet, fields and event are named apart from the moderation report sheet's.
+typealias TrailReportFields = SegmentPackage.ReportFields
+typealias TrailReportEvent = SegmentPackage.ReportEvent
+typealias TrailReportSheet = SegmentPackage.ReportSheet
+typealias TrailAddPhotos = SegmentPackage.AddPhotos
+typealias ConditionsCard = SegmentPackage.ConditionsCard
+typealias OfficialStatusBand = SegmentPackage.OfficialStatusBand
+typealias ReportNote = SegmentPackage.ReportNote
+typealias PhotoThumb = SegmentPackage.PhotoThumb
+typealias TagToggle = SegmentPackage.TagToggle
+typealias ReportPhotoChoice = SegmentPackage.ReportPhotoChoice
+typealias RidePhotos = SegmentPackage.RidePhotos
+typealias RidePhoto = SegmentPackage.RidePhoto
+typealias TrailReportTexts = SegmentPackage.TrailReportTexts
+typealias TrailReportsScreen = SegmentPackage.TrailReportsScreen
+typealias TrailReportsState = SegmentPackage.TrailReportsState
+typealias TrailReportsEvent = SegmentPackage.TrailReportsEvent
+typealias TrailReportRow = SegmentPackage.TrailReportRow
+typealias TrailPhotosScreen = SegmentPackage.TrailPhotosScreen
+typealias TrailPhotosState = SegmentPackage.TrailPhotosState
+typealias TrailPhotosEvent = SegmentPackage.TrailPhotosEvent
+typealias TrailPhotoPage = SegmentPackage.TrailPhotoPage
+typealias PathConditionsCard = SegmentPackage.PathConditionsCard
+typealias PathConditionRow = SegmentPackage.PathConditionRow
+typealias MapSegmentLine = AppPackage.MapSegmentLine
 // The activity page (ios-native-activity-page): its contract, what its figures, cards, zones, laps and own lines say, and its menu.
 typealias DetailPackage = AppPackage.detail
 typealias ActivityDetailScreen = DetailPackage.ActivityDetailScreen
@@ -574,6 +638,19 @@ typealias CombinationTexts = DetailPackage.CombinationTexts
 typealias DataSources = DetailPackage.DataSources
 typealias DataSourceRow = DetailPackage.DataSourceRow
 typealias ChartSource = DetailPackage.ChartSource
+// The activity page's mosaic and All data (feed/activity-page-layout): which tiles the mosaic holds, the section chips, and All data's
+// screen, what it shows and its words.
+typealias MediaMosaic = AppPackage.media.MediaMosaic
+typealias PageJump = DetailPackage.PageJump
+typealias ActivityPageCards = DetailPackage.ActivityPageCards
+typealias CardRow = DetailPackage.CardRow
+typealias ActivityDataScreen = DetailPackage.ActivityDataScreen
+typealias ActivityDataState = DetailPackage.ActivityDataState
+typealias ActivityDataEvent = DetailPackage.ActivityDataEvent
+typealias ActivityData = DetailPackage.ActivityData
+typealias ActivityDataTexts = DetailPackage.ActivityDataTexts
+typealias DataSection = DetailPackage.DataSection
+typealias DataSectionOption = DetailPackage.DataSectionOption
 typealias DataKind = ExportedKotlinPackages.io.github.solcott.activitytracker.data.activity.DataKind
 typealias CombinePickerScreen = DetailPackage.CombinePickerScreen
 typealias CombinePickerState = DetailPackage.CombinePickerState
@@ -599,7 +676,9 @@ typealias EditActivityEvent = EditPackage.EditActivityEvent
 typealias EditActivityTexts = EditPackage.EditActivityTexts
 typealias ActivityDetailsFields = EditPackage.ActivityDetailsFields
 typealias DetailsEvent = EditPackage.DetailsEvent
+typealias CardPreviewField = EditPackage.CardPreviewField
 typealias DetailsFormTexts = EditPackage.DetailsFormTexts
+typealias ActivityTextLimits = EditPackage.ActivityTextLimits
 typealias EditMedia = EditPackage.EditMedia
 typealias ManualActivityScreen = RecordPackage.ManualActivityScreen
 typealias ManualActivityState = RecordPackage.ManualActivityState
@@ -624,6 +703,18 @@ typealias CreateSegmentEvent = SegmentPackage.CreateSegmentEvent
 typealias CreateSegmentTexts = SegmentPackage.CreateSegmentTexts
 typealias CreateSegmentUnavailable = SegmentPackage.CreateSegmentUnavailable
 typealias SelectionCheck = SegmentPackage.SelectionCheck
+
+// Trimming an activity's start or end (feed/activity-trim): its contract, what it shows and says, the suggestion and the totals.
+typealias TrimPackage = AppPackage.trim
+typealias TrimScreen = TrimPackage.TrimScreen
+typealias TrimState = TrimPackage.TrimState
+typealias TrimEvent = TrimPackage.TrimEvent
+typealias TrimEditor = TrimPackage.TrimEditor
+typealias TrimExactValue = TrimPackage.TrimExactValue
+typealias TrimTexts = TrimPackage.TrimTexts
+typealias TrimTotalRow = TrimPackage.TrimTotalRow
+typealias TrimOffer = RecordPackage.TrimOffer
+typealias TrimSuggestion = ExportedKotlinPackages.io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
 
 // The import screen (ios-native-import): picking files, one activity's preview and form, a batch with its rows and opened row, the new
 // devices, the saved and after-import panels, and what they say.

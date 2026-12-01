@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.lexicon.graphemeEnds
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -321,15 +323,74 @@ data class ActivityRecord(
      * batch's backfilled activities into one import card ([ImportCardView]). The AppView ignores a value that isn't a TID.
      */
     val importBatch: String? = null,
+    /**
+     * Millimeters per second: each active lap's average speed in order, rest laps left out, at most [MAX_PREVIEW] (feed/feed-cards); the
+     * feed card's splits. In [DetailCategory.SPEED].
+     */
+    val lapSpeeds: List<Long>? = null,
+    /**
+     * Centimeters: a dive's depth at [MAX_PREVIEW] or fewer evenly spaced moments from its start to its end, both included
+     * (feed/feed-cards); the feed card's depth line. In [DetailCategory.DIVE].
+     */
+    val depthProfile: List<Long>? = null,
+    /** A ski or snowboard day's runs in order, lifts left out, at most [MAX_PREVIEW] (feed/feed-cards); the feed card's runs. */
+    val skiRuns: List<SkiRun>? = null,
+    /** What the athlete chose to show on the feed card under its map and photos ([CardPreview]); null chooses by what it has. */
+    val cardPreview: String? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_ACTIVITY,
 ) {
     companion object {
+        /** The lexicon's `maxLength` for [lapSpeeds], [depthProfile] and [skiRuns]. */
+        const val MAX_PREVIEW = 60
+
+        /** The lexicon's `maxLength` for [cardPreview]. */
+        const val MAX_CARD_PREVIEW_LENGTH = 64
+
         /** The lexicon's `maxLength` for [gear]. */
         const val MAX_GEAR = 16
 
         /** Minutes east of UTC: UTC−12:00 to UTC+14:00. */
         const val MIN_UTC_OFFSET = -720
         const val MAX_UTC_OFFSET = 840
+
+        /** The lexicon's `maxGraphemes` for [title]. */
+        const val MAX_TITLE_GRAPHEMES = 100
+
+        /** The lexicon's `maxGraphemes` for [description]. */
+        const val MAX_DESCRIPTION_GRAPHEMES = 1000
+
+        /**
+         * The lexicon's `maxLength` (UTF-8 bytes) over its `maxGraphemes`, for every text [textFits] and [clampText] serve: titles,
+         * descriptions and trail report notes all allow ten bytes a grapheme.
+         */
+        const val BYTES_PER_GRAPHEME = 10
+
+        /** How long [text] is against those limits: its graphemes ([graphemeCount]), as the lexicon and the AppView count them. */
+        fun textLength(text: String): Int = graphemeCount(text)
+
+        /** Whether [text] is within [maxGraphemes] graphemes and the `maxLength` in bytes that goes with it ([BYTES_PER_GRAPHEME]). */
+        fun textFits(text: String, maxGraphemes: Int): Boolean =
+            text.encodeToByteArray().size <= maxGraphemes * BYTES_PER_GRAPHEME && textLength(text) <= maxGraphemes
+
+        /** [text] cut to its first [max] graphemes, fewer if they'd pass the `maxLength` that goes with it; never inside a grapheme. */
+        fun clampText(text: String, max: Int): String {
+            if (textFits(text, max)) return text
+            var end = 0
+            var bytes = 0
+            for (next in graphemeEnds(text).take(max)) {
+                bytes += text.substring(end, next).encodeToByteArray().size
+                if (bytes > max * BYTES_PER_GRAPHEME) break
+                end = next
+            }
+            return text.substring(0, end)
+        }
+
+        /** A title as published: trimmed, at most [MAX_TITLE_GRAPHEMES] graphemes, null when blank. */
+        fun publishedTitle(title: String?): String? = title?.trim()?.ifEmpty { null }?.let { clampText(it, MAX_TITLE_GRAPHEMES).trimEnd() }
+
+        /** A description as published: trimmed, at most [MAX_DESCRIPTION_GRAPHEMES] graphemes, null when blank. */
+        fun publishedDescription(description: String?): String? =
+            description?.trim()?.ifEmpty { null }?.let { clampText(it, MAX_DESCRIPTION_GRAPHEMES).trimEnd() }
     }
 }
 
@@ -416,8 +477,35 @@ data class ActivityDetailsRecord(
     val calories: Int? = null,
     /** [ActivityRecord.gear], when the gear category is narrower than the activity. */
     val gear: List<AtUri>? = null,
+    /** Millimeters per second: [ActivityRecord.lapSpeeds], when the speed category is narrower than the activity. */
+    val lapSpeeds: List<Long>? = null,
+    /** Centimeters: [ActivityRecord.depthProfile], when the dive category is narrower than the activity. */
+    val depthProfile: List<Long>? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_ACTIVITY_DETAILS,
 )
+
+/** `app.activitytracker.feed.activity#skiRun`: one run of a ski or snowboard day, from its run lap (feed/feed-cards). */
+@Immutable
+@Serializable
+data class SkiRun(
+    /** Seconds. */
+    val elapsed: Long,
+    /** Meters descended. */
+    val descent: Long,
+)
+
+/**
+ * Known values of [ActivityRecord.cardPreview], an open string: what the athlete chose to show on the feed card under its map and photos
+ * (feed/feed-cards).
+ */
+object CardPreview {
+    const val SPLITS = "splits"
+    const val DEPTH = "depth"
+    const val RUNS = "runs"
+
+    /** Nothing under the map and photos: the figures alone when there are none. */
+    const val NONE = "none"
+}
 
 /**
  * `app.activitytracker.feed.activityStreams`: an activity's per-sample data, for charts, under its activity's rkey. Its [data] blob holds
@@ -516,13 +604,18 @@ object SegmentSportGroup {
     const val RIDE = "ride"
     const val RUN = "run"
     const val HIKE = "hike"
-    /** Cross-country and backcountry skiing. */
+    /** Backcountry skiing and splitboarding: touring off the lifts. */
     const val SKI = "ski"
     /** Lift-served skiing and snowboarding: downhill runs and the lifts between them ([SegmentKind]). */
     const val ALPINE = "alpine"
+    /** Cross-country (nordic) skiing on groomed or tracked loops. */
+    const val NORDIC = "nordic"
     const val PADDLE = "paddle"
 
-    val all = listOf(RIDE, RUN, HIKE, SKI, ALPINE, PADDLE)
+    val all = listOf(RIDE, RUN, HIKE, SKI, ALPINE, NORDIC, PADDLE)
+
+    /** The groups on snow: lift-served, backcountry and nordic. */
+    val snow = listOf(ALPINE, SKI, NORDIC)
 
     /** The longest a segment of any group may be along its line, in meters. */
     const val MAX_METERS = 50_000
@@ -544,6 +637,7 @@ object SegmentSportGroup {
             RUN -> MAX_RUN_MM_PER_S
             HIKE -> MAX_HIKE_MM_PER_S
             SKI,
+            NORDIC,
             ALPINE -> MAX_SKI_MM_PER_S
             else -> MAX_PADDLE_MM_PER_S
         }
@@ -652,7 +746,7 @@ object SegmentSource {
  */
 @Serializable
 data class SegmentRecord(
-    /** At most 100 graphemes, not empty once trimmed. */
+    /** At most [MAX_NAME_GRAPHEMES] graphemes, not empty once trimmed. */
     val name: String,
     /** A [SegmentSportGroup] value. */
     val sport: String,
@@ -665,7 +759,10 @@ data class SegmentRecord(
     val createdAt: Instant,
     /** The activity the line was traced from, if any. */
     val derivedFrom: StrongRef? = null,
-    /** Who to credit for the line's data, such as "USDA Forest Service": at most 100 graphemes, shown only for [SegmentSource.AGENCY]. */
+    /**
+     * Who to credit for the line's data, such as "USDA Forest Service": at most [MAX_NAME_GRAPHEMES] graphemes, shown only for
+     * [SegmentSource.AGENCY].
+     */
     val attribution: String? = null,
     /** A [SegmentKind] value; null means [SegmentKind.RUN]. */
     val kind: String? = null,
@@ -679,8 +776,33 @@ data class SegmentRecord(
      * null says nothing. Only the segment importer's is honoured: see [SegmentView.climb].
      */
     val climb: String? = null,
+    /**
+     * What the line's source data says about its trail (segments/trail-attributes); null says nothing. Only the segment importer's is
+     * honoured: see [SegmentView.trail].
+     */
+    val trail: TrailAttributes? = null,
+    /**
+     * The mapped datasets' features the line lies along, as `<dataset id>:<key>` (segments/official-trail-status), at most
+     * [OfficialFeatures.MAX_ON_SEGMENT]; null for none. Only the segment importer's are honoured.
+     */
+    val features: List<String>? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT,
-)
+) {
+    companion object {
+        /** The lexicon's `maxGraphemes` for [name] and [attribution]. */
+        const val MAX_NAME_GRAPHEMES = 100
+
+        /** The lexicon's `maxLength` for [line]: far past 50 km of a densely mapped trail. */
+        const val MAX_LINE_CHARS = 100_000
+    }
+}
+
+/** Limits of `feed.segment#features` and `feed.path#features` (segments/official-trail-status). */
+object OfficialFeatures {
+    const val MAX_ON_SEGMENT = 64
+    const val MAX_ON_PATH = 256
+    const val MAX_LENGTH = 128
+}
 
 /** `app.activitytracker.feed.path#kind` values (segments/segment-paths), an open enum: a path of another kind isn't indexed. */
 object PathKind {
@@ -721,6 +843,17 @@ data class PathRecord(
      * most [MAX_SECTIONS]. Null for none.
      */
     val sections: List<PathSection>? = null,
+    /** What its source data says about it, combined over all its ways (segments/trail-attributes); null says nothing. */
+    val trail: TrailAttributes? = null,
+    /**
+     * The mapped datasets' features the line lies along, as [SegmentRecord.features] (segments/official-trail-status), at most
+     * [OfficialFeatures.MAX_ON_PATH]; null for none.
+     */
+    val features: List<String>? = null,
+    /** Its land manager's description of it (segments/path-media); null for none. Honoured only for the segment importer's records. */
+    val description: OfficialText? = null,
+    /** Its land manager's photo of it, hosted in the importer's repo (segments/path-media); null for none. */
+    val photo: OfficialPhoto? = null,
     @SerialName($$"$type") val type: String = Nsid.FEED_PATH,
 ) {
     companion object {
@@ -742,6 +875,56 @@ data class PathRecord(
 }
 
 /**
+ * `app.activitytracker.feed.path#officialText`: text a land manager publishes about a trail, credited to its source (segments/path-media).
+ */
+@Serializable
+data class OfficialText(
+    /** Plain text, paragraphs separated by a blank line: at most [MAX_GRAPHEMES] graphemes, not empty once trimmed. */
+    val text: String,
+    /** Who to credit for it, at most 100 graphemes. */
+    val attribution: String,
+    /** Its licence, as an SPDX identifier. */
+    val license: String,
+) {
+    companion object {
+        /** The lexicon's `maxGraphemes` for [text]. */
+        const val MAX_GRAPHEMES = 3000
+
+        /** The lexicon's `maxLength` for [text]. */
+        const val MAX_LENGTH = 30_000
+    }
+}
+
+/**
+ * `app.activitytracker.feed.path#officialPhoto`: a land manager's photo of a trail, re-encoded without metadata and stored in the
+ * importer's repo, credited to its source (segments/path-media).
+ */
+@Serializable
+data class OfficialPhoto(
+    /** A JPEG of at most [MAX_BYTES], at most [MAX_SIDE] px on its long side. */
+    val image: BlobRef,
+    /** The trail's name, at most [MAX_ALT_GRAPHEMES] graphemes. */
+    val alt: String,
+    val attribution: String,
+    /** An SPDX identifier. */
+    val license: String,
+    val aspectRatio: AspectRatio? = null,
+) {
+    companion object {
+        /** The lexicon's `maxSize`. */
+        const val MAX_BYTES = 2_000_000L
+
+        /** The longest side the importer encodes, in pixels. */
+        const val MAX_SIDE = 2000
+
+        /** The lexicon's `maxGraphemes` for [alt]. */
+        const val MAX_ALT_GRAPHEMES = 100
+
+        const val MIME_TYPE = "image/jpeg"
+    }
+}
+
+/**
  * `app.activitytracker.feed.path#section`: a section of a trail family, such as Through the Trees Trail on Rush Trail, and the record keys
  * of the importer's segments named after it (segments/segment-paths).
  */
@@ -751,6 +934,10 @@ data class PathSection(
     val name: String,
     /** Record keys of `feed.segment`s in the path's own repo, at most [MAX_SEGMENTS]. */
     val segments: List<String>,
+    /** The land manager's text about this section, from the agency trail folded into it (segments/path-media); null for none. */
+    val description: OfficialText? = null,
+    /** The land manager's photo of this section, its alt text the section's name (segments/path-media); null for none. */
+    val photo: OfficialPhoto? = null,
 ) {
     companion object {
         /** The lexicon's `maxLength` for [segments]. */
@@ -944,6 +1131,43 @@ data class SegmentNameVoteRecord(
     val direction: String,
     val createdAt: Instant,
     @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT_NAME_VOTE,
+)
+
+/**
+ * `app.activitytracker.feed.trailDetailSuggestion`: a suggested [value] for one [detail] of a segment's trail details
+ * (segments/trail-detail-suggestions). Public, so it lives only in the author's repo and names them. Rewriting it with a different value
+ * while it's open clears its votes.
+ */
+@Serializable
+data class TrailDetailSuggestionRecord(
+    val segment: AtUri,
+    /** A [TrailDetail.suggestable] name; any other is ignored. */
+    val detail: String,
+    /** Only [detail]'s fields, as [TrailDetail.isSuggestion] checks. */
+    val value: TrailAttributes,
+    val createdAt: Instant,
+    @SerialName($$"$type") val type: String = Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
+)
+
+/**
+ * `app.activitytracker.feed.trailDetailVote`: a vote on a [TrailDetailSuggestionRecord] at the version [subject] names (up or down), or a
+ * confirmation of a segment's [detail] holding [value] as it was in effect (still or changed). Private, so it lives only in the voter's
+ * [AthleteSpace.INTERACTIONS] space; the AppView serves only totals.
+ */
+@Serializable
+data class TrailDetailVoteRecord(
+    /** A [TrailDetailVoteDirection] value; any other is ignored. */
+    val direction: String,
+    val createdAt: Instant,
+    /** The suggestion voted on; null for a confirmation. */
+    val subject: StrongRef? = null,
+    /** For a confirmation: the segment. */
+    val segment: AtUri? = null,
+    /** For a confirmation: a [TrailDetail] name. */
+    val detail: String? = null,
+    /** For a confirmation: the detail's value in effect, only its fields ([TrailDetail.valueOf]). */
+    val value: TrailAttributes? = null,
+    @SerialName($$"$type") val type: String = Nsid.FEED_TRAIL_DETAIL_VOTE,
 )
 
 /**
@@ -2312,8 +2536,20 @@ object Visibility {
     /** [value]'s place in [all], 0 the widest. An unknown value ranks as [SELF], so it is never shown wider than intended. */
     fun rank(value: String): Int = all.indexOf(value).takeIf { it >= 0 } ?: all.lastIndex
 
+    /** Whether [a] is no wider than [b]: as narrow, or narrower. */
+    fun isNoWiderThan(a: String, b: String): Boolean = rank(a) >= rank(b)
+
     /** The narrower of [a] and [b]. */
-    fun narrower(a: String, b: String): String = if (rank(a) >= rank(b)) a else b
+    fun narrower(a: String, b: String): String = if (isNoWiderThan(a, b)) a else b
+
+    /** The first of [items] whose [visibility] is the narrowest; [items] must not be empty. */
+    fun <T> narrowestBy(items: Iterable<T>, visibility: (T) -> String): T = items.maxBy { rank(visibility(it)) }
+
+    /** The first of [items] whose [visibility] is the narrowest, or null when there are none. */
+    fun <T> narrowestByOrNull(items: Iterable<T>, visibility: (T) -> String): T? = items.maxByOrNull { rank(visibility(it)) }
+
+    /** [items] widest first by [visibility], keeping the order of those at one tier. */
+    fun <T> widestFirst(items: Iterable<T>, visibility: (T) -> String): List<T> = items.sortedBy { rank(visibility(it)) }
 
     /** [value], narrowed to [cap] if it's wider: a detail category is never more visible than its activity. */
     fun capped(value: String, cap: String): String = narrower(value, cap)

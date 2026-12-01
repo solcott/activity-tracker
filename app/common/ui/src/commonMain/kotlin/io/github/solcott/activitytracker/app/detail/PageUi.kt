@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,11 +11,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
@@ -24,19 +25,36 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The activity's headline figures: each value large with its unit smaller, under its label, which wraps rather than being cut off. Two to a
- * row in a narrow column, three where they have room.
+ * row in a narrow column, three where they have room; three or fewer in one row, larger while every value fits its column on one line, else
+ * at the usual size, so a unit never wraps under a line sized for the larger figures.
  */
 @Composable
 fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
     if (figures.isEmpty()) return
-    Grid(
-        config = {
-            repeat(if (constraints.maxWidth < HERO_THREE_COLUMNS.roundToPx()) 2 else 3) { column(1.fr) }
-            gap(ROW_GAP)
-        },
-        modifier.fillMaxWidth(),
-    ) {
-        figures.forEach { FigureBlock(it, MaterialTheme.typography.headlineSmall) }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Three figures or fewer fit one row, set larger: a short page reads as a short post (feed/activity-page-layout).
+        val few = figures.size <= FEW_FIGURES
+        // Four go two by two, so none sits alone on a row.
+        val columns =
+            when {
+                few -> figures.size
+                figures.size == FOUR || maxWidth < HERO_THREE_COLUMNS -> 2
+                else -> 3
+            }
+        val large = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold)
+        val values = figures.map { valueText(it.value, large) }
+        val measurer = rememberTextMeasurer()
+        val column = with(LocalDensity.current) { ((maxWidth - ROW_GAP * (columns - 1)) / columns).roundToPx() }
+        val fits = few && values.all { measurer.measure(it, large, softWrap = false, maxLines = 1).size.width <= column }
+        val style = if (fits) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
+        Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+            figures.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+                    row.forEach { FigureBlock(it, style, Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
     }
 }
 
@@ -47,6 +65,12 @@ internal fun FigureBlock(figure: Figure, style: TextStyle, modifier: Modifier = 
         Text(figureLabel(figure), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(valueText(figure.value, style), style = style, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** A figure's value alone, in [style] and semibold, its unit smaller. */
+@Composable
+internal fun FigureValueText(figure: Figure, style: TextStyle, modifier: Modifier = Modifier) {
+    Text(valueText(figure.value, style), modifier, style = style, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -63,7 +87,7 @@ internal fun FigureRow(figure: Figure, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun LabelValueRow(label: String, value: String, modifier: Modifier = Modifier, mark: String? = null) {
+fun LabelValueRow(label: String, value: String, modifier: Modifier = Modifier, mark: String? = null) {
     Row(
         modifier.fillMaxWidth().padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -98,6 +122,8 @@ internal fun CardTitle(title: String, mark: String?, modifier: Modifier = Modifi
 }
 
 private val HERO_THREE_COLUMNS = 340.dp
+private const val FEW_FIGURES = 3
+private const val FOUR = 4
 internal val ROW_GAP = 12.dp
 private val VALUE_MAX_WIDTH = 220.dp
 private const val UNIT_SCALE = 0.6f

@@ -71,7 +71,8 @@ class PathsTest {
 
     @Test
     fun aPathsFileReadsBack() {
-        val paths = pathsOf(osm { chain("Ann's Trail", 100, 3, { path(it) }) })
+        val paths = pathsOf(osm { chain("Ann's Trail", 100, 3, { path(it, "surface" to "gravel", "dog" to "leashed") }) })
+        assertEquals("leashed", paths.single().trail?.dog)
         val out = StringWriter()
         writePaths(out, "us-vermont", paths)
         val read = readPaths(out.toString().lineSequence())
@@ -127,12 +128,18 @@ class PathsTest {
     }
 
     /** A Forest Service dataset of one feature, `TRAIL_CN` [cn] named [name], 3 km north from the origin [east] m east, open to [uses]. */
-    private fun agency(name: String, east: Double = 0.0, cn: String = "1001", uses: String = "HIKER_PEDESTRIAN_MANAGED"): AgencyData {
+    private fun agency(
+        name: String,
+        east: Double = 0.0,
+        cn: String = "1001",
+        uses: String = "HIKER_PEDESTRIAN_MANAGED",
+        more: String = "",
+    ): AgencyData {
         val dLng = east / (111_320.0 * kotlin.math.cos(Math.toRadians(lat)))
         val coordinates = (0..30).joinToString(",") { "[${lng + dLng},${north(lat, it * 100.0)}]" }
         val file = kotlin.io.path.createTempFile("usfs", ".geojsonl").toFile()
         file.writeText(
-            """{"type":"Feature","properties":{"TRAIL_NAME":"$name","TRAIL_CN":"$cn","BMP":0,"$uses":"01/01-12/31"},""" +
+            """{"type":"Feature","properties":{"TRAIL_NAME":"$name","TRAIL_CN":"$cn","BMP":0,"$uses":"01/01-12/31"$more},""" +
                 """"geometry":{"type":"LineString","coordinates":[$coordinates]}}""" +
                 "\n",
         )
@@ -159,9 +166,165 @@ class PathsTest {
     }
 
     @Test
+    fun aMappedDatasetsPathCarriesItsLicence() {
+        val mapping = DatasetMapping.read(java.io.File(requireNotNull(javaClass.getResource("/datasets/test-draper.json")).toURI()))
+        val features = java.io.File(requireNotNull(javaClass.getResource("/draper-trails.geojsonl")).toURI())
+        val data =
+            OsmData(emptyList(), emptyList(), NodeCoords(LongArray(0))) +
+                AgencyReader.read(listOf(AgencyDataset(MappedRules(mapping), features)))
+        val paths = pathsOf(data)
+        assertTrue(paths.isNotEmpty())
+        assertEquals(
+            setOf(Triple("agency", "CC-BY-4.0", "Draper City GIS Division")),
+            paths.map { Triple(it.source, it.license, it.attribution) }.toSet(),
+        )
+        val usfs =
+            pathsOf(osm { chain("Creek Trail", 100, 1, { path(it) }) } + agency("Ridge", east = 2_000.0)).single { it.source == "agency" }
+        assertEquals("CC0-1.0" to "USDA Forest Service", usfs.license to usfs.attribution)
+    }
+
+    @Test
+    fun aPathKeepsAPerGroupDifficultyOnlyWhenItsGroupsAgree() {
+        val draper = DatasetMapping.read(java.io.File(requireNotNull(javaClass.getResource("/datasets/test-draper.json")).toURI()))
+        // Bikes rated by Difficulty, feet by Track, as a dataset with a bike and a hike rating would.
+        val byTrack =
+            DatasetMapping.AttributeField(
+                fields = mapOf("ride" to "Difficulty", "run" to "Track", "hike" to "Track"),
+                values = mapOf("Easy" to "easy", "Moderate" to "moderate", "Double Track" to "easy", "Single Track" to "difficult"),
+            )
+        val mapping = draper.copy(attributes = draper.attributes + ("difficulty" to byTrack))
+        val features = java.io.File(requireNotNull(javaClass.getResource("/draper-trails.geojsonl")).toURI())
+        val data =
+            OsmData(emptyList(), emptyList(), NodeCoords(LongArray(0))) +
+                AgencyReader.read(listOf(AgencyDataset(MappedRules(mapping), features)))
+        val difficulties = pathsOf(data).associate { it.name to it.trail?.difficulty }
+        assertEquals("easy", difficulties["Oak Vista Trail"], "bikes and feet agree")
+        assertEquals("difficult", difficulties["Lone Peak Summit"], "feet only")
+        assertEquals(null, difficulties.getValue("Ghost Falls Trail"), "moderate for bikes, difficult for feet")
+    }
+
+    @Test
     fun anAgencyTrailOsmLacksKeepsItsPath() {
         val osmData = osm { chain("Creek Trail", 100, 3, { path(it) }) }
         val paths = pathsOf(osmData + agency("Ridge", east = 2_000.0))
         assertEquals(setOf("osm", "agency"), paths.map { it.source }.toSet())
+    }
+
+    @Test
+    fun aPathHoldsItsTrailAttributesOverEveryWay() {
+        val data = osm { chain("Long Trail", 100, 5, { path(it) }) }
+        // Three of its five 1 km ways are mountain hiking, the rest hiking.
+        val tagged =
+            OsmData(
+                data.ways.map { way ->
+                    val sac = if (way.id % 10 < 3) "mountain_hiking" else "hiking"
+                    OsmWay(way.id, way.tags + ("sac_scale" to sac), way.nodes)
+                },
+                data.relations,
+                data.coords,
+            )
+        val trail = pathsOf(tagged).single().trail
+        assertEquals("mountain_hiking", trail?.sacScale)
+        assertEquals(null, pathsOf(data).single().trail, "nothing known, nothing held")
+    }
+
+    @Test
+    fun anOsmPathFillsInTheAgencyPathsTrailClass() {
+        val osmData = osm { chain("Creek Trail", 100, 3, { path(it, "surface" to "ground") }) }
+        val paths = pathsOf(osmData + agency("Creek", more = ""","TRAIL_CLASS":"3","TRAIL_SURFACE":"AGG - CRUSHED AGGREGATE OR GRAVEL""""))
+        val kept = paths.single()
+        assertEquals("osm", kept.source)
+        assertEquals(3, kept.trail?.trailClass, "filled in from the agency path")
+        assertEquals(listOf("dirt"), kept.trail?.surfaces?.map { it.surface }, "the OSM path's own surface stands")
+    }
+
+    @Test
+    fun theLandManagersDogRuleBeatsOsmsOnTheKeptPath() {
+        val osmData = osm { chain("Oak Vista Trail", 100, 2, { path(it, "bicycle" to "yes", "dog" to "yes") }) }
+        val dLng = 5.0 / (111_320.0 * kotlin.math.cos(Math.toRadians(lat)))
+        val draper = draperFeature("TC_7", "Oak Vista Trail", (0..20).map { north(lat, it * 100.0) to lng + dLng })
+        val kept = pathsOf(osmData + draperData(draper)).single()
+        assertEquals("osm", kept.source, "the Draper path folds into OSM's")
+        assertEquals("leashed", kept.trail?.dog)
+        assertEquals("local", kept.trail?.sources?.dog)
+    }
+
+    /** Draper's Oak Vista Trail [eastM] east of the origin, running north [km] km, with [more] properties. */
+    private fun oakVista(key: String = "TC_7", km: Int = 2, eastM: Double = 5.0, more: String = ""): String {
+        val dLng = eastM / (111_320.0 * kotlin.math.cos(Math.toRadians(lat)))
+        return draperFeature(key, "Oak Vista Trail", (0..km * 10).map { north(lat, it * 100.0) to lng + dLng }, more = more)
+    }
+
+    @Test
+    fun anAgencyPathCarriesItsFeaturesMedia() {
+        val draper =
+            draperData(
+                oakVista(more = ""","Description":"A loop. <br><b>Bring water.</b>","Photo":"https://gisdata.example/oak.jpg""""),
+            )
+        val path = pathsOf(osm {} + draper, media = draper.media).single()
+        assertEquals(
+            io.github.solcott.activitytracker.lexicon.app.OfficialText(
+                "A loop.\n\nBring water.",
+                "Draper City GIS Division",
+                "CC-BY-4.0",
+            ),
+            path.description,
+        )
+        assertEquals(PhotoSource("https://gisdata.example/oak.jpg", "Draper City GIS Division", "CC-BY-4.0"), path.photo)
+    }
+
+    @Test
+    fun theLongestFeaturesMediaWin() {
+        val long = oakVista("TC_7", km = 2, more = ""","Description":"The long one.","Photo":null""")
+        val short =
+            draperFeature(
+                "TC_8",
+                "Oak Vista Trail",
+                (20..25).map { north(lat, it * 100.0) to lng + 5.0 / (111_320.0 * kotlin.math.cos(Math.toRadians(lat))) },
+                more = ""","Description":"The short one.","Photo":"https://gisdata.example/short.jpg"""",
+            )
+        val draper = draperData(long, short)
+        val path = pathsOf(osm {} + draper, media = draper.media).single()
+        assertEquals("The long one.", path.description?.text)
+        assertEquals("https://gisdata.example/short.jpg", path.photo?.url, "the longest feature with a photo")
+    }
+
+    @Test
+    fun anAbsorbedAgencyPathPassesOnItsMedia() {
+        val osmData = osm { chain("Oak Vista Trail", 100, 2, { path(it, "bicycle" to "yes") }) }
+        val draper = draperData(oakVista(more = ""","Description":"A loop.","Photo":"https://gisdata.example/oak.jpg""""))
+        val kept = pathsOf(osmData + draper, media = draper.media).single()
+        assertEquals("osm" to "ODbL-1.0", kept.source to kept.license, "the line is still OSM's")
+        assertEquals("Draper City GIS Division" to "CC-BY-4.0", kept.description?.attribution to kept.description?.license)
+        assertEquals("Draper City GIS Division", kept.photo?.attribution)
+        assertEquals(
+            kept,
+            readPaths(StringWriter().also { writePaths(it, "us-utah", listOf(kept)) }.toString().lineSequence()).paths.single(),
+        )
+    }
+
+    @Test
+    fun noOptInNoMedia() {
+        val mapping = DatasetMapping.read(java.io.File(requireNotNull(javaClass.getResource("/datasets/test-draper.json")).toURI()))
+        val file = kotlin.io.path.createTempFile("draper", ".geojsonl").toFile()
+        file.writeText(oakVista(more = ""","Description":"A loop.","Photo":"https://gisdata.example/oak.jpg"""") + "\n")
+        val data = AgencyReader.read(listOf(AgencyDataset(MappedRules(mapping.copy(media = false)), file)))
+        assertTrue(data.media.isEmpty())
+        assertEquals(null to null, pathsOf(osm {} + data, media = data.media).single().let { it.description to it.photo })
+    }
+
+    @Test
+    fun aRoadPathHoldsItsAttributes() {
+        val data = osm { chain("Pine St", 100, 2, { highway("residential", it, "surface" to "asphalt", "lit" to "yes") }) }
+        val road = pathsOf(data).single { it.kind == PathKind.ROAD }
+        assertEquals("paved", road.trail?.surfaces?.single()?.surface)
+        assertEquals("yes", road.trail?.lit)
+    }
+
+    @Test
+    fun anOlderPathsFileIsRefused() {
+        val old = sequenceOf("""{"region":"us-vermont","pathsVersion":2}""")
+        val refused = kotlin.test.assertFailsWith<IllegalArgumentException> { readPaths(old) }
+        assertTrue("format version 2" in refused.message.orEmpty())
     }
 }

@@ -4,7 +4,6 @@ import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
@@ -24,7 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.heldCategories
 import io.github.solcott.activitytracker.lexicon.app.holdsCore
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import io.github.solcott.activitytracker.lexicon.atproto.SyncGetBlob
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlin.time.Clock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -268,9 +267,8 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
                         val streams = clients.readOwn(Nsid.FEED_ACTIVITY_STREAMS, rkey, place)
                         tier to
                             PlaceRecords(
-                                activity = activity?.let { decodeOrNull { AtJson.decodeFromJsonElement(ActivityRecord.serializer(), it) } },
-                                details =
-                                    details?.let { decodeOrNull { AtJson.decodeFromJsonElement(ActivityDetailsRecord.serializer(), it) } },
+                                activity = activity?.let { AtJson.decodeOrNull(ActivityRecord.serializer(), it) },
+                                details = details?.let { AtJson.decodeOrNull(ActivityDetailsRecord.serializer(), it) },
                                 streams = streams?.let { streamData(it, tier) },
                             )
                     }
@@ -362,25 +360,14 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
      * Throws when the blob can't be had: read as no streams, a save would write this tier's streams without the channels it holds.
      */
     private suspend fun streamData(value: JsonObject, tier: String): ActivityStreamData? {
-        val cid = decodeOrNull { AtJson.decodeFromJsonElement(ActivityStreamsRecord.serializer(), value) }?.data?.ref?.link?.let(::Cid)
-        val bytes = cid?.let { blob(it, clients.placeOf(tier)) ?: throw StreamsUnreadableException(tier) }
-        return bytes?.let { decodeOrNull { AtJson.decodeFromString(ActivityStreamData.serializer(), it.decodeToString()) } }
+        val cid = AtJson.decodeOrNull(ActivityStreamsRecord.serializer(), value)?.data?.ref?.link?.let(::Cid)
+        val bytes = cid?.let { clients.ownBlob(it, clients.placeOf(tier)) ?: throw StreamsUnreadableException(tier) }
+        return bytes?.let { AtJson.decodeOrNull(ActivityStreamData.serializer(), it.decodeToString()) }
     }
-
-    /** The blob [cid]'s bytes at [place] (null: the repo); null when the space doesn't have it. */
-    private suspend fun blob(cid: Cid, place: SpaceUri?): ByteArray? =
-        if (place == null) {
-            clients.pds.queryBytes(SyncGetBlob.method, SyncGetBlob.Params(clients.did, cid)).bytes
-        } else {
-            (clients.spaces.getBlob(place, clients.did, cid) as? SpaceRead.Found)?.value?.bytes
-        }
 }
 
 /** A streams record at [tier] names data its space doesn't have, so the activity can't be rewritten without losing channels. */
 class StreamsUnreadableException(tier: String) : IllegalStateException("The streams data at $tier can't be read")
-
-/** [block]'s record, or null when it doesn't decode: any client can write the athlete's records. */
-private inline fun <T> decodeOrNull(block: () -> T): T? = runCatching(block).getOrNull()
 
 private fun JsonElement.asObject() = this as JsonObject
 

@@ -39,6 +39,9 @@ internal constructor(private val defaults: ActivityDefaults, private val flights
             when (event) {
                 is VisibilityEvent.ActivityChanged -> shown.withActivity(event.visibility)
                 is VisibilityEvent.CategoryChanged -> shown.withCategory(event.category, event.visibility)
+                // The defaults are what those apply, so the defaults page offers neither.
+                VisibilityEvent.MatchActivity,
+                VisibilityEvent.UseDefaults -> shown
             },
         )
     }
@@ -49,7 +52,8 @@ internal constructor(private val defaults: ActivityDefaults, private val flights
         shown = choice
         onError(null)
         flights.launch(KEY) {
-            runSuspendCatching { shown = defaults.save(choice) }
+            // Saved capped, but shown as chosen, so narrowing the activity and widening it again gives the categories back.
+            runSuspendCatching { defaults.save(choice) }
                 .onFailure { e ->
                     shown = before
                     onError(uiErrorOf(UiError.Kind.SaveSettings, e))

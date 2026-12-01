@@ -1,8 +1,14 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.lexicon.app.TrailSources
+import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -373,6 +379,11 @@ class CandidateCutterTest {
         val ids = CandidateCutter.idOf(RIDE, listOf(1, 2), true, 10, 20) to CandidateCutter.idOf(RIDE, listOf(2, 1), false, 20, 10)
         assertNotEquals(ids.first, ids.second)
         assertNotEquals(CandidateCutter.idOf(RIDE, listOf(1), true, 10, 20), CandidateCutter.idOf(HIKE, listOf(1), true, 10, 20))
+        assertEquals(
+            CandidateCutter.idOf(SegmentSportGroup.SKI, listOf(1), true, 10, 20),
+            CandidateCutter.idOf(SegmentSportGroup.NORDIC, listOf(1), true, 10, 20),
+            "a nordic line keeps the id it had as ski",
+        )
     }
 
     /** Hiking candidates from a Forest Service dataset of one feature, `TRAIL_CN` 1001, through [points] (lat to lng). */
@@ -526,7 +537,7 @@ class CandidateCutterTest {
                 val length = SegmentGeometry.lengthMeters(line)
                 assertTrue(length >= io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.minMeters(group))
                 assertTrue(length <= io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.MAX_METERS)
-                assertTrue(candidate.line.length <= CandidateCutter.MAX_LINE_CHARS)
+                assertTrue(candidate.line.length <= SegmentRecord.MAX_LINE_CHARS)
                 assertTrue(candidate.name.isNotBlank())
             }
         }
@@ -563,9 +574,9 @@ class CandidateCutterTest {
     fun aLineTooLongForARecordIsSimplifiedFurther() {
         // 48 km zigzagging 30 m either side every 1.6 m: too many points to keep at 1 m.
         val trail = (0..30_000).map { i -> GeoPoint(north(44.4, i * 1.6), -72.7 + (if (i % 2 == 0) 30.0 else -30.0) / metersPerLngDegree) }
-        assertTrue(SegmentGeometry.encodePolyline(trail).length > CandidateCutter.MAX_LINE_CHARS, "the raw line is too long for a record")
+        assertTrue(SegmentGeometry.encodePolyline(trail).length > SegmentRecord.MAX_LINE_CHARS, "the raw line is too long for a record")
         val line = SegmentGeometry.encodePolyline(CandidateCutter.simplified(trail))
-        assertTrue(line.length <= CandidateCutter.MAX_LINE_CHARS, "${line.length} chars")
+        assertTrue(line.length <= SegmentRecord.MAX_LINE_CHARS, "${line.length} chars")
     }
 
     @Test
@@ -635,5 +646,43 @@ class CandidateCutterTest {
         }
         val oak = candidates(data).filter { 102L !in it.osmWays }
         assertTrue(oak.none { ": " in it.name }, oak.map { it.name }.toString())
+    }
+
+    @Test
+    fun aCandidateHoldsWhatItsWaysSayAboutItsTrail() {
+        val data = osm { oak(nodes = 5, spacing = 500.0, "surface" to "gravel", "mtb:scale" to "1") }
+        val whole = candidates(data).filter { it.whole }
+        assertTrue(whole.isNotEmpty())
+        for (candidate in whole) {
+            assertEquals(
+                TrailAttributes(
+                    surfaces = listOf(TrailSurface("gravel", 100)),
+                    mtbScale = 1,
+                    sources = TrailSources(surface = TrailSource.OSM, mtbScale = TrailSource.OSM),
+                ),
+                candidate.trail,
+            )
+        }
+    }
+
+    @Test
+    fun aCandidateWithNoAttributeDataHoldsNone() {
+        val data = osm { oak(nodes = 5) }
+        assertTrue(candidates(data).all { it.trail == null })
+    }
+
+    @Test
+    fun aStretchHoldsOnlyItsOwnWaysAttributes() {
+        val data = osm {
+            for (i in 0 until 5) node(i + 1L, north(44.4, i * 500.0), -72.7)
+            way(100, 1, 2, 3, tags = path("Oak Trail", "surface" to "asphalt"))
+            way(101, 3, 4, 5, tags = path("Oak Trail", "surface" to "dirt"))
+            crossing(20, at = 3, tags = highway("unclassified", "Fire Road 3"))
+        }
+        val ride = candidates(data)
+        val whole = ride.first { it.whole }
+        assertEquals(setOf(TrailSurface("paved", 50), TrailSurface("dirt", 50)), whole.trail?.surfaces?.toSet())
+        val stretches = ride.filter { !it.whole }.map { it.trail?.surfaces?.single()?.surface }.toSet()
+        assertEquals(setOf("paved", "dirt"), stretches)
     }
 }

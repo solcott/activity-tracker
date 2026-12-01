@@ -125,6 +125,12 @@ Elsewhere, set `TERRAIN_TILES_DIR` (and `TERRAIN_TILES_ZOOM` for another zoom). 
 [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) must be shown wherever
 derived elevation is credited.
 
+Some land managers publish whether each trail is open right now (segments/official-trail-status). To have the
+AppView poll them, set `TRAIL_DATASETS_DIR` in `docker/.env` to a folder of mapping files, such as the repo's
+`scripts/segment-datasets`: each mapping with a `status` block is read once per its interval (Draper City's every 15
+minutes), keys and status only, and segment and path views carry `officialStatus` while the feed is fresh. Polling
+reads the land managers' real servers, so it's off unless set.
+
 To watch the AppView's background work, set `METRICS_PORT` in `docker/.env` (for example `9464`): it then serves
 Prometheus metrics at `http://127.0.0.1:9464/metrics` (`METRICS_HOST` to bind elsewhere), never on the public port:
 Jetstream lag, segment job queues and failed jobs per kind, space sync failures, labeler cursors, each background

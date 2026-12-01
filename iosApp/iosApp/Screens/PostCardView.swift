@@ -12,8 +12,8 @@ import SwiftUI
 struct PostCardView: View {
     let content: PostCardContent
     let send: (any PostEvent) -> Void
-    /// Given on the post page, where the counts list the post's quotes.
-    var openQuotes: (() -> Void)? = nil
+    /// Off on the post page, whose social section has the counts: the buttons stand alone there.
+    var showsCounts = true
     /// A labeler is configured (`Reporting.available`), so someone else's post offers Report. Off where the caller doesn't say.
     var canReport = false
 
@@ -64,12 +64,8 @@ struct PostCardView: View {
             Button {
                 send(PostEvent.OpenAuthor(post: post))
             } label: {
-                HStack(spacing: 8) {
-                    Avatar(url: post.author.avatar, name: AppStrings.string(content.author()), size: 32)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(content.author()).font(.subheadline.weight(.semibold))
-                        Text(content.audience()).font(.footnote).foregroundStyle(.secondary)
-                    }
+                CardAuthorLine(avatar: post.author.avatar, name: content.author()) {
+                    Text(content.audience())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -84,43 +80,80 @@ struct PostCardView: View {
                         Text(content.menuItem())
                     }
                 } label: {
-                    Image(.more).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    AppIconLabel(.more)
                 }
                 .accessibilityLabel(Text(PostCardContent.Companion.shared.more()))
             }
         }
     }
 
+    /// The proposal as a place card (feed/feed-cards), as the shared card draws it: the place's sport in a tile, the proposed name over the
+    /// place (which opens it) and the status, and, when the viewer may vote, Vote for as the one prominent action beside Against, each
+    /// saying so once it's theirs, a second tap taking it back.
     @ViewBuilder private var proposal: some View {
         if let proposes = content.proposes() {
-            VStack(alignment: .leading, spacing: 8) {
-                if let place = content.place() {
-                    Button {
-                        send(PostEvent.Open(post: post))
-                    } label: {
-                        Text(place).font(.footnote)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    if let type = content.placeType {
+                        SportIcon(type)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 40, height: 40)
+                            .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
-                    .buttonStyle(.borderless)
-                    .accessibilityHint(Text(PostCardContent.Companion.shared.openPlace()))
-                }
-                HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(proposes).font(.headline)
-                        if let status = content.proposalStatus() {
-                            Text(status).font(.footnote).foregroundStyle(.secondary)
+                        if let place = content.place() {
+                            Button {
+                                send(PostEvent.Open(post: post))
+                            } label: {
+                                Text(place).font(.footnote).multilineTextAlignment(.leading)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityHint(Text(PostCardContent.Companion.shared.openPlace()))
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if content.canVote {
-                        AppIconButton(.chevronUp, label: content.voteUp(), filled: content.votedUp) { send(content.vote(up: true)) }
-                            .foregroundStyle(content.votedUp ? Color.accentColor : Color.secondary)
-                        AppIconButton(.chevronDown, label: content.voteDown(), filled: content.votedDown) {
-                            send(content.vote(up: false))
-                        }
-                        .foregroundStyle(content.votedDown ? Color.red : Color.secondary)
+                }
+                if let status = content.proposalStatus() {
+                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                }
+                if content.canVote {
+                    HStack(spacing: 8) {
+                        voteButton(up: true)
+                        voteButton(up: false)
                     }
                 }
             }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+
+    /// Vote for, prominent until it's the viewer's, or Against, plain; each named for VoiceOver with the proposed name.
+    @ViewBuilder private func voteButton(up: Bool) -> some View {
+        let label = Text(up ? content.voteForLabel() : content.voteAgainstLabel())
+        let spoken = Text(up ? content.voteUp() : content.voteDown())
+        let action = { send(content.vote(up: up)) }
+        if up && !content.votedUp {
+            Button(action: action) { label }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel(spoken)
+        } else if up {
+            Button(action: action) {
+                Label {
+                    label
+                } icon: {
+                    Image(.check)
+                }
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(spoken)
+            .accessibilityAddTraits(.isSelected)
+        } else {
+            Button(action: action) { label }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(content.votedDown ? .isSelected : [])
         }
     }
 
@@ -169,23 +202,18 @@ struct PostCardView: View {
     private var actions: some View {
         HStack(spacing: 0) {
             if content.offersLike {
-                AppIconButton(.like, label: PostCardContent.Companion.shared.like(), filled: content.liked) {
+                LikeButton(liked: content.liked, label: PostCardContent.Companion.shared.like()) {
                     send(PostEvent.Like(post: post))
                 }
-                .foregroundStyle(content.liked ? Color("LikeColor") : Color.accentColor)
             }
             if content.offersRepost {
                 AppIconButton(.repost, label: content.repostLabel(), filled: content.reposted) { send(PostEvent.Repost(post: post)) }
-                    .foregroundStyle(content.reposted ? Color("LikeColor") : Color.accentColor)
+                    .likeTint(content.reposted, off: .accentColor)
             }
             if content.offersQuote {
                 AppIconButton(.quote, label: PostCardContent.Companion.shared.quote()) { send(PostEvent.Quote(post: post)) }
             }
-            if let openQuotes {
-                Button(action: openQuotes) { Text(content.counts()).font(.footnote).multilineTextAlignment(.leading) }
-                    .buttonStyle(.borderless)
-                    .accessibilityHint(Text(PostCardContent.Companion.shared.showQuotes()))
-            } else {
+            if showsCounts {
                 Text(content.counts()).font(.footnote)
             }
         }

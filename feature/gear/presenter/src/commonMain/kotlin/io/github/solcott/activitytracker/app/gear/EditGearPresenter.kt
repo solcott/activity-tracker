@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -14,13 +13,15 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.formContent
+import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.app.readyFormContent
 import io.github.solcott.activitytracker.app.rememberFormSeed
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.gear.GearCollection
 import io.github.solcott.activitytracker.data.gear.GearCollections
@@ -30,6 +31,8 @@ import io.github.solcott.activitytracker.data.gear.GearMountException
 import io.github.solcott.activitytracker.data.gear.GearPhotoEdit
 import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.formatDecimal
@@ -77,11 +80,12 @@ fun EditGearPresenter(
     collections: GearCollections,
     profiles: ProfileRepository,
     unitsRepository: UnitsRepository,
+    recentTypes: RecentActivityTypes,
     clock: Clock,
 ): EditGearState {
     val rkey = screen.rkey
-    var loadKey by remember { mutableIntStateOf(0) }
-    val loaded = produceRetainedContentState<GearItem?>(null, loadKey) { rkey?.let(gear::itemOutcome) ?: emptyFlow() }
+    val reload = rememberReload()
+    val loaded = produceRetainedContentState<GearItem?>(null, reload.key) { rkey?.let(gear::itemOutcome) ?: emptyFlow() }
     var existing by rememberRetained { mutableStateOf<GearItem?>(null) }
     val name = rememberTextFieldState()
     val brand = rememberTextFieldState()
@@ -90,6 +94,7 @@ fun EditGearPresenter(
     val startingDistance = rememberTextFieldState()
     val startingTime = rememberTextFieldState()
     val units by unitsRepository.units.collectAsState()
+    val sportUsage by recentTypes.usage.collectAsState(SportUsage.None)
     val notes = rememberTextFieldState()
     var type by rememberRetained { mutableStateOf(if (screen.mountOn != null) GearType.COMPONENT else GearType.BIKE) }
     // As stored, so a kind this client doesn't know survives a save unless the type changes.
@@ -212,6 +217,7 @@ fun EditGearPresenter(
 
     val content = if (rkey == null) readyFormContent() else loaded.formContent(seeded = seed != null)
     return EditGearState(
+        sportUsage = sportUsage,
         content = content,
         isNew = rkey == null,
         name = name,
@@ -243,7 +249,7 @@ fun EditGearPresenter(
     ) { event ->
         when (event) {
             EditGearEvent.Back -> navigator.pop()
-            EditGearEvent.Retry -> loadKey++
+            EditGearEvent.Retry -> reload.retry()
             is EditGearEvent.TypeChanged -> {
                 if (event.type != type) kind = null
                 type = event.type
@@ -259,7 +265,7 @@ fun EditGearPresenter(
             is EditGearEvent.AcquiredChanged -> acquiredOn = event.date
             is EditGearEvent.PhotoPicked -> {
                 photo = GearPhoto.Picked(event.photo)
-                photoEdit = GearPhotoEdit.Replace(event.photo.let { NewPhoto(it.bytes.toByteArray(), it.mimeType, it.width, it.height) })
+                photoEdit = GearPhotoEdit.Replace(event.photo.toNewPhoto())
             }
             EditGearEvent.RemovePhoto -> {
                 photo = null
@@ -278,10 +284,9 @@ fun EditGearPresenter(
                 confirmingDelete = false
                 val item = existing ?: return@EditGearState
                 error = null
-                flights.launch(DELETE) {
-                    runSuspendCatching { gear.delete(item) }
-                        .onSuccess { navigator.pop() }
-                        .onFailure { error = gearErrorOf(UiError.Kind.DeleteGear, it) }
+                flights.launchAction(DELETE, { gearErrorOf(UiError.Kind.DeleteGear, it) }, onError = { error = it }) {
+                    gear.delete(item)
+                    navigator.pop()
                 }
             }
         }

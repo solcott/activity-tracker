@@ -11,6 +11,7 @@ kotlin {
             api(libs.circuit.runtime)
 
             implementation(projects.appCommonApi)
+            implementation(projects.featureCommentsApi)
             implementation(projects.featureDetailApi)
             implementation(projects.featureDivesiteApi)
             implementation(projects.featureEditApi)
@@ -27,6 +28,7 @@ kotlin {
             implementation(projects.featureSearchApi)
             implementation(projects.featureSegmentApi)
             implementation(projects.featureSettingsApi)
+            implementation(projects.featureTrimApi)
             implementation(projects.featureUploadsApi)
             implementation(libs.ktor.http)
         }

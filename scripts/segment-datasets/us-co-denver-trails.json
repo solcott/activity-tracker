@@ -1,0 +1,46 @@
+{
+  "id": "us-co-denver-trails",
+  "title": "City of Denver Trails and Sidewalks",
+  "service": {
+    "type": "socrata",
+    "host": "data.colorado.gov",
+    "dataset": "hmjx-udkf",
+    "where": "trail_name IS NOT NULL AND trail_name != '' AND type_class IN ('Regional', 'Mountain', 'Minor', 'Minor Trail', 'Neighborhood')"
+  },
+  "license": "ODC-By-1.0",
+  "attribution": "City and County of Denver",
+  "key": "globalid",
+  "name": "trail_name",
+  "open": {
+    "ride": {"type_class": ["Regional"]},
+    "run": {"type_class": ["Regional", "Mountain", "Minor", "Minor Trail", "Neighborhood"]},
+    "hike": {"type_class": ["Regional", "Mountain", "Minor", "Minor Trail", "Neighborhood"]}
+  },
+  "attributes": {
+    "surface": {
+      "field": "surface_ty",
+      "values": {
+        "Concrete": "paved",
+        "Asphalt": "paved",
+        "Porous Concrete": "paved",
+        "Brick": "paved",
+        "Crusher Fines": "compacted",
+        "Gravel": "gravel",
+        "Natural Surface": "dirt",
+        "Stone": "rock",
+        "Wood Decking": "wood",
+        "Decking": "wood"
+      }
+    },
+    "width": {"field": "width_ft", "unit": "ft"},
+    "operator": {
+      "field": "jurisdicti",
+      "values": {
+        "City & County of Denver": "City and County of Denver",
+        "Jefferson County": "Jefferson County",
+        "Clear Creek County": "Clear Creek County",
+        "Douglas County": "Douglas County"
+      }
+    }
+  }
+}

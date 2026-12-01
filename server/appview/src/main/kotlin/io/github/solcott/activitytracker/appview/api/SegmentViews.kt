@@ -2,43 +2,65 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
+import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
 import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
 import io.github.solcott.activitytracker.appview.index.duplicatesOf
 import io.github.solcott.activitytracker.appview.index.groupKey
+import io.github.solcott.activitytracker.appview.index.lastEffortAt
+import io.github.solcott.activitytracker.appview.index.mayReport
 import io.github.solcott.activitytracker.appview.index.resolveHandoff
-import io.github.solcott.activitytracker.appview.index.segmentsCreatedSince
 import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validPositionE7
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
+import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
+import io.github.solcott.activitytracker.appview.segments.closedDetailsFor
+import io.github.solcott.activitytracker.appview.segments.communityOf
+import io.github.solcott.activitytracker.appview.segments.confirmationsOf
+import io.github.solcott.activitytracker.appview.segments.effectiveTrail
+import io.github.solcott.activitytracker.appview.segments.effortsOnSince
+import io.github.solcott.activitytracker.appview.segments.isImporter
+import io.github.solcott.activitytracker.appview.segments.isRegular
 import io.github.solcott.activitytracker.appview.segments.mayPropose
+import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
 import io.github.solcott.activitytracker.appview.segments.plausibleEffort
+import io.github.solcott.activitytracker.appview.segments.proposerDays
 import io.github.solcott.activitytracker.appview.segments.ridersAmong
 import io.github.solcott.activitytracker.appview.segments.servedElevation
+import io.github.solcott.activitytracker.appview.segments.suggestable
 import io.github.solcott.activitytracker.appview.segments.terrainProfile
+import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.ElevationProfile
 import io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
 import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
+import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
@@ -47,6 +69,8 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -63,6 +87,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
+import io.github.solcott.activitytracker.lexicon.app.TrailCondition
+import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentDirection
@@ -71,7 +97,6 @@ import io.github.solcott.activitytracker.location.SegmentHeading
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.cos
 import kotlin.math.roundToLong
@@ -96,7 +121,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
@@ -134,11 +158,15 @@ class SegmentViews(
     private val searchBatches: Int = SEARCH_BATCHES,
     /** Who may propose segment names (segments/segment-names), for the viewer's flag. */
     private val names: SegmentNameRules = SegmentNameRules(),
+    /** Who may suggest trail details (segments/trail-detail-suggestions), for the viewer's flags. */
+    private val trailDetails: TrailDetailRules = TrailDetailRules(),
     /**
      * How many distinct athletes' efforts with elevation a segment without terrain elevation needs to serve them
      * (`SEGMENT_ACTIVE_ATHLETES`).
      */
     private val activeAthletes: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
+    /** Links to trail report photos (segments/trail-reports), through the media redirect. */
+    private val media: MediaUrls = MediaUrls(""),
 ) {
     suspend fun segment(viewer: Did?, params: GetSegment.Params): GetSegment.Output = db.tx {
         // A handed-off segment's old URI serves its successor (segments/segment-handoffs).
@@ -156,17 +184,47 @@ class SegmentViews(
                 )
                 .singleOrNull()
         }
+        val now = clock.now().toEpochMilliseconds()
         val state = viewer?.let {
+            val rider = ridersAmong(uri, listOf(it.value)).isNotEmpty()
+            // Facts about the viewer's rides that several flags ask, each read at most once.
+            val days = lazy { proposerDays(uri, it.value) }
+            val lastEffort = lazy { lastEffortAt(uri, it.value, now) }
             SegmentViewerState(
                 best = best,
-                canProposeName = mayPropose(uri, it.value, clock.now().toEpochMilliseconds(), names),
-                canVoteOnNames = ridersAmong(uri, listOf(it.value)).isNotEmpty(),
+                canProposeName = mayPropose(uri, it.value, now, names) { days.value },
+                canVoteOnNames = rider,
+                // The same rules the indexer applies to a suggestion (segments/trail-detail-suggestions).
+                canSuggestTrailDetails = suggestable(uri) && isRegular(uri, it.value, trailDetails) { days.value },
+                closedTrailDetails = closedDetailsFor(uri, it.value, now, trailDetails),
+                canVoteOnTrailDetails = rider,
+                recentEffort = hasEffortSince(uri, it, clock.todayUtc().minusDays(RECENT_EFFORT_DAYS - 1).toString()),
+                // The same rules the indexer applies to a report (segments/trail-reports).
+                canReportConditions = mayReport(uri, it.value, now) { lastEffort.value },
+                lastEffortAt = lastEffort.value?.let(Instant::fromEpochMilliseconds),
             )
         }
+        val base = views(listOf(row), viewer, withPhotos = true).single()
+        // How riders see each detail: counts, a month, a doubt and the viewer's own, never who (segments/trail-detail-suggestions).
+        val confirmations = confirmationsOf(uri, base.trail, viewer, now)
         val view =
-            views(listOf(row))
-                .single()
-                .copy(nameHistory = nameHistory(viewer, uri, avatars), nameProposals = nameProposals(viewer, uri, avatars), viewer = state)
+            base.copy(
+                nameHistory = nameHistory(viewer, uri, avatars),
+                nameProposals = nameProposals(viewer, uri, avatars),
+                trailDetails =
+                    base.trailDetails.map { info ->
+                        confirmations[info.detail]?.let {
+                            info.copy(
+                                confirmations = it.confirmations,
+                                confirmedMonth = it.confirmedMonth,
+                                mayHaveChanged = it.mayHaveChanged,
+                                viewerConfirmation = it.viewerConfirmation,
+                            )
+                        } ?: info
+                    },
+                trailSuggestions = trailSuggestions(viewer, uri, avatars),
+                viewer = state,
+            )
         // The profile is the terrain's, so it's served only beside terrain elevation (segments/segment-elevation).
         val profile =
             terrainProfile(row)
@@ -188,9 +246,7 @@ class SegmentViews(
                 ((Segments.groupUri eq group) or (Segments.groupUri.isNull() and (Segments.uri eq group))) and
                     (Segments.uri neq uri) and
                     (Segments.kind neq SegmentKind.LIFT) and
-                    SegmentPlace.servedTo(viewer) and
-                    unhidden(viewer, Segments.authorDid, Segments.uri) and
-                    SegmentPlace.listedTo(viewer)
+                    SegmentPlace.shownInSearch(viewer)
             }
             .orderBy(Segments.firstIndexedAt to SortOrder.ASC, Segments.uri to SortOrder.ASC)
             .limit(MAX_ROUTE_MEMBERS)
@@ -224,12 +280,7 @@ class SegmentViews(
             var exhausted = false
             var batches = 0
             // Served, listed and in the box's cells: what a page may hold, before each line is checked against the box.
-            val inArea =
-                SegmentPlace.servedTo(viewer) and
-                    unhidden(viewer, Segments.authorDid, Segments.uri) and
-                    (params.sport?.let { Segments.sport eq it } ?: Op.TRUE) and
-                    SegmentPlace.listedTo(viewer) and
-                    segmentsNear(box)
+            val inArea = SegmentPlace.shownInSearch(viewer) and sportIn(sportsOf(params.sport, params.sports)) and segmentsNear(box)
             fun crossesBox(row: ResultRow) = crosses(row[Segments.line], minLat, minLng, maxLat, maxLng)
             // Cells and the stored box only narrow it down: each candidate's line is checked against the box, a batch at a time.
             while (found.size < limit && !exhausted && batches < searchBatches) {
@@ -251,7 +302,7 @@ class SegmentViews(
                     exhausted -> null
                     else -> cursor
                 }
-            SearchSegments.Output(views(shown + groupMatesOf(shown, inArea).filter(::crossesBox)), next)
+            SearchSegments.Output(views(shown + groupMatesOf(shown, inArea).filter(::crossesBox), viewer), next)
         }
     }
 
@@ -293,7 +344,7 @@ class SegmentViews(
             val name = Segments.currentName.lowerCase()
             val match = NameMatch(q)
             val rank = nameRank(name, q, match)
-            val listed = nameListed(viewer, params.sport, box)
+            val listed = nameListed(viewer, sportsOf(params.sport, params.sports), box)
             // Within a match, nearest the centre first, or by name without one; each segment group by its best member.
             val bestRank = CustomFunction("MIN", IntegerColumnType(), rank)
             val within: Expression<*> =
@@ -322,11 +373,100 @@ class SegmentViews(
             val place = groups.withIndex().associate { (i, group) -> group to i }
             val ordered = members.sortedBy { place.getValue(it[Segments.groupUri] ?: it[Segments.uri]) }
             val shown = box?.let { b -> ordered.filter { crosses(it[Segments.line], b.minLat, b.minLng, b.maxLat, b.maxLng) } } ?: ordered
-            SearchSegmentNames.Output(views(shown), nextOffset(offset, limit, groups.size))
+            SearchSegmentNames.Output(views(shown, viewer), nextOffset(offset, limit, groups.size))
         }
     }
 
-    /** A trail or road and every run segment on it search would list to [viewer] (segments/segment-paths); `NotFound` when not indexed. */
+    /** A segment's trail reports [viewer] is listed, newest first (segments/trail-reports). */
+    suspend fun trailReports(viewer: Did?, params: GetTrailReports.Params): GetTrailReports.Output = db.tx {
+        val segment = params.segment.value
+        requireServedPlace(SegmentPlace, viewer, segment)
+        val limit = Paging.clamp(params.limit)
+        val rows =
+            TrailReports.selectAll()
+                .where {
+                    (TrailReports.segmentUri eq segment) and
+                        reportsListedTo(viewer) and
+                        keysetBefore(TrailReports.indexedAt, TrailReports.uri, params.cursor)
+                }
+                .orderBy(TrailReports.indexedAt to SortOrder.DESC, TrailReports.uri to SortOrder.DESC)
+                .limit(limit)
+                .toList()
+        GetTrailReports.Output(
+            trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media),
+            nextCursor(rows, limit) { "${it[TrailReports.indexedAt]}::${it[TrailReports.uri]}" },
+        )
+    }
+
+    /** The photos of one segment's reports, or of those on every segment a trail lists to [viewer] (segments/trail-reports). */
+    suspend fun trailPhotos(viewer: Did?, params: GetTrailPhotos.Params): GetTrailPhotos.Output = db.tx {
+        val segment = params.segment
+        val path = params.path
+        val where =
+            when {
+                segment != null && path == null ->
+                    TrailReports.segmentUri eq segment.value.also { requireServedPlace(SegmentPlace, viewer, it) }
+                path != null && segment == null -> TrailReports.segmentUri inList listedOnPath(viewer, path.value)
+                else -> invalidRequest("Give exactly one of segment and path")
+            }
+        val photos = trailPhotos(where, viewer, Paging.clamp(params.limit), params.cursor, avatars, media)
+        // A trail's official photo leads its first page, never a segment's (segments/path-media).
+        if (path != null && params.cursor == null) photos.copy(official = officialPhotoOfPath(path.value)) else photos
+    }
+
+    /** A trail's conditions rolled up from the segments it lists to [viewer] (segments/trail-reports). */
+    suspend fun pathConditions(viewer: Did?, params: GetPathConditions.Params): GetPathConditions.Output = db.tx {
+        val path = params.path.value
+        val listed = listedOnPath(viewer, path)
+        val names =
+            if (listed.isEmpty()) emptyMap()
+            else
+                Segments.select(Segments.uri, Segments.currentName)
+                    .where { Segments.uri inList listed }
+                    .associate { it[Segments.uri] to it[Segments.currentName] }
+        val conditions = conditionsOf(listed, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos = false)
+        val official = officialStatusesOf(listed, clock.now())
+        // An officially closed segment is listed even with no current reports (segments/official-trail-status).
+        val shown = listed.filter { uri -> (conditions[uri]?.riders ?: 0) > 0 || official[uri]?.closed == true }
+        val segments =
+            shown
+                .map { uri ->
+                    GetPathConditions.SegmentConditions(
+                        AtUri(uri),
+                        names[uri].orEmpty(),
+                        conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
+                        official[uri],
+                    )
+                }
+                .sortedWith(
+                    compareByDescending<GetPathConditions.SegmentConditions> { it.officialStatus?.closed == true }
+                        .thenByDescending { it.conditions.lead == TrailCondition.CLOSED }
+                        .thenByDescending { it.conditions.latestAt },
+                )
+        val onPath = if (listed.isEmpty()) Op.FALSE else TrailReports.segmentUri inList listed
+        GetPathConditions.Output(
+            segments = segments,
+            segmentCount = listed.size,
+            // The trail's official photo counts among its photos (segments/path-media), as the viewer opened from the trail's photos shows
+            // them. Section photos don't: one leads the viewer only when it's opened from its section.
+            photoCount = photoCount(onPath, viewer) + if (officialPhotoOfPath(path) != null) 1 else 0,
+            photos = trailPhotos(onPath, viewer, PATH_PHOTOS, null, avatars, media).photos,
+        )
+    }
+
+    /** The segments [path] lists to [viewer], as [path] (the Trail page) does; `NotFound` for a path that isn't indexed. */
+    private fun JdbcTransaction.listedOnPath(viewer: Did?, path: String): List<String> {
+        if (Paths.select(Paths.uri).where { Paths.uri eq path }.empty()) throw notFound("Path not found")
+        return Segments.join(PathSegments, JoinType.INNER, Segments.uri, PathSegments.segmentUri)
+            .select(Segments.uri)
+            .where { (PathSegments.pathUri eq path) and onPathListed(viewer) }
+            .map { it[Segments.uri] }
+    }
+
+    /**
+     * A trail or road and every run segment on it search would list to [viewer] (segments/segment-paths), with its terrain profile and the
+     * stretch of each of those along it (segments/path-profile); `NotFound` when not indexed.
+     */
     suspend fun path(viewer: Did?, params: GetPath.Params): GetPath.Output = db.tx {
         val row = Paths.selectAll().where { Paths.uri eq params.uri.value }.firstOrNull() ?: throw notFound("Path not found")
         val segments =
@@ -335,9 +475,109 @@ class SegmentViews(
                 .where { (PathSegments.pathUri eq params.uri.value) and onPathListed(viewer) }
                 .orderBy(Segments.firstIndexedAt to SortOrder.ASC, Segments.uri to SortOrder.ASC)
                 .toList()
-        val views = views(segments)
-        GetPath.Output(pathViews(viewer, listOf(row)).single(), views, sectionsOf(params.uri, views.map { it.uri }))
+        val views = views(segments, viewer)
+        val profile =
+            pathProfile(params.uri.value, row[Paths.lines], segments.map { ListedLine(AtUri(it[Segments.uri]), it[Segments.line]) })
+        val leaders =
+            leadersOf(viewer, segments.filter { SegmentKind.isRanked(it[Segments.kind]) && it[Segments.status] == SegmentStatus.ACTIVE })
+        GetPath.Output(pathViews(viewer, listOf(row)).single(), views, sectionsOf(params.uri, views.map { it.uri }), profile, leaders)
     }
+
+    /**
+     * Each of [segments]' default leaderboard, all time and everyone, as [leaderboard] serves it with no filters: its type, first entry and
+     * [viewer]'s own (segments/segment-leaderboards); a segment with no entries is left out. [segments] are active runs already served.
+     * Every segment is read at once: one grouped query for each athlete's best per segment and type (which also picks each board as
+     * [boardsOf] does), one for the efforts shown, then their views and profiles, so a long trail costs no more round trips than a short
+     * one. Ranks are counted from the same bests, as [entries] counts them.
+     */
+    private fun JdbcTransaction.leadersOf(viewer: Did?, segments: List<ResultRow>): List<GetPath.SegmentLeader> {
+        val uris = segments.map { it[Segments.uri] }
+        if (uris.isEmpty()) return emptyList()
+        // What boardOf picks for every segment and type at once, all time and everyone.
+        val visible = (SegmentEfforts.segmentUri inList uris) and effortsVisibleTo(viewer) and rankable()
+        val picks = pathBests(visible).groupBy { it.board.segment }.mapNotNull { (_, rows) -> boardPick(viewer, rows) }
+        val wanted =
+            picks.flatMap { pick -> listOfNotNull(pick.board to pick.leader.first, pick.own?.let { pick.board to it.first }) }.toSet()
+        val chosen = chosenEfforts(visible, wanted)
+        val efforts = effortViews(viewer, SegmentEfforts.id inList chosen.values.distinct()).associateBy(::effortId)
+        val profiles = basicProfiles(wanted.map { it.second }.distinct(), avatars)
+        fun entry(board: BoardKey, athlete: String, rank: Int): LeaderboardEntry? =
+            chosen[board to athlete]?.let(efforts::get)?.let { LeaderboardEntry(rank, profiles[athlete] ?: unknownProfile(athlete), it) }
+        val byUri = picks.associateBy { it.board.segment }
+        return uris.mapNotNull { uri ->
+            val pick = byUri[uri] ?: return@mapNotNull null
+            val leader = entry(pick.board, pick.leader.first, 1) ?: return@mapNotNull null
+            val own = pick.own?.let { (me, _, rank) -> entry(pick.board, me, rank) }
+            GetPath.SegmentLeader(AtUri(uri), pick.board.type, leader, own)
+        }
+    }
+
+    /** Each athlete's best and effort count on [visible] efforts, per segment, board type and sport: one grouped query for every board. */
+    private fun pathBests(visible: Op<Boolean>): List<PathBest> {
+        val count = SegmentEfforts.id.count()
+        return rankedEfforts()
+            .select(SegmentEfforts.segmentUri, SegmentEfforts.eBike, Activities.sport, SegmentEfforts.authorDid, BEST, count)
+            .where { visible }
+            .groupBy(SegmentEfforts.segmentUri, SegmentEfforts.eBike, Activities.sport, SegmentEfforts.authorDid)
+            .mapNotNull { r -> r[BEST]?.let { best -> PathBest(boardKeyOf(r), r[SegmentEfforts.authorDid], best, r[count]) } }
+            .filter { it.board.type in SegmentBoard.all }
+    }
+
+    /**
+     * One segment's board from its [rows] ([pathBests]): the busiest type, ties by token, as [boardsOf] serves it, its leader, and
+     * [viewer]'s own best with its rank as [entries] counts it; null when it has none.
+     */
+    private fun boardPick(viewer: Did?, rows: List<PathBest>): BoardPick? {
+        val served =
+            rows
+                .groupBy { it.board }
+                .mapValues { (_, r) -> r.sumOf { it.efforts } }
+                .entries
+                .sortedWith(compareByDescending<Map.Entry<BoardKey, Long>> { it.value }.thenBy { it.key.type })
+                .firstOrNull()
+                ?.key ?: return null
+        // Each athlete's best on that board: an e-bike board takes every sport, so an athlete may have several rows.
+        val athletes = rows.filter { it.board == served }.groupBy { it.athlete }.mapValues { (_, r) -> r.minOf { it.best } }
+        val leader = athletes.entries.minWith(compareBy({ it.value }, { it.key }))
+        val own = viewer?.value?.let { me -> athletes[me]?.let { best -> Triple(me, best, athletes.values.count { it < best } + 1) } }
+        return BoardPick(served, leader.key to leader.value, own)
+    }
+
+    /** For each of [wanted] (a board and an athlete), the effort shown: the earliest of their fastest on it, as [entries] chooses it. */
+    private fun chosenEfforts(visible: Op<Boolean>, wanted: Set<Pair<BoardKey, String>>): Map<Pair<BoardKey, String>, String> {
+        if (wanted.isEmpty()) return emptyMap()
+        return rankedEfforts()
+            .select(
+                SegmentEfforts.id,
+                SegmentEfforts.segmentUri,
+                SegmentEfforts.eBike,
+                Activities.sport,
+                SegmentEfforts.authorDid,
+                SegmentEfforts.elapsedS,
+                SegmentEfforts.startedOn,
+            )
+            .where { visible and (SegmentEfforts.authorDid inList wanted.map { it.second }.distinct()) }
+            .groupBy { r -> boardKeyOf(r) to r[SegmentEfforts.authorDid] }
+            .filterKeys { it in wanted }
+            .mapValues { (_, rows) ->
+                rows
+                    .minWith(compareBy({ it[SegmentEfforts.elapsedS] }, { it[SegmentEfforts.startedOn] }, { it[SegmentEfforts.id] }))[
+                        SegmentEfforts.id]
+            }
+    }
+
+    /** The board an effort row counts on: its segment, and [SegmentBoard.E_BIKE] or its activity's sport. */
+    private fun boardKeyOf(r: ResultRow) =
+        BoardKey(r[SegmentEfforts.segmentUri], if (r[SegmentEfforts.eBike]) SegmentBoard.E_BIKE else r[Activities.sport])
+
+    /** One segment's board: the segment and its [SegmentBoard] type. */
+    private data class BoardKey(val segment: String, val type: String)
+
+    /** An [athlete]'s [best] time and how many [efforts] on a [board], from one sport's rows. */
+    private data class PathBest(val board: BoardKey, val athlete: String, val best: Long, val efforts: Long)
+
+    /** A segment's served [board], its [leader] (athlete and best), and the viewer's [own] athlete, best and rank. */
+    private data class BoardPick(val board: BoardKey, val leader: Pair<String, Long>, val own: Triple<String, Long, Int>?)
 
     /**
      * [path]'s sections holding any of [listed], in its record's order, each with only those, in [listed]'s order (segments/segment-paths):
@@ -349,8 +589,7 @@ class SegmentViews(
         val bySegment =
             listed
                 .map { it.value }
-                .chunked(SECTION_CHUNK)
-                .flatMap { chunk ->
+                .inChunks { chunk ->
                     PathSectionSegments.selectAll()
                         .where { (PathSectionSegments.pathUri eq path.value) and (PathSectionSegments.segmentUri inList chunk) }
                         .map {
@@ -359,13 +598,38 @@ class SegmentViews(
                         }
                 }
                 .toMap()
+        val media =
+            PathSectionMedia.selectAll().where { PathSectionMedia.pathUri eq path.value }.associateBy { it[PathSectionMedia.sectionOrder] }
         return listed
             .mapNotNull { uri -> bySegment[uri.value]?.let { it to uri } }
             .groupBy({ it.first }, { it.second })
             .entries
             .sortedBy { (section, _) -> section.first }
-            .map { (section, uris) -> GetPath.SectionView(section.second, uris) }
+            .map { (section, uris) ->
+                val row = media[section.first]
+                GetPath.SectionView(section.second, uris, row?.let(::sectionTextOf), row?.let(::sectionPhotoOf))
+            }
     }
+
+    /** A [PathSectionMedia] row's description (segments/path-media); null for none. */
+    private fun sectionTextOf(row: ResultRow): OfficialTextView? =
+        officialText(
+            row[PathSectionMedia.description],
+            row[PathSectionMedia.descriptionAttribution],
+            row[PathSectionMedia.descriptionLicense],
+        )
+
+    /** A [PathSectionMedia] row's photo, linked through the media redirect (segments/path-media); null for none. */
+    private fun sectionPhotoOf(row: ResultRow): OfficialPhotoView? =
+        officialPhoto(
+            row[PathSectionMedia.authorDid],
+            row[PathSectionMedia.photoCid],
+            row[PathSectionMedia.photoAlt],
+            row[PathSectionMedia.photoWidth],
+            row[PathSectionMedia.photoHeight],
+            row[PathSectionMedia.photoAttribution],
+            row[PathSectionMedia.photoLicense],
+        )
 
     /** The views of up to [GetPaths.MAX_URIS] paths, in the order asked, leaving out those not indexed. */
     suspend fun paths(viewer: Did?, params: GetPaths.Params): GetPaths.Output {
@@ -394,7 +658,7 @@ class SegmentViews(
         val offset = offsetOf(params.cursor)
         return db.tx {
             val match = NameMatch(q)
-            val listed = nameListed(viewer, params.sport, box)
+            val listed = nameListed(viewer, sportsOf(params.sport, params.sports), box)
             val need = offset + limit + 1
             val segmentHits =
                 bestHits(need) { size, skip ->
@@ -504,31 +768,37 @@ class SegmentViews(
                         .groupBy { it[Segments.groupUri] ?: it[Segments.uri] }
             val results = page.mapNotNull { hit ->
                 if (hit.path) pathViews[hit.key]?.let { SearchPathNames.Result(path = it) }
-                else members[hit.key]?.let { SearchPathNames.Result(group = views(it)) }
+                else members[hit.key]?.let { SearchPathNames.Result(group = views(it, viewer)) }
             }
             SearchPathNames.Output(results, (offset + limit).toString().takeIf { ranked.size > offset + limit })
         }
     }
 
-    /** Run segments that name search lists to [viewer]: served, unhidden, listed, of [sport] when given, and with a point in [box]. */
-    private fun nameListed(viewer: Did?, sport: String?, box: SearchBox?): Op<Boolean> {
+    /** Run segments that name search lists to [viewer]: served, unhidden, listed, of [sports] when given, and with a point in [box]. */
+    private fun nameListed(viewer: Did?, sports: Set<String>?, box: SearchBox?): Op<Boolean> {
         val inBox = box?.let(::segmentsNear) ?: Op.TRUE
-        return SegmentPlace.servedTo(viewer) and
-            unhidden(viewer, Segments.authorDid, Segments.uri) and
-            SegmentPlace.listedTo(viewer) and
-            (Segments.kind neq SegmentKind.LIFT) and
-            (sport?.let { Segments.sport eq it } ?: Op.TRUE) and
-            inBox
+        return SegmentPlace.shownInSearch(viewer) and (Segments.kind neq SegmentKind.LIFT) and sportIn(sports) and inBox
     }
 
+    /** The sport groups a search asks for: [sports] when given, else [sport], else null for every group. */
+    private fun sportsOf(sport: String?, sports: List<String>?): Set<String>? =
+        sports?.takeIf { it.isNotEmpty() }?.take(SegmentSportGroup.all.size)?.toSet() ?: sport?.let(::setOf)
+
+    /** Segments of one of [sports], or every segment when null. */
+    private fun sportIn(sports: Set<String>?): Op<Boolean> =
+        when {
+            sports == null -> Op.TRUE
+            sports.size == 1 -> Segments.sport eq sports.first()
+            else -> Segments.sport inList sports
+        }
+
     /** Segments on a path that [viewer] may find: what [nameListed] admits without a sport or a box. */
-    private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sport = null, box = null)
+    private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sports = null, box = null)
 
     /** The paths each of [segments] lies on. */
     private fun pathsOf(segments: List<String>): Map<String, List<String>> =
         segments
-            .chunked(PATH_LOOKUP_CHUNK)
-            .flatMap { chunk ->
+            .inChunks { chunk ->
                 PathSegments.selectAll()
                     .where { PathSegments.segmentUri inList chunk }
                     .map { it[PathSegments.segmentUri] to it[PathSegments.pathUri] }
@@ -544,6 +814,7 @@ class SegmentViews(
                 .where { (PathSegments.pathUri inList rows.map { it[Paths.uri] }) and onPathListed(viewer) }
                 .groupBy { it[PathSegments.pathUri] }
         val oneWays = oneWaysOf(covered)
+        val official = officialStatusesOf(rows.map { it[Paths.uri] }, clock.now())
         return rows.map { row ->
             val on = covered[row[Paths.uri]].orEmpty()
             PathView(
@@ -559,9 +830,58 @@ class SegmentViews(
                 sports = SegmentSportGroup.all.filter { sport -> on.any { it[Segments.sport] == sport } },
                 groupCount = on.map { it[groupKey] }.distinct().size,
                 oneWays = oneWays[row[Paths.uri]].orEmpty(),
+                // Stored cleaned, and cleaned again so a tightened rule needs no reindex (segments/trail-attributes).
+                trail = TrailAttributesSanitizer.decoded(row[Paths.trail]),
+                officialStatus = official[row[Paths.uri]],
+                description = officialTextOf(row),
+                photo = officialPhotoOf(row),
             )
         }
     }
+
+    /** A [Paths] row's official description (segments/path-media); null for none. */
+    private fun officialTextOf(row: ResultRow): OfficialTextView? =
+        officialText(row[Paths.description], row[Paths.descriptionAttribution], row[Paths.descriptionLicense])
+
+    private fun officialText(text: String?, attribution: String?, license: String?): OfficialTextView? =
+        if (text == null || attribution == null) null else OfficialTextView(text, attribution, license.orEmpty())
+
+    /** A [Paths] row's official photo, linked through the media redirect (segments/path-media); null for none. */
+    private fun officialPhotoOf(row: ResultRow): OfficialPhotoView? =
+        officialPhoto(
+            row[Paths.authorDid],
+            row[Paths.photoCid],
+            row[Paths.photoAlt],
+            row[Paths.photoWidth],
+            row[Paths.photoHeight],
+            row[Paths.photoAttribution],
+            row[Paths.photoLicense],
+        )
+
+    /** An official photo of [author]'s, linked through the media redirect (segments/path-media); null without a CID or credit. */
+    @Suppress("LongParameterList") // The stored columns of one photo.
+    private fun officialPhoto(
+        author: String,
+        cid: String?,
+        alt: String?,
+        width: Int?,
+        height: Int?,
+        attribution: String?,
+        license: String?,
+    ): OfficialPhotoView? {
+        if (cid == null || attribution == null) return null
+        val image =
+            ActivityMediaView.Image(
+                fullsize = media.url(author, cid),
+                alt = alt,
+                aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
+            )
+        return OfficialPhotoView(image, attribution, license.orEmpty())
+    }
+
+    /** [path]'s official photo (segments/path-media); null for none or a path that isn't indexed. */
+    private fun JdbcTransaction.officialPhotoOfPath(path: String): OfficialPhotoView? =
+        Paths.selectAll().where { Paths.uri eq path }.firstOrNull()?.let(::officialPhotoOf)
 
     /**
      * For each path in [covered] (its segments, by path URI), the sport groups other than alpine whose segments on it are all served
@@ -578,10 +898,7 @@ class SegmentViews(
         val uris = bySport.values.flatMap { sports -> sports.values.flatten().map { it[Segments.uri] } }.distinct()
         if (uris.isEmpty()) return emptyMap()
         val full =
-            uris
-                .chunked(PATH_LOOKUP_CHUNK)
-                .flatMap { chunk -> Segments.selectAll().where { Segments.uri inList chunk }.toList() }
-                .associateBy { it[Segments.uri] }
+            uris.inChunks { chunk -> Segments.selectAll().where { Segments.uri inList chunk }.toList() }.associateBy { it[Segments.uri] }
         val records = full.mapValues { (_, row) -> AtJson.decodeFromString(SegmentRecord.serializer(), row[Segments.record]) }
         return bySport.mapValues { (_, sports) ->
             sports.mapNotNull { (sport, rows) ->
@@ -653,7 +970,7 @@ class SegmentViews(
      * [Views.likes] does; ranks come from counting the athletes ahead, so no window function is needed.
      */
     suspend fun leaderboard(viewer: Did?, params: GetSegmentLeaderboard.Params): GetSegmentLeaderboard.Output {
-        val (since, following) = filtersOf(viewer, params)
+        val (window, following) = filtersOf(viewer, params)
         val requested = requestedBoard(params.board)
         val brackets = bracketsOf(params.ageGroup, params.weightClass, params.gender)
         return db.tx {
@@ -661,7 +978,7 @@ class SegmentViews(
                 return@tx GetSegmentLeaderboard.Output(emptyList(), board = requested, boards = listOfNotNull(requested))
             val (served, boards) = boardsOf(viewer, params.segment.value, requested)
             if (served == null) return@tx GetSegmentLeaderboard.Output(emptyList())
-            val board = boardOf(viewer, params.segment.value, served, since, following) and brackets
+            val board = boardOf(viewer, params.segment.value, served, window.since, following, window.until) and brackets
             val limit = Paging.clamp(params.limit)
             val page =
                 bests(board, havingAfter(BEST, SegmentEfforts.authorDid, params.cursor))
@@ -680,12 +997,12 @@ class SegmentViews(
     /**
      * A segment's Mayors board (segments/segment-mayors): athletes by how many of their efforts a leaderboard of the same filters could
      * rank in [GetSegmentMayors.Params.period]'s window, most first, then by the date each count was reached ([REACHED], their latest
-     * counted effort), earliest first. Pages and ranks as every [CountBoard] does.
+     * counted effort), earliest first, then by when it was reached that day, so the board has one Mayor and no shared ranks.
      */
     suspend fun mayors(viewer: Did?, params: GetSegmentMayors.Params): GetSegmentMayors.Output {
         val period = params.period ?: MayorPeriod.LAST_90_DAYS
         if (period !in MayorPeriod.all) invalidRequest("Unknown period $period")
-        val (since, until) = mayorWindow(period, today())
+        val (since, until) = boardWindow(period, clock.todayUtc())
         val following = followingScope(viewer, params.scope)
         val requested = requestedBoard(params.board)
         val brackets = bracketsOf(params.ageGroup, params.weightClass, params.gender)
@@ -714,9 +1031,8 @@ class SegmentViews(
             val uris = duplicatesOf(input.sport, SegmentKind.RUN, line)
             val rows =
                 Segments.selectAll().where { (Segments.uri inList uris) and SegmentPlace.servedTo(viewer) }.associateBy { it[Segments.uri] }
-            val created = if (viewer == segmentImporter) 0 else segmentsCreatedSince(viewer, now)
-            val remaining = (DAILY_SEGMENT_LIMIT - created).coerceAtLeast(0).toInt()
-            CheckSegment.Output(views(uris.mapNotNull { rows[it] }), remaining)
+            val remaining = remainingCreations(SegmentPlace, viewer, segmentImporter, now)
+            CheckSegment.Output(views(uris.mapNotNull { rows[it] }, viewer), remaining)
         }
     }
 
@@ -750,15 +1066,7 @@ class SegmentViews(
         return rows.map {
             val elapsed = it[SegmentEfforts.elapsedS]
             EffortView(
-                segment =
-                    SegmentViewBasic(
-                        AtUri(it[Segments.uri]),
-                        it[Segments.currentName],
-                        it[Segments.sport],
-                        it[Segments.distanceM],
-                        status = it[Segments.status],
-                        kind = it[Segments.kind].takeIf { k -> k != SegmentKind.RUN },
-                    ),
+                segment = it.segmentViewBasic(),
                 activity = AtUri(it[SegmentEfforts.activityUri]),
                 startOffset = it[SegmentEfforts.startOffsetS],
                 elapsed = elapsed,
@@ -920,8 +1228,12 @@ class SegmentViews(
             .associate { it[SegmentEfforts.id] to it[reason] }
     }
 
-    /** The Mayors board over [rankedEfforts]: each athlete's [EFFORTS], reached on their [REACHED] date. */
-    private val mayorBoard = CountBoard(::rankedEfforts, SegmentEfforts.authorDid, EFFORTS, REACHED)
+    /**
+     * The Mayors board over [rankedEfforts]: each athlete's [EFFORTS], reached on their [REACHED] date, equal ones ordered by when the
+     * count was reached ([REACHED_AT]) and then by their first counted effort ([FIRST_AT]), so no two share a rank
+     * (segments/segment-mayors).
+     */
+    private val mayorBoard = CountBoard(::rankedEfforts, SegmentEfforts.authorDid, EFFORTS, REACHED, listOf(REACHED_AT, FIRST_AT))
 
     /** [MayorEntry]s for [entries], with their athletes' profiles. */
     private fun JdbcTransaction.mayorEntries(entries: List<CountEntry>): List<MayorEntry> {
@@ -930,13 +1242,13 @@ class SegmentViews(
     }
 
     /**
-     * [params]' period start ([periodStart]) and whether it asks for the following scope; `InvalidRequest` for an unknown period or scope,
+     * [params]' period window ([boardWindow]) and whether it asks for the following scope; `InvalidRequest` for an unknown period or scope,
      * or the following scope without a [viewer].
      */
-    private fun filtersOf(viewer: Did?, params: GetSegmentLeaderboard.Params): Pair<String?, Boolean> {
-        val period = params.period ?: LeaderboardPeriod.ALL_TIME
+    private fun filtersOf(viewer: Did?, params: GetSegmentLeaderboard.Params): Pair<DateWindow, Boolean> {
+        val period = LeaderboardPeriod.current(params.period ?: LeaderboardPeriod.ALL_TIME)
         if (period !in LeaderboardPeriod.all) invalidRequest("Unknown period $period")
-        return periodStart(period) to followingScope(viewer, params.scope)
+        return boardWindow(period, clock.todayUtc()) to followingScope(viewer, params.scope)
     }
 
     /**
@@ -964,35 +1276,30 @@ class SegmentViews(
         )
     }
 
-    /** The first local date of [period] by the AppView's UTC date, as `YYYY-MM-DD`; null for all time. */
-    private fun periodStart(period: String): String? {
-        val today = today()
-        return when (period) {
-            LeaderboardPeriod.YEAR -> today.withDayOfYear(1).toString()
-            LeaderboardPeriod.MONTH -> today.withDayOfMonth(1).toString()
-            else -> null
-        }
-    }
-
-    /** The AppView's current date in UTC, which board periods and windows are counted from. */
-    private fun today(): LocalDate = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC)
-
     private fun effortsVisibleTo(viewer: Did?): Op<Boolean> =
         SegmentEfforts.rowsVisibleTo(viewer) and visibleTo(viewer) and SegmentPlace.servedTo(viewer)
 
     /**
      * Whether [author] is the segment importer, whose segments alone may be served one-way or with a climb (segments/segment-direction).
      */
-    private fun byImporter(author: String): Boolean = segmentImporter != null && author == segmentImporter.value
+    private fun byImporter(author: String): Boolean = segmentImporter.isImporter(author)
 
-    private fun JdbcTransaction.views(rows: List<ResultRow>): List<SegmentView> {
+    private fun JdbcTransaction.views(rows: List<ResultRow>, viewer: Did?, withPhotos: Boolean = false): List<SegmentView> {
         val creators = basicProfiles(rows.map { it[Segments.authorDid] }, avatars)
+        val conditions = conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos)
         val onPaths = pathsOf(rows.map { it[Segments.uri] })
+        // Public and the same for every viewer (segments/official-trail-status).
+        val official = officialStatusesOf(rows.map { it[Segments.uri] }, clock.now())
         return rows.map {
             val author = it[Segments.authorDid]
             // Effort elevation only as the segment's aggregate, never an effort's own (segments/segment-elevation).
             val elevation = servedElevation(it, activeAthletes)
             val record = AtJson.decodeFromString(SegmentRecord.serializer(), it[Segments.record])
+            val effective =
+                effectiveTrail(
+                    if (byImporter(author)) TrailAttributesSanitizer.clean(record.trail) else null,
+                    communityOf(it.getOrNull(Segments.trailCommunity)),
+                )
             SegmentView(
                 uri = AtUri(it[Segments.uri]),
                 cid = Cid(it[Segments.cid]),
@@ -1011,6 +1318,12 @@ class SegmentViews(
                 // (segments/segment-direction).
                 oneWay = true.takeIf { record.oneWay == true && byImporter(author) },
                 climb = SegmentClimbs.of(record.climb)?.takeIf { byImporter(author) },
+                // The importer's attributes, never an athlete's own (segments/trail-attributes), with riders' adopted values over them
+                // on any segment (segments/trail-detail-suggestions).
+                trail = effective.trail,
+                trailDetails = effective.details,
+                conditions = conditions[it[Segments.uri]],
+                officialStatus = official[it[Segments.uri]],
             )
         }
     }
@@ -1022,16 +1335,19 @@ class SegmentViews(
         }
 
     companion object {
+        /** A listed segment's conditions when only its official closure lists it: no riders. */
+        private val NO_CONDITIONS = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0)
+
         /** The most segment group members `getSegment` lists, as its lexicon caps them. */
         private const val MAX_ROUTE_MEMBERS = 100
-
-        /** How many segment URIs one path lookup carries. */
-        private const val PATH_LOOKUP_CHUNK = 1_000
 
         /** The batches of candidates one search reads at most: 300 rows at the default batch size. */
         private const val SEARCH_BATCHES = 3
 
         /** How well a name matches a name search: the whole name, its start, a word's start, anywhere. Lower is better. */
+
+        /** How recent an effort makes the viewer a recent rider, for the quick check (segments/trail-detail-suggestions). */
+        private const val RECENT_EFFORT_DAYS = 14L
 
         /** The ranks an activity's efforts show (segments/segment-efforts). */
         private const val TOP_RANKS = 10
@@ -1045,27 +1361,34 @@ class SegmentViews(
         /** The local date an athlete's Mayors count was reached: their latest counted effort's. */
         private val REACHED = SegmentEfforts.startedOn.max()
 
+        /** When an athlete's Mayors count was reached: the start of their latest counted effort. Orders the board; never served. */
+        private val REACHED_AT = SegmentEfforts.startedAt.max()
+
+        /** When an athlete's first counted effort started: the Mayors board's last tie-break before the athlete. Never served. */
+        private val FIRST_AT = SegmentEfforts.startedAt.min()
+
         /** An effort's ID, rebuilt from its view as the matcher writes it, for the keyset cursor. */
         private fun effortId(effort: EffortView) = "${effort.activity.value} ${effort.segment.uri.value} ${effort.startOffset}"
     }
 }
 
 /**
- * The window of a Mayors board for [period] (a known [MayorPeriod] value) on [today]: its first local date and the first one after it, as
- * `YYYY-MM-DD`, each null when unbounded. "This" windows have no end, so an effort dated ahead of the UTC date still counts, and weeks
- * start on Monday.
+ * The window of a leaderboard, Mayors board or Regulars board for [period] (a known [BoardPeriod] value) on [today]: its first local date
+ * and the first one after it, as `YYYY-MM-DD`, each null when unbounded. "This" windows have no end, so an effort dated ahead of the UTC
+ * date still counts, and weeks start on Monday.
  */
-internal fun mayorWindow(period: String, today: LocalDate): DateWindow {
+internal fun boardWindow(period: String, today: LocalDate): DateWindow {
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val window: Pair<LocalDate?, LocalDate?> =
         when (period) {
-            MayorPeriod.ALL_TIME -> null to null
-            MayorPeriod.THIS_YEAR -> today.withDayOfYear(1) to null
-            MayorPeriod.LAST_YEAR -> today.withDayOfYear(1).minusYears(1) to today.withDayOfYear(1)
-            MayorPeriod.THIS_MONTH -> today.withDayOfMonth(1) to null
-            MayorPeriod.LAST_MONTH -> today.withDayOfMonth(1).minusMonths(1) to today.withDayOfMonth(1)
-            MayorPeriod.THIS_WEEK -> monday to null
-            MayorPeriod.LAST_WEEK -> monday.minusWeeks(1) to monday
+            BoardPeriod.ALL_TIME -> null to null
+            BoardPeriod.TODAY -> today to null
+            BoardPeriod.THIS_YEAR -> today.withDayOfYear(1) to null
+            BoardPeriod.LAST_YEAR -> today.withDayOfYear(1).minusYears(1) to today.withDayOfYear(1)
+            BoardPeriod.THIS_MONTH -> today.withDayOfMonth(1) to null
+            BoardPeriod.LAST_MONTH -> today.withDayOfMonth(1).minusMonths(1) to today.withDayOfMonth(1)
+            BoardPeriod.THIS_WEEK -> monday to null
+            BoardPeriod.LAST_WEEK -> monday.minusWeeks(1) to monday
             else -> today.minusDays(LAST_DAYS - 1) to null
         }
     return DateWindow(window.first?.toString(), window.second?.toString())
@@ -1074,20 +1397,12 @@ internal fun mayorWindow(period: String, today: LocalDate): DateWindow {
 /** A board's window: its first local date [since] and the first one after it, [until], as `YYYY-MM-DD`, each null when unbounded. */
 internal data class DateWindow(val since: String?, val until: String?)
 
-/** The days [MayorPeriod.LAST_90_DAYS] covers, today included. */
+/** The days [BoardPeriod.LAST_90_DAYS] covers, today included. */
 private const val LAST_DAYS = 90L
-
-/** How many segment URIs one `IN` list of `sectionsOf` carries. */
-private const val SECTION_CHUNK = 1_000
 
 /** A search box, 1e-7 degrees. */
 internal data class SearchBox(val minLat: Int, val minLng: Int, val maxLat: Int, val maxLng: Int)
 
-/** How well a name matches a name search: the whole name, its start, a word's start, anywhere. Lower is better. */
-internal const val NAME_WHOLE = 0
-internal const val NAME_PREFIX = 1
-internal const val NAME_WORD = 2
-internal const val NAME_ANYWHERE = 3
 private const val BOX_SIDES = 4
 
 /** A name search's box, checked like an area search's: all four sides or none, else `InvalidRequest`. */
@@ -1150,14 +1465,6 @@ internal class BoxDistance(
         const val PER_MILLE = 1000
     }
 }
-
-/** How well a lower-cased [name] matches [q] in SQL, as [rankOf] ranks it in Kotlin ([NAME_WHOLE] best). */
-private fun nameRank(name: ExpressionWithColumnType<String>, q: String, match: NameMatch): Expression<Int> =
-    Case()
-        .When(name eq q, intLiteral(NAME_WHOLE))
-        .When(name like match.prefix, intLiteral(NAME_PREFIX))
-        .When(name like match.wordPrefix, intLiteral(NAME_WORD))
-        .Else(intLiteral(NAME_ANYWHERE))
 
 /**
  * This query ordered as a capped name search reads its matches, as [NAME_HIT_ORDER] ranks them: best match, then nearest [near] by the box,
@@ -1240,3 +1547,21 @@ internal fun boxDistance(centre: NameSearchCentre, minLat: Int, maxLat: Int, min
 
 /** Whether a segment is indexed at [uri], whatever its status or labels. */
 private fun JdbcTransaction.segmentIndexed(uri: String): Boolean = Segments.select(Segments.uri).where { Segments.uri eq uri }.any()
+
+/** Whether [viewer] has an effort on [segment] dated [since] or later, of any visibility: told only to them. */
+private fun JdbcTransaction.hasEffortSince(segment: String, viewer: Did, since: String): Boolean =
+    SegmentEfforts.select(SegmentEfforts.id)
+        .where { effortsOnSince(segment, since) and (SegmentEfforts.authorDid eq viewer.value) }
+        .limit(1)
+        .any()
+
+/** The brief view of a [Segments] row: its current name, and its kind only when it isn't a run. */
+internal fun ResultRow.segmentViewBasic(): SegmentViewBasic =
+    SegmentViewBasic(
+        AtUri(this[Segments.uri]),
+        this[Segments.currentName],
+        this[Segments.sport],
+        this[Segments.distanceM],
+        status = this[Segments.status],
+        kind = this[Segments.kind].takeIf { it != SegmentKind.RUN },
+    )

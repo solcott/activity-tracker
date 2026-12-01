@@ -6,27 +6,28 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 
 /**
- * The groups the sport picker lists activity types under, in order. They follow Garmin Connect's activity list, plus groups for what it
- * doesn't track. Never stored.
+ * The groups the sport picker lists activity types under, most popular first: the order Strava's and Garmin's 2025 reports rank what
+ * athletes record (running, walking, cycling, strength, hiking), then the rest by how widely they're tracked, with Other last. A picker
+ * moves the athlete's own groups ahead of it ([SportUsage]). Never stored, so it can be reordered freely.
  */
 enum class SportCategory {
     Running,
+    Walking,
     Cycling,
     Gym,
-    MindBody,
-    Combat,
-    Swimming,
-    Multisport,
-    Walking,
     HikingClimbing,
+    Swimming,
+    MindBody,
     WinterSports,
-    Parasports,
     WaterSports,
-    Diving,
-    TeamSports,
     RacketSports,
-    Target,
+    TeamSports,
+    Multisport,
+    Combat,
+    Diving,
     Skating,
+    Parasports,
+    Target,
     Adventure,
     Motorsports,
     Other,

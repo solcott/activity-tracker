@@ -11,6 +11,7 @@ object WorkerNames {
     const val LABEL_SWEEP = "label-sweep"
     const val MODERATION_ACCESS_LOG = "moderation-access-log"
     const val REPO_REINDEXER = "repo-reindexer"
+    const val OFFICIAL_STATUS = "official-status"
 
     /** One per configured labeler, named by its DID (a configured service, never an athlete's). */
     fun labelSubscriber(did: String) = "label-subscriber:$did"

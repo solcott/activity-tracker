@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.media
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -11,12 +10,13 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.report.ReportingEvent
+import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -45,9 +45,9 @@ fun MediaGalleryPresenter(
     reports: ReportRepository,
 ): MediaGalleryState {
     val uri = AtUri(screen.uri)
-    var loadKey by remember { mutableIntStateOf(0) }
+    val reload = rememberReload()
     // Retained, so coming back to the gallery shows the photos at once; a retry reloads under them.
-    val loaded = produceRetainedContentState<ActivityView?>(null, uri, loadKey) { feed.activityOutcome(uri) }
+    val loaded = produceRetainedContentState<ActivityView?>(null, uri, reload.key) { feed.activityOutcome(uri) }
     // Why blocking the author failed; never a loading failure, which is [loaded]'s.
     var error by remember { mutableStateOf<UiError?>(null) }
     var page by rememberSaveable { mutableStateOf(screen.index) }
@@ -58,10 +58,7 @@ fun MediaGalleryPresenter(
     val shown = loaded.data?.let { a -> rewrite?.let { feed.rewrites.rewritten(a, it) } ?: a }
     val items = remember(shown) { shown?.mediaItems() ?: persistentListOf() }
     val flights = rememberSingleFlight()
-    val reporting =
-        rememberReporting(reports) { author, _ ->
-            flights.launchAction(author, UiError.Kind.UpdateBlock, { error = it }) { blocks.setBlocked(author, true) }
-        }
+    val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { error = it } }
     val shownPage = page.coerceIn(0, (items.size - 1).coerceAtLeast(0))
     val canReport = shown != null && shown.author.did != profiles.did && items.isNotEmpty()
     val (takenDown, blur) = shown.moderation(profiles.did)
@@ -91,7 +88,7 @@ fun MediaGalleryPresenter(
 
             MediaGalleryEvent.ReportPhoto -> shown?.takeIf { canReport }?.let { reporting.reportPhoto(it, shownPage) }
 
-            MediaGalleryEvent.Retry -> loadKey++
+            MediaGalleryEvent.Retry -> reload.retry()
         }
     }
 }

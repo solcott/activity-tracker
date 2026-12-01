@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
@@ -22,8 +24,8 @@ class TypePickerGroupsTest {
             quickTypes = persistentListOf(ride),
             categories =
                 persistentListOf(
-                    CategorySelection(SportCategory.Cycling, persistentListOf(ride, gravel), Selection.Partial),
-                    CategorySelection(SportCategory.Running, persistentListOf(run, trail), Selection.None),
+                    CategorySelection(SportCategory.Cycling, persistentListOf(ride, gravel), Selection.Partial, 1),
+                    CategorySelection(SportCategory.Running, persistentListOf(run, trail), Selection.None, 0),
                 ),
         )
 
@@ -53,5 +55,11 @@ class TypePickerGroupsTest {
     fun aCategoryIsMarkedByHowMuchOfItIsPicked() {
         assertEquals(Selection.Partial, picker.selectionOf(SportCategory.Cycling))
         assertEquals(Selection.None, picker.selectionOf(SportCategory.Running))
+    }
+
+    @Test
+    fun onlyACategoryHoldingAPickStartsOpen() {
+        assertTrue(picker.startsOpen(SportCategory.Cycling))
+        assertFalse(picker.startsOpen(SportCategory.Running))
     }
 }

@@ -3,12 +3,12 @@ package io.github.solcott.activitytracker.app.chart
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.CardLines
 import io.github.solcott.activitytracker.app.segment.SegmentSamples
+import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.segment.chart
 import io.github.solcott.activitytracker.app.settings.ThresholdHistorySamples
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatWhole
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -26,7 +26,7 @@ object LineChartSamples {
                     val seconds = i * SAMPLE_SECONDS
                     LinePoint(seconds, 120 + 25 * sin(seconds / 600 * PI), gapBefore = i == GAP_AT)
                 }
-            fun bpm(value: Double) = AppText.named("unit_bpm", AppText.written(formatWhole(value.roundToInt())))
+            fun bpm(value: Double) = AppText.named("unit_bpm", AppText.whole(value.roundToInt()))
             return LineChart.of(
                 points = points,
                 xMin = 0.0,
@@ -41,6 +41,16 @@ object LineChartSamples {
     /** The climbing segment's profile in metric units, tinted by grade. */
     val profile: LineChart
         get() = checkNotNull(SegmentSamples.elevation.profile).chart(UnitSystem.Metric)
+
+    /** The climbing segment's profile with two stretches marked along it in their levels' colours, the second selected. */
+    val spanned: LineChart
+        get() =
+            profile.withSpans(
+                listOf(
+                    ChartSpan(profile.xMin, profile.xMin + (profile.xMax - profile.xMin) * 0.4, TrailRating.EASY),
+                    ChartSpan(profile.xMin + (profile.xMax - profile.xMin) * 0.55, profile.xMax, TrailRating.DIFFICULT, selected = true),
+                ),
+            )
 
     /** The sample run's pace line, as its card charts it: inverted, the faster pace at the top, its average dashed. */
     val pace: LineChart

@@ -25,7 +25,7 @@ struct ActivityInvitesView: View {
             RefreshStatusView(state: state.content, errorKind: .LoadActivityInvites) { send(ActivityInvitesEvent.Retry.shared) }
                 .listStatusRow()
             if let notice = state.notice {
-                noticeRow(notice).listStatusRow()
+                SignInAgainNoticeRow(notice: notice) { send(ActivityInvitesEvent.SignInAgain.shared) }.listStatusRow()
             }
             if invites.isEmpty {
                 EmptyMessage(ActivityInvitesTexts.shared.empty(tab: state.tab)).listStatusRow()
@@ -59,15 +59,6 @@ struct ActivityInvitesView: View {
     }
 
     /// Why the last decline failed, or that the session must sign in again to decline, with Sign in again where that helps.
-    private func noticeRow(_ notice: SignInAgainNotice) -> some View {
-        VStack(spacing: 8) {
-            ErrorMessage(notice.error, layout: .row)
-            if notice.offersSignInAgain {
-                AppSecondaryButton(.actionSignInAgain) { send(ActivityInvitesEvent.SignInAgain.shared) }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
 
     /// The activity's title, then who added the athlete and its distance and time; the row itself opens nothing, as the shared one.
     private func row(_ invite: InviteView) -> some View {

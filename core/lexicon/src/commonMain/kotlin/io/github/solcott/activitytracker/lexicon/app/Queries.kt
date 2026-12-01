@@ -462,6 +462,8 @@ object SearchSegments {
         val maxLng: Int,
         /** Only this [SegmentSportGroup]. */
         val sport: String? = null,
+        /** Only these [SegmentSportGroup]s, at most [SegmentSportGroup.all]'s count; when set, [sport] is ignored. */
+        val sports: List<String>? = null,
         val limit: Int? = null,
         val cursor: String? = null,
     )
@@ -493,6 +495,8 @@ object SearchSegmentNames {
         val nearLng: Int? = null,
         /** Only this [SegmentSportGroup]. */
         val sport: String? = null,
+        /** Only these [SegmentSportGroup]s, at most [SegmentSportGroup.all]'s count; when set, [sport] is ignored. */
+        val sports: List<String>? = null,
         val limit: Int? = null,
         val cursor: String? = null,
     )
@@ -511,11 +515,62 @@ object SearchSegmentNames {
 object GetPath {
     @Serializable data class Params(val uri: AtUri)
 
-    /** [sections]: the path's sections holding any of [segments], in its record's order, each with only those segments. */
-    @Serializable data class Output(val path: PathView, val segments: List<SegmentView>, val sections: List<SectionView> = emptyList())
+    /**
+     * [sections]: the path's sections holding any of [segments], in its record's order, each with only those segments. [profile]: its
+     * terrain profile (segments/path-profile), null when none of its pieces has one.
+     */
+    @Serializable
+    data class Output(
+        val path: PathView,
+        val segments: List<SegmentView>,
+        val sections: List<SectionView> = emptyList(),
+        val profile: PathProfile? = null,
+        /** Each of [segments]' leaderboard leaders (segments/segment-leaderboards); a segment with none is left out. */
+        val leaders: List<SegmentLeader> = emptyList(),
+    )
 
-    /** `app.activitytracker.feed.getPath#sectionView`: a section of the path and the URIs of the returned segments in it. */
-    @Immutable @Serializable data class SectionView(val name: String, val segments: List<AtUri>)
+    /**
+     * `app.activitytracker.feed.getPath#segmentLeader`: [segment]'s default leaderboard of type [board], all time and everyone, its first
+     * entry and the viewer's own, as [GetSegmentLeaderboard] serves them.
+     */
+    @Immutable
+    @Serializable
+    data class SegmentLeader(val segment: AtUri, val board: String, val leader: LeaderboardEntry, val viewer: LeaderboardEntry? = null)
+
+    /**
+     * `app.activitytracker.feed.getPath#pathProfile`: each covered line piece's profile in the lines' order, the meters they climb ([gain])
+     * and descend ([loss]) together, and where each returned segment lies along one ([spans]).
+     */
+    @Immutable
+    @Serializable
+    data class PathProfile(val pieces: List<PieceProfile>, val gain: Int, val loss: Int, val spans: List<SegmentSpan>)
+
+    /**
+     * `app.activitytracker.feed.getPath#pieceProfile`: the line piece at [piece] in [PathView.lines], its smoothed terrain [heights] in
+     * decimeters evenly spaced from its start to its end, its [lengthMeters], and its steepest grade in tenths of a percent.
+     */
+    @Immutable
+    @Serializable
+    data class PieceProfile(val piece: Int, val heights: List<Int>, val lengthMeters: Long, val maxGrade: Int? = null)
+
+    /**
+     * `app.activitytracker.feed.getPath#segmentSpan`: the returned [segment] lies along the piece at [piece] from [startMeters] to
+     * [endMeters] along it, nearer end first.
+     */
+    @Immutable @Serializable data class SegmentSpan(val segment: AtUri, val piece: Int, val startMeters: Long, val endMeters: Long)
+
+    /**
+     * `app.activitytracker.feed.getPath#sectionView`: a section of the path, the URIs of the returned segments in it, and its land
+     * manager's [description] and [photo] (segments/path-media), null for none.
+     */
+    @Immutable
+    @Serializable
+    data class SectionView(
+        val name: String,
+        val segments: List<AtUri>,
+        val description: OfficialTextView? = null,
+        val photo: OfficialPhotoView? = null,
+    )
 
     val method = XrpcQuery(Nsid.FEED_GET_PATH, Params.serializer(), Output.serializer())
 }
@@ -549,6 +604,8 @@ object SearchPathNames {
         val nearLng: Int? = null,
         /** Count only this [SegmentSportGroup]. */
         val sport: String? = null,
+        /** Only these [SegmentSportGroup]s, at most [SegmentSportGroup.all]'s count; when set, [sport] is ignored. */
+        val sports: List<String>? = null,
         val limit: Int? = null,
         val cursor: String? = null,
     )
@@ -663,29 +720,67 @@ object GetSegmentMayors {
 }
 
 /**
- * Known values of [GetSegmentMayors.Params.period]: by the effort's local date, against the AppView's UTC date. [LAST_90_DAYS] is today and
- * the 89 days before it, and weeks start on Monday.
+ * The windows a segment's leaderboard and Mayors board both offer (segments/segment-leaderboards, segments/segment-mayors), in the order
+ * clients offer them, shortest first: by the effort's local date, against the AppView's UTC date. [LAST_90_DAYS] is today and the 89 days
+ * before it, and weeks start on Monday.
  */
-object MayorPeriod {
-    const val LAST_90_DAYS = "last90Days"
-    const val ALL_TIME = "allTime"
-    const val THIS_YEAR = "thisYear"
-    const val LAST_YEAR = "lastYear"
-    const val THIS_MONTH = "thisMonth"
-    const val LAST_MONTH = "lastMonth"
+object BoardPeriod {
+    const val TODAY = "today"
     const val THIS_WEEK = "thisWeek"
     const val LAST_WEEK = "lastWeek"
+    const val THIS_MONTH = "thisMonth"
+    const val LAST_MONTH = "lastMonth"
+    const val LAST_90_DAYS = "last90Days"
+    const val THIS_YEAR = "thisYear"
+    const val LAST_YEAR = "lastYear"
+    const val ALL_TIME = "allTime"
 
-    val all = listOf(LAST_90_DAYS, ALL_TIME, THIS_YEAR, LAST_YEAR, THIS_MONTH, LAST_MONTH, THIS_WEEK, LAST_WEEK)
+    val all = listOf(TODAY, THIS_WEEK, LAST_WEEK, THIS_MONTH, LAST_MONTH, LAST_90_DAYS, THIS_YEAR, LAST_YEAR, ALL_TIME)
 }
 
-/** Known values of [GetSegmentLeaderboard.Params.period]: by the effort's local date, against the AppView's UTC date. */
+/** Known values of [GetSegmentMayors.Params.period]: the [BoardPeriod]s, [LAST_90_DAYS] by default. */
+object MayorPeriod {
+    const val TODAY = BoardPeriod.TODAY
+    const val THIS_WEEK = BoardPeriod.THIS_WEEK
+    const val LAST_WEEK = BoardPeriod.LAST_WEEK
+    const val THIS_MONTH = BoardPeriod.THIS_MONTH
+    const val LAST_MONTH = BoardPeriod.LAST_MONTH
+    const val LAST_90_DAYS = BoardPeriod.LAST_90_DAYS
+    const val THIS_YEAR = BoardPeriod.THIS_YEAR
+    const val LAST_YEAR = BoardPeriod.LAST_YEAR
+    const val ALL_TIME = BoardPeriod.ALL_TIME
+
+    val all = BoardPeriod.all
+}
+
+/** Known values of [GetSegmentLeaderboard.Params.period]: the [BoardPeriod]s, [ALL_TIME] by default. */
 object LeaderboardPeriod {
-    const val ALL_TIME = "allTime"
+    const val TODAY = BoardPeriod.TODAY
+    const val THIS_WEEK = BoardPeriod.THIS_WEEK
+    const val LAST_WEEK = BoardPeriod.LAST_WEEK
+    const val THIS_MONTH = BoardPeriod.THIS_MONTH
+    const val LAST_MONTH = BoardPeriod.LAST_MONTH
+    const val LAST_90_DAYS = BoardPeriod.LAST_90_DAYS
+    const val THIS_YEAR = BoardPeriod.THIS_YEAR
+    const val LAST_YEAR = BoardPeriod.LAST_YEAR
+    const val ALL_TIME = BoardPeriod.ALL_TIME
+
+    /** Deprecated: what older clients send for [THIS_YEAR]. */
     const val YEAR = "year"
+
+    /** Deprecated: what older clients send for [THIS_MONTH]. */
     const val MONTH = "month"
 
-    val all = listOf(ALL_TIME, YEAR, MONTH)
+    /** What clients offer. */
+    val all = BoardPeriod.all
+
+    /** [period] as a [BoardPeriod], reading an older client's [YEAR] or [MONTH]; unchanged otherwise. */
+    fun current(period: String): String =
+        when (period) {
+            YEAR -> THIS_YEAR
+            MONTH -> THIS_MONTH
+            else -> period
+        }
 }
 
 /** Known values of [GetSegmentLeaderboard.Params.scope] and [GetSegmentMayors.Params.scope]. */
@@ -812,7 +907,59 @@ data class SegmentCandidate(
     val oneWay: Boolean? = null,
     /** As [SegmentRecord.climb]: a [SegmentClimbs] value, or null for none. */
     val climb: String? = null,
+    /** As [SegmentRecord.trail]: what the line's source data says about its trail, or null for nothing. */
+    val trail: TrailAttributes? = null,
+    /** As [SegmentRecord.features]: the mapped features the line lies along, or null for none. */
+    val features: List<String>? = null,
+    /**
+     * The dataset the line came from (segments/trail-data-quality): `osm`, `usfs`, `nps`, `blm` or a mapped dataset's id, matching
+     * [SegmentCandidates.ID_PATTERN]; null from older importers.
+     */
+    val dataset: String? = null,
 )
+
+/**
+ * `app.activitytracker.importer.defs#qualityReport`: an import run's quality report (segments/trail-data-quality), aggregates of public
+ * source data for operators, never served to athletes.
+ */
+@Serializable
+data class SegmentQualityReport(val datasets: List<DatasetQuality>, val agreement: List<DatasetAgreement>? = null) {
+    companion object {
+        /** The largest report, encoded, the AppView stores. */
+        const val MAX_BYTES = 256 * 1024
+    }
+}
+
+/** `app.activitytracker.importer.defs#datasetQuality`: one dataset's measures in an import run. */
+@Serializable
+data class DatasetQuality(
+    /** As [SegmentCandidate.dataset]. */
+    val dataset: String,
+    /** How many trail features (OSM ways, or the dataset's features) the run read. */
+    val features: Int,
+    /** For each trail detail the dataset gives, how many of its features gave a value. */
+    val completeness: List<DetailCount>? = null,
+    /** The source layer's last edit, when its service gives one. */
+    val lastEdited: Instant? = null,
+    /** The median last edit of its features: OSM ways' timestamps, or a mapping's edit date field. */
+    val medianEdited: Instant? = null,
+    /** Lines over 500 m with fewer than 10 points per km. */
+    val sparseLines: Int,
+    /** Lines turning back by more than 150 degrees between points under 20 m apart. */
+    val spikes: Int,
+    /** Line ends within 10 m of another line of the run that they don't join. */
+    val missedJunctions: Int,
+)
+
+/** `app.activitytracker.importer.defs#detailCount`: how many of a dataset's features gave a [TrailDetail]. */
+@Serializable data class DetailCount(val detail: String, val given: Int)
+
+/**
+ * `app.activitytracker.importer.defs#agreement`: where [dataset]'s lines share tread with [other]'s and both give [detail], the metres of
+ * that ([sharedMeters]) and of those where their values are equal ([agreedMeters]).
+ */
+@Serializable
+data class DatasetAgreement(val dataset: String, val other: String, val detail: String, val sharedMeters: Long, val agreedMeters: Long)
 
 /** `app.activitytracker.importer.defs#rejection`: a staged candidate the AppView refused, and why. */
 @Serializable data class SegmentCandidateRejection(val id: String, val reason: String)
@@ -847,11 +994,18 @@ object PutSegmentCandidates {
     val method = XrpcProcedure(Nsid.IMPORTER_PUT_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
 }
 
-/** `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision]. */
+/**
+ * `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision], and stores the
+ * run's quality report when given.
+ */
 object FinishSegmentCandidates {
-    @Serializable data class Input(val region: String, val revision: String)
+    /** [quality] replaces the region's earlier report; null leaves it in place. */
+    @Serializable data class Input(val region: String, val revision: String, val quality: SegmentQualityReport? = null)
 
-    @Serializable data class Output(val removed: Int)
+    /**
+     * [qualityStored] says whether a given report was stored (one over [SegmentQualityReport.MAX_BYTES] isn't); null when none was given.
+     */
+    @Serializable data class Output(val removed: Int, val qualityStored: Boolean? = null)
 
     val method = XrpcProcedure(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
 }

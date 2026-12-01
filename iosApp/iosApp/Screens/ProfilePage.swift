@@ -59,6 +59,7 @@ struct ProfilePage: View {
             }
         }
         .listStyle(.insetGrouped)
+        .cardSpacing()
     }
 
     // MARK: Actions
@@ -138,7 +139,7 @@ struct ProfilePage: View {
                     }
                 }
             } label: {
-                Image(.more).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                AppIconLabel(.more)
             }
             .accessibilityLabel(Text(ProfileTexts.shared.more))
         }
@@ -169,14 +170,12 @@ struct ProfilePage: View {
     }
 
     private func card(_ activity: ActivityView) -> some View {
-        let uri = activity.uri.value
-        return ActivityCardView(
-            content: ActivityCardContent.Companion.shared.of(activity: activity, viewerDid: state.viewerDid),
-            authorClickable: false,
-            revealed: state.revealed.contains(key: uri),
-            send: { send(ProfileEvent.Activity(event: $0)) },
-            reveal: { state.revealed.eventSink(uri) }
-        )
+        ActivityCardView(
+            activity: activity,
+            viewerDid: state.viewerDid,
+            revealed: state.revealed,
+            authorClickable: false
+        ) { send(ProfileEvent.Activity(event: $0)) }
     }
 
     private func retry() {

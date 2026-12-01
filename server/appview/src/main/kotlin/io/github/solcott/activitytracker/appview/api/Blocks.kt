@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Blocks
+import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.Mutes
+import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import org.jetbrains.exposed.v1.core.Column
@@ -10,6 +12,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
@@ -59,3 +62,13 @@ internal fun JdbcTransaction.ownBlock(viewer: String, subject: String): String? 
 /** [viewer]'s mute of [subject]. */
 internal fun JdbcTransaction.ownMute(viewer: String, subject: String): String? =
     Mutes.select(Mutes.uri).where { (Mutes.authorDid eq viewer) and (Mutes.subjectDid eq subject) }.firstOrNull()?.get(Mutes.uri)
+
+/** Of [authors], those [viewer] mutes, in one query per [IN_LIST_CHUNK] of them. */
+internal fun JdbcTransaction.mutedAmong(viewer: Did?, authors: Collection<String>): Set<String> {
+    if (viewer == null || authors.isEmpty()) return emptySet()
+    return authors.distinct().inChunksToSet { chunk ->
+        Mutes.select(Mutes.subjectDid)
+            .where { (Mutes.authorDid eq viewer.value) and (Mutes.subjectDid inList chunk) }
+            .map { it[Mutes.subjectDid] }
+    }
+}

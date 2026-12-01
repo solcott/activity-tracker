@@ -13,14 +13,41 @@ struct SegmentTextTests {
         let state = try #require(Samples.segment["elevation"])
         let segment = try #require(state.segment)
         let texts = SegmentPageTexts.shared
-        #expect(read(texts.elevation(segment: segment, units: .Metric)) == "84 m gain · 12 m loss · 4.5% avg grade")
-        #expect(read(texts.elevation(segment: segment, units: .Imperial)) == "276 ft gain · 39 ft loss · 4.5% avg grade")
+        let figures = state.figures(units: .Metric).map { "\(read($0.value) ?? "") \(read($0.label) ?? "")" }
+        #expect(figures == ["1.60 km Distance", "84 m Gain", "4.5% Avg grade", "12% Max grade"])
+        #expect(read(state.figures(units: .Metric)[1].detail) == "12 m loss")
+        #expect(read(state.figures(units: .Imperial)[1].value) == "276 ft")
         let profile = try #require(state.profile)
-        #expect(read(texts.extremes(profile: profile, units: .Metric)) == "1,504 m high · 1,420 m low · 12% max grade")
-        #expect(read(texts.summary(segment: segment, units: .Metric)) == "1.60 km · Ride")
+        #expect(read(texts.extremes(profile: profile, units: .Metric)) == "1,504 m high · 1,420 m low")
+        #expect(read(texts.heading(segment: segment)) == "Ride · Active")
         #expect(state.chart(units: .Metric) != nil)
         #expect(state.routeMap != nil)
         #expect(state.offersLeaderboard)
+    }
+
+    @Test func theOsmSegmentReadsItsBoardsTrailAndGroups() throws {
+        let state = try #require(Samples.segmentVariants["openStreetMap"])
+        let texts = SegmentPageTexts.shared
+        let board = try #require(state.leaderboard)
+        #expect(read(texts.leaderboardYours(entry: try #require(board.viewer))) == "You: 5:12 · #3")
+        #expect(state.showsBoards)
+        #expect(state.shownTrails.map(\.name) == ["Notch Road"])
+        #expect(state.trailGroups().map { read($0.title) } == ["Difficulty", "Surface & width", "Access & season"])
+    }
+
+    @Test func aRideSegmentReadsItsTrailDetails() throws {
+        let state = try #require(Samples.segment["trail"])
+        let rows = state.trailDetails()
+        let read = rows.map { "\(AppStrings.string($0.label)): \(AppStrings.string($0.value))" }
+        #expect(read.contains("Surface: 70% paved · 30% gravel · Rough"))
+        #expect(read.contains("MTB: Intermediate: roots, rocks and small steps"))
+        #expect(read.contains("Width: Singletrack"))
+        #expect(read.contains("Dogs: Dogs on leash"))
+        #expect(read.contains("Season: Open Jun 15 – Oct 15"))
+        #expect(!read.contains { $0.hasPrefix("Hiking:") })
+        #expect(rows.last?.link == "https://kingdomtrails.org")
+        #expect(TrailLink.url("javascript:alert(1)") == nil)
+        #expect(TrailLink.url("https://kingdomtrails.org") != nil)
     }
 
     @Test func aLoneOneWaySegmentReadsUphillOnly() throws {
@@ -47,8 +74,9 @@ struct SegmentTextTests {
         let state = try #require(Samples.segmentVariants["openStreetMap"])
         let credit = try #require(state.credit)
         let texts = SegmentPageTexts.shared
-        #expect(SegmentCreditTexts.shared.links(credit: credit))
-        #expect(SegmentCreditTexts.shared.lines(credit: credit).map(read) == ["© OpenStreetMap contributors", "Data licence: ODbL-1.0"])
+        let lines = SegmentCreditTexts.shared.lines(credit: credit)
+        #expect(lines.first?.url == PlaceTexts.shared.OSM_COPYRIGHT_URL)
+        #expect(lines.map { read($0.text) } == ["© OpenStreetMap contributors", "Data licence: ODbL-1.0"])
         let mayor = try #require(state.mayor)
         #expect(read(texts.mayorValue(entry: try #require(mayor.leader))) == "14 efforts")
         #expect(read(texts.mayorYours(entry: try #require(mayor.viewer))) == "You: 3 efforts")
@@ -58,7 +86,9 @@ struct SegmentTextTests {
     @Test func aDuplicateFromAnAgencySaysWhatItIs() throws {
         let state = try #require(Samples.segmentVariants["duplicate"])
         let segment = try #require(state.segment)
-        #expect(SegmentCreditTexts.shared.lines(credit: try #require(state.credit)).map(read).first == "From US Forest Service trail data")
+        #expect(
+            SegmentCreditTexts.shared.lines(credit: try #require(state.credit)).map { read($0.text) }.first
+                == "From US Forest Service trail data")
         #expect(read(PlaceTexts.shared.status(status: segment.status)) == "Duplicate")
         #expect(SegmentPageTexts.shared.offersOriginal(segment: segment))
     }
@@ -73,5 +103,26 @@ struct SegmentTextTests {
         #expect(read(texts.eBike(effort: efforts[2])) == "E-bike")
         #expect(texts.time(effort: efforts[2]) == "1:02:05")
         #expect(read(texts.date(effort: efforts[0])) == "May 31, 2026")
+    }
+
+    @Test func anOfficialClosureReadsWhoClosedItAndSince() throws {
+        let state = try #require(Samples.segment["conditionsOfficialClosed"])
+        let band = try #require(state.reports.card?.official)
+        #expect(band.closed)
+        #expect(read(band.title) == "Closed by Draper City")
+        #expect(read(band.detail)?.hasPrefix("Since ") == true)
+        #expect(read(band.detail)?.contains("Checked ") == true)
+        let open = try #require(Samples.segment["conditionsOfficialOpen"]?.reports.card?.official)
+        #expect(read(open.title) == "Open per Draper City")
+        #expect(read(open.detail)?.hasPrefix("Checked ") == true)
+    }
+
+    @Test func anOfficiallyClosedTrailRowSaysWhoClosedIt() throws {
+        let state = try #require(Samples.path["officialClosed"])
+        let card = try #require(state.conditions)
+        let row = try #require(card.shownSegments.first)
+        #expect(read(row.officialClosed) == "Closed by Draper City")
+        #expect(read(card.closedLine(uri: row.uri)) == "Closed by Draper City")
+        #expect(read(card.official?.title) == "Closed by Draper City")
     }
 }

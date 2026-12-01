@@ -12,7 +12,7 @@ struct GearEditorsTextTests {
     @Test func aNewItemIsAddGearAtOnlyMe() throws {
         let state = try #require(Samples.editGear["new"])
         #expect(read(state.title) == "Add gear")
-        #expect(state.name.value == "")
+        #expect(state.name.value.isEmpty)
         #expect(!state.showsManagement)
         #expect(read(LabelText.shared.visibility(visibility: try #require(Samples.editGear["loaded"]).visibility)) == "Public")
     }
@@ -91,7 +91,8 @@ struct GearEditorsTextTests {
     }
 
     @Test func theSportsSheetOffersBareSportsByCategory() throws {
-        let groups = SportTypeGroups.shared.gearSports.elements(as: SportTypeGroup.self)
+        let state = try #require(Samples.editGear["loaded"])
+        let groups = state.sportGroups.elements(as: SportTypeGroup.self)
         let cycling = try #require(groups.first { read($0.label) == "Cycling" })
         let rows = cycling.rows.elements(as: SportTypeRow.self)
         #expect(rows.contains { $0.type.sport == "ride" && $0.type.subSport == nil })
@@ -99,7 +100,8 @@ struct GearEditorsTextTests {
     }
 
     @Test func theDefaultsSheetNestsSubSportsUnderTheirSport() throws {
-        let groups = SportTypeGroups.shared.allTypes.elements(as: SportTypeGroup.self)
+        let state = try #require(Samples.editGear["loaded"])
+        let groups = state.defaultForGroups.elements(as: SportTypeGroup.self)
         let cycling = try #require(groups.first { read($0.label) == "Cycling" })
         let rows = cycling.rows.elements(as: SportTypeRow.self)
         let ride = try #require(rows.first { $0.type.sport == "ride" && $0.type.subSport == nil })

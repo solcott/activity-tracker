@@ -2,8 +2,10 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.SegmentClimb
@@ -36,6 +38,8 @@ internal data class Candidate(
     val attribution: String? = null,
     /** The agency features it follows, as `<kind>:<feature key>`, in its direction of travel; empty for an OSM one. */
     val agencyFeatures: List<String> = emptyList(),
+    /** The mapped datasets' features it lies along, whatever its source, in its direction of travel ([FeatureMatcher]). */
+    val features: List<String> = emptyList(),
     /** A [SegmentKind] value: a trail's candidates are runs, a ski lift's a [SegmentKind.LIFT]. */
     val segmentKind: String = SegmentKind.RUN,
     /** Given in this direction only, by a one-way tag or because it is alpine (segments/segment-direction). */
@@ -52,6 +56,10 @@ internal data class Candidate(
     val section: String? = null,
     /** Its trail's family, as its path is grouped by; only read with [section]. */
     val family: String? = null,
+    /** What the ways it follows say about its trail, combined over its line (segments/trail-attributes); null when nothing is known. */
+    val trail: TrailAttributes? = null,
+    /** The dataset its line came from (segments/trail-data-quality): [DATASET_OSM], or an agency or mapped dataset's kind. */
+    val dataset: String = DATASET_OSM,
 )
 
 /**
@@ -70,6 +78,8 @@ internal class CandidateCutter(
      * terrain doesn't cover it. Without it, two-way whole trails are named by compass.
      */
     private val climbOf: ((List<GeoPoint>) -> SegmentClimb?)? = null,
+    /** Where its trails share tread with the other source's lines, whose facts then count along them too (segments/trail-attributes). */
+    private val tread: SharedTread = SharedTread(data),
 ) {
     /** The named ways through each node, for junctions and their names. */
     private val namedAt: Map<Long, List<OsmWay>> =
@@ -89,6 +99,14 @@ internal class CandidateCutter(
 
     /** Each way by id, for the sport groups a trail's own ways are open to. */
     private val waysById: Map<Long, OsmWay> = data.ways.associateBy { it.id }
+
+    /** What each way says about its trail for a sport group, read once ([TrailRules.facts]). */
+    private val facts = HashMap<Pair<Long, String>, WayFacts>()
+
+    /** Each trail's edges' pieces along the other source's ways ([SharedTread.piecesOf]), found once per trail. */
+    private val treadPieces = IdentityHashMap<Trail, List<List<TreadPiece>>>()
+
+    private fun factsOf(way: OsmWay, group: String): WayFacts = facts.getOrPut(way.id to group) { way.rules.facts(way.tags, group) }
 
     fun cut(trail: Trail): List<Candidate> {
         val pieces = buildList {
@@ -244,6 +262,25 @@ internal class CandidateCutter(
             climb = climbOf(trail, reversed) { ownClimb },
             section = sectionOf(trail, piece),
             family = trail.familyKey,
+            trail = attributesOf(trail, piece.range),
+            dataset = datasetOf(trail.rules),
+        )
+    }
+
+    /**
+     * What the ways along [range] of [trail] say about it, each weighted by the length of its edges there, merged with what the other
+     * source's ways sharing their tread say ([SharedTread]) (segments/trail-attributes).
+     */
+    private fun attributesOf(trail: Trail, range: IntRange): TrailAttributes? {
+        val pieces = treadPieces.getOrPut(trail) { tread.piecesOf(trail, count = true) }
+        val agency = trail.rules is AgencyRules
+        return TrailAttributeCombiner.combine(
+            (range.first until range.last).flatMap { edge ->
+                val own = waysById[trail.edgeWays[edge]]?.let { factsOf(it, trail.group) } ?: WayFacts.NONE
+                pieces[edge].map { piece ->
+                    FactsAlong(SharedTread.merged(own, piece.lent?.let { factsOf(it, trail.group) }, agency), piece.meters)
+                }
+            },
         )
     }
 
@@ -349,11 +386,6 @@ internal class CandidateCutter(
          */
         const val TOLERANCE_M = 1.0
 
-        /** The longest a `feed.segment` line may be, in characters. */
-        const val MAX_LINE_CHARS = 100_000
-
-        const val MAX_NAME_GRAPHEMES = 100
-
         private const val ID_CHARS = 26
         private const val E5 = 1e5
 
@@ -364,7 +396,7 @@ internal class CandidateCutter(
         fun simplified(points: List<GeoPoint>): List<GeoPoint> {
             val samples = points.map { LocationSample(it.lat, it.lng, null, null, null, Instant.DISTANT_PAST) }
             val line =
-                TrackMath.simplifyToFit(listOf(samples), TOLERANCE_M, MAX_LINE_CHARS) {
+                TrackMath.simplifyToFit(listOf(samples), TOLERANCE_M, SegmentRecord.MAX_LINE_CHARS) {
                     SegmentGeometry.encodePolyline(it.single().map(::geoPoint))
                 }
             // As the AppView decodes it: encoding rounds each position to the polyline's precision, about a metre, which can take a line
@@ -382,7 +414,7 @@ internal class CandidateCutter(
         @Suppress("LongParameterList") // Each input the spec names, kept apart so none can be left out.
         fun idOf(group: String, ways: List<Long>, alongFirstWay: Boolean, first: Long, last: Long, visits: Visits = Visits.NONE): String {
             val sense = if (alongFirstWay) "+" else "-"
-            return hashed("$group|$sense|${ways.joinToString(",")}|$first|$last${visits.key}")
+            return hashed("${idGroup(group)}|$sense|${ways.joinToString(",")}|$first|$last${visits.key}")
         }
 
         /**
@@ -400,8 +432,14 @@ internal class CandidateCutter(
             visits: Visits = Visits.NONE,
         ): String {
             val sense = if (alongFirstWay) "+" else "-"
-            return hashed("$group|$sense|${features.joinToString(",")}|${e5(first)}|${e5(last)}${visits.key}")
+            return hashed("${idGroup(group)}|$sense|${features.joinToString(",")}|${e5(first)}|${e5(last)}${visits.key}")
         }
+
+        /**
+         * The group an id hashes: nordic lines were `ski` before nordic became a group of its own, so they keep hashing `ski` and keep
+         * their ids, and `refine` moves their published segments to nordic in place (segments/segment-import).
+         */
+        private fun idGroup(group: String): String = if (group == SegmentSportGroup.NORDIC) SegmentSportGroup.SKI else group
 
         /**
          * How often a line passed its first end again ([start]) and its last end before ending there ([end]), for a way that crosses
@@ -422,18 +460,18 @@ internal class CandidateCutter(
         /** 26 base32 characters of [key]'s SHA-256. */
         private fun hashed(key: String): String = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).base32().take(ID_CHARS)
 
-        /** [name] cut to [MAX_NAME_GRAPHEMES] graphemes, at a word boundary when there is one. */
+        /** [name] cut to [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes, at a word boundary when there is one. */
         fun truncate(name: String): String {
             val breaks = BreakIterator.getCharacterInstance().apply { setText(name) }
             var end = 0
             var graphemes = 0
-            while (graphemes <= MAX_NAME_GRAPHEMES) {
+            while (graphemes <= SegmentRecord.MAX_NAME_GRAPHEMES) {
                 val next = breaks.next()
                 if (next == BreakIterator.DONE) break
-                if (graphemes < MAX_NAME_GRAPHEMES) end = next
+                if (graphemes < SegmentRecord.MAX_NAME_GRAPHEMES) end = next
                 graphemes++
             }
-            if (graphemes <= MAX_NAME_GRAPHEMES) return name
+            if (graphemes <= SegmentRecord.MAX_NAME_GRAPHEMES) return name
             val cut = name.substring(0, end)
             return cut.substringBeforeLast(' ', cut).trimEnd().ifEmpty { cut }
         }

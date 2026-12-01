@@ -26,6 +26,16 @@ data class LoginState(
 ) : CircuitUiState {
     val busy: Boolean
         get() = status is Status.Starting || status is Status.Completing
+
+    /** Whether Sign in is offered with the handle field as it is. */
+    val canSubmit: Boolean
+        get() = canSubmit(handle.text.toString())
+
+    /**
+     * Whether Sign in is offered with [typed] in the field: for a UI that holds the text as typed, ahead of [handle]. A handle of only
+     * spaces is no handle.
+     */
+    fun canSubmit(typed: String): Boolean = typed.isNotBlank()
 }
 
 /** The last session expired; [recording] while that account's recording is still going. */

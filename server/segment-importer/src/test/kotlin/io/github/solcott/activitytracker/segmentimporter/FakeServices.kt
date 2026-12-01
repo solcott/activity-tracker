@@ -23,7 +23,16 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 internal class FakeServices {
     /** One recorded request: its service, XRPC method, query parameters, `Authorization` header and JSON body. */
-    data class Call(val host: String, val nsid: String, val params: Map<String, String>, val auth: String?, val body: JsonObject?)
+    @Suppress("ArrayInDataClass") // Compared only through its other fields.
+    data class Call(
+        val host: String,
+        val nsid: String,
+        val params: Map<String, String>,
+        val auth: String?,
+        val body: JsonObject?,
+        /** The raw body, for one that isn't JSON (an uploaded blob). */
+        val bytes: ByteArray? = null,
+    )
 
     val calls = mutableListOf<Call>()
     var sessions = 0
@@ -98,14 +107,16 @@ internal class FakeServices {
 
     @Suppress("ReturnCount") // Each refusal a real PDS answers with.
     private suspend fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
-        val text = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString()
+        val raw = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()
+        val text = raw?.decodeToString()
         val call =
             Call(
                 request.url.host,
                 request.url.encodedPath.removePrefix("/xrpc/"),
                 request.url.parameters.entries().associate { (k, v) -> k to v.first() },
                 request.headers[HttpHeaders.Authorization],
-                text?.takeIf { it.isNotBlank() }?.let { AtJson.parseToJsonElement(it).jsonObject },
+                text?.takeIf { it.isNotBlank() }?.let { runCatching { AtJson.parseToJsonElement(it).jsonObject }.getOrNull() },
+                raw,
             )
         calls += call
         return when (call.nsid) {

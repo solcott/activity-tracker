@@ -4,9 +4,13 @@ import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.labels.LabelStore
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
@@ -128,6 +132,25 @@ class SegmentNameSearchTest : SegmentTestBase() {
         assertEquals("InvalidRequest", client.xrpcError(SearchSegmentNames.method, wide))
         val partial = mapOf("q" to "summit") + box(-100.0, 100.0) - "maxLng"
         assertEquals("InvalidRequest", client.xrpcError(SearchSegmentNames.method, partial))
+    }
+
+    @Test
+    fun severalSportGroupsNarrowTheSearchTogether() = testApplication {
+        application { appView(config, db, verifier) }
+        named("3ka", "Summit Loop", 0.0, sport = "alpine")
+        named("3kb", "Summit Loop", 300.0, sport = "nordic")
+        named("3kc", "Summit Loop", 600.0, sport = "ski")
+        named("3kd", "Summit Loop", 900.0, sport = "run")
+        activate("3ka", "3kb", "3kc", "3kd")
+        suspend fun found(query: String): List<String> {
+            val response = client.get("/xrpc/${SearchSegmentNames.method.nsid}?q=summit&$query")
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            return AtJson.decodeFromString(SearchSegmentNames.method.output, response.bodyAsText()).segments.map { it.uri.rkey!! }.sorted()
+        }
+
+        assertEquals(listOf("3ka", "3kb", "3kc"), found("sports=alpine&sports=ski&sports=nordic"))
+        assertEquals(listOf("3kb"), found("sports=nordic"))
+        assertEquals(listOf("3kb", "3kd"), found("sport=alpine&sports=nordic&sports=run"), "sports wins over sport")
     }
 
     @Test

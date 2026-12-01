@@ -9,7 +9,9 @@ import Testing
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct InteractiveMapsSnapshotTests {
-    nonisolated private static let mapSamples = ["loading", "failed", "loaded", "refreshFailed", "credited", "agency"]
+    nonisolated private static let mapSamples = [
+        "loading", "failed", "loaded", "refreshFailed", "credited", "agency", "attributionLicence",
+    ]
     nonisolated private static let browseSamples = [
         "loading", "failed", "loaded", "refreshFailed", "selected", "tooWide", "nameResults", "nothingHere", "nowhere", "locating",
     ]
@@ -17,7 +19,9 @@ struct InteractiveMapsSnapshotTests {
     nonisolated private static let segmentBrowseSamples = browseSamples + ["groupResults"]
     /// The Trail page (segments/path-page).
     nonisolated private static let pathSamples = [
-        "loading", "failed", "loaded", "refreshFailed", "selected", "ride", "empty", "oneWay", "sections", "sectionsCollapsed",
+        "loading", "failed", "loaded", "refreshFailed", "selected", "ride", "empty", "oneWay", "sections", "sectionsCollapsed", "trail",
+        "trailExpanded", "trailVarying", "filters", "filtered", "noMatches", "profile", "profileSelected",
+        "conditions", "officialClosed", "media", "mediaExpanded", "sectionMedia", "sectionMediaExpanded",
     ]
     nonisolated private static let inviteSamples = ["loading", "failed", "empty", "loaded", "overlapping", "accepting", "signInAgain"]
     /// An 11-inch iPad on its side: wide enough for browse's list beside its map.

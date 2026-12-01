@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # Downloads a region's segment import inputs (segments/segment-import) from its preset, scripts/segment-regions/<region>.conf, into
 # build/segment-import/<region>/: its Geofabrik OpenStreetMap extract (only when Geofabrik's is newer), cut down to the features the importer
-# reads (<region>-trails.osm.pbf), and each preset agency's trails touching the region's box as a GeoJSON text sequence (<kind>.geojsonl).
+# reads (<region>-trails.osm.pbf), and each preset agency's trails touching the region's box as a GeoJSON text sequence (<kind>.geojsonl),
+# and each preset mapped dataset's features in the box that pass its mapping's filter (datasets/<id>.geojsonl; segments/trail-datasets),
+# with an ArcGIS layer's last edit date beside them (datasets/<id>.meta.json; segments/trail-data-quality).
+# A mapped dataset is an ArcGIS layer or a dataset on a Socrata portal (fetched page by page through its GeoJSON resource API). One whose
+# mapping (scripts/segment-datasets/<id>.json) gives a licence off the allowed list is refused before anything is downloaded.
 # It then fetches the terrain tiles over the box into build/terrain (scripts/terrain-fetch.sh, at TERRAIN_TILES_ZOOM or 12, skipping tiles
 # already there), so the import extracts with terrain and names directions by climb (segments/segment-direction).
 # Every file is written beside its target and moved into place only once complete, so a failed download never leaves a partial input.
 #
 #   scripts/segment-fetch.sh <region>
 #
-# Needs curl, osmium (brew install osmium-tool) and ogr2ogr (brew install gdal). scripts/segment-import.sh <region> runs this first.
+# Needs curl, osmium (brew install osmium-tool), and ogr2ogr (brew install gdal) and jq for agency trails and mapped datasets. scripts/segment-import.sh <region> runs this first.
 set -euo pipefail
 
 [[ $# -eq 1 ]] || {
@@ -23,7 +27,7 @@ preset="scripts/segment-regions/$region.conf"
   echo "No preset for $region: add $preset (see scripts/segment-regions/us-utah.conf)" >&2
   exit 2
 }
-GEOFABRIK='' BBOX='' AGENCIES=''
+GEOFABRIK='' BBOX='' AGENCIES='' DATASETS=''
 # shellcheck source=/dev/null
 source "$preset"
 [[ -n "$GEOFABRIK" && -n "$BBOX" ]] || {
@@ -39,11 +43,51 @@ read -r west south east north <<<"$BBOX"
 missing=()
 command -v curl >/dev/null || missing+=("curl")
 command -v osmium >/dev/null || missing+=("osmium (brew install osmium-tool)")
-[[ -z "$AGENCIES" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
+[[ -z "$AGENCIES$DATASETS" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
+[[ -z "$DATASETS" ]] || command -v jq >/dev/null || missing+=("jq (brew install jq)")
 if [[ ${#missing[@]} -gt 0 ]]; then
   printf 'Install first: %s\n' "${missing[@]}" >&2
   exit 1
 fi
+
+# Every mapped dataset's mapping is read and its licence checked before anything is downloaded (segments/trail-datasets): the same
+# allow-list the importer enforces when it reads the mapping.
+allowed_licenses=" CC0-1.0 PDDL-1.0 public-domain CC-BY-4.0 ODC-By-1.0 "
+for id in $DATASETS; do
+  mapping="scripts/segment-datasets/$id.json"
+  [[ -f "$mapping" ]] || {
+    echo "$preset: no mapping for dataset $id ($mapping)" >&2
+    exit 2
+  }
+  [[ "$(jq -r '.id // ""' "$mapping")" == "$id" ]] || {
+    echo "$mapping: its id isn't $id" >&2
+    exit 2
+  }
+  license=$(jq -r '.license // "none"' "$mapping")
+  [[ "$allowed_licenses" == *" $license "* ]] || {
+    echo "$mapping: dataset $id isn't openly licensed (license $license; allowed:$allowed_licenses); nothing downloaded" >&2
+    exit 1
+  }
+  case "$(jq -r '.service.type // ""' "$mapping")" in
+    arcgis)
+      [[ -n "$(jq -r '.service.url // ""' "$mapping")" ]] || {
+        echo "$mapping: an arcgis service needs a url" >&2
+        exit 2
+      }
+      ;;
+    socrata)
+      [[ "$(jq -r '.service.host // ""' "$mapping")" =~ ^[a-z0-9.-]+\.[a-z]+$ &&
+      "$(jq -r '.service.dataset // ""' "$mapping")" =~ ^[a-z0-9]{4}-[a-z0-9]{4}$ ]] || {
+        echo "$mapping: a socrata service needs a host and a dataset id (xxxx-xxxx)" >&2
+        exit 2
+      }
+      ;;
+    *)
+      echo "$mapping: service.type must be arcgis or socrata" >&2
+      exit 2
+      ;;
+  esac
+done
 
 dir="build/segment-import/$region"
 mkdir -p "$dir"
@@ -111,6 +155,67 @@ for kind in $AGENCIES; do
   echo "    $out ($(size "$out"), $features features)"
   # A service outage often answers with no features rather than an error.
   [[ $features -gt 0 ]] || echo "    warning: no $kind trails in the box; check the service before importing" >&2
+done
+
+# A Socrata dataset's rows that pass the mapping's SoQL filter and touch the box, as GeoJSONSeq in WGS 84: the dataset's metadata names
+# its line column (and tells a link-only asset, which has no rows, from a dataset), and the GeoJSON resource endpoint is read a page at a
+# time in row-id order, so every row comes once, until a page comes back short.
+socrata_fetch() { # <mapping> <out>
+  local host dataset where meta geometry polygon offset=0 page rows
+  local size="${SOCRATA_PAGE_SIZE:-1000}"
+  host=$(jq -r '.service.host' "$1")
+  dataset=$(jq -r '.service.dataset' "$1")
+  where=$(jq -r '.service.where // ""' "$1")
+  meta=$(curl -fsSL --retry 3 "https://$host/api/views/$dataset.json")
+  geometry=$(jq -r 'if .viewType == "tabular" then [.columns[]? | select(.dataTypeName == "line" or .dataTypeName == "multiline") | .fieldName][0] // "" else "" end' <<<"$meta")
+  [[ -n "$geometry" ]] || {
+    echo "$1: dataset $dataset on $host has no features (it is a $(jq -r '.viewType // "unknown"' <<<"$meta") asset with no line column)" >&2
+    return 1
+  }
+  polygon="POLYGON(($west $south, $east $south, $east $north, $west $north, $west $south))"
+  where="${where:+($where) AND }intersects($geometry, '$polygon')"
+  : >"$2"
+  while :; do
+    page=$(curl -fsSL --retry 3 -G "https://$host/resource/$dataset.geojson" --data-urlencode "\$where=$where" \
+      --data-urlencode "\$order=:id" --data-urlencode "\$limit=$size" --data-urlencode "\$offset=$offset")
+    rows=$(jq '.features | length' <<<"$page")
+    jq -c '.features[]' <<<"$page" >>"$2"
+    [[ $rows -eq $size ]] || break
+    offset=$((offset + size))
+  done
+}
+
+# Mapped datasets: the layer's features that pass the mapping's filter and touch the box. GDAL's ESRIJSON driver pages through an ArcGIS
+# service's resultOffset when the layer advertises pagination, and socrata_fetch pages Socrata's, so a dataset with more features than a
+# page comes in whole.
+[[ -z "$DATASETS" ]] || mkdir -p "$dir/datasets"
+for id in $DATASETS; do
+  mapping="scripts/segment-datasets/$id.json"
+  out="$dir/datasets/$id.geojsonl"
+  rm -f "$out.part"
+  echo "==> $id ($(jq -r '.license' "$mapping"), $(jq -r '.attribution' "$mapping"))"
+  case "$(jq -r '.service.type' "$mapping")" in
+    socrata)
+      socrata_fetch "$mapping" "$out.part" || {
+        rm -f "$out.part"
+        exit 1
+      }
+      ;;
+    *)
+      url=$(jq -r '.service.url' "$mapping")
+      where=$(jq -r '.service.where // "1=1" | @uri' "$mapping")
+      ogr2ogr "${ogr[@]}" "$out.part" \
+        "$url/query?where=$where&outFields=*&geometry=$west,$south,$east,$north&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&f=json"
+      # The layer's last edit, for the run's freshness report (segments/trail-data-quality); none when the service doesn't say.
+      rm -f "$dir/datasets/$id.meta.json"
+      edited=$(curl -fsSL --retry 3 "$url?f=json" | jq '.editingInfo.lastEditDate // empty') || edited=""
+      [[ -z "$edited" ]] || jq -n --argjson at "$edited" '{lastEditDate: $at}' >"$dir/datasets/$id.meta.json"
+      ;;
+  esac
+  mv "$out.part" "$out"
+  features=$(wc -l <"$out" | tr -d ' ')
+  echo "    $out ($(size "$out"), $features features)"
+  [[ $features -gt 0 ]] || echo "    warning: no $id features in the box; check the service before importing" >&2
 done
 
 # Terrain over the box, the tiles extract judges climbs by and the AppView samples segment elevation from.

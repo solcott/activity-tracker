@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Logging an activity by hand (feed/activity-visibility), a grouped form over the states `ManualActivityPresenter` publishes: the type
-/// (`ActivityTypeRow`), the title, the units, distance, duration and temperature with the units in their labels, the gear and who sees
-/// it, with a failed save at the top and Save in the bar, held back until a duration is entered (`ManualActivityState.valid`). What
-/// follows a rule is Kotlin's (`ManualActivityTexts`), shared with the Compose form.
+/// (`ActivityTypeRow`), the title, the description, the units, distance, duration and temperature with the units in their labels, the gear
+/// and who sees it, with a failed save at the top and Save in the bar, held back until a duration is entered (`ManualActivityState.valid`).
+/// What follows a rule is Kotlin's (`ManualActivityTexts`), shared with the Compose form.
 struct ManualActivityView: View {
     let state: ManualActivityState
 
@@ -28,9 +28,10 @@ struct ManualActivityView: View {
             }
             Section {
                 ActivityTypeRow(field: state.type, enabled: enabled)
-                AppTextField(label: .fieldTitle, model: title, state: state.title, layout: .row)
+                ActivityTitleField(label: .fieldTitle, model: title, state: state.title)
             }
             .disabled(!enabled)
+            ActivityDescriptionSection(state: state.about, enabled: enabled)
             Section {
                 Picker(
                     selection: Binding(get: { state.units }, set: { send(ManualActivityEvent.UnitsChanged(value: $0)) })
@@ -59,20 +60,13 @@ struct ManualActivityView: View {
             }
             .disabled(!enabled)
             Section { GearFieldRow(field: state.gear, enabled: enabled) }
-            VisibilityFormSections(
-                fields: state.visibility, heading: Text(.activityVisibilityHeading),
-                activityEnabled: enabled && state.visibility.canChoose, categoriesEnabled: enabled
-            ) {
-                Text(VisibilityTexts.shared.activityNote(fields: state.visibility))
-            } detailsNote: {
-                EmptyView()
-            }
+            ActivityPrivacySection(fields: state.visibility, enabled: enabled)
             if state.saving {
                 Section { AppProgress().frame(maxWidth: .infinity) }
             }
         }
         .pageTitle(Text(.manualTitle)) {
-            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.valid && !state.saving) {
+            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
                 send(ManualActivityEvent.Save.shared)
             }
         }

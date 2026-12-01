@@ -32,11 +32,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -61,14 +64,7 @@ internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, paddin
             item(key = "summary") { BatchSummary(state, batch, enabled) }
             item(key = "filters") { BatchFilters(state, batch, enabled) }
             months.forEach { month ->
-                item(key = "month-${month.month}") {
-                    Text(
-                        month.heading.string(),
-                        Modifier.padding(top = 16.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                item(key = "month-${month.month}") { AppListSectionTitle(month.heading.string()) }
                 items(month.rows, key = { it.index }) { row -> BatchRow(row, batch, enabled, state.eventSink) }
             }
             item(key = "settings") { BatchSettings(state, batch, enabled, Modifier.padding(vertical = 16.dp)) }
@@ -172,9 +168,15 @@ private fun BatchRow(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // No gap after the checkbox: the opening part's highlight inset keeps its text 12dp from the box.
+        Row(verticalAlignment = Alignment.CenterVertically) {
             AppCheckbox(row.selected, onCheckedChange = { eventSink(ImportActivityEvent.ItemToggled(row.index)) }, enabled = enabled)
-            Column(Modifier.weight(1f).clickable(enabled = enabled) { eventSink(ImportActivityEvent.ItemOpened(row.index)) }) {
+            Column(
+                Modifier.weight(1f)
+                    .highlight()
+                    .clickable(enabled = enabled) { eventSink(ImportActivityEvent.ItemOpened(row.index)) }
+                    .highlightInset(clickable = enabled),
+            ) {
                 Text(ImportActivityTexts.rowTitle(row).string(), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     ImportActivityTexts.rowDetails(row, LocalUnitSystem.current).string(),
@@ -213,7 +215,7 @@ private fun BatchSettings(state: ImportActivityState, batch: ImportBatch, enable
             GearConflicts(it.conflicts)
         }
         NewDevicesForm(state.newDevices, enabled = enabled)
-        ActivityVisibilityForm(state.visibility, enabled = enabled, heading = Res.string.import_batch_visibility_heading)
+        ActivityVisibilityForm(state.visibility, enabled = enabled, label = Res.string.import_batch_visibility_heading)
         ImportActivityTexts.originalsSize(batch, LocalUiPlatform.current.isMobile)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

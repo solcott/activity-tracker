@@ -5,10 +5,14 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
+import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
+import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PathCandidate
@@ -26,10 +30,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * What a `publish-paths` run did: paths published new ([published]), rewritten with a changed name, line, sports or sections or newly
- * listed by the region ([refreshed]), deleted as no longer listed by any region's file ([removed]), and kept for the other regions listing
- * them but no longer this one ([released]), and how many of the region's segments lie on none of its paths ([unpathed]); [stoppedBy] is the
- * error that ended the run early, if one did.
+ * What a `publish-paths` run did: paths published new ([published]), rewritten with a changed name, line, sports, sections or trail
+ * attributes or newly listed by the region ([refreshed]), of which those whose trail attributes changed ([trail]), deleted as no longer
+ * listed by any region's file ([removed]), and kept for the other regions listing them but no longer this one ([released]), and how many of
+ * the region's segments lie on none of its paths ([unpathed]); [stoppedBy] is the error that ended the run early, if one did.
  */
 internal data class PublishPathsResult(
     val published: List<String> = emptyList(),
@@ -38,6 +42,9 @@ internal data class PublishPathsResult(
     val released: List<String> = emptyList(),
     val unpathed: Int = 0,
     val stoppedBy: Exception? = null,
+    val trail: List<String> = emptyList(),
+    /** Each path whose photo couldn't be fetched or read, as "<name>: <reason>" (segments/path-media). */
+    val photoFailures: List<String> = emptyList(),
 )
 
 /** A page of the repo's paths; listRecords allows up to 100. */
@@ -56,10 +63,11 @@ private val SECTIONS = ListSerializer(PathSection.serializer())
  * Publishes the [paths] of [region]'s file that the region's segments lie on (segments/path-import): asks the AppView, tile by tile over
  * the paths' box, for every live segment's line and sport group, and publishes as a `feed.path` each path one of them lies on
  * ([PathOverlap], the AppView's own test, among the file's paths) that the repo doesn't hold yet. Each record names the regions whose files
- * list it (`regions`), so ownership lives with the record: a path the repo holds is rewritten, under its key, when its name, line or sports
- * or sections changed or [region] isn't among its regions yet (every one with `rewrite`, so an AppView that missed them indexes them
- * again), and one [region] listed that its file no longer holds loses [region], deleted once no region is left. A path published before
- * records named their regions is never deleted. Stops at the first failed call, keeping what it did; running again carries on.
+ * list it (`regions`), so ownership lives with the record: a path the repo holds is rewritten, under its key, when its name, line, sports,
+ * sections or trail attributes (compared as values, so field order doesn't count; segments/trail-attributes) changed or [region] isn't
+ * among its regions yet (every one with `rewrite`, so an AppView that missed them indexes them again), and one [region] listed that its
+ * file no longer holds loses [region], deleted once no region is left. A path published before records named their regions is never
+ * deleted. Stops at the first failed call, keeping what it did; running again carries on.
  */
 internal suspend fun publishPaths(
     clients: Clients,
@@ -72,6 +80,8 @@ internal suspend fun publishPaths(
     val refreshed = mutableListOf<String>()
     val removed = mutableListOf<String>()
     val released = mutableListOf<String>()
+    val trail = mutableListOf<String>()
+    val photoFailures = mutableListOf<String>()
     var unpathed = 0
     val stoppedBy = stopOnError {
         val repo = clients.session.did()
@@ -96,24 +106,34 @@ internal suspend fun publishPaths(
         val publishable = paths.map { path ->
             if (found != null) path.withSectionsOf(found.importerKeys) else path.copy(sections = held[path.id]?.sections)
         }
+        val trailChanged = mutableListOf<String>()
+        val media = PathMedia(clients, photoFailures)
         val changed = publishable.mapNotNull { path ->
             val old = held[path.id] ?: return@mapNotNull null
-            val stale = old.name != path.name || old.lines != path.lines || old.sports != path.sports || old.sections != path.sections
-            val unlisted = region !in old.regions.orEmpty()
-            if (!rewrite && !stale && !unlisted) return@mapNotNull null
-            Draft(Nsid.FEED_PATH, path.id, pathRecord(path, clock, regionsWith(old.regions, region)))
+            val newTrail = trailChange(old.record, path.trail) != null
+            val newFeatures = featuresChange(old.record, path.features) != null
+            val plan = media.planFor(path, old)
+            val due = rewrite || old.staleFor(path, plan) || newTrail || newFeatures || region !in old.regions.orEmpty()
+            if (!due) return@mapNotNull null
+            if (newTrail) trailChanged += path.id
+            val uploaded = media.upload(plan)
+            Draft(Nsid.FEED_PATH, path.id, pathRecord(path, clock, regionsWith(old.regions, region), uploaded.photo, uploaded.sections))
         }
         clients.writer.update(repo, changed)
         refreshed += changed.map { it.rkey }
+        trail += trailChanged
 
         val needs = scan.getOrThrow()
         val drafts =
             publishable
                 .filter { it.id in needs.paths && it.id !in held }
-                .map { Draft(Nsid.FEED_PATH, it.id, pathRecord(it, clock, listOf(region))) }
+                .map {
+                    val uploaded = media.upload(media.planFor(it, null))
+                    Draft(Nsid.FEED_PATH, it.id, pathRecord(it, clock, listOf(region), uploaded.photo, uploaded.sections))
+                }
         clients.writer.create(repo, drafts) { draft, created -> if (created) published += draft.rkey }
     }
-    return PublishPathsResult(published, refreshed, removed, released, unpathed, stoppedBy)
+    return PublishPathsResult(published, refreshed, removed, released, unpathed, stoppedBy, trail, photoFailures)
 }
 
 /** [regions] with [region] added, sorted, at most [PathRecord.MAX_REGIONS] (the rest dropped, never [region]). */
@@ -166,6 +186,75 @@ private suspend fun pathsNeeded(clients: Clients, paths: List<PathEntry>, repo: 
     return PathNeeds(needed, unpathed, importerKeys)
 }
 
+/**
+ * A photo a path's record is to hold, for the path or one of its sections (segments/path-media): [held], the record's own, reused as it is;
+ * [fresh], newly encoded bytes not uploaded yet, to be credited with [alt] and [source]; or neither, for none.
+ */
+private class PlannedPhoto(
+    val held: OfficialPhoto? = null,
+    val fresh: EncodedPhoto? = null,
+    val alt: String? = null,
+    val source: PhotoSource? = null,
+) {
+    /** The blob reference the record will hold, a fresh photo's by the CID its bytes will get; null for none. */
+    val ref: BlobRef.Link?
+        get() = held?.image?.ref ?: fresh?.let { BlobRef.Link(it.cid) }
+}
+
+/** The photos a path's record is to hold: its own [photo], and each section's by section name ([sections]). */
+private class MediaPlan(val photo: PlannedPhoto, val sections: Map<String, PlannedPhoto>)
+
+/** A path's own photo and its sections' photos by section name, uploaded. */
+private class UploadedMedia(val photo: OfficialPhoto?, val sections: Map<String, OfficialPhoto>)
+
+/**
+ * Plans and uploads paths' and sections' photos for [publishPaths] (segments/path-media): a photo whose bytes the record already holds (by
+ * CID) is never uploaded again, and a photo that can't be fetched leaves the record's own in place, reported in [failures].
+ */
+private class PathMedia(private val clients: Clients, private val failures: MutableList<String>) {
+    /** The photos [path]'s record is to hold, given the record [held] in the repo, if any. */
+    suspend fun planFor(path: PathEntry, held: HeldPath?): MediaPlan {
+        val heldSections = held?.sections.orEmpty().associate { it.name to it.photo }
+        val sections =
+            path.sections.orEmpty().associate { section ->
+                val label = "${path.name} › ${section.name}"
+                section.name to photoFor(section.name, label, path.sectionPhotos?.get(section.name), heldSections[section.name])
+            }
+        return MediaPlan(photoFor(path.name, path.name, path.photo, held?.photo), sections.filterValues { it.ref != null })
+    }
+
+    private suspend fun photoFor(alt: String, label: String, source: PhotoSource?, held: OfficialPhoto?): PlannedPhoto {
+        if (source == null) return PlannedPhoto()
+        return when (val fetched = clients.photos.fetch(source.url)) {
+            is PhotoFetch.Got ->
+                if (held?.image?.ref?.link == fetched.photo.cid) PlannedPhoto(held = held.credited(alt, source))
+                else PlannedPhoto(fresh = fetched.photo, alt = alt, source = source)
+            is PhotoFetch.Failed -> {
+                failures += "$label: ${fetched.reason}"
+                PlannedPhoto(held = held?.credited(alt, source))
+            }
+        }
+    }
+
+    /** [plan]'s photos as the record's, fresh bytes uploaded first. */
+    suspend fun upload(plan: MediaPlan): UploadedMedia =
+        UploadedMedia(upload(plan.photo), plan.sections.mapNotNull { (name, photo) -> upload(photo)?.let { name to it } }.toMap())
+
+    @Suppress("ReturnCount") // A held photo, and none.
+    private suspend fun upload(photo: PlannedPhoto): OfficialPhoto? {
+        photo.held?.let {
+            return it
+        }
+        val fresh = photo.fresh ?: return null
+        val source = requireNotNull(photo.source)
+        val blob = clients.pds.uploadBlob(fresh.bytes, OfficialPhoto.MIME_TYPE)
+        return OfficialPhoto(blob, requireNotNull(photo.alt), source.attribution, source.license, AspectRatio(fresh.width, fresh.height))
+    }
+
+    private fun OfficialPhoto.credited(alt: String, source: PhotoSource) =
+        copy(alt = alt, attribution = source.attribution, license = source.license)
+}
+
 /** A published path's name, line pieces, sport groups, regions and sections, and its [record] as the repo holds it. */
 private data class HeldPath(
     val name: String?,
@@ -175,6 +264,25 @@ private data class HeldPath(
     val sections: List<PathSection>?,
     val record: JsonObject,
 ) {
+    /** Its description, as the record holds it (segments/path-media); null for none or one that doesn't read. */
+    val description: OfficialText? =
+        record["description"]?.let { runCatching { AtJson.decodeFromJsonElement(OfficialText.serializer(), it) }.getOrNull() }
+
+    /** Its photo, as the record holds it (segments/path-media); null for none or one that doesn't read. */
+    val photo: OfficialPhoto? =
+        record["photo"]?.let { runCatching { AtJson.decodeFromJsonElement(OfficialPhoto.serializer(), it) }.getOrNull() }
+
+    /** Whether its name, line, sports, sections, description or photos ([planned]) differ from [path]'s. */
+    fun staleFor(path: PathEntry, planned: MediaPlan): Boolean =
+        name != path.name ||
+            lines != path.lines ||
+            sports != path.sports ||
+            sections?.map { it.copy(photo = null) } != path.sections?.map { it.copy(photo = null) } ||
+            description != path.description ||
+            planned.photo.ref != photo?.image?.ref ||
+            sections.orEmpty().associate { it.name to it.photo?.image?.ref }.filterValues { it != null } !=
+                planned.sections.mapValues { it.value.ref }
+
     /** The record as held, listing only [regions]. */
     fun withRegions(regions: List<String>): JsonObject = JsonObject(record + (REGIONS to JsonArray(regions.map(::JsonPrimitive))))
 }
@@ -198,8 +306,14 @@ private suspend fun heldPaths(clients: Clients, repo: String): Map<String, HeldP
     return held
 }
 
-/** [path] as the `feed.path` record published for it, listed by [regions]. */
-internal fun pathRecord(path: PathEntry, clock: Clock, regions: List<String>? = null): JsonObject =
+/** [path] as the `feed.path` record published for it, listed by [regions], holding [photo] (segments/path-media). */
+internal fun pathRecord(
+    path: PathEntry,
+    clock: Clock,
+    regions: List<String>? = null,
+    photo: OfficialPhoto? = null,
+    sectionPhotos: Map<String, OfficialPhoto> = emptyMap(),
+): JsonObject =
     AtJson.encodeToJsonElement(
             PathRecord.serializer(),
             PathRecord(
@@ -212,7 +326,11 @@ internal fun pathRecord(path: PathEntry, clock: Clock, regions: List<String>? = 
                 attribution = path.attribution,
                 sports = path.sports,
                 regions = regions,
-                sections = path.sections,
+                sections = path.sections?.map { it.copy(photo = sectionPhotos[it.name]) },
+                trail = path.trail,
+                features = path.features?.ifEmpty { null },
+                description = path.description,
+                photo = photo,
             ),
         )
         .let { it as JsonObject }
@@ -267,7 +385,9 @@ internal suspend fun publishPathsFile(clients: Clients, path: File, rewrite: Boo
     println(
         "Published ${result.published.size} of ${file.region}'s ${file.paths.size} paths, refreshed ${result.refreshed.size}, " +
             "removed ${result.removed.size} and left ${result.released.size} to the other regions listing them; " +
+            "trail attributes changed on ${result.trail.size}; " +
             "${result.unpathed} segments there lie on none of them",
     )
+    for (failure in result.photoFailures) println("No photo for $failure")
     result.stoppedBy?.let { throw it }
 }

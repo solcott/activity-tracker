@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
+import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
@@ -45,6 +46,12 @@ class SegmentMatcherTest : SegmentTestBase() {
         assertEquals(
             listOf(Effort(segmentUri("3ks"), activityUri("3ka"), 20, 200, Visibility.PUBLIC, eBike = false, startedOn = "2026-10-06")),
             efforts(),
+        )
+        val activityStart = runBlocking { db.tx { Activities.selectAll().single()[Activities.startedAt] } }
+        assertEquals(
+            listOf(activityStart + 20_000),
+            runBlocking { db.tx { SegmentEfforts.selectAll().map { it[SegmentEfforts.startedAt] } } },
+            "it started 20 s into the activity",
         )
         assertEquals(emptyList(), jobs())
     }
@@ -217,6 +224,21 @@ class SegmentMatcherTest : SegmentTestBase() {
 
         // A new privacy zone cuts the middle of the segment out of the track.
         track("3ka", pieces = listOf(listOf(0.0 to -100.0, 0.0 to 400.0), listOf(0.0 to 600.0, 0.0 to 1100.0)))
+        match()
+        assertEquals(emptyList(), efforts())
+    }
+
+    @Test
+    fun aTrackTrimmedShortOfTheSegmentsEndLosesItsEffort() {
+        matching(true)
+        segment("3ks")
+        activity("3ka")
+        track("3ka")
+        match()
+        assertEquals(1, efforts().size)
+
+        // The athlete trims the activity's end (feed/activity-trim): the rewritten track stops halfway along the segment.
+        track("3ka", pieces = listOf(listOf(0.0 to -100.0, 0.0 to 500.0)))
         match()
         assertEquals(emptyList(), efforts())
     }

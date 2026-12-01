@@ -5,11 +5,9 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.location.SegmentDirection
-import kotlinx.collections.immutable.persistentListOf
 
 /** What segment browse says (segments/segment-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
 @Suppress("TooManyFunctions") // Every line browse shows: its choices, its rows' names and details, and its messages.
@@ -24,6 +22,32 @@ object SegmentBrowseTexts {
 
     /** One choice of the sport chip: a sport group's name, or All for every group (null). */
     fun sportChoice(sport: String?): AppText = sport?.let(::sport) ?: allSports
+
+    /** A sport chip: a group's name ("Ride"), "Ski & snowboard" for every group on snow, or All (null). */
+    fun sportChip(sport: BrowseSport?): AppText =
+        when (sport) {
+            null -> allSports
+            BrowseSport.SNOW -> AppText.named("segment_browse_sport_snow")
+            else -> sport(sport.groups.single())
+        }
+
+    /** A kind of snow's chip ("Resort", "Backcountry", "Nordic"), or All for all three (null). */
+    fun snowChoice(snow: SnowKind?): AppText =
+        when (snow) {
+            null -> allSports
+            SnowKind.RESORT -> AppText.named("segment_browse_snow_resort")
+            SnowKind.BACKCOUNTRY -> AppText.named("segment_browse_snow_backcountry")
+            SnowKind.NORDIC -> AppText.named("segment_browse_snow_nordic")
+        }
+
+    /** A surface's chip ("Paved", "Mixed", "Unpaved"), or Any surface (null). */
+    fun surfaceChoice(surface: SurfaceClass?): AppText =
+        when (surface) {
+            null -> AppText.named("segment_browse_surface_any")
+            SurfaceClass.PAVED -> AppText.named("segment_browse_surface_paved")
+            SurfaceClass.MIXED -> AppText.named("segment_browse_surface_mixed")
+            SurfaceClass.UNPAVED -> AppText.named("segment_browse_surface_unpaved")
+        }
 
     /** A name result's line under its name: its length and type ("1.2 mi · Ride"). */
     fun details(segment: SegmentView, units: UnitSystem): AppText = joined(segment, null, units)
@@ -113,7 +137,7 @@ private fun joined(row: BrowseRow, metersAway: Int?, units: UnitSystem): AppText
                 listOf(SegmentBrowseTexts.kind(row), StatText.distance(row.path.lengthMeters.toDouble(), units)) +
                     pathSportParts(row.path, sports) +
                     listOfNotNull(
-                        AppText.Plural("path_segment_count", count, persistentListOf(AppText.written(formatWhole(count)))),
+                        AppText.count("path_segment_count", count),
                         metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) },
                     )
             parts.reduce { line, next -> AppText.named("segment_browse_details", line, next) }
@@ -172,14 +196,18 @@ private fun joined(group: SegmentGroupRow, metersAway: Int?, units: UnitSystem):
         if (group.sports.size == 1) SegmentTexts.type(shown.record.sport, shown.record.kind)
         else AppText.joined(group.sports.map(SegmentTexts::sportGroup))
     }
+    // A name showing ↔ already says both ways, so a lone Both ways isn't said again (segments/segment-groups).
+    fun said(way: AppText?) = way.takeUnless { it == BOTH_WAYS && '↔' in SegmentGroupRow.displayName(shown.currentName, group.bothWays) }
     // Rows built before ways were known: the sports, then Both ways when they go both ways.
     if (group.ways.isEmpty()) {
-        return joined(length, types(), AppText.named("segment_browse_both_ways").takeIf { group.bothWays }, metersAway, units)
+        return joined(length, types(), said(BOTH_WAYS.takeIf { group.bothWays }), metersAway, units)
     }
     // The sports then one wording, or, mixed, each wording after its sport groups, the groups that say nothing last.
     val parts = sportsAndWays(group.ways, plainFirst = false, types)
-    return joined(length, parts.getOrNull(0), parts.getOrNull(1), metersAway, units)
+    return joined(length, parts.getOrNull(0), said(parts.getOrNull(1)), metersAway, units)
 }
+
+private val BOTH_WAYS = AppText.named("segment_browse_both_ways")
 
 private fun joined(length: AppText, types: AppText?, bothWays: AppText?, metersAway: Int?, units: UnitSystem): AppText {
     val parts =

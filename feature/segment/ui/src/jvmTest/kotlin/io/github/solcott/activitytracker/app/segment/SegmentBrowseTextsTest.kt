@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
+import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.text.AppText
@@ -102,6 +103,39 @@ class SegmentBrowseTextsTest {
                 AppText.named("segment_browse_both_ways"),
             ),
             SegmentBrowseTexts.details(ann, units),
+        )
+    }
+
+    /** [name]'s segments of [sports], each both ways along one line, as one segment group. */
+    private fun bothWays(name: String, vararg sports: String): SegmentGroupRow {
+        val back = SegmentGeometry.encodePolyline(SegmentGeometry.decodePolyline(Fixed.POLYLINE).orEmpty().reversed())
+        val members = sports.flatMap { sport ->
+            listOf(Fixed.POLYLINE, back).mapIndexed { i, line ->
+                fakeSegment("3k$sport$i", record = fakeSegmentRecord(name, sport = sport, line = line), distanceMeters = 2_100)
+            }
+        }
+        return SegmentGroupRow.groupOf(members.map { it.copy(group = members.first().uri) })
+    }
+
+    @Test
+    fun aRowNamedBothWaysDoesntSayItAgain() {
+        val units = UnitSystem.Metric
+        val stretch = bothWays("Lupine Hiking → Potato Hill", "ride", "run")
+        assertEquals(AppText.written("Lupine Hiking ↔ Potato Hill"), SegmentBrowseTexts.groupName(stretch))
+        assertEquals(
+            AppText.named(
+                "segment_browse_details",
+                StatText.distance(2_100.0, units),
+                AppText.joined(listOf("ride", "run").map(SegmentTexts::sportGroup))!!,
+            ),
+            SegmentBrowseTexts.details(stretch, units),
+            "the arrow says both ways",
+        )
+        val trail = bothWays("Ann's", "ride", "run")
+        assertEquals(
+            AppText.named("segment_browse_both_ways"),
+            (SegmentBrowseTexts.details(trail, units) as AppText.Named).args.last(),
+            "a name without the arrow still says it",
         )
     }
 
@@ -283,7 +317,9 @@ class SegmentBrowseTextsTest {
         val texts =
             BrowseList.entries.mapNotNull(SegmentBrowseTexts::message) +
                 NameScope.entries.map(MapBrowseTexts::scope) +
-                state.sports.map(SegmentBrowseTexts::sport) +
+                state.sportChips.map { it.label } +
+                listOf(null, *SnowKind.entries.toTypedArray()).map(SegmentBrowseTexts::snowChoice) +
+                listOf(null, *SurfaceClass.entries.toTypedArray()).map(SegmentBrowseTexts::surfaceChoice) +
                 SegmentBrowseSamples.runs.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
                 SegmentBrowseSamples.groupResults.results.items.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
                 listOf(
@@ -297,8 +333,10 @@ class SegmentBrowseTextsTest {
                     MapBrowseTexts.rowAction(selected = false, touch = true),
                     MapBrowseTexts.rowAction(selected = true, touch = true),
                 ) +
-                listOf(SegmentCredit.OpenStreetMap("ODbL"), SegmentCredit.Agency("PD", "USFS"), SegmentCredit.Agency("PD"))
-                    .flatMap(SegmentCreditTexts::lines) +
+                listOf(SegmentCredit.OpenStreetMap("ODbL"), SegmentCredit.Agency("PD", "USFS"), SegmentCredit.Agency("PD")).flatMap { credit
+                    ->
+                    SegmentCreditTexts.lines(credit).map { it.text }
+                } +
                 SegmentDirection.entries.flatMap { direction ->
                     listOf(AppText.named("segment_one_way_${direction.word}"), AppText.named("segment_sports_one_way_${direction.word}"))
                 } +

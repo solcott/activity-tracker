@@ -10,6 +10,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
@@ -42,6 +43,7 @@ fun ManualActivityPresenter(
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
     val title = rememberTextFieldState()
+    val description = rememberTextFieldState()
     val distance = rememberTextFieldState()
     val duration = rememberTextFieldState()
     val temperature = rememberTextFieldState()
@@ -57,11 +59,13 @@ fun ManualActivityPresenter(
             .toImmutableSet()
     val visibility = rememberNewActivityVisibility(defaults, offered)
 
-    // Read in composition, so typing a duration publishes a new state.
+    // Read in composition, so typing a duration, or over or back under a limit, publishes a new state.
     val durationEntered = (parseDecimal(duration.text.toString()) ?: 0.0) > 0
+    val textsFit = ActivityTextLimits.fits(title.text.toString(), description.text.toString())
     return ManualActivityState(
         type.field,
         title,
+        description,
         distance,
         duration,
         temperature,
@@ -71,6 +75,7 @@ fun ManualActivityPresenter(
         visibility.fields,
         gear.field,
         durationEntered,
+        textsFit,
     ) { event ->
         when (event) {
             is ManualActivityEvent.UnitsChanged -> {
@@ -82,12 +87,13 @@ fun ManualActivityPresenter(
             }
 
             ManualActivityEvent.Save -> {
+                if (!textsFit) return@ManualActivityState
                 val minutes = parseDecimal(duration.text.toString()) ?: return@ManualActivityState
                 flights.launchAction(ManualActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
                     val saved =
                         activities.publish(
                             manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
-                                .copy(gear = gear.selected)
+                                .copy(gear = gear.selected, description = description.text.toString().trim().ifEmpty { null })
                                 .withVisibility(visibility.current),
                         )
                     // The saved activity opens, asking whether to combine it with another of the athlete's.

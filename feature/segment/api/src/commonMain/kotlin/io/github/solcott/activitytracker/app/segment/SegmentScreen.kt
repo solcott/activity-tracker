@@ -7,10 +7,12 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.EffortView
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -47,6 +49,13 @@ data class SegmentState(
      * active, or the board hasn't loaded or failed to.
      */
     val mayor: MayorSummary? = null,
+    /**
+     * The segment's all-time leaderboard in brief (segments/segment-leaderboards): its fastest entry and the viewer's own; null when not
+     * read yet, when it failed, or when [offersLeaderboard] is false. The card shows whenever [offersLeaderboard], with or without it.
+     */
+    val leaderboard: LeaderboardSummary? = null,
+    /** The trails and roads the segment lies on, by name, for the heading's "on" line (segments/segment-page); empty when none loaded. */
+    val trails: ImmutableList<SegmentTrail> = persistentListOf(),
     /** The segment's names (segments/segment-names): the sheet, a deletion being confirmed, the last failure, and their events. */
     val names: PlaceNameFields = PlaceNameFields(),
     /** The segment's terrain profile (segments/segment-elevation); null when the AppView sent none, or until loaded. */
@@ -60,6 +69,10 @@ data class SegmentState(
      * The segment the page is showing or loading: the screen's, or another of its segment group chosen on the page; null before it's known.
      */
     val shown: AtUri? = null,
+    /** Keeping its trail details true (segments/trail-detail-suggestions): the sheet, the picker, the quick check and their events. */
+    val trail: TrailFields = TrailFields(),
+    /** What the segment is like now (segments/trail-reports): the Conditions card, the report sheet, adding photos and their events. */
+    val reports: ReportFields = ReportFields(),
     val eventSink: (SegmentEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s segment: the last loaded, or null before the first. */
@@ -91,6 +104,42 @@ data class SegmentState(
 
     /** [profile] as a chart in [units], as both UIs draw it; null without a profile. */
     fun chart(units: UnitSystem): LineChart? = profile?.chart(units)
+
+    /**
+     * The Trail details rows (segments/trail-attributes): the served `trail`, with only the difficulty scales that fit the segment's sport
+     * group; empty when the AppView sent none, so the section is left out.
+     */
+    fun trailDetails(): List<TrailDetail> = TrailTexts.rows(segment?.trail, segment?.record?.sport)
+
+    /**
+     * [trailDetails] in their cards (segments/trail-attributes), each row with its source and notes, opening its sheet for a rider, and
+     * each detail with only open suggestions as a question row (segments/trail-detail-suggestions); empty when there's nothing to show.
+     */
+    fun trailGroups(): List<TrailDetailGroup> =
+        TrailContributionTexts.groups(segment, rider = segment?.viewer?.canVoteOnTrailDetails == true && trail.canVoteHere)
+
+    /** "Riders confirmed these in Nov 2026", over the cards; null when no detail was confirmed by enough riders. */
+    val trailLastConfirmed: AppText?
+        get() = TrailContributionTexts.lastConfirmed(segment)
+
+    /** Whether the empty segment's invitation shows in place of the cards: a regular, and no details or suggestions at all. */
+    val invitesTrailDetails: Boolean
+        get() = segment?.let { it.trail == null && it.trailSuggestions.isEmpty() && trail.missing.isNotEmpty() } == true
+
+    /** Whether "Add a missing detail" shows under the cards: a regular, and the segment already has some details. */
+    val offersMissingDetail: Boolean
+        get() = trail.missing.isNotEmpty() && !invitesTrailDetails
+
+    /** The figure row in [units] (segments/segment-page); empty before the segment loads. */
+    fun figures(units: UnitSystem): List<SegmentFigure> = segment?.let { SegmentPageTexts.figures(it, profile, units) }.orEmpty()
+
+    /** [trails] as a plain list, a copy, for Swift. */
+    val shownTrails: List<SegmentTrail>
+        get() = trails.toList()
+
+    /** Whether the boards row shows: an active segment that isn't a lift, which always has its Leaderboard card. */
+    val showsBoards: Boolean
+        get() = offersLeaderboard
 
     /** A lift is matched but never ranked or renamed (segments/segment-lifts): no leaderboard, Mayor or names. */
     val isLift: Boolean
@@ -142,6 +191,12 @@ object GradeBand {
     fun of(gradePercent: Double): Int = THRESHOLDS.count { abs(gradePercent) >= it }
 }
 
+/** An active segment's leaderboard in brief: its fastest entry, null when no one is on it, and the [viewer]'s own entry when on it. */
+@Immutable data class LeaderboardSummary(val leader: LeaderboardEntry?, val viewer: LeaderboardEntry?)
+
+/** A trail or road a segment lies on: its [uri], which opens its Trail page, and its [name]. */
+@Immutable data class SegmentTrail(val uri: AtUri, val name: String)
+
 /** An active segment's Mayors board in brief: its [leader], null when it has no Mayor yet, and the [viewer]'s own entry when on it. */
 @Immutable data class MayorSummary(val leader: MayorEntry?, val viewer: MayorEntry?)
 
@@ -184,6 +239,9 @@ sealed interface SegmentEvent {
 
     /** Opens the segment's Mayors board (segments/segment-mayors); offered only for an active segment. */
     data object OpenMayors : SegmentEvent
+
+    /** Opens the Trail page of [uri], a trail or road the segment lies on. */
+    data class OpenTrail(val uri: AtUri) : SegmentEvent
 
     /** Shows [uri], another segment of its segment group (segments/segment-groups), on the same page; back still leaves the page. */
     data class SwitchGroup(val uri: AtUri) : SegmentEvent

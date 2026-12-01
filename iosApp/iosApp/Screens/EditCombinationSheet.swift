@@ -21,7 +21,7 @@ struct EditCombinationSheet: View {
                             Button(role: .destructive) {
                                 removing = member
                             } label: {
-                                Image(.close).frame(minWidth: 32, minHeight: 32).contentShape(Rectangle())
+                                AppIconLabel(.close, size: 32)
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel(Text(texts.remove(member: member)))
@@ -48,7 +48,7 @@ struct EditCombinationSheet: View {
             }
             .alert(
                 Text(removing.map { texts.remove(member: $0) } ?? texts.title),
-                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
+                isPresented: .shown(removing != nil) { removing = nil }
             ) {
                 if let member = removing {
                     Button(role: .destructive) {

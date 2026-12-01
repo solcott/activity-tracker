@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -17,10 +16,12 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.gear.GearCollection
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
@@ -71,13 +72,14 @@ fun GearPresenter(
     defaults: GearDefaults,
     activities: ActivityRepository,
     clock: Clock,
+    feed: FeedRepository,
 ): GearState {
     val uri = AtUri(screen.uri)
     val isOwner = uri.authority == gear.did.value
-    var loadKey by remember { mutableIntStateOf(0) }
+    val reload = rememberReload()
     val changes by gear.changes.collectAsState()
     val content =
-        produceRetainedContentState<GearPage?>(null, loadKey to changes) {
+        produceRetainedContentState<GearPage?>(null, reload.key to changes) {
             gear.usageOutcome(uri).map { outcome -> outcome.mapData { pageOf(it, isOwner) } }
         }
     val counted =
@@ -105,7 +107,9 @@ fun GearPresenter(
 
     fun today(): Instant = clock.todayIn(zone).atStartOfDayIn(zone)
 
-    fun ownItem(at: AtUri): GearItem = ownItems.firstOrNull { it.rkey == at.rkey } ?: throw GearNotFoundException()
+    // The item from the athlete's loaded list, or read now when the list hasn't loaded yet (an unmount right after the page opens).
+    suspend fun ownItem(at: AtUri): GearItem =
+        ownItems.firstOrNull { it.rkey == at.rkey } ?: at.rkey?.let { gear.item(it) } ?: throw GearNotFoundException()
 
     fun saveMount(save: suspend () -> Unit) {
         error = null
@@ -119,7 +123,15 @@ fun GearPresenter(
         }
     }
 
-    val activityEvents = rememberActivityListEventSink(navigator, activities) { error = it }
+    // The pages aren't cached, so a like is laid over the listed activity once it's queued.
+    val activityEvents =
+        rememberActivityListEventSink(
+            navigator,
+            activities,
+            onLike = { liked -> counted.update { list -> list.map { if (it.uri == liked.uri) feed.withLocalChanges(it) else it } } },
+        ) {
+            error = it
+        }
     val failure = (content.status as? LoadStatus.Failed)?.error
 
     return GearState(
@@ -142,7 +154,7 @@ fun GearPresenter(
         when (event) {
             GearEvent.Back -> navigator.pop()
             GearEvent.Retry -> {
-                loadKey++
+                reload.retry()
                 counted.retry()
             }
             GearEvent.LoadMore -> counted.loadMore()

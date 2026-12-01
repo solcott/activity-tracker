@@ -1,15 +1,15 @@
 package io.github.solcott.activitytracker.app.divesite
 
+import io.github.solcott.activitytracker.app.segment.CreditLine
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
+import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
-import kotlinx.collections.immutable.persistentListOf
 
 /**
  * What a dive site's page says (dive-sites/site-records, dive-sites/site-conditions, dive-sites/site-regulars, dev/shared-display-text):
@@ -24,11 +24,18 @@ object DiveSiteTexts {
     /** "By @handle". */
     fun createdBy(site: DiveSiteView): AppText = PlaceTexts.createdBy(site.creator.handle.value)
 
-    /** OpenStreetMap's credit for a site imported from it, opening [PlaceTexts.OSM_COPYRIGHT_URL]; null for any other. */
-    fun osmCredit(site: DiveSiteView): AppText? = PlaceTexts.osmCredit.takeIf { site.record.source == SegmentSource.OSM }
-
-    /** The site data's licence; null when it names none. */
-    fun license(site: DiveSiteView): AppText? = PlaceTexts.license(site.record.license)
+    /**
+     * The site's data credit as lines: OpenStreetMap's for an imported site, linking to its copyright page, then the licence, which links
+     * to its deed when it's an attribution licence (segments/segment-records).
+     */
+    fun credit(site: DiveSiteView): List<CreditLine> =
+        listOfNotNull(
+            PlaceTexts.osmCreditLine.takeIf { site.record.source == SegmentSource.OSM },
+            PlaceTexts.licenseLine(
+                SegmentCreditTexts.nameOf(site.record.license) ?: site.record.license,
+                SegmentCreditTexts.deedOf(site.record.license),
+            ),
+        )
 
     /** The status of a site that isn't active ("Proposed"); null for an active one. */
     fun status(site: DiveSiteView): AppText? = PlaceTexts.status(site.status)
@@ -52,15 +59,13 @@ object DiveSiteTexts {
     val regularsNone: AppText = AppText.named("dive_site_regulars_none")
 
     /** The viewer's own count on the card ("You: 6 dives here"). */
-    fun yourVisits(entry: DiveSiteRegularEntry): AppText =
-        AppText.Plural("dive_site_regulars_yours", entry.visits, persistentListOf(AppText.written(formatWhole(entry.visits))))
+    fun yourVisits(entry: DiveSiteRegularEntry): AppText = AppText.count("dive_site_regulars_yours", entry.visits)
 
     /** The conditions' heading. */
     val conditionsTitle: AppText = AppText.named("dive_site_conditions")
 
     /** How many dives the conditions come from. */
-    fun conditionsFrom(conditions: DiveSiteConditions): AppText =
-        AppText.Plural("dive_site_conditions_from", conditions.dives, persistentListOf(AppText.written(formatWhole(conditions.dives))))
+    fun conditionsFrom(conditions: DiveSiteConditions): AppText = AppText.count("dive_site_conditions_from", conditions.dives)
 
     /** The water temperature, visibility and depth lines in [units], each only when some dive recorded it. */
     fun conditionLines(conditions: DiveSiteConditions, units: UnitSystem): List<AppText> =

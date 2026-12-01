@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import io.github.solcott.activitytracker.activityfile.DiveAlerts
 import io.github.solcott.activitytracker.activityfile.PerSecond
+import io.github.solcott.activitytracker.data.activity.averageSpeed
 import io.github.solcott.activitytracker.data.streams.StreamAnalytics
 import io.github.solcott.activitytracker.data.training.ZoneModel
 import io.github.solcott.activitytracker.data.training.ZoneModels
@@ -14,7 +15,6 @@ import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
-import kotlin.math.roundToLong
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -172,10 +172,7 @@ object ChartsBuilder {
             elapsedSeconds = lap.elapsed,
             movingSeconds = lap.moving,
             distance = lap.distance?.let { UnitConversions.toDistanceUnit(it.toDouble(), units) },
-            // TCX laps carry speed only in the optional LX extension, so without it derive mm/s from distance and time.
-            speed =
-                (lap.avgSpeed?.toLong() ?: lap.distance?.let { (it * MILLI / (lap.moving ?: lap.elapsed).coerceAtLeast(1)).roundToLong() })
-                    ?.let { UnitConversions.toSpeedUnit(it, units) },
+            speed = lap.averageSpeed()?.let { UnitConversions.toSpeedUnit(it, units) },
             avgHeartRate = lap.avgHeartRate,
             avgPower = lap.avgPower,
             avgCadence = lap.avgCadence,

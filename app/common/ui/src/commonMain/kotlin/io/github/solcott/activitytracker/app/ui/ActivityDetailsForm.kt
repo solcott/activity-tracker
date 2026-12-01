@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
@@ -18,33 +19,33 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
+import io.github.solcott.activitytracker.app.edit.CardPreviewField
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
 import io.github.solcott.activitytracker.app.edit.EditMedia
-import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.card_preview_help
+import io.github.solcott.activitytracker.composeApp.resources.card_preview_title
 import io.github.solcott.activitytracker.composeApp.resources.details_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_description_label
 import io.github.solcott.activitytracker.composeApp.resources.details_description_placeholder
@@ -54,13 +55,7 @@ import io.github.solcott.activitytracker.composeApp.resources.details_preparing_
 import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo
 import io.github.solcott.activitytracker.composeApp.resources.details_title_label
 import io.github.solcott.activitytracker.textfield.TextFieldState
-import io.github.vinceglb.filekit.dialogs.FileKitMode
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.readBytes
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.launch
-import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -76,14 +71,7 @@ fun ActivityDetailsForm(
     enabled: Boolean = true,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppTextField(
-            title,
-            label = stringResource(Res.string.details_title_label),
-            placeholder = titlePlaceholder,
-            enabled = enabled,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = titlePlaceholder, enabled = enabled)
         fields.diveSite?.let { site ->
             AppTextField(
                 site,
@@ -94,38 +82,85 @@ fun ActivityDetailsForm(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        AppTextField(
-            fields.description,
-            label = stringResource(Res.string.details_description_label),
-            placeholder = stringResource(Res.string.details_description_placeholder),
-            enabled = enabled,
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 10),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        ActivityDescriptionField(fields.description, enabled = enabled)
         PhotoGrid(fields, enabled)
+        fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
     }
+}
+
+/** What the activity's feed card shows (feed/feed-cards): automatic, or a preview the activity has something for. */
+@Composable
+private fun CardPreviewPicker(field: CardPreviewField, onEvent: (DetailsEvent) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    val labels = field.options.map { it.label.string() }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MenuField(
+            shown = labels.getOrNull(field.chosenIndex).orEmpty(),
+            label = stringResource(Res.string.card_preview_title),
+            items =
+                labels
+                    .mapIndexed { i, label -> AppMenuItem(label, checked = i == field.chosenIndex) { onEvent(field.choose(i)) } }
+                    .toImmutableList(),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+        Text(
+            stringResource(Res.string.card_preview_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * An activity's title, on every form that writes one, with its counter under it once it nears its limit, in the error colour past it
+ * ([ActivityTextLimits]).
+ */
+@Composable
+fun ActivityTitleField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    enabled: Boolean = true,
+) {
+    val text = state.text.toString()
+    AppTextField(
+        state,
+        label = label,
+        placeholder = placeholder,
+        enabled = enabled,
+        isError = !ActivityTextLimits.titleFits(text),
+        supportingText = ActivityTextLimits.titleCounter(text)?.string(),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * What the athlete writes about an activity: the details form's description, also on manual entry and Record, with its counter as
+ * [ActivityTitleField] has.
+ */
+@Composable
+fun ActivityDescriptionField(state: TextFieldState, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val text = state.text.toString()
+    AppTextField(
+        state,
+        label = stringResource(Res.string.details_description_label),
+        placeholder = stringResource(Res.string.details_description_placeholder),
+        enabled = enabled,
+        isError = !ActivityTextLimits.descriptionFits(text),
+        supportingText = ActivityTextLimits.descriptionCounter(text)?.string(),
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 10),
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 /** The photos, each with a remove button, and a tile to pick more. */
 @Composable
 private fun PhotoGrid(fields: ActivityDetailsFields, enabled: Boolean, modifier: Modifier = Modifier) {
-    val scope = rememberCoroutineScope()
-    var preparing by remember { mutableStateOf(false) }
-    val remaining = (fields.maxMedia - fields.media.size).coerceIn(1, MAX_PICK)
-    val pick =
-        rememberFilePickerLauncher(type = FileKitType.Image, mode = FileKitMode.Multiple(maxItems = remaining)) { files ->
-            if (files.isNullOrEmpty()) return@rememberFilePickerLauncher
-            scope.launch {
-                preparing = true
-                val photos = files.mapNotNull { file ->
-                    runSuspendCatching { compressPhoto(file.readBytes()) }
-                        .getOrNull()
-                        ?.let { PickedPhoto(ByteString(it.bytes), it.mimeType, it.width, it.height) }
-                }
-                preparing = false
-                if (photos.isNotEmpty()) fields.eventSink(DetailsEvent.PhotosPicked(photos.toImmutableList()))
-            }
-        }
+    val remaining = fields.maxMedia - fields.media.size
+    val picks = rememberPhotoPicks(remaining) { fields.eventSink(DetailsEvent.PhotosPicked(it)) }
+    val preparing = picks.preparing
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.details_photos_heading), style = MaterialTheme.typography.labelLarge)
@@ -145,7 +180,12 @@ private fun PhotoGrid(fields: ActivityDetailsFields, enabled: Boolean, modifier:
                 PhotoTile(media, onRemove = { fields.eventSink(DetailsEvent.RemoveMedia(index)) }, enabled = enabled)
             }
             if (fields.canAddMedia) {
-                AddPhotosTile(onClick = { pick.launch() }, enabled = enabled && !preparing, preparing = preparing)
+                AddPhotosTile(
+                    stringResource(Res.string.details_add_photos),
+                    onClick = { picks.choose() },
+                    enabled = enabled && !preparing,
+                    preparing = preparing,
+                )
             }
         }
         if (preparing) {
@@ -155,8 +195,8 @@ private fun PhotoGrid(fields: ActivityDetailsFields, enabled: Boolean, modifier:
 }
 
 @Composable
-private fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.size(TILE_SIZE).clip(TILE_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
+private fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean) {
+    RemovablePhotoTile(stringResource(Res.string.details_remove_photo), onRemove, enabled = enabled) {
         val model: Any =
             when (media) {
                 is EditMedia.Existing ->
@@ -166,9 +206,24 @@ private fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean, 
                 is EditMedia.Picked -> remember(media) { media.photo.bytes.toByteArray() }
             }
         AsyncImage(model, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+/** A photo a form will carry, drawn by [image], [size] square with a remove button ([removeLabel]) in its corner. */
+@Composable
+fun RemovablePhotoTile(
+    removeLabel: String,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: Dp = PHOTO_TILE_SIZE,
+    image: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier.size(size).clip(TILE_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        image()
         AppIconButton(
             AppIcon.Close,
-            contentDescription = stringResource(Res.string.details_remove_photo),
+            contentDescription = removeLabel,
             onClick = onRemove,
             enabled = enabled,
             tint = Color.White,
@@ -178,11 +233,19 @@ private fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean, 
     }
 }
 
+/** The outlined tile beside a form's photos that picks more: the add-photo icon over [label], or a spinner while [preparing]. */
 @Composable
-private fun AddPhotosTile(onClick: () -> Unit, enabled: Boolean, preparing: Boolean, modifier: Modifier = Modifier) {
+fun AddPhotosTile(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    preparing: Boolean = false,
+    size: Dp = PHOTO_TILE_SIZE,
+) {
     Box(
         modifier
-            .size(TILE_SIZE)
+            .size(size)
             .clip(TILE_SHAPE)
             .border(1.dp, MaterialTheme.colorScheme.outline, TILE_SHAPE)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -194,18 +257,12 @@ private fun AddPhotosTile(onClick: () -> Unit, enabled: Boolean, preparing: Bool
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PlatformIcon(AppIcon.AddPhoto, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    stringResource(Res.string.details_add_photos),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
 
-private val TILE_SIZE = 96.dp
+/** The side of a form's photo tiles. */
+val PHOTO_TILE_SIZE = 96.dp
 private val TILE_SHAPE = RoundedCornerShape(8.dp)
-
-/** FileKit's limit for one pick. */
-private const val MAX_PICK = 50

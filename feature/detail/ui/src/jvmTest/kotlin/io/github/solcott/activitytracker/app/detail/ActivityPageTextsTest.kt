@@ -25,6 +25,7 @@ class ActivityPageTextsTest {
                 isOwn = true,
                 manage = manage,
                 canHideRouteEnds = true,
+                canTrim = true,
                 export = ActivityExportState(persistentListOf(ExportFormat.GPX)),
             )
         assertEquals(
@@ -36,6 +37,7 @@ class ActivityPageTextsTest {
                 ActivityMenuAction.Ungroup,
                 ActivityMenuAction.HideStart,
                 ActivityMenuAction.HideEnd,
+                ActivityMenuAction.Trim,
                 ActivityMenuAction.Export,
                 ActivityMenuAction.Delete,
             ),
@@ -44,6 +46,27 @@ class ActivityPageTextsTest {
         // Split, Export and Delete are asked about first.
         assertTrue(ActivityPageTexts.ownerMenu(page).filter { it.event() == null }.all { it.action in ASKED })
         assertTrue(ActivityPageTexts.ownerMenu(ActivityDetailSamples.page).isEmpty())
+        // A combined activity, a member, a dive or sets (feed/activity-trim) leave Trim out.
+        assertTrue(ActivityPageTexts.ownerMenu(page.copy(canTrim = false)).none { it.action == ActivityMenuAction.Trim })
+        assertEquals(ActivityDetailEvent.Trim, ActivityPageTexts.ownerMenu(page).single { it.action == ActivityMenuAction.Trim }.event())
+    }
+
+    @Test
+    fun aRichRidesChipsNameEachCardInOrderThenSegmentsAndAllData() {
+        val ride = checkNotNull(ActivityDetailMosaicSamples.variants.getValue("photos").content.data)
+        val keys = ActivityPageTexts.jumps(ride).map { it.key }
+        val cards = ride.page.cards.map { PageJump.card(it.section) }
+        assertEquals(listOf(PageJump.OVERVIEW) + cards + listOf(PageJump.SEGMENTS, PageJump.ALL_DATA), keys)
+        // The lead first, as the page lays its cards out, and a card's chip opens the strip it names.
+        assertEquals(DetailSection.Power, ActivityPageTexts.jumps(ride)[1].card)
+        assertTrue(cards.contains(PageJump.card(DetailSection.Laps)))
+        assertAllExist(ActivityPageTexts.jumps(ride).map { it.label })
+    }
+
+    @Test
+    fun aManualWalkHasOnlyItsOverviewChip() {
+        val walk = checkNotNull(ActivityDetailMosaicSamples.variants.getValue("minimal").content.data)
+        assertEquals(listOf(PageJump.OVERVIEW), ActivityPageTexts.jumps(walk).map { it.key })
     }
 
     @Test
@@ -148,5 +171,15 @@ class ActivityPageTextsTest {
     private companion object {
         val NOW: Instant = Instant.parse("2026-06-01T18:00:00Z")
         val ASKED = setOf(ActivityMenuAction.Split, ActivityMenuAction.Export, ActivityMenuAction.Delete)
+    }
+
+    @Test
+    fun theDeviceSitsBesideTheTypeOrAloneUnderAnUntitledHeading() {
+        val titled = ActivityDetailSamples.activity
+        assertEquals(AppText.named("detail_device_after_type", AppText.written("Garmin Edge 840")), ActivityPageTexts.deviceLine(titled))
+        val untitled = titled.copy(record = titled.record.copy(title = null))
+        assertEquals(AppText.written("Garmin Edge 840"), ActivityPageTexts.deviceLine(untitled))
+        assertNull(ActivityPageTexts.deviceLine(titled.copy(record = titled.record.copy(device = null))))
+        assertAllExist(listOfNotNull(ActivityPageTexts.deviceLine(titled)))
     }
 }

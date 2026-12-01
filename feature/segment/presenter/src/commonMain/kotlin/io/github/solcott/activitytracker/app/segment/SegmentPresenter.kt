@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -14,15 +13,20 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
+import io.github.solcott.activitytracker.data.segments.TrailContributions
+import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -33,6 +37,7 @@ import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentStates
 import io.github.solcott.uistate.contentStatesOf
+import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -48,6 +53,10 @@ fun SegmentPresenter(
     segments: SegmentRepository,
     stars: SegmentStars,
     names: SegmentNames,
+    trailContributions: TrailContributions,
+    trailReports: TrailReports,
+    feed: FeedRepository,
+    clock: Clock,
 ): SegmentState {
     // The segment shown: the screen's, or another of its segment group chosen on the page (segments/segment-groups), swapped in place so
     // the page
@@ -55,7 +64,7 @@ fun SegmentPresenter(
     var shown by rememberRetained { mutableStateOf(screen.uri) }
     val uri = AtUri(shown)
     var starred by remember { mutableStateOf<Boolean?>(null) }
-    var loadKey by remember { mutableIntStateOf(0) }
+    val reload = rememberReload()
     val flights = rememberSingleFlight()
 
     // Retained, so coming back from an effort's activity shows the segment at once; a retry restarts both reads under it.
@@ -63,12 +72,16 @@ fun SegmentPresenter(
         produceRetainedContentStates(
             contentStatesOf<GetSegment.Output?, ImmutableList<EffortView>>(null, persistentListOf()),
             shown,
-            loadKey,
+            reload.key,
         ) {
             combineOutcomes(
                 // The viewer's own proposals, edits and votes show at once, laid over each read until the AppView catches up.
-                combine(segments.segmentDetailOutcome(uri), names.changes) { outcome, _ ->
-                    outcome.mapData { it.copy(segment = names.applyTo(it.segment)) }
+                combine(segments.segmentDetailOutcome(uri), names.changes, trailContributions.changes, trailReports.changes) {
+                    outcome,
+                    _,
+                    _,
+                    _ ->
+                    outcome.mapData { it.copy(segment = trailReports.applyTo(trailContributions.applyTo(names.applyTo(it.segment)))) }
                 },
                 segments.ownEffortsOutcome(uri).map { outcome ->
                     outcome.mapData { efforts -> efforts.sortedBy { it.elapsed }.toImmutableList() }
@@ -82,20 +95,12 @@ fun SegmentPresenter(
     val polyline = remember(segment) { segment?.let { mapLine(it.record.line) } }
     val group = remember(segment, detail.data?.groupMembers) { segment?.let { GroupSwitcher.of(it, detail.data?.groupMembers.orEmpty()) } }
     // The star is extra: unknown (null) hides it rather than showing it unstarred.
-    LaunchedEffect(shown, loadKey) { if (!flights.isRunning(SegmentEvent.ToggleStar)) starred = stars.isStarred(uri) }
+    LaunchedEffect(shown, reload.key) { if (!flights.isRunning(SegmentEvent.ToggleStar)) starred = stars.isStarred(uri) }
     // A lift has no boards (segments/segment-lifts), so it's never treated as one that could.
     val active = segment?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE && SegmentKind.isRanked(it.record.kind) } == true
-    // The Mayor is extra too: only an active run has one, and a failed read leaves the last one shown, or none.
-    var mayor by rememberRetained { mutableStateOf<MayorSummary?>(null) }
-    LaunchedEffect(active, shown, loadKey) {
-        if (!active) {
-            mayor = null
-            return@LaunchedEffect
-        }
-        segments.mayorsPage(uri, MayorPeriod.LAST_90_DAYS, LeaderboardScope.EVERYONE, screen.board, limit = 1).dataOrNull()?.let {
-            mayor = MayorSummary(it.items.firstOrNull(), it.meta.viewer)
-        }
-    }
+    val boards = rememberBoards(segments, uri, screen.board, active, reload.key)
+    val pathUris = remember(segment?.paths) { segment?.paths.orEmpty().toImmutableList() }
+    val trails = rememberTrails(segments, pathUris)
 
     val placeNames =
         rememberPlaceNames(
@@ -108,6 +113,9 @@ fun SegmentPresenter(
             names = names,
         )
 
+    val trail = rememberTrailFields(segment, trailContributions)
+    val reports = rememberReportFields(segment, ownEfforts.data, trailReports, feed, clock) { navigator.goTo(it) }
+
     return SegmentState(
         content = content,
         polyline = polyline,
@@ -115,15 +123,19 @@ fun SegmentPresenter(
         efforts = ownEfforts.data,
         starred = starred,
         credit = segment?.record?.let(::creditOf),
-        mayor = mayor,
+        mayor = boards.mayor,
+        leaderboard = boards.leaderboard,
+        trails = trails,
         names = placeNames,
         profile = profile,
         group = group,
         shown = uri,
+        trail = trail,
+        reports = reports,
     ) { event ->
         when (event) {
             SegmentEvent.Back -> navigator.pop()
-            SegmentEvent.Retry -> loadKey++
+            SegmentEvent.Retry -> reload.retry()
             SegmentEvent.ToggleStar -> {
                 val loaded = segment
                 val was = starred
@@ -139,6 +151,7 @@ fun SegmentPresenter(
             is SegmentEvent.OpenActivity -> navigator.goTo(ActivityDetailScreen(event.uri.value))
             SegmentEvent.OpenOriginal -> segment?.duplicateOf?.let { navigator.goTo(SegmentScreen(it.value)) }
             SegmentEvent.OpenMap -> navigator.goTo(SegmentMapScreen(shown))
+            is SegmentEvent.OpenTrail -> navigator.goTo(PathScreen(event.uri.value, segment?.record?.sport))
             SegmentEvent.OpenLeaderboard ->
                 segment
                     ?.takeIf { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE }
@@ -154,3 +167,51 @@ fun SegmentPresenter(
 /** The segment to show after [switch]: the one it names when it is in [group], else still [shown]. */
 private fun shownAfter(group: GroupSwitcher?, switch: SegmentEvent.SwitchGroup, shown: String): String =
     group?.offering(switch.uri)?.value ?: shown
+
+/** What the page shows of an active segment's two boards: each in brief, or null before it's read, when it failed, or when inactive. */
+private class BoardReads {
+    var mayor by mutableStateOf<MayorSummary?>(null)
+    var leaderboard by mutableStateOf<LeaderboardSummary?>(null)
+}
+
+/**
+ * The Mayor (segments/segment-mayors) and the leaderboard's leader (segments/segment-leaderboards) of [uri] on [board], read at one entry
+ * each while [active]. Both are extra: a failed read leaves the last one shown, or none, and the card shows without it.
+ */
+@Composable
+private fun rememberBoards(segments: SegmentRepository, uri: AtUri, board: String?, active: Boolean, loadKey: Int): BoardReads {
+    val reads = rememberRetained { BoardReads() }
+    LaunchedEffect(active, uri, loadKey) {
+        if (!active) {
+            reads.mayor = null
+            reads.leaderboard = null
+            return@LaunchedEffect
+        }
+        segments.mayorsPage(uri, MayorPeriod.LAST_90_DAYS, LeaderboardScope.EVERYONE, board, limit = 1).dataOrNull()?.let {
+            reads.mayor = MayorSummary(it.items.firstOrNull(), it.meta.viewer)
+        }
+    }
+    LaunchedEffect(active, uri, loadKey) {
+        if (!active) return@LaunchedEffect
+        segments.leaderboardPage(uri, LeaderboardPeriod.ALL_TIME, LeaderboardScope.EVERYONE, board, limit = 1).dataOrNull()?.let {
+            reads.leaderboard = LeaderboardSummary(it.items.firstOrNull(), it.meta.viewer)
+        }
+    }
+    return reads
+}
+
+/** The trails and roads at [pathUris], by name, for the heading (segments/segment-page); extra, and left out when they fail to load. */
+@Composable
+private fun rememberTrails(segments: SegmentRepository, pathUris: ImmutableList<AtUri>): ImmutableList<SegmentTrail> {
+    var trails by rememberRetained { mutableStateOf<ImmutableList<SegmentTrail>>(persistentListOf()) }
+    LaunchedEffect(pathUris) {
+        trails =
+            if (pathUris.isEmpty()) {
+                persistentListOf()
+            } else {
+                runSuspendCatching { segments.pathViews(pathUris) }.getOrNull()?.map { SegmentTrail(it.uri, it.name) }?.toImmutableList()
+                    ?: trails
+            }
+    }
+    return trails
+}

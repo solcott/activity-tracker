@@ -2,7 +2,9 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,7 +19,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -35,22 +39,36 @@ import androidx.compose.ui.unit.toSize
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.app.SegmentsMap
+import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_zoom_in
 import io.github.solcott.activitytracker.composeApp.resources.map_zoom_out
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.expressions.ast.Expression
+import org.maplibre.compose.expressions.dsl.asString
+import org.maplibre.compose.expressions.dsl.case
 import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.dsl.eq
+import org.maplibre.compose.expressions.dsl.feature
+import org.maplibre.compose.expressions.dsl.switch
+import org.maplibre.compose.expressions.value.ColorValue
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
 import org.maplibre.compose.interaction.ClickResult
@@ -60,9 +78,13 @@ import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Feature
+import org.maplibre.spatialk.geojson.FeatureCollection
+import org.maplibre.spatialk.geojson.LineString
 import org.maplibre.spatialk.geojson.Position
 
 actual val interactiveMapSupported: Boolean = true
@@ -79,20 +101,61 @@ actual fun SegmentsMap(
     hovered: String?,
     onHover: (String?) -> Unit,
     hoveredLines: ImmutableSet<String>,
+    marker: GeoPoint?,
+    coveredBottom: Dp,
 ) {
     // Previews, tests and screenshot tools draw the lines without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        SegmentsPreview(segments, selected, modifier, hovered, hoveredLines)
+        SegmentsPreview(segments, selected, modifier, hovered, hoveredLines, marker)
         return
     }
-    val runsJson = remember(segments) { featuresJson(segments.filterNot { it.lift }) }
-    val liftsJson = remember(segments) { featuresJson(segments.filter { it.lift }) }
+    // The legend of the levels the runs are drawn in (segments/trail-ratings), in the top-start corner, clear of the zoom buttons.
+    val legend = remember(segments) { SegmentsMap.of(segments, selected = null).legend }
+    Box(modifier) {
+        SegmentsMapLibre(
+            segments,
+            selected,
+            camera,
+            onViewport,
+            onSelect,
+            hovered,
+            onHover,
+            hoveredLines,
+            marker,
+            coveredBottom,
+            Modifier.matchParentSize(),
+        )
+        RatingLegend(legend, Modifier.align(Alignment.TopStart).padding(MapOverlay.Spacing))
+    }
+}
+
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // SegmentsMap's own parameters, and the layers in drawing order.
+@Composable
+private fun SegmentsMapLibre(
+    segments: ImmutableList<MapSegmentLine>,
+    selected: String?,
+    camera: MapCameraRequest?,
+    onViewport: (MapViewport) -> Unit,
+    onSelect: (String?) -> Unit,
+    hovered: String?,
+    onHover: (String?) -> Unit,
+    hoveredLines: ImmutableSet<String>,
+    marker: GeoPoint?,
+    coveredBottom: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val runsData = remember(segments) { featuresGeoJson(segments.filterNot { it.lift }) }
+    val liftsData = remember(segments) { featuresGeoJson(segments.filter { it.lift }) }
     // The selected and hovered runs: one small source, so a hover rebuilds a layer of a line or two.
     val highlighted = remember(selected, hovered, hoveredLines) { hoveredLines + listOfNotNull(selected, hovered) }
-    val selectedJson = remember(segments, highlighted) { featuresJson(segments.filter { !it.lift && it.uri in highlighted }) }
-    val runColor = MaterialTheme.colorScheme.primary
+    val selectedData = remember(segments, highlighted) { featuresGeoJson(segments.filter { !it.lift && it.uri in highlighted }) }
+    val ratings = TrailRatingColors.current()
+    val plain = MaterialTheme.colorScheme.primary
     val liftColor = MaterialTheme.colorScheme.outline
     val selectedColor = MaterialTheme.colorScheme.tertiary
+    val markerRing = MaterialTheme.colorScheme.surface
+    // Closed lines' labels (segments/trail-reports), placed on the map's overlay so they follow the camera.
+    val closed = remember(segments) { segments.mapNotNull(::closedLabelAt) }
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnHover by rememberUpdatedState(onHover)
     val currentOnViewport by rememberUpdatedState(onViewport)
@@ -100,10 +163,10 @@ actual fun SegmentsMap(
     val mapState =
         rememberMapState(baseStyle = style) {
             // MapLibre Compose can't replace a source's data, so new lines make a new source and layer, in this place in the order.
-            key(liftsJson) {
+            key(liftsData) {
                 LineLayer(
                     id = "segments-lifts",
-                    source = rememberGeoJsonSource(GeoJsonData.JsonString(liftsJson)),
+                    source = rememberGeoJsonSource(liftsData),
                     color = const(liftColor),
                     width = const(2.dp),
                     // MapLibre measures dashes in line widths.
@@ -111,34 +174,51 @@ actual fun SegmentsMap(
                     cap = const(LineCap.Butt),
                 )
             }
-            key(runsJson) {
-                val runs = rememberGeoJsonSource(GeoJsonData.JsonString(runsJson))
+            key(runsData) {
+                val runs = rememberGeoJsonSource(runsData)
+                // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`.
                 LineLayer(
                     id = "segments-runs-casing",
                     source = runs,
-                    color = const(androidx.compose.ui.graphics.Color.White),
-                    width = const(6.dp),
+                    color = byLevel(plainColor = Color.White) { ratings.casing(it) },
+                    width = const(LINE_WIDTH + CASING_EXTRA),
                     cap = const(LineCap.Round),
                     join = const(LineJoin.Round),
                 )
                 LineLayer(
                     id = RUNS_LAYER,
                     source = runs,
-                    color = const(runColor),
-                    width = const(4.dp),
+                    color = byLevel(plainColor = plain) { ratings.line(it) },
+                    width = const(LINE_WIDTH),
+                    cap = const(LineCap.Round),
+                    join = const(LineJoin.Round),
+                )
+                // An Extreme run's thin centre line, which makes its black a double line.
+                LineLayer(
+                    id = "segments-runs-extreme",
+                    source = runs,
+                    filter = feature["level"].asString() eq const(TrailRating.EXTREME.name),
+                    color = const(TrailRatingColors.EXTREME_CENTRE),
+                    width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE),
                     cap = const(LineCap.Round),
                     join = const(LineJoin.Round),
                 )
             }
-            key(selectedJson) {
+            key(selectedData) {
                 LineLayer(
                     id = "segments-selected",
-                    source = rememberGeoJsonSource(GeoJsonData.JsonString(selectedJson)),
+                    source = rememberGeoJsonSource(selectedData),
                     color = const(selectedColor),
-                    width = const(6.dp),
+                    width = const(5.dp),
                     cap = const(LineCap.Round),
                     join = const(LineJoin.Round),
                 )
+            }
+            // The spot a profile's readout marks (segments/path-profile), on top of every line.
+            if (marker != null) {
+                key(marker) {
+                    MarkerLayer("segments-marker", persistentListOf(marker), MARKER_RADIUS, selectedColor, markerRing, MARKER_RING)
+                }
             }
         }
     // Where the map last stopped and the last request it took, kept while its screen is, so a map made again on coming back opens
@@ -155,7 +235,10 @@ actual fun SegmentsMap(
         when {
             camera != null && camera.id != applied && (camera.bounds == null || measured != null) -> {
                 applied = camera.id
-                val frame = camera.frame(measured?.width?.value?.toDouble() ?: 0.0, measured?.height?.value?.toDouble() ?: 0.0)
+                val height = measured?.height?.value?.toDouble() ?: 0.0
+                // What's drawn over the map hides at most three quarters of it, so a box is never framed in a sliver.
+                val covered = coveredBottom.value.toDouble().coerceIn(0.0, height * MAX_COVERED)
+                val frame = camera.frame(measured?.width?.value?.toDouble() ?: 0.0, height, bottom = covered)
                 mapState.setCameraPosition(frame.toCameraPosition())
             }
             left != null -> mapState.setCameraPosition(left)
@@ -200,7 +283,8 @@ actual fun SegmentsMap(
         state = mapState,
         interactions = interactions,
         overlay = {
-            RouteMapOverlay(mapState) { buttonModifier ->
+            closed.forEach { at -> ClosedMapLabel(Modifier.placedAt(Position(at.lng, at.lat))) }
+            RouteMapOverlay(mapState, bottom = coveredBottom) { buttonModifier ->
                 // Zoom without gestures: for a mouse without a wheel, a simulator, or anyone who can't pinch.
                 Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MapButton(AppIcon.ZoomIn, Res.string.map_zoom_in, onClick = { scope.launch { mapState.zoomBy(1.0) } })
@@ -259,14 +343,26 @@ private fun MapState.viewportNow(): MapViewport? {
     )
 }
 
-/** A GeoJSON FeatureCollection of [lines], each a LineString carrying its segment's URI; GeoJSON orders positions longitude first. */
-private fun featuresJson(lines: List<MapSegmentLine>): String =
-    lines.joinToString(",", prefix = """{"type":"FeatureCollection","features":[""", postfix = "]}") { line ->
-        val points = TrackMath.decodePolylineOrNull(line.polyline).orEmpty()
-        val coordinates = points.joinToString(",", prefix = "[", postfix = "]") { (lat, lng) -> "[$lng,$lat]" }
-        // A URI is an at:// string of DID and record-key characters, so it needs no escaping in a JSON string.
-        """{"type":"Feature","properties":{"uri":"${line.uri}"},"geometry":{"type":"LineString","coordinates":$coordinates}}"""
-    }
+/**
+ * A GeoJSON FeatureCollection of [lines], each a LineString carrying its segment's `uri` and rating `level`; a line whose polyline doesn't
+ * decode to two points, which no line string can hold, is left out.
+ */
+private fun featuresGeoJson(lines: List<MapSegmentLine>): GeoJsonData =
+    GeoJsonData.Features(
+        FeatureCollection(
+            lines.mapNotNull { line ->
+                val points = TrackMath.decodePolylineOrNull(line.polyline)?.takeIf { it.size >= 2 } ?: return@mapNotNull null
+                val level = if (!line.trail) PLAIN else line.rating?.name ?: UNRATED
+                Feature(
+                    LineString(points.map { it.toPosition() }),
+                    buildJsonObject {
+                        put("uri", line.uri)
+                        put("level", level)
+                    },
+                )
+            },
+        ),
+    )
 
 /** Saves a camera position as its centre and zoom, all the browse map changes. */
 private val CameraSaver =
@@ -276,6 +372,9 @@ private val CameraSaver =
     )
 
 private const val NO_REQUEST = -1
+
+/** The most of the map's height a box is framed around something drawn over it. */
+private const val MAX_COVERED = 0.75
 private const val MIN_ZOOM = 0.0
 private const val MAX_ZOOM = 20.0
 private const val LIFT_DASH = 3
@@ -285,3 +384,23 @@ private val TAP_SLOP = 12.dp
 
 /** A mouse pointer is precise: a few dp either side of a line hovers it. */
 private val HOVER_SLOP = 4.dp
+
+/** A run feature's `level` when nothing rates it. */
+private const val UNRATED = "UNRATED"
+
+/** A feature's `level` when it isn't a trail (a dive site's outline): drawn in the accent colour as before ratings. */
+private const val PLAIN = "PLAIN"
+
+/** An Extreme run's centre line is this share of its line's width, as [RatingSwatch] draws it. */
+private const val EXTREME_CENTRE_SHARE = 3f
+
+/**
+ * A colour per run by its feature's `level`: [color] of each level's index (0 Easiest to 4 Extreme), of null for an unrated run, and
+ * [plainColor] for a line that isn't a trail.
+ */
+private fun byLevel(plainColor: Color, color: (Int?) -> Color): Expression<ColorValue> =
+    switch(
+        feature["level"],
+        TrailRating.entries.map { case(it.name, const(color(it.ordinal))) } + case(PLAIN, const(plainColor)),
+        fallback = const(color(null)),
+    )

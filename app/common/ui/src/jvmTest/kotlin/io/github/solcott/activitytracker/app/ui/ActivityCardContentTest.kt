@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -130,6 +132,17 @@ class ActivityCardContentTest {
         val start = card(ActivityCardSamples.ride).start(Fixed.NOW, TimeZone.UTC) as AppText.Named
         assertEquals("page_start_value", start.name)
         assertEquals(AppText.Time(Fixed.STARTED_AT.epochSeconds, -360), start.args[1])
+    }
+
+    @Test
+    fun theDeviceFollowsTheStart() {
+        val ride = card(ActivityCardSamples.ride)
+        val start = ride.start(Fixed.NOW, TimeZone.UTC)
+        assertEquals(named("card_start_device", start, AppText.written("Garmin Edge 840")), ride.startLine(Fixed.NOW, TimeZone.UTC))
+        val untitled = card(ActivityCardSamples.untitled)
+        assertNull(untitled.device())
+        assertEquals(untitled.start(Fixed.NOW, TimeZone.UTC), untitled.startLine(Fixed.NOW, TimeZone.UTC), "no device, no separator")
+        assertTrue("card_start_device" in Res.allStringResources)
     }
 
     @Test

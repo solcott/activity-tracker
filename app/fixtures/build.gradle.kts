@@ -13,6 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.coreLexicon)
+            api(projects.featureCommentsApi)
             api(projects.featureDetailApi)
             api(projects.featureDivesiteApi)
             api(projects.featureEditApi)
@@ -31,6 +32,7 @@ kotlin {
             api(projects.featureSearchApi)
             api(projects.featureSegmentApi)
             api(projects.featureSettingsApi)
+            api(projects.featureTrimApi)
             api(projects.featureUploadsApi)
             api(libs.dataresult.uistate)
 

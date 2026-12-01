@@ -97,7 +97,7 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
         } else {
             AppButton(
                 onClick = { state.eventSink(LoginEvent.Submit) },
-                enabled = state.handle.text.isNotBlank(),
+                enabled = state.canSubmit,
             ) {
                 Text(stringResource(Res.string.login_sign_in))
             }

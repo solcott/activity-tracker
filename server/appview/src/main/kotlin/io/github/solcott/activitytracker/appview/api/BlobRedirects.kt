@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.ModerationAccess
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.PathSectionMedia
+import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -28,11 +30,11 @@ import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
@@ -87,9 +89,27 @@ class ResolvingPdsLookup(private val resolver: IdentityResolver, clock: Clock = 
     /** Bounded, since any DID can be asked for: each of an avatar's or photo's athletes. */
     private val cache = boundedCache<Did, String>(MAX_ENTRIES, TTL, clock)
 
-    override suspend fun pdsFor(did: Did): String? =
-        cache.getIfPresent(did)
-            ?: runSuspendCatching { resolver.resolveDid(did).pdsEndpoint }.getOrNull()?.trimEnd('/')?.also { cache.put(did, it) }
+    /** Each invalidation's turn by the DID it named, as in `CachingIdentityResolver`, so a lookup under way never stores a stale PDS. */
+    private val invalidated = boundedCache<Did, Long>(MAX_ENTRIES, TTL, clock)
+    private val invalidations = AtomicLong()
+
+    override suspend fun pdsFor(did: Did): String? = cache.getIfPresent(did) ?: lookUp(did)
+
+    private suspend fun lookUp(did: Did): String? {
+        val started = invalidations.get()
+        val pds = runSuspendCatching { resolver.resolveDid(did).pdsEndpoint }.getOrNull()?.trimEnd('/')
+        if (pds != null && (invalidated.getIfPresent(did) ?: Long.MIN_VALUE) <= started) cache.put(did, pds)
+        return pds
+    }
+
+    /**
+     * Forgets [did]'s PDS, after an `#identity` event says its document changed (it may have moved), and keeps a lookup under way from
+     * putting it back.
+     */
+    fun invalidate(did: Did) {
+        invalidated.put(did, invalidations.incrementAndGet())
+        cache.invalidate(did)
+    }
 
     private companion object {
         val TTL = 1.hours
@@ -193,14 +213,32 @@ private fun JdbcTransaction.isCurrentAvatar(did: String, cid: String): Boolean =
  * fetch from the PDS.
  */
 private fun JdbcTransaction.isPublicActivityMedia(did: String, cid: String): Boolean =
-    !mediaRows(did, cid) { visibleTo(null) }.empty() || !gearPhotoRows(did, cid) { gearVisibleTo(null) }.empty()
+    !mediaRows(did, cid) { visibleTo(null) }.empty() ||
+        !gearPhotoRows(did, cid) { gearVisibleTo(null) }.empty() ||
+        isServedTrailReportPhoto(did, cid) ||
+        isServedPathPhoto(did, cid)
+
+/**
+ * Whether [cid] is the official photo of one of [did]'s indexed paths or their sections (segments/path-media). Paths are indexed only from
+ * the segment importer's repo and are public, so their photos redirect like a public activity's.
+ */
+private fun JdbcTransaction.isServedPathPhoto(did: String, cid: String): Boolean =
+    !Paths.select(Paths.uri).where { (Paths.authorDid eq did) and (Paths.photoCid eq cid) }.limit(1).empty() ||
+        !PathSectionMedia.select(PathSectionMedia.pathUri)
+            .where { (PathSectionMedia.authorDid eq did) and (PathSectionMedia.photoCid eq cid) }
+            .limit(1)
+            .empty()
 
 /**
  * The tier space holding a photo [cid] of [did]'s that [viewer] may see, if there is one, or that a moderator was shown with a subject they
  * opened. A taken-down activity's photos are refused even to its athlete, as its public ones are: nothing here tells the routes apart.
  */
 private fun JdbcTransaction.visibleMediaOrigin(did: String, cid: String, viewer: Did): String? =
-    mediaRows(did, cid) { (visibleTo(viewer) or openedByModerator(viewer)) and servedToAll() and (Activities.origin neq Origins.REPO) }
+    mediaRows(did, cid) {
+            (visibleTo(viewer) or openedByModerator(viewer)) and
+                servedToAll(Activities.authorDid, Activities.uri, Activities.cid) and
+                (Activities.origin neq Origins.REPO)
+        }
         .firstOrNull()
         ?.get(Activities.origin)
         ?: gearPhotoRows(did, cid) {
@@ -231,16 +269,13 @@ private fun openedByModerator(viewer: Did, gear: Column<String>? = null): Op<Boo
 /** The longest a signed photo URL lives (`PrivateMediaTokens`). */
 private val MODERATOR_GRANT = 30.minutes
 
-/** The activity and its account are served to anyone at all: [served] without the author's exemption. */
-private fun servedToAll(): Op<Boolean> = served(null as Expression<String>?, Activities.authorDid, Activities.uri, Activities.cid)
-
 /** [did]'s served gear items whose photo is [cid] and that [where] admits (`gearView.photo`). */
 private fun JdbcTransaction.gearPhotoRows(did: String, cid: String, where: () -> Op<Boolean>) =
     GearItems.select(GearItems.origin)
         .where {
             (GearItems.authorDid eq did) and
                 (GearItems.photoCid eq cid) and
-                served(null as Expression<String>?, GearItems.authorDid, GearItems.uri, GearItems.cid) and
+                servedToAll(GearItems.authorDid, GearItems.uri, GearItems.cid) and
                 where()
         }
         .limit(1)

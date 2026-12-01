@@ -61,6 +61,7 @@ a { color: var(--accent); text-underline-offset: 2px; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1 { font-size: 24px; line-height: 1.2; margin: 0; }
 h2 { font-size: 17px; margin: 28px 0 10px; }
+h3 { font-size: 15px; margin: 22px 0 4px; }
 p { margin: 8px 0; }
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 time { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -158,3 +159,10 @@ button.danger:hover { background: var(--bad-bg); }
 .outcome.error, .error { color: var(--bad-fg); }
 .outcome.error { background: var(--bad-bg); }
 .muted { color: var(--muted); }
+
+/* Measures in a table cell (admin/segment-tools Datasets): a value set heavier than its label, a muted line under it, and short lists of
+ * per-detail measures that wrap rather than widen the table. */
+.fit { font-weight: 650; font-variant-numeric: tabular-nums; }
+.sub { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+ul.measures { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+ul.measures li { white-space: nowrap; }

@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.interactions.CommentThread
-import io.github.solcott.activitytracker.app.interactions.CommentsPaging
+import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.DataKind
@@ -32,33 +32,26 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
-import io.github.solcott.activitytracker.textfield.textFieldStateOf
-import io.github.solcott.uistate.LoadStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 object ActivityDetailSamples {
-    val activity: ActivityView = fakeActivity()
+    val activity: ActivityView = fakeActivity(record = fakeActivityRecord(device = "Garmin Edge 840"))
 
-    /**
-     * A page of [activity] as someone else sees it, with one comment, one segment effort and one athlete it was done with. A new draft each
-     * time.
-     */
+    /** A page of [activity] as someone else sees it, with one comment, one segment effort and one athlete it was done with. */
     val page: ActivityDetailPage
         get() {
             val comment = fakeComment()
             return ActivityDetailPage(
                 activity = activity,
                 comments =
-                    CommentsPaging(
-                        items = persistentListOf(CommentThread(comment.uri, comment, persistentListOf())),
-                        refresh = LoadStatus.Idle,
-                        hasAnswer = true,
-                        endReached = true,
+                    CommentsPreview.of(
+                        activity.commentCount,
+                        listOf(CommentThread(comment.uri, comment, persistentListOf())),
+                        sent = emptyList(),
+                        viewer = Fixed.BOB,
                     ),
-                sentComments = persistentListOf(),
-                draftComment = textFieldStateOf(),
                 viewerDid = Fixed.BOB,
                 isOwn = false,
                 likesList = null,
@@ -169,11 +162,11 @@ object ActivityDetailSamples {
             }
             .toImmutableList()
 
-    private val heartRate = line(StreamKind.HeartRate, 142.0, 18.0, max = 176.0)
+    internal val heartRate = line(StreamKind.HeartRate, 142.0, 18.0, max = 176.0)
     private val power = line(StreamKind.Power, 205.0, 60.0, max = 512.0)
-    private val elevation = line(StreamKind.Elevation, 1_620.0, 80.0, average = null, max = 1_745.0)
+    internal val elevation = line(StreamKind.Elevation, 1_620.0, 80.0, average = null, max = 1_745.0)
     private val grade = line(StreamKind.Grade, 1.5, 4.0, average = null, max = 9.4)
-    private val speed = line(StreamKind.Speed, 8_800.0, 2_200.0, max = 15_400.0)
+    internal val speed = line(StreamKind.Speed, 8_800.0, 2_200.0, max = 15_400.0)
 
     private val laps: ImmutableList<LapRow> =
         persistentListOf(
@@ -195,7 +188,7 @@ object ActivityDetailSamples {
             laps = laps,
         )
 
-    private fun figure(key: FigureKey, value: FigureValue, mark: String? = null) = Figure(key, value, mark = mark)
+    internal fun figure(key: FigureKey, value: FigureValue, mark: String? = null) = Figure(key, value, mark = mark)
 
     /** What the owner's ride page shows: its hero, training load, a card per metric with charts, zones and laps, and its stats. */
     internal val ridePage: ActivityPageContent =

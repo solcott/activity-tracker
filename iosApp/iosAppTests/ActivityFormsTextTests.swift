@@ -42,8 +42,7 @@ struct ActivityFormsTextTests {
         let first = try #require(choices.first)
         #expect(read(LabelText.shared.activityType(type: first)) == "Ride")
         #expect(choices.contains { $0.key == field.selected.key })
-        let gravel = SportTypeGroups.shared.matching(query: "gravel", source: CatalogText.shared, outdoorOnly: false)
-            .elements(as: SportTypeGroup.self)
+        let gravel = field.groups(query: "gravel", source: CatalogText.shared, outdoorOnly: false).elements(as: SportTypeGroup.self)
         #expect(gravel.flatMap { $0.types.elements(as: KotlinActivityType.self) }.map(\.key) == ["ride/gravel"])
         let yoga = try #require(Samples.manualActivityVariants["noSubSports"]).type.selected
         #expect(SportTypeGroups.shared.subSportChoices(selected: yoga, outdoorOnly: false).size == 0)

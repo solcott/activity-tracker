@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A route on the system's map (ui/ios-design-system), for any native page that shows one: the activity page, a segment's or dive
 /// site's page, segment browse, an invite's route preview. What it draws is Kotlin's (`RouteMap`, which the shared map asks too): each
-/// piece of the line smoothed, in the accent colour on a white casing, a dashed connector across each break with its stop and resume
+/// piece of the line smoothed, as a thin line in the accent colour with no casing, a dashed connector across each break with its stop and resume
 /// markers, the start and end markers where the viewer's map shows them, and a highlighted stretch over the route when the map has one
 /// (`RouteMap.highlight`: a new segment's), wider, in the colour the segments map's selected run takes. It frames the whole route north-up as Kotlin frames it
 /// (`RouteMap.frame`: the shared margin, never closer than zoom 16), converted to MapKit's camera by `MapCamera`. The route is drawn on
@@ -21,13 +21,16 @@ struct RouteMapView: View {
     var interactive = false
     var expand: (() -> Void)?
     var overlayTop: CGFloat = 0
+    /// A trim's preview (feed/activity-trim): the route is what's cut, dashed and muted, and the highlight what's kept, in the route
+    /// colour, with the start and end markers at its ends.
+    var cut = false
 
     @Environment(\.liveMaps) private var liveMaps
 
     var body: some View {
         Group {
             if liveMaps {
-                LiveRouteMap(map: map, interactive: interactive, overlayTop: overlayTop)
+                LiveRouteMap(map: map, interactive: interactive, overlayTop: overlayTop, cut: cut)
             } else {
                 RouteSketch { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
             }
@@ -56,6 +59,7 @@ private struct LiveRouteMap: View {
     let map: RouteMap
     let interactive: Bool
     let overlayTop: CGFloat
+    let cut: Bool
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
@@ -66,16 +70,20 @@ private struct LiveRouteMap: View {
         let breaks = map.breaks.elements(as: MapBreak.self)
         Map(position: $position, interactionModes: interactive ? [.pan, .zoom] : []) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                MapPolyline(coordinates: line).stroke(.white, style: RouteMarkerStyle.casing)
-            }
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 // The catalog colour by name: inside a map's content `Color.accentColor` is the system's blue, not the app's tint.
-                MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                if cut {
+                    MapPolyline(coordinates: line).stroke(RouteMarkerStyle.cutColor, style: RouteMarkerStyle.cutLine)
+                } else {
+                    MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                }
             }
             if let highlight = map.highlight {
                 let stretch = Self.coordinates(highlight)
-                MapPolyline(coordinates: stretch).stroke(.white, style: RouteMarkerStyle.highlightCasing)
-                MapPolyline(coordinates: stretch).stroke(RouteMarkerStyle.highlightColor, style: RouteMarkerStyle.highlight)
+                if cut {
+                    MapPolyline(coordinates: stretch).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                } else {
+                    MapPolyline(coordinates: stretch).stroke(RouteMarkerStyle.highlightColor, style: RouteMarkerStyle.highlight)
+                }
             }
             ForEach(Array(breaks.enumerated()), id: \.offset) { _, gap in
                 MapPolyline(coordinates: [Self.coordinate(gap.stop), Self.coordinate(gap.resume)])
@@ -91,13 +99,13 @@ private struct LiveRouteMap: View {
                 }
                 .annotationTitles(.hidden)
             }
-            if let start = map.start {
+            if let start = cut ? map.highlight?.points.elements(as: GeoPoint.self).first ?? map.start : map.start {
                 Annotation("", coordinate: Self.coordinate(start), anchor: .center) {
                     RouteMarkerDot(fill: RouteMarkerStyle.startColor, ring: .white)
                 }
                 .annotationTitles(.hidden)
             }
-            if let end = map.end {
+            if let end = cut ? map.highlight?.points.elements(as: GeoPoint.self).last ?? map.end : map.end {
                 Annotation("", coordinate: Self.coordinate(end), anchor: .center) {
                     RouteMarkerDot(fill: RouteMarkerStyle.endColor, ring: .white)
                 }
@@ -215,7 +223,7 @@ enum RouteMarkerStyle {
     static let endColor = Color(red: 0xE5 / 255, green: 0x39 / 255, blue: 0x35 / 255)
     static let breakColor = Color(red: 1, green: 0xA0 / 255, blue: 0)
     /// A highlighted stretch's colour: the catalog's, by name, since inside a map's content the asset symbols resolve as the system's.
-    static let highlightColor = Color("LikeColor")
+    static let highlightColor = Color(.like)
     static let radius: CGFloat = 7
     static let ring: CGFloat = 2
     static let resumeRing: CGFloat = 3
@@ -225,10 +233,11 @@ enum RouteMarkerStyle {
     /// The margin the line preview keeps clear around a route, as the shared preview does.
     static let sketchPad: CGFloat = 12
 
-    static let line = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
-    static let casing = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+    static let line = StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
     /// A highlighted stretch, wider than the line, as the shared map draws one.
-    static let highlight = StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)
-    static let highlightCasing = StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round)
+    static let highlight = StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)
     static let connector = StrokeStyle(lineWidth: connectorWidth, dash: [dash, space])
+    /// A trim's cut parts, as the shared map draws them: short dashes in a muted colour.
+    static let cutColor = Color.gray
+    static let cutLine = StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 6])
 }

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.activityType
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,10 +29,19 @@ class RecentActivityTypes(
 ) {
     private val key = "recentActivityTypes:${clients.did.value}"
 
+    private val stored = db.keyValue().observe(key)
+    private val own = feed.authorActivities(clients.did.value)
+
     val types: Flow<List<ActivityType>> =
-        combine(db.keyValue().observe(key), feed.authorActivities(clients.did.value)) { stored, own ->
-                stored?.let(::decode) ?: own.map { it.record.activityType }.distinct().take(MAX)
-            }
+        combine(stored, own) { stored, own -> stored?.let(::decode) ?: own.map { it.record.activityType }.distinct().take(MAX) }
+            .distinctUntilChanged()
+
+    /**
+     * How often the athlete tracked each type lately, which the pickers order by: their own activities this device holds (the feed pages it
+     * has loaded), and the types last published from it that none of those is yet.
+     */
+    val usage: Flow<SportUsage> =
+        combine(stored, own) { stored, own -> SportUsage.of(own.map { it.record.activityType }, stored?.let(::decode).orEmpty()) }
             .distinctUntilChanged()
 
     /** Moves [type] to the front. */
@@ -41,7 +51,7 @@ class RecentActivityTypes(
         db.keyValue().put(KeyValueEntity(key, AtJson.encodeToString(serializer, updated)))
     }
 
-    private fun decode(json: String): List<ActivityType>? = runCatching { AtJson.decodeFromString(serializer, json) }.getOrNull()
+    private fun decode(json: String): List<ActivityType>? = AtJson.decodeOrNull(serializer, json)
 
     private companion object {
         const val MAX = 6

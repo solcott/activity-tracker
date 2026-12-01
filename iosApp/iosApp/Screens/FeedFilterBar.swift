@@ -9,7 +9,7 @@ import SwiftUI
 struct FeedFilterBar: View {
     let state: FeedFilterState
     /// A chip of the page's own before the bar's, on the same wrapping line: the feed's scope.
-    var leading: AnyView? = nil
+    var leading: AnyView?
 
     var body: some View {
         let filter = state.filter
@@ -17,31 +17,29 @@ struct FeedFilterBar: View {
             if let leading {
                 leading
             }
-            ChipButton(filled: filter.types.size > 0) {
+            AppChip(filled: filter.types.size > 0) {
                 state.eventSink(FeedFilterEvent.OpenTypes.shared)
             } label: {
-                Text(FeedFilterTexts.shared.types(filter: filter))
+                HStack(spacing: 4) {
+                    Text(FeedFilterTexts.shared.types(filter: filter))
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                }
             }
             DateChip(state: state)
             if filter.isNarrowed {
                 AppTextButton(.feedFilterClear) { state.eventSink(FeedFilterEvent.Clear.shared) }
             }
         }
-        .sheet(isPresented: shown(state.typePicker != nil, dismiss: FeedFilterEvent.DismissTypes.shared)) {
+        .sheet(isPresented: .shown(state.typePicker != nil) { state.eventSink(FeedFilterEvent.DismissTypes.shared) }) {
             if let picker = state.typePicker {
                 TypePickerSheet(picker: picker, eventSink: state.eventSink)
             }
         }
-        .sheet(isPresented: shown(state.customRange != nil, dismiss: FeedFilterEvent.DismissCustomRange.shared)) {
+        .sheet(isPresented: .shown(state.customRange != nil) { state.eventSink(FeedFilterEvent.DismissCustomRange.shared) }) {
             if let range = state.customRange {
                 CustomRangeSheet(range: range, eventSink: state.eventSink)
             }
         }
-    }
-
-    /// A sheet shown while the state holds it, which sends `dismiss` when the athlete swipes it away.
-    private func shown(_ isShown: Bool, dismiss: any FeedFilterEvent) -> Binding<Bool> {
-        Binding(get: { isShown }, set: { if !$0 && isShown { state.eventSink(dismiss) } })
     }
 }
 
@@ -70,7 +68,7 @@ private struct DateChip: View {
             }
             .chipLabel(filled: range != nil)
         }
-        .chip(filled: range != nil)
+        .chipStyle(filled: range != nil)
     }
 
     private func pick(_ index: Int, _ choices: [DateRangeChoice]) {
@@ -82,49 +80,19 @@ private struct DateChip: View {
     }
 }
 
-/// A capsule button, filled while its choice narrows the list, as the shared filter chip is selected.
-private struct ChipButton<Label: View>: View {
-    let filled: Bool
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                label().lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
-            }
-            .chipLabel(filled: filled)
-        }
-        .chip(filled: filled)
-    }
-}
-
-extension View {
-    fileprivate func chipLabel(filled: Bool) -> some View {
-        font(.subheadline.weight(.medium))
-            .foregroundStyle(filled ? AnyShapeStyle(Color(.onAccent)) : AnyShapeStyle(.tint))
-    }
-
-    @ViewBuilder fileprivate func chip(filled: Bool) -> some View {
-        if filled {
-            buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small).fixedSize()
-        } else {
-            buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).fixedSize()
-        }
-    }
-}
-
 /// The type picker: a search field, the quick types, then each category with its types, each marked by how much of it the draft holds.
-/// A sport with sub-sports under it (`SportTypeRow.nested`) discloses them, collapsed each time the sheet opens. While something is
-/// typed it lists every match (`TypePickerState.groups`, the shared rule), expanded, with no quick types and no category marks. Apply
-/// changes the filter; Cancel leaves it.
+/// The categories fold to a row each under All types, open only where a pick is (`TypePickerState.startsOpen`), so the sheet opens short;
+/// a category's row opens it, and its mark, after "2 of 9" when part of it is picked, picks or clears it whole. A sport with sub-sports
+/// under it (`SportTypeRow.nested`) discloses them, collapsed each time the sheet opens. While something is typed it lists every match
+/// (`TypePickerState.groups`, the shared rule), expanded, with no quick types and no category marks. Apply changes the filter; Cancel
+/// leaves it.
 struct TypePickerSheet: View {
     let picker: TypePickerState
     let eventSink: (any FeedFilterEvent) -> Void
     /// The search, which only the sheet uses, so it starts empty each time the sheet opens.
     @State private var query: String
     @State private var expanded: Set<String>
+    @State private var openCategories: Set<SportCategory>
 
     /// `query` starts the search typed and `expanded` the sports disclosed (by their token), for a preview or snapshot.
     init(
@@ -134,6 +102,8 @@ struct TypePickerSheet: View {
         self.eventSink = eventSink
         _query = State(initialValue: query)
         _expanded = State(initialValue: expanded)
+        let categories = picker.categories.elements(as: CategorySelection.self).map(\.category)
+        _openCategories = State(initialValue: Set(categories.filter { picker.startsOpen(category: $0) }))
     }
 
     var body: some View {
@@ -157,38 +127,18 @@ struct TypePickerSheet: View {
                 if groups.isEmpty {
                     Text(.sportPickerNoMatches).foregroundStyle(.secondary)
                 }
-                ForEach(groups, id: \.category) { group in
-                    Section {
-                        ForEach(group.rows.elements(as: SportTypeRow.self), id: \.type.key) { sport in
-                            let nested = sport.nested.elements(as: KotlinActivityType.self)
-                            if nested.isEmpty {
-                                typeRow(sport.type)
-                            } else {
-                                // A search shows every match, so none hides behind a collapsed sport.
-                                DisclosureGroup(isExpanded: searching ? .constant(true) : isExpanded(sport.type.sport)) {
-                                    ForEach(nested, id: \.key) { typeRow($0) }
-                                } label: {
-                                    typeRow(sport.type)
-                                }
-                            }
-                        }
-                    } header: {
-                        if searching {
-                            // A category would pick types the search hides, so its header is plain.
-                            Text(group.label)
-                        } else {
-                            Button {
-                                eventSink(FeedFilterEvent.ToggleCategory(category: group.category))
-                            } label: {
-                                HStack {
-                                    Text(group.label)
-                                    Spacer()
-                                    SelectionMark(selection: picker.selectionOf(category: group.category))
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
+                SportTypeGroupsList(
+                    groups: groups, searching: searching, expanded: $expanded, openCategories: $openCategories,
+                    foldedTitle: Text(.feedFilterAllTypes)
+                ) { group in
+                    if searching {
+                        // A category would pick types the search hides, so its header is plain.
+                        Text(group.label)
+                    } else {
+                        categoryRow(group)
                     }
+                } row: { type, _ in
+                    typeRow(type)
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.sportPickerSearch))
@@ -205,10 +155,27 @@ struct TypePickerSheet: View {
         }
     }
 
-    private func isExpanded(_ sport: String) -> Binding<Bool> {
-        Binding(
-            get: { expanded.contains(sport) },
-            set: { open in if open { expanded.insert(sport) } else { expanded.remove(sport) } })
+    /// A folded category's label: its name, how many of its types are picked when only some are, and its own mark, which picks or
+    /// clears it whole while the rest of the row opens it.
+    private func categoryRow(_ group: SportTypeGroup) -> some View {
+        let selection = picker.categories.elements(as: CategorySelection.self).first { $0.category == group.category }
+        return HStack {
+            Text(group.label).fontWeight(.semibold).foregroundStyle(.primary)
+            Spacer()
+            if let selection, let picked = FeedFilterTexts.shared.categoryPicked(category: selection) {
+                Text(picked).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Button {
+                eventSink(FeedFilterEvent.ToggleCategory(category: group.category))
+            } label: {
+                SelectionMark(selection: picker.selectionOf(category: group.category))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text(group.label))
+            .accessibilityAddTraits(picker.selectionOf(category: group.category) == .All ? .isSelected : [])
+        }
     }
 
     /// A type's row, marked by how much of it the draft holds: a sport with only some of its sub-sports picked shows the part mark.
@@ -258,7 +225,8 @@ struct CustomRangeSheet: View {
     let eventSink: (any FeedFilterEvent) -> Void
     @Environment(\.calendar) private var calendar
     @Environment(\.clock) private var clock
-    @State private var picked = Date()
+    /// Set when the sheet opens: the range's first day, or today on the shown clock.
+    @State private var picked = Date.distantPast
 
     var body: some View {
         let start = range.start.map { CalendarDay($0).date(in: calendar) }
@@ -281,8 +249,8 @@ struct CustomRangeSheet: View {
                 }
             }
         }
-        // The second pick starts from the first day, so the picker opens where the range does.
-        .onChange(of: range.start == nil, initial: true) { if let start { picked = start } }
+        // The first pick starts from today and the second from the first day, so the picker opens where the range does.
+        .onChange(of: range.start == nil, initial: true) { picked = start ?? clock.date }
         .presentationDetents([.medium, .large])
     }
 }

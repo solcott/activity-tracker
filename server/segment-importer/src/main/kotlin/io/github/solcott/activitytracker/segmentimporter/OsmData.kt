@@ -134,7 +134,14 @@ private fun centroid(points: List<GeoPoint>): GeoPoint? =
     if (points.isEmpty()) null else GeoPoint(points.sumOf { it.lat } / points.size, points.sumOf { it.lng } / points.size)
 
 /** A way of the trail network: an OSM way, or an agency line made into one, whose [tags] its source's [rules] read. */
-internal class OsmWay(val id: Long, val tags: Map<String, String>, val nodes: LongArray, val rules: TrailRules = TrailTags) {
+internal class OsmWay(
+    val id: Long,
+    val tags: Map<String, String>,
+    val nodes: LongArray,
+    val rules: TrailRules = TrailTags,
+    /** When an OSM way was last edited, epoch milliseconds, from the extract (segments/trail-data-quality); null when it doesn't say. */
+    val editedAt: Long? = null,
+) {
     val name: String?
         get() = tags["name"]?.trim()?.takeIf { it.isNotEmpty() }
 }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
+import io.github.solcott.activitytracker.atproto.identity.IdentityRateLimitedException
 import io.github.solcott.activitytracker.lexicon.Did
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -140,5 +141,106 @@ class ServiceAuthVerifierTest {
         assertFailsWith<AuthException> { once.verify(key.serviceJwt(alice, service, "app.x.y"), "app.x.y") }
         assertFailsWith<AuthException> { once.verify(TestAccountKey().serviceJwt(alice, service, "app.x.y"), "app.x.y") }
         assertEquals(2, lookups)
+    }
+
+    @Test
+    fun badSignaturesFetchTheKeyAfreshAtMostOncePerMinute() = runTest {
+        val clock = MutableClock(Clock.System.now())
+        var cachedLookups = 0
+        var freshLookups = 0
+        val throttled =
+            ServiceAuthVerifier(
+                service,
+                keys = {
+                    cachedLookups++
+                    key.multibase
+                },
+                clock = clock,
+                freshKeys = {
+                    freshLookups++
+                    key.multibase
+                },
+            )
+        fun forged() = TestAccountKey().serviceJwt(alice, service, "app.x.y", now = clock.now)
+
+        repeat(10) { assertFailsWith<AuthException> { throttled.verify(forged(), "app.x.y") } }
+        assertEquals(1, cachedLookups)
+        assertEquals(1, freshLookups, "one fresh lookup within the minute")
+
+        clock.now += 2.minutes
+        assertFailsWith<AuthException> { throttled.verify(forged(), "app.x.y") }
+        assertEquals(2, freshLookups)
+        // A genuine token still verifies against the cached key meanwhile.
+        assertEquals(Did(alice), throttled.verify(key.serviceJwt(alice, service, "app.x.y", now = clock.now), "app.x.y"))
+    }
+
+    @Test
+    fun anIdentityEventLetsTheNextBadSignatureFetchAfresh() = runTest {
+        var freshLookups = 0
+        val throttled =
+            ServiceAuthVerifier(
+                service,
+                keys = { key.multibase },
+                freshKeys = {
+                    freshLookups++
+                    key.multibase
+                },
+            )
+        fun forged() = TestAccountKey().serviceJwt(alice, service, "app.x.y")
+        repeat(3) { assertFailsWith<AuthException> { throttled.verify(forged(), "app.x.y") } }
+        assertEquals(1, freshLookups)
+        // The account's document changed: whatever the throttle saw before may be its old key.
+        throttled.forget(Did(alice))
+        assertFailsWith<AuthException> { throttled.verify(forged(), "app.x.y") }
+        assertEquals(2, freshLookups)
+    }
+
+    @Test
+    fun aVerifierForOtherAudiencesSharesTheKeyCache() = runTest {
+        var lookups = 0
+        val appView = ServiceAuthVerifier(service, keys = { lookups++.let { key.multibase } })
+        val managingApp = appView.forAudiences(setOf("$service#activitytracker_space"))
+        appView.verify(key.serviceJwt(alice, service, "app.x.y"), "app.x.y")
+        managingApp.verify(key.serviceJwt(alice, "$service#activitytracker_space", "app.x.y"), "app.x.y")
+        assertEquals(1, lookups)
+    }
+
+    @Test
+    fun aForgottenKeyIsLookedUpAgain() = runTest {
+        var lookups = 0
+        val forgetful = ServiceAuthVerifier(service, keys = { lookups++.let { key.multibase } })
+        forgetful.verify(key.serviceJwt(alice, service, "app.x.y"), "app.x.y")
+        forgetful.forget(Did(alice))
+        forgetful.verify(key.serviceJwt(alice, service, "app.x.y"), "app.x.y")
+        assertEquals(2, lookups)
+    }
+
+    @Test
+    fun aPlcRateLimitDoesNotRefuseTheAccountAfterward() = runTest {
+        var limited = true
+        val paced =
+            ServiceAuthVerifier(
+                service,
+                keys = { did -> if (limited) throw IdentityRateLimitedException(did, null) else key.multibase },
+            )
+        assertFailsWith<AuthException> { paced.verify(key.serviceJwt(alice, service, "app.x.y"), "app.x.y") }
+        limited = false
+        assertEquals(Did(alice), paced.verify(key.serviceJwt(alice, service, "app.x.y"), "app.x.y"))
+    }
+
+    @Test
+    fun aDidWebRateLimitStillRefusesWithoutAnotherLookup() = runTest {
+        val web = "did:web:attacker.example"
+        var lookups = 0
+        val paced =
+            ServiceAuthVerifier(
+                service,
+                keys = { did ->
+                    lookups++
+                    throw IdentityRateLimitedException(did, null)
+                },
+            )
+        repeat(3) { assertFailsWith<AuthException> { paced.verify(key.serviceJwt(web, service, "app.x.y"), "app.x.y") } }
+        assertEquals(1, lookups)
     }
 }

@@ -17,11 +17,15 @@ import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
-import io.github.solcott.activitytracker.app.interactions.CommentActions
+import io.github.solcott.activitytracker.app.interactions.CommentsPreview
+import io.github.solcott.activitytracker.app.interactions.CommentsPreviewEvent
+import io.github.solcott.activitytracker.app.interactions.rememberCommentChanges
+import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
 import io.github.solcott.activitytracker.app.interactions.rememberComments
 import io.github.solcott.activitytracker.app.interactions.rememberLikesList
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
@@ -33,20 +37,23 @@ import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.trim.TrimRules
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
-import io.github.solcott.activitytracker.data.feed.asSubject
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.profile.BlockRepository
@@ -58,13 +65,11 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
-import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
-import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.persistentListOf
@@ -93,15 +98,13 @@ fun ActivityDetailPresenter(
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
     var likeError by remember { mutableStateOf<UiError?>(null) }
-    var commentError by remember { mutableStateOf<UiError?>(null) }
-    val draft = rememberTextFieldState()
-    val replying = remember { mutableStateOf<CommentView?>(null) }
+    var blockError by remember { mutableStateOf<UiError?>(null) }
     // Retained with the page: the page's load is keyed on it.
-    var loadKey by rememberRetained { mutableIntStateOf(0) }
+    val reload = rememberReload()
     // Bumped when the activity loads only after waiting for the AppView to index it.
     var indexedLate by rememberRetained { mutableIntStateOf(0) }
     // The page's other loads restart with it, and once more when it was indexed late: the first time, the AppView had none of them.
-    val extrasKey = loadKey + indexedLate
+    val extrasKey = reload.key + indexedLate
     var showLikes by remember { mutableStateOf(false) }
     val flights = rememberSingleFlight()
     // The viewer's own like toggles, laid over the loaded activity: the AppView only reflects them once Jetstream catches up.
@@ -110,13 +113,13 @@ fun ActivityDetailPresenter(
     // Retained, so coming back from a segment, a photo or a profile shows the page at once; a retry or a reload restarts it under the page.
     // An activity just written here (a combined one, or one just saved) isn't served until the AppView indexes it: it's asked for again.
     val content =
-        produceRetainedContentState<ActivityView?>(null, loadKey) {
+        produceRetainedContentState<ActivityView?>(null, reload.key) {
             feed.activityOutcome(uri).awaitIndexed(indexed = { indexedLate++ }) { justWritten(screen, feed) }
         }
     val activity = content.data
-    // How far the viewer's comment actions have moved the count since [activity] loaded: a reload's answer counts them itself.
-    var commentMoves by rememberRetained { mutableStateOf<CommentMoves?>(null) }
-    val moves = commentMoves.over(activity)
+    // How far the viewer's comment actions, here or on the Comments screen, have moved the count since [activity] loaded: a reload's answer
+    // counts them itself.
+    val moves = rememberCommentCountMoved(uri, activity, feed.commentMoves)
 
     // An edit shows as soon as it's saved, and stays over the AppView's copy until Jetstream brings it there.
     val rewrite by remember(screen.uri) { feed.rewrites.observe(uri) }.collectAsState(null)
@@ -129,7 +132,8 @@ fun ActivityDetailPresenter(
     DisposableEffect(screen.uri) { onDispose { segmentEfforts.dismissCreated(uri) } }
     val sitesCreated by diveSites.createdFrom.collectAsState()
     DisposableEffect(screen.uri) { onDispose { diveSites.dismissCreated(uri) } }
-    val comments = rememberComments(uri, profiles.did, extrasKey, feed)
+    // The block's first page, loaded again after each comment action on the Comments screen.
+    val comments = rememberComments(uri, profiles.did, extrasKey + rememberCommentChanges(uri, feed.commentMoves), feed)
     // As served: the record without fields of narrower categories, and the details records of the tiers the viewer is admitted to.
     val served = activity?.let {
         shown(it, moves, rewrite?.let { r -> { a: ActivityView -> feed.rewrites.rewritten(a, r) } }, likeOverrides)
@@ -143,14 +147,14 @@ fun ActivityDetailPresenter(
     val sections = shown?.let { detailSections(it, shownCharts) } ?: persistentListOf()
     val narrower = narrowerCategories(served?.takeIf { isOwn }, charts.streams)
     val pageContent = rememberPage(shown, shownCharts, narrower)
-    val manage = rememberManage(activity.takeIf { isOwn }, extrasKey, feed, manager, navigator, flights) { loadKey++ }
-    val dataSources = rememberDataSources(activity.takeIf { isOwn }, extrasKey, manager, flights) { loadKey++ }
+    val manage = rememberManage(activity.takeIf { isOwn }, extrasKey, feed, manager, navigator, flights) { reload.retry() }
+    val dataSources = rememberDataSources(activity.takeIf { isOwn }, extrasKey, manager, flights) { reload.retry() }
     val chartSources = remember(shown, sections) { chartSources(shown, sections) }
     val suggestion =
         rememberCombineSuggestion(activity.takeIf { isOwn }, extrasKey, screen.suggestOnOpen, suggestions, manager, navigator, flights)
     val ownRoute =
         rememberOwnRoute(activity?.uri?.takeIf { isOwn }, extrasKey, activities, flights, combined = activity?.record?.combined != null)
-    val ownCopy = rememberOwnCopy(activity?.takeIf { isOwn }, manager, flights) { loadKey++ }
+    val ownCopy = rememberOwnCopy(activity?.takeIf { isOwn }, manager, flights) { reload.retry() }
     val ownGroup = rememberOwnGroup(activity?.uri?.takeIf { isOwn }, extrasKey, groups, flights)
     val hasStreams = charts.charts != null
     val isDive = shown?.record?.sport == Sport.DIVE
@@ -160,13 +164,10 @@ fun ActivityDetailPresenter(
     // A like toggles as it does in a list, one at a time per activity.
     val likes = rememberActivityListEventSink(navigator, activities) { likeError = it }
 
-    val commentActions = { current: ActivityView ->
-        CommentActions(draft, flights, activities, blocks, comments, replying, { e -> commentError = e }) { moved ->
-            commentMoves = commentMoves.plus(content.data, moved)
-        }
-    }
-    val reporting =
-        rememberReporting(reports) { _, target -> flights.blockReported(target, activity, commentActions, blocks) { commentError = it } }
+    val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { blockError = it } }
+
+    val view = rememberPageView()
+    val lead = pageContent.cards.firstOrNull { !it.section.isTable }?.section
 
     val sink: (ActivityDetailEvent) -> Unit = { event ->
         val current = activity
@@ -175,8 +176,12 @@ fun ActivityDetailPresenter(
                 navigator.pop()
             }
 
+            is ActivityDetailEvent.ToggleCard,
+            is ActivityDetailEvent.OpenAllData,
+            ActivityDetailEvent.CloseAllData -> view.on(event, lead, screen.uri, navigator)
+
             ActivityDetailEvent.Retry -> {
-                loadKey++
+                reload.retry()
             }
 
             ActivityDetailEvent.OpenAuthor,
@@ -190,6 +195,7 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.OpenMap,
             ActivityDetailEvent.CreateSegment,
             ActivityDetailEvent.CreateDiveSite,
+            ActivityDetailEvent.Trim,
             ActivityDetailEvent.OpenDiveSite,
             ActivityDetailEvent.AddPeople,
             is ActivityDetailEvent.OpenMedia -> navigator.open(event, screen.uri, current)
@@ -205,19 +211,7 @@ fun ActivityDetailPresenter(
                 current?.let { likes(ActivityListEvent.ToggleLike(it)) }
             }
 
-            ActivityDetailEvent.LoadMoreComments,
-            ActivityDetailEvent.RetryComments,
-            ActivityDetailEvent.SendComment,
-            is ActivityDetailEvent.ReplyTo,
-            ActivityDetailEvent.CancelReply,
-            is ActivityDetailEvent.LoadMoreReplies,
-            is ActivityDetailEvent.DeleteComment,
-            is ActivityDetailEvent.HideComment,
-            is ActivityDetailEvent.UnhideComment,
-            is ActivityDetailEvent.BlockCommenter,
-            is ActivityDetailEvent.MuteCommenter -> {
-                current?.let { commentActions(it).on(requireNotNull(event.asCommentEvent()), it.asSubject()) }
-            }
+            is ActivityDetailEvent.OpenComments -> navigator.goTo(CommentsScreen(screen.uri, focus = event.focus))
 
             is ActivityDetailEvent.Delete,
             ActivityDetailEvent.Ungroup,
@@ -254,15 +248,21 @@ fun ActivityDetailPresenter(
     val page = shown?.let {
         ActivityDetailPage(
             activity = it,
-            comments = comments.paging,
-            sentComments = comments.sent,
-            draftComment = draft,
-            replyingTo = replying.value,
+            comments =
+                CommentsPreview.of(
+                    it.commentCount,
+                    comments.paging.items,
+                    comments.sent,
+                    profiles.did,
+                    loading = comments.paging.loadingFirstPage,
+                ) { e ->
+                    sink(ActivityDetailEvent.OpenComments(focus = e == CommentsPreviewEvent.Compose))
+                },
             viewerDid = profiles.did,
             isOwn = isOwn,
             likesList = likesList,
             likeError = likeError,
-            commentError = commentError,
+            blockError = blockError,
             eventSink = sink,
             charts = shownCharts,
             poolLength = poolLength(it.record.poolLength),
@@ -288,12 +288,18 @@ fun ActivityDetailPresenter(
             segmentCreated = uri in segmentsCreated,
             canCreateDiveSite = canCreateDiveSite(isOwn, ownRoute, it.record, it.diveSite),
             diveSiteCreated = uri in sitesCreated,
+            // Offered once the streams answer: until then a workout's sets or a multisport's legs are unknown.
+            canTrim =
+                charts.answered &&
+                    TrimRules.canTrim(it.record, isOwner = isOwn, isCombinedMember = it.combinedInto != null, charts.streams?.data),
             partners = ownGroup.shown(it.group),
-            ownGroup = ownGroup.state,
+            ownGroup = ownGroup.offered(it.group),
             canAddPeople = isOwn,
             isOwnCopy = ownCopy.isOwnCopy,
             leavingCopyGroup = ownCopy.leaving,
             copyGroupError = ownCopy.error,
+            openCards = view.openCards,
+            allData = view.allData,
         )
     }
     return ActivityDetailState(content.mapContent { page }, sink)
@@ -402,12 +408,17 @@ private fun rememberManage(
  * [charts] as an activity of [sport] shows them: a ski day's count its runs, and its lift laps take the names of the [lifts] they rode.
  * Null until both have loaded.
  */
-private fun chartsFor(sport: String?, charts: ActivityCharts?, lifts: List<EffortView>): ActivityCharts? =
+internal fun chartsFor(sport: String?, charts: ActivityCharts?, lifts: List<EffortView>): ActivityCharts? =
     if (sport == null || charts == null) null
     else ChartsBuilder.forSport(charts, sport).let { it.copy(laps = namedLiftLaps(it.laps, lifts)) }
 
 /** The activity's charts, and the owner's control over who sees them. */
-private class Charts(val charts: ActivityCharts?, val streams: GetActivityStreams.Output?) {
+internal class Charts(
+    val charts: ActivityCharts?,
+    val streams: GetActivityStreams.Output?,
+    /** Whether the streams have answered (none counts), so what they rule out (a trim of a workout with sets) is known. */
+    val answered: Boolean = false,
+) {
     /** The [own] activity has heart rate or power but no zones to split it into. */
     fun missingZones(own: Boolean): Boolean = own && charts?.missingZones() == true
 }
@@ -417,7 +428,7 @@ private class Charts(val charts: ActivityCharts?, val streams: GetActivityStream
  * to. They're extra: without streams the activity shows without them, and a failure keeps whatever was shown, quietly.
  */
 @Composable
-private fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, feed: FeedRepository): Charts {
+internal fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, feed: FeedRepository): Charts {
     val latestUnits by rememberUpdatedState(units)
     // The lap table is in the viewer's units, so a change of units rebuilds it.
     val loaded = remember {
@@ -425,7 +436,9 @@ private fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, fee
     }
         .produceRetainedContentState<UnitSystem, Charts>(Charts(null, null), loadKey) { shownIn ->
             outcomeFlow {
-                feed.streams(activity).let { streams -> Charts(streams?.let { ChartsBuilder.buildOffMain(it, shownIn) }, streams) }
+                feed.streams(activity).let { streams ->
+                    Charts(streams?.let { ChartsBuilder.buildOffMain(it, shownIn) }, streams, answered = true)
+                }
             }
         }
     return loaded.data
@@ -456,6 +469,7 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
         ActivityDetailEvent.OpenMap -> goTo(RouteMapScreen(uri))
         ActivityDetailEvent.CreateSegment -> goTo(CreateSegmentScreen(uri))
         ActivityDetailEvent.CreateDiveSite -> goTo(CreateDiveSiteScreen(uri))
+        ActivityDetailEvent.Trim -> goTo(TrimScreen(uri = uri))
         ActivityDetailEvent.OpenDiveSite -> current?.diveSite?.let { goTo(DiveSiteScreen(it.uri.value)) }
         ActivityDetailEvent.AddPeople -> goTo(AddPeopleScreen(uri))
         ActivityDetailEvent.Combine -> goTo(CombinePickerScreen(uri))

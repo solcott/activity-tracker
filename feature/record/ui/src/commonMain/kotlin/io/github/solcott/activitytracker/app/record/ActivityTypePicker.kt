@@ -33,8 +33,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
+import io.github.solcott.activitytracker.app.ui.rememberOpenCategories
 import io.github.solcott.activitytracker.app.ui.sportTypeList
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.sport_picker_all_types
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_label
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_no_matches
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_quick
@@ -42,7 +44,6 @@ import io.github.solcott.activitytracker.composeApp.resources.sport_picker_searc
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -69,7 +70,7 @@ fun ActivityTypePicker(field: ActivityTypeField, modifier: Modifier = Modifier, 
         SubSportChips(selected, onSelect, enabled, outdoorOnly)
     }
     if (sheetOpen) {
-        ActivityTypeSheet(selected, field.quickTypes, outdoorOnly, onSelect = onSelect, onDismiss = { sheetOpen = false })
+        ActivityTypeSheet(field, outdoorOnly, onSelect = onSelect, onDismiss = { sheetOpen = false })
     }
 }
 
@@ -97,12 +98,12 @@ private fun SubSportChips(selected: ActivityType, onSelect: (ActivityType) -> Un
 
 @Composable
 private fun ActivityTypeSheet(
-    selected: ActivityType,
-    quickTypes: ImmutableList<ActivityType>,
+    field: ActivityTypeField,
     outdoorOnly: Boolean,
     onSelect: (ActivityType) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val selected = field.selected
     val sheetState = rememberAppSheetState()
     val scope = rememberCoroutineScope()
     val query = rememberTextFieldState()
@@ -114,8 +115,10 @@ private fun ActivityTypeSheet(
     val offered = { type: ActivityType -> !(outdoorOnly && SportCatalog.isIndoor(type)) }
     val needle = query.text.trim().toString()
     val matches = activityTypeMatcher(needle)
-    val groups = SportTypeGroups.matching(outdoorOnly, matches)
+    val groups = field.groups(outdoorOnly, matches)
     var expanded by rememberExpandedSports()
+    // Folded to a row per category, the chosen type's open.
+    var openCategories by rememberOpenCategories(groups) { it == selected }
 
     AppBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,7 +129,7 @@ private fun ActivityTypeSheet(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val quick = quickTypes.filter(offered).toImmutableList()
+            val quick = field.quickTypes.filter(offered).toImmutableList()
             if (needle.isEmpty() && quick.isNotEmpty()) {
                 Text(stringResource(Res.string.sport_picker_quick), style = MaterialTheme.typography.labelLarge)
                 QuickTypeChips(quick, isSelected = { it == selected }, onClick = choose)
@@ -135,14 +138,27 @@ private fun ActivityTypeSheet(
         }
         // Full height, so the sheet doesn't jump as the search narrows the list.
         LazyColumn(Modifier.fillMaxSize()) {
+            if (needle.isEmpty() && groups.isNotEmpty()) {
+                item(key = "allTypes") {
+                    Text(
+                        stringResource(Res.string.sport_picker_all_types),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             sportTypeList(
                 groups,
                 expanded = expanded,
                 onToggleExpanded = { sport -> expanded = if (sport in expanded) expanded - sport else expanded + sport },
                 onClick = choose,
-                // A search shows every match, so none hides behind a collapsed sport.
+                // A search shows every match, so none hides behind a collapsed sport or category.
                 expandAll = needle.isNotEmpty(),
                 hiddenChoice = { sport -> selected.takeIf { it.subSport != null && it.sport == sport.sport } },
+                openCategories = openCategories,
+                onToggleCategoryOpen = { category ->
+                    openCategories = if (category in openCategories) openCategories - category else openCategories + category
+                },
             ) { type ->
                 if (type == selected) PlatformIcon(AppIcon.Check, null, tint = MaterialTheme.colorScheme.primary)
             }

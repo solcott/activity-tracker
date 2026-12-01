@@ -88,10 +88,11 @@ internal object CombinedSummary {
             avgTemperature =
                 (mean(StreamChannel.TEMPERATURE)?.roundToInt() ?: weighted(StreamChannel.TEMPERATURE) { it.avgTemperature?.toInt() })
                     ?.toLong(),
+            // The kept track's device, but any watch or bike computer before the app, whichever track was kept.
             device =
-                ordered(members, kept(rankings, CombinedChannel.POSITION) ?: kept(rankings, StreamChannel.DISTANCE)).firstNotNullOfOrNull {
-                    it.record.device
-                },
+                ordered(members, kept(rankings, CombinedChannel.POSITION) ?: kept(rankings, StreamChannel.DISTANCE))
+                    .mapNotNull { it.record.device }
+                    .let { devices -> devices.firstOrNull { !isInAppRecorder(it) } ?: devices.firstOrNull() },
             subSport = record.subSport,
             sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivitySensor.MAX).ifEmpty { null },
             dive = ordered(members, rankings[CombinedChannel.DIVE]).firstNotNullOfOrNull { it.record.dive },
@@ -118,6 +119,11 @@ internal object CombinedSummary {
             gear = members.flatMap { it.record.gear.orEmpty() }.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null },
             // The batch of the activity it starts from: a logged activity combined with a batch's copy keeps its own, or none.
             importBatch = record.importBatch,
+            // The feed card's previews from the combined streams (feed/feed-cards), and the choice the activity it starts from made.
+            lapSpeeds = CardPreviewData.lapSpeeds(streams),
+            depthProfile = CardPreviewData.depthProfile(streams, elapsed),
+            skiRuns = CardPreviewData.skiRuns(record.sport, record.subSport, streams),
+            cardPreview = record.cardPreview,
         )
     }
 

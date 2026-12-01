@@ -51,12 +51,17 @@ struct DesignSnapshotTests {
 
     @Test func cards() { assertAppSnapshot(of: DesignGallery.cards, size: panel, named: "cards") }
 
-    @Test func charts() { assertAppSnapshot(of: DesignGallery.charts, size: CGSize(width: 393, height: 620), named: "charts") }
+    @Test func ratings() { assertAppSnapshot(of: DesignGallery.ratings, size: CGSize(width: 393, height: 220), named: "ratings") }
+    @Test func charts() { assertAppSnapshot(of: DesignGallery.charts, size: CGSize(width: 393, height: 800), named: "charts") }
     @Test func stepCharts() {
         assertAppSnapshot(of: DesignGallery.stepCharts, size: CGSize(width: 393, height: 520), named: "stepCharts")
     }
 
     @Test func icons() { assertAppSnapshot(of: DesignGallery.icons, size: panel, named: "icons") }
+
+    @Test func photos() { assertAppSnapshot(of: DesignGallery.photos, size: panel, named: "photos") }
+
+    @Test func likes() { assertAppSnapshot(of: DesignGallery.likes, size: CGSize(width: 393, height: 120), named: "likes") }
 
     @Test func messages() { assertAppSnapshot(of: DesignGallery.messages, size: panel, named: "messages") }
 

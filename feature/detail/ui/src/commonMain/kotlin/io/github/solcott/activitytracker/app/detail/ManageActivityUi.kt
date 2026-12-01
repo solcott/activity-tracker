@@ -66,7 +66,10 @@ internal fun ManageMenu(page: ActivityDetailPage, modifier: Modifier = Modifier)
             message = ActivityPageTexts.splitMessage.string(),
             actions =
                 persistentListOf(
-                    AppDialogAction(ActivityPageTexts.split.string(), destructive = true) { eventSink(ActivityDetailEvent.Split) },
+                    AppDialogAction(ActivityPageTexts.split.string(), destructive = true) {
+                        splitting = false
+                        eventSink(ActivityDetailEvent.Split)
+                    },
                 ),
             cancelLabel = ActivityPageTexts.cancel.string(),
             onDismiss = { splitting = false },
@@ -88,6 +91,7 @@ private val ActivityMenuAction.icon: AppIcon
             ActivityMenuAction.HideStart,
             ActivityMenuAction.HideEnd -> AppIcon.Hide
             ActivityMenuAction.CreateDiveSite -> AppIcon.Location
+            ActivityMenuAction.Trim -> AppIcon.Trim
             ActivityMenuAction.Export -> AppIcon.Export
             ActivityMenuAction.Delete -> AppIcon.Delete
         }
@@ -105,7 +109,12 @@ private fun ConfirmDelete(manage: ActivityManage, eventSink: (ActivityDetailEven
         message = ActivityPageTexts.deleteMessage(manage).string(),
         actions =
             choices
-                .mapIndexed { i, choice -> AppDialogAction(labels[i], destructive = true) { eventSink(choice.event()) } }
+                .mapIndexed { i, choice ->
+                    AppDialogAction(labels[i], destructive = true) {
+                        onDismiss()
+                        eventSink(choice.event())
+                    }
+                }
                 .toImmutableList(),
         cancelLabel = ActivityPageTexts.cancel.string(),
         onDismiss = onDismiss,

@@ -2,9 +2,11 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 
@@ -23,4 +25,6 @@ actual fun SegmentsMap(
     hovered: String?,
     onHover: (String?) -> Unit,
     hoveredLines: ImmutableSet<String>,
-) = SegmentsPreview(segments, selected, modifier, hovered, hoveredLines)
+    marker: GeoPoint?,
+    coveredBottom: Dp,
+) = SegmentsPreview(segments, selected, modifier, hovered, hoveredLines, marker)

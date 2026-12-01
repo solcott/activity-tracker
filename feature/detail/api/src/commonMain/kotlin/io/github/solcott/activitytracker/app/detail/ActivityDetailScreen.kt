@@ -6,9 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ShownRoute
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.interactions.CommentEvent
-import io.github.solcott.activitytracker.app.interactions.CommentsPaging
-import io.github.solcott.activitytracker.app.interactions.CommentsState
+import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.Reporting
@@ -18,16 +16,14 @@ import io.github.solcott.activitytracker.data.activity.DataKind
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
-import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
 import io.github.solcott.activitytracker.lexicon.app.MemberView
-import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -49,16 +45,14 @@ data class ActivityDetailState(
 /** The loaded activity page, as the viewer left it. */
 @Immutable
 data class ActivityDetailPage(
-    /** Its comment count already moved by the viewer's own comment changes the AppView hasn't caught up with. */
+    /**
+     * Its comment count already moved by the viewer's own comment changes, here or on its Comments screen, the AppView hasn't caught up
+     * with.
+     */
     val activity: ActivityView,
-    /** The threads loaded so far, oldest first, as the viewer left them. */
-    val comments: CommentsPaging,
-    /** The viewer's top-level comments the AppView doesn't list yet, shown after [comments]; sent replies are in their thread. */
-    val sentComments: ImmutableList<SentComment>,
-    val draftComment: TextFieldState,
-    /** The listed comment or reply [draftComment] answers; null while it's a top-level comment. */
-    val replyingTo: CommentView? = null,
-    /** The signed-in athlete, who may delete the comments they wrote and no others. */
+    /** The comments block after the likes (feed/comments): the count and the first comments, which open the Comments screen. */
+    val comments: CommentsPreview,
+    /** The signed-in athlete. */
     val viewerDid: Did,
     /** The activity is the signed-in athlete's own, so it can't be liked. */
     val isOwn: Boolean,
@@ -66,11 +60,8 @@ data class ActivityDetailPage(
     val likesList: LikesList?,
     /** Why the viewer's last like couldn't be given: a session that can't like a non-public activity is told to sign in again. */
     val likeError: UiError? = null,
-    /**
-     * Why the viewer's last comment couldn't be sent, likewise, its text back in [draftComment] and [replyingTo] kept; or why a delete
-     * failed.
-     */
-    val commentError: UiError? = null,
+    /** Why blocking the activity's author from the report sheet failed. */
+    val blockError: UiError? = null,
     val eventSink: (ActivityDetailEvent) -> Unit,
     /** Null while loading, and when there are no streams or the viewer may not see them. */
     val charts: ActivityCharts? = null,
@@ -137,12 +128,17 @@ data class ActivityDetailPage(
     val canCreateDiveSite: Boolean = false,
     /** A dive site was just published from this dive; it shows once the AppView has processed it. */
     val diveSiteCreated: Boolean = false,
+    /** The owner can trim the activity's start or end (feed/activity-trim): it isn't combined, a member, multisport, a dive or sets. */
+    val canTrim: Boolean = false,
     /**
      * Other athletes' activities done together with this one that the viewer may see (feed/group-activities), most recently paired first;
      * empty when there are none, or the owner just left the group here.
      */
     val partners: ImmutableList<GroupPartner> = persistentListOf(),
-    /** On the owner's own activity, leaving or rejoining its group; null on anyone else's, or when it can't be offered now. */
+    /**
+     * On the owner's own activity, leaving its group while it lists a partner, or rejoining once it left; null on anyone else's, on one
+     * done alone, or when it can't be offered now.
+     */
     val ownGroup: OwnGroupState? = null,
     /** The owner may add people who follow them to this activity (feed/activity-invites). */
     val canAddPeople: Boolean = false,
@@ -152,15 +148,33 @@ data class ActivityDetailPage(
     val leavingCopyGroup: Boolean = false,
     /** Why leaving the group on the owner's copy failed. */
     val copyGroupError: UiError? = null,
+    /**
+     * The chart cards shown open; the rest show as strips. Null until the viewer opens or closes one, when only the lead (the first chart
+     * of [ActivityPageContent.cards]) is open. Native views ask [isOpen], since a set of enums can't reach Swift.
+     */
+    val openCards: ImmutableSet<DetailSection>? = null,
+    /** On a wide window, the side pane shows All data, from this section, in place of the page's summary; null while it doesn't. */
+    val allData: DataSection? = null,
 ) {
     /** Whether the page has a Together with section: partners, or something for the owner to do about them. */
     val showsGroup: Boolean
         get() = partners.isNotEmpty() || ownGroup != null || canAddPeople || isOwnCopy
+
+    /** Whether [card] shows open rather than as a strip; a table always shows open. */
+    fun isOpen(card: MetricCard): Boolean = card.section.isTable || (openCards?.contains(card.section) ?: (card.section == lead))
+
+    /** The card that opens with the page: its first chart in the sport's order. */
+    val lead: DetailSection?
+        get() = page.cards.firstOrNull { !it.section.isTable }?.section
+
+    /** What All data shows, for the side pane while [allData] is set. */
+    val data: ActivityData
+        get() = ActivityData.of(page, chartSources, allData)
 }
 
 /**
  * Leaving or rejoining the group on the owner's own activity (feed/group-activities): offered while their grouping is on and its segment
- * track is stored.
+ * track is stored, Leave group only while the activity lists a partner and Rejoin group whenever it left.
  *
  * @property left the activity left its group, as the owner last chose it here or as stored.
  * @property busy queueing the change.
@@ -255,55 +269,6 @@ data class ActivityExportState(
 /** An imported activity's original file: its [name] as picked and its [format] (a `feed.activitySource#format` token). */
 @Immutable data class OriginalFile(val name: String, val format: String)
 
-/** The page's comments as the shared comment list shows them, its events sent on as the page's own. */
-val ActivityDetailPage.commentsState: CommentsState
-    get() =
-        CommentsState(
-            paging = comments,
-            sent = sentComments,
-            draft = draftComment,
-            replyingTo = replyingTo,
-            viewerDid = viewerDid,
-            author = activity.author,
-            isOwn = isOwn,
-            count = activity.commentCount,
-            error = commentError,
-            eventSink = { eventSink(it.asDetailEvent()) },
-        )
-
-/** [this] as the activity page's own event. */
-fun CommentEvent.asDetailEvent(): ActivityDetailEvent =
-    when (this) {
-        CommentEvent.LoadMore -> ActivityDetailEvent.LoadMoreComments
-        CommentEvent.Retry -> ActivityDetailEvent.RetryComments
-        CommentEvent.Send -> ActivityDetailEvent.SendComment
-        is CommentEvent.ReplyTo -> ActivityDetailEvent.ReplyTo(uri)
-        CommentEvent.CancelReply -> ActivityDetailEvent.CancelReply
-        is CommentEvent.LoadMoreReplies -> ActivityDetailEvent.LoadMoreReplies(thread)
-        is CommentEvent.Delete -> ActivityDetailEvent.DeleteComment(uri)
-        is CommentEvent.Hide -> ActivityDetailEvent.HideComment(uri)
-        is CommentEvent.Unhide -> ActivityDetailEvent.UnhideComment(uri)
-        is CommentEvent.BlockAuthor -> ActivityDetailEvent.BlockCommenter(uri)
-        is CommentEvent.MuteAuthor -> ActivityDetailEvent.MuteCommenter(uri)
-    }
-
-/** The activity page's comment event as the shared comment list's, or null for any other. */
-fun ActivityDetailEvent.asCommentEvent(): CommentEvent? =
-    when (this) {
-        ActivityDetailEvent.LoadMoreComments -> CommentEvent.LoadMore
-        ActivityDetailEvent.RetryComments -> CommentEvent.Retry
-        ActivityDetailEvent.SendComment -> CommentEvent.Send
-        is ActivityDetailEvent.ReplyTo -> CommentEvent.ReplyTo(uri)
-        ActivityDetailEvent.CancelReply -> CommentEvent.CancelReply
-        is ActivityDetailEvent.LoadMoreReplies -> CommentEvent.LoadMoreReplies(thread)
-        is ActivityDetailEvent.DeleteComment -> CommentEvent.Delete(uri)
-        is ActivityDetailEvent.HideComment -> CommentEvent.Hide(uri)
-        is ActivityDetailEvent.UnhideComment -> CommentEvent.Unhide(uri)
-        is ActivityDetailEvent.BlockCommenter -> CommentEvent.BlockAuthor(uri)
-        is ActivityDetailEvent.MuteCommenter -> CommentEvent.MuteAuthor(uri)
-        else -> null
-    }
-
 sealed interface ActivityDetailEvent {
     data object Back : ActivityDetailEvent
 
@@ -333,38 +298,8 @@ sealed interface ActivityDetailEvent {
     /** On the owner's own copy of another's activity, leaves its group for good: the copy no longer names the original. */
     data object LeaveCopyGroup : ActivityDetailEvent
 
-    /** Sends the draft: a reply to [ActivityDetailPage.replyingTo] when set, else a top-level comment. */
-    data object SendComment : ActivityDetailEvent
-
-    /** The viewer scrolled near the end of the listed comments: the next page loads, unless one is loading, failed or none is left. */
-    data object LoadMoreComments : ActivityDetailEvent
-
-    /** Loads again the page of comments that failed. */
-    data object RetryComments : ActivityDetailEvent
-
-    /** The viewer replies to the listed comment or reply [uri]: the comment field answers it until it's sent or [CancelReply]. */
-    data class ReplyTo(val uri: AtUri) : ActivityDetailEvent
-
-    /** The comment field goes back to a top-level comment, keeping its text. */
-    data object CancelReply : ActivityDetailEvent
-
-    /** Loads the next page of [thread]'s replies, or again the one that failed, unless one is loading or none is left. */
-    data class LoadMoreReplies(val thread: AtUri) : ActivityDetailEvent
-
-    /** The viewer deletes their own comment [uri], listed or just sent, confirmed. */
-    data class DeleteComment(val uri: AtUri) : ActivityDetailEvent
-
-    /** The owner hides someone else's comment [uri] on their activity: it stays listed for them, marked, and leaves the count. */
-    data class HideComment(val uri: AtUri) : ActivityDetailEvent
-
-    /** The owner unhides a comment [uri] they hid. */
-    data class UnhideComment(val uri: AtUri) : ActivityDetailEvent
-
-    /** The viewer blocks the author of someone else's comment [uri], confirmed: all their comments leave the list at once. */
-    data class BlockCommenter(val uri: AtUri) : ActivityDetailEvent
-
-    /** The viewer mutes the author of someone else's comment [uri]: their comments leave the viewer's list at once. */
-    data class MuteCommenter(val uri: AtUri) : ActivityDetailEvent
+    /** Opens the activity's Comments screen, its field focused when the viewer chose to add a comment ([focus]). */
+    data class OpenComments(val focus: Boolean = false) : ActivityDetailEvent
 
     /** Opens the training zones screen, to set the thresholds zone charts need. */
     data object OpenTrainingZones : ActivityDetailEvent
@@ -432,6 +367,9 @@ sealed interface ActivityDetailEvent {
     /** The owner creates a dive site from the dive's entry ([ActivityDetailPage.canCreateDiveSite]). */
     data object CreateDiveSite : ActivityDetailEvent
 
+    /** The owner trims the activity's start or end ([ActivityDetailPage.canTrim]). */
+    data object Trim : ActivityDetailEvent
+
     /** Opens the dive site the dive visits (`activityView.diveSite`). */
     data object OpenDiveSite : ActivityDetailEvent
 
@@ -446,4 +384,16 @@ sealed interface ActivityDetailEvent {
 
     /** The UI couldn't hand [ActivityExportState.file] to the platform: it was never offered, and [ActivityExportState.error] says so. */
     data object ExportShareFailed : ActivityDetailEvent
+
+    /** Opens [section]'s chart card in place of its strip, or closes it back to one. */
+    data class ToggleCard(val section: DetailSection) : ActivityDetailEvent
+
+    /**
+     * Opens All data at [section] (the top when null): in the side pane when the window has one ([inPane]), else as its own page
+     * ([ActivityDataScreen]).
+     */
+    data class OpenAllData(val section: DataSection?, val inPane: Boolean) : ActivityDetailEvent
+
+    /** Closes All data in the side pane, showing the page's summary again. */
+    data object CloseAllData : ActivityDetailEvent
 }

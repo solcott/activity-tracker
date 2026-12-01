@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.activityfile.SkipReason
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -107,15 +108,40 @@ data class ImportActivityState(
     val savingImport: SavingImport? = null,
     /** Imports whose save stopped before every activity was saved: picking the files again imports the rest. */
     val stoppedImports: ImmutableList<StoppedImport> = persistentListOf(),
+    /**
+     * The single activity's title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change,
+     * so a new state follows typing over or back under a limit (a native Save redraws only on one).
+     */
+    val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), details?.description?.text?.toString().orEmpty()),
+    /** The trim offered for a single file's activity (feed/activity-trim); null for a batch or one that can't be trimmed. */
+    val trim: TrimOffer? = null,
+    /** The kept part of the preview's route once a trim is applied (an encoded polyline), which its map draws over the cut. */
+    val trimKept: String? = null,
     val eventSink: (ImportActivityEvent) -> Unit,
 ) : CircuitUiState {
     /** Files have been read: the screen offers Choose other files, and errors are saving's. */
     val picked: Boolean
         get() = preview != null || batch != null
 
+    /** What the screen shows: once saved, what's left to say or offer, else the batch, the one file's preview, or only the file picker. */
+    val panel: ImportPanel
+        get() =
+            when {
+                afterImport != null -> ImportPanel.AfterImport
+                savedSuggestions != null || batchSaved != null -> ImportPanel.Saved
+                batch != null -> ImportPanel.Batch
+                preview != null -> ImportPanel.Preview
+                else -> ImportPanel.Pick
+            }
+
+    /** The one activity's Save is offered beside its form, in a bar: while its preview shows, until saving replaces the form. */
+    val showsSave: Boolean
+        get() = panel == ImportPanel.Preview
+
     /**
      * A single activity can be saved: not an ignored duplicate, nor an activity until the athlete's log has been checked for it, nor a
-     * recording that can't be added to the activity it's for (too far from it, or that activity still loading).
+     * recording that can't be added to the activity it's for (too far from it, or that activity still loading), nor one whose title or
+     * description is over its limit.
      */
     val canSave: Boolean
         get() =
@@ -125,7 +151,8 @@ data class ImportActivityState(
                 preview.duplicate?.action != DuplicateAction.Ignore &&
                 duplicateCheck != DuplicateCheck.Checking &&
                 !tooFarFromTarget &&
-                (!addsRecording || addingTo != null)
+                (!addsRecording || addingTo != null) &&
+                textsFit
 
     /** A batch can be saved: something selected, nothing being read, saved or checked. */
     val canSaveBatch: Boolean
@@ -142,6 +169,20 @@ data class ImportActivityState(
                 ?.let { ImportActivityTexts.defaultTitles(it) { title -> ImportActivityTexts.defaultTitle(title).resolve(source) } }
                 .orEmpty(),
         )
+}
+
+/** Which of its panels the import screen shows ([ImportActivityState.panel]). */
+enum class ImportPanel {
+    /** Only the file picker: nothing has been read yet. */
+    Pick,
+    /** One file's activity, its preview and the form that saves it. */
+    Preview,
+    /** Several files' activities to choose from and save together. */
+    Batch,
+    /** A dive logbook or a batch just saved, with what was saved. */
+    Saved,
+    /** One activity saved, with what's left to offer. */
+    AfterImport,
 }
 
 /** A batch save under way: [progress] of its activities saved or skipped so far. */
@@ -410,6 +451,9 @@ data class ImportClock(
 @Immutable data class TimeZoneOption(val id: String, val offset: String)
 
 sealed interface ImportActivityEvent {
+    /** Opens the trim screen on the single file's activity ([ImportActivityState.trim]). */
+    data object Trim : ImportActivityEvent
+
     /** The athlete picked one file, read whole ([bytes]); [name] is shown in the preview. The format comes from the content. */
     data class FilePicked(val name: String, val bytes: ByteString) : ImportActivityEvent
 

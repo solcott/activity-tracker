@@ -5,20 +5,26 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** The Trail page (segments/path-page): what it says, and a selection shared with the map as browse's is. */
@@ -32,6 +38,43 @@ class PathUiTest {
         row("Ann's").assertExists()
         row("Ann's: Lupine Hiking → Potato Hill").assertExists()
         onNodeWithText("Show all sports").assertDoesNotExist()
+    }
+
+    /** segments/path-page: each raced row ends with its leader, and the viewer's place shows under the details only when they're ranked. */
+    @Test
+    fun rowsShowTheirLeaderAndTheViewersPlace() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.loaded) } }
+        onNodeWithText("12:48").assertExists()
+        onNodeWithText("Kate").assertExists()
+        onNodeWithText("You: 14:02 · #12").assertExists()
+        onNodeWithText("You: 4:31 · #1").assertExists()
+        assertEquals(2, onAllNodesWithTag(TestTags.PATH_LEADER, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aRowWithNoLeaderHasNoColumn() = runComposeUiTest {
+        val content = PathSamples.loaded.content.data
+        val unraced = PathSamples.loaded.copy(content = ContentStates.loaded(content.copy(leaders = persistentListOf())))
+        setContent { AppPreview { PathUi(unraced) } }
+        row("Ann's").assertExists()
+        onAllNodesWithTag(TestTags.PATH_LEADER, useUnmergedTree = true).assertCountEquals(0)
+        onNodeWithText("You:", substring = true).assertDoesNotExist()
+    }
+
+    /** segments/path-profile: a trail with a profile shows its chart and says how much it climbs; one without shows neither. */
+    @Test
+    fun aProfileShowsItsChartAndTheClimb() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.profile) } }
+        onNodeWithTag(TestTags.PATH_PROFILE).assertExists()
+        onNodeWithText("Elevation").assertExists()
+        onNodeWithText("Trail · 5.40 mi · 2,969 ft up · 2,959 ft down · Ride, Run, Hike").assertExists()
+    }
+
+    @Test
+    fun withoutAProfileThereIsNoChart() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.loaded) } }
+        onNodeWithTag(TestTags.PATH_PROFILE).assertDoesNotExist()
+        onNodeWithText(" ft up ", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -56,11 +99,47 @@ class PathUiTest {
     }
 
     @Test
-    fun narrowedToOneSportItOffersAll() = runComposeUiTest {
+    fun narrowedToOneSportItsChipsOfferAll() = runComposeUiTest {
         val events = mutableListOf<PathEvent>()
         setContent { AppPreview { PathUi(PathSamples.ride.copy(eventSink = { events += it })) } }
-        onNodeWithText("Show all sports").performClick()
-        assertEquals(PathEvent.ShowAllSports, events.last())
+        onNode(hasText("All") and hasClickAction()).performClick()
+        assertEquals(PathEvent.SportChanged(null), events.last())
+    }
+
+    @Test
+    fun fewRowsOfferNoSearch() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.loaded) } }
+        onNodeWithTag(TestTags.PATH_SEARCH).assertDoesNotExist()
+    }
+
+    @Test
+    fun choosingALevelFromItsChip() = runComposeUiTest {
+        val events = mutableListOf<PathEvent>()
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.filters.copy(eventSink = { events += it })) } }
+        onNodeWithTag(TestTags.PATH_SEARCH).assertExists()
+        onNode(hasContentDescription("Difficulty") and hasClickAction()).performClick()
+        onNode(hasText("Difficult") and hasClickAction()).performClick()
+        assertEquals(PathEvent.ToggleLevel(LevelOption(TrailRating.DIFFICULT)), events.last())
+    }
+
+    @Test
+    fun aChosenFilterNamesItsCountAndNarrowsTheRows() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.filtered) } }
+        onNode(hasContentDescription("Difficulty: Difficult") and hasClickAction()).assertExists()
+        onNode(hasContentDescription("Sort: Shortest") and hasClickAction()).assertExists()
+        onNodeWithText("Lower Bobsled").assertExists()
+        onNodeWithText("Clarks").assertDoesNotExist()
+    }
+
+    @Test
+    fun nothingMatchingOffersToClear() = runComposeUiTest {
+        val events = mutableListOf<PathEvent>()
+        setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.noMatches.copy(eventSink = { events += it })) } }
+        onNodeWithText("No segments match").assertExists()
+        onNodeWithText("No segments here yet").assertDoesNotExist()
+        // On a phone it lies below the window's edge under the half-raised sheet, so the test runs its click action rather than tapping it.
+        onNodeWithTag(TestTags.PATH_CLEAR_FILTERS).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(PathEvent.ClearFilters, events.last())
     }
 
     @Test
@@ -74,7 +153,7 @@ class PathUiTest {
         val events = mutableListOf<PathEvent>()
         setContent {
             AppPreview(platform = UiPlatform.Desktop, units = UnitSystem.Imperial) {
-                PathUi(PathSamples.sections.copy(eventSink = { events += it }))
+                PathUi(PathSamples.sections.copy(options = PathFilterOptions(), eventSink = { events += it }))
             }
         }
         row("Through the Trees Trail").assert(hasClickLabel("Collapse Through the Trees Trail"))
@@ -88,7 +167,7 @@ class PathUiTest {
 
     @Test
     fun aCollapsedSectionHidesItsRowsAndAllSectionsExpands() = runComposeUiTest {
-        setContent { AppPreview { PathUi(PathSamples.sectionsCollapsed) } }
+        setContent { AppPreview { PathUi(PathSamples.sectionsCollapsed.copy(options = PathFilterOptions())) } }
         row("Through the Trees Trail").assert(hasClickLabel("Expand Through the Trees Trail"))
         row("Rush › Through the Trees Trail").assertDoesNotExist()
         row("Rush › Exit Stage Left").assertExists()
@@ -105,6 +184,32 @@ class PathUiTest {
             }
         setContent { AppPreview { PathUi(one) } }
         onNodeWithTag(TestTags.PATH_ALL_SECTIONS).assertDoesNotExist()
+    }
+
+    /** segments/trail-attributes: the Trail details start folded to one line, and the control unfolds the cards. */
+    @Test
+    fun trailDetailsStartFoldedAndUnfold() = runComposeUiTest {
+        val events = mutableListOf<PathEvent>()
+        setContent { AppPreview { PathUi(PathSamples.trail.copy(eventSink = { events += it })) } }
+        onNodeWithText("70% paved · 30% gravel · Rough · Singletrack · Dogs on leash").assertExists()
+        onNodeWithText("Difficulty").assertDoesNotExist()
+        onNodeWithTag(TestTags.PATH_DETAILS_TOGGLE).assert(hasClickLabel("Show trail details")).performClick()
+        assertEquals(PathEvent.ToggleDetails, events.last())
+    }
+
+    @Test
+    fun unfoldedTrailDetailsShowTheirCards() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.trailExpanded) } }
+        onNodeWithTag(TestTags.PATH_DETAILS_TOGGLE).assert(hasClickLabel("Hide trail details"))
+        onNodeWithText("Difficulty").assertExists()
+        onNodeWithText("Surface & width").assertExists()
+        onNodeWithText("Access & season").assertExists()
+    }
+
+    @Test
+    fun aTrailWithoutDetailsHasNoFold() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.loaded) } }
+        onNodeWithTag(TestTags.PATH_DETAILS_TOGGLE).assertDoesNotExist()
     }
 
     /** The row named [name]: clickable, unlike the bar's title of the same name. */

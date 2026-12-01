@@ -102,6 +102,30 @@
             "format": "tid",
             "description": "Shared by every activity saved from one batch import, new for each save. On a timeline, a batch's activities posted more than 5 days after they ended collapse into one import card (feed.defs#importCardView) for a viewer who may see at least 5 of them. A value that isn't a TID is ignored."
           },
+          "lapSpeeds": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "integer", "minimum": 0 },
+            "description": "Millimeters per second: each active lap's average speed, in order (rest laps left out), at most 60, for the feed card's splits (feed/feed-cards). The client writes it from the activity's laps. Its detail category is speed."
+          },
+          "depthProfile": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "integer", "minimum": 0 },
+            "description": "Centimeters: a dive's depth at evenly spaced moments from its start to its end, the first at the start and the last at the end, at most 60, for the feed card's depth line (feed/feed-cards). The client writes it from the depth stream. Its detail category is dive."
+          },
+          "skiRuns": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "ref", "ref": "#skiRun" },
+            "description": "A resort ski or snowboard day's runs, in order (the device's run laps, lifts left out), at most 60, for the feed card's runs (feed/feed-cards). The client writes it from the activity's laps."
+          },
+          "cardPreview": {
+            "type": "string",
+            "maxLength": 64,
+            "knownValues": ["splits", "depth", "runs", "none"],
+            "description": "What the athlete chose to show on the activity's feed card under its route and photos (feed/feed-cards), which always show when it has them: its laps' speeds (splits), its depth (depth), its runs (runs), or nothing more (none). Absent, or a choice the activity has nothing for, shows the first of runs, splits and depth it has."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }
@@ -225,6 +249,15 @@
         "volumeUsed": { "type": "integer", "minimum": 0, "description": "Liters of gas used, at the surface." },
         "volume": { "type": "integer", "minimum": 0, "description": "The tank's water volume, in milliliters." },
         "gas": { "type": "ref", "ref": "#diveGas", "description": "The gas the tank held." }
+      }
+    },
+    "skiRun": {
+      "type": "object",
+      "description": "One run of a ski or snowboard day, from its run lap.",
+      "required": ["elapsed", "descent"],
+      "properties": {
+        "elapsed": { "type": "integer", "minimum": 0, "description": "Seconds." },
+        "descent": { "type": "integer", "minimum": 0, "description": "Meters descended." }
       }
     },
     "sensor": {

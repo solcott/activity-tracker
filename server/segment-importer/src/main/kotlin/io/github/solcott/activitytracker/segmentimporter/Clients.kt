@@ -18,6 +18,9 @@ internal class Clients(http: HttpClient, settings: Settings, timeSource: TimeSou
     val appView = XrpcClient(http, settings.appViewUrl, ServiceAuthAuthenticator({ pds }, settings.appViewDid))
     val writer = RepoWriter(pds, settings.commitsPerHour, timeSource)
 
+    /** Trails' official photos, downloaded from where their datasets publish them, without credentials (segments/path-media). */
+    val photos = PathPhotos(http)
+
     /** [block], with the AppView's `NotImporter` refusal turned into [NotImporter]. */
     suspend fun <T> asImporter(block: suspend () -> T): T =
         try {

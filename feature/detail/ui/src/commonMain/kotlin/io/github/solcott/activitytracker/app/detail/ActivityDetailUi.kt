@@ -3,28 +3,22 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,13 +33,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.interactions.CommentCount
+import io.github.solcott.activitytracker.app.interactions.CommentsPreviewBlock
 import io.github.solcott.activitytracker.app.interactions.LikersList
-import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
-import io.github.solcott.activitytracker.app.interactions.comments
+import io.github.solcott.activitytracker.app.interactions.SocialCount
+import io.github.solcott.activitytracker.app.interactions.SocialCountsRow
+import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.shownName
@@ -55,21 +54,25 @@ import io.github.solcott.activitytracker.app.ui.CategoryLock
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.HiddenCard
-import io.github.solcott.activitytracker.app.ui.MediaRow
+import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
+import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
@@ -79,6 +82,7 @@ import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.uistate.ContentState
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @CircuitInject(ActivityDetailScreen::class, SessionScope::class)
@@ -88,8 +92,11 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
+            // The bar names the activity and its sport once it has loaded, so it stays named as the page scrolls.
+            val shown = state.content.data?.activity
             AppTopBar(
-                title = ActivityPageTexts.title.string(),
+                title = (shown?.let(ActivityPageTexts::heading) ?: ActivityPageTexts.title).string(),
+                subtitle = shown?.let(ActivityPageTexts::typeLine)?.string(),
                 onBack = { state.eventSink(ActivityDetailEvent.Back) },
                 scrollBehavior = scrollBehavior,
                 actions = {
@@ -155,149 +162,154 @@ private fun LoadedContent(
 }
 
 /**
- * Under 840dp: one list. Compact windows stack the hero, map, training load, cards, stats and comments; medium ones put the hero and the
- * map side by side, add the avg/max table, and set the cards and stats two to a row.
+ * Under 840dp: one list (feed/activity-page-layout). Compact windows stack the mosaic, header, hero, likes and comments card, training
+ * load, the cards in the sport's order (the lead open, the rest as strips, tables five rows long), segments, lifts and the All data row;
+ * medium ones put the mosaic and the hero side by side and set the strips two to a row. Once the mosaic scrolls away, chips for the page's
+ * sections stick under the bar.
  */
 @Composable
 private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, contentPadding: PaddingValues, width: WindowWidth) {
     val page = state.page
     val medium = width == WindowWidth.Medium
     val listState = rememberLazyListState()
-    ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = listPadding + PaddingValues(vertical = CARD_PADDING),
-            verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
-        ) {
-            // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
-            item(key = "refresh") {
-                RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
-            }
-            item(key = "header") { Header(state) }
-            if (medium) {
-                item(key = "summary") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-                        HeroRow(page.hero, Modifier.weight(1f))
-                        PageMedia(state, Modifier.weight(1f), height = 200.dp)
-                    }
+    val rows = cardRows(state, if (medium) 2 else 1)
+    val offersData = ActivityDataTexts.offered(state.data)
+    // Every item's key, in the list's order, so a chip finds the item it scrolls to.
+    val keys = pageKeys(state, rows, medium, offersData)
+    val tops = remember { CardTops() }
+    Box(Modifier.fillMaxSize()) {
+        ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = listPadding + PaddingValues(vertical = CARD_PADDING),
+                verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
+            ) {
+                // Over the loaded page, in the first item so it leaves no gap when idle: a spinner while it reloads, or why the last
+                // reload failed with Retry.
+                val refresh: @Composable () -> Unit = {
+                    RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
                 }
-                item(key = "avgMax") { AvgMaxTable(page.avgMax) }
-            } else {
-                item(key = "hero") { HeroRow(page.hero) }
-                item(key = "media") { PageMedia(state) }
+                if (medium) {
+                    item(key = PageJump.OVERVIEW) {
+                        Column {
+                            refresh()
+                            Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
+                                PageMedia(state, Modifier.weight(1f), height = MEDIUM_MOSAIC_HEIGHT)
+                                HeroCard(page.hero, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    item(key = "header") { Header(state) }
+                } else {
+                    item(key = PageJump.OVERVIEW) {
+                        Column {
+                            refresh()
+                            PageMedia(state)
+                        }
+                    }
+                    item(key = "header") { Header(state) }
+                    item(key = "hero") { HeroCard(page.hero) }
+                }
+                item(key = "social") { Social(state) }
+                if (state.showsGroup) item(key = "group") { TogetherWith(state) }
+                item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
+                if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
+                segments(state)
+                lifts(state)
+                if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
             }
-            item(key = "likes") { Likes(state) }
-            if (state.showsGroup) item(key = "group") { TogetherWith(state) }
-            item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
-            metricCards(state, columns = if (medium) 2 else 1)
-            segments(state)
-            lifts(state)
-            item(key = "stats") {
-                StatsList(page.stats, columns = if (medium) 2 else 1, onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) })
-            }
-            comments(state.commentsState, state.reporting)
         }
+        // A card's chip scrolls to its place in the cards' item.
+        val positionOf = { jump: PageJump ->
+            val card = jump.card
+            if (card == null) keys.indexOf(jump.key).takeIf { it >= 0 }?.let { JumpPosition(it) }
+            else tops.of(jump.key)?.let { JumpPosition(keys.indexOf(CARDS_KEY), it) }
+        }
+        StickyJumps(
+            state,
+            listState,
+            keys.indexOf(PageJump.OVERVIEW),
+            positionOf,
+            Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
+        )
     }
-    LoadMoreNearTheEnd(listState, state.commentsState)
 }
 
 /**
- * From 840dp: a side pane with the map, hero, avg/max table, training load, stats and comments, scrolling on its own so the map stays in
- * view, beside the cards, as many to a row as their pane has room for.
+ * From 840dp: a side pane with the mosaic, header, hero, likes and comments card, Together with, training load and the All data row (or All
+ * data itself, once opened there), scrolling on its own so it stays in view, beside the cards, their strips two to a row once their pane
+ * has room.
  */
 @Composable
 private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, contentPadding: PaddingValues) {
     val page = state.page
     val paneState = rememberLazyListState()
-    val cardsState = rememberLazyGridState()
+    val cardsState = rememberLazyListState()
     val padding = contentPadding + PaddingValues(CARD_PADDING)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
         Box(Modifier.width(SIDE_PANE_WIDTH).fillMaxHeight()) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                state = paneState,
-                contentPadding = padding,
-                verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
-            ) {
-                // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
-                item(key = "refresh") {
-                    RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
+            val allData = state.allData
+            if (allData != null) {
+                // Keyed on where it opened, so a second Show all starts there afresh.
+                key(allData) {
+                    val dataState = rememberLazyListState()
+                    ActivityDataList(
+                        state.data,
+                        dataState,
+                        padding,
+                        onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) },
+                        before = { PaneDataHeader(state) },
+                    )
+                    AppVerticalScrollbar(dataState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
                 }
-                item(key = "media") { PageMedia(state) }
-                item(key = "header") { Header(state) }
-                item(key = "hero") { HeroRow(page.hero) }
-                item(key = "likes") { Likes(state) }
-                if (state.showsGroup) item(key = "group") { TogetherWith(state) }
-                item(key = "avgMax") { AvgMaxTable(page.avgMax) }
-                item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
-                item(key = "stats") { StatsList(page.stats, onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) }) }
-                comments(state.commentsState, state.reporting)
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    state = paneState,
+                    contentPadding = padding,
+                    verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
+                ) {
+                    // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
+                    item(key = "refresh") {
+                        RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
+                    }
+                    item(key = "media") { PageMedia(state) }
+                    item(key = "header") { Header(state) }
+                    item(key = "hero") { HeroCard(page.hero) }
+                    item(key = "social") { Social(state) }
+                    if (state.showsGroup) item(key = "group") { TogetherWith(state) }
+                    item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
+                    if (ActivityDataTexts.offered(state.data)) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
+                }
+                AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
-            AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
-        Box(Modifier.weight(1f, fill = false).widthIn(max = CARDS_MAX_WIDTH).fillMaxHeight()) {
-            // As many columns as fit cards CARD_MIN_WIDTH wide; laps and the other tables, segments and lifts span them all.
-            val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-            LazyVerticalGrid(
-                GridCells.Adaptive(CARD_MIN_WIDTH),
+        BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CARDS_MAX_WIDTH).fillMaxHeight()) {
+            val columns = if (maxWidth >= TWO_CARD_COLUMNS) 2 else 1
+            val rows = cardRows(state, columns)
+            val tops = remember { CardTops() }
+            LazyColumn(
                 Modifier.fillMaxSize(),
                 state = cardsState,
                 contentPadding = padding,
                 verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
-                horizontalArrangement = Arrangement.spacedBy(ITEM_GAP),
             ) {
-                state.page.charts?.let { charts ->
-                    val onSetThresholds = { state.eventSink(ActivityDetailEvent.OpenTrainingZones) }
-                    items(
-                        state.page.cards,
-                        key = { "cards/" + it.section.name },
-                        span = { if (it.section in FULL_WIDTH) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-                    ) { card ->
-                        val sources = state.chartSources.firstOrNull { it.section == card.section }?.members
-                        MetricCardUi(card, charts, Modifier.fillMaxWidth(), state.chartsMissingZones, onSetThresholds, sources)
-                    }
-                }
-                if (state.segments.isNotEmpty()) item(key = "segments", span = full) { SegmentEfforts(state) }
-                if (state.lifts.isNotEmpty()) item(key = "lifts", span = full) { LiftRides(state) }
+                // Always the first item, empty until the charts load: a list keeps its first item where it is when items arrive
+                // above it, so the segments would otherwise stay at the top and push the cards above the fold.
+                item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops) }
+                segments(state)
+                lifts(state)
             }
             AppVerticalScrollbar(cardsState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
     }
-    LoadMoreNearTheEnd(paneState, state.commentsState)
 }
 
-/** The metric cards, [columns] to a row; laps and the other tables take a row of their own. */
-private fun LazyListScope.metricCards(state: ActivityDetailPage, columns: Int) {
-    val charts = state.page.charts ?: return
-    val rows = mutableListOf<List<MetricCard>>()
-    for (card in state.page.cards) {
-        val last = rows.lastOrNull()
-        when {
-            card.section in FULL_WIDTH || columns == 1 -> rows += listOf(card)
-            last != null && last.size < columns && last.none { it.section in FULL_WIDTH } -> rows[rows.lastIndex] = last + card
-            else -> rows += listOf(card)
-        }
-    }
-    val onSetThresholds = { state.eventSink(ActivityDetailEvent.OpenTrainingZones) }
-    items(rows, key = { row -> "cards/" + row.joinToString("+") { it.section.name } }) { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-            row.forEach { card ->
-                val modifier = if (card.section in FULL_WIDTH) Modifier.fillMaxWidth() else Modifier.weight(1f)
-                val sources = state.chartSources.firstOrNull { it.section == card.section }?.members
-                MetricCardUi(card, charts, modifier, state.chartsMissingZones, onSetThresholds, sources)
-            }
-            if (row.none { it.section in FULL_WIDTH }) repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-}
-
-private val FULL_WIDTH = setOf(DetailSection.Laps, DetailSection.Legs, DetailSection.Lengths, DetailSection.Sets)
 private val SIDE_PANE_WIDTH = 400.dp
 private val CARDS_MAX_WIDTH = 1040.dp
-
-// Two columns from a 640dp pane (its 16dp padding each side and the 12dp gap leave each card 298dp), three from 950dp.
-private val CARD_MIN_WIDTH = 298.dp
+private val TWO_CARD_COLUMNS = 640.dp
+private val MEDIUM_MOSAIC_HEIGHT = 240.dp
 
 /**
  * Who, when and what: the author, the start, the title and type, the dive site and description, the other recordings, and what an action
@@ -316,7 +328,9 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 state.activity.author.shownName,
-                Modifier.clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenAuthor) },
+                Modifier.highlight(placement = HighlightPlacement.Bleed)
+                    .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenAuthor) }
+                    .highlightInset(compact = true),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -324,6 +338,7 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
         }
         StartLine(state.page.start)
         Text(ActivityPageTexts.heading(activity).string(), style = MaterialTheme.typography.headlineSmall)
+        val device = ActivityPageTexts.deviceLine(activity)
         ActivityPageTexts.typeLine(activity)?.let { type ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
@@ -332,8 +347,9 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                device?.let { DeviceText(it.string(), Modifier.weight(1f, fill = false)) }
             }
-        }
+        } ?: device?.let { DeviceText(it.string()) }
         DiveSiteLine(state, Modifier.padding(top = 2.dp))
         record.description?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
         Recordings(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) })
@@ -355,14 +371,19 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     }
 }
 
-/** The map and photos, the map marked with the Map category's visibility on the owner's page when it's narrower than the activity. */
+/**
+ * The map and photos as the page's mosaic (feed/activity-page-layout), the map marked with the Map category's visibility on the owner's
+ * page when it's narrower than the activity; nothing when the activity has neither.
+ */
 @Composable
-private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, height: Dp = 240.dp) {
+private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, height: Dp = MOSAIC_HEIGHT) {
     val activity = state.activity
     val media = remember(activity) { activity.mediaItems() }
+    val mosaic = remember(media, state.route) { MediaMosaic.of(state.route != null, media.size) } ?: return
     val decision = remember(activity, state.isOwn) { ModerationDecision.of(activity.labels, activity.author.labels, state.isOwn) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        MediaRow(
+        MediaMosaicUi(
+            mosaic,
             media,
             onOpen = { state.eventSink(ActivityDetailEvent.OpenMedia(it)) },
             height = height,
@@ -390,33 +411,65 @@ private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, 
     }
 }
 
-/** The like count or button, the toggle for who liked it, why a like couldn't be given, and the list once shown. */
+/** The hero figures in a hairline card; nothing when there are none. */
 @Composable
-private fun Likes(state: ActivityDetailPage, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LikeButton(state, Modifier.weight(1f))
-            // Hiding stays available if the last like goes away while the list is open.
-            if (ActivityPageTexts.showsLikesToggle(state)) {
-                AppTextButton(onClick = { state.eventSink(ActivityDetailEvent.ToggleLikesList) }) {
-                    Text(ActivityPageTexts.likesToggle(shown = state.likesList != null).string())
-                }
+private fun HeroCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
+    if (figures.isEmpty()) return
+    AppCard(modifier) { HeroRow(figures, Modifier.padding(CARD_PADDING)) }
+}
+
+/**
+ * Everything social about the activity in one card: its counts on one line (likes, with the like button on someone else's, and comments),
+ * who liked it once shown and why a like couldn't be given, then, over a hairline, its comments in brief (feed/comments), which open the
+ * Comments screen.
+ */
+@Composable
+private fun Social(state: ActivityDetailPage, modifier: Modifier = Modifier) {
+    AppCard(modifier) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+            SocialCountsRow {
+                LikeCount(state)
+                CommentCount(state.comments)
             }
+            val inset = Modifier.padding(horizontal = 12.dp)
+            state.likeError?.let { ErrorText(it, inset) }
+            state.blockError?.let { ErrorText(it, inset) }
+            state.likesList?.let { list -> LikersList(list, { state.eventSink(ActivityDetailEvent.OpenProfile(it)) }, inset) }
+            HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            CommentsPreviewBlock(state.comments, Modifier.padding(bottom = 8.dp))
         }
-        state.likeError?.let { ErrorText(it) }
-        state.likesList?.let { list -> LikersList(list, { state.eventSink(ActivityDetailEvent.OpenProfile(it)) }) }
     }
 }
 
+/**
+ * The like count, which shows or hides who liked it while anyone has (hiding stays offered if the last like goes while the list is open),
+ * after the like button on someone else's activity.
+ */
 @Composable
-private fun LikeButton(state: ActivityDetailPage, modifier: Modifier = Modifier) {
-    if (state.isOwn) {
-        Text(ActivityPageTexts.likeCount(state.activity).string(), modifier.padding(vertical = 12.dp))
-    } else {
-        Box(modifier) {
-            AppTextButton(onClick = { state.eventSink(ActivityDetailEvent.ToggleLike) }) {
-                Text(ActivityPageTexts.likeButton(state.activity).string())
-            }
-        }
-    }
+private fun LikeCount(state: ActivityDetailPage) {
+    val activity = state.activity
+    val toggles = ActivityPageTexts.showsLikesToggle(state)
+    SocialCount(
+        AppIcon.Like,
+        ActivityPageTexts.likeNumber(activity),
+        ActivityPageTexts.likeCount(activity).string(),
+        onClickLabel = ActivityPageTexts.likesToggle(shown = state.likesList != null).string(),
+        onClick = if (toggles) ({ state.eventSink(ActivityDetailEvent.ToggleLikesList) }) else null,
+        filled = activity.viewer?.like != null,
+        iconLabel = ActivityPageTexts.like.string(),
+        onIconClick = if (state.isOwn) null else ({ state.eventSink(ActivityDetailEvent.ToggleLike) }),
+    )
+}
+
+/** What recorded the activity, muted beside its type (or alone under an untitled heading), cut short when it doesn't fit. */
+@Composable
+private fun DeviceText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }

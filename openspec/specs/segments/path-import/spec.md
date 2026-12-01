@@ -48,6 +48,10 @@ When at least 90% of an agency trail path's length follows a single OSM trail pa
 - **WHEN** a region's agency path was published by an earlier import, and the region is imported again after OSM maps the same trail
 - **THEN** the new paths file no longer lists the agency path, and `publish-paths` deletes it once no region lists it
 
+#### Scenario: Most but not all, under another name
+- **WHEN** Draper's "Oak Hollow Trail" follows the OSM path "Bonneville Shoreline Trail" for 80% of its length
+- **THEN** the paths file holds Draper's path, since their names don't agree and 80% is under 90%
+
 ### Requirement: Long trails keep one path
 A trail longer than the segment length limit SHALL still be one path, its line split into pieces that each fit a path record's line limit, and a trail family's ways SHALL appear in its pieces once.
 
@@ -89,7 +93,7 @@ A path's id SHALL be derived only from its kind, its name and the source feature
 - **THEN** `publish-paths` publishes nothing
 
 ### Requirement: A published path can be refreshed
-`publish-paths` SHALL replace a published path's name, line, sport groups and sections with the paths file's when they differ, keeping its key, and SHALL name on each path the import regions whose files list it (`regions`): a held path the region's file lists gains the region, one the region listed that its file no longer holds loses it, and a path is deleted only once no region lists it, never for lying inside another region's area. A path whose record names no regions is never deleted.
+`publish-paths` SHALL replace a published path's name, line, sport groups, sections and trail attributes with the paths file's when they differ, keeping its key, and removing its `trail` when the file's path has none. It SHALL name on each path the import regions whose files list it (`regions`): a held path the region's file lists gains the region, one the region listed that its file no longer holds loses it, and a path is deleted only once no region lists it, never for lying inside another region's area. A path whose record names no regions is never deleted.
 
 #### Scenario: Trail extended in OSM
 - **WHEN** a newer extract adds 300 m to the end of a published trail's line, keeping its ends' features
@@ -110,6 +114,10 @@ A path's id SHALL be derived only from its kind, its name and the source feature
 #### Scenario: Only sections changed
 - **WHEN** a newer extract keeps Rush Trail's name, line and sport groups but newly gives it sections
 - **THEN** the path is rewritten under the same key with its sections
+
+#### Scenario: Trail attributes added
+- **WHEN** a newer paths file gives a published path `surfaces` of 100% `gravel` where its record has no `trail`
+- **THEN** the path is rewritten under the same key with that `trail`
 
 ### Requirement: The import script publishes paths last
 `scripts/segment-import.sh` SHALL run `publish-paths` after publishing and refining a region's segments, writing as the other importer commands do.
@@ -139,3 +147,115 @@ Each trail path in the paths file SHALL list the sections of its family that hol
 #### Scenario: Unridden branch
 - **WHEN** none of the Limelight section's candidates has been published
 - **THEN** the published Rush Trail names no Limelight section
+
+### Requirement: A path holds its trail attributes
+Each path in the paths file SHALL hold its trail attributes when any are known, combined over every way or feature of the path across all its sport groups, by the rules of `segments/trail-attributes`. When a path's line is split into pieces, its attributes SHALL cover the whole path. A path that `extract` keeps as an OSM path in place of an agency path that follows it SHALL hold attributes combined from both, by the precedence of `segments/trail-attributes`. A road path SHALL hold attributes too. The paths file header SHALL name a format version newer than any without trail attributes, and `publish-paths` SHALL refuse any other version. A path `publish-paths` publishes SHALL hold its file entry's attributes in `trail` when it has any.
+
+#### Scenario: Trail path attributes
+- **WHEN** extract writes the trail path "Long Trail", whose ways are tagged `sac_scale=mountain_hiking` along 60% of it and `hiking` along the rest
+- **THEN** its entry holds `sacScale: mountain_hiking`
+
+#### Scenario: OSM path filled in from agency
+- **WHEN** extract keeps an OSM path that has no trail class in place of a Forest Service path of trail class 3 that follows it
+- **THEN** the OSM path's entry holds trail class 3
+
+#### Scenario: Land manager's dog rule over OSM's
+- **WHEN** extract keeps the OSM path "Oak Vista Trail", tagged `dog=yes`, in place of the Draper City path of the same trail, whose dog rule is on leash
+- **THEN** the OSM path's entry holds `dog: leashed`, with `local` as its source
+
+#### Scenario: Older paths file refused
+- **WHEN** `publish-paths` is given a paths file written before paths held trail attributes
+- **THEN** it refuses the file, naming its version and the version it reads
+
+### Requirement: An agency path covered by an earlier dataset's path is dropped
+When at least 90% of an agency trail path's length follows a single agency trail path from a dataset its region preset lists earlier, and no OSM path covers it, extract SHALL write only the earlier dataset's path, open to the sport groups of both.
+
+#### Scenario: Draper and UGRC map the same trail
+- **WHEN** `us-utah` lists `us-ut-draper` before `us-ut-ugrc`, both map the Sadler Trail along the same line, and OSM doesn't
+- **THEN** the paths file holds only Draper's "Sadler Trail" path, crediting Draper City GIS Division
+
+#### Scenario: UGRC opens a group Draper doesn't
+- **WHEN** Draper's path is open to `run` and `hike`, and UGRC's along it to `ride`, `run` and `hike`
+- **THEN** Draper's path is open to `ride`, `run` and `hike`
+
+### Requirement: Paths carry their mapped features
+Each path in the paths file SHALL list the mapped dataset features its line lies along, as candidates do, including those of an agency path it absorbs, at most 256. `publish-paths` SHALL write them as the path's `features` and refresh them as it refreshes its other fields.
+
+#### Scenario: OSM path absorbs a Draper trail
+- **WHEN** the OSM path "Oak Vista Trail" covers Draper's Oak Vista Trail, so only the OSM path is written
+- **THEN** the OSM path lists `us-ut-draper:TC_7`
+
+#### Scenario: Features refreshed
+- **WHEN** a newer paths file lists a published path's features where its record has none
+- **THEN** the path is rewritten under the same key with those `features`
+
+### Requirement: An agency trail OSM maps under an agreeing name gives one path
+Extract SHALL also write only the OSM trail path in place of an agency trail path when all of these hold:
+- their names agree;
+- at least 60% of the agency path's length follows that OSM path, by the same test as the 90% rule;
+- the stretches that follow it add up to at least 150 m.
+
+Names SHALL agree when, after both are normalised, every word of the shorter is among the words of the longer, and the shorter keeps at least one word. Normalising SHALL:
+- lowercase the name and remove diacritics and apostrophes;
+- drop text in brackets;
+- turn other punctuation and hyphens into spaces;
+- drop each generic word of the region's language (`segments/trail-candidates`), wherever it stands.
+
+The agency path's name SHALL be compared with the OSM path's name and with the name of each section of the OSM path's family.
+
+The OSM path SHALL be kept and opened as under the 90% rule. When an OSM path covers the agency path by the 90% rule, it SHALL win. Among OSM paths that agree by name, the one the agency path follows furthest SHALL win. Extract SHALL print each fold made on names, with both paths' names, the share followed and its length in metres.
+
+#### Scenario: Same trail, same name
+- **WHEN** Draper's "Spring Hollow Trail" follows the OSM path "Spring Hollow Trail" for 88% of its 1.9 km
+- **THEN** the paths file holds only the OSM path, open to the sport groups of both
+
+#### Scenario: A longer name
+- **WHEN** Draper's "Rattle Off" follows the OSM path "Rattle Off DH Trail" for 89% of its 199 m
+- **THEN** the paths file holds only the OSM path
+
+#### Scenario: Qualifiers and punctuation
+- **WHEN** Draper's "Jacob's Ladder Trail Foot Path (Forest Service)" follows the OSM path "Jacobs Ladder Trail" for 77% of its length
+- **THEN** the names agree and the paths file holds only the OSM path
+
+#### Scenario: Agreeing with a section
+- **WHEN** Draper's "Limelight Trail" follows the OSM path "Rush Trail" for 89% of its length, and Rush's family has the section "Rush - Limelight"
+- **THEN** the paths file holds only the Rush Trail path
+
+#### Scenario: A short spur
+- **WHEN** Draper's 109 m "Red Rock Access Path" follows the OSM path "Red Rock Trail" for 72% of its length, about 78 m
+- **THEN** the paths file holds both paths, since under 150 m follows
+
+#### Scenario: A parallel trail
+- **WHEN** Draper's "Creek View Foot Path" follows the OSM path "Creek View Trail" for 50% of its length
+- **THEN** the paths file holds both paths
+
+#### Scenario: A spelling variant
+- **WHEN** Draper's "Sadler Trail" follows the OSM path "Saddler Trail"
+- **THEN** their names don't agree, and only the 90% rule can fold them
+
+### Requirement: An absorbed agency trail's candidates join its section
+When an agency trail path is written only as an OSM path, each kept candidate of the agency path's family SHALL be listed where the agency path's name agrees:
+- **The OSM path's own name:** on the path outside any section.
+- **Otherwise, a section's name:** in the first such section, in the order the path lists its sections.
+- **Neither:** outside any section.
+
+A candidate SHALL be in at most one section. A section holding only absorbed candidates SHALL be listed like any other.
+
+#### Scenario: Limelight into Rush
+- **WHEN** Draper's Limelight Trail is folded into Rush Trail, and the extract keeps "Limelight (uphill)", "Limelight (downhill)" and its spans
+- **THEN** Rush Trail's "Limelight" section holds their ids beside the OSM "Rush - Limelight" candidates
+
+#### Scenario: Rush into Rush
+- **WHEN** Draper's Rush Trail is folded into the OSM Rush Trail
+- **THEN** its candidates, such as "Rush: Gas Line (Bike Trail) → Canyon Hollow", are in no section of the path
+
+### Requirement: A section takes the media of the trail folded into it
+When an agency path is folded into an OSM path and its candidates join a section (an absorbed agency trail's candidates join its section), that section SHALL take the agency path's description and photo, each keeping the agency path's attribution and licence. When several do, the section SHALL take the first description and the first photo in the absorbed paths' id order. An absorbed path whose name agrees with the OSM path's own name SHALL pass its media to the path, never to a section, and one whose name agrees with neither SHALL pass its media to neither. The paths file SHALL hold each section's media by section name, with the photo as its source URL.
+
+#### Scenario: Limelight into Rush
+- **WHEN** Draper's Limelight Trail, which has a description and a photo, is folded into Rush Trail's Limelight section
+- **THEN** Rush Trail's Limelight section carries them credited to "Draper City GIS Division", and Rush Trail itself carries neither
+
+#### Scenario: Another name by geometry
+- **WHEN** Draper's Oak Hollow Trail is folded into Bonneville Shoreline Trail at 90% and no section's name agrees with it
+- **THEN** neither the path nor any section carries Oak Hollow's description or photo

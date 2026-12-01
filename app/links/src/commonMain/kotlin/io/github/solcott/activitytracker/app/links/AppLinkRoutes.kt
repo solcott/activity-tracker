@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
+import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
+import io.github.solcott.activitytracker.app.detail.DataSection
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsScreen
@@ -44,6 +47,8 @@ import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
+import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
@@ -55,6 +60,7 @@ import io.github.solcott.activitytracker.app.settings.SportZonesScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
+import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -99,6 +105,8 @@ object AppLinkRoutes {
             LeftElsewhereScreen::class,
             SegmentBrowseScreen::class,
             DiveSiteBrowseScreen::class,
+            // An editor over an unsaved draft (feed/activity-trim) or opened from the activity's menu, never a page to land on.
+            TrimScreen::class,
         )
 
     /**
@@ -114,7 +122,7 @@ object AppLinkRoutes {
             SEARCH -> LinkPlan(LinkTab.Search, emptyList()).takeIf { rest.isEmpty() }
             PROFILE -> profile(rest, viewer, resolve)
             SEGMENT -> place(rest, Nsid.FEED_SEGMENT, resolve) { uri, tail -> segment(uri, tail, query) }
-            TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> listOf(PathScreen(uri, query[SPORT])).takeIf { tail.isEmpty() } }
+            TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> trail(uri, tail, query) }
             DIVE_SITE -> place(rest, Nsid.FEED_DIVE_SITE, resolve) { uri, tail -> diveSite(uri, tail) }
             STARRED_SEGMENTS -> you(StarredSegmentsScreen).takeIf { rest.isEmpty() }
             FOLLOW_REQUESTS -> you(FollowRequestsScreen).takeIf { rest.isEmpty() }
@@ -144,6 +152,9 @@ object AppLinkRoutes {
             is ActivityDetailScreen -> activity(screen.uri)
             is RouteMapScreen -> activity(screen.uri, MAP)
             is MediaGalleryScreen -> activity(screen.uri, MEDIA, screen.index.toString())
+            // A section no link reads back (a stale name) is left out, so the link still opens All data.
+            is ActivityDataScreen ->
+                DataSection.named(screen.section)?.let { activity(screen.uri, DATA, it.name) } ?: activity(screen.uri, DATA)
             is EditActivityScreen -> activity(screen.uri, EDIT)
             is AddPeopleScreen -> activity(screen.activity, PEOPLE)
             is CombinePickerScreen -> activity(screen.uri, COMBINE)
@@ -151,6 +162,10 @@ object AppLinkRoutes {
             is CreateDiveSiteScreen -> activity(screen.diveUri, NEW_DIVE_SITE)
             is PostPageScreen -> owned(screen.uri, Nsid.FEED_POST, POST)
             is PostQuotesScreen -> owned(screen.uri, Nsid.FEED_POST, POST, QUOTES)
+            // Under its subject's link; how it was reached (its field focused) isn't part of it.
+            is CommentsScreen ->
+                if (AtUri.parseOrNull(screen.subject)?.collection == Nsid.FEED_POST) owned(screen.subject, Nsid.FEED_POST, POST, COMMENTS)
+                else activity(screen.subject, COMMENTS)
             is GearScreen -> owned(screen.uri, Nsid.GEAR_ITEM, GEAR)
             is ImportBatchScreen -> AppLink.of(PROFILE, screen.actor, BATCH, screen.batch)
             is SegmentScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, query = mapOf(BOARD to screen.board))
@@ -158,6 +173,8 @@ object AppLinkRoutes {
             is SegmentLeaderboardScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, LEADERBOARD, query = mapOf(BOARD to screen.board))
             is SegmentMayorsScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAYORS, query = mapOf(BOARD to screen.board))
             is PathScreen -> placed(screen.uri, Nsid.FEED_PATH, TRAIL, query = mapOf(SPORT to screen.sport))
+            is TrailReportsScreen -> placed(screen.segment, Nsid.FEED_SEGMENT, SEGMENT, REPORTS)
+            is TrailPhotosScreen -> trailPhotosLink(screen)
             is DiveSiteScreen -> placed(screen.uri, Nsid.FEED_DIVE_SITE, DIVE_SITE)
             is DiveSiteRegularsScreen -> placed(screen.uri, Nsid.FEED_DIVE_SITE, DIVE_SITE, REGULARS)
             StarredSegmentsScreen -> AppLink.of(STARRED_SEGMENTS)
@@ -230,27 +247,34 @@ object AppLinkRoutes {
             when (tail) {
                 emptyList<String>() -> null
                 listOf(MAP) -> RouteMapScreen(uri)
+                listOf(DATA) -> ActivityDataScreen(uri)
+                listOf(COMMENTS) -> CommentsScreen(uri)
                 listOf(NEW_SEGMENT) -> CreateSegmentScreen(uri)
                 listOf(NEW_DIVE_SITE) -> CreateDiveSiteScreen(uri)
                 // The owner's forms: anyone else gets the activity itself.
                 listOf(EDIT) -> EditActivityScreen(uri).takeIf { own }
                 listOf(PEOPLE) -> AddPeopleScreen(uri).takeIf { own }
                 listOf(COMBINE) -> CombinePickerScreen(uri).takeIf { own }
-                else ->
-                    tail
-                        .takeIf { it.size == 2 && it[0] == MEDIA }
-                        ?.get(1)
-                        ?.toIntOrNull()
-                        ?.takeIf { it >= 0 }
-                        ?.let { MediaGalleryScreen(uri, it) } ?: return null
+                else -> sectionPage(uri, tail) ?: return null
             }
         return listOfNotNull(activity, page)
+    }
+
+    /** `/media/{index}` or `/data/{section}` after an activity: the gallery at a photo, or All data at a section. */
+    private fun sectionPage(uri: String, tail: List<String>): Screen? {
+        if (tail.size != 2) return null
+        return when (tail[0]) {
+            MEDIA -> tail[1].toIntOrNull()?.takeIf { it >= 0 }?.let { MediaGalleryScreen(uri, it) }
+            DATA -> DataSection.named(tail[1])?.let { ActivityDataScreen(uri, it.name) }
+            else -> null
+        }
     }
 
     private fun postChain(uri: String, tail: List<String>): List<Screen>? =
         when (tail) {
             emptyList<String>() -> listOf(PostPageScreen(uri))
             listOf(QUOTES) -> listOf(PostPageScreen(uri), PostQuotesScreen(uri))
+            listOf(COMMENTS) -> listOf(PostPageScreen(uri), CommentsScreen(uri))
             else -> null
         }
 
@@ -278,9 +302,35 @@ object AppLinkRoutes {
             listOf(MAP) -> listOf(SegmentScreen(uri), SegmentMapScreen(uri))
             listOf(LEADERBOARD) -> listOf(SegmentScreen(uri, board), SegmentLeaderboardScreen(uri, board = board))
             listOf(MAYORS) -> listOf(SegmentScreen(uri, board), SegmentMayorsScreen(uri, board = board))
-            else -> null
+            listOf(REPORTS) -> listOf(SegmentScreen(uri, board), TrailReportsScreen(uri))
+            else -> photoStart(tail)?.let { listOf(SegmentScreen(uri, board), TrailPhotosScreen(segment = uri, start = it)) }
         }
     }
+
+    private fun trail(uri: String, tail: List<String>, query: Map<String, String>): List<Screen>? {
+        val path = PathScreen(uri, query[SPORT])
+        return when (tail) {
+            emptyList<String>() -> listOf(path)
+            // A trail's or its section's official photo: `photos/official`, the section as `?section=` (segments/path-media).
+            listOf(PHOTOS, OFFICIAL) -> listOf(path, TrailPhotosScreen(path = uri, section = query[SECTION], official = true))
+            else -> photoStart(tail)?.let { listOf(path, TrailPhotosScreen(path = uri, start = it)) }
+        }
+    }
+
+    /** The photo a `photos/{start}` tail opens at, from 0. */
+    private fun photoStart(tail: List<String>): Int? =
+        tail.takeIf { it.size == 2 && it[0] == PHOTOS }?.get(1)?.toIntOrNull()?.takeIf { it >= 0 }
+
+    /**
+     * A segment's or a trail's photos, under its page: `…/photos/{start}`, counting riders' photos; a trail's opened on its official photo
+     * `…/photos/official`, with `?section=` for a section's.
+     */
+    private fun trailPhotosLink(screen: TrailPhotosScreen): AppLink? =
+        screen.segment?.let { placed(it, Nsid.FEED_SEGMENT, SEGMENT, PHOTOS, screen.start.toString()) }
+            ?: screen.path?.let { path ->
+                if (screen.official) placed(path, Nsid.FEED_PATH, TRAIL, PHOTOS, OFFICIAL, query = mapOf(SECTION to screen.section))
+                else placed(path, Nsid.FEED_PATH, TRAIL, PHOTOS, screen.start.toString())
+            }
 
     private fun diveSite(uri: String, tail: List<String>): List<Screen>? =
         when (tail) {
@@ -412,14 +462,20 @@ object AppLinkRoutes {
     private const val BATCH = "batch"
     private const val MAP = "map"
     private const val MEDIA = "media"
+    private const val DATA = "data"
     private const val EDIT = "edit"
     private const val PEOPLE = "people"
     private const val COMBINE = "combine"
     private const val NEW_SEGMENT = "new-segment"
     private const val NEW_DIVE_SITE = "new-dive-site"
     private const val QUOTES = "quotes"
+    private const val COMMENTS = "comments"
     private const val LEADERBOARD = "leaderboard"
     private const val MAYORS = "mayors"
+    private const val REPORTS = "reports"
+    private const val PHOTOS = "photos"
+    private const val OFFICIAL = "official"
+    private const val SECTION = "section"
     private const val REGULARS = "regulars"
     private const val ACCOUNT = "account"
     private const val ACTIVITY_DEFAULTS = "activity-defaults"

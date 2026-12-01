@@ -14,7 +14,6 @@ struct ActivityDetailsSections: View {
     var enabled = true
 
     @State private var titleModel: TextFieldModel
-    @State private var description: TextFieldModel
     @State private var diveSite: TextFieldModel?
 
     init(title: KotlinTextFieldState, titleHint: (any AppText)?, fields: ActivityDetailsFields, enabled: Bool = true) {
@@ -23,26 +22,87 @@ struct ActivityDetailsSections: View {
         self.fields = fields
         self.enabled = enabled
         _titleModel = State(initialValue: TextFieldModel(title))
-        _description = State(initialValue: TextFieldModel(fields.about))
         _diveSite = State(initialValue: fields.diveSite.map { TextFieldModel($0) })
     }
 
     var body: some View {
         Section {
-            AppTextField(
-                label: .detailsTitleLabel, model: titleModel, state: title, layout: .row, hint: titleHint.map { Text($0) })
+            ActivityTitleField(label: .detailsTitleLabel, model: titleModel, state: title, hint: titleHint.map { Text($0) })
             if let diveSite, let site = fields.diveSite {
                 AppTextField(label: .detailsDiveSiteLabel, model: diveSite, state: site, layout: .row)
             }
         }
         .disabled(!enabled)
+        ActivityDescriptionSection(state: fields.about, enabled: enabled)
+        ActivityPhotosSection(fields: fields, enabled: enabled)
+        if let preview = fields.cardPreview {
+            CardPreviewSection(field: preview, send: { fields.eventSink($0) })
+                .disabled(!enabled)
+        }
+    }
+}
+
+/// What the activity's feed card shows (feed/feed-cards), as the shared form's picker: automatic, or each preview the activity has
+/// something for, Kotlin's `CardPreviewField`, with what it does in the section's footer.
+struct CardPreviewSection: View {
+    let field: CardPreviewField
+    let send: (any DetailsEvent) -> Void
+
+    var body: some View {
+        let options = field.options.elements(as: CardPreviewOption.self)
+        Section {
+            AppPickerRow(
+                String(localized: .cardPreviewTitle),
+                selection: Binding(get: { Int(field.chosenIndex) }, set: { send(field.choose(index: Int32($0))) }),
+                options: Array(options.indices),
+                optionLabel: { options.indices.contains($0) ? AppStrings.string(options[$0].label) : "" })
+        } footer: {
+            Text(.cardPreviewHelp)
+        }
+    }
+}
+
+/// What the athlete writes about an activity, a multi-line field in a section of its own (the shared `ActivityDescriptionField`): the
+/// details form's description, also on manual entry and Record. Its field follows its Kotlin state, with a counter as `ActivityTitleField`
+/// has.
+struct ActivityDescriptionSection: View {
+    let state: KotlinTextFieldState
+    var enabled = true
+
+    @State private var model: TextFieldModel
+
+    init(state: KotlinTextFieldState, enabled: Bool = true) {
+        self.state = state
+        self.enabled = enabled
+        _model = State(initialValue: TextFieldModel(state))
+    }
+
+    var body: some View {
         Section {
             AppTextField(
-                label: .detailsDescriptionLabel, model: description, state: fields.about, layout: .multiline,
-                hint: Text(.detailsDescriptionPlaceholder))
+                label: .detailsDescriptionLabel, model: model, state: state, layout: .multiline,
+                hint: Text(.detailsDescriptionPlaceholder),
+                supportingText: ActivityTextLimits.shared.descriptionCounter(text: model.text).map { AppStrings.string($0) },
+                isError: !ActivityTextLimits.shared.descriptionFits(text: model.text))
         }
         .disabled(!enabled)
-        ActivityPhotosSection(fields: fields, enabled: enabled)
+    }
+}
+
+/// An activity's title in a form's row, on every form that writes one (the shared `ActivityTitleField`), with its counter under it once
+/// it nears its limit, red past it. The counter follows the text the field holds, ahead of the state, so it changes as each letter is
+/// typed; Save follows the state's own rule (`textsFit`). No rule refuses typing, so a title already too long can still be shortened.
+struct ActivityTitleField: View {
+    let label: LocalizedStringResource
+    let model: TextFieldModel
+    let state: KotlinTextFieldState
+    var hint: Text?
+
+    var body: some View {
+        AppTextField(
+            label: label, model: model, state: state, layout: .row, hint: hint,
+            supportingText: ActivityTextLimits.shared.titleCounter(text: model.text).map { AppStrings.string($0) },
+            isError: !ActivityTextLimits.shared.titleFits(text: model.text))
     }
 }
 
@@ -92,10 +152,7 @@ struct ActivityPhotosSection: View {
             picked = []
             preparing = true
             Task {
-                var photos: [PickedPhoto] = []
-                for item in items {
-                    await PhotoPick.app.pick({ try await item.loadTransferable(type: Data.self) }) { photos.append($0) }
-                }
+                let photos = await PhotoPick.app.pickAll(items)
                 preparing = false
                 if !photos.isEmpty { fields.eventSink(DetailsEvent.PhotosPicked(photos: photos)) }
             }
@@ -130,22 +187,9 @@ private struct PhotoTile: View {
     let remove: () -> Void
 
     var body: some View {
-        picture
-            .frame(width: 88, height: 88)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(alignment: .topTrailing) {
-                Button(action: remove) {
-                    Image(systemName: "xmark.circle.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.5))
-                        .font(.title3)
-                }
-                .buttonStyle(.plain)
-                .padding(4)
-                .accessibilityLabel(Text(.detailsRemovePhoto))
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(.detailsPhoto))
+        RemovablePhotoTile(size: 88, label: Text(.detailsPhoto), removeLabel: Text(.detailsRemovePhoto), remove: remove) {
+            picture
+        }
     }
 
     @ViewBuilder private var picture: some View {
@@ -283,14 +327,11 @@ struct ActivityTypeRow: View {
             FlowRow {
                 ForEach(choices, id: \.key) { type in
                     let chosen = type.key == selected.key
-                    Button {
+                    AppChip(filled: chosen) {
                         field.eventSink(ActivityTypeEvent.Select(type: type))
                     } label: {
                         Text(LabelText.shared.activityType(type: type))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(chosen ? AnyShapeStyle(Color(.onAccent)) : AnyShapeStyle(.tint))
                     }
-                    .typeChip(chosen: chosen)
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             }
@@ -300,25 +341,17 @@ struct ActivityTypeRow: View {
     }
 }
 
-extension View {
-    @ViewBuilder fileprivate func typeChip(chosen: Bool) -> some View {
-        if chosen {
-            buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small).fixedSize()
-        } else {
-            buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).fixedSize()
-        }
-    }
-}
-
 /// Every type to choose one from: a search field, the quick types while nothing is typed, then each category, a sport with sub-sports
-/// under it collapsed until disclosed. While something is typed it lists every match (`SportTypeGroups.matching`, the shared rule),
-/// expanded. A collapsed sport whose sub-sport is chosen names it under its label. Choosing closes the sheet.
+/// under it collapsed until disclosed, the athlete's most tracked first (`ActivityTypeField.groups`, the shared rule). While something is
+/// typed it lists every match, expanded. The categories fold to a row each under All types, the chosen type's open. A collapsed sport
+/// whose sub-sport is chosen names it under its label. Choosing closes the sheet.
 struct ActivityTypeSheet: View {
     let field: ActivityTypeField
     /// Leaves out types that can't use GPS, quick types included, for recording.
     var outdoorOnly = false
     @State private var query: String
     @State private var expanded: Set<String>
+    @State private var openCategories: Set<SportCategory>
     @Environment(\.dismiss) private var dismiss
 
     /// `query` starts the search typed and `expanded` the sports disclosed (by their token), for a preview or snapshot.
@@ -327,11 +360,14 @@ struct ActivityTypeSheet: View {
         self.outdoorOnly = outdoorOnly
         _query = State(initialValue: query)
         _expanded = State(initialValue: expanded)
+        let all = field.groups(query: "", source: CatalogText.shared, outdoorOnly: outdoorOnly).elements(as: SportTypeGroup.self)
+        let selected = field.selected.key
+        _openCategories = State(initialValue: categoriesHolding(all) { $0.key == selected })
     }
 
     var body: some View {
         let searching = SportTypeSearch.shared.searching(query: query)
-        let groups = SportTypeGroups.shared.matching(query: query, source: CatalogText.shared, outdoorOnly: outdoorOnly)
+        let groups = field.groups(query: query, source: CatalogText.shared, outdoorOnly: outdoorOnly)
             .elements(as: SportTypeGroup.self)
         NavigationStack {
             List {
@@ -345,26 +381,13 @@ struct ActivityTypeSheet: View {
                 if groups.isEmpty {
                     Text(.sportPickerNoMatches).foregroundStyle(.secondary)
                 }
-                ForEach(groups, id: \.category) { group in
-                    Section {
-                        ForEach(group.rows.elements(as: SportTypeRow.self), id: \.type.key) { sport in
-                            let nested = sport.nested.elements(as: KotlinActivityType.self)
-                            if nested.isEmpty {
-                                choice(sport.type)
-                            } else {
-                                // A search shows every match, so none hides behind a collapsed sport.
-                                DisclosureGroup(isExpanded: searching ? .constant(true) : isExpanded(sport.type.sport)) {
-                                    ForEach(nested, id: \.key) { choice($0) }
-                                } label: {
-                                    choice(
-                                        sport.type,
-                                        hidden: searching || expanded.contains(sport.type.sport) ? nil : hiddenChoice(in: nested))
-                                }
-                            }
-                        }
-                    } header: {
-                        Text(group.label)
-                    }
+                SportTypeGroupsList(
+                    groups: groups, searching: searching, expanded: $expanded, openCategories: $openCategories,
+                    foldedTitle: Text(.sportPickerAllTypes)
+                ) { group in
+                    Text(group.label)
+                } row: { type, collapsed in
+                    choice(type, hidden: hiddenChoice(in: collapsed))
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.sportPickerSearch))
@@ -383,12 +406,6 @@ struct ActivityTypeSheet: View {
     /// The chosen type when it is one of `nested`, which a collapsed sport names under its label.
     private func hiddenChoice(in nested: [KotlinActivityType]) -> KotlinActivityType? {
         nested.first { $0.key == field.selected.key }
-    }
-
-    private func isExpanded(_ sport: String) -> Binding<Bool> {
-        Binding(
-            get: { expanded.contains(sport) },
-            set: { open in if open { expanded.insert(sport) } else { expanded.remove(sport) } })
     }
 
     private func choice(_ type: KotlinActivityType, hidden: KotlinActivityType? = nil) -> some View {

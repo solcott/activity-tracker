@@ -1,14 +1,25 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.location.toE7
 
 /**
- * One segment's line on a map of many (segments/segment-browse): [uri] names it in selections, [polyline] is its line at precision 5, and a
- * [lift] is drawn muted and can't be selected.
+ * One segment's line on a map of many (segments/segment-browse): [uri] names it in selections, [polyline] is its line at precision 5, a
+ * [lift] is drawn muted and can't be selected, and a run is drawn in its [rating]'s colour (segments/trail-ratings; null unrated). A line
+ * that isn't a [trail] (a dive site's outline) is never rated and keeps the accent colour.
  */
-@Immutable data class MapSegmentLine(val uri: String, val polyline: String, val lift: Boolean = false)
+@Immutable
+data class MapSegmentLine(
+    val uri: String,
+    val polyline: String,
+    val lift: Boolean = false,
+    val rating: TrailRating? = null,
+    val trail: Boolean = true,
+    /** Riders' newest report says it's closed (segments/trail-reports): the map marks it "Closed", in words as well as colour. */
+    val closed: Boolean = false,
+)
 
 /**
  * What a map shows, in 1e-7 degrees: the box it covers and its centre. [tooWide] when the box is wider than one degree on either side,
@@ -56,9 +67,12 @@ data class MapCameraRequest(
     val zoom: Double = DEFAULT_ZOOM,
     val bounds: MapBounds? = null,
 ) {
-    /** The camera this request asks for on a map [width] by [height], in the map's units (dp, points), as each map applies it. */
-    fun frame(width: Double, height: Double): MapFrame =
-        bounds?.let { MapFrame.fit(it, width, height) } ?: MapFrame(latitude = lat, longitude = lng, zoom = zoom)
+    /**
+     * The camera this request asks for on a map [width] by [height], in the map's units (dp, points), as each map applies it, a box framed
+     * in what [bottom] (a sheet over the map's lower part) leaves open.
+     */
+    fun frame(width: Double, height: Double, bottom: Double = 0.0): MapFrame =
+        bounds?.let { MapFrame.fit(it, width, height, bottom = bottom) } ?: MapFrame(latitude = lat, longitude = lng, zoom = zoom)
 
     companion object {
         /** About 10 km across on a phone: a town and its trails. */

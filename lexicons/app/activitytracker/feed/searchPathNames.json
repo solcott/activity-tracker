@@ -16,7 +16,8 @@
           "maxLng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
           "nearLat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees. The centre results are ordered from within a match, with nearLng or not at all." },
           "nearLng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." },
-          "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"], "description": "Count only segments of this sport group." },
+          "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"], "description": "Count only segments of this sport group." },
+          "sports": { "type": "array", "maxLength": 7, "items": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"] }, "description": "Count only segments of these sport groups; when given, sport is ignored." },
           "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 30 },
           "cursor": { "type": "string" }
         }

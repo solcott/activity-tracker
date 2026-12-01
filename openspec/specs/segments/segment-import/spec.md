@@ -94,7 +94,7 @@ With `publish --all`, the file only chooses which candidates: what `publish` wri
 - **THEN** the segment `publish` writes has the staged line and name
 
 ### Requirement: A published segment carries its candidate's data
-A segment the importer publishes SHALL be a `feed.segment` in the service account's repo, with the candidate's sport group, kind, name, line, source and licence, its attribution when it has one, and `oneWay: true` when the candidate is one-way, keyed by the candidate's id. It SHALL be indexed, matched and given a status like any other segment.
+A segment the importer publishes SHALL be a `feed.segment` in the service account's repo, keyed by the candidate's id. It SHALL hold the candidate's sport group, kind, name, line, source and licence, its attribution when it has one, `oneWay: true` when the candidate is one-way, and the candidate's trail attributes, as `importer.checkSegmentCandidates` returns them, in `trail` when it has any. It SHALL be indexed, matched and given a status like any other segment.
 
 #### Scenario: Segment written
 - **WHEN** `publish` publishes a ridden Vermont ride candidate named "Hogback Trail"
@@ -115,6 +115,18 @@ A segment the importer publishes SHALL be a `feed.segment` in the service accoun
 #### Scenario: One-way segment written
 - **WHEN** `publish` publishes the one-way `ride` candidate "Clarks"
 - **THEN** its `feed.segment` holds `oneWay: true`, and the `run` and `hike` segments published from the trail's two-way candidates don't
+
+#### Scenario: Segment written with trail attributes
+- **WHEN** `publish` publishes a candidate whose check returns `surfaces` of 100% `gravel` and `dog: leashed`
+- **THEN** its `feed.segment` holds a `trail` with those attributes
+
+#### Scenario: Segment written without trail attributes
+- **WHEN** `publish` publishes a candidate whose check returns no trail attributes
+- **THEN** its `feed.segment` has no `trail`
+
+#### Scenario: Mapped dataset segment written
+- **WHEN** `publish` publishes a ridden candidate from Draper City's trails
+- **THEN** its `feed.segment` has `source` `agency`, `license` `CC-BY-4.0` and the attribution "Draper City GIS Division"
 
 ### Requirement: Publishing never doubles or rewrites a segment
 `publish` SHALL write a segment only where the service account has no record under that candidate's id. Running `publish` again, or running it before the AppView has indexed an earlier run's segments, SHALL leave each published segment as it is. A candidate the duplicate check finds only its own published segment for SHALL be reported as already published, not as a duplicate.
@@ -150,7 +162,7 @@ A commit of the importer's refused because it would create a key the repo alread
 - **THEN** the commit is refused, sent again without that candidate, which is reported as already published, and its segment is left as the other run wrote it
 
 ### Requirement: The importer never edits or deletes its segments
-Neither `stage` nor `publish` SHALL change or delete a segment once it's published, even when its trail is changed or removed in OSM, so its efforts and leaderboards stay. `refine` SHALL change only a segment's line, name and `oneWay`, and only as their own requirements allow; no importer command SHALL delete a segment.
+Neither `stage` nor `publish` SHALL change or delete a segment once it's published, even when its trail is changed or removed in OSM, so its efforts and leaderboards stay. `refine` SHALL change only a segment's line, name, `oneWay`, `climb` and `trail`, and only as their own requirements allow. No importer command SHALL delete a segment.
 
 #### Scenario: Trail removed from OSM
 - **WHEN** a published candidate's trail is gone from a newer extract, and the region is staged again
@@ -211,11 +223,11 @@ Neither `stage` nor `publish` SHALL change or delete a segment once it's publish
 - **THEN** the second run renames nothing
 
 ### Requirement: Region presets fetch an import's inputs
-The repository SHALL keep a preset for each importable region, naming its OpenStreetMap extract, its bounding box, the agency datasets that cover it and its language. Fetching a region SHALL download the extract, filtered to the features the importer reads, each named agency's trails that touch the box, and the terrain tiles covering the box. Importing a region by its id alone SHALL fetch its inputs and then extract (with that terrain), stage, publish and refine it.
+The repository SHALL keep a preset for each importable region, naming its OpenStreetMap extract, its bounding box, the agency datasets and mapped datasets (`segments/trail-datasets`) that cover it, most specific first, and its language. Fetching a region SHALL download the extract, filtered to the features the importer reads, each named agency's trails and mapped dataset's features that touch the box, and the terrain tiles covering the box. Importing a region by its id alone SHALL fetch its inputs and then extract (with that terrain), stage, publish and refine it.
 
 #### Scenario: Import Utah by name
 - **WHEN** an operator runs the import script with only `us-utah`
-- **THEN** it fetches Utah's OpenStreetMap extract, its Forest Service, Park Service and BLM trails and the terrain tiles over its box, and then extracts with that terrain, stages, publishes and refines `us-utah`
+- **THEN** it fetches Utah's OpenStreetMap extract, its Forest Service, Park Service and BLM trails, Draper City's trails, UGRC's trails and the terrain tiles over its box, and then extracts with that terrain, stages, publishes and refines `us-utah`
 
 #### Scenario: Extract unchanged
 - **WHEN** an operator fetches a region again and Geofabrik's extract hasn't changed
@@ -269,3 +281,62 @@ A segment the importer publishes SHALL hold its candidate's climb, as returned b
 #### Scenario: Refining twice
 - **WHEN** an operator runs `refine` twice with the same file
 - **THEN** the second run changes no segment's `climb`
+
+### Requirement: Refine keeps a segment's trail attributes current
+`refine` SHALL set the `trail` of each segment the importer published under one of the file's candidate ids to its candidate's trail attributes when the two differ, removing it when the candidate has none. It SHALL do so whether or not it changes the segment's line, in the same write as any change to its line, name, `oneWay` or `climb`, and SHALL report how many segments' attributes it changed. Two attribute sets that differ only in the order of their fields SHALL count as equal.
+
+#### Scenario: Attributes backfilled
+- **WHEN** `refine` runs with a newer candidates file over a segment published with no `trail`, and its candidate has `surfaces` of 100% `dirt`
+- **THEN** the segment is rewritten under the same key with that `trail`, and its efforts stay
+
+#### Scenario: Attributes unchanged
+- **WHEN** a segment's `trail` already equals its candidate's attributes
+- **THEN** `refine` doesn't rewrite it for its attributes
+
+#### Scenario: Attribute removed in OSM
+- **WHEN** a segment's `trail` holds `lit: yes`, and its candidate in the newer file has no attributes
+- **THEN** `refine` removes the segment's `trail`
+
+### Requirement: Colorado has a region preset
+The repository SHALL keep a `us-colorado` preset naming Geofabrik's Colorado extract, the box from 109.06°W 36.99°N to 102.04°W 41.00°N, the Forest Service, Park Service and BLM, the mapped datasets `us-co-jeffco-open-space` and `us-co-denver-trails`, and the language `en`.
+
+#### Scenario: Import Colorado by name
+- **WHEN** an operator runs the import script with only `us-colorado`
+- **THEN** it fetches Colorado's OpenStreetMap extract, its Forest Service, Park Service and BLM trails, Jefferson County's and Denver's trails and the terrain tiles over its box, and then extracts, stages, publishes and refines `us-colorado`
+
+#### Scenario: Jefferson County candidate credited
+- **WHEN** `publish` publishes a ridden candidate from Jefferson County's open space trails
+- **THEN** its `feed.segment` has `source` `agency`, `license` `public-domain` and the attribution "Jefferson County"
+
+### Requirement: An import run writes its datasets' quality
+`extract` SHALL write, beside its candidates file, a quality report for the run holding each dataset's agreement, completeness, freshness and suspect-line counts (`segments/trail-data-quality`), and SHALL print a one-line summary per dataset in its log. Each candidate it writes SHALL name its dataset.
+
+#### Scenario: Utah run
+- **WHEN** an operator extracts `us-utah` with OSM, USFS, BLM and Draper
+- **THEN** the run writes a quality report with a section for each of the four, and logs one summary line for each
+
+#### Scenario: Candidate dataset
+- **WHEN** `extract` writes a candidate cut from an NPS line
+- **THEN** the candidate names the dataset `nps`
+
+### Requirement: Finishing a run sends its quality report
+When `stage` finishes a run, it SHALL send that run's quality report to the AppView with it, so the report replaces the region's earlier one. A run staged without a quality report SHALL finish as before and leave the region's earlier report in place.
+
+#### Scenario: Report sent
+- **WHEN** an operator stages `us-utah` with its quality report beside the candidates file
+- **THEN** once the run finishes, the AppView holds that report for `us-utah`
+
+#### Scenario: Older candidates file
+- **WHEN** an operator stages a candidates file with no quality report beside it
+- **THEN** the run finishes, and the AppView keeps `us-utah`'s earlier report
+
+### Requirement: Published segments carry their mapped features
+A segment the importer publishes SHALL hold its candidate's mapped features in `features` when it has any. Refining SHALL replace a published segment's `features` with its candidate's when they differ, and remove them when the candidate has none. The AppView SHALL index `features` only from the importer's records.
+
+#### Scenario: Segment written with features
+- **WHEN** `publish` publishes a candidate listing `us-ut-draper:TC_7`
+- **THEN** its `feed.segment` holds `features` with `us-ut-draper:TC_7`
+
+#### Scenario: Already published OSM segment
+- **WHEN** an OSM segment in Corner Canyon was published before Draper was imported, and a later `refine` finds its candidate lying along `us-ut-draper:TC_7`
+- **THEN** the segment is rewritten under the same key with those `features`

@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearType
@@ -75,7 +74,7 @@ object ImportActivityTexts {
     /** Reading files…, with how many files and activities so far once it knows. */
     fun reading(progress: ReadProgress?): AppText =
         if (progress == null) AppText.named("import_reading")
-        else AppText.named("import_reading_progress", whole(progress.files), whole(progress.activities))
+        else AppText.named("import_reading_progress", AppText.whole(progress.files), AppText.whole(progress.activities))
 
     /** "Morning Mountain Bike Ride": the part of the day, then the type. */
     fun defaultTitle(title: DefaultTitle): AppText =
@@ -93,9 +92,10 @@ object ImportActivityTexts {
     fun save(saving: Boolean): AppText = LabelText.save(saving)
 
     fun savingProgress(saving: SavingImport): AppText =
-        AppText.named("import_saving_progress", whole(saving.progress.queued), whole(saving.progress.total))
+        AppText.named("import_saving_progress", AppText.whole(saving.progress.queued), AppText.whole(saving.progress.total))
 
-    fun stopped(stopped: StoppedImport): AppText = AppText.named("import_stopped", whole(stopped.saved), whole(stopped.total))
+    fun stopped(stopped: StoppedImport): AppText =
+        AppText.named("import_stopped", AppText.whole(stopped.saved), AppText.whole(stopped.total))
 
     /** "Threshold power: 231 W → 240 W", or "Run · Threshold power: …" for a sport's own threshold. */
     fun thresholdChange(change: ThresholdChange): AppText {
@@ -118,12 +118,16 @@ object ImportActivityTexts {
     private fun thresholdValue(threshold: String, value: Long?): AppText =
         when {
             value == null -> AppText.named("value_missing")
-            threshold == Threshold.FUNCTIONAL_THRESHOLD_POWER -> AppText.named("unit_watts", whole(value))
-            else -> AppText.named("unit_bpm", whole(value))
+            threshold == Threshold.FUNCTIONAL_THRESHOLD_POWER -> AppText.named("unit_watts", AppText.whole(value))
+            else -> AppText.named("unit_bpm", AppText.whole(value))
         }
 
     /** The route the preview draws, with its breaks; null for an indoor activity. */
     fun routeMap(preview: ImportPreview): RouteMap? = preview.polyline?.let { RouteMap.of(it, preview.polylineGaps) }
+
+    /** [routeMap] with the [kept] part of a trim chosen before saving drawn over the cut (feed/activity-trim); [routeMap] without one. */
+    fun routeMap(preview: ImportPreview, kept: String?): RouteMap? =
+        preview.polyline?.let { RouteMap.of(it, preview.polylineGaps, highlight = kept) }
 
     /** The map's lock when the Map category is narrower than the activity ("Map · Only me"), and what a screen reader says for it. */
     fun mapLock(page: ActivityPageContent): AppText? = page.mapMark?.let { VisibilityTexts.lock(DetailCategory.MAP, it) }
@@ -196,9 +200,9 @@ object ImportActivityTexts {
         listOfNotNull(
                 AppText.named("import_duplicates_checking").takeIf { check == DuplicateCheck.Checking },
                 AppText.named("import_duplicates_failed").takeIf { check == DuplicateCheck.Failed },
-                plural("import_duplicates_existing", existing).takeIf { existing > 0 },
-                plural("import_duplicates_in_file", inFile).takeIf { inFile > 0 },
-                plural("import_duplicates_copies", copies).takeIf { copies > 0 },
+                AppText.count("import_duplicates_existing", existing).takeIf { existing > 0 },
+                AppText.count("import_duplicates_in_file", inFile).takeIf { inFile > 0 },
+                AppText.count("import_duplicates_copies", copies).takeIf { copies > 0 },
                 AppText.named("import_duplicates_unchecked").takeIf { existing + inFile > 0 },
             )
             .takeIf { it.isNotEmpty() }
@@ -216,7 +220,7 @@ object ImportActivityTexts {
     fun offersRetry(check: DuplicateCheck): Boolean = check == DuplicateCheck.Failed
 
     /** "5 activities found". */
-    fun found(batch: ImportBatch): AppText = plural("import_batch_found", batch.rows.size)
+    fun found(batch: ImportBatch): AppText = AppText.count("import_batch_found", batch.rows.size)
 
     /** What an account export brings, and whether it says who could see each activity. */
     fun exportNote(export: BatchExport): AppText =
@@ -243,10 +247,10 @@ object ImportActivityTexts {
                     AppText.written(file.name),
                 )
             }
-        return AppText.named("text_space_pair", plural("import_batch_skipped", batch.skipped.size), commaList(names))
+        return AppText.named("text_space_pair", AppText.count("import_batch_skipped", batch.skipped.size), commaList(names))
     }
 
-    fun ignored(batch: ImportBatch): AppText? = plural("import_batch_ignored", batch.ignoredFiles).takeIf { batch.ignoredFiles > 0 }
+    fun ignored(batch: ImportBatch): AppText? = AppText.count("import_batch_ignored", batch.ignoredFiles).takeIf { batch.ignoredFiles > 0 }
 
     fun originalsTooLarge(batch: ImportBatch): AppText? =
         batch.originalsTooLarge
@@ -267,7 +271,8 @@ object ImportActivityTexts {
         )
 
     /** "3 of 5 selected". */
-    fun selected(batch: ImportBatch): AppText = AppText.named("import_dives_selected", whole(batch.selectedCount), whole(batch.rows.size))
+    fun selected(batch: ImportBatch): AppText =
+        AppText.named("import_dives_selected", AppText.whole(batch.selectedCount), AppText.whole(batch.rows.size))
 
     /** Select all or Deselect all for the rows shown; null when none of them can be. */
     fun selectAll(batch: ImportBatch): AppText? =
@@ -280,8 +285,7 @@ object ImportActivityTexts {
     fun months(batch: ImportBatch): List<ImportMonth> =
         batch.shown.groupBy { it.month }.map { (month, rows) -> ImportMonth(month, monthHeading(month), rows.toImmutableList()) }
 
-    private fun monthHeading(month: LocalDate): AppText =
-        AppText.named("import_batch_month", AppText.named("month_short_${month.month.ordinal + 1}"), AppText.written(month.year.toString()))
+    private fun monthHeading(month: LocalDate): AppText = DateText.monthYear(month.year, month.month.ordinal + 1)
 
     /** A row's title, else its default title. */
     fun rowTitle(row: ImportRow): AppText = row.title?.let(AppText::written) ?: defaultTitle(row.defaultTitle)
@@ -315,24 +319,29 @@ object ImportActivityTexts {
     /** "Up to 4 MB of original files stay on this device until they're uploaded.", then how they upload; null when none are kept. */
     fun originalsSize(batch: ImportBatch, mobile: Boolean): AppText? {
         if (batch.originalsBytes <= 0) return null
-        val megabytes = AppText.named("import_megabytes", whole((batch.originalsBytes + BYTES_PER_MB - 1) / BYTES_PER_MB))
+        val megabytes = AppText.named("import_megabytes", AppText.whole((batch.originalsBytes + BYTES_PER_MB - 1) / BYTES_PER_MB))
         return AppText.named("text_space_pair", AppText.named("import_batch_originals_size", megabytes), uploadingNote(mobile))
     }
 
     /** A save that stopped short, else anything else saving refused. */
     fun saveFailure(state: ImportActivityState, batch: ImportBatch): AppText? {
         val failure = batch.saveFailure ?: return state.error?.let(ErrorTexts::of)
-        return AppText.named("import_batch_save_failed", whole(failure.saved), whole(failure.total), ErrorTexts.of(failure.error))
+        return AppText.named(
+            "import_batch_save_failed",
+            AppText.whole(failure.saved),
+            AppText.whole(failure.total),
+            ErrorTexts.of(failure.error),
+        )
     }
 
     /** "Save 3 activities", its progress while saving, or Import with nothing selected. */
     fun saveBatch(state: ImportActivityState, batch: ImportBatch): AppText {
         val progress = batch.progress
         return when {
-            progress != null -> AppText.named("import_batch_saving", whole(progress.queued), whole(progress.total))
+            progress != null -> AppText.named("import_batch_saving", AppText.whole(progress.queued), AppText.whole(progress.total))
             state.saving -> AppText.named("action_saving")
             batch.selectedCount == 0 -> AppText.named("import_dives_none")
-            else -> plural("import_batch_save", batch.selectedCount)
+            else -> AppText.count("import_batch_save", batch.selectedCount)
         }
     }
 
@@ -380,8 +389,8 @@ object ImportActivityTexts {
     fun batchSaved(result: BatchSaved, mobile: Boolean): AppText =
         spaced(
             listOfNotNull(
-                plural("import_batch_saved", result.saved),
-                plural("import_batch_saved_skipped", result.skipped).takeIf { result.skipped > 0 },
+                AppText.count("import_batch_saved", result.saved),
+                AppText.count("import_batch_saved_skipped", result.skipped).takeIf { result.skipped > 0 },
                 uploadingNote(mobile),
             ),
         )
@@ -512,12 +521,6 @@ object ImportActivityTexts {
 
     /** "May 12, 2024 at 7:02 AM", on the clock of the zone it's read in; the time on the device's 12- or 24-hour clock. */
     fun start(start: ImportStart): AppText = DateText.at(start.epochSeconds, start.utcOffsetMinutes)
-
-    private fun whole(value: Int): AppText = AppText.written(formatWhole(value))
-
-    private fun whole(value: Long): AppText = AppText.written(formatWhole(value))
-
-    private fun plural(name: String, count: Int): AppText = AppText.Plural(name, count, persistentListOf(whole(count)))
 
     private fun spaced(texts: List<AppText>): AppText = texts.reduce { a, b -> AppText.named("text_space_pair", a, b) }
 

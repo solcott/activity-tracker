@@ -252,6 +252,11 @@ object Segments : BoxedLineTable("segments") {
      */
     val currentName = varchar("current_name", 1000)
     /**
+     * Each trail detail's latest adopted community value still in effect (segments/trail-detail-suggestions), a JSON list of
+     * `CommunityValue`s; null when none. Recomputed by `recomputeTrailCommunity`.
+     */
+    val trailCommunity = text("trail_community").nullable()
+    /**
      * Meters climbed along [line] by smoothed terrain heights (segments/segment-elevation); null when the tiles don't cover it or it isn't
      * sampled yet.
      */
@@ -379,6 +384,85 @@ object SegmentNameVotes : Table("segment_name_votes") {
     override val primaryKey = PrimaryKey(uri)
 }
 
+/** A `feed.trailDetailSuggestion` (segments/trail-detail-suggestions), from its author's repo. */
+object TrailDetailSuggestions : Table("trail_detail_suggestions") {
+    val uri = varchar("uri", 512)
+    /** The version votes count for. */
+    val cid = varchar("cid", 255)
+    val segmentUri = varchar("segment_uri", 512)
+    val authorDid = varchar("author_did", 255)
+    /** A [io.github.solcott.activitytracker.lexicon.app.TrailDetail] name. */
+    val detail = varchar("detail", 32)
+    /** Only the detail's fields, as a `TrailAttributes` JSON object. */
+    val value = text("detail_value")
+    /** A `ProposalState` value. */
+    val state = varchar("suggestion_state", 16)
+    /** When it was accepted, or last edited. */
+    val openedAt = long("opened_at")
+    val closedAt = long("closed_at").nullable()
+    /** The counted totals when it closed. */
+    val finalUp = integer("final_up").nullable()
+    val finalDown = integer("final_down").nullable()
+    val recordGone = bool("record_gone").default(false)
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/**
+ * A `feed.trailDetailVote` (segments/trail-detail-suggestions), from its voter's interactions space: on a suggestion ([suggestionUri]), or
+ * a confirmation of a segment's [detail] holding [value].
+ */
+object TrailDetailVotes : Table("trail_detail_votes") {
+    val uri = varchar("uri", 512)
+    val voterDid = varchar("voter_did", 255)
+    val suggestionUri = varchar("suggestion_uri", 512).nullable()
+    val suggestionCid = varchar("suggestion_cid", 255).nullable()
+    val segmentUri = varchar("segment_uri", 512).nullable()
+    val detail = varchar("detail", 32).nullable()
+    /** The confirmed value, normalized `TrailAttributes` JSON. */
+    val value = text("detail_value").nullable()
+    /** A [io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection] value. */
+    val direction = varchar("direction", 16)
+    /** When this version was indexed: of a voter's votes on one subject, the latest counts. */
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/** Trail reports (`feed.trailReport`, segments/trail-reports), indexed from repos only. */
+object TrailReports : Table("trail_reports") {
+    val uri = varchar("uri", 512)
+    val cid = varchar("cid", 255)
+    val authorDid = varchar("author_did", 255)
+    val segmentUri = varchar("segment_uri", 512)
+    val note = text("note").nullable()
+    /** Whether it holds a known tag, so only these count toward conditions. */
+    val hasConditions = bool("has_conditions")
+    /** When first indexed, epoch milliseconds, which dates it; a rewrite keeps it. */
+    val indexedAt = long("indexed_at")
+    /** [indexedAt]'s UTC date, `YYYY-MM-DD`, for the per-day limit. */
+    val dayUtc = varchar("day_utc", 10)
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/** Each trail report's known condition tags. */
+object TrailReportTags : Table("trail_report_tags") {
+    val reportUri = varchar("report_uri", 512)
+    val tag = varchar("tag", 32)
+    override val primaryKey = PrimaryKey(reportUri, tag)
+}
+
+/** Each trail report's photos in order, which `/img/media` serves while the report and its author are served. */
+object TrailReportBlobs : Table("trail_report_blobs") {
+    val reportUri = varchar("report_uri", 512)
+    val sortIndex = integer("sort_index")
+    val authorDid = varchar("author_did", 255)
+    val cid = varchar("cid", 255)
+    val mimeType = varchar("mime_type", 64)
+    val alt = text("alt").nullable()
+    val width = integer("width").nullable()
+    val height = integer("height").nullable()
+    override val primaryKey = PrimaryKey(reportUri, sortIndex)
+}
+
 /** A trail or road (`feed.path`, segments/segment-paths), indexed only from the segment importer's repo. */
 object Paths : BoxedLineTable("paths") {
     val uri = varchar("uri", 512)
@@ -394,7 +478,43 @@ object Paths : BoxedLineTable("paths") {
     val indexedAt = long("indexed_at")
     /** The sport groups it is open to, comma-separated; null for any, as a road. */
     val sports = varchar("sports", 255).nullable()
+    /** Its record's `trail` (segments/trail-attributes), AtJson-encoded and cleaned; null when nothing is known. */
+    val trail = text("trail").nullable()
+    /**
+     * Whether terrain covered every piece of [lines] when last sampled (segments/path-profile); false until then, and when a piece wasn't
+     * covered, so tiles added later are tried again.
+     */
+    val terrainComplete = bool("terrain_complete").default(false)
+
+    /** Its record's official description (segments/path-media), cleaned, with its credit; null for none. */
+    val description = text("description").nullable()
+    val descriptionAttribution = varchar("description_attribution", 1000).nullable()
+    val descriptionLicense = varchar("description_license", 64).nullable()
+    /**
+     * Its record's official photo's blob CID, in the importer's repo (segments/path-media), and its alt, size and credit; null for none.
+     */
+    val photoCid = varchar("photo_cid", 255).nullable()
+    val photoAlt = varchar("photo_alt", 1000).nullable()
+    val photoWidth = integer("photo_width").nullable()
+    val photoHeight = integer("photo_height").nullable()
+    val photoAttribution = varchar("photo_attribution", 1000).nullable()
+    val photoLicense = varchar("photo_license", 64).nullable()
     override val primaryKey = PrimaryKey(uri)
+}
+
+/** Each covered [Paths] line piece's terrain profile (segments/path-profile), replaced whole each time the path is sampled. */
+object PathTerrain : Table("path_terrain") {
+    val pathUri = varchar("path_uri", 512)
+    /** The piece's index in [Paths.lines]. */
+    val piece = integer("piece")
+    /** Smoothed heights in decimeters, comma-separated, evenly spaced from the piece's start to its end. */
+    val profileDm = text("profile_dm")
+    val lengthM = long("length_m")
+    val gainM = long("gain_m")
+    val lossM = long("loss_m")
+    /** The steepest absolute grade in tenths of a percent. */
+    val maxGrade = integer("max_grade")
+    override val primaryKey = PrimaryKey(pathUri, piece)
 }
 
 /** The 0.01° cells each [Paths] line piece passes through, as [SegmentCellIndex] for segments. */
@@ -421,6 +541,26 @@ object PathSectionSegments : Table("path_section_segments") {
     val sectionName = varchar("section_name", 1000)
     val sectionOrder = integer("section_order")
     override val primaryKey = PrimaryKey(pathUri, segmentUri)
+}
+
+/**
+ * The official description and photo of a [PathSectionSegments] section, by its place in the path's record (segments/path-media), from the
+ * agency trail folded into it; a section without media has no row. Replaced with the path's sections and dropped with the path.
+ */
+object PathSectionMedia : Table("path_section_media") {
+    val pathUri = varchar("path_uri", 512)
+    val sectionOrder = integer("section_order")
+    val authorDid = varchar("author_did", 255)
+    val description = text("description").nullable()
+    val descriptionAttribution = varchar("description_attribution", 1000).nullable()
+    val descriptionLicense = varchar("description_license", 64).nullable()
+    val photoCid = varchar("photo_cid", 255).nullable()
+    val photoAlt = varchar("photo_alt", 1000).nullable()
+    val photoWidth = integer("photo_width").nullable()
+    val photoHeight = integer("photo_height").nullable()
+    val photoAttribution = varchar("photo_attribution", 1000).nullable()
+    val photoLicense = varchar("photo_license", 64).nullable()
+    override val primaryKey = PrimaryKey(pathUri, sectionOrder)
 }
 
 /** The [io.github.solcott.activitytracker.location.SegmentCells] each segment's line passes through. */
@@ -521,9 +661,16 @@ object SegmentEfforts : Table("segment_efforts"), ActivityTierRow {
     override val visibility = varchar("visibility", 16)
     /** The activity's local date, `YYYY-MM-DD`; served only with the effort. */
     val startedOn = varchar("started_on", 10)
+    /** When the pass started, epoch milliseconds: its activity's start plus [startOffsetS]. Orders equal Mayors counts; never served. */
+    val startedAt = long("started_at").default(0L)
     /** Meters climbed and descended over the pass by its track's altitude; null without altitude. Only ever aggregated, never served. */
     val elevationGainM = long("elevation_gain_m").nullable()
     val elevationLossM = long("elevation_loss_m").nullable()
+    /**
+     * The median distance in whole metres from the track's points along the pass to the line, for the importer's segments only
+     * (segments/trail-data-quality); null otherwise. Only ever aggregated ([SegmentLineFits]), never served.
+     */
+    val fitM = short("fit_m").nullable()
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -554,6 +701,10 @@ object SegmentCandidateRows : BoxedLineTable("segment_candidates") {
      * none.
      */
     val climb = varchar("climb", 16).nullable()
+    /** Its trail attributes as staged (segments/trail-attributes), AtJson-encoded and cleaned; null when none are known. */
+    val trail = text("trail").nullable()
+    /** Its mapped features as staged (segments/official-trail-status), newline-joined; null for none. */
+    val features = text("features").nullable()
     /** Enough distinct athletes passed it; never undone until its line or sport changes. The only thing revealed about its riders. */
     val ridden = bool("ridden").default(false)
     val stagedAt = long("staged_at")
@@ -606,7 +757,66 @@ object SegmentCandidateRiders : Table("segment_candidate_riders") {
     val candidateId = varchar("candidate_id", 64)
     val trackUri = varchar("track_uri", 512)
     val authorDid = varchar("author_did", 255)
+    /** As [SegmentEfforts.fitM], over every pass of the track over the candidate. */
+    val fitM = short("fit_m").nullable()
     override val primaryKey = PrimaryKey(candidateId, trackUri)
+}
+
+/**
+ * The dataset each staged candidate came from (segments/trail-data-quality), by candidate id, which is also the record key of the segment
+ * published from it. Never deleted on restaging, so a published segment keeps its dataset.
+ */
+object SegmentDatasets : Table("segment_datasets") {
+    val candidateId = varchar("candidate_id", 64)
+    val dataset = varchar("dataset", 64)
+    override val primaryKey = PrimaryKey(candidateId)
+}
+
+/**
+ * Each imported line's fit (segments/trail-data-quality): the median of its distinct athletes' median distances, kept only once at least
+ * `SEGMENT_ACTIVE_ATHLETES` athletes give it. No athlete ids or counts, so the admin site reads it directly.
+ */
+object SegmentLineFits : Table("segment_line_fits") {
+    /** A segment's AT-URI ([LineKind.SEGMENT]) or a staged candidate's id ([LineKind.CANDIDATE]). */
+    val lineId = varchar("line_id", 512)
+    val lineKind = varchar("line_kind", 16)
+    val dataset = varchar("dataset", 64)
+    val fitM = integer("fit_m")
+    override val primaryKey = PrimaryKey(lineId)
+}
+
+/** What a [SegmentLineFits] row is the fit of. */
+object LineKind {
+    const val SEGMENT = "segment"
+    const val CANDIDATE = "candidate"
+}
+
+/** Lines whose efforts or candidate rides changed since they were last fitted, for the matcher to refit ([SegmentLineFits]). */
+object LineFitRefits : Table("line_fit_refits") {
+    val lineId = varchar("line_id", 512)
+    override val primaryKey = PrimaryKey(lineId)
+}
+
+/** Each dataset's quality as the quality job last computed it (segments/trail-data-quality): no athlete ids or counts. */
+object DatasetQualityRows : Table("dataset_quality") {
+    val dataset = varchar("dataset", 64)
+    /** The median of its fitted lines' fits; null when none has one. */
+    val fitM = integer("fit_m").nullable()
+    val fittedLines = integer("fitted_lines")
+    val unfittedLines = integer("unfitted_lines")
+    /** Per trail detail, the segments serving it from the importer and those riders corrected: an AtJson list of `DetailCorrections`. */
+    val corrections = text("corrections")
+    val computedAt = long("computed_at")
+    override val primaryKey = PrimaryKey(dataset)
+}
+
+/** Each region's latest import quality report (segments/segment-import), as the importer sent it, AtJson-encoded. */
+object ImportQuality : Table("import_quality") {
+    val region = varchar("region", 64)
+    val revision = varchar("revision", 64)
+    val report = text("report")
+    val finishedAt = long("finished_at")
+    override val primaryKey = PrimaryKey(region)
 }
 
 /** The matcher's queue (`SegmentMatcher`): one row per [kind] and subject, so enqueueing twice is one job. */
@@ -1077,4 +1287,43 @@ object RepoReindexes : Table("repo_reindexes") {
     val errorCode = varchar("error_code", 32).nullable()
     val errorMessage = varchar("error_message", 512).nullable()
     override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * The mapped datasets' features each of the segment importer's segments and paths lies along (segments/official-trail-status), from its
+ * record's `features`, in the record's order; replaced on each update and dropped with the record. Only the importer's records have rows.
+ */
+object RecordFeatures : Table("record_features") {
+    val uri = varchar("uri", 512)
+    /** `<dataset id>:<key>`. */
+    val feature = varchar("feature", 128)
+    val sortIndex = integer("sort_index")
+    override val primaryKey = PrimaryKey(uri, feature)
+}
+
+/** Each status-bearing dataset the poller reads (segments/official-trail-status), as configured at startup, and its schedule. */
+object OfficialStatusDatasets : Table("official_status_datasets") {
+    val id = varchar("id", 64)
+    /** Who sets it, shown as "Closed by <source>". */
+    val setBy = varchar("set_by", 1000)
+    val intervalMs = long("interval_ms")
+    val nextDueAt = long("next_due_at")
+    /** The last complete successful poll; null before one. */
+    val lastSuccessAt = long("last_success_at").nullable()
+    /** Failed polls since the last success, which double the wait up to 4 intervals. */
+    val failures = integer("failures").default(0)
+    override val primaryKey = PrimaryKey(id)
+}
+
+/** Each polled feature's current state (segments/official-trail-status). Public data from the land manager, the same for everyone. */
+object OfficialFeatureStatus : Table("official_feature_status") {
+    val datasetId = varchar("dataset_id", 64)
+    val featureKey = varchar("feature_key", 128)
+    /** An [io.github.solcott.activitytracker.traildatasets.OfficialState] value. */
+    val state = varchar("feature_state", 16)
+    /** When a poll first saw [state]; null when it was so before the first poll. */
+    val since = long("since").nullable()
+    /** The poll that last listed it. */
+    val seenAt = long("seen_at")
+    override val primaryKey = PrimaryKey(datasetId, featureKey)
 }

@@ -3,8 +3,6 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.db.Activities
-import io.github.solcott.activitytracker.appview.db.ActivityDetails
-import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.DiveSiteCells
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
@@ -30,23 +28,20 @@ import io.github.solcott.activitytracker.appview.index.recheckDiveSiteDuplicates
 import io.github.solcott.activitytracker.appview.index.siteCentre
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
+import io.github.solcott.activitytracker.appview.ops.attempt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
-import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
-import io.github.solcott.activitytracker.lexicon.app.TierChannels
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.GainLoss
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -55,9 +50,11 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.SegmentPass
 import io.github.solcott.activitytracker.location.TimedPoint
 import io.github.solcott.activitytracker.location.e7ToDegrees
+import io.github.solcott.activitytracker.location.medianOf
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import java.time.ZoneOffset
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -65,7 +62,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -127,6 +123,8 @@ class SegmentMatcher(
     private val activeAthletes: Int = DEFAULT_ACTIVE_ATHLETES,
     private val candidateRiders: Int = DEFAULT_ACTIVE_ATHLETES,
     names: SegmentNameRules = SegmentNameRules(),
+    /** Trail detail suggestion thresholds (segments/trail-detail-suggestions). */
+    trailDetails: TrailDetailRules = TrailDetailRules(),
     /** The segment importer's account (`SEGMENT_IMPORTER_DID`), whose segments are active without riders (segments/segment-records). */
     private val segmentImporter: Did? = null,
     /** Terrain tiles (`TERRAIN_TILES_DIR`), which give segments terrain elevation (segments/segment-elevation); null for none. */
@@ -135,8 +133,12 @@ class SegmentMatcher(
     private val outcomes: SegmentJobOutcomes = SegmentJobOutcomes.None,
 ) {
     private val log = LoggerFactory.getLogger(SegmentMatcher::class.java)
-    private val passes = SegmentPasses(db, jobs, clock, activeAthletes, names, segmentImporter)
+    private val passes = SegmentPasses(db, jobs, clock, activeAthletes, names, segmentImporter, trailDetails)
     private val pairing = GroupPairing(db, blobs, clock)
+    private val pathTerrain = terrain?.let { PathTerrainSampler(db, it) }
+
+    /** Line fit and dataset quality (segments/trail-data-quality): the refit step of each round, and the `quality` job. */
+    val quality = DatasetQualityPasses(db, jobs, clock, activeAthletes, segmentImporter)
 
     /**
      * Runs until cancelled: the one-off backfills, then the due jobs, waking on each enqueue or every [POLL_INTERVAL], and the status pass,
@@ -157,10 +159,13 @@ class SegmentMatcher(
                 if (last == null || now - last >= STATUS_INTERVAL.inWholeMilliseconds) {
                     guard("Updating segment statuses") { updateStatuses() }
                     guard("Updating segment names") { updateNames() }
+                    guard("Updating trail details") { updateTrailDetails() }
                     guard("Pruning failed segment jobs") { pruneFailedJobs() }
+                    guard("Queueing dataset quality") { quality.queueQualityIfStale() }
                     statusesAt = now
                 }
                 guard("Running segment jobs") { runDue() }
+                guard("Refitting imported lines") { quality.refitLines() }
             }
             withTimeoutOrNull(POLL_INTERVAL) { jobs.wakeups.receive() }
         }
@@ -228,6 +233,9 @@ class SegmentMatcher(
     /** The naming pass ([SegmentNaming]), run after each status pass. Exposed for tests. */
     suspend fun updateNames() = passes.updateNames()
 
+    /** The trail detail adoption pass ([TrailDetailAdoption]), run after the naming pass. Exposed for tests. */
+    suspend fun updateTrailDetails() = passes.updateTrailDetails()
+
     /** Queues a `track` job for each held track that was never matched (has no cells), such as those from before matching existed. */
     suspend fun backfill() {
         val now = clock.now().toEpochMilliseconds()
@@ -244,7 +252,8 @@ class SegmentMatcher(
     /**
      * Queues an `elevation` job for every segment with no terrain elevation, or no maximum grade, whose box touches the tiles'
      * [TerrainTiles.coverage], when terrain tiles are configured: those indexed before them, and those they didn't cover, in case tiles
-     * were added since. Segments the tiles don't reach aren't queued, so a large table outside them costs one statement. Exposed for tests.
+     * were added since. Segments the tiles don't reach aren't queued, so a large table outside them costs one statement. Queues a
+     * `path-elevation` job for each path not wholly sampled that they touch the same way (segments/path-profile). Exposed for tests.
      */
     suspend fun backfillTerrain() {
         val tiles = terrain ?: return
@@ -264,6 +273,9 @@ class SegmentMatcher(
         val unsampled = Segments.terrainGainM.isNull() or Segments.terrainMaxGrade.isNull()
         val queued = db.tx { jobs.enqueueElevations(unsampled and touchesTiles, now) }
         log.info("Queued {} segments for terrain elevation across {} tiled areas", queued, areas.size)
+        // Paths too (segments/path-profile): those not sampled yet, or with a piece the tiles didn't cover last time.
+        val paths = pathTerrain?.unsampled()?.let { where -> db.tx { jobs.enqueuePathElevations(where, now) } } ?: 0
+        log.info("Queued {} paths for terrain elevation", paths)
     }
 
     /**
@@ -323,6 +335,9 @@ class SegmentMatcher(
 
     private data class Queued(val kind: String, val subject: String, val enqueuedAt: Long, val attempts: Int, val firstFailedAt: Long?)
 
+    /** A segment or staged candidate a track is matched against: its [id], line, kind, and whether its fit is measured. */
+    private class MatchLine(val id: String, val line: String, val kind: String, val imported: Boolean)
+
     private suspend fun run(job: Queued) {
         try {
             when (job.kind) {
@@ -333,6 +348,8 @@ class SegmentMatcher(
                 SegmentJobs.GROUP -> pairing.match(job.subject)
                 SegmentJobs.SITE -> matchSite(job.subject)
                 SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
+                SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
+                SegmentJobs.QUALITY -> quality.computeQuality()
             }
             done(job)
         } catch (e: CancellationException) {
@@ -424,8 +441,11 @@ class SegmentMatcher(
         val grouping: Boolean,
     )
 
-    /** A pass over [segment], starting [offset] whole seconds into the activity, and its [elevation] by the track's altitude. */
-    private data class Pass(val segment: String, val offset: Long, val pass: SegmentPass, val elevation: GainLoss?)
+    /**
+     * A pass over [segment], starting [offset] whole seconds into the activity, its [elevation] by the track's altitude, and its [fit] to
+     * the line when the segment is the importer's (segments/trail-data-quality).
+     */
+    private data class Pass(val segment: String, val offset: Long, val pass: SegmentPass, val elevation: GainLoss?, val fit: Int? = null)
 
     private suspend fun matchTrack(trackUri: String) {
         val track = db.tx { trackToMatch(trackUri) } ?: return
@@ -518,34 +538,46 @@ class SegmentMatcher(
             if (cells.isEmpty()) emptyList()
             else
                 Segments.join(SegmentCellIndex, JoinType.INNER, Segments.uri, SegmentCellIndex.segmentUri)
-                    .select(Segments.uri, Segments.line, Segments.kind)
+                    .select(Segments.uri, Segments.line, Segments.kind, Segments.authorDid)
                     .where {
                         (SegmentCellIndex.cell inList cells) and
                             (Segments.sport eq grouped.group) and
                             (Segments.status inList LIVE_STATUSES)
                     }
                     .withDistinct()
-                    .map { Triple(it[Segments.uri], it[Segments.line], it[Segments.kind]) }
+                    .map {
+                        MatchLine(
+                            it[Segments.uri],
+                            it[Segments.line],
+                            it[Segments.kind],
+                            segmentImporter.isImporter(it[Segments.authorDid]),
+                        )
+                    }
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
-        val visibility = effortVisibility(activity)
+        val visibility = effortVisibility(activityTiers(activity))
         val startedOn = startedOn(activity)
         // Passes starting in the same second on one segment are one effort, and that second is part of its id.
         val efforts =
             segments
-                .flatMap { (uri, line, kind) ->
-                    val ref = SegmentGeometry.resample(SegmentGeometry.decodePolyline(line).orEmpty())
+                .flatMap { segment ->
+                    val decoded = SegmentGeometry.decodePolyline(segment.line).orEmpty()
+                    val ref = SegmentGeometry.resample(decoded)
                     pieces.flatMap { piece ->
-                        passes(piece, ref, grouped.group, kind).map { pass ->
-                            Pass(uri, pass.start.roundToLong(), pass, passElevation(piece, pass))
+                        passes(piece, ref, grouped.group, segment.kind).map { pass ->
+                            // Only the importer's lines are measured, so nothing new is derived from athletes' segments.
+                            val fit = if (segment.imported) passFit(piece, listOf(pass), decoded) else null
+                            Pass(segment.id, pass.start.roundToLong(), pass, passElevation(piece, pass), fit)
                         }
                     }
                 }
                 .distinctBy { it.segment to it.offset }
-        rewriteEfforts({ activityUri eq track.activity }) { insertEfforts(efforts, trackUri, track, grouped, visibility, startedOn) }
+        rewriteEfforts({ activityUri eq track.activity }) {
+            insertEfforts(efforts, trackUri, track, grouped, visibility, startedOn, activity[Activities.startedAt])
+        }
         promoteSegments(efforts.map { it.segment }.toSet(), activeAthletes)
     }
 
-    /** Writes [efforts] of [track]'s activity, returning the segments they're on. */
+    /** Writes [efforts] of [track]'s activity, which started at [activityStart] (epoch ms), returning the segments they're on. */
     @Suppress("LongParameterList") // The efforts and what each row repeats.
     private fun insertEfforts(
         efforts: List<Pass>,
@@ -554,6 +586,7 @@ class SegmentMatcher(
         grouped: SegmentSport.Grouped,
         visibility: String,
         startedOn: String,
+        activityStart: Long,
     ): List<String> {
         SegmentEfforts.batchInsert(efforts) { effort ->
             val (uri, offset, pass) = effort
@@ -568,8 +601,10 @@ class SegmentMatcher(
             this[SegmentEfforts.elapsedS] = (pass.end - pass.start).roundToLong()
             this[SegmentEfforts.visibility] = visibility
             this[SegmentEfforts.startedOn] = startedOn
+            this[SegmentEfforts.startedAt] = activityStart + offset * MILLIS_PER_SECOND
             this[SegmentEfforts.elevationGainM] = effort.elevation?.gain
             this[SegmentEfforts.elevationLossM] = effort.elevation?.loss
+            this[SegmentEfforts.fitM] = effort.fit?.toShort()
         }
         return efforts.map { it.segment }
     }
@@ -592,18 +627,25 @@ class SegmentMatcher(
                     .select(SegmentCandidateRows.id, SegmentCandidateRows.line, SegmentCandidateRows.kind)
                     .where { (SegmentCandidateCells.cell inList cells) and (SegmentCandidateRows.sport eq grouped.group) }
                     .withDistinct()
-                    .map { Triple(it[SegmentCandidateRows.id], it[SegmentCandidateRows.line], it[SegmentCandidateRows.kind]) }
-        val passed = candidates.filter { (_, line, kind) ->
-            val ref = SegmentGeometry.resample(SegmentGeometry.decodePolyline(line).orEmpty())
-            pieces.any { passes(it, ref, grouped.group, kind).isNotEmpty() }
+                    .map { MatchLine(it[SegmentCandidateRows.id], it[SegmentCandidateRows.line], it[SegmentCandidateRows.kind], true) }
+        // Each passed candidate with the track's fit to it over all its passes (segments/trail-data-quality).
+        val passed = candidates.mapNotNull { candidate ->
+            val decoded = SegmentGeometry.decodePolyline(candidate.line).orEmpty()
+            val ref = SegmentGeometry.resample(decoded)
+            val byPiece = pieces.map { it to passes(it, ref, grouped.group, candidate.kind) }.filter { it.second.isNotEmpty() }
+            if (byPiece.isEmpty()) return@mapNotNull null
+            val distances = byPiece.mapNotNull { (piece, over) -> passFit(piece, over, decoded) }
+            candidate.id to medianOf(distances.map(Int::toDouble))?.roundToInt()
         }
-        SegmentCandidateRiders.deleteWhere { SegmentCandidateRiders.trackUri eq trackUri }
-        SegmentCandidateRiders.batchInsert(passed) { (id, _, _) ->
+        deleteCandidateRiders { SegmentCandidateRiders.trackUri eq trackUri }
+        SegmentCandidateRiders.batchInsert(passed) { (id, fit) ->
             this[SegmentCandidateRiders.candidateId] = id
             this[SegmentCandidateRiders.trackUri] = trackUri
             this[SegmentCandidateRiders.authorDid] = track.author.value
+            this[SegmentCandidateRiders.fitM] = fit?.toShort()
         }
-        for ((id, _, _) in passed) {
+        markLinesForRefit(passed.filter { it.second != null }.map { it.first }, drop = false)
+        for ((id, _) in passed) {
             val riders =
                 SegmentCandidateRiders.select(SegmentCandidateRiders.authorDid)
                     .where { SegmentCandidateRiders.candidateId eq id }
@@ -648,7 +690,7 @@ class SegmentMatcher(
                 ?.first
                 ?.get(DiveSites.uri) ?: return
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
-        val tiers = visitTiers(activity)
+        val tiers = visitTiers(activityTiers(activity))
         DiveSiteVisits.insert {
             it[activityUri] = track.activity
             it[siteUri] = site
@@ -664,10 +706,10 @@ class SegmentMatcher(
      * Sets a dive-site visit's tiered columns from [activity], as written and as re-tiered: its tier (the narrowest of the activity's and
      * its Map category's), and the dive's conditions from every held tier with its Dive category's tier, the only tier they're served at.
      */
-    private fun JdbcTransaction.visitTiers(activity: ResultRow): (UpdateBuilder<*>) -> Unit {
-        val conditions = exactRecord(activity).dive ?: ActivityDive()
-        val visitTier = narrowestOf(activity, DetailCategory.MAP)
-        val diveTier = narrowestOf(activity, DetailCategory.DIVE)
+    private fun visitTiers(activity: ActivityTiers): (UpdateBuilder<*>) -> Unit {
+        val conditions = activity.exactRecord.dive ?: ActivityDive()
+        val visitTier = activity.narrowestOf(DetailCategory.MAP)
+        val diveTier = activity.narrowestOf(DetailCategory.DIVE)
         return {
             it[DiveSiteVisits.visibility] = visitTier
             it[DiveSiteVisits.minTemperature] = conditions.minTemperature
@@ -753,18 +795,18 @@ class SegmentMatcher(
             dropPairsOfActivities(listOf(activity))
             return
         }
-        val visibility = effortVisibility(row)
+        val tiers = activityTiers(row)
+        val visibility = effortVisibility(tiers)
         SegmentEfforts.update({ SegmentEfforts.activityUri eq activity }) { it[SegmentEfforts.visibility] = visibility }
         if (!DiveSiteVisits.select(DiveSiteVisits.activityUri).where { DiveSiteVisits.activityUri eq activity }.empty()) {
-            val tiers = visitTiers(row)
-            DiveSiteVisits.update({ DiveSiteVisits.activityUri eq activity }) { tiers(it) }
+            val visits = visitTiers(tiers)
+            DiveSiteVisits.update({ DiveSiteVisits.activityUri eq activity }) { visits(it) }
         }
-        retierPairs(row)
+        retierPairs(tiers)
     }
 
     /** The narrowest of the activity's visibility and its Map and Pace/Speed categories', from the indexed rows. */
-    private fun JdbcTransaction.effortVisibility(activity: ResultRow): String =
-        narrowestOf(activity, DetailCategory.MAP, DetailCategory.SPEED)
+    private fun effortVisibility(activity: ActivityTiers): String = activity.narrowestOf(DetailCategory.MAP, DetailCategory.SPEED)
 
     /** The activity's local date, from its start and UTC offset. */
     private fun startedOn(activity: ResultRow): String {
@@ -778,15 +820,7 @@ class SegmentMatcher(
         private var failed = false
 
         suspend operator fun invoke(what: String, block: suspend () -> Unit) {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                failed = true
-                worker.failure(e)
-                log.warn("{} failed; retrying: {}", what, e.message)
-            }
+            if (worker.attempt(log, what, block) == null) failed = true
         }
 
         suspend fun round(block: suspend () -> Unit) {
@@ -809,41 +843,12 @@ class SegmentMatcher(
         private val STATUS_INTERVAL = 1.hours
         private const val BATCH = 20
         private const val SECONDS_PER_MINUTE = 60
+        private const val MILLIS_PER_SECOND = 1000L
         private val POLL_INTERVAL = 2.seconds
         private val BACKOFF_BASE = 30.seconds
         private val BACKOFF_MAX = 1.hours
         private const val BACKOFF_DOUBLINGS = 8
     }
-}
-
-/**
- * The narrowest of [activity]'s visibility and those of its [categories], from the indexed record, details and streams rows: the tier its
- * efforts (Map, Pace/Speed) or its pairs (Start time, Map) are served at.
- */
-internal fun JdbcTransaction.narrowestOf(activity: ResultRow, vararg categories: String): String {
-    val uri = activity[Activities.uri]
-    val tier = activity[Activities.visibility]
-    val record = AtJson.decodeFromString(ActivityRecord.serializer(), activity[Activities.record])
-    val details =
-        ActivityDetails.select(ActivityDetails.visibility, ActivityDetails.record)
-            .where { ActivityDetails.activityUri eq uri }
-            .map {
-                DetailsView(
-                    it[ActivityDetails.visibility],
-                    AtJson.decodeFromString(ActivityDetailsRecord.serializer(), it[ActivityDetails.record]),
-                )
-            }
-    val parts =
-        ActivityStreams.select(ActivityStreams.visibility, ActivityStreams.channels)
-            .where { ActivityStreams.activityUri eq uri }
-            .map {
-                TierChannels(
-                    it[ActivityStreams.visibility],
-                    AtJson.decodeFromString(ListSerializer(String.serializer()), it[ActivityStreams.channels]),
-                )
-            }
-    val tiers = DetailCategory.currentTiersOfChannels(tier, record, details, parts)
-    return categories.map { tiers[it] ?: tier }.fold(tier, Visibility::narrower)
 }
 
 /**

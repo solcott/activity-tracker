@@ -8,7 +8,7 @@
       "required": ["id", "sport", "name", "line", "source", "license"],
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The importer's stable id for the candidate, of lowercase letters, digits and hyphens." },
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "paddle"], "description": "The sport group whose activities count as its riders." },
+        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"], "description": "The sport group whose activities count as its riders." },
         "kind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "As feed.segment#kind; absent means run. A lift must be in the alpine group." },
         "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Not empty once trimmed." },
         "line": { "type": "string", "maxLength": 100000, "description": "The line from start to end as an encoded polyline at precision 6, as feed.segment#line." },
@@ -16,7 +16,10 @@
         "license": { "type": "string", "maxLength": 64, "description": "The licence of the line's data, as an SPDX identifier such as ODbL-1.0." },
         "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the line's data, as feed.segment#attribution. Blank is taken as none." },
         "oneWay": { "type": "boolean", "description": "As feed.segment#oneWay: its sport group may travel the line only this way, by its source data's rules. Absent means false." },
-        "climb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "As feed.segment#climb: whether the line climbs or descends as its trail does, by terrain. Absent says nothing; any other value is stored as absent." }
+        "climb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "As feed.segment#climb: whether the line climbs or descends as its trail does, by terrain. Absent says nothing; any other value is stored as absent." },
+        "trail": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailAttributes", "description": "As feed.segment#trail: what the line's source data says about its trail. Any value outside its vocabulary or range is stored as absent."},
+        "features": { "type": "array", "maxLength": 64, "items": { "type": "string", "maxLength": 128 }, "description": "As feed.segment#features: the mapped datasets' features the line lies along (segments/official-trail-status)." },
+        "dataset": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The dataset the line came from (segments/trail-data-quality): osm, usfs, nps, blm or a mapped dataset's id, of lowercase letters, digits and hyphens. Absent from older importers. An absent or invalid value records nothing, and a dataset recorded for the id earlier is kept." }
       }
     },
     "rejection": {
@@ -62,6 +65,50 @@
         "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "A site's centre latitude, in 1e-7 degrees." },
         "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "A site's centre longitude, in 1e-7 degrees." },
         "radius": { "type": "integer", "minimum": 25, "maximum": 500, "description": "A site's radius in whole metres, as feed.diveSite#radius." }
+      }
+    },
+    "qualityReport": {
+      "type": "object",
+      "description": "An import run's quality report (segments/trail-data-quality): each dataset's completeness, freshness and suspect lines, and agreement where two datasets' lines share tread. Aggregates of public source data only, for operators; never served to athletes. A report outside these limits isn't stored.",
+      "required": ["datasets"],
+      "properties": {
+        "datasets": { "type": "array", "maxLength": 64, "items": { "type": "ref", "ref": "#datasetQuality" } },
+        "agreement": { "type": "array", "maxLength": 2048, "items": { "type": "ref", "ref": "#agreement" } }
+      }
+    },
+    "datasetQuality": {
+      "type": "object",
+      "description": "One dataset's measures in an import run.",
+      "required": ["dataset", "features", "sparseLines", "spikes", "missedJunctions"],
+      "properties": {
+        "dataset": { "type": "string", "minLength": 1, "maxLength": 64, "description": "As #candidate.dataset." },
+        "features": { "type": "integer", "minimum": 0, "description": "How many trail features (OSM ways, or the dataset's features) the run read." },
+        "completeness": { "type": "array", "maxLength": 64, "items": { "type": "ref", "ref": "#detailCount" }, "description": "For each trail detail the dataset gives, how many of its features gave a value." },
+        "lastEdited": { "type": "string", "format": "datetime", "description": "The source layer's last edit, when its service gives one." },
+        "medianEdited": { "type": "string", "format": "datetime", "description": "The median last edit of its features: OSM ways' timestamps, or a mapping's edit date field." },
+        "sparseLines": { "type": "integer", "minimum": 0, "description": "Lines over 500 m with fewer than 10 points per km." },
+        "spikes": { "type": "integer", "minimum": 0, "description": "Lines turning back by more than 150 degrees between points under 20 m apart." },
+        "missedJunctions": { "type": "integer", "minimum": 0, "description": "Line ends within 10 m of another line of the run that they don't join." }
+      }
+    },
+    "detailCount": {
+      "type": "object",
+      "required": ["detail", "given"],
+      "properties": {
+        "detail": { "type": "string", "maxLength": 64, "description": "A trail detail, as feed.defs#trailDetailInfo.detail." },
+        "given": { "type": "integer", "minimum": 0, "description": "How many features gave it." }
+      }
+    },
+    "agreement": {
+      "type": "object",
+      "description": "Where two datasets' lines share tread and both give a detail: how long that is, and how much of it they agree on.",
+      "required": ["dataset", "other", "detail", "sharedMeters", "agreedMeters"],
+      "properties": {
+        "dataset": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "other": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The dataset it shares tread with, osm for now." },
+        "detail": { "type": "string", "maxLength": 64, "description": "A trail detail, as #detailCount.detail." },
+        "sharedMeters": { "type": "integer", "minimum": 0, "description": "Metres of shared tread where both give the detail." },
+        "agreedMeters": { "type": "integer", "minimum": 0, "description": "Metres of that where their values are equal." }
       }
     }
   }

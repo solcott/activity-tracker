@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.ALPINE
-import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.SKI
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.NORDIC
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import java.io.StringWriter
 import kotlin.test.Test
@@ -39,7 +39,7 @@ class AlpineCandidatesTest {
         assertEquals("Upper Lynx", renamed["name"])
         assertEquals(setOf(ALPINE), TrailTags.wayGroups(renamed))
         assertEquals("Lynx", TrailTags.normalized(piste("Lynx", "piste:name" to "Other"))["name"], "a name wins")
-        assertEquals(setOf(SKI), TrailTags.wayGroups(mapOf("piste:type" to "nordic", "name" to "Loop")), "nordic is unchanged")
+        assertEquals(setOf(NORDIC), TrailTags.wayGroups(mapOf("piste:type" to "nordic", "name" to "Loop")), "nordic is unchanged")
     }
 
     @Test

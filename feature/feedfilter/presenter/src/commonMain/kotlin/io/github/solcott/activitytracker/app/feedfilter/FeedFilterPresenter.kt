@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.feedfilter
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,10 +13,12 @@ import com.slack.circuit.subcircuit.SubCircuitInject
 import com.slack.circuit.subcircuit.SubPresenter
 import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.app.record.quickActivityTypes
+import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.sport.SportCategory
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -32,8 +35,9 @@ class FeedFilterPresenter(private val screen: FeedFilterScreen, private val rece
         var draft by rememberRetained { mutableStateOf<Set<ActivityType>?>(null) }
         var customRange by rememberRetained { mutableStateOf<CustomRangeState?>(null) }
         val quickTypes = quickActivityTypes(recentTypes)
+        val usage by recentTypes.usage.collectAsState(SportUsage.None)
         val typePicker = draft?.let { picked ->
-            remember(picked, quickTypes) { TypePickerState(picked.toImmutableSet(), quickTypes, categories(picked)) }
+            remember(picked, quickTypes, usage) { TypePickerState(picked.toImmutableSet(), quickTypes, categories(picked, usage)) }
         }
 
         // The whole upward channel: once when first shown, so the host always matches even if this state was lost and its wasn't, then
@@ -73,8 +77,11 @@ class FeedFilterPresenter(private val screen: FeedFilterScreen, private val rece
     }
 }
 
-private fun categories(picked: Set<ActivityType>): ImmutableList<CategorySelection> =
-    SportCatalog.categories
+/**
+ * The picker's categories, the athlete's most tracked first ([SportTypeGroups.allTypes]), each marked by how much of it [picked] covers.
+ */
+private fun categories(picked: Set<ActivityType>, usage: SportUsage): ImmutableList<CategorySelection> =
+    SportTypeGroups.allTypes(usage)
         .map { (category, types) ->
             val covered = types.count(picked::covers)
             val selection =
@@ -83,7 +90,7 @@ private fun categories(picked: Set<ActivityType>): ImmutableList<CategorySelecti
                     types.size -> Selection.All
                     else -> Selection.Partial
                 }
-            CategorySelection(category, types.toImmutableList(), selection)
+            CategorySelection(category, types.toImmutableList(), selection, covered)
         }
         .toImmutableList()
 

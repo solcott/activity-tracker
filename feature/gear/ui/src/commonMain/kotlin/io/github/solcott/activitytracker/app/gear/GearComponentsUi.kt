@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -33,7 +32,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
@@ -62,17 +65,15 @@ internal fun LazyListScope.componentItems(state: GearState, page: GearPage, sect
     if (state.showsComponents) {
         item(key = "components-header") { section(stringResource(Res.string.gear_components)) }
         items(page.components, key = { "component/${it.gear.uri.value}" }) { component ->
-            ComponentRow(
-                component.gear,
-                line = GearPageTexts.componentLine(component, LocalUnitSystem.current).string(),
-                dates = GearPageTexts.componentDates(component, LocalTimeZone.current).string(),
-                onClick = { state.eventSink(GearEvent.OpenGear(component.gear.uri.value)) },
+            ComponentEntry(
+                component,
+                send = state.eventSink,
                 actions =
                     if (state.managesComponents) ({ ComponentMenu(component, enabled = state.mountEnabled, send = state.eventSink) })
                     else null,
             )
         }
-        state.componentsError?.let { error -> item(key = "components-error") { ErrorText(error, Modifier.padding(vertical = 8.dp)) } }
+        errorItem(state.componentsError, key = "components-error")
         if (state.managesComponents) {
             item(key = "components-mount") {
                 AppTextButton(onClick = { state.eventSink(GearEvent.Mount) }, enabled = state.mountEnabled) {
@@ -89,12 +90,7 @@ internal fun LazyListScope.componentItems(state: GearState, page: GearPage, sect
                 )
             }
             items(page.previous, key = { "previous/${it.gear.uri.value}/${it.from}" }) { component ->
-                ComponentRow(
-                    component.gear,
-                    line = GearPageTexts.componentLine(component, LocalUnitSystem.current).string(),
-                    dates = GearPageTexts.componentDates(component, LocalTimeZone.current).string(),
-                    onClick = { state.eventSink(GearEvent.OpenGear(component.gear.uri.value)) },
-                )
+                ComponentEntry(component, send = state.eventSink)
             }
         }
     }
@@ -118,6 +114,18 @@ internal fun MountDialogs(state: GearState) {
     if (state.unmounting != null) UnmountDatePicker(state)
 }
 
+/** A component, mounted now or before, as its row: its main total and its dates, opening its page. */
+@Composable
+private fun ComponentEntry(component: GearComponent, send: (GearEvent) -> Unit, actions: (@Composable () -> Unit)? = null) {
+    ComponentRow(
+        component.gear,
+        line = GearPageTexts.componentLine(component, LocalUnitSystem.current).string(),
+        dates = GearPageTexts.componentDates(component, LocalTimeZone.current).string(),
+        onClick = { send(GearEvent.OpenGear(component.gear.uri.value)) },
+        actions = actions,
+    )
+}
+
 @Composable
 private fun ComponentRow(
     gear: GearView,
@@ -127,7 +135,10 @@ private fun ComponentRow(
     actions: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Bleed)
+            .clickable(role = Role.Button, onClick = onClick)
+            .highlightInset(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -200,8 +211,9 @@ private fun MountSheet(picker: GearMountPicker, send: (GearEvent) -> Unit) {
             items(picker.candidates, key = { it.rkey }) { candidate ->
                 Column(
                     Modifier.fillMaxWidth()
+                        .highlight(placement = HighlightPlacement.Gutter)
                         .clickable(role = Role.Button) { send(GearEvent.ChooseMount(candidate.rkey)) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .highlightInset(),
                 ) {
                     Text(candidate.name, style = MaterialTheme.typography.bodyLarge)
                     Text(

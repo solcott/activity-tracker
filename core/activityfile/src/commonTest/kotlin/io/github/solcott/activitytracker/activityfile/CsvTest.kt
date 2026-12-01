@@ -36,4 +36,25 @@ class CsvTest {
         assertNull(csv.value(csv.rows.single(), "Note"))
         assertNull(csv.value(csv.rows.single(), "Gear"))
     }
+
+    @Test
+    fun rowsOfOtherLengthsReadAgainstTheHeader() {
+        val csv = Csv.parse("Name,Note,Gear\nShort,x\nLong,y,bike,extra\n\n")
+        assertEquals(listOf("Short", "Long"), csv.rows.map { csv.value(it, "Name") })
+        assertNull(csv.value(csv.rows[0], "Gear"))
+        assertEquals("bike", csv.value(csv.rows[1], "Gear"))
+    }
+
+    @Test
+    fun malformedRowsAreDropped() {
+        assertTrue(Csv.parse("Name,Note\nA,\"never closed\n").rows.isEmpty())
+        assertTrue(Csv.parse("Name,Note\n\"A\"b,c\n").rows.isEmpty())
+    }
+
+    @Test
+    fun oneMalformedRowKeepsTheOthers() {
+        val csv = Csv.parse("Name,Note\nMorning,\"Windy, cold\"\n\"Bad\"row,x\nEvening,calm\n")
+        assertEquals(listOf("Morning", "Evening"), csv.rows.map { csv.value(it, "Name") })
+        assertEquals("Windy, cold", csv.value(csv.rows[0], "Note"))
+    }
 }

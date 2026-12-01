@@ -54,6 +54,27 @@ object TestTags {
     /** A section's row on the Trail page, which collapses or expands it (segments/path-page). */
     const val PATH_SECTION = "pathSection"
 
+    /** A Trail row's leader column (segments/path-page). */
+    const val PATH_LEADER = "pathLeader"
+
     /** The Trail page's control that expands or collapses every section. */
     const val PATH_ALL_SECTIONS = "pathAllSections"
+
+    /** The Trail page's Trail details control, which unfolds and folds its cards (segments/trail-attributes). */
+    const val PATH_DETAILS_TOGGLE = "pathDetailsToggle"
+
+    /** The Trail page's search field (segments/path-filters). */
+    const val PATH_SEARCH = "pathSearch"
+
+    /** The Trail page's clear-filters control, when nothing matches. */
+    const val PATH_CLEAR_FILTERS = "pathClearFilters"
+
+    /** The Trail page's elevation profile (segments/path-profile). */
+    const val PATH_PROFILE = "pathProfile"
+
+    /** A map's rating legend (segments/trail-ratings). */
+    const val TRAIL_RATING_LEGEND = "trailRatingLegend"
+
+    /** A rated row's or legend line's rating swatch (segments/trail-ratings). */
+    const val TRAIL_RATING_SWATCH = "trailRatingSwatch"
 }

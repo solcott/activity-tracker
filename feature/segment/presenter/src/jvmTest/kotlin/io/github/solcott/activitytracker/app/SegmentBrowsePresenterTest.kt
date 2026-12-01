@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.app.browse.BrowseStart
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.segment.BrowseRow
+import io.github.solcott.activitytracker.app.segment.BrowseSecondRow
+import io.github.solcott.activitytracker.app.segment.BrowseSport
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseEvent
 import io.github.solcott.activitytracker.app.segment.SegmentBrowsePresenter
@@ -14,6 +16,9 @@ import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseState
 import io.github.solcott.activitytracker.app.segment.SegmentGroupRow
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.segment.SnowKind
+import io.github.solcott.activitytracker.app.segment.SurfaceClass
+import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
@@ -35,8 +40,13 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
+import io.github.solcott.activitytracker.lexicon.app.TrailSurface
+import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
@@ -123,19 +133,19 @@ class SegmentBrowsePresenterTest {
                     Nsid.FEED_SEARCH_SEGMENTS -> {
                         requests += path to params
                         areaGate?.await()
-                        val sport = params["sport"]?.single()
-                        val shown = area.filter { sport == null || it.record.sport == sport }
+                        val sports = params["sports"] ?: params["sport"]
+                        val shown = area.filter { sports == null || it.record.sport in sports }
                         respond(AtJson.encodeToString(SearchSegments.Output.serializer(), SearchSegments.Output(shown)), headers = json)
                     }
                     Nsid.FEED_SEARCH_PATH_NAMES -> {
                         requests += path to params
                         val q = params.getValue("q").single()
-                        val sport = params["sport"]?.single()
+                        val sports = params["sports"] ?: params["sport"]
                         val found =
                             // As the area serves them, so a segment on a path carries it.
                             (listOf(hogback, near) + area.filter { it.group != null } + far)
                                 .map { s -> area.find { it.uri == s.uri } ?: s }
-                                .filter { q.lowercase() in it.record.name.lowercase() && (sport == null || it.record.sport == sport) }
+                                .filter { q.lowercase() in it.record.name.lowercase() && (sports == null || it.record.sport in sports) }
                         val pathed = trails.filter { trail ->
                             found.any { trail.uri in it.paths } || q.lowercase() in trail.name.lowercase()
                         }
@@ -306,13 +316,67 @@ class SegmentBrowsePresenterTest {
             val all = awaitUntil { it.areaLoaded }
             val gate = CompletableDeferred<Unit>()
             areaGate = gate
-            all.eventSink(SegmentBrowseEvent.SportChanged("ride"))
-            val changing = awaitUntil { it.sport == "ride" }
+            all.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RIDE))
+            val changing = awaitUntil { it.sport == BrowseSport.RIDE }
             assertEquals(emptyList(), names(changing), "no run segments stay listed")
             assertFalse(changing.area.hasLoaded, "loading, not empty")
             gate.complete(Unit)
             assertEquals(emptyList(), names(awaitUntil { it.areaLoaded }))
             assertEquals(listOf("ride"), requests.last().second["sport"])
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun skiAndSnowboardBrowsesEverySnowGroupUntilAKindIsChosen() = runTest {
+        val resort = segment("3ks", "Lynx", 300.0, sport = SegmentSportGroup.ALPINE)
+        val nordic = segment("3kx", "Lower Loop", 400.0, sport = SegmentSportGroup.NORDIC)
+        area = listOf(near, resort, nordic)
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val all = awaitUntil { it.areaLoaded }
+            all.eventSink(SegmentBrowseEvent.SurfaceChanged(SurfaceClass.PAVED))
+            awaitUntil { it.surface == SurfaceClass.PAVED }.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.SNOW))
+            val snow = awaitUntil { it.sport == BrowseSport.SNOW && it.areaLoaded }
+            assertNull(snow.surface, "snow has no surface row")
+            assertEquals(BrowseSecondRow.SNOW, snow.secondRow)
+            assertEquals(listOf("Lynx", "Lower Loop"), names(snow))
+            assertEquals(SegmentSportGroup.snow, requests.last().second["sports"])
+            assertNull(requests.last().second["sport"])
+
+            snow.eventSink(SegmentBrowseEvent.SnowChanged(SnowKind.NORDIC))
+            val nordics = awaitUntil { it.snow == SnowKind.NORDIC && it.areaLoaded }
+            assertEquals(listOf("Lower Loop"), names(nordics))
+            assertEquals(listOf(SegmentSportGroup.NORDIC), requests.last().second["sport"])
+
+            nordics.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RUN))
+            assertNull(awaitUntil { it.sport == BrowseSport.RUN }.snow, "leaving snow forgets its kind")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSurfaceHidesOtherRowsWithoutLoadingAgain() = runTest {
+        fun surfaced(segment: SegmentView, vararg surfaces: Pair<String, Int>) =
+            segment.copy(trail = TrailAttributes(surfaces = surfaces.map { (surface, percent) -> TrailSurface(surface, percent) }))
+        area =
+            listOf(
+                surfaced(near, TrailSurfaces.PAVED to 100),
+                surfaced(hogback, TrailSurfaces.PAVED to 50, TrailSurfaces.DIRT to 50),
+                surfaced(far, TrailSurfaces.GRAVEL to 90, TrailSurfaces.PAVED to 10),
+            )
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val all = awaitUntil { it.areaLoaded }
+            assertEquals(3, names(all).size)
+            val loads = requests.count { it.first == Nsid.FEED_SEARCH_SEGMENTS }
+            all.eventSink(SegmentBrowseEvent.SurfaceChanged(SurfaceClass.PAVED))
+            assertEquals(listOf("Near Loop"), names(awaitUntil { it.surface == SurfaceClass.PAVED }))
+            all.eventSink(SegmentBrowseEvent.SurfaceChanged(SurfaceClass.MIXED))
+            assertEquals(listOf("Hogback Climb"), names(awaitUntil { it.surface == SurfaceClass.MIXED }))
+            all.eventSink(SegmentBrowseEvent.SurfaceChanged(SurfaceClass.UNPAVED))
+            assertEquals(listOf("Far Climb"), names(awaitUntil { it.surface == SurfaceClass.UNPAVED }))
+            assertEquals(loads, requests.count { it.first == Nsid.FEED_SEARCH_SEGMENTS }, "the surface loads nothing")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -469,8 +533,8 @@ class SegmentBrowsePresenterTest {
             assertEquals(nearRide.uri, row.shown.uri, "the first group's run when every group is shown")
             assertEquals(3, loaded.browse.mapLines.size, "one line for the group")
 
-            loaded.eventSink(SegmentBrowseEvent.SportChanged("run"))
-            val runs = awaitUntil { it.sport == "run" && it.areaLoaded }
+            loaded.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RUN))
+            val runs = awaitUntil { it.sport == BrowseSport.RUN && it.areaLoaded }
             assertEquals(near.uri, runs.area.data.rows.first().row.group.shown.uri)
             assertFalse(runs.area.data.rows.first().row.group.bothWays, "only the run, one way")
 
@@ -540,13 +604,37 @@ class SegmentBrowsePresenterTest {
         test {
             val placed = awaitUntil { it.browse.start == BrowseStart.Placed }
             placed.browse.eventSink(MapBrowseEvent.ScopeChanged(NameScope.Everywhere))
-            placed.eventSink(SegmentBrowseEvent.SportChanged("run"))
+            placed.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RUN))
             placed.browse.query.edit { append("loop") }
             val found = awaitUntil { it.resultsAnswered && it.results.items.isNotEmpty() }
             val row = found.results.items.single() as BrowseRow.Path
             assertEquals(loop.uri, row.key)
             found.eventSink(found.openEvent(row))
             assertEquals(PathScreen(loop.uri.value, "run"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun linesTakeTheirRatingAndANewSportRatesThemAgain() = runTest {
+        // Easy on the MTB scale, Difficult on the SAC scale (segments/trail-ratings).
+        val rated = loop.copy(trail = TrailAttributes(mtbScale = 1, sacScale = TrailSacScale.DEMANDING_MOUNTAIN_HIKING))
+        trails = listOf(rated)
+        area = listOf(far, near.copy(paths = listOf(loop.uri)), lift)
+        test {
+            awaitUntil { it.browse.start == BrowseStart.Placed }.browse.eventSink(MapBrowseEvent.ViewportChanged(viewport()))
+            val all = awaitUntil { it.areaLoaded }
+            fun ratings(state: SegmentBrowseState) = state.browse.mapLines.associate { it.uri to it.rating }
+            assertEquals(
+                mapOf(loop.uri.value to TrailRating.EASY, far.uri.value to null, lift.uri.value to null),
+                ratings(all),
+                "no sport: the trail's first scale; the athlete's segment and the lift unrated",
+            )
+            assertEquals(TrailRating.EASY, all.area.data.rows.first().row.rating, "the row agrees with its line")
+            all.eventSink(SegmentBrowseEvent.SportChanged(BrowseSport.RUN))
+            val runs = awaitUntil { it.sport == BrowseSport.RUN && it.areaLoaded }
+            assertEquals(TrailRating.DIFFICULT, ratings(runs)[loop.uri.value], "run reads the SAC scale")
+            assertEquals(TrailRating.DIFFICULT, runs.area.data.rows.first().row.rating)
             cancelAndIgnoreRemainingEvents()
         }
     }

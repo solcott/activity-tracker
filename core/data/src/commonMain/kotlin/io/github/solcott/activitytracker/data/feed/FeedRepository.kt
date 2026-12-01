@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.dataresult.Outcome
@@ -92,6 +93,9 @@ class FeedRepository(
 
     /** Comments the viewer sent, deleted, hid or unhid this session, shown so until the AppView catches up. */
     val localComments = LocalComments()
+
+    /** How far the viewer's comment actions have moved each subject's count this session, from any screen. */
+    val commentMoves = CommentCountMoves()
 
     /** Accounts the viewer blocked, muted or let back this session, laid over every read until the AppView catches up. */
     val localBlocks = LocalBlocks()
@@ -448,7 +452,7 @@ class FeedRepository(
                 val prefix = "at://${did.value}/${Nsid.FEED_ACTIVITY}/"
                 db.feed()
                     .byUriPrefix(prefix)
-                    .mapNotNull { item -> runCatching { AtJson.decodeFromString(ActivityView.serializer(), item.json) }.getOrNull() }
+                    .mapNotNull { item -> AtJson.decodeOrNull(ActivityView.serializer(), item.json) }
                     // Deleted this session: no longer in the log. A member combined meanwhile still is, so it stays.
                     .filter { it.author.did == did && it.uri !in deletes }
                     .map { it.toOwnActivity() }
@@ -456,8 +460,7 @@ class FeedRepository(
         val logged =
             localRead("upload log") {
                 db.uploads().loggedRecords(did.value, since.toEpochMilliseconds(), until.toEpochMilliseconds()).mapNotNull { row ->
-                    runCatching { AtJson.decodeFromString(ActivityRecord.serializer(), row.recordJson) }
-                        .getOrNull()
+                    AtJson.decodeOrNull(ActivityRecord.serializer(), row.recordJson)
                         // Its visibility isn't logged, and with no CID it can't be combined into yet: Only me, the narrowest, if ever read.
                         ?.let { OwnActivity(AtUri.of(did, Nsid.FEED_ACTIVITY, row.rkey), cid = null, it, Visibility.SELF) }
                 }
@@ -482,7 +485,7 @@ class FeedRepository(
                 .firstNotNullOfOrNull { record -> record.polyline?.let(TrackMath::decodePolylineOrNull)?.firstOrNull() }
         val cached = runSuspendCatching {
             db.feed().byUriPrefix("at://${did.value}/${Nsid.FEED_ACTIVITY}/").mapNotNull { item ->
-                runCatching { AtJson.decodeFromString(ActivityView.serializer(), item.json) }.getOrNull()
+                AtJson.decodeOrNull(ActivityView.serializer(), item.json)
             }
         }
             .getOrDefault(emptyList())
@@ -532,9 +535,11 @@ class FeedRepository(
 
     /**
      * Optimistically moves every cached copy of [subject]'s like count by [likes] and comment count by [comments], and sets the viewer's
-     * [like] when given: an activity's ([updateCached]) or a post's ([updateCachedPost]), by [subject]'s collection.
+     * [like] when given: an activity's ([updateCached]) or a post's ([updateCachedPost]), by [subject]'s collection. A comment's
+     * (feed/comment-likes) is in no cached feed item: its screen lays [likeOverrides] over its comments instead.
      */
     suspend fun updateCachedCounts(subject: AtUri, likes: Long = 0, comments: Long = 0, like: CachedLike = CachedLike.Keep) {
+        if (subject.collection == Nsid.FEED_COMMENT) return
         if (subject.collection == Nsid.FEED_POST) {
             updateCachedPost(subject) {
                 it.copy(

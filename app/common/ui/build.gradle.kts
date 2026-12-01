@@ -24,6 +24,8 @@ kotlin {
             implementation(libs.circuitx.subcircuit)
             implementation(libs.coil.network.ktor3)
             implementation(libs.filekit.dialogs.compose)
+            // Pinch, double-tap, wheel and keyboard zoom on PhotoViewer's photos.
+            implementation(libs.zoomimage.compose.coil3)
         }
         // Activity-result launchers for the location permission request.
         androidMain.dependencies { implementation(libs.androidx.activity.compose) }

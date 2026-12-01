@@ -155,8 +155,8 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
 
     /**
      * The activity's record with every tier's details laid over it, narrowest winning, holding only what an invite grants: its core figures
-     * and its Start time, Map and Pace/Speed fields. Nothing personal to the inviter (heart rate, power, calories, cadence, temperature,
-     * dive data, gear, devices, photos, description) is kept.
+     * and its Start time, Map and Pace/Speed fields (the average and top speed, not the laps' speeds). Nothing personal to the inviter
+     * (heart rate, power, calories, cadence, temperature, dive data, gear, devices, photos, description) nor any feed card preview is kept.
      */
     private fun JdbcTransaction.granted(activity: ResultRow): ActivityRecord {
         val full = exactRecord(activity)

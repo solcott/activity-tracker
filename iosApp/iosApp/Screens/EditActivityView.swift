@@ -15,7 +15,7 @@ struct EditActivityView: View {
             }
         }
         .pageTitle(Text(.editActivityTitle), canGoBack: false) {
-            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: !state.saving && state.details != nil) {
+            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
                 send(EditActivityEvent.Save.shared)
             }
         }
@@ -26,7 +26,7 @@ struct EditActivityView: View {
         }
         .alert(
             Text(.editDiscardTitle),
-            isPresented: Binding(get: { state.confirmDiscard }, set: { if !$0 { send(EditActivityEvent.KeepEditing.shared) } })
+            isPresented: .shown(state.confirmDiscard) { send(EditActivityEvent.KeepEditing.shared) }
         ) {
             Button(.editDiscard, role: .destructive) { send(EditActivityEvent.Discard.shared) }
             Button(.actionCancel, role: .cancel) {}
@@ -35,7 +35,7 @@ struct EditActivityView: View {
         }
         .alert(
             Text(.activityVisibilityNarrowingTitle),
-            isPresented: Binding(get: { state.confirmNarrowing }, set: { if !$0 { send(EditActivityEvent.CancelNarrowing.shared) } })
+            isPresented: .shown(state.confirmNarrowing) { send(EditActivityEvent.CancelNarrowing.shared) }
         ) {
             Button(.activityVisibilityNarrowingConfirm) { send(EditActivityEvent.ConfirmNarrowing.shared) }
             Button(.actionCancel, role: .cancel) {}
@@ -44,8 +44,7 @@ struct EditActivityView: View {
         }
         .alert(
             Text(.coreChartsWideningTitle),
-            isPresented: Binding(
-                get: { state.confirmCoreCharts != nil }, set: { if !$0 { send(EditActivityEvent.CancelCoreCharts.shared) } }),
+            isPresented: .shown(state.confirmCoreCharts != nil) { send(EditActivityEvent.CancelCoreCharts.shared) },
             presenting: state.confirmCoreCharts
         ) { _ in
             Button(.coreChartsWideningConfirm) { send(EditActivityEvent.ConfirmCoreCharts.shared) }
@@ -78,27 +77,20 @@ private struct EditActivityForm: View {
                 Section { GearFieldRow(field: gear, enabled: enabled) }
             }
             if let visibility = state.visibility {
-                VisibilityFormSections(
-                    fields: visibility, heading: Text(.activityVisibilityHeading),
-                    activityEnabled: enabled && visibility.canChoose, categoriesEnabled: enabled
-                ) {
-                    Text(VisibilityTexts.shared.activityNote(fields: visibility))
-                } detailsNote: {
-                    EmptyView()
-                }
-            }
-            if let excluded = state.leaderboardExclusion {
-                Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: { excluded },
-                            set: { state.eventSink(EditActivityEvent.LeaderboardExclusionChanged(excluded: $0)) })
-                    ) {
-                        Text(.editLeaderboardExclusion)
+                ActivityPrivacySection(fields: visibility, enabled: enabled) {
+                    if let excluded = state.leaderboardExclusion {
+                        Toggle(
+                            isOn: Binding(
+                                get: { excluded },
+                                set: { state.eventSink(EditActivityEvent.LeaderboardExclusionChanged(excluded: $0)) })
+                        ) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(.editLeaderboardExclusion)
+                                Text(.editLeaderboardExclusionHelp).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .disabled(!enabled)
                     }
-                    .disabled(!enabled)
-                } footer: {
-                    Text(.editLeaderboardExclusionHelp)
                 }
             }
             if state.saving {

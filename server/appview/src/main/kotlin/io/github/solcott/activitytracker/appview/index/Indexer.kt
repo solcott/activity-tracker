@@ -4,8 +4,12 @@ import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
+import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
+import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
+import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
+import io.github.solcott.activitytracker.appview.db.ActivityStreamFetchFailures
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
@@ -14,6 +18,8 @@ import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
+import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
+import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
@@ -23,18 +29,31 @@ import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.PathSectionMedia
+import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
+import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
+import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
+import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
+import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.SegmentPrefs
+import io.github.solcott.activitytracker.appview.db.SegmentTracks
+import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SpaceSync
+import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
+import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
+import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
+import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.SegmentPins
+import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.UriLocks
 import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
@@ -69,6 +88,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
@@ -104,10 +124,19 @@ class Indexer(
     private val segmentImporter: Did? = null,
     /** Who may propose segment names (segments/segment-names). */
     private val segmentNames: SegmentNameRules = SegmentNameRules(),
+    /** Who may suggest trail details (segments/trail-detail-suggestions). */
+    private val trailDetails: TrailDetailRules = TrailDetailRules(),
     /** Whether terrain tiles are configured (segments/segment-elevation): new and re-lined segments are then queued to be sampled. */
     terrain: Boolean = false,
     /** How many distinct athletes make a proposed segment active: what unpinning a status promotes by (segments/segment-pins). */
     segmentActiveAthletes: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
+    /** Told of each `#identity` event, so caches of identities forget the account (identity/outbound-requests). */
+    val identityChanges: IdentityChanges = IdentityChanges(),
+    /**
+     * When the PLC directory's pause after a 429 ends (`PlcPacing`), if one is on: a handle check it made unreachable is due then, not an
+     * hour on, so a short pause doesn't leave new accounts showing `handle.invalid` for the hour.
+     */
+    private val plcPausedUntil: () -> Instant? = { null },
 ) {
     private val log = LoggerFactory.getLogger(Indexer::class.java)
 
@@ -173,9 +202,12 @@ class Indexer(
                 commit(Did(event.did), event)
             }
 
-            // identity/handle-verification: the event's handle is never trusted; the account is checked again instead.
+            // identity/handle-verification: the event's handle is never trusted; the account is checked again instead, by the handle
+            // sweep (identity/outbound-requests), so a burst of events never holds up indexing on lookups.
             is JetstreamEvent.Identity -> {
-                recheckHandle(Did(event.did))
+                val did = Did(event.did)
+                markHandleDue(did)
+                identityChanges.changed(did)
             }
 
             // `moderation/account-status`: a deleted account's data goes; a takendown, suspended or deactivated one is kept but not served
@@ -452,12 +484,27 @@ class Indexer(
 
             // Public, and only the segment importer's: from its repo only (segments/segment-paths).
             Nsid.FEED_PATH -> {
-                if (placement.origin == Origins.REPO) upsertPath(json, author, uri, cid, now, segmentImporter)
+                if (placement.origin == Origins.REPO) upsertPath(json, author, uri, cid, segmentJobs, now, segmentImporter)
             }
 
             // Public, so from the repo only; a copy in a space is ignored.
             Nsid.FEED_SEGMENT_NAME_PROPOSAL -> {
                 if (placement.origin == Origins.REPO) upsertNameProposal(json, author, uri, cid, segmentNames, now)
+            }
+
+            // Public, so from the repo only; a copy in a space is ignored (segments/trail-detail-suggestions).
+            Nsid.FEED_TRAIL_DETAIL_SUGGESTION -> {
+                if (placement.origin == Origins.REPO) upsertTrailSuggestion(json, author, uri, cid, trailDetails, segmentImporter, now)
+            }
+
+            // Private, so from the interactions space only (spaceCollections); the firehose never delivers it (indexedCollections).
+            Nsid.FEED_TRAIL_DETAIL_VOTE -> {
+                if (placement.origin != Origins.REPO) upsertTrailVote(json, author, uri, now)
+            }
+
+            // Public, so from the repo only; a copy in a space is ignored (segments/trail-reports).
+            Nsid.FEED_TRAIL_REPORT -> {
+                if (placement.origin == Origins.REPO) upsertTrailReport(json, author, uri, cid, now)
             }
 
             // Private, so from the self space only (spaceCollections); the firehose never delivers it (indexedCollections).
@@ -557,6 +604,18 @@ class Indexer(
                 if (placement.origin == Origins.REPO) deleteNameProposals(listOf(uri.value))
             }
 
+            Nsid.FEED_TRAIL_DETAIL_SUGGESTION -> {
+                if (placement.origin == Origins.REPO) deleteTrailSuggestions(listOf(uri.value))
+            }
+
+            Nsid.FEED_TRAIL_DETAIL_VOTE -> {
+                if (placement.origin != Origins.REPO) deleteTrailVote(uri)
+            }
+
+            Nsid.FEED_TRAIL_REPORT -> {
+                if (placement.origin == Origins.REPO) deleteTrailReports(listOf(uri.value))
+            }
+
             Nsid.FEED_PATH -> {
                 if (placement.origin == Origins.REPO) deletePath(uri)
             }
@@ -582,8 +641,8 @@ class Indexer(
     /**
      * Checks a known account's handle both ways again and stores the result (identity/handle-verification): the verified handle or
      * `handle.invalid`, and the next check a day on; when the lookups can't be reached, the stored handle stays and the next check is
-     * sooner. An account with no `actors` row is left alone. Called for `#identity` events, by `HandleSweep` and by the admin site's
-     * account page (admin/account-tools). Returns the check it stored, or null when there's no `actors` row.
+     * sooner. An account with no `actors` row is left alone. Called by `HandleSweep` (which an `#identity` event makes the account due for)
+     * and by the admin site's account page (admin/account-tools). Returns the check it stored, or null when there's no `actors` row.
      */
     suspend fun recheckHandle(did: Did): HandleCheck? {
         if (!actorExists(did)) return null
@@ -592,10 +651,23 @@ class Indexer(
         db.tx {
             Actors.update({ Actors.did eq did.value }) {
                 handleOf(check)?.let { handle -> it[Actors.handle] = handle }
-                it[handleCheckDueAt] = nextHandleCheck(check, now)
+                it[handleCheckDueAt] = nextCheck(check, now)
             }
         }
         return check
+    }
+
+    /** [nextHandleCheck], but an unreachable check made during a PLC pause is due when the pause ends. */
+    private fun nextCheck(check: HandleCheck, now: Instant): Long {
+        val next = nextHandleCheck(check, now)
+        val pauseEnd = plcPausedUntil()?.takeIf { check == HandleCheck.Unreachable }?.toEpochMilliseconds() ?: return next
+        return minOf(next, pauseEnd)
+    }
+
+    /** Makes a known account's handle check due now, for the handle sweep; nothing for an account with no `actors` row. */
+    private suspend fun markHandleDue(did: Did) {
+        val now = clock.now().toEpochMilliseconds()
+        db.tx { Actors.update({ Actors.did eq did.value }) { it[handleCheckDueAt] = now } }
     }
 
     /** The handle check for [author]'s first record, or null when their `actors` row already exists. */
@@ -616,7 +688,7 @@ class Indexer(
         Actors.insertIgnore {
             it[Actors.did] = did.value
             it[handle] = check?.let(::handleOf) ?: IdentityResolver.INVALID_HANDLE.value
-            it[handleCheckDueAt] = check?.let { found -> nextHandleCheck(found, Instant.fromEpochMilliseconds(now)) }
+            it[handleCheckDueAt] = check?.let { found -> nextCheck(found, Instant.fromEpochMilliseconds(now)) }
             it[indexedAt] = now
         }
         knownActors += did.value
@@ -626,33 +698,25 @@ class Indexer(
         // First, so a space sync still running finds its space gone ([spaceWrite]), or this waits for its write and then deletes it too.
         SpaceSync.deleteWhere { authorityDid eq did.value }
         knownActors -= did.value
-        Activities.deleteWhere { authorDid eq did.value }
-        ActivityMediaBlobs.deleteWhere { authorDid eq did.value }
-        ActivityMembers.deleteWhere { authorDid eq did.value }
         val streamBlobs = streamBlobs { ActivityStreams.authorDid eq did.value }
-        ActivityStreams.deleteWhere { authorDid eq did.value }
-        ActivityDetails.deleteWhere { authorDid eq did.value }
-        ActivityZones.deleteWhere { authorDid eq did.value }
-        GearItems.deleteWhere { authorDid eq did.value }
-        GearMountRows.deleteWhere { authorDid eq did.value }
+        for (rows in ACCOUNT_ROWS) rows.table.deleteWhere { rows.account eq did.value }
         dropOrphanedStreamData(streamBlobs)
         for (held in HELD_ROWS) held.table.deleteWhere { held.author eq did.value }
+        // Each of these drops more than the account's own rows (ACCOUNT_ROWS_DELETED_BY).
         dropQuoteChainsBy(did)
-        SegmentPrefs.deleteWhere { SegmentPrefs.did eq did.value }
-        GroupPrefs.deleteWhere { GroupPrefs.did eq did.value }
-        LeaderboardBrackets.deleteWhere { LeaderboardBrackets.did eq did.value }
-        SegmentCreations.deleteWhere { authorDid eq did.value }
-        DiveSiteCreations.deleteWhere { authorDid eq did.value }
         dropSegmentTracks(did)
         dropInvitesOfAccount(did)
         deleteSegmentNamesBy(did)
+        deleteTrailDetailsBy(did)
+        deleteTrailReportsBy(did)
         deleteSegmentsBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deleteDiveSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
-        RecordShadows.deleteWhere { uri like "at://${did.value}/%" }
-        // Failed jobs about the account's records, and its block backfill's failures (dev/worker-telemetry).
-        SegmentJobFailures.deleteWhere { subjectUri like "at://${did.value}/%" }
-        BskyBlockBackfillFailures.deleteWhere { BskyBlockBackfillFailures.did eq did.value }
+        // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
+        val records = LikePattern.ofLiteral("at://${did.value}/") + "%"
+        RecordShadows.deleteWhere { uri like records }
+        // Failed jobs about the account's records (dev/worker-telemetry).
+        SegmentJobFailures.deleteWhere { subjectUri like records }
         Actors.deleteWhere { Actors.did eq did.value }
     }
 
@@ -671,7 +735,7 @@ class Indexer(
          * came from ([dropSpace]). Those naming a [HeldRows.collection] are also deleted by URI (and origin) when their record is
          * ([deleteRecord]). A new table of this shape joins this list, so no delete path misses it.
          */
-        private val HELD_ROWS =
+        internal val HELD_ROWS =
             listOf(
                 HeldRows(Likes, Likes.authorDid, Likes.origin, Nsid.FEED_LIKE, Likes.uri),
                 HeldRows(Comments, Comments.authorDid, Comments.origin, Nsid.FEED_COMMENT, Comments.uri),
@@ -687,6 +751,58 @@ class Indexer(
                 HeldRows(Posts, Posts.authorDid, Posts.origin),
             )
 
+        /**
+         * Tables whose rows go with their account ([deleteActor]) by one account column alone, besides [HELD_ROWS]: deleted in this order,
+         * before [HELD_ROWS]. [SpaceSync] goes first and [Actors] last, on their own. A new table of an account's rows joins this list,
+         * [HELD_ROWS], or [ACCOUNT_ROWS_DELETED_BY]; `AccountDeletionTest` fails on one in none of them.
+         */
+        internal val ACCOUNT_ROWS =
+            listOf(
+                AccountRows(Activities, Activities.authorDid),
+                AccountRows(ActivityMediaBlobs, ActivityMediaBlobs.authorDid),
+                AccountRows(ActivityMembers, ActivityMembers.authorDid),
+                AccountRows(ActivityStreams, ActivityStreams.authorDid),
+                AccountRows(ActivityDetails, ActivityDetails.authorDid),
+                AccountRows(ActivityZones, ActivityZones.authorDid),
+                AccountRows(GearItems, GearItems.authorDid),
+                AccountRows(GearMountRows, GearMountRows.authorDid),
+                AccountRows(SegmentPrefs, SegmentPrefs.did),
+                AccountRows(GroupPrefs, GroupPrefs.did),
+                AccountRows(LeaderboardBrackets, LeaderboardBrackets.did),
+                AccountRows(SegmentCreations, SegmentCreations.authorDid),
+                AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
+                // Its block backfill's failures (dev/worker-telemetry).
+                AccountRows(BskyBlockBackfillFailures, BskyBlockBackfillFailures.did),
+            )
+
+        /**
+         * Tables of an account's rows that [deleteActor] deletes through a function, since more goes with them (what was derived from them,
+         * jobs, statuses, handoffs), with that function's name.
+         */
+        internal val ACCOUNT_ROWS_DELETED_BY: Map<Table, String> =
+            mapOf(
+                SpaceSync to "deleteActor (first)",
+                Actors to "deleteActor (last)",
+                SegmentTracks to "dropSegmentTracks",
+                SegmentEfforts to "dropSegmentTracks (dropSegmentUseOf)",
+                DiveSiteVisits to "dropSegmentTracks (dropSegmentUseOf)",
+                SegmentCandidateRiders to "dropSegmentTracks (dropSegmentUseOf)",
+                ActivityGroupPairs to "dropSegmentTracks (dropPairsOf)",
+                ActivityInvites to "dropInvitesOfAccount",
+                ActivityInvitePairs to "dropInvitesOfAccount",
+                SegmentNameProposals to "deleteSegmentNamesBy",
+                SegmentNameVotes to "deleteSegmentNamesBy",
+                TrailDetailSuggestions to "deleteTrailDetailsBy",
+                TrailDetailVotes to "deleteTrailDetailsBy",
+                TrailReports to "deleteTrailReportsBy",
+                TrailReportBlobs to "deleteTrailReportsBy",
+                Segments to "deleteSegmentsBy",
+                DiveSites to "deleteDiveSitesBy",
+                Paths to "deletePathsBy",
+                PathSectionMedia to "deletePathsBy",
+                ActivityStreamFetchFailures to "dropOrphanedStreamData",
+            )
+
         /** Blocks (the app's and Bluesky's) and mutes, which all go through [upsertBlockOrMute] and [deleteBlockOrMute]. */
         private val BLOCKS_AND_MUTES = setOf(Nsid.GRAPH_BLOCK, Nsid.BSKY_GRAPH_BLOCK, Nsid.GRAPH_MUTE)
 
@@ -699,6 +815,7 @@ class Indexer(
                 Nsid.GRAPH_BLOCK,
                 Nsid.GRAPH_MUTE,
                 Nsid.FEED_SEGMENT_NAME_VOTE,
+                Nsid.FEED_TRAIL_DETAIL_VOTE,
             )
 
         /** Segment tracks, the segment matching setting, the grouping choice and the leaderboard brackets, indexed only from `self`. */
@@ -890,13 +1007,16 @@ private const val MAX_UNITS_LENGTH = 16
  * A table of [Indexer.HELD_ROWS]: its [author] column, its [origin] column when its rows are held by origin, and the [collection] and [uri]
  * column of the records it holds one row each of, when deleting a record is just deleting its row.
  */
-private class HeldRows(
+internal class HeldRows(
     val table: Table,
     val author: Column<String>,
     val origin: Column<String>?,
     val collection: String? = null,
     val uri: Column<String>? = null,
 )
+
+/** A table of [Indexer.ACCOUNT_ROWS]: its rows whose [account] column is the account's DID go with it. */
+internal class AccountRows(val table: Table, val account: Column<String>)
 
 /** What became of a record written from a repo (admin/repo-reindex counts these). */
 enum class RepoWriteResult {

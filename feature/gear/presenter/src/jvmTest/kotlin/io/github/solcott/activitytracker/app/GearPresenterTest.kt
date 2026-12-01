@@ -85,7 +85,18 @@ class GearPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(GearScreen(uri))
         presenterTestOf(
-            { GearPresenter(GearScreen(uri), navigator, repos.gear, repos.gearCollections, repos.gearDefaults, repos.activities, clock) },
+            {
+                GearPresenter(
+                    GearScreen(uri),
+                    navigator,
+                    repos.gear,
+                    repos.gearCollections,
+                    repos.gearDefaults,
+                    repos.activities,
+                    clock,
+                    repos.feed,
+                )
+            },
         ) {
             val loaded = awaitUntil { it.content.hasLoaded && it.activities.items.isNotEmpty() }
             val page = checkNotNull(loaded.page)
@@ -107,7 +118,18 @@ class GearPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(GearScreen(uri))
         presenterTestOf(
-            { GearPresenter(GearScreen(uri), navigator, repos.gear, repos.gearCollections, repos.gearDefaults, repos.activities, clock) },
+            {
+                GearPresenter(
+                    GearScreen(uri),
+                    navigator,
+                    repos.gear,
+                    repos.gearCollections,
+                    repos.gearDefaults,
+                    repos.activities,
+                    clock,
+                    repos.feed,
+                )
+            },
         ) {
             val loaded = awaitUntil { it.content.hasLoaded && it.activities.items.isNotEmpty() }
             val page = checkNotNull(loaded.page)
@@ -133,6 +155,7 @@ class GearPresenterTest {
                     repos.gearDefaults,
                     repos.activities,
                     clock,
+                    repos.feed,
                 )
             },
         ) {
@@ -169,6 +192,7 @@ class GearPresenterTest {
                     repos.gearDefaults,
                     repos.activities,
                     clock,
+                    repos.feed,
                 )
             },
         ) {
@@ -200,6 +224,7 @@ class GearPresenterTest {
                     repos.gearDefaults,
                     repos.activities,
                     clock,
+                    repos.feed,
                 )
             },
         ) {
@@ -256,6 +281,7 @@ class GearPresenterTest {
             repos.gearDefaults,
             repos.activities,
             clock,
+            repos.feed,
         )
 
     @Test
@@ -305,7 +331,9 @@ class GearPresenterTest {
             loaded().eventSink(GearEvent.Unmount(AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3chain3").value))
             val asking = awaitUntil { it.unmounting != null }
             asking.eventSink(GearEvent.ConfirmUnmount(LocalDate(2026, 6, 1)))
-            awaitUntil { it.unmounting == null && !it.mountSaving }
+            // A failed save keeps the question open, so stop on its error rather than wait out the timeout.
+            val saved = awaitUntil { (it.unmounting == null && !it.mountSaving) || it.error != null }
+            assertNull(saved.error, "the unmount was saved")
             assertEquals(listOf(GearMount(tarmac, march, LocalDate(2026, 6, 1).atStartOfDayIn(zone))), stored("3chain3").mounts)
             cancelAndIgnoreRemainingEvents()
         }

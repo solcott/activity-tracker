@@ -6,18 +6,25 @@ import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.uistate.LoadStatus
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** What a row of a subject's comment list is (`CommentRow`). */
 enum class CommentRowKind {
@@ -72,10 +79,18 @@ data class CommentRow(
     val comment: CommentView? = null,
     val author: AppText? = null,
     val text: String? = null,
+    /** When it was written, for a comment or a just-sent one; [posted] says it. */
+    val createdAt: Instant? = null,
     /** Hidden by the subject's author: dimmed, with [hiddenNote]. */
     val hidden: Boolean = false,
     val hiddenNote: AppText? = null,
     val offersReply: Boolean = false,
+    /** Like is offered: someone else's listed comment that isn't hidden ([CommentsTexts.offersLike]). */
+    val offersLike: Boolean = false,
+    /** The viewer has liked it, as they left it. */
+    val liked: Boolean = false,
+    /** Athletes who liked it, as the viewer left it. */
+    val likeCount: Long = 0,
     /** The "…" menu's items, in order; empty for no menu. */
     val menu: ImmutableList<CommentMenuItem> = persistentListOf(),
     /** What its labels and its author's call for, above the text. */
@@ -84,7 +99,22 @@ data class CommentRow(
     val more: AppText? = null,
     val repliesLoading: Boolean = false,
     val repliesError: UiError? = null,
-)
+) {
+    /** When it was written, beside its author ([CommentsTexts.posted]): "5 minutes ago", "Yesterday at 6:12 PM". */
+    fun posted(now: Instant, zone: TimeZone): AppText? = createdAt?.let { CommentsTexts.posted(it, now, zone) }
+
+    /** The like count beside the like icon, "3"; null at none. */
+    val likeNumber: String?
+        get() = likeCount.takeIf { it > 0 }?.let(::formatWhole)
+
+    /** "3 likes": the count's spoken name. */
+    val likeCountText: AppText
+        get() = CommentsTexts.likeCount(likeCount)
+
+    /** Like comment, or Unlike comment once [liked]: the like button's name. */
+    val likeLabel: AppText
+        get() = CommentsTexts.likeLabel(liked)
+}
 
 /**
  * What a subject's comment list says and offers (feed/comments), decided once for the shared and the native list (dev/shared-display-text).
@@ -95,8 +125,7 @@ object CommentsTexts {
         get() = AppText.named("detail_section_comments")
 
     /** "3 comments", hidden ones left out. */
-    fun count(state: CommentsState): AppText =
-        AppText.Plural("detail_comment_count", state.count.toInt(), persistentListOf(AppText.written(formatWhole(state.count))))
+    fun count(state: CommentsState): AppText = AppText.count("detail_comment_count", state.count)
 
     /**
      * The viewer replies to any listed comment that isn't hidden, deletes their own comments, hides or unhides others' on their own
@@ -180,6 +209,35 @@ object CommentsTexts {
         .toImmutableList()
 
     /**
+     * Whether [viewer] may like [comment] (feed/comment-likes): someone else's, since a like on one's own is ignored, and not hidden, which
+     * only its commenter and the subject's author still see.
+     */
+    fun offersLike(comment: CommentView, viewer: Did): Boolean = comment.author.did != viewer && comment.hidden != true
+
+    /** "3 likes": a comment's like count, spoken. */
+    fun likeCount(count: Long): AppText = AppText.count("like_count", count)
+
+    /** The like button's name: Like comment, or Unlike comment once [liked]. */
+    fun likeLabel(liked: Boolean): AppText = AppText.named(if (liked) "comment_unlike" else "comment_like")
+
+    /**
+     * When a comment written [at] was, beside its author. Earlier on [now]'s day in [zone], how long ago: "Just now" under a minute, then
+     * "5 minutes ago", then "3 hours ago". Before today, its day and time as an activity's start reads on its page and in the feed
+     * ("Yesterday at 6:12 PM", "October 27, 2026 at 11:47 AM"). A time ahead of [now] (a device clock behind the author's) reads "Just
+     * now".
+     */
+    fun posted(at: Instant, now: Instant, zone: TimeZone): AppText {
+        val ago = now - at
+        val today = at.toLocalDateTime(zone).date == now.toLocalDateTime(zone).date
+        return when {
+            ago < 1.minutes -> AppText.named("posted_just_now")
+            today && ago < 1.hours -> AppText.count("posted_minutes_ago", ago.inWholeMinutes)
+            today -> AppText.count("posted_hours_ago", ago.inWholeHours)
+            else -> DayText.dayAndTime(at, now, zone)
+        }
+    }
+
+    /**
      * The key prefix of [thread]'s rows: `<prefix>|root`, `|r|<reply>`, `|s|<sent reply>` and `|more` follow it. AT-URIs never hold a `|`.
      */
     fun threadKey(thread: AtUri): String = "$THREAD_KEY${thread.value}"
@@ -189,9 +247,6 @@ object CommentsTexts {
 
     /** The key of the row after the comments that shows the next page loading or failing ([loading], [loadFailure]). */
     const val LOADING_KEY: String = "comments/loading"
-
-    /** The key of the field to add a comment, the list's last row. */
-    const val FIELD_KEY: String = "comments/field"
 
     /**
      * Whether the rows [shown] on screen, by key, ask for the next page of threads: one of the last [LOAD_MORE_AHEAD] threads listed, or
@@ -203,15 +258,13 @@ object CommentsTexts {
         val lastThreads = state.paging.items.takeLast(LOAD_MORE_AHEAD).mapTo(HashSet()) { it.uri.value }
         return shown.any { key ->
             key == LOADING_KEY ||
-                key == FIELD_KEY ||
                 key.startsWith(SENT_KEY) ||
                 (key.startsWith(THREAD_KEY) && key.removePrefix(THREAD_KEY).substringBefore('|') in lastThreads)
         }
     }
 
     /** "View 3 more replies". */
-    fun moreReplies(count: Int): AppText =
-        AppText.Plural("view_more_replies", count, persistentListOf(AppText.written(formatWhole(count.toLong()))))
+    fun moreReplies(count: Int): AppText = AppText.count("view_more_replies", count)
 
     val unavailable: AppText
         get() = AppText.named("comment_unavailable")
@@ -282,9 +335,13 @@ object CommentsTexts {
             comment = comment,
             author = AppText.written(comment.author.shownName),
             text = comment.text,
+            createdAt = comment.createdAt,
             hidden = hidden,
             hiddenNote = if (hidden) hiddenNote(state) else null,
             offersReply = CommentAction.Reply in actions,
+            offersLike = offersLike(comment, state.viewerDid),
+            liked = comment.viewer?.like != null,
+            likeCount = comment.likeCount ?: 0,
             menu = menu(actions, comment.uri),
             notices = ModerationTexts.notices(decision, isOwn = false).toImmutableList(),
         )
@@ -298,6 +355,7 @@ object CommentsTexts {
             uri = comment.uri,
             author = AppText.written(comment.author.shownName),
             text = comment.text,
+            createdAt = comment.createdAt,
             menu = menu(setOf(CommentAction.Delete), comment.uri),
         )
 }

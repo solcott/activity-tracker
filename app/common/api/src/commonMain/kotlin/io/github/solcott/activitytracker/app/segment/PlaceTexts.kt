@@ -18,9 +18,15 @@ object PlaceTexts {
     /** OSM's attribution guideline asks for a link to this page. */
     const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
+    /** [osmCredit] as a credit's line, linking to [OSM_COPYRIGHT_URL]. */
+    val osmCreditLine: CreditLine = CreditLine(osmCredit, OSM_COPYRIGHT_URL)
+
     /** The data's licence ("Data licence: ODbL-1.0"); null when the record names none. */
     fun license(license: String): AppText? =
         license.takeIf { it.isNotBlank() }?.let { AppText.named("segment_credit_license", AppText.written(it)) }
+
+    /** [license] as a credit's line, the whole line linking to [deed] when the licence has one; null when the record names none. */
+    fun licenseLine(license: String, deed: String? = null): CreditLine? = license(license)?.let { CreditLine(it, deed) }
 
     /** A [status] as a label ("Proposed"); null for an active place, or one with no status. */
     fun status(status: String?): AppText? =

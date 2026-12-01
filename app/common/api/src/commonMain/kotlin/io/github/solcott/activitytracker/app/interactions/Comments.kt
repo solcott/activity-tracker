@@ -57,6 +57,9 @@ sealed interface CommentEvent {
     /** Loads more of [thread]'s replies, or again the page that failed. */
     data class LoadMoreReplies(val thread: AtUri) : CommentEvent
 
+    /** Likes someone else's listed comment or reply [uri], or takes the viewer's like back (feed/comment-likes). */
+    data class Like(val uri: AtUri) : CommentEvent
+
     /** Deletes the viewer's own comment [uri]. */
     data class Delete(val uri: AtUri) : CommentEvent
 
@@ -87,7 +90,11 @@ data class CommentsPaging(
     val canLoadMore: Boolean = false,
     /** Every page is loaded. */
     val endReached: Boolean = false,
-)
+) {
+    /** The first page is on its way and nothing has answered yet: not once it failed, which the Comments screen says. */
+    val loadingFirstPage: Boolean
+        get() = !hasAnswer && refresh !is LoadStatus.Failed
+}
 
 /**
  * A thread, as the viewer left it: a top-level comment and its replies, indented under it. Threads are one level deep, so a reply to a

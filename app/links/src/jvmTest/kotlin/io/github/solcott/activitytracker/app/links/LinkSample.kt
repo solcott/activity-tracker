@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
+import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
@@ -41,6 +43,8 @@ import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
+import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
@@ -64,6 +68,7 @@ const val BOB = "did:plc:bob"
 private const val ACT = "at://$BOB/${Nsid.FEED_ACTIVITY}/3kact"
 private const val OWN_ACT = "at://$VIEWER/${Nsid.FEED_ACTIVITY}/3kown"
 private const val SEG = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kseg"
+private const val TRAIL_PATH = "at://did:plc:imp/${Nsid.FEED_PATH}/3kpath"
 private const val SITE = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3ksite"
 
 /** Every linkable screen, by class name; [LinkCoverageTest] fails for a contract screen in neither this nor [AppLinkRoutes.excluded]. */
@@ -75,7 +80,10 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(FollowListScreen(BOB, FollowListKind.Followers), "/profile/$BOB/followers"),
             LinkSample(ActivityDetailScreen(ACT, suggestOnOpen = true), "/profile/$BOB/activity/3kact", ActivityDetailScreen(ACT)),
             LinkSample(RouteMapScreen(ACT), "/profile/$BOB/activity/3kact/map"),
+            LinkSample(CommentsScreen(ACT), "/profile/$BOB/activity/3kact/comments"),
             LinkSample(MediaGalleryScreen(ACT, 2), "/profile/$BOB/activity/3kact/media/2"),
+            LinkSample(ActivityDataScreen(ACT), "/profile/$BOB/activity/3kact/data"),
+            LinkSample(ActivityDataScreen(ACT, "Laps"), "/profile/$BOB/activity/3kact/data/Laps"),
             LinkSample(EditActivityScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/edit"),
             LinkSample(AddPeopleScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/people"),
             LinkSample(CombinePickerScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/combine"),
@@ -83,6 +91,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(CreateDiveSiteScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/new-dive-site"),
             LinkSample(PostPageScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost"),
             LinkSample(PostQuotesScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/quotes"),
+            LinkSample(CommentsScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/comments"),
             LinkSample(GearScreen("at://$BOB/${Nsid.GEAR_ITEM}/3kgear"), "/profile/$BOB/gear/3kgear"),
             LinkSample(ImportBatchScreen(BOB, "3m5batch", "Bob"), "/profile/$BOB/batch/3m5batch", ImportBatchScreen(BOB, "3m5batch")),
             LinkSample(SegmentScreen(SEG, "run"), "/segment/did:plc:carol/3kseg?board=run"),
@@ -94,6 +103,13 @@ val linkSamples: Map<String, LinkSample> =
             ),
             LinkSample(SegmentMayorsScreen(SEG, "Hill"), "/segment/did:plc:carol/3kseg/mayors", SegmentMayorsScreen(SEG)),
             LinkSample(PathScreen("at://did:plc:imp/${Nsid.FEED_PATH}/3kpath", "ride"), "/trail/did:plc:imp/3kpath?sport=ride"),
+            LinkSample(TrailReportsScreen(SEG, "Hill"), "/segment/did:plc:carol/3kseg/reports", TrailReportsScreen(SEG)),
+            LinkSample(TrailPhotosScreen(segment = SEG, start = 3), "/segment/did:plc:carol/3kseg/photos/3"),
+            LinkSample(TrailPhotosScreen(path = TRAIL_PATH, official = true), "/trail/did:plc:imp/3kpath/photos/official"),
+            LinkSample(
+                TrailPhotosScreen(path = TRAIL_PATH, section = "Lime Light", official = true),
+                "/trail/did:plc:imp/3kpath/photos/official?section=Lime+Light",
+            ),
             LinkSample(DiveSiteScreen(SITE), "/dive-site/did:plc:carol/3ksite"),
             LinkSample(DiveSiteRegularsScreen(SITE, "Blue Hole"), "/dive-site/did:plc:carol/3ksite/regulars", DiveSiteRegularsScreen(SITE)),
             LinkSample(StarredSegmentsScreen, "/starred-segments"),

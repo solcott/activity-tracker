@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.ui
 
 import io.github.solcott.activitytracker.app.FailureReason
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
+import io.github.solcott.activitytracker.app.activitylist.CardPreviews
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
@@ -22,9 +24,12 @@ import io.github.solcott.activitytracker.app.detail.StreamUnits
 import io.github.solcott.activitytracker.app.detail.ZoneRows
 import io.github.solcott.activitytracker.app.detail.ZoneTime
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
 import io.github.solcott.activitytracker.app.gear.GearTexts
 import io.github.solcott.activitytracker.app.icon.SportIconNames
+import io.github.solcott.activitytracker.app.interactions.CommentsPreview
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.record.GearCollectionOption
 import io.github.solcott.activitytracker.app.record.GearField
@@ -32,6 +37,7 @@ import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
+import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
@@ -44,6 +50,8 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.text.ZoneNameText
+import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
+import io.github.solcott.activitytracker.app.visibility.DetailsSummary
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -54,9 +62,12 @@ import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
 import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -69,6 +80,7 @@ import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WaterType
@@ -136,6 +148,15 @@ class SharedTextNamesTest {
                 DetailCategory.all.map(LabelText::detailCategory) +
                 DetailCategory.all.mapNotNull(VisibilityTexts::categoryHelp) +
                 VisibilityTexts.categoryName(VisibilityFields(runningForm = false), DetailCategory.CADENCE) +
+                listOf(
+                        persistentListOf(CategoryVisibility(DetailCategory.MAP, Visibility.PUBLIC)),
+                        persistentListOf(
+                            CategoryVisibility(DetailCategory.MAP, Visibility.PUBLIC),
+                            CategoryVisibility(DetailCategory.POWER, Visibility.SELF),
+                        ),
+                    )
+                    .flatMap { DetailsSummary.of(VisibilityFields(categories = it)) }
+                    .flatMap { listOf(it.tier, it.text) } +
                 listOfNotNull(VisibilityTexts.followersNote(Visibility.FOLLOWERS, approvesFollowers = false)) +
                 listOf(false, true).map { VisibilityTexts.lockedNote(VisibilityFields(canChoose = false, spacesUnsupported = it)) } +
                 NameScope.entries.map(MapBrowseTexts::scope) +
@@ -221,7 +242,9 @@ class SharedTextNamesTest {
                                 LapRow(1, 60, null, 1.0, 10.0, 140, 200, 80, 10.0, intensity = "warmup", descent = 5.0),
                                 LapRow(2, 60, null, 1.0, 10.0, 140, null, 80, 10.0, intensity = "rest"),
                             )
-                        LapTableTexts.of(laps, ski, units).let { table -> table.headers + table.rows.flatMap { it.cells + it.spoken } }
+                        LapTableTexts.of(laps, ski, units).let { table ->
+                            table.headers + table.stackedHeaders + table.rows.flatMap { it.cells + it.spoken }
+                        }
                     }
                 }
         assertAllExist(texts)
@@ -251,6 +274,7 @@ class SharedTextNamesTest {
                 GearFieldTexts.collection(GearCollectionOption("race", "Race day", 3)),
                 GearFieldTexts.notAdded(field),
                 DetailsFormTexts.photosCount(ActivityDetailsFields(textFieldStateOf(), null, persistentListOf(), 4, {})),
+                ActivityTextLimits.titleCounter("x".repeat(ActivityTextLimits.TITLE)),
             )
         assertAllExist(texts)
     }
@@ -258,7 +282,7 @@ class SharedTextNamesTest {
     @Test
     fun everyTypePickerHeadingAndAJoinedListNameAString() {
         val texts =
-            (SportTypeGroups.allTypes + SportTypeGroups.gearSports).map { it.label } +
+            (SportTypeGroups.allTypes(SportUsage.None) + SportTypeGroups.gearSports(SportUsage.None)).map { it.label } +
                 listOfNotNull(
                     AppText.joined(listOf(AppText.written("Ride"), AppText.written("Run"))),
                     AppText.sentences(listOf(AppText.written("One."), AppText.written("Two."))),
@@ -290,11 +314,16 @@ class SharedTextNamesTest {
                         SegmentSportGroup.RUN,
                         SegmentSportGroup.HIKE,
                         SegmentSportGroup.SKI,
+                        SegmentSportGroup.ALPINE,
+                        SegmentSportGroup.NORDIC,
                         SegmentSportGroup.PADDLE,
                     )
                     .map(SegmentTexts::sportGroup) +
                 RankBoardTexts.scope(LeaderboardScope.EVERYONE).options.map { it.label } +
-                RankBoardTexts.reached(DateText.isoDate("2026-10-26"))
+                RankBoardTexts.reached(DateText.isoDate("2026-10-26")) +
+                TrailRating.entries.map { it.label } +
+                TrailRating.unratedLabel +
+                AppText.named("trail_rating_legend")
         assertAllExist(texts)
     }
 
@@ -369,6 +398,16 @@ class SharedTextNamesTest {
     }
 
     @Test
+    fun everyCommentsBlockWordNamesAString() {
+        val block = CommentsPreview(count = 14)
+        val loading = CommentsPreview(count = 14, loading = true)
+        val now = Instant.parse("2026-06-01T21:00:00Z")
+        val zone = TimeZone.UTC
+        val posted = listOf(now, now - 5.minutes, now - 3.hours).map { CommentsTexts.posted(it, now, zone) }
+        assertAllExist(listOfNotNull(block.countText, block.viewAll, block.addComment, loading.loadingText) + posted)
+    }
+
+    @Test
     fun everySportImageExists() {
         val kinds =
             listOfNotNull(
@@ -377,6 +416,38 @@ class SharedTextNamesTest {
             )
         val missing = (SportIconNames.all + kinds).filterNot { it in Res.allDrawableResources }
         assertTrue(missing.isEmpty(), "No drawable for $missing")
+    }
+
+    @Test
+    fun everyFeedCardPreviewNamesAString() {
+        val start = Instant.parse("2026-01-02T09:00:00Z")
+        val record =
+            ActivityRecord(
+                sport = Sport.SKI,
+                startedAt = start,
+                elapsedTime = 3_000,
+                createdAt = start,
+                lapSpeeds = listOf(3_000, 3_100),
+                depthProfile = listOf(0, 900, 0),
+                skiRuns = List(5) { SkiRun(100, 400) },
+            )
+        val texts =
+            CardPreviews.options(record).map { it.label } +
+                CardPreviews.label(CardPreview.NONE) +
+                UnitSystem.entries.flatMap { units ->
+                    listOf(Sport.RUN, Sport.SWIM, Sport.RIDE).flatMap { sport ->
+                        val laps = record.copy(sport = sport)
+                        listOfNotNull(CardPreviewCharts.splitsCaption(laps, units)) +
+                            CardPreviewCharts.splitsChart(laps, units)?.let { it.readouts + it.description }.orEmpty()
+                    } +
+                        listOfNotNull(CardPreviewCharts.depthCaption(record, units)) +
+                        CardPreviewCharts.depthChart(record, units)?.let { it.readouts + it.description }.orEmpty() +
+                        CardPreviewCharts.runRows(record, units).flatMap { listOf(it.label, it.value) }
+                } +
+                listOfNotNull(CardPreviewCharts.moreRuns(record)) +
+                // The proposal card's vote buttons (PostCardContent.voteForLabel and voteAgainstLabel), in both states.
+                listOf("post_vote_for", "post_voted_for", "post_vote_against", "post_voted_against").map { AppText.named(it) }
+        assertAllExist(texts)
     }
 
     private fun assertAllExist(texts: List<AppText>) {

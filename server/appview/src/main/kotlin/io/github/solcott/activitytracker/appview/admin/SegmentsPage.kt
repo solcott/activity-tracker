@@ -50,7 +50,14 @@ class SegmentsPage(
 
     override fun privacyProbes(subject: String): List<String> {
         val q = subject.encodeURLParameter()
-        return listOf(path, "$path?uri=$q", "$path?name=$q", "$path/segment?uri=$q")
+        return listOf(
+            path,
+            "$path?uri=$q",
+            "$path?name=$q",
+            "$path/segment?uri=$q",
+            "$path/datasets",
+            "$path/datasets/worst?dataset=osm",
+        )
     }
 
     override suspend fun summary(now: Instant): List<Tile> = tilesOf(pins.orphanedPinCount(), queries.importerRuns(), now)
@@ -77,6 +84,7 @@ class SegmentsPage(
                 searchForm(search)
                 results(search, results)
                 importer(runs, now)
+                p { a(href = "/admin/$path/datasets") { +"Datasets scorecard: each dataset's fit, corrections and import reports" } }
                 orphanedPins(admin, orphans, now)
             }
         }
@@ -86,6 +94,26 @@ class SegmentsPage(
             val now = now
             page("Segment") {
                 if (detail == null) p { +"No indexed segment at ${uri.ifEmpty { "(none given)" }}." } else segmentPage(admin, detail, now)
+            }
+        }
+        get("$path/datasets") {
+            val scores = queries.datasetScores()
+            val reports = queries.importQuality()
+            val now = now
+            page("Datasets") {
+                if (admin.isOperator) {
+                    outcome(OUTCOME)
+                    actionForm("/admin/$path/quality", "Recompute quality now", admin.csrfToken, OUTCOME)
+                }
+                datasetScorecard(scores, reports, path, now)
+            }
+        }
+        get("$path/datasets/worst") {
+            val dataset = call.request.queryParameters["dataset"]?.trim().orEmpty()
+            val fitted = queries.worstFitted(dataset, call.request.queryParameters["after"]?.trim()?.takeIf { it.isNotEmpty() })
+            page("Worst-fitting $dataset segments") {
+                p { a(href = "/admin/$path/datasets") { +"All datasets" } }
+                worstFitted(dataset, fitted, path)
             }
         }
         installActions()
@@ -113,6 +141,10 @@ class SegmentsPage(
             if (!passes.recomputeElevation(uri)) return@action notFound(uri)
             val terrain = if (jobs.terrain) "terrain queued" else "terrain not configured"
             ActionResult("Effort elevation recomputed; $terrain.")
+        }
+        action("$path/quality", "segments.quality") {
+            passes.queueQuality()
+            ActionResult("Quality job queued; the scorecard updates once it runs.")
         }
         action("$path/rematch", "segments.rematch") {
             val uri = target ?: return@action notFound(null)
@@ -507,6 +539,7 @@ class SegmentsPage(
                     activeAthletes = config.segmentActiveAthletes,
                     names = config.segmentNames,
                     importer = config.segmentImporter,
+                    trailDetails = config.trailDetails,
                 ),
                 pins,
                 jobs,

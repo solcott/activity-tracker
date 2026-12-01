@@ -9,14 +9,14 @@ import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.index.DAILY_DIVE_SITE_LIMIT
 import io.github.solcott.activitytracker.appview.index.diveSiteDuplicatesOf
-import io.github.solcott.activitytracker.appview.index.diveSitesCreatedSince
 import io.github.solcott.activitytracker.appview.index.resolveHandoff
 import io.github.solcott.activitytracker.appview.index.validPositionE7
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.mayPropose
+import io.github.solcott.activitytracker.appview.segments.requireImporter
 import io.github.solcott.activitytracker.appview.segments.ridersAmong
+import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -41,12 +41,9 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.location.medianOfLongs
 import io.github.solcott.activitytracker.location.pointE7
-import io.ktor.http.HttpStatusCode
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.time.Clock
-import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -58,7 +55,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
@@ -115,14 +111,12 @@ class DiveSiteViews(
             val rows =
                 DiveSites.selectAll()
                     .where {
-                        DiveSitePlace.servedTo(viewer) and
-                            unhidden(viewer, DiveSites.authorDid, DiveSites.uri) and
+                        DiveSitePlace.shownInSearch(viewer) and
                             pointInBox(
                                 DiveSites.latE7,
                                 DiveSites.lngE7,
                                 SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng),
                             ) and
-                            DiveSitePlace.listedTo(viewer) and
                             keysetAfter(DiveSites.indexedAt, DiveSites.uri, params.cursor)
                     }
                     .orderBy(DiveSites.indexedAt to SortOrder.ASC, DiveSites.uri to SortOrder.ASC)
@@ -148,12 +142,7 @@ class DiveSiteViews(
         return db.tx {
             val name = DiveSites.currentName.lowerCase()
             val match = NameMatch(q)
-            val rank =
-                Case()
-                    .When(name eq q, intLiteral(NAME_WHOLE))
-                    .When(name like match.prefix, intLiteral(NAME_PREFIX))
-                    .When(name like match.wordPrefix, intLiteral(NAME_WORD))
-                    .Else(intLiteral(NAME_ANYWHERE))
+            val rank = nameRank(name, q, match)
             val inBox = box?.let { pointInBox(DiveSites.latE7, DiveSites.lngE7, it) } ?: Op.TRUE
             // Within a match, nearest the centre first, or by name without one.
             val within: Expression<*> =
@@ -161,13 +150,7 @@ class DiveSiteViews(
                     ?: name
             val rows =
                 DiveSites.selectAll()
-                    .where {
-                        DiveSitePlace.servedTo(viewer) and
-                            unhidden(viewer, DiveSites.authorDid, DiveSites.uri) and
-                            DiveSitePlace.listedTo(viewer) and
-                            (name like match.anywhere) and
-                            inBox
-                    }
+                    .where { DiveSitePlace.shownInSearch(viewer) and (name like match.anywhere) and inBox }
                     .orderBy(rank to SortOrder.ASC, within to SortOrder.ASC, DiveSites.uri to SortOrder.ASC)
                     .limit(limit)
                     .offset(offset.toLong())
@@ -186,8 +169,7 @@ class DiveSiteViews(
         return db.tx {
             val uris = diveSiteDuplicatesOf(pointE7(input.lat, input.lng))
             val rows = servedSites(viewer, uris)
-            val created = if (viewer == segmentImporter) 0 else diveSitesCreatedSince(viewer, now)
-            val remaining = (DAILY_DIVE_SITE_LIMIT - created).coerceAtLeast(0).toInt()
+            val remaining = remainingCreations(DiveSitePlace, viewer, segmentImporter, now)
             CheckDiveSite.Output(diveSiteViews(uris.mapNotNull { rows[it] }, avatars), remaining)
         }
     }
@@ -197,8 +179,7 @@ class DiveSiteViews(
      * live sites served to it that each duplicates. Writes nothing. `NotImporter` for anyone else.
      */
     suspend fun checkImported(caller: Did, input: CheckDiveSites.Input): CheckDiveSites.Output {
-        if (segmentImporter == null || caller != segmentImporter)
-            throw XrpcError(HttpStatusCode.Forbidden.value, SegmentCandidates.NOT_IMPORTER, "Only the segment importer may check sites")
+        segmentImporter.requireImporter(caller, "check sites")
         if (input.sites.size > SegmentCandidates.MAX_BATCH)
             invalidRequest("At most ${SegmentCandidates.MAX_BATCH} sites per call, not ${input.sites.size}")
         for (site in input.sites) {
@@ -265,7 +246,7 @@ class DiveSiteViews(
     private fun regularsWindow(period: String?): DateWindow {
         val chosen = period ?: RegularsPeriod.ALL_TIME
         if (chosen !in RegularsPeriod.all) invalidRequest("Unknown period $chosen")
-        return mayorWindow(chosen, today())
+        return boardWindow(chosen, clock.todayUtc())
     }
 
     /** The visits a Regulars board counts. */
@@ -306,8 +287,6 @@ class DiveSiteViews(
         else
             DiveSites.selectAll().where { (DiveSites.uri inList uris) and DiveSitePlace.servedTo(viewer) }.associateBy { it[DiveSites.uri] }
 
-    private fun today(): LocalDate = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC)
-
     private companion object {
         val VISITS = DiveSiteVisits.activityUri.count()
         val REACHED = DiveSiteVisits.startedOn.max()
@@ -333,28 +312,20 @@ internal fun conditionsOf(dives: List<DiveConditions>): DiveSiteConditions? {
                 DiveSiteMonth(
                     month = month,
                     dives = its.size,
-                    medianTemperature = median(its.mapNotNull { it.minTemperature }),
-                    medianVisibility = median(its.mapNotNull { it.visibility }),
+                    medianTemperature = medianOfLongs(its.mapNotNull { it.minTemperature }),
+                    medianVisibility = medianOfLongs(its.mapNotNull { it.visibility }),
                 )
             }
     return DiveSiteConditions(
         dives = dives.size,
         minTemperature = temperatures.minOrNull(),
-        medianTemperature = median(temperatures),
+        medianTemperature = medianOfLongs(temperatures),
         maxTemperature = temperatures.maxOrNull(),
-        medianVisibility = median(dives.mapNotNull { it.visibility }),
-        medianMaxDepth = median(depths),
+        medianVisibility = medianOfLongs(dives.mapNotNull { it.visibility }),
+        medianMaxDepth = medianOfLongs(depths),
         maxDepth = depths.maxOrNull(),
         months = months,
     )
-}
-
-/** The median of [values], the mean of the middle two rounded down for an even count; null when empty. */
-internal fun median(values: List<Long>): Long? {
-    if (values.isEmpty()) return null
-    val sorted = values.sorted()
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else Math.floorDiv(sorted[mid - 1] + sorted[mid], 2L)
 }
 
 private const val MONTH_START = 5

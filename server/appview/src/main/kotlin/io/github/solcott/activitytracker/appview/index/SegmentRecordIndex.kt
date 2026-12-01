@@ -2,43 +2,48 @@
 
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.SegmentPlace
+import io.github.solcott.activitytracker.appview.api.TrailAttributesSanitizer
+import io.github.solcott.activitytracker.appview.api.countCreation
 import io.github.solcott.activitytracker.appview.db.BoxedLineTable
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
-import io.github.solcott.activitytracker.appview.db.SegmentCreations
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.segments.FeatureKeys
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.applyPinsNaming
 import io.github.solcott.activitytracker.appview.segments.deleteEfforts
 import io.github.solcott.activitytracker.appview.segments.deleteSegmentNames
+import io.github.solcott.activitytracker.appview.segments.deleteTrailDetails
+import io.github.solcott.activitytracker.appview.segments.dropRecordFeatures
+import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.recomputeCurrentName
 import io.github.solcott.activitytracker.appview.segments.recordPriorStatus
+import io.github.solcott.activitytracker.appview.segments.replaceRecordFeatures
 import io.github.solcott.activitytracker.appview.segments.statusPinFor
 import io.github.solcott.activitytracker.appview.segments.statusPinOf
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.toE7
-import java.text.BreakIterator
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -59,10 +64,9 @@ internal val LIVE_STATUSES = listOf(SegmentStatus.PROPOSED, SegmentStatus.ACTIVE
  * ride or dive it.
  */
 internal fun liveStatus(author: String, importer: Did?): String =
-    if (importer != null && author == importer.value) SegmentStatus.ACTIVE else SegmentStatus.PROPOSED
+    if (importer.isImporter(author)) SegmentStatus.ACTIVE else SegmentStatus.PROPOSED
 
 internal const val MAX_NAME_LENGTH = 1000
-private const val MAX_NAME_GRAPHEMES = 100
 internal const val MAX_TOKEN_LENGTH = 64
 private const val MAX_LAT = 90.0
 private const val MAX_LNG = 180.0
@@ -90,7 +94,7 @@ internal fun JdbcTransaction.upsertSegment(
     val record = AtJson.decodeFromJsonElement(SegmentRecord.serializer(), json)
     val name = validName(record.name)
     val line = validLine(record.sport, record.line)
-    val kind = validKind(record.sport, record.kind, fromImporter = author == importer)
+    val kind = validKind(record.sport, record.kind, fromImporter = importer.isImporter(author))
     // Only a credit: an out-of-bounds one is dropped, not the segment.
     val attribution = runCatching { validAttribution(record.attribution) }.getOrNull()
 
@@ -100,15 +104,7 @@ internal fun JdbcTransaction.upsertSegment(
             .firstOrNull()
     val relined = old == null || old[Segments.line] != record.line
     // A re-lined segment is matched afresh like a new one, so it counts the same; deleting one frees nothing (SegmentCreations).
-    if (relined && author != importer) {
-        require(segmentsCreatedSince(author, now) < DAILY_SEGMENT_LIMIT) { "over the daily limit of new segments" }
-        SegmentCreations.deleteWhere { (authorDid eq author.value) and (createdAt lessEq now - CREATION_WINDOW_MS) }
-        SegmentCreations.insert {
-            it[authorDid] = author.value
-            it[segmentUri] = uri.value
-            it[createdAt] = now
-        }
-    }
+    if (relined && !importer.isImporter(author)) countCreation(SegmentPlace, author, uri.value, now)
     val changed = relined || old[Segments.sport] != record.sport || old[Segments.kind] != kind
     val firstIndexed = old?.get(Segments.firstIndexedAt) ?: now
     val placed =
@@ -124,7 +120,10 @@ internal fun JdbcTransaction.upsertSegment(
         it[sport] = record.sport
         it[Segments.kind] = kind
         it[Segments.line] = record.line
-        it[Segments.record] = AtJson.encodeToString(SegmentRecord.serializer(), record.copy(name = name, attribution = attribution))
+        // Only the importer's trail attributes are ever served, so no one else's is kept (segments/trail-attributes).
+        val trail = if (importer.isImporter(author)) TrailAttributesSanitizer.clean(record.trail) else null
+        it[Segments.record] =
+            AtJson.encodeToString(SegmentRecord.serializer(), record.copy(name = name, attribution = attribution, trail = trail))
         it[distanceM] = SegmentGeometry.lengthMeters(line).roundToLong()
         it.setBox(line, Segments)
         it[dataSource] = record.source.take(MAX_TOKEN_LENGTH)
@@ -137,8 +136,18 @@ internal fun JdbcTransaction.upsertSegment(
         it[currentName] = name.take(MAX_NAME_LENGTH)
     }
     recomputeCurrentName(uri.value)
+    // Only the importer's mapped features are honoured (segments/official-trail-status).
+    val refeatured =
+        replaceRecordFeatures(
+            uri.value,
+            if (importer.isImporter(author)) FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_SEGMENT) else emptyList(),
+        )
     handoffOnIndex(uri, author, importer, newDuplicateOf.takeIf { newStatus == SegmentStatus.DUPLICATE })
-    if (!changed) return
+    if (!changed) {
+        // Its features may put it on the paths naming them, or take it off (segments/segment-paths).
+        if (refeatured) repathSegment(uri.value, author.value, kind, record.sport, line)
+        return
+    }
     deleteEfforts { segmentUri eq uri.value }
     resampleTerrain(uri.value, jobs, now)
     replaceSegmentCells(uri.value, line)
@@ -173,22 +182,24 @@ private fun JdbcTransaction.placeChanged(
     return statusPinFor(uri, sport, kind)?.let { StatusPlacement(it.status, it.duplicateOf) } ?: derived
 }
 
-/** [name] trimmed, if it's a valid segment name: not empty, and at most [MAX_NAME_GRAPHEMES] graphemes. Throws otherwise. */
+/** [name] trimmed, if it's a valid segment name: not empty, and at most [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes. Throws otherwise. */
 internal fun validName(name: String): String {
     val trimmed = name.trim()
     require(trimmed.isNotEmpty()) { "an empty name" }
-    require(graphemes(trimmed) <= MAX_NAME_GRAPHEMES) { "a name over $MAX_NAME_GRAPHEMES graphemes" }
+    require(graphemeCount(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) { "a name over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes" }
     return trimmed
 }
 
 /**
- * [attribution] trimmed, if it's a valid credit: null when absent or blank, and at most [MAX_NAME_GRAPHEMES] graphemes in [MAX_NAME_LENGTH]
- * characters. Throws [IllegalArgumentException] for a longer one.
+ * [attribution] trimmed, if it's a valid credit: null when absent or blank, and at most [SegmentRecord.MAX_NAME_GRAPHEMES] graphemes in
+ * [MAX_NAME_LENGTH] characters. Throws [IllegalArgumentException] for a longer one.
  */
 internal fun validAttribution(attribution: String?): String? {
     val trimmed = attribution?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     require(trimmed.length <= MAX_NAME_LENGTH) { "an attribution over $MAX_NAME_LENGTH characters" }
-    require(graphemes(trimmed) <= MAX_NAME_GRAPHEMES) { "an attribution over $MAX_NAME_GRAPHEMES graphemes" }
+    require(graphemeCount(trimmed) <= SegmentRecord.MAX_NAME_GRAPHEMES) {
+        "an attribution over ${SegmentRecord.MAX_NAME_GRAPHEMES} graphemes"
+    }
     return trimmed
 }
 
@@ -207,9 +218,6 @@ internal fun validKind(sport: String, kind: String?, fromImporter: Boolean): Str
     return known
 }
 
-/** The longest encoded line any segment or candidate may have: far past 50 km of a densely mapped trail. */
-internal const val MAX_LINE_CHARS = 100_000
-
 /**
  * [encoded] decoded, if it's a valid line for a segment of [sport]: a known group, at least two positions in range, and a length from the
  * group's minimum to [SegmentSportGroup.MAX_METERS]. Throws [IllegalArgumentException] naming what's wrong otherwise.
@@ -217,7 +225,7 @@ internal const val MAX_LINE_CHARS = 100_000
 internal fun validLine(sport: String, encoded: String): List<GeoPoint> {
     require(sport in SegmentSportGroup.all) { "unknown sport group $sport" }
     // Bounded before decoding: every search and match resamples the whole line, and thousands of zero-length steps stay under 50 km.
-    require(encoded.length <= MAX_LINE_CHARS) { "a line over $MAX_LINE_CHARS characters" }
+    require(encoded.length <= SegmentRecord.MAX_LINE_CHARS) { "a line over ${SegmentRecord.MAX_LINE_CHARS} characters" }
     val line = requireNotNull(SegmentGeometry.decodePolyline(encoded)) { "a malformed line" }
     require(line.size >= 2) { "a line of ${line.size} positions" }
     require(line.all { it.lat in -MAX_LAT..MAX_LAT && it.lng in -MAX_LNG..MAX_LNG }) { "a position out of range" }
@@ -228,12 +236,6 @@ internal fun validLine(sport: String, encoded: String): List<GeoPoint> {
     }
     return line
 }
-
-/** How many segments [author] had indexed new or re-lined in the [CREATION_WINDOW_MS] before [now], deleted ones included. */
-internal fun JdbcTransaction.segmentsCreatedSince(author: Did, now: Long): Long =
-    SegmentCreations.select(SegmentCreations.createdAt)
-        .where { (SegmentCreations.authorDid eq author.value) and (SegmentCreations.createdAt greater now - CREATION_WINDOW_MS) }
-        .count()
 
 /**
  * The live ([LIVE_STATUSES]) segments of [sport] and [kind] that [line] duplicates ([SegmentGeometry.duplicates]), earliest first indexed
@@ -330,7 +332,9 @@ private fun JdbcTransaction.deleteSegments(uris: List<String>, jobs: SegmentJobs
     deleteEfforts { segmentUri inList uris }
     val keep = staged + handedOff(uris)
     deleteSegmentNames(uris.filterNot { it in keep })
+    deleteTrailDetails(uris.filterNot { it in keep })
     SegmentCellIndex.deleteWhere { segmentUri inList uris }
+    dropRecordFeatures(uris)
     unpathSegments(uris)
     Segments.deleteWhere { Segments.uri inList uris }
     val promoted = recheckDuplicatesOf(uris, jobs, now, importer)
@@ -364,11 +368,4 @@ internal fun UpdateBuilder<*>.setBox(line: List<GeoPoint>, table: BoxedLineTable
     this[table.maxLatE7] = line.maxOf { it.lat }.toE7()
     this[table.minLngE7] = line.minOf { it.lng }.toE7()
     this[table.maxLngE7] = line.maxOf { it.lng }.toE7()
-}
-
-internal fun graphemes(text: String): Int {
-    val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
-    var count = 0
-    while (breaks.next() != BreakIterator.DONE) count++
-    return count
 }

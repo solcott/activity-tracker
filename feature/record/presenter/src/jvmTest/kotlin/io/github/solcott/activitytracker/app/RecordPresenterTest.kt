@@ -1,14 +1,20 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.record.GearEvent
+import io.github.solcott.activitytracker.app.record.RecordAction
 import io.github.solcott.activitytracker.app.record.RecordEvent
 import io.github.solcott.activitytracker.app.record.RecordPresenter
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.record.RecordState
+import io.github.solcott.activitytracker.app.trim.TrimScreen
+import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
+import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearType
@@ -33,6 +39,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class RecordPresenterTest {
     private val fixture = SessionTestFixture()
@@ -61,6 +68,7 @@ class RecordPresenterTest {
                     repos.defaults,
                     Clock.System,
                     repos.profiles,
+                    TrimDrafts(),
                 )
             },
         ) {
@@ -91,6 +99,7 @@ class RecordPresenterTest {
                     repos.defaults,
                     Clock.System,
                     repos.profiles,
+                    TrimDrafts(),
                 )
             },
         ) {
@@ -123,6 +132,7 @@ class RecordPresenterTest {
                     repos.defaults,
                     Clock.System,
                     repos.profiles,
+                    TrimDrafts(),
                 )
             },
         ) {
@@ -159,6 +169,7 @@ class RecordPresenterTest {
             repos.defaults,
             Clock.System,
             repos.profiles,
+            TrimDrafts(),
         )
     }
 
@@ -198,6 +209,119 @@ class RecordPresenterTest {
             assertTrue(journal.saved.isEmpty(), "queued for publishing, so removed from the journal")
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun aFinishedRecordingSavesItsDescription() = runTest {
+        val record = finishWithDescription(" Dusty climbs, then a tailwind home. ")
+        assertEquals("Dusty climbs, then a tailwind home.", record.getValue("description").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aBlankDescriptionSavesNone() = runTest {
+        val record = finishWithDescription("   ")
+        assertFalse("description" in record, "a blank description leaves the field out")
+    }
+
+    @Test
+    fun aTitlePastItsLimitHoldsFinishBack() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(recorder(InMemoryRecordingJournal()), repos)) {
+            val initial = awaitItem()
+            initial.eventSink(RecordEvent.Start)
+            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Pause)
+            initial.title.setTextAndPlaceCursorAtEnd("x".repeat(101))
+            val tooLong = awaitUntil { it.status == RecordingState.Status.Paused && !it.textsFit }
+            assertFalse(tooLong.enabled(RecordAction.Finish))
+            assertTrue(tooLong.enabled(RecordAction.Resume), "only Finish waits")
+            tooLong.eventSink(RecordEvent.Finish)
+            initial.title.setTextAndPlaceCursorAtEnd("Morning loop")
+            assertTrue(awaitUntil { it.textsFit }.enabled(RecordAction.Finish))
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(fixture.putRecords.isEmpty(), "Finish while too long published nothing")
+    }
+
+    /** A clock the test moves: the recording's elapsed time comes from it. */
+    private class StepClock(var now: Instant) : Clock {
+        override fun now(): Instant = now
+    }
+
+    @Test
+    fun aPausedRecordingIsOfferedForTrimmingAndPublishesTrimmed() = runTest {
+        val repos = fixture.repos()
+        val drafts = TrimDrafts()
+        // Ninety seconds of riding: a suggestion keeps at least a minute.
+        val ride =
+            (0..90).map {
+                LocationSample(
+                    0.0,
+                    it * 0.0001,
+                    null,
+                    speed = null,
+                    accuracy = 5.0,
+                    time = Instant.parse("2026-10-24T07:00:00Z") + it.seconds,
+                )
+            }
+        val clock = StepClock(ride.first().time)
+        val recorder =
+            ActivityRecorder(
+                FakeLocationTracker(ride),
+                clock,
+                InMemoryRecordingJournal(),
+                dispatcher = StandardTestDispatcher(testScheduler),
+            )
+        val navigator = FakeNavigator(RecordScreen)
+        presenterTestOf(
+            {
+                RecordPresenter(
+                    navigator,
+                    recorder,
+                    tracker,
+                    repos.activities,
+                    repos.typeChoices,
+                    repos.gearChoices,
+                    repos.defaults,
+                    clock,
+                    repos.profiles,
+                    drafts,
+                )
+            },
+        ) {
+            awaitItem().eventSink(RecordEvent.Start)
+            // The ride, then minutes standing before the athlete pauses at ten minutes.
+            val riding = awaitUntil { it.distanceMeters >= 990.0 && it.status == RecordingState.Status.Recording }
+            clock.now = ride.first().time + 600.seconds
+            riding.eventSink(RecordEvent.Pause)
+            val offered = awaitUntil { it.trim != null }
+            assertFalse(offered.trim!!.applied)
+            assertTrue(offered.trim!!.suggestion?.end != null, "the standing at the end is suggested")
+
+            offered.eventSink(RecordEvent.Trim)
+            assertEquals(TrimScreen(draftId = "recording"), navigator.awaitNextScreen())
+            // What the trim screen's Done does.
+            drafts.apply("recording", KeptSpan(0, 300))
+            awaitUntil { it.trim?.applied == true }.eventSink(RecordEvent.Finish)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = fixture.putRecords.first { it["elapsedTime"] != null }
+        assertEquals(300, record.getValue("elapsedTime").jsonPrimitive.content.toInt())
+    }
+
+    /** Records [route], finishes with [description] typed, and returns the activity record put. */
+    private suspend fun TestScope.finishWithDescription(description: String): JsonObject {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(RecordScreen)
+        presenterTestOf(presenter(recorder(InMemoryRecordingJournal()), repos, navigator)) {
+            val initial = awaitItem()
+            initial.description.setTextAndPlaceCursorAtEnd(description)
+            initial.eventSink(RecordEvent.Start)
+            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Finish)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        return fixture.putRecords.first { it["\$type"]?.jsonPrimitive?.content == Nsid.FEED_ACTIVITY }
     }
 
     @Test

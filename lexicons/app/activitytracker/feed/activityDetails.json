@@ -40,6 +40,18 @@
             "items": { "type": "string", "format": "at-uri" },
             "description": "The gear used, as on app.activitytracker.feed.activity, when the gear category is narrower than the activity."
           },
+          "lapSpeeds": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "integer", "minimum": 0 },
+            "description": "Millimeters per second: the laps' speeds, as on app.activitytracker.feed.activity, when the speed category is narrower than the activity."
+          },
+          "depthProfile": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "integer", "minimum": 0 },
+            "description": "Centimeters: the dive's depth line, as on app.activitytracker.feed.activity, when the dive category is narrower than the activity."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

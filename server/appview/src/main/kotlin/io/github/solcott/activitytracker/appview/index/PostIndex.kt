@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.and
@@ -36,7 +37,8 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
     val record = AtJson.decodeFromJsonElement(PostRecord.serializer(), json)
     val text = record.text?.trim()?.takeIf { it.isNotEmpty() }
     require(
-        text == null || (text.encodeToByteArray().size <= PostRecord.MAX_TEXT_BYTES && graphemes(text) <= PostRecord.MAX_TEXT_GRAPHEMES),
+        text == null ||
+            (text.encodeToByteArray().size <= PostRecord.MAX_TEXT_BYTES && graphemeCount(text) <= PostRecord.MAX_TEXT_GRAPHEMES),
     ) {
         "post text over its limit"
     }

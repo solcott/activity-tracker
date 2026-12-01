@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -23,6 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
@@ -31,6 +38,9 @@ import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.LikeButton
+import io.github.solcott.activitytracker.app.ui.LocalClock
+import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -45,13 +55,14 @@ import io.github.solcott.activitytracker.composeApp.resources.comment_cancel_rep
 import io.github.solcott.activitytracker.composeApp.resources.comment_reply
 import io.github.solcott.activitytracker.composeApp.resources.comment_replying_to
 import io.github.solcott.activitytracker.composeApp.resources.detail_comment_placeholder
-import io.github.solcott.activitytracker.composeApp.resources.detail_section_comments
 import io.github.solcott.activitytracker.composeApp.resources.detail_send_comment
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
+import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.uistate.LoadStatus
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
@@ -73,12 +84,12 @@ fun LoadMoreNearTheEnd(listState: LazyListState, state: CommentsState) {
  * The comment count (hidden ones left out), then the threads loaded so far, oldest first: each top-level comment, or a placeholder when it
  * isn't listed, with its replies indented under it, the viewer's just-sent replies, and a row to view the rest. Each comment has Reply, and
  * a menu to delete the viewer's own or hide others' on their own subject. Rows are padded [horizontal] from the list's edges. Then the
- * viewer's just-sent comments, a row while more load or when they couldn't, and a field to add one, saying which comment it answers, and
- * why the last one couldn't be sent, deleted, hidden or unhidden. A hidden comment, listed only for the subject's author and its commenter,
- * is dimmed and says so. Report on others' comments opens [reporting]'s sheet.
+ * viewer's just-sent comments, and a row while more load or when they couldn't. The field to add one is [CommentComposer], which the
+ * Comments screen keeps at its foot. A hidden comment, listed only for the subject's author and its commenter, is dimmed and says so.
+ * Report on others' comments opens [reporting]'s sheet.
  */
 fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizontal: Dp = CARD_PADDING) {
-    item(key = "comments") { CommentsHeader(state, Modifier.padding(horizontal = horizontal)) }
+    item(key = "comments") { CommentsHeader(state, Modifier.padding(horizontal = horizontal).padding(bottom = 8.dp)) }
     val top = Modifier.padding(horizontal = horizontal)
     val reply = Modifier.padding(start = horizontal + REPLY_INDENT, end = horizontal)
     for (thread in state.paging.items) {
@@ -98,19 +109,17 @@ fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizonta
     }
     items(state.sent, key = { CommentsTexts.sentKey(it.uri) }) { SentCommentRow(it, state, top) }
     item(key = CommentsTexts.LOADING_KEY) { CommentsLoading(state, top) }
-    item(key = CommentsTexts.FIELD_KEY) { CommentField(state, top) }
 }
 
+/** The count over the threads, as a list section's heading reads (`AppListSection`); the screen's bar already says they're comments. */
 @Composable
 private fun CommentsHeader(state: CommentsState, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.detail_section_comments), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Text(
-            CommentsTexts.count(state).string(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    Text(
+        CommentsTexts.count(state).string(),
+        modifier.padding(top = 4.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
@@ -125,6 +134,7 @@ private fun CommentRow(
     CommentRow(
         author = comment.author.shownName,
         text = comment.text,
+        createdAt = comment.createdAt,
         hidden = comment.hidden == true,
         actions = actions,
         uri = comment.uri,
@@ -132,6 +142,8 @@ private fun CommentRow(
         modifier = modifier,
         onReport = { reporting.eventSink(reporting.reportComment(comment, name)) },
         decision = ModerationDecision.of(comment.labels, comment.author.labels, isOwn = comment.author.did == state.viewerDid),
+        likes =
+            CommentLikes(comment.likeCount ?: 0, liked = comment.viewer?.like != null, CommentsTexts.offersLike(comment, state.viewerDid)),
     )
 }
 
@@ -141,6 +153,7 @@ private fun SentCommentRow(comment: SentComment, state: CommentsState, modifier:
     CommentRow(
         author = comment.author.shownName,
         text = comment.text,
+        createdAt = comment.createdAt,
         hidden = false,
         actions = persistentSetOf(CommentAction.Delete),
         uri = comment.uri,
@@ -153,6 +166,7 @@ private fun SentCommentRow(comment: SentComment, state: CommentsState, modifier:
 private fun CommentRow(
     author: String,
     text: String,
+    createdAt: Instant,
     hidden: Boolean,
     actions: ImmutableSet<CommentAction>,
     uri: AtUri,
@@ -162,10 +176,12 @@ private fun CommentRow(
     onReport: () -> Unit = {},
     /** What its labels and its author's call for: a warning shows above the text. */
     decision: ModerationDecision = ModerationDecision.None,
+    /** Its likes (feed/comment-likes); none for a just-sent one, which can't be liked until it's listed. */
+    likes: CommentLikes = CommentLikes.None,
 ) {
     Row(modifier, verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f).alpha(if (hidden) HIDDEN_ALPHA else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(author, style = MaterialTheme.typography.labelLarge)
+            CommentAuthorLine(author, createdAt)
             ModerationNotice(decision, isOwn = false)
             Text(text, style = MaterialTheme.typography.bodyMedium)
             if (hidden) {
@@ -175,9 +191,16 @@ private fun CommentRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (CommentAction.Reply in actions) {
-                AppTextButton(onClick = { state.eventSink(CommentEvent.ReplyTo(uri)) }) {
-                    Text(stringResource(Res.string.comment_reply), style = MaterialTheme.typography.labelMedium)
+            val offersReply = CommentAction.Reply in actions
+            if (offersReply || likes.shown) {
+                // Pulled back by the buttons' own inset, so "Reply" (or the like icon) starts in line with the comment's text.
+                Row(Modifier.offset(x = -TEXT_BUTTON_INSET), verticalAlignment = Alignment.CenterVertically) {
+                    if (offersReply) {
+                        AppTextButton(onClick = { state.eventSink(CommentEvent.ReplyTo(uri)) }) {
+                            Text(stringResource(Res.string.comment_reply), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if (likes.shown) CommentLikeControl(likes) { state.eventSink(CommentEvent.Like(uri)) }
                 }
             }
         }
@@ -207,8 +230,12 @@ private fun CommentsLoading(state: CommentsState, modifier: Modifier = Modifier)
     }
 }
 
+/**
+ * The field to add a comment (feed/comments), at the Comments screen's foot: which comment it answers, with a way back to a top-level one,
+ * the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put the cursor in it.
+ */
 @Composable
-private fun CommentField(state: CommentsState, modifier: Modifier = Modifier) {
+fun CommentComposer(state: CommentsState, modifier: Modifier = Modifier, focusRequester: FocusRequester = remember { FocusRequester() }) {
     Column(modifier) {
         state.replyingTo?.let { parent ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,7 +256,7 @@ private fun CommentField(state: CommentsState, modifier: Modifier = Modifier) {
             AppTextField(
                 state = state.draft,
                 placeholder = stringResource(Res.string.detail_comment_placeholder),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).focusRequester(focusRequester),
             )
             AppIconButton(
                 AppIcon.Send,
@@ -246,3 +273,63 @@ private val REPLY_INDENT = 32.dp
 
 /** How strongly a hidden comment shows, to the only two who see it. */
 private const val HIDDEN_ALPHA = 0.55f
+
+/**
+ * A comment's author and, after them, when it was written ([CommentsTexts.posted]: "5 minutes ago" today, "Yesterday at 6:12 PM" before),
+ * on [LocalClock] in [LocalTimeZone]. The name gives way first when the line is short.
+ */
+@Composable
+internal fun CommentAuthorLine(author: String, createdAt: Instant, modifier: Modifier = Modifier) {
+    val posted = CommentsTexts.posted(createdAt, LocalClock.current.now(), LocalTimeZone.current).string()
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            author,
+            Modifier.weight(1f, fill = false).alignByBaseline(),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            posted,
+            Modifier.alignByBaseline(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A text button's own start padding (Material's 12dp), which a button lined up with text above it is pulled back by. */
+private val TEXT_BUTTON_INSET = 12.dp
+
+/** A comment's likes as the viewer left them: [count], whether they [liked] it, and whether they may ([offered]). */
+@Immutable
+internal data class CommentLikes(val count: Long, val liked: Boolean, val offered: Boolean) {
+    /** Shown when it may be liked, or someone has. */
+    val shown: Boolean
+        get() = offered || count > 0
+
+    companion object {
+        val None = CommentLikes(0, liked = false, offered = false)
+    }
+}
+
+/**
+ * The like button (filled in the like colour once [likes] says liked), at the size of the Reply text beside it on a full-size touch target,
+ * and the count after it; on the viewer's own comment, which can't be liked, the icon and count alone.
+ */
+@Composable
+private fun CommentLikeControl(likes: CommentLikes, onLike: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        LikeButton(likes.liked, CommentsTexts.likeLabel(likes.liked).string(), onLike, compact = true, enabled = likes.offered)
+        if (likes.count > 0) {
+            val spoken = CommentsTexts.likeCount(likes.count).string()
+            Text(
+                formatWhole(likes.count),
+                Modifier.semantics { contentDescription = spoken },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

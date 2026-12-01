@@ -7,7 +7,7 @@ Trails and roads as public paths that segments lie on, so athletes find a place 
 ## Requirements
 
 ### Requirement: A path is a public importer record
-A `feed.path` record SHALL hold a name, a kind (`trail` or `road`), one or more line pieces as encoded polylines, a source, a licence, an optional attribution, optionally the sport groups it is open to, optionally its sections, and optionally the import regions whose files list it, which only the importer reads. The AppView SHALL index paths only from the segment importer's repo and ignore a path in any other repo or in any space.
+A `feed.path` record SHALL hold a name, a kind (`trail` or `road`), one or more line pieces as encoded polylines, a source, a licence, an optional attribution, optionally the sport groups it is open to, optionally its sections, optionally its trail attributes (`segments/trail-attributes`), and optionally the import regions whose files list it, which only the importer reads. The AppView SHALL index paths only from the segment importer's repo and ignore a path in any other repo or in any space.
 
 #### Scenario: Importer's trail
 - **WHEN** the segment importer publishes a `feed.path` of kind `trail` named "Long Trail"
@@ -16,6 +16,10 @@ A `feed.path` record SHALL hold a name, a kind (`trail` or `road`), one or more 
 #### Scenario: Athlete's path
 - **WHEN** an athlete publishes a `feed.path` in their own repo
 - **THEN** the AppView doesn't index it
+
+#### Scenario: Path with trail attributes
+- **WHEN** the segment importer publishes a `feed.path` whose `trail` holds `lit: yes`
+- **THEN** the AppView indexes it with that attribute
 
 ### Requirement: A path isn't bound by segment lengths
 A path SHALL be indexed whatever its length, as long as each line piece holds at least two positions and the pieces together stay within the record's limits. A path whose kind the AppView doesn't know, or with a blank name, SHALL NOT be indexed.
@@ -64,7 +68,7 @@ A stretch SHALL count only for the paths nearest it, within 5 m of the nearest. 
 
 ### Requirement: An imported segment lies only on the paths it nearly all follows
 
-A segment in the segment importer's repo SHALL lie on a path only when the stretches of its line that follow the path add up to at least 90% of its length, so an imported segment is listed on the trail it was cut from and on trails sharing its tread, not on trails it only crosses or runs along for part of its length.
+A segment in the segment importer's repo SHALL lie on a path only when the stretches of its line that follow the path add up to at least 90% of its length, so an imported segment is listed on the trail it was cut from and on trails sharing its tread, not on trails it only crosses or runs along for part of its length. The one exception is a path that names its features (see "An imported segment lies on the imported path that names its features").
 
 #### Scenario: Imported segment along part of another trail
 - **WHEN** the importer's 5 km Bonneville Shoreline segment follows Clarks for 2 km
@@ -103,7 +107,7 @@ Every segment view the AppView serves SHALL list the URIs of the paths the segme
 - **THEN** its view lists both paths
 
 ### Requirement: A path's view says what it covers for the viewer
-A path view SHALL carry the path's URI, name, kind, length, line pieces, source, licence and attribution, and, counting only the segments on it that the viewer could get from a segment search: their sport groups in the app's order, how many segment groups they form, and, for each sport group whose segments on it are all served one-way and that isn't alpine, the way it goes.
+A path view SHALL carry the path's URI, name, kind, length, line pieces, source, licence, attribution and trail attributes, as `segments/trail-attributes` serves them. Counting only the segments on it that the viewer could get from a segment search, it SHALL also carry: their sport groups in the app's order, how many segment groups they form, and, for each sport group whose segments on it are all served one-way and that isn't alpine, the way it goes.
 
 #### Scenario: Multi-use trail
 - **WHEN** a viewer gets the view of Ann's, which holds ride, run and hike segments in 3 segment groups
@@ -120,6 +124,10 @@ A path view SHALL carry the path's URI, name, kind, length, line pieces, source,
 #### Scenario: One-way for one sport only
 - **WHEN** Clarks holds one-way ride segments and two-way run and hike segments
 - **THEN** its view says ride goes one way only and says nothing about run or hike
+
+#### Scenario: Path view with attributes
+- **WHEN** a viewer gets the view of a path whose record's `trail` holds `surfaces` of 100% `gravel`
+- **THEN** the view carries that surface
 
 ### Requirement: A path can be looked up with its segments
 `feed.getPath` SHALL return a path's view, every segment on it that the viewer could get from a segment search, as segment views, and the path's sections that hold any of those segments. It SHALL answer `NotFound` for a path that isn't indexed. `feed.getPaths` SHALL return the views of up to 25 given paths, leaving out those not indexed.
@@ -212,3 +220,28 @@ In `feed.getPath`, each section SHALL hold its name and the URIs of its segments
 #### Scenario: Nothing visible in a section
 - **WHEN** none of a section's segments is returned to the viewer
 - **THEN** the section isn't returned
+
+### Requirement: An imported segment lies on the imported path that names its features
+A segment in the segment importer's repo SHALL also lie on a path in that repo when all of these hold:
+- the segment names at least one mapped feature (`features`);
+- every feature it names is among the path's `features`;
+- the path is open to the segment's sport group;
+- the segment follows the path as far as any segment must (a quarter of its length or 1 km, whichever is shorter).
+
+It SHALL lie on its other paths by the 90% rule. This SHALL be recomputed whenever the segment or the path is indexed, as path membership is.
+
+#### Scenario: Cut from a folded trail
+- **WHEN** the importer's "Rush: Gas Line (Bike Trail) ↔ Canyon Hollow" names `us-ut-draper:TC_41`, the Rush Trail path names `us-ut-draper:TC_41` among its features, and 89% of the segment lies within 5 m of Rush Trail's line
+- **THEN** the segment lies on Rush Trail
+
+#### Scenario: A feature the path only touches
+- **WHEN** a path names a Draper feature that the segment's line follows for 100 m of its 2 km, along another path
+- **THEN** the segment doesn't lie on that path by its features
+
+#### Scenario: A rider's segment
+- **WHEN** a rider's segment follows Rush Trail for 85% of its length
+- **THEN** it lies on Rush Trail by the quarter-length rule, as before, and features don't apply to it
+
+#### Scenario: A segment with no features
+- **WHEN** an imported OSM segment names no features and follows a path for 89% of its length
+- **THEN** it doesn't lie on that path

@@ -158,18 +158,22 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
 
     /** [rows] of `activity_streams` as parts, widest first. */
     private fun partsOf(rows: Query): List<Part> =
-        rows
-            .map { row ->
-                Part(
-                    author = row[ActivityStreams.authorDid],
-                    origin = row[ActivityStreams.origin],
-                    visibility = row[ActivityStreams.visibility],
-                    channels = AtJson.decodeFromString(ListSerializer(String.serializer()), row[ActivityStreams.channels]),
-                    blobCid = row[ActivityStreams.blobCid],
-                )
-            }
-            // Several origins never share a tier, but sort by origin too so the order is stable.
-            .sortedWith(compareBy({ Visibility.rank(it.visibility) }, { it.origin }))
+        Visibility.widestFirst(
+            rows
+                .map { row ->
+                    Part(
+                        author = row[ActivityStreams.authorDid],
+                        origin = row[ActivityStreams.origin],
+                        visibility = row[ActivityStreams.visibility],
+                        channels = AtJson.decodeFromString(ListSerializer(String.serializer()), row[ActivityStreams.channels]),
+                        blobCid = row[ActivityStreams.blobCid],
+                    )
+                }
+                // Several origins never share a tier, but sort by origin first (widestFirst's sort is stable) so the order is stable.
+                .sortedBy { it.origin },
+        ) {
+            it.visibility
+        }
 
     /** One streams record the viewer may see: where its blob is, and the tier it's served at. */
     private class Part(val author: String, val origin: String, val visibility: String, val channels: List<String>, val blobCid: String) {

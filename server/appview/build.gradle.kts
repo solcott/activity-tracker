@@ -55,6 +55,9 @@ fun localStackEnvironment(
     // Terrain tiles scripts/terrain-fetch.sh writes into build/terrain, so segments get terrain elevation
     // (segments/segment-elevation).
     default("TERRAIN_TILES_DIR") { rootDir.resolve("build/terrain").takeIf { it.isDirectory }?.path }
+    // The mapping files whose live trail status it polls (segments/official-trail-status), only when docker/.env names them, since
+    // polling reads the land managers' real servers.
+    default("TRAIL_DATASETS_DIR") { fromDockerEnv("TRAIL_DATASETS_DIR") }
     // Who may use the admin site (docker/scripts/setup-admin.sh; admin/admin-site).
     default("APPVIEW_ADMINS") { fromDockerEnv("APPVIEW_ADMINS") }
     // The internal metrics port and its address (dev/worker-telemetry), when docker/.env sets them.
@@ -105,6 +108,8 @@ dependencies {
     implementation(projects.coreLocation)
     // Terrain tiles for segment elevation (segments/segment-elevation), shared with the segment importer.
     implementation(projects.serverTerrain)
+    // Mapping files' status blocks, read as the importer checks them (segments/official-trail-status).
+    implementation(projects.serverTrailDatasets)
     implementation(libs.bouncycastle)
     implementation(libs.caffeine)
     implementation(libs.exposed.core)

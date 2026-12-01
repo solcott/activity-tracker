@@ -11,7 +11,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -46,21 +45,25 @@ import io.github.solcott.activitytracker.app.ui.PastDateField
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuEntry
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuShape
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.countryName
 import io.github.solcott.activitytracker.app.ui.detailGroupLabel
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.app.ui.stripDiacritics
 import io.github.solcott.activitytracker.app.ui.visibilityScopeLabel
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -86,6 +89,7 @@ import io.github.solcott.activitytracker.composeApp.resources.edit_profile_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.CalendarDate
 import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.text.stripDiacritics
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -231,10 +235,11 @@ private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modif
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             Modifier.fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Bleed)
                 .toggleable(state.approveFollowers, enabled = state.loaded && !state.saving, role = Role.Switch) {
                     state.eventSink(EditProfileEvent.ApproveFollowersChanged(it))
                 }
-                .padding(vertical = 8.dp),
+                .highlightInset(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -342,21 +347,22 @@ private fun CountryField(
         )
         ExposedDropdownMenu(
             expanded = expanded,
+            shape = AppMenuShape,
             onDismissRequest = {
                 expanded = false
                 query.setTextAndPlaceCursorAtEnd(selectedName)
             },
         ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.edit_profile_not_set)) },
+            AppMenuEntry(
+                stringResource(Res.string.edit_profile_not_set),
                 onClick = {
                     onSelect("")
                     expanded = false
                 },
             )
             matches.forEach { (countryCode, name) ->
-                DropdownMenuItem(
-                    text = { Text(name) },
+                AppMenuEntry(
+                    name,
                     onClick = {
                         onSelect(countryCode)
                         query.setTextAndPlaceCursorAtEnd(name)

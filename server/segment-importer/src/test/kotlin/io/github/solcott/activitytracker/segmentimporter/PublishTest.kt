@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.ktor.http.HttpStatusCode
 import java.io.File
 import kotlin.test.Test
@@ -67,8 +69,17 @@ class PublishTest {
         if (id.startsWith("oneway-")) {
             """{"id":"$id","sport":"ride","name":"Clarks","line":"line-$id","source":"osm","license":"ODbL-1.0","oneWay":true,""" +
                 """"climb":"downhill"}"""
+        } else if (id.startsWith("featured-")) {
+            """{"id":"$id","sport":"ride","name":"Oak Vista","line":"line-$id","source":"osm","license":"ODbL-1.0",""" +
+                """"features":["us-ut-draper:TC_7"]}"""
+        } else if (id.startsWith("trail-")) {
+            """{"id":"$id","sport":"ride","name":"Hogback","line":"line-$id","source":"osm","license":"ODbL-1.0",""" +
+                """"trail":{"surfaces":[{"surface":"gravel","percent":100}],"dog":"leashed"}}"""
         } else if (id.startsWith("lift-")) {
             """{"id":"$id","sport":"alpine","kind":"lift","name":"Summit Quad","line":"line-$id","source":"osm","license":"ODbL-1.0"}"""
+        } else if (id.startsWith("draper-")) {
+            """{"id":"$id","sport":"ride","name":"Oak Vista","line":"line-$id","source":"agency","license":"CC-BY-4.0",""" +
+                """"attribution":"Draper City GIS Division"}"""
         } else if (id.startsWith("usfs-")) {
             """{"id":"$id","sport":"hike","name":"Trail $id","line":"line-$id","source":"agency","license":"CC0-1.0",""" +
                 """"attribution":"USDA Forest Service"}"""
@@ -141,6 +152,25 @@ class PublishTest {
     }
 
     @Test
+    fun aCandidatesTrailAttributesArePublishedAsChecked() = runTest {
+        appView(listOf("c1", "trail-1"))
+        publish(clients, "us-vermont", clock)
+        assertEquals(
+            TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), dog = "leashed"),
+            written("trail-1").trail,
+        )
+        assertNull(written("c1").trail, "no attributes, no trail")
+    }
+
+    @Test
+    fun aCandidatesMappedFeaturesArePublished() = runTest {
+        appView(listOf("c1", "featured-1"))
+        publish(clients, "us-vermont", clock)
+        assertEquals(listOf("us-ut-draper:TC_7"), written("featured-1").features)
+        assertNull(written("c1").features, "no features, none written")
+    }
+
+    @Test
     fun aOneWayCandidateIsPublishedOneWay() = runTest {
         appView(listOf("c1", "oneway-1"))
         assertEquals(listOf("c1", "oneway-1"), publish(clients, "us-vermont", clock).published)
@@ -173,6 +203,17 @@ class PublishTest {
                 attribution = "USDA Forest Service",
             ),
             written("usfs-1"),
+        )
+    }
+
+    @Test
+    fun aMappedDatasetSegmentIsPublishedWithItsOwnLicence() = runTest {
+        appView(listOf("draper-1"))
+        assertEquals(listOf("draper-1"), publish(clients, "us-utah", clock).published)
+        val written = written("draper-1")
+        assertEquals(
+            Triple("agency", "CC-BY-4.0", "Draper City GIS Division"),
+            Triple(written.source, written.license, written.attribution),
         )
     }
 

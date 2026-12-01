@@ -107,6 +107,8 @@ data class ActivityDraft(
     val importBatch: String? = null,
     /** Another athlete's activity this one copies, accepted from their invite ([ActivityRecord.copyOf], feed/activity-invites). */
     val copyOf: AtUri? = null,
+    /** What the athlete chose to show on its feed card ([ActivityRecord.cardPreview], feed/feed-cards); null chooses by what it has. */
+    val cardPreview: String? = null,
     /**
      * The record key to save it under, chosen ahead so saving it again rewrites the same records (a batch save resumed, feed/batch-import);
      * null for a new one.
@@ -162,8 +164,8 @@ data class ActivityDraft(
         ActivityRecord(
             sport = type.sport,
             subSport = type.subSport,
-            title = title?.takeIf { it.isNotBlank() },
-            description = description?.takeIf { it.isNotBlank() },
+            title = ActivityRecord.publishedTitle(title),
+            description = ActivityRecord.publishedDescription(description),
             startedAt = startedAt,
             elapsedTime = elapsed.inWholeSeconds,
             movingTime = movingSeconds,
@@ -205,6 +207,10 @@ data class ActivityDraft(
             gear = gear.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null },
             importBatch = importBatch,
             copyOf = copyOf,
+            lapSpeeds = CardPreviewData.lapSpeeds(streams),
+            depthProfile = CardPreviewData.depthProfile(streams, elapsed.inWholeSeconds),
+            skiRuns = CardPreviewData.skiRuns(type.sport, type.subSport, streams),
+            cardPreview = cardPreview,
         )
 
     // Generated equals/hashCode compare arrays by identity; compare gpx by content instead.
@@ -253,6 +259,7 @@ data class ActivityDraft(
             gear,
             importBatch,
             copyOf,
+            cardPreview,
         )
 
     override fun equals(other: Any?): Boolean =
@@ -274,7 +281,9 @@ data class ActivityDraft(
         /** The categories a GPS recording ([fromRecording]) has data in, offered before it has any: its start, its map and its speed. */
         val RECORDED_CATEGORIES: List<String> = listOf(DetailCategory.START_TIME, DetailCategory.SPEED, DetailCategory.MAP)
 
-        /** A recording in the app; its UTC offset is [zone]'s (this device's) at the start. */
+        /**
+         * A recording in the app; its UTC offset is [zone]'s (this device's) at the start, and its device the app ([inAppRecorderName]).
+         */
         fun fromRecording(
             result: RecordingResult,
             type: ActivityType,
@@ -299,6 +308,7 @@ data class ActivityDraft(
                 route = samples,
                 gpx = gpxOf(samples, title, type.sport),
                 streams = StreamBuilder.fromLocations(samples, startedAt),
+                device = inAppRecorderName,
             )
         }
 
@@ -391,7 +401,7 @@ data class ActivityDraft(
          */
         fun polylineOf(samples: List<LocationSample>): SegmentedPolyline? = SegmentedPolyline.of(RouteBreaks.segments(samples))
 
-        private fun gpxOf(samples: List<LocationSample>, title: String?, sport: String): ByteArray? =
+        internal fun gpxOf(samples: List<LocationSample>, title: String?, sport: String): ByteArray? =
             samples.takeIf { it.isNotEmpty() }?.let { Gpx.write(title ?: sport, sport, it).encodeToByteArray() }
     }
 }

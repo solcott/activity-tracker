@@ -3,7 +3,7 @@ import SwiftUI
 /// A subject's comments (feed/comments) as sections of a native `List`, in the order and words of the shared list, all Kotlin's
 /// (`CommentsTexts.rows`): the count, each thread's comment or "Comment unavailable" with its replies indented under it, the viewer's
 /// just-sent replies and comments, "View n more replies", hidden comments dimmed with their note, Reply, and a menu whose Delete and
-/// Block author ask first; then the next page's progress or failure and the field, saying which comment it answers.
+/// Block author ask first; then the next page's progress or failure. The field is `CommentComposer`, at the Comments screen's foot.
 ///
 /// It asks for the next page once a row of one of the last five threads, a just-sent comment or the rows after them shows, as the shared
 /// list does. Given the page's `Reporting`, others' comments offer Report where a labeler is configured, sending the comment's
@@ -12,14 +12,12 @@ import SwiftUI
 struct CommentsSection: View {
     let state: CommentsState
     let reporting: Reporting?
-    @State private var draft: TextFieldModel
     @State private var onScreen: Set<String> = []
     @State private var confirming: Confirmation?
 
     init(state: CommentsState, reporting: Reporting? = nil) {
         self.state = state
         self.reporting = reporting
-        _draft = State(initialValue: TextFieldModel(state.draft))
     }
 
     /// A chosen item that asks first, with what it asks (`CommentsTexts.confirmation`).
@@ -42,17 +40,15 @@ struct CommentsSection: View {
                 .onAppear { onScreen.insert(CommentsTexts.shared.LOADING_KEY) }
                 .onDisappear { onScreen.remove(CommentsTexts.shared.LOADING_KEY) }
         } header: {
-            HStack {
-                Text(CommentsTexts.shared.title)
-                Spacer()
-                Text(CommentsTexts.shared.count(state: state))
-            }
+            // The screen's bar already says they're comments. At a grouped list's usual header size: the first header under a bar would
+            // otherwise draw large.
+            Text(CommentsTexts.shared.count(state: state)).font(.footnote)
         }
         .onChange(of: wantsMore, initial: true) { _, wants in
             if wants { send(CommentEvent.LoadMore.shared) }
         }
         .alert(
-            confirmTitle, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming
+            confirmTitle, isPresented: .shown(confirming != nil) { confirming = nil }, presenting: confirming
         ) { confirmation in
             Button(role: .destructive) {
                 if let event = confirmation.item.event() { send(event) }
@@ -66,11 +62,6 @@ struct CommentsSection: View {
         } message: { confirmation in
             Text(confirmation.texts.message)
         }
-        Section {
-            field
-                .onAppear { onScreen.insert(CommentsTexts.shared.FIELD_KEY) }
-                .onDisappear { onScreen.remove(CommentsTexts.shared.FIELD_KEY) }
-        }
     }
 
     private var confirmTitle: Text {
@@ -83,27 +74,6 @@ struct CommentsSection: View {
             ErrorMessage(failure, layout: .row) { send(CommentEvent.Retry.shared) }.listStatusRow()
         } else if CommentsTexts.shared.loading(state: state) {
             AppProgress(small: true).frame(maxWidth: .infinity).listStatusRow()
-        }
-    }
-
-    private var field: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let replying = CommentsTexts.shared.replyingTo(state: state) {
-                HStack {
-                    Text(replying).font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    AppIconButton(.close, label: CommentsTexts.shared.cancelReply) { send(CommentEvent.CancelReply.shared) }
-                }
-            }
-            HStack(spacing: 4) {
-                AppTextField(
-                    label: CommentsTexts.shared.placeholder, model: draft, state: state.draft, layout: .bare,
-                    hint: Text(CommentsTexts.shared.placeholder), onSubmit: { send(CommentEvent.Send.shared) })
-                AppIconButton(.send, label: CommentsTexts.shared.send) { send(CommentEvent.Send.shared) }
-            }
-            if let error = state.error {
-                ErrorMessage(error, layout: .row)
-            }
         }
     }
 
@@ -154,7 +124,7 @@ struct CommentRowView: View {
         } else if let error = row.repliesError {
             ErrorMessage(error, layout: .row, retry: load)
         } else if let more = row.more {
-            Button(action: load) { Text(more).font(.footnote) }.buttonStyle(.borderless)
+            AppTextButton(more, action: load).font(.footnote)
         }
     }
 
@@ -162,7 +132,7 @@ struct CommentRowView: View {
         let author = row.author ?? AppText.Companion.shared.written(text: "")
         return HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(author).font(.subheadline.weight(.semibold))
+                CommentAuthorLine(author: Text(author)) { row.posted(now: $0.now, zone: $0.kotlinZone) }
                 notices
                 if let text = row.text {
                     Text(verbatim: text)
@@ -170,19 +140,40 @@ struct CommentRowView: View {
                 if let note = row.hiddenNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
-                if row.offersReply {
-                    Button {
-                        send(CommentEvent.ReplyTo(uri: row.uri))
-                    } label: {
-                        Text(CommentsTexts.shared.label(action: .Reply)).font(.footnote)
+                if row.offersReply || row.offersLike || row.likeCount > 0 {
+                    HStack(spacing: 16) {
+                        if row.offersReply {
+                            AppTextButton(CommentsTexts.shared.label(action: .Reply)) {
+                                send(CommentEvent.ReplyTo(uri: row.uri))
+                            }
+                            .font(.footnote)
+                        }
+                        likes
                     }
-                    .buttonStyle(.borderless)
                 }
             }
             .opacity(row.hidden ? 0.55 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
             menu(author)
         }
+    }
+
+    /// The like button (filled in the like colour once liked) and the count after it (feed/comment-likes); on the viewer's own comment,
+    /// which can't be liked, the icon and count alone.
+    @ViewBuilder private var likes: some View {
+        HStack(spacing: 4) {
+            if row.offersLike {
+                LikeButton(liked: row.liked, label: row.likeLabel, compact: true) {
+                    send(CommentEvent.Like(uri: row.uri))
+                }
+            } else if row.likeCount > 0 {
+                Image(.like).likeTint(row.liked).accessibilityHidden(true)
+            }
+            if let number = row.likeNumber {
+                Text(verbatim: number).foregroundStyle(.secondary).accessibilityLabel(Text(row.likeCountText))
+            }
+        }
+        .font(.footnote)
     }
 
     @ViewBuilder private var notices: some View {
@@ -204,9 +195,26 @@ struct CommentRowView: View {
                     }
                 }
             } label: {
-                Image(.more).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                AppIconLabel(.more)
             }
             .accessibilityLabel(Text(CommentsTexts.shared.more))
+        }
+    }
+}
+
+/// A comment's author and, after them, when it was written (`posted`, Kotlin's `CommentsTexts.posted`: "5 minutes ago" today, "Yesterday at
+/// 6:12 PM" before), on the environment's clock, so previews and snapshots fix it. The name gives way first.
+struct CommentAuthorLine: View {
+    let author: Text
+    let posted: (ShownClock) -> (any AppText)?
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            author.font(.subheadline.weight(.semibold)).lineLimit(1)
+            if let posted = posted(clock) {
+                clock.text(posted).font(.footnote).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
+            }
         }
     }
 }

@@ -3,7 +3,9 @@ package io.github.solcott.activitytracker.app.activitylist
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.RouteShape
+import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
@@ -20,10 +22,10 @@ import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
@@ -80,6 +82,47 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     val hasRoute: Boolean
         get() = record.polyline != null
 
+    /**
+     * Which tiles its card's mosaic shows (feed/feed-cards): the route and photos as the activity page lays them out; null with neither.
+     */
+    val mosaic: MediaMosaic? = MediaMosaic.of(record.polyline != null, media.size)
+
+    /**
+     * What the card shows under its map and photos ([CardPreviews], feed/feed-cards): a [CardPreview] token, [CardPreview.NONE] for
+     * nothing.
+     */
+    val preview: String = CardPreviews.shown(record)
+
+    /** The title over what the card shows under its map and photos ("Splits", "Depth", "Runs"); null when it shows nothing there. */
+    fun previewTitle(): AppText? = preview.takeIf { it != CardPreview.NONE }?.let(CardPreviews::label)
+
+    /** Whether a hairline sets the preview apart from the map and photos above it: only when there are both. */
+    val separatesPreview: Boolean
+        get() = mosaic != null && preview != CardPreview.NONE
+
+    /** The card's sparkline: its laps' splits or a dive's depth; null when it shows neither. */
+    fun previewChart(units: UnitSystem): LineChart? =
+        when (preview) {
+            CardPreview.SPLITS -> CardPreviewCharts.splitsChart(record, units)
+            CardPreview.DEPTH -> CardPreviewCharts.depthChart(record, units)
+            else -> null
+        }
+
+    /** The summary beside the preview's title: the fastest and slowest laps, or the deepest point; null without a sparkline. */
+    fun previewCaption(units: UnitSystem): AppText? =
+        when (preview) {
+            CardPreview.SPLITS -> CardPreviewCharts.splitsCaption(record, units)
+            CardPreview.DEPTH -> CardPreviewCharts.depthCaption(record, units)
+            else -> null
+        }
+
+    /** A ski day's first runs when the card shows its runs; empty otherwise. */
+    fun runRows(units: UnitSystem): List<CardRunRow> =
+        if (preview == CardPreview.RUNS) CardPreviewCharts.runRows(record, units) else emptyList()
+
+    /** How many more runs there are than [runRows] lists; null when they're all listed or the card shows no runs. */
+    fun moreRuns(): AppText? = if (preview == CardPreview.RUNS) CardPreviewCharts.moreRuns(record) else null
+
     /** Its route as a map draws it, broken at its gaps, for a native card's map image; null without one to draw. */
     val routeMap: RouteMap? = record.polyline?.let { RouteMap.of(it, record.polylineGaps) }
 
@@ -98,6 +141,15 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
 
     /** Its start on its own clock, beside [now]'s day; [zone] is the viewer's, for a start with no offset. */
     fun start(now: Instant, zone: TimeZone): AppText = StartText.of(record, now, zone)
+
+    /** What recorded it, as its record names it (a combined activity's watch or bike computer over the app); null when it names none. */
+    fun device(): AppText? = record.device?.let(AppText::written)
+
+    /** The line under the author: its [start], then its [device] when it names one ("Today at 7:12 AM · Garmin Edge 840"). */
+    fun startLine(now: Instant, zone: TimeZone): AppText {
+        val start = start(now, zone)
+        return device()?.let { AppText.named("card_start_device", start, it) } ?: start
+    }
 
     /** Whom it was done with (feed/group-activities); null for no one. */
     fun together(): AppText? = togetherWith(activity.group.orEmpty())
@@ -130,12 +182,8 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     fun counts(): AppText =
         AppText.named(
             "activity_card_counts",
-            AppText.Plural("like_count", activity.likeCount.toInt(), persistentListOf(AppText.written(formatWhole(activity.likeCount)))),
-            AppText.Plural(
-                "comments_count",
-                activity.commentCount.toInt(),
-                persistentListOf(AppText.written(formatWhole(activity.commentCount))),
-            ),
+            AppText.count("like_count", activity.likeCount),
+            AppText.count("comments_count", activity.commentCount),
         )
 
     override fun equals(other: Any?): Boolean = other is ActivityCardContent && other.activity == activity && other.isOwn == isOwn
@@ -158,7 +206,7 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
                     AppText.Plural(
                         "card_with_others",
                         names.size - 1,
-                        persistentListOf(names[0], AppText.written(formatWhole((names.size - 1).toLong()))),
+                        persistentListOf(names[0], AppText.whole((names.size - 1).toLong())),
                     )
             }
         }

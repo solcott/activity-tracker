@@ -36,6 +36,7 @@ enum class ActivityMenuAction {
     HideEnd,
     CreateSegment,
     CreateDiveSite,
+    Trim,
     Export,
     Delete,
 }
@@ -54,6 +55,7 @@ class ActivityMenuItem(val label: AppText, val action: ActivityMenuAction, val d
             ActivityMenuAction.HideEnd -> ActivityDetailEvent.HideEnd
             ActivityMenuAction.CreateSegment -> ActivityDetailEvent.CreateSegment
             ActivityMenuAction.CreateDiveSite -> ActivityDetailEvent.CreateDiveSite
+            ActivityMenuAction.Trim -> ActivityDetailEvent.Trim
             ActivityMenuAction.Split,
             ActivityMenuAction.Export,
             ActivityMenuAction.Delete -> null
@@ -81,9 +83,14 @@ object ActivityPageTexts {
     fun likeButton(activity: ActivityView): AppText =
         AppText.named(if (activity.viewer?.like != null) "detail_liked" else "detail_like", AppText.written("${activity.likeCount}"))
 
-    /** "3 likes", on the owner's own. */
-    fun likeCount(activity: ActivityView): AppText =
-        AppText.Plural("like_count", activity.likeCount.toInt(), persistentListOf(AppText.written(formatWhole(activity.likeCount))))
+    /** Like, the like icon's name on someone else's activity in the counts row. */
+    val like: AppText = AppText.named("like_content_description")
+
+    /** The like count alone, "3", beside the like icon in the counts row. */
+    fun likeNumber(activity: ActivityView): String = formatWhole(activity.likeCount)
+
+    /** "3 likes": the like count's spoken name, and the owner's count. */
+    fun likeCount(activity: ActivityView): AppText = AppText.count("like_count", activity.likeCount)
 
     /** Whether the page offers Show likes: someone liked it, or the list is open (hiding stays offered if the last like goes). */
     fun showsLikesToggle(page: ActivityDetailPage): Boolean = page.activity.likeCount > 0 || page.likesList != null
@@ -135,6 +142,15 @@ object ActivityPageTexts {
     fun typeLine(activity: ActivityView): AppText? =
         if (activity.record.title != null) LabelText.activityType(activity.record.activityType) else null
 
+    /**
+     * What recorded it, beside the [typeLine] ("· Garmin Edge 840"), or on its own when there's no type line; null when the record names no
+     * device. A combined activity's is a watch or bike computer's over the app's.
+     */
+    fun deviceLine(activity: ActivityView): AppText? {
+        val device = activity.record.device?.let(AppText::written) ?: return null
+        return if (typeLine(activity) != null) AppText.named("detail_device_after_type", device) else device
+    }
+
     /** The author, by the name the app shows them. */
     fun author(activity: ActivityView): AppText = AppText.written(activity.author.shownName)
 
@@ -169,6 +185,20 @@ object ActivityPageTexts {
     fun mark(mark: String?): AppText? = mark?.let(VisibilityTexts::badge)
 
     fun markDescription(mark: String?): AppText? = mark?.let(VisibilityTexts::badgeDescription)
+
+    /** The heading over the strips, the charts that aren't open. */
+    val moreCharts: AppText = AppText.named("detail_more_charts")
+
+    /**
+     * The section chips of a one-column page (feed/activity-page-layout), in page order: Overview, each card, Segments when it has efforts,
+     * and All data when it's offered.
+     */
+    fun jumps(page: ActivityDetailPage): List<PageJump> = buildList {
+        add(PageJump(PageJump.OVERVIEW, AppText.named("detail_jump_overview")))
+        page.page.cards.forEach { add(PageJump(PageJump.card(it.section), FigureTexts.cardTitle(it), it.section)) }
+        if (page.segments.isNotEmpty()) add(PageJump(PageJump.SEGMENTS, segmentsHeading))
+        if (ActivityDataTexts.offered(page.data)) add(PageJump(PageJump.ALL_DATA, ActivityDataTexts.rowTitle))
+    }
 
     val segmentsHeading: AppText = AppText.named("detail_section_segments")
     val liftsHeading: AppText = AppText.named("detail_section_lifts")
@@ -228,6 +258,7 @@ object ActivityPageTexts {
                     ),
                 )
             }
+            if (page.canTrim) add(ActivityMenuItem(AppText.named("trim_title"), ActivityMenuAction.Trim))
             if (page.export != null) add(ActivityMenuItem(AppText.named("detail_export"), ActivityMenuAction.Export))
             add(ActivityMenuItem(AppText.named("detail_delete"), ActivityMenuAction.Delete, destructive = true))
         }
@@ -341,4 +372,20 @@ object ActivityPageTexts {
     val combine: AppText = AppText.named("combine_suggestion_combine")
     val notNow: AppText = AppText.named("combine_suggestion_not_now")
     val dontCombine: AppText = AppText.named("combine_suggestion_dont")
+}
+
+/**
+ * A section chip of the activity page: [key] names the list item it scrolls to, and [card] the card it opens, if any. A class so Swift can
+ * read a list of them.
+ */
+@Immutable
+class PageJump(val key: String, val label: AppText, val card: DetailSection? = null) {
+    companion object {
+        const val OVERVIEW = "overview"
+        const val SEGMENTS = "segments"
+        const val ALL_DATA = "allData"
+
+        /** The key of [section]'s card in the page's list. */
+        fun card(section: DetailSection): String = "card/${section.name}"
+    }
 }

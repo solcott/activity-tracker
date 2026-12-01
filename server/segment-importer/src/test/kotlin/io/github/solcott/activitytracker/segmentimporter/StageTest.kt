@@ -2,12 +2,17 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.DatasetQuality
+import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.ktor.http.HttpStatusCode
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -63,6 +68,57 @@ class StageTest {
     }
 
     @Test
+    fun theQualityReportIsSentWithTheFinish() = runTest {
+        accept()
+        fake.on(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES) { json("""{"removed":0,"qualityStored":true}""") }
+        val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
+        val result = stage(clients, file(3).copy(quality = report), clock)
+        val finish = fake.calls(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES).single()
+        assertEquals(
+            "osm",
+            finish.body!!
+                .getValue("quality")
+                .jsonObject
+                .getValue("datasets")
+                .jsonArray
+                .single()
+                .jsonObject
+                .getValue("dataset")
+                .jsonPrimitive
+                .content,
+        )
+        assertEquals(true, result.qualityStored)
+    }
+
+    @Test
+    fun aFileWithoutAReportFinishesAsBefore() = runTest {
+        accept()
+        val result = stage(clients, file(3), clock)
+        assertFalse("quality" in fake.calls(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES).single().body!!)
+        assertNull(result.qualityStored)
+    }
+
+    @Test
+    fun theReportIsReadFromBesideTheCandidatesFile() {
+        val dir = kotlin.io.path.createTempDirectory("stage").toFile()
+        val candidates = File(dir, "us-utah.ndjson")
+        assertEquals(File(dir, "us-utah-quality.json"), QualityReport.fileFor(candidates))
+        assertNull(QualityReport.read(QualityReport.fileFor(candidates)))
+        val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
+        QualityReport.write(QualityReport.fileFor(candidates), report)
+        assertEquals(report, QualityReport.read(QualityReport.fileFor(candidates)))
+    }
+
+    @Test
+    fun aCandidateKeepsItsDataset() {
+        val header = """{"region":"us-utah","extractTimestamp":null,"importerVersion":$IMPORTER_VERSION}"""
+        val entry =
+            """{"id":"c1","region":"us-utah","sport":"ride","name":"Trail","line":"_p~iF~ps|U_ulLnnqC","lengthMeters":900,""" +
+                """"source":"agency","license":"CC0-1.0","agencyFeatures":["nps:1"],"dataset":"nps"}"""
+        assertEquals("nps", readCandidates(sequenceOf(header, entry)).candidates.single().dataset)
+    }
+
+    @Test
     fun aRejectedCandidateIsReportedAndTheRestStaged() = runTest {
         accept(rejecting = setOf("c7"))
         val result = stage(clients, file(10), clock)
@@ -83,11 +139,17 @@ class StageTest {
     @Test
     fun aFileItCantReadIsRefusedBeforeAnyCall() {
         val version = assertFailsWith<IllegalArgumentException> { file(3, version = IMPORTER_VERSION + 1) }
+        val local = assertFailsWith<IllegalArgumentException> { file(3, version = 7) }
+        assertEquals(true, "format version 7" in local.message.orEmpty(), "re-extract a file from before mapped datasets' licences")
         assertEquals(true, "format version" in version.message.orEmpty())
         val first = assertFailsWith<IllegalArgumentException> { file(3, version = 1) }
         assertEquals(true, "format version 1" in first.message.orEmpty(), "re-extract a version 1 file")
         val coarse = assertFailsWith<IllegalArgumentException> { file(3, version = 2) }
         assertEquals(true, "format version 2" in coarse.message.orEmpty(), "re-extract a file of 5 m lines")
+        val untrailed = assertFailsWith<IllegalArgumentException> { file(3, version = 5) }
+        assertEquals(true, "format version 5" in untrailed.message.orEmpty(), "re-extract a file without trail attributes")
+        val unsourced = assertFailsWith<IllegalArgumentException> { file(3, version = 6) }
+        assertEquals(true, "format version 6" in unsourced.message.orEmpty(), "re-extract a file without trail sources")
         val region = assertFailsWith<IllegalArgumentException> { file(3, otherRegion = 1) }
         assertEquals(true, "us-maine" in region.message.orEmpty())
         assertEquals(emptyList(), fake.calls)
@@ -109,6 +171,7 @@ class StageTest {
                     whole = true,
                     oneWay = true,
                     climb = SegmentClimb.Downhill,
+                    trail = TrailAttributes(mtbScale = 2, dog = "leashed"),
                 ),
             )
         val out = java.io.StringWriter()
@@ -119,6 +182,7 @@ class StageTest {
         assertEquals("osm" to "ODbL-1.0", read.candidates.single().source to read.candidates.single().license)
         assertEquals(true, read.candidates.single().oneWay)
         assertEquals("downhill", read.candidates.single().climb)
+        assertEquals(TrailAttributes(mtbScale = 2, dog = "leashed"), read.candidates.single().trail)
     }
 
     @Test
@@ -133,6 +197,23 @@ class StageTest {
             fake.calls(Nsid.IMPORTER_PUT_SEGMENT_CANDIDATES).single().body!!.getValue("candidates").jsonArray.map { it.jsonObject }
         assertEquals("downhill", uploaded[0].getValue("climb").jsonPrimitive.content)
         assertEquals(null, uploaded[1]["climb"])
+    }
+
+    @Test
+    fun aCandidatesTrailAttributesAreUploaded() = runTest {
+        accept()
+        val header = """{"region":"us-vermont","importerVersion":$IMPORTER_VERSION}"""
+        fun entry(id: String, trail: String) =
+            """{"id":"$id","region":"us-vermont","sport":"ride","name":"Hogback","line":"_p~iF~ps|U_ulLnnqC","lengthMeters":900,""" +
+                """"source":"osm","license":"ODbL-1.0"$trail}"""
+        val trail = ""","trail":{"surfaces":[{"surface":"gravel","percent":100}],"mtbScale":1}"""
+        stage(clients, readCandidates(sequenceOf(header, entry("c1", trail), entry("c2", ""))), clock)
+        val uploaded =
+            fake.calls(Nsid.IMPORTER_PUT_SEGMENT_CANDIDATES).single().body!!.getValue("candidates").jsonArray.map { it.jsonObject }
+        val sent = uploaded[0].getValue("trail").jsonObject
+        assertEquals("gravel", sent.getValue("surfaces").jsonArray.single().jsonObject.getValue("surface").jsonPrimitive.content)
+        assertEquals("1", sent.getValue("mtbScale").jsonPrimitive.content)
+        assertEquals(null, uploaded[1]["trail"])
     }
 
     @Test

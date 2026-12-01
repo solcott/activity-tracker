@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
+import io.github.solcott.activitytracker.appview.segments.deleteCandidateRiders
 import io.github.solcott.activitytracker.appview.segments.deleteEfforts
 import io.github.solcott.activitytracker.lexicon.Did
 import org.jetbrains.exposed.v1.core.Op
@@ -47,5 +48,5 @@ private fun JdbcTransaction.dropSegmentUse(
 ) {
     deleteEfforts(efforts)
     DiveSiteVisits.deleteWhere { visits() }
-    SegmentCandidateRiders.deleteWhere { riders() }
+    deleteCandidateRiders(riders)
 }

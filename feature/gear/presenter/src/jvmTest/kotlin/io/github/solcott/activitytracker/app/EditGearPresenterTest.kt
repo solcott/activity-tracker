@@ -69,6 +69,7 @@ class EditGearPresenterTest {
                     repos.gearCollections,
                     repos.profiles,
                     repos.units,
+                    repos.recentTypes,
                     Clock.System,
                 )
             },

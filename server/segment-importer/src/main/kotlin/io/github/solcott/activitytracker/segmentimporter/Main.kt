@@ -14,11 +14,14 @@ private const val USAGE =
     """Usage: segment-importer <command>
 
 Commands:
-  extract [file.osm.pbf] [--agency <kind>=<file.geojsonl>]... --region <id> [--lang <code>] --out <candidates.ndjson> [--paths <paths.ndjson>]
+  extract [file.osm.pbf] [--agency <kind>=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... --region <id> [--lang <code>] --out <candidates.ndjson> [--paths <paths.ndjson>]
           [--terrain <dir> [--terrain-zoom <n>]] [--ref-bridge-m <meters>]
       Reads a region's OpenStreetMap extract and agency trail datasets, at least one of them, and writes its candidate segments, one JSON
       object per line. An agency dataset is a GeoJSON text sequence in WGS 84 (made with ogr2ogr, see the README), of the kind usfs (Forest
-      Service trails, TrailNFS_Publish), nps (Park Service trails) or blm (BLM managed trails). The region id is lower-case letters, digits
+      Service trails, TrailNFS_Publish), nps (Park Service trails) or blm (BLM managed trails). A mapped dataset is a city, county or state
+      trail layer read through its mapping file (scripts/segment-datasets/<id>.json, see the README), which names its openly licensed
+      licence, its credit and how its fields give sport groups, closures and trail attributes; a mapping with another licence is refused.
+      The region id is lower-case letters, digits
       and dashes, such as us-vermont. The language, a two-letter ISO 639-1 code (en unless given), picks the generic words names drop,
       such as Trail; a language with no list keeps names as their source has them. With --paths, also writes the region's trails and
       named roads as paths that segments may lie on, one JSON object per line. With --terrain, the folder of terrain tiles
@@ -59,7 +62,13 @@ private val REGION_ID = Regex("[a-z0-9-]{1,64}")
 private val LANGUAGE = Regex("[a-z]{2}")
 
 fun main(args: Array<String>) {
-    val command = parse(args.toList())
+    val command =
+        try {
+            parse(args.toList())
+        } catch (e: DatasetMapping.Invalid) {
+            System.err.println("Can't use this mapping: ${e.message}")
+            exitProcess(1)
+        }
     if (command == null) {
         System.err.println(USAGE)
         exitProcess(2)
@@ -148,7 +157,7 @@ internal sealed interface Command {
     data object Handoff : Command
 }
 
-/** [args] as a [Command], or null when they don't make one. */
+/** [args] as a [Command], or null when they don't make one; [DatasetMapping.Invalid] when a `--dataset` mapping can't be used. */
 internal fun parse(args: List<String>): Command? =
     when (args.firstOrNull()) {
         "extract" -> parseExtract(args.drop(1))
@@ -175,6 +184,10 @@ private fun parseExtract(args: List<String>): Command.Extract? {
             if (arg == "--agency") {
                 val rules = AgencyRules.ofKind(value.substringBefore('=', "")) ?: return null
                 agency += AgencyDataset(rules, File(value.substringAfter('=').takeIf { it.isNotEmpty() } ?: return null))
+            } else if (arg == "--dataset") {
+                val mapping = value.substringBefore('=', "").takeIf { it.isNotEmpty() } ?: return null
+                val file = value.substringAfter('=').takeIf { it.isNotEmpty() && '=' in value } ?: return null
+                agency += AgencyDataset(MappedRules(DatasetMapping.read(File(mapping))), File(file))
             } else if (options.put(arg, value) != null) {
                 return null
             }

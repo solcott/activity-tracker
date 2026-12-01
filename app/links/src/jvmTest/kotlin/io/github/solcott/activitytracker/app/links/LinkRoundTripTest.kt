@@ -1,15 +1,23 @@
 package io.github.solcott.activitytracker.app.links
 
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.gear.EditGearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.EditGearScreen
 import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
+import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.segment.PathScreen
+import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
+import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -30,6 +38,15 @@ class LinkRoundTripTest {
             assertEquals(sample.path, AppLinkRoutes.linkOf(sample.canonical)?.path, "$name's canonical path")
             assertEquals(sample.canonical, open(sample.path)?.chain?.lastOrNull() ?: tabRoot(sample.path), "$name read back")
         }
+    }
+
+    @Test
+    fun aCommentsLinkOpensOverItsSubjectsPageAndLeavesOutTheFocus() = runTest {
+        val post = "at://$BOB/${Nsid.FEED_POST}/3kpost"
+        val activity = "at://$BOB/${Nsid.FEED_ACTIVITY}/3kact"
+        assertEquals(listOf(ActivityDetailScreen(activity), CommentsScreen(activity)), open("/profile/$BOB/activity/3kact/comments")?.chain)
+        assertEquals(listOf(PostPageScreen(post), CommentsScreen(post)), open("/profile/$BOB/post/3kpost/comments")?.chain)
+        assertEquals("/profile/$BOB/activity/3kact/comments", AppLinkRoutes.linkOf(CommentsScreen(activity, focus = true))?.path)
     }
 
     /** A link to a tab's first screen opens it with nothing above: the sample's screen stands in for the tab's root. */
@@ -73,6 +90,8 @@ class LinkRoundTripTest {
         assertNull(open("/segment/did:plc:carol"))
         assertNull(open("/profile/$BOB/activity/3kact/elsewhere"))
         assertNull(open("/profile/$BOB/activity/3kact/media/x"))
+        assertNull(open("/segment/did:plc:carol/3kseg/photos/-1"))
+        assertNull(open("/trail/did:plc:imp/3kpath/elsewhere"))
         assertNull(open("/settings/account/more"))
         assertNull(open("/search/more"))
     }
@@ -96,5 +115,16 @@ class LinkRoundTripTest {
             open("/settings/gear/collection/3kcol/edit"),
         )
         assertEquals("/settings/gear/collection/3kcol/edit", AppLinkRoutes.linkOf(EditGearCollectionScreen("3kcol"))?.path)
+        val path = "at://did:plc:imp/${Nsid.FEED_PATH}/3kpath"
+        assertEquals(
+            LinkPlan(LinkTab.Current, listOf(PathScreen(path, "ride"), TrailPhotosScreen(path = path, start = 2))),
+            open("/trail/did:plc:imp/3kpath/photos/2?sport=ride"),
+        )
+        assertEquals("/trail/did:plc:imp/3kpath/photos/2", AppLinkRoutes.linkOf(TrailPhotosScreen(path = path, start = 2))?.path)
+        val segment = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kseg"
+        assertEquals(
+            listOf(SegmentScreen(segment), TrailReportsScreen(segment)),
+            open("/segment/did:plc:carol/3kseg/reports")?.chain,
+        )
     }
 }

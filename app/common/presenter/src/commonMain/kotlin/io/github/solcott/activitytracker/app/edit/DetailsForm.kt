@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.solcott.activitytracker.app.activitylist.CardPreviews
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.data.activity.MediaEdit
 import io.github.solcott.activitytracker.data.activity.NewPhoto
@@ -13,11 +14,14 @@ import io.github.solcott.activitytracker.data.activity.cid
 import io.github.solcott.activitytracker.data.activity.photoCid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 
 /** The [ActivityDetailsFields] a presenter owns: [seed] it with what the activity has, then read back what the athlete changed. */
@@ -28,22 +32,60 @@ class DetailsForm internal constructor() {
     var media: PersistentList<EditMedia> by mutableStateOf(persistentListOf())
         private set
 
-    private var seeded by mutableStateOf(Seed("", "", persistentListOf()))
+    /** What the feed card shows (feed/feed-cards): a [CardPreview] token, or null for automatic. */
+    var cardPreview: String? by mutableStateOf(null)
+        private set
+
+    /** What the activity has for its feed card's previews; null until [seedPreview], when no choice shows. */
+    private var previewSource: ActivityRecord? by mutableStateOf(null)
+
+    private var seeded by mutableStateOf(Seed("", "", persistentListOf(), null))
 
     fun seed(description: String?, diveSite: String?, media: List<EditMedia> = emptyList()) {
         this.description.setTextAndPlaceCursorAtEnd(description.orEmpty())
         this.diveSite.setTextAndPlaceCursorAtEnd(diveSite.orEmpty())
         this.media = media.toPersistentList()
-        seeded = Seed(description.orEmpty(), diveSite.orEmpty(), this.media)
+        // A new activity's choice starts over; what it's offered for is [seedPreview]'s or [previewFrom]'s.
+        cardPreview = null
+        seeded = Seed(description.orEmpty(), diveSite.orEmpty(), this.media, cardPreview)
+    }
+
+    /**
+     * Offers the choice of what the feed card shows under its map and photos (feed/feed-cards) for an activity with [record]'s previews,
+     * starting at [chosen]. Call after [seed], which it doesn't count as a change.
+     */
+    fun seedPreview(record: ActivityRecord, chosen: String?) {
+        previewSource = record
+        cardPreview = chosen
+        seeded = seeded.copy(cardPreview = chosen)
+    }
+
+    /**
+     * Offers the choice for [record]'s previews (feed/feed-cards) as the activity changes before it's saved (an import's type or trim),
+     * keeping what the athlete chose and not counting as a change; null offers none.
+     */
+    fun previewFrom(record: ActivityRecord?) {
+        previewSource = record
     }
 
     /** The form's state; [isDive] shows the dive site. */
     fun fields(isDive: Boolean): ActivityDetailsFields =
-        ActivityDetailsFields(description, diveSite.takeIf { isDive }, media, ActivityMedia.MAX, ::onEvent)
+        ActivityDetailsFields(description, diveSite.takeIf { isDive }, media, ActivityMedia.MAX, ::onEvent, cardPreviewField())
+
+    private fun cardPreviewField(): CardPreviewField? {
+        val options = previewSource?.let(CardPreviews::options).orEmpty()
+        return if (options.isEmpty()) null else CardPreviewField(options.toImmutableList(), cardPreview)
+    }
+
+    /** The choice to save: [cardPreview] when it's none or the activity has something for it, else automatic. */
+    fun savedCardPreview(): String? = cardPreview?.takeIf { chosen ->
+        val source = previewSource
+        chosen == CardPreview.NONE || source == null || chosen in CardPreviews.available(source)
+    }
 
     /** The athlete changed something since [seed]. */
     val isChanged: Boolean
-        get() = Seed(description.text.toString(), diveSite.text.toString(), media) != seeded
+        get() = Seed(description.text.toString(), diveSite.text.toString(), media, cardPreview) != seeded
 
     /** The media in order, for [io.github.solcott.activitytracker.data.activity.ActivityManager.edit]. */
     fun mediaEdits(): List<MediaEdit> = media.map {
@@ -61,15 +103,18 @@ class DetailsForm internal constructor() {
             is DetailsEvent.PhotosPicked -> media = (media + event.photos.map(EditMedia::Picked)).take(ActivityMedia.MAX).toPersistentList()
 
             is DetailsEvent.RemoveMedia -> if (event.index in media.indices) media = media.removingAt(event.index)
+
+            is DetailsEvent.ChooseCardPreview -> cardPreview = event.choice
         }
     }
 
-    private data class Seed(val description: String, val diveSite: String, val media: List<EditMedia>)
+    private data class Seed(val description: String, val diveSite: String, val media: List<EditMedia>, val cardPreview: String?)
 }
 
 @Composable fun rememberDetailsForm(): DetailsForm = remember { DetailsForm() }
 
-private fun PickedPhoto.toNewPhoto() = NewPhoto(bytes.toByteArray(), mimeType, width, height)
+/** A photo the athlete picked, as the bytes a repository uploads. */
+fun PickedPhoto.toNewPhoto(): NewPhoto = NewPhoto(bytes.toByteArray(), mimeType, width, height)
 
 /** [activity]'s photos as the form shows them: each from its view, named by the CID its record holds. */
 fun existingMedia(activity: ActivityView): List<EditMedia> {

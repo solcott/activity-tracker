@@ -15,20 +15,21 @@ struct GearItemView: View {
 
     var body: some View {
         content
+            .cardSpacing()
             .pageTitle(Text(verbatim: state.title)) {
                 if state.showsEdit {
                     AppTextButton(.gearPageEdit) { send(GearEvent.Edit.shared) }
                 }
             }
             .sheet(
-                isPresented: Binding(get: { state.picker != nil }, set: { if !$0 { send(GearEvent.DismissMount.shared) } })
+                isPresented: .shown(state.picker != nil) { send(GearEvent.DismissMount.shared) }
             ) {
                 if let picker = state.picker {
                     MountSheet(picker: picker, send: send)
                 }
             }
             .sheet(
-                isPresented: Binding(get: { state.unmounting != nil }, set: { if !$0 { send(GearEvent.DismissUnmount.shared) } })
+                isPresented: .shown(state.unmounting != nil) { send(GearEvent.DismissUnmount.shared) }
             ) {
                 if let firstDay = state.unmountFirstDay(zone: clock.kotlinZone) {
                     UnmountSheet(
@@ -176,7 +177,7 @@ struct GearItemView: View {
             Button(.gearComponentReplace) { send(GearEvent.Replace(uri: uri)) }
             Button(.gearComponentUnmount) { send(GearEvent.Unmount(uri: uri)) }
         } label: {
-            Image(.more).imageScale(.large).frame(minWidth: 44, minHeight: 44)
+            AppIconLabel(.more).imageScale(.large)
         }
         .accessibilityLabel(Text(GearPageTexts.shared.componentActions(component: component)))
         .disabled(!state.mountEnabled)
@@ -188,14 +189,8 @@ struct GearItemView: View {
         if !sensors.isEmpty {
             Section {
                 ForEach(sensors, id: \.id) { sensor in
-                    AppItemRow(
-                        Text(LinkedSensorTexts.shared.name(sensor: sensor)),
-                        lines: LinkedSensorTexts.shared.detail(sensor: sensor).map { [Text($0)] } ?? []
-                    ) {
-                        EmptyView()
-                    } trailing: {
-                        AppSecondaryButton(.gearUnlink, small: true) { send(GearEvent.UnlinkSensor(id: sensor.id)) }
-                            .accessibilityLabel(Text(LinkedSensorTexts.shared.unlink(sensor: sensor)))
+                    LinkedSensorRow(sensor: sensor, action: .gearUnlink, actionLabel: LinkedSensorTexts.shared.unlink(sensor: sensor)) {
+                        send(GearEvent.UnlinkSensor(id: sensor.id))
                     }
                 }
             } header: {
@@ -258,14 +253,12 @@ struct GearItemView: View {
     }
 
     private func card(_ activity: ActivityView) -> some View {
-        let uri = activity.uri.value
-        return ActivityCardView(
-            content: ActivityCardContent.Companion.shared.of(activity: activity, viewerDid: state.viewerDid),
-            authorClickable: state.authorClickable,
-            revealed: state.revealed.contains(key: uri),
-            send: { send(GearEvent.Activity(event: $0)) },
-            reveal: { state.revealed.eventSink(uri) }
-        )
+        ActivityCardView(
+            activity: activity,
+            viewerDid: state.viewerDid,
+            revealed: state.revealed,
+            authorClickable: state.authorClickable
+        ) { send(GearEvent.Activity(event: $0)) }
     }
 
     private func retry() {

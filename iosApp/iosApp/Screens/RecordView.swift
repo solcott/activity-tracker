@@ -2,12 +2,12 @@ import SwiftUI
 import UIKit
 
 /// Recording an activity (record/gps-recording), a grouped form over the states `RecordPresenter` publishes: a failed finish and the
-/// recording's notices first, then the elapsed time large with its figures in the athlete's units, then the type (outdoor types only,
-/// fixed once recording starts), the title, the gear and who sees it, as the native forms draw them. The controls for the recording's
-/// status sit in a bar at the bottom, where a phone's thumb finds them mid-ride: Start; Pause; Resume, Finish & save and Discard, which
-/// asks first. Recording is Kotlin's (`ActivityRecorder`); this draws the state and sends events. Start without location access asks
-/// Core Location (`LocationAuthorization`) and sends the answer; a refused access says so, with Open Settings. What follows a rule is
-/// Kotlin's (`RecordTexts`), shared with the Compose screen.
+/// recording's notices first, then the elapsed time large with its figures in the athlete's units, then the type (outdoor types only, fixed
+/// once recording starts), the title, the description, the gear and who sees it, as the native forms draw them. The controls for the
+/// recording's status sit in a bar at the bottom, where a phone's thumb finds them mid-ride: Start; Pause; Resume, Finish & save and
+/// Discard, which asks first. Recording is Kotlin's (`ActivityRecorder`); this draws the state and sends events. Start without location
+/// access asks Core Location (`LocationAuthorization`) and sends the answer; a refused access says so, with Open Settings. What follows a
+/// rule is Kotlin's (`RecordTexts`), shared with the Compose screen.
 struct RecordView: View {
     let state: RecordState
 
@@ -38,20 +38,22 @@ struct RecordView: View {
             Section { clock }
             Section {
                 ActivityTypeRow(field: state.type, enabled: texts.typeChangeable(state: state), outdoorOnly: true)
-                AppTextField(label: .fieldTitle, model: title, state: state.title, layout: .row)
+                ActivityTitleField(label: .fieldTitle, model: title, state: state.title)
                     .disabled(!enabled)
             }
+            ActivityDescriptionSection(state: state.about, enabled: enabled)
             Section { GearFieldRow(field: state.gear, enabled: enabled) }
-            VisibilityFormSections(
-                fields: state.visibility, heading: Text(.activityVisibilityHeading),
-                activityEnabled: enabled && state.visibility.canChoose, categoriesEnabled: enabled
-            ) {
-                Text(VisibilityTexts.shared.activityNote(fields: state.visibility))
-            } detailsNote: {
-                EmptyView()
+            if let trim = state.trim {
+                Section {
+                    AppListRow(Text(.trimOffer), summary: trim.summary(units: stats.units).map { Text($0) }, icon: .trim) {
+                        send(RecordEvent.Trim.shared)
+                    }
+                    .disabled(!enabled)
+                }
             }
+            ActivityPrivacySection(fields: state.visibility, enabled: enabled)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { controls }
+        .pageBar(edge: .bottom) { controls }
         .pageTitle(Text(texts.title), back: { send(RecordEvent.Back.shared) })
         .confirmationDialog(Text(texts.discardConfirm), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button(role: .destructive) {
@@ -74,7 +76,7 @@ struct RecordView: View {
             Section { Text(texts.recovered) }
         }
         if state.saveFailed {
-            Section { Text(texts.saveFailed).foregroundStyle(.red) }
+            Section { ErrorMessage(texts.saveFailed, layout: .row) }
         }
         if refused && !state.hasPermission {
             Section {
@@ -124,15 +126,17 @@ struct RecordView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(.bar)
     }
 
     @ViewBuilder private func button(_ control: RecordControl) -> some View {
-        if control.action == .Discard {
-            AppSecondaryButton(control.label, wide: true) { perform(control.action) }
-        } else {
-            AppButton(control.label, wide: true) { perform(control.action) }
+        Group {
+            if control.action == .Discard {
+                AppSecondaryButton(control.label, wide: true) { perform(control.action) }
+            } else {
+                AppButton(control.label, wide: true) { perform(control.action) }
+            }
         }
+        .disabled(!state.enabled(action: control.action))
     }
 
     private func perform(_ action: RecordAction) {

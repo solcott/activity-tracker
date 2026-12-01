@@ -16,8 +16,8 @@ internal class OsmBuilder {
         if (tags.isNotEmpty()) tagged += OsmNode(id, tags, lat, lng)
     }
 
-    fun way(id: Long, vararg nodes: Long, tags: Map<String, String>) {
-        ways += OsmWay(id, tags, nodes)
+    fun way(id: Long, vararg nodes: Long, tags: Map<String, String>, editedAt: Long? = null) {
+        ways += OsmWay(id, tags, nodes, editedAt = editedAt)
     }
 
     fun relation(id: Long, vararg ways: Long, tags: Map<String, String>) {

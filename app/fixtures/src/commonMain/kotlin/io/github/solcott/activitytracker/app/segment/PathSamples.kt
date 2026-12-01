@@ -5,34 +5,97 @@ import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
+import io.github.solcott.activitytracker.app.fixtures.fakeLeaderboardEntry
 import io.github.solcott.activitytracker.app.fixtures.fakePath
+import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeTrailAttributes
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailDetail
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
+import io.github.solcott.activitytracker.lexicon.app.TrailDog
+import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** The Trail page (segments/path-page): Ann's, its whole line and a stretch, and the states before and around them. */
 object PathSamples {
+    /** Ann's two segment groups, its ride segments rated (segments/trail-ratings): the whole line Easy, the stretch Intermediate. */
     private val groups =
         persistentListOf(
-            SegmentGroupRow.groupOf(SegmentBrowseSamples.annsWhole),
-            SegmentGroupRow.groupOf(SegmentBrowseSamples.annsStretch),
+            SegmentGroupRow.groupOf(SegmentBrowseSamples.annsWhole.rated(imba = 1)),
+            SegmentGroupRow.groupOf(SegmentBrowseSamples.annsStretch.rated(imba = 2)),
         )
 
-    private val content = PathContent(SegmentBrowseSamples.annsTrail, groups, SegmentCredit.OpenStreetMap("ODbL-1.0"))
+    private fun List<SegmentView>.rated(imba: Int) = map {
+        if (it.record.sport == SegmentSportGroup.RIDE) it.copy(trail = TrailAttributes(mtbScaleImba = imba)) else it
+    }
 
-    private fun page(content: io.github.solcott.uistate.ContentState<PathContent>) =
-        PathState(
+    /**
+     * The boards' leaders (segments/path-page): Kate leads the whole line with the viewer 12th, and the viewer leads the stretch, so one
+     * row shows both lines and the other the viewer at the top.
+     */
+    private val leaders =
+        persistentListOf(
+            GetPath.SegmentLeader(
+                groups[0].shown.uri,
+                SegmentSportGroup.RIDE,
+                fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL, displayName = "Kate"), 768),
+                viewer = fakeLeaderboardEntry(12, elapsed = 842),
+            ),
+            GetPath.SegmentLeader(
+                groups[1].shown.uri,
+                SegmentSportGroup.RIDE,
+                fakeLeaderboardEntry(1, elapsed = 271),
+                viewer = fakeLeaderboardEntry(1, elapsed = 271),
+            ),
+        )
+
+    private val content = PathContent(SegmentBrowseSamples.annsTrail, groups, SegmentCredit.OpenStreetMap("ODbL-1.0"), leaders = leaders)
+
+    private fun page(
+        content: io.github.solcott.uistate.ContentState<PathContent>,
+        sport: String? = null,
+        filter: PathFilter = PathFilter(),
+        query: String = "",
+        selected: SegmentGroupRow? = null,
+    ): PathState {
+        val shown = filter.apply(content.data, query, sport, UnitSystem.Imperial)
+        val profile = content.data.profile
+        val base = profile?.chart(UnitSystem.Imperial)
+        return PathState(
             content = content,
+            sport = sport,
+            filtered = shown.takeUnless { it === content.data },
+            query = textFieldStateOf(query),
+            filter = filter,
+            options = PathFilter.options(content.data, sport, UnitSystem.Imperial),
+            units = UnitSystem.Imperial,
             mapLines =
                 (listOfNotNull(content.data.path?.let { MapSegmentLine(it.uri.value, Fixed.POLYLINE, lift = true) }) +
-                        content.data.groups.map { MapSegmentLine(it.shown.uri.value, Fixed.POLYLINE) })
+                        shown.groups.map { MapSegmentLine(it.shown.uri.value, Fixed.POLYLINE, rating = it.rating) })
                     .toImmutableList(),
+            selected = selected?.shown?.uri,
             camera = MapCameraRequest(1, BURLINGTON_LAT, BURLINGTON_LNG),
+            profileBase = base,
+            profileChart = base?.let { profile.marked(it, shown.groups, selected?.shown?.uri?.value, UnitSystem.Imperial) },
         )
+    }
 
     /** The page's states for each loading kind (ui/content-loading). */
     val all: Map<String, PathState>
@@ -41,26 +104,123 @@ object PathSamples {
     val loaded: PathState
         get() = page(ContentStates.loaded(content))
 
+    /** [loaded] with its segments' conditions (segments/trail-reports): Ridge Run closed, on the map too. */
+    val conditions: PathState
+        get() {
+            // The roll-up's closed segment is this page's stretch, so its row and its line show it.
+            val stretch = groups[1].shown
+            val card = TrailReportSamples.pathCard
+            val rows =
+                card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
+            return loaded.copy(
+                conditions = card.copy(segments = rows.toImmutableList()),
+                mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
+            )
+        }
+
+    /**
+     * [loaded] with the trail officially closed by Draper City (segments/official-trail-status): its band in the card, Lone Peak (this
+     * page's stretch) officially closed first, its row and line marked Closed.
+     */
+    val officialClosed: PathState
+        get() {
+            val stretch = groups[1].shown
+            val card = TrailReportSamples.pathCardOfficial
+            val rows =
+                card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
+            return loaded.copy(
+                conditions = card.copy(segments = rows.toImmutableList()),
+                mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
+            )
+        }
+
+    /**
+     * [loaded] with its land manager's photo and description (segments/path-media), both Draper City's under CC BY 4.0, so one line credits
+     * them; the description runs past 4 lines, so it shows folded with More.
+     */
+    val media: PathState
+        get() {
+            val path =
+                SegmentBrowseSamples.annsTrail.copy(
+                    description =
+                        OfficialTextView(
+                            "A rolling loop through scrub oak above the valley, with views of the Wasatch from its high point. " +
+                                "Expect loose rock on the north side and sun most of the day.\n\n" +
+                                "Bring water: there is none on the trail. Dogs on leash; yield to horses.",
+                            "Draper City GIS Division",
+                            "CC-BY-4.0",
+                        ),
+                    photo =
+                        OfficialPhotoView(
+                            ActivityMediaView.Image(
+                                "https://appview.example/img/media/did:plc:importer/bafkreioak",
+                                "Ann's",
+                                AspectRatio(4, 3),
+                            ),
+                            "Draper City GIS Division",
+                            "CC-BY-4.0",
+                        ),
+                )
+            return page(ContentStates.loaded(content.copy(path = path)))
+        }
+
+    /** [media] with the description shown whole. */
+    val mediaExpanded: PathState
+        get() = media.copy(descriptionExpanded = true)
+
     /** The stretch selected on the map, marked in the list. */
     val selected: PathState
         get() = loaded.copy(selected = groups[1].shown.uri)
 
-    /** Opened from browse with Ride chosen: only ride segments, and Show all sports. */
+    /** Opened from browse with Ride chosen: only ride segments, with Ride chosen in the sport chips. */
     val ride: PathState
         get() =
             page(
-                    ContentStates.loaded(
-                        content.copy(
-                            groups =
-                                groups
-                                    .map { group ->
-                                        SegmentGroupRow.groupOf(group.members.filter { it.record.sport == SegmentSportGroup.RIDE })
-                                    }
-                                    .toImmutableList(),
-                        ),
+                ContentStates.loaded(
+                    content.copy(
+                        groups =
+                            groups
+                                .map { group ->
+                                    SegmentGroupRow.groupOf(group.members.filter { it.record.sport == SegmentSportGroup.RIDE })
+                                }
+                                .toImmutableList(),
                     ),
-                )
-                .copy(sport = SegmentSportGroup.RIDE)
+                ),
+                sport = SegmentSportGroup.RIDE,
+            )
+
+    /**
+     * Ann's terrain profile (segments/path-profile): its one piece, 8.69 km climbing to Potato Hill and down again, about 50 m between
+     * heights, with the whole line's stretch along all of it and the Lupine Hiking → Potato Hill stretch along its middle.
+     */
+    private val annsProfile: PathProfile
+        get() {
+            val count = 175
+            val heights = (0 until count).map { i -> (1_500 + 900 * sin(i.toDouble() / (count - 1) * PI)).roundToInt() * 10 }
+            return checkNotNull(
+                PathProfile.of(
+                    GetPath.PathProfile(
+                        pieces = listOf(GetPath.PieceProfile(piece = 0, heights = heights, lengthMeters = 8_690, maxGrade = 118)),
+                        gain = 905,
+                        loss = 902,
+                        spans =
+                            listOf(
+                                GetPath.SegmentSpan(groups[0].shown.uri, 0, 0, 8_690),
+                                GetPath.SegmentSpan(groups[1].shown.uri, 0, 3_100, 5_200),
+                            ),
+                    ),
+                    SegmentBrowseSamples.annsTrail.lines,
+                ),
+            )
+        }
+
+    /** Ann's with its profile under the map, each row's stretch marked under it, and the climb and descent in the summary. */
+    val profile: PathState
+        get() = page(ContentStates.loaded(content.copy(profile = annsProfile)))
+
+    /** [profile] with the stretch selected: its span shaded on the chart. */
+    val profileSelected: PathState
+        get() = page(ContentStates.loaded(content.copy(profile = annsProfile)), selected = groups[1])
 
     /** A road whose only segment someone else proposed: nothing listed. */
     val empty: PathState
@@ -96,7 +256,15 @@ object PathSamples {
             )
 
     /** A downhill-only ride row of Rush named [name], [meters] long. */
-    private fun rushRow(rkey: String, name: String, meters: Long, sport: String = SegmentSportGroup.RIDE): SegmentGroupRow =
+    @Suppress("LongParameterList") // A row's every field a sample sets.
+    private fun rushRow(
+        rkey: String,
+        name: String,
+        meters: Long,
+        sport: String = SegmentSportGroup.RIDE,
+        imba: Int? = null,
+        downhill: Boolean = true,
+    ): SegmentGroupRow =
         SegmentGroupRow.groupOf(
             listOf(
                 fakeSegment(
@@ -104,7 +272,11 @@ object PathSamples {
                         record = fakeSegmentRecord(name, sport = sport, source = "osm", license = "ODbL-1.0"),
                         distanceMeters = meters,
                     )
-                    .copy(oneWay = true, climb = "downhill"),
+                    .copy(
+                        oneWay = downhill.takeIf { it },
+                        climb = "downhill".takeIf { downhill },
+                        trail = imba?.let { TrailAttributes(mtbScaleImba = it) },
+                    ),
             ),
         )
 
@@ -144,12 +316,130 @@ object PathSamples {
                     sports = listOf(SegmentSportGroup.RIDE),
                     oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, "downhill")),
                 )
-            return page(ContentStates.loaded(PathContent(rush, rows.toImmutableList(), content.credit, items)))
+            // Rush's long rows are raced, the short section trails not yet.
+            val raced =
+                listOf(throughTheTrees.rows[0] to 742L, throughTheTrees.rows[1] to 515L, exitStageLeft.rows[0] to 628L, familySpan to 301L)
+                    .mapIndexed { i, (row, elapsed) ->
+                        GetPath.SegmentLeader(
+                            row.shown.uri,
+                            SegmentSportGroup.RIDE,
+                            fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB, displayName = "Bea Swift"), elapsed),
+                            viewer = fakeLeaderboardEntry(4, elapsed = elapsed + 64).takeIf { i == 0 },
+                        )
+                    }
+            return page(
+                ContentStates.loaded(PathContent(rush, rows.toImmutableList(), content.credit, items, leaders = raced.toImmutableList())),
+            )
         }
+
+    /** Ann's with Trail details (segments/trail-attributes): every scale its data holds, the hiking grade too, under its credit. */
+    val trail: PathState
+        get() = page(ContentStates.loaded(content.copy(path = SegmentBrowseSamples.annsTrail.copy(trail = fakeTrailAttributes()))))
+
+    /** [trail] with its Trail details unfolded into their cards. */
+    val trailExpanded: PathState
+        get() = trail.copy(detailsExpanded = true)
+
+    /**
+     * [trailExpanded] where riders adopted "No dogs" on its first segment (segments/trail-attributes): Dogs reads "Varies along the trail"
+     * with that segment listed, and the folded line says dogs vary.
+     */
+    val trailVarying: PathState
+        get() {
+            val first = groups.first()
+            val changed =
+                first.shown.copy(
+                    trail = TrailAttributes(dog = TrailDog.NO),
+                    trailDetails = listOf(TrailDetailInfo(TrailDetail.DOG, TrailSource.COMMUNITY, riders = 9)),
+                )
+            val rows = listOf(SegmentGroupRow.groupOf(listOf(changed) + first.members.drop(1))) + groups.drop(1)
+            return trailExpanded.copy(content = ContentStates.loaded(trailExpanded.content.data.copy(groups = rows.toImmutableList())))
+        }
+
+    /**
+     * [sections] with Draper's Limelight Trail folded into its Limelight section (segments/path-media): the lone row kept under its
+     * section, with the city's photo and description.
+     */
+    val sectionMedia: PathState
+        get() {
+            val limelightSection =
+                section("Limelight", limelight)
+                    .copy(
+                        officialText =
+                            OfficialTextView(
+                                "The Limelight Trail is a downhill only trail that is often open when other downhill biking trails are " +
+                                    "closed due to wet conditions. Just under a mile long, it starts just below the BST.\n\n" +
+                                    "Dogs, hikers, and horses are not allowed.",
+                                "Draper City GIS Division",
+                                "CC-BY-4.0",
+                            ),
+                        photo =
+                            OfficialPhotoView(
+                                ActivityMediaView.Image(
+                                    "https://appview.example/img/media/did:plc:importer/bafkreilime",
+                                    "Limelight",
+                                    AspectRatio(4, 3),
+                                ),
+                                "Draper City GIS Division",
+                                "CC-BY-4.0",
+                            ),
+                    )
+            val shown = sections.content.data
+            // Listed first, ahead of the longer sections, so snapshots show it.
+            val items = listOf(limelightSection) + shown.sectioned.filterNot { it is PathListItem.Group && it.group == limelight }
+            return page(ContentStates.loaded(shown.copy(sectioned = items.toImmutableList())))
+        }
+
+    /** [sectionMedia] with Limelight's description shown whole. */
+    val sectionMediaExpanded: PathState
+        get() = sectionMedia.copy(sectionTextsExpanded = persistentSetOf("Limelight"))
 
     /** [sections] with Through the Trees Trail collapsed: its rows hidden, and the control offering Expand all. */
     val sectionsCollapsed: PathState
         get() = sections.copy(collapsed = persistentSetOf("Through the Trees Trail"))
+
+    /**
+     * Corner Canyon (segments/path-filters): six ride rows of every rating but Extreme, one unrated, going both ways or downhill only,
+     * short to long, so the search, sport chips, difficulty, direction, length and sort all show.
+     */
+    private val corner: PathContent
+        get() {
+            val rows =
+                listOf(
+                    rushRow("3kccrush", "Rush", 7_564, imba = 3),
+                    rushRow("3kccclarks", "Clarks", 4_200, imba = 2, downhill = false),
+                    rushRow("3kccldt", "Lower Bobsled", 3_100, imba = 3),
+                    rushRow("3kccyb", "Ghost Falls", 2_400, imba = 1, downhill = false),
+                    rushRow("3kccmk", "Maple Hollow", 1_300, imba = 0, downhill = false),
+                    rushRow("3kccown", "Carol's Connector", 900, downhill = false),
+                )
+            val path =
+                fakePath(
+                    "corner",
+                    name = "Corner Canyon",
+                    lengthMeters = 12_000,
+                    sports = listOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN, SegmentSportGroup.HIKE),
+                    groupCount = rows.size,
+                )
+            return PathContent(path, rows.toImmutableList(), content.credit)
+        }
+
+    /** [corner] with nothing chosen: every chip offered. */
+    val filters: PathState
+        get() = page(ContentStates.loaded(corner), sport = SegmentSportGroup.RIDE)
+
+    /** [corner] narrowed to Difficult, sorted shortest first. */
+    val filtered: PathState
+        get() =
+            page(
+                ContentStates.loaded(corner),
+                sport = SegmentSportGroup.RIDE,
+                filter = PathFilter(levels = persistentSetOf(TrailRating.DIFFICULT), sort = PathSort.Shortest),
+            )
+
+    /** [corner] searched for a name none has: no segments match. */
+    val noMatches: PathState
+        get() = page(ContentStates.loaded(corner), sport = SegmentSportGroup.RIDE, query = "zzz")
 
     /** Every shared sample and the page's states beyond content loading, for the native page's previews and snapshots. */
     val variants: Map<String, PathState>
@@ -162,11 +452,41 @@ object PathSamples {
                     ONE_WAY to oneWay,
                     SECTIONS to sections,
                     "sectionsCollapsed" to sectionsCollapsed,
+                    TRAIL to trail,
+                    CONDITIONS to conditions,
+                    OFFICIAL_CLOSED to officialClosed,
+                    TRAIL_EXPANDED to trailExpanded,
+                    TRAIL_VARYING to trailVarying,
+                    FILTERS to filters,
+                    FILTERED to filtered,
+                    NO_MATCHES to noMatches,
+                    PROFILE to profile,
+                    PROFILE_SELECTED to profileSelected,
+                    MEDIA to media,
+                    MEDIA_EXPANDED to mediaExpanded,
+                    SECTION_MEDIA to sectionMedia,
+                    SECTION_MEDIA_EXPANDED to sectionMediaExpanded,
                 )
 
     const val ONE_WAY = "oneWay"
 
+    const val MEDIA = "media"
+    const val MEDIA_EXPANDED = "mediaExpanded"
+
     const val SECTIONS = "sections"
+    const val SECTION_MEDIA = "sectionMedia"
+    const val SECTION_MEDIA_EXPANDED = "sectionMediaExpanded"
+
+    const val TRAIL = "trail"
+    const val CONDITIONS = "conditions"
+    const val OFFICIAL_CLOSED = "officialClosed"
+    const val TRAIL_EXPANDED = "trailExpanded"
+    const val TRAIL_VARYING = "trailVarying"
+    const val FILTERS = "filters"
+    const val FILTERED = "filtered"
+    const val NO_MATCHES = "noMatches"
+    const val PROFILE = "profile"
+    const val PROFILE_SELECTED = "profileSelected"
 }
 
 private const val BURLINGTON_LAT = 44.4759

@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.RouteEnds
@@ -22,8 +21,8 @@ import io.github.solcott.activitytracker.app.names.OriginalName
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNames
 import io.github.solcott.activitytracker.app.segment.CreatedBy
+import io.github.solcott.activitytracker.app.segment.CreditLines
 import io.github.solcott.activitytracker.app.segment.PlaceStatus
-import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EmptyListText
@@ -33,13 +32,13 @@ import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A dive site: its centre and radius on a map, its original name when renamed, its creator and data credit, its status, its top Regular,
@@ -108,13 +107,7 @@ private fun About(state: DiveSiteState, site: DiveSiteView) {
 /** Credit for where the site's position came from: OpenStreetMap's attribution for an imported one, and its licence. */
 @Composable
 private fun Credit(site: DiveSiteView) {
-    DiveSiteTexts.osmCredit(site)?.let { credit ->
-        val uriHandler = LocalUriHandler.current
-        AppTextButton(onClick = { uriHandler.openUri(PlaceTexts.OSM_COPYRIGHT_URL) }) { Text(credit.string()) }
-    }
-    DiveSiteTexts.license(site)?.let {
-        Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    CreditLines(DiveSiteTexts.credit(site).toImmutableList())
 }
 
 /** An active site's top Regular and their count, or that it has none yet, and the viewer's own count; tapping it opens the board. */

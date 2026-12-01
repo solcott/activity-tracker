@@ -10,8 +10,13 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
+import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
+import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.appview.segments.ProposalState
+import io.github.solcott.activitytracker.appview.segments.isDiveSiteUri
+import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.recomputeCurrentName
+import io.github.solcott.activitytracker.appview.segments.recomputeTrailCommunity
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -63,7 +68,7 @@ internal fun JdbcTransaction.stageSegmentHandoffs(uris: List<String>, importer: 
                     not(labelled(Segments.uri, LabelValues.TAKEDOWN, Segments.cid)) and
                     not(labelled(Segments.authorDid, LabelValues.TAKEDOWN))
             }
-            .filter { importer == null || it[Segments.authorDid] != importer.value }
+            .filter { !importer.isImporter(it[Segments.authorDid]) }
     for (row in rows) {
         val uri = row[Segments.uri]
         SubjectHandoffs.upsert {
@@ -97,7 +102,7 @@ internal fun JdbcTransaction.stageSiteHandoffs(uris: List<String>, importer: Did
                     not(labelled(DiveSites.uri, LabelValues.TAKEDOWN, DiveSites.cid)) and
                     not(labelled(DiveSites.authorDid, LabelValues.TAKEDOWN))
             }
-            .filter { importer == null || it[DiveSites.authorDid] != importer.value }
+            .filter { !importer.isImporter(it[DiveSites.authorDid]) }
     for (row in rows) {
         val uri = row[DiveSites.uri]
         SubjectHandoffs.upsert {
@@ -131,6 +136,20 @@ private fun JdbcTransaction.keepAdoptedNames(subjects: Set<String>) {
     if (all.isNotEmpty()) SegmentNameVotes.deleteWhere { proposalUri inList all }
     val open = proposals.filter { it[SegmentNameProposals.state] != ProposalState.ADOPTED }.map { it[SegmentNameProposals.uri] }
     if (open.isNotEmpty()) SegmentNameProposals.deleteWhere { SegmentNameProposals.uri inList open }
+    keepAdoptedTrailDetails(subjects)
+}
+
+/** As [keepAdoptedNames], for trail detail suggestions (segments/trail-detail-suggestions): the adopted values stay, nothing else does. */
+private fun JdbcTransaction.keepAdoptedTrailDetails(subjects: Set<String>) {
+    val suggestions =
+        TrailDetailSuggestions.select(TrailDetailSuggestions.uri, TrailDetailSuggestions.state)
+            .where { TrailDetailSuggestions.segmentUri inList subjects }
+            .toList()
+    val all = suggestions.map { it[TrailDetailSuggestions.uri] }
+    if (all.isNotEmpty()) TrailDetailVotes.deleteWhere { suggestionUri inList all }
+    TrailDetailVotes.deleteWhere { segmentUri inList subjects }
+    val open = suggestions.filter { it[TrailDetailSuggestions.state] != ProposalState.ADOPTED }.map { it[TrailDetailSuggestions.uri] }
+    if (open.isNotEmpty()) TrailDetailSuggestions.deleteWhere { TrailDetailSuggestions.uri inList open }
 }
 
 /**
@@ -209,6 +228,8 @@ internal fun JdbcTransaction.linkHandoff(oldUri: String, successor: String) {
 private fun JdbcTransaction.moveNames(from: String, to: String) {
     SegmentNameProposals.update({ SegmentNameProposals.segmentUri eq from }) { it[segmentUri] = to }
     recomputeCurrentName(to)
+    TrailDetailSuggestions.update({ TrailDetailSuggestions.segmentUri eq from }) { it[segmentUri] = to }
+    if (!isDiveSiteUri(to)) recomputeTrailCommunity(to)
 }
 
 /**
@@ -219,7 +240,7 @@ private fun JdbcTransaction.moveNames(from: String, to: String) {
  */
 internal fun JdbcTransaction.handoffOnIndex(uri: AtUri, author: Did, importer: Did?, duplicateOf: String?) {
     linkHandoff(uri.value, uri.value)
-    val rkey = uri.rkey?.takeIf { importer != null && author == importer }
+    val rkey = uri.rkey?.takeIf { importer.isImporter(author) }
     val handoff = rkey?.let { id ->
         SubjectHandoffs.select(SubjectHandoffs.oldUri, SubjectHandoffs.kind).where { SubjectHandoffs.id eq id }.firstOrNull()
     }
@@ -230,7 +251,7 @@ internal fun JdbcTransaction.handoffOnIndex(uri: AtUri, author: Did, importer: D
 /** Whether [uri], the importer's record, republishes a handoff: a site indexed under one is active at once (dive-sites/site-handoffs). */
 internal fun JdbcTransaction.isHandoffRecord(uri: AtUri, author: Did, importer: Did?): Boolean {
     val rkey = uri.rkey ?: return false
-    return importer != null && author == importer && SubjectHandoffs.select(SubjectHandoffs.id).where { SubjectHandoffs.id eq rkey }.any()
+    return importer.isImporter(author) && SubjectHandoffs.select(SubjectHandoffs.id).where { SubjectHandoffs.id eq rkey }.any()
 }
 
 /**

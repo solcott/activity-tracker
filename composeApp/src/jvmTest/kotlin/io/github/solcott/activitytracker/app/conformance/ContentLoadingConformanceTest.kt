@@ -9,6 +9,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.comments.CommentsSamples
+import io.github.solcott.activitytracker.app.comments.CommentsUi
+import io.github.solcott.activitytracker.app.detail.ActivityDataSamples
+import io.github.solcott.activitytracker.app.detail.ActivityDataUi
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
 import io.github.solcott.activitytracker.app.detail.CombinePickerSamples
@@ -83,6 +87,9 @@ import io.github.solcott.activitytracker.app.segment.SegmentSamples
 import io.github.solcott.activitytracker.app.segment.SegmentUi
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsSamples
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsUi
+import io.github.solcott.activitytracker.app.segment.TrailPhotosUi
+import io.github.solcott.activitytracker.app.segment.TrailReportSamples
+import io.github.solcott.activitytracker.app.segment.TrailReportsUi
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesSamples
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesUi
 import io.github.solcott.activitytracker.app.settings.SportZonesSamples
@@ -93,6 +100,8 @@ import io.github.solcott.activitytracker.app.settings.TrainingZonesSamples
 import io.github.solcott.activitytracker.app.settings.TrainingZonesUi
 import io.github.solcott.activitytracker.app.settings.ZonesSamples
 import io.github.solcott.activitytracker.app.settings.ZonesUi
+import io.github.solcott.activitytracker.app.trim.TrimSamples
+import io.github.solcott.activitytracker.app.trim.TrimUi
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.uploads.UploadsSamples
@@ -133,9 +142,11 @@ class ContentLoadingConformanceTest {
         listOf(
             entry({ FeedSamples.all }, "Morning Ride") { FeedUi(it) },
             entry({ ImportBatchSamples.all }, "Evening Ride") { ImportBatchUi(it) },
-            entry({ SegmentSamples.all }, "Ridge Trail") { SegmentUi(it) },
+            entry({ SegmentSamples.all }, "Ride · Active") { SegmentUi(it) },
             entry({ SegmentMapSamples.all }, null) { SegmentMapUi(it) },
             entry({ PathSamples.all }, null) { PathUi(it) },
+            entry({ TrailReportSamples.reportsAll }, "Maya Chen") { TrailReportsUi(it) },
+            entry({ mapOf(SampleKind.LOADED to TrailReportSamples.photos) }, "Maya Chen") { TrailPhotosUi(it) },
             entry({ SegmentLeaderboardSamples.all }, "Carol") { SegmentLeaderboardUi(it) },
             entry({ SegmentMayorsSamples.all }, "Bob") { SegmentMayorsUi(it) },
             entry({ StarredSegmentsSamples.all }, "Flagstaff Climb") { StarredSegmentsUi(it) },
@@ -145,8 +156,10 @@ class ContentLoadingConformanceTest {
             entry({ DiveSiteRegularsSamples.all }, "Bob") { DiveSiteRegularsUi(it) },
             entry({ DiveSiteBrowseSamples.all }, "SS Thistlegorm") { DiveSiteBrowseUi(it) },
             entry({ CreateDiveSiteSamples.all }, null) { CreateDiveSiteUi(it) },
-            entry({ ActivityDetailSamples.all }, "Morning Ride") { ActivityDetailUi(it) },
+            entry({ ActivityDetailSamples.all }, "Great ride!") { ActivityDetailUi(it) },
+            entry({ ActivityDataSamples.all }, "Moving time") { ActivityDataUi(it) },
             entry({ CombinePickerSamples.all }, "Ride (watch)") { CombinePickerUi(it) },
+            entry({ CommentsSamples.all }, "Legs were cooked by the top.") { CommentsUi(it) },
             entry({ RouteMapSamples.all }, null) { RouteMapUi(it) },
             entry({ MediaGallerySamples.all }, null) { MediaGalleryUi(it) },
             entry({ ProfileSamples.all }, "Trail runner and weekend rider.") { ProfileUi(it) },
@@ -164,6 +177,7 @@ class ContentLoadingConformanceTest {
             entry({ SportZonesSamples.all }, null) { SportZonesUi(it) },
             entry({ PrivacyZonesSamples.all }, null) { PrivacyZonesUi(it) },
             entry({ EditActivitySamples.all }, null) { EditActivityUi(it) },
+            entry({ TrimSamples.all }, null) { TrimUi(it) },
             entry({ GearListSamples.all }, "Gravel bike") { GearListUi(it) },
             entry({ GearSamples.all }, "Rivendell Appaloosa") { GearUi(it) },
             entry({ PostPageSamples.all }, "Everyone at the trailhead already calls it this.") { PostPageUi(it) },

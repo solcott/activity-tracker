@@ -22,10 +22,65 @@ internal object MaterialIcons {
             )
         }
 
+    /** Scissors (Material's ContentCut), for trimming an activity's start or end. */
+    val ContentCut: ImageVector =
+        materialIcon("Filled.ContentCut") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M9.64,7.64c0.23,-0.5 0.36,-1.05 0.36,-1.64 0,-2.21 -1.79,-4 -4,-4S2,3.79 " +
+                            "2,6s1.79,4 4,4c0.59,0 1.14,-0.13 1.64,-0.36L10,12l-2.36,2.36C7.14,14.13 6.59,14 " +
+                            "6,14c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4c0,-0.59 -0.13,-1.14 " +
+                            "-0.36,-1.64L12,14l7,7h3v-1L9.64,7.64zM6,8c-1.1,0 -2,-0.89 -2,-2s0.9,-2 2,-2 " +
+                            "2,0.89 2,2 -0.9,2 -2,2zM6,20c-1.1,0 -2,-0.89 -2,-2s0.9,-2 2,-2 2,0.89 2,2 " +
+                            "-0.9,2 -2,2zM12,12.5c-0.28,0 -0.5,-0.22 -0.5,-0.5s0.22,-0.5 0.5,-0.5 0.5,0.22 " +
+                            "0.5,0.5 -0.22,0.5 -0.5,0.5zM19,3l-6,6 2,2 7,-7L22,3z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A filled crown on Material's 24-unit grid (the Mayor's mark), drawn here since the legacy Material set has none. */
+    val Crown: ImageVector =
+        materialIcon("Filled.Crown") {
+            addPath(
+                PathParser().parsePathString("M5,16L3,6l5.5,4.5L12,4l3.5,6.5L21,6l-2,10H5zM5,18h14v2H5z").toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** An octagon with a cross (Material's Dangerous), the closed-trail mark iOS draws as `xmark.octagon.fill`. */
+    val Dangerous: ImageVector =
+        materialIcon("Filled.Dangerous") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M15.73,3H8.27L3,8.27v7.46L8.27,21h7.46L21,15.73V8.27L15.73,3z" +
+                            "M17,15.74L15.74,17L12,13.26L8.26,17L7,15.74L10.74,12L7,8.26L8.26,7" +
+                            "L12,10.74L15.74,7L17,8.26L13.26,12L17,15.74z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     val Repeat: ImageVector =
         materialIcon("Filled.Repeat") {
             addPath(
                 PathParser().parsePathString("M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2v4z").toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    val ChatBubbleOutline: ImageVector =
+        materialIcon("Filled.ChatBubbleOutline") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M20,2L4,2c-1.1,0 -2,0.9 -2,2v18l4,-4h14c1.1,0 2,-0.9 2,-2L22,4c0,-1.1 -0.9,-2 -2,-2zM20,16L6,16l-2,2L4,4h16v12z",
+                    )
+                    .toNodes(),
                 fill = SolidColor(Color.Black),
             )
         }
@@ -44,6 +99,14 @@ internal object MaterialIcons {
                 PathParser()
                     .parsePathString("M7,14L5,14v5h5v-2L7,17v-3zM5,10h2L7,7h3L10,5L5,5v5zM17,17h-3v2h5v-5h-2v3zM14,5v2h3v3h2L19,5h-5z")
                     .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    val SwapVert: ImageVector =
+        materialIcon("Filled.SwapVert") {
+            addPath(
+                PathParser().parsePathString("M16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3zM9,3L5,6.99h3V14h2V6.99h3L9,3z").toNodes(),
                 fill = SolidColor(Color.Black),
             )
         }

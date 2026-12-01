@@ -3,35 +3,59 @@ import SwiftUI
 /// A screen's main action: the filled button in the app's colour (ui/ios-design-system).
 ///
 /// Its label is drawn in the colour that reads on the fill (`OnAccentColor`, the theme's on-primary), since the system's white label
-/// doesn't on the dark theme's light teal.
+/// doesn't on the dark theme's light violet.
 struct AppButton: View {
-    private let title: Text
-    private let small: Bool
-    private let wide: Bool
-    private let action: () -> Void
+    private let button: AppStyledButton
 
     /// `small` is the size for a list row's trailing end (Approve), and the default the size of a screen's own buttons.
     init(_ title: LocalizedStringResource, small: Bool = false, action: @escaping () -> Void) {
-        self.init(text: Text(title), small: small, wide: false, action: action)
+        button = AppStyledButton(title: Text(title), filled: true, small: small, wide: false, action: action)
     }
 
     /// A button whose label Kotlin chose (a profile's Follow). `wide` fills the width it's given, as a bar of controls shares it
     /// (Record's).
     init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
-        self.init(text: Text(title), small: small, wide: wide, action: action)
+        button = AppStyledButton(title: Text(title), filled: true, small: small, wide: wide, action: action)
     }
 
-    private init(text: Text, small: Bool, wide: Bool, action: @escaping () -> Void) {
-        title = text
-        self.small = small
-        self.wide = wide
-        self.action = action
+    var body: some View { button }
+}
+
+/// An action beside the main one, or a screen's only action when it isn't the point of the screen: tinted, not filled.
+struct AppSecondaryButton: View {
+    private let button: AppStyledButton
+
+    /// `small` is the size for a list row's trailing end (Unblock), and the default the size of a screen's own buttons.
+    init(_ title: LocalizedStringResource, small: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: false, small: small, wide: false, action: action)
     }
+
+    /// A button whose label Kotlin chose. `wide` fills the width it's given, as `AppButton`'s does.
+    init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: false, small: small, wide: wide, action: action)
+    }
+
+    var body: some View { button }
+}
+
+/// What `AppButton` and `AppSecondaryButton` share: the app's colour filled, or tinted, at a screen's or a row's size.
+private struct AppStyledButton: View {
+    let title: Text
+    let filled: Bool
+    let small: Bool
+    let wide: Bool
+    let action: () -> Void
 
     var body: some View {
-        Button(action: action) { AppButtonLabel(title: title).wideLabel(wide) }
-            .buttonStyle(.borderedProminent)
-            .controlSize(small ? .small : .large)
+        if filled {
+            Button(action: action) { AppButtonLabel(title: title).wideLabel(wide) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(small ? .small : .large)
+        } else {
+            Button(action: action) { title.wideLabel(wide) }
+                .buttonStyle(.bordered)
+                .controlSize(small ? .small : .large)
+        }
     }
 }
 
@@ -46,37 +70,6 @@ private struct AppButtonLabel: View {
         } else {
             title
         }
-    }
-}
-
-/// An action beside the main one, or a screen's only action when it isn't the point of the screen: tinted, not filled.
-struct AppSecondaryButton: View {
-    private let title: Text
-    private let small: Bool
-    private let wide: Bool
-    private let action: () -> Void
-
-    /// `small` is the size for a list row's trailing end (Unblock), and the default the size of a screen's own buttons.
-    init(_ title: LocalizedStringResource, small: Bool = false, action: @escaping () -> Void) {
-        self.init(text: Text(title), small: small, wide: false, action: action)
-    }
-
-    /// A button whose label Kotlin chose. `wide` fills the width it's given, as `AppButton`'s does.
-    init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
-        self.init(text: Text(title), small: small, wide: wide, action: action)
-    }
-
-    private init(text: Text, small: Bool, wide: Bool, action: @escaping () -> Void) {
-        title = text
-        self.small = small
-        self.wide = wide
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) { title.wideLabel(wide) }
-            .buttonStyle(.bordered)
-            .controlSize(small ? .small : .large)
     }
 }
 
@@ -119,7 +112,8 @@ struct AppIconButton: View {
         self.init(icon, labelText: Text(label), filled: filled, action: action)
     }
 
-    private init(_ icon: AppIcon, labelText: Text, filled: Bool, action: @escaping () -> Void) {
+    /// An icon button with its label already made, for a Design view that wraps one (`LikeButton`).
+    init(_ icon: AppIcon, labelText: Text, filled: Bool = false, action: @escaping () -> Void) {
         self.icon = icon
         self.label = labelText
         self.filled = filled
@@ -133,6 +127,80 @@ struct AppIconButton: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
             .accessibilityLabel(label)
+    }
+}
+
+/// An icon-only action that repeats while held, such as a nudge: `onStep` hears 0 for the press and, while it stays pressed, how many steps
+/// came before each repeat. Each press starts again at 0, however soon after the last, so quick taps never count as a hold.
+struct AppRepeatIconButton: View {
+    private let icon: AppIcon
+    private let label: Text
+    private let onStep: (Int32) -> Void
+    @State private var repeats = RepeatCount()
+
+    init(_ icon: AppIcon, label: any AppText, onStep: @escaping (Int32) -> Void) {
+        self.icon = icon
+        self.label = Text(label)
+        self.onStep = onStep
+    }
+
+    var body: some View {
+        Button {
+            onStep(repeats.next(at: .now))
+        } label: {
+            Image(icon, filled: false)
+        }
+        .buttonStyle(RepeatButtonStyle { repeats.released() })
+        .buttonRepeatBehavior(.enabled)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityLabel(label)
+    }
+}
+
+/// How many steps a held repeating button has taken: SwiftUI repeats its action without saying which step it is, so the count grows
+/// with each action until the press ends (`released`), or, for an action with no press (VoiceOver's), until `gap` passes without one.
+struct RepeatCount {
+    static let gap: TimeInterval = 0.7
+    private var last: Date?
+    private var count: Int32 = 0
+
+    mutating func next(at now: Date) -> Int32 {
+        if let last, now.timeIntervalSince(last) < Self.gap {
+            count += 1
+        } else {
+            count = 0
+        }
+        last = now
+        return count
+    }
+
+    mutating func released() {
+        last = nil
+    }
+}
+
+/// A borderless button's look that also says when a press ends, which `AppRepeatIconButton` needs to start each press at 0.
+private struct RepeatButtonStyle: ButtonStyle {
+    let released: () -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        RepeatButtonBody(configuration: configuration, released: released)
+    }
+}
+
+private struct RepeatButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let released: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+            .opacity(configuration.isPressed ? 0.3 : 1)
+            .onChange(of: configuration.isPressed) { _, pressed in
+                if !pressed { released() }
+            }
     }
 }
 

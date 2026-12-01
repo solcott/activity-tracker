@@ -23,7 +23,7 @@ struct AddPeopleView: View {
             // What adding someone shares, first, as the shared page puts it, so it reads before either list.
             Text(.addPeopleNotice).font(.footnote).foregroundStyle(.secondary).listStatusRow()
             if let notice = state.notice {
-                noticeRow(notice).listStatusRow()
+                SignInAgainNoticeRow(notice: notice) { send(AddPeopleEvent.SignInAgain.shared) }.listStatusRow()
             }
             if !invitees.isEmpty {
                 Section {
@@ -49,15 +49,6 @@ struct AddPeopleView: View {
     }
 
     /// Why adding or removing failed, or that the session must sign in again to add people, with Sign in again where that helps.
-    private func noticeRow(_ notice: SignInAgainNotice) -> some View {
-        VStack(spacing: 8) {
-            ErrorMessage(notice.error, layout: .row)
-            if notice.offersSignInAgain {
-                AppSecondaryButton(.actionSignInAgain) { send(AddPeopleEvent.SignInAgain.shared) }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
 
     /// Someone added: Pending or Joined, before Cancel or Remove. The row opens nothing, as the shared one.
     private func inviteeRow(_ invitee: InviteeView) -> some View {

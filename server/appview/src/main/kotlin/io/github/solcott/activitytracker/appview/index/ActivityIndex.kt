@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
+import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlinx.serialization.json.JsonObject
@@ -72,7 +73,7 @@ internal fun JdbcTransaction.takeShadow(uri: AtUri): ResultRow? {
     val next =
         RecordShadows.selectAll()
             .where { RecordShadows.uri eq uri.value }
-            .maxByOrNull { Visibility.rank(Placement.of(it[RecordShadows.origin]).visibility) } ?: return null
+            .let { shadows -> Visibility.narrowestByOrNull(shadows) { Placement.of(it[RecordShadows.origin]).visibility } } ?: return null
     RecordShadows.deleteWhere { (RecordShadows.uri eq uri.value) and (origin eq next[RecordShadows.origin]) }
     return next
 }
@@ -94,7 +95,7 @@ internal fun JdbcTransaction.place(
 ) {
     val held = heldCopy(collection, uri)
     if (held != null && held.origin != placement.origin) {
-        if (Visibility.rank(held.visibility) >= Visibility.rank(visibility)) {
+        if (Visibility.isNoWiderThan(held.visibility, visibility)) {
             shadow(uri, placement.origin, collection, visibility, cid, AtJson.encodeToString(JsonObject.serializer(), json), now)
             return
         }
@@ -175,6 +176,8 @@ private fun JdbcTransaction.upsertActivity(
             AtJson.encodeToString(
                 ActivityRecord.serializer(),
                 record.copy(
+                    title = record.title?.let { t -> ActivityRecord.clampText(t, ActivityRecord.MAX_TITLE_GRAPHEMES) },
+                    description = record.description?.let { d -> ActivityRecord.clampText(d, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES) },
                     sensors = boundedSensors(record.sensors),
                     dive = boundedDive(record.dive),
                     media = photos,
@@ -182,6 +185,14 @@ private fun JdbcTransaction.upsertActivity(
                     utcOffset = record.utcOffset?.takeIf { o -> o in ActivityRecord.MIN_UTC_OFFSET..ActivityRecord.MAX_UTC_OFFSET },
                     cycles = record.cycles?.takeIf { c -> c >= 0 },
                     avgStrokeDistance = record.avgStrokeDistance?.takeIf { d -> d >= 0 },
+                    // The feed card's previews (feed/feed-cards): the lexicon's length, nothing negative.
+                    lapSpeeds = boundedPreview(record.lapSpeeds),
+                    depthProfile = boundedPreview(record.depthProfile),
+                    skiRuns =
+                        record.skiRuns?.take(ActivityRecord.MAX_PREVIEW)?.map { r ->
+                            SkiRun(r.elapsed.coerceAtLeast(0), r.descent.coerceAtLeast(0))
+                        },
+                    cardPreview = record.cardPreview?.take(ActivityRecord.MAX_CARD_PREVIEW_LENGTH),
                 ),
             )
         it[sport] = record.sport.take(MAX_SPORT_LENGTH)
@@ -301,3 +312,6 @@ private const val MAX_SPORT_LENGTH = 64
 internal const val MAX_URI_LENGTH = 512
 private const val MAX_SENSOR_KIND_LENGTH = 64
 private const val MAX_SENSOR_NAME_LENGTH = 128
+
+/** A feed card preview list (feed/feed-cards) from an untrusted record: at most the lexicon's length, nothing negative. */
+internal fun boundedPreview(values: List<Long>?): List<Long>? = values?.take(ActivityRecord.MAX_PREVIEW)?.map { it.coerceAtLeast(0) }

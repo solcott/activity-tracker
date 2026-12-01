@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.HIKE
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.NORDIC
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.PADDLE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RIDE
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup.RUN
@@ -42,7 +43,12 @@ class TrailTagsTest {
 
     @Test
     fun aNordicPisteIsASkiTrail() {
-        assertEquals(setOf(SKI), groups("name" to "Upper Loop", "piste:type" to "nordic"))
+        assertEquals(setOf(NORDIC), groups("name" to "Upper Loop", "piste:type" to "nordic"))
+    }
+
+    @Test
+    fun aSkiTourIsABackcountryTrail() {
+        assertEquals(setOf(SKI), groups("name" to "Ridge Skintrack", "piste:type" to "skitour"))
     }
 
     @Test
@@ -78,7 +84,7 @@ class TrailTagsTest {
         assertEquals(setOf(RUN, HIKE), route("hiking"))
         assertEquals(setOf(RUN, HIKE), route("foot"))
         assertEquals(setOf(RUN, HIKE), route("running"))
-        assertEquals(setOf(SKI), route("ski"))
+        assertEquals(setOf(NORDIC), route("ski"))
         assertEquals(setOf(PADDLE), route("canoe"), "a canoe route is a paddle trail and no other group's")
         assertTrue(route("bus").isEmpty())
         assertTrue(route("hiking", name = null).isEmpty(), "unnamed")

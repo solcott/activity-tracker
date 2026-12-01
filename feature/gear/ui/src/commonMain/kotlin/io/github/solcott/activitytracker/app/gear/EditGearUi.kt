@@ -38,7 +38,6 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
-import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
@@ -64,6 +63,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScroll
 import io.github.solcott.activitytracker.app.ui.compressPhoto
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
+import io.github.solcott.activitytracker.app.ui.rememberOpenCategories
 import io.github.solcott.activitytracker.app.ui.sportTypeList
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
@@ -313,12 +313,18 @@ private fun SportsField(state: EditGearState, enabled: Boolean, onToggle: (Strin
                 onConfirm = { choosing = false },
             )
             var expanded by rememberExpandedSports()
+            // Folded to a row per category, those holding a tick open.
+            var openCategories by rememberOpenCategories(state.sportGroups) { state.isForSport(it.sport) }
             LazyColumn(Modifier.fillMaxSize()) {
                 sportTypeList(
-                    SPORT_GROUPS,
+                    state.sportGroups,
                     expanded = expanded,
                     onToggleExpanded = { sport -> expanded = if (sport in expanded) expanded - sport else expanded + sport },
                     onClick = { onToggle(it.sport) },
+                    openCategories = openCategories,
+                    onToggleCategoryOpen = { category ->
+                        openCategories = if (category in openCategories) openCategories - category else openCategories + category
+                    },
                 ) { type ->
                     AppCheckbox(state.isForSport(type.sport), onCheckedChange = null)
                 }
@@ -358,12 +364,18 @@ private fun DefaultForField(state: EditGearState, enabled: Boolean, onToggle: (A
                 onConfirm = { choosing = false },
             )
             var expanded by rememberExpandedSports()
+            // Folded to a row per category, those holding a tick open.
+            var openCategories by rememberOpenCategories(state.defaultForGroups, state::isDefaultFor)
             LazyColumn(Modifier.fillMaxSize()) {
                 sportTypeList(
-                    TYPE_GROUPS,
+                    state.defaultForGroups,
                     expanded = expanded,
                     onToggleExpanded = { sport -> expanded = if (sport in expanded) expanded - sport else expanded + sport },
                     onClick = onToggle,
+                    openCategories = openCategories,
+                    onToggleCategoryOpen = { category ->
+                        openCategories = if (category in openCategories) openCategories - category else openCategories + category
+                    },
                 ) { type ->
                     AppCheckbox(state.isDefaultFor(type), onCheckedChange = null)
                 }
@@ -371,12 +383,6 @@ private fun DefaultForField(state: EditGearState, enabled: Boolean, onToggle: (A
         }
     }
 }
-
-/** The groups the default-for sheet lists, chosen for both UIs (`SportTypeGroups.allTypes`). */
-private val TYPE_GROUPS = SportTypeGroups.allTypes
-
-/** The groups the sports sheet lists (`SportTypeGroups.gearSports`). */
-private val SPORT_GROUPS = SportTypeGroups.gearSports
 
 /** The date the athlete got the item, picked from a calendar, with a button to clear it. */
 @Composable

@@ -29,7 +29,7 @@ struct ImportActivityView: View {
                 }
             }
             .pageTitle(Text(texts.title(addsRecording: state.addsRecording))) {
-                if showsBarSave {
+                if state.showsSave {
                     AppBarAction(texts.save(saving: state.saving), enabled: state.canSave) {
                         state.eventSink(state.saveEvent(source: CatalogText.shared))
                     }
@@ -37,31 +37,27 @@ struct ImportActivityView: View {
             }
     }
 
-    /// One activity's Save, until it's saved and the after-import panel replaces the form.
-    private var showsBarSave: Bool {
-        state.preview != nil && state.batch == nil && state.afterImport == nil && state.savedSuggestions == nil && state.batchSaved == nil
-    }
-
+    /// The panel Kotlin's `ImportActivityState.panel` names.
     @ViewBuilder private var content: some View {
-        if let after = state.afterImport {
+        if state.panel == .AfterImport, let after = state.afterImport {
             AfterImportList(after: after, send: send)
-        } else if state.savedSuggestions != nil || state.batchSaved != nil {
+        } else if state.panel == .Saved {
             SavedImportList(state: state)
-        } else if let batch = state.batch {
+        } else if state.panel == .Batch, let batch = state.batch {
             List {
                 ImportPickSections(state: state) { picking = true }
                 ImportBatchSections(state: state, batch: batch)
             }
             .listStyle(.insetGrouped)
+            .cardSpacing()
             .sheet(
-                isPresented: Binding(
-                    get: { state.batch?.preview != nil }, set: { shown in if !shown { send(ImportActivityEvent.ItemClosed.shared) } })
+                isPresented: .shown(state.batch?.preview != nil) { send(ImportActivityEvent.ItemClosed.shared) }
             ) {
                 if let item = state.batch?.preview {
                     ImportItemSheet(state: state, item: item).id(item.index)
                 }
             }
-        } else if let preview = state.preview {
+        } else if state.panel == .Preview, let preview = state.preview {
             GeometryReader { geometry in
                 if sizeClass == .regular && geometry.size.width >= 840 {
                     HStack(spacing: 0) {
@@ -70,6 +66,7 @@ struct ImportActivityView: View {
                             ImportPreviewSections(state: state, preview: preview, wide: true)
                         }
                         .listStyle(.insetGrouped)
+                        .cardSpacing()
                         .frame(maxWidth: 900)
                         Divider()
                         List { ImportFormSections(state: state) }
@@ -84,6 +81,7 @@ struct ImportActivityView: View {
                         ImportFormSections(state: state)
                     }
                     .listStyle(.insetGrouped)
+                    .cardSpacing()
                 }
             }
         } else {
@@ -171,6 +169,7 @@ struct ImportPreviewSections: View {
     let state: ImportActivityState
     let preview: ImportPreview
     let wide: Bool
+    @Environment(\.stats) private var stats
 
     var body: some View {
         let texts = ImportActivityTexts.shared
@@ -201,7 +200,15 @@ struct ImportPreviewSections: View {
                 }
             }
         }
-        ImportPageSections(preview: preview, page: state.page, wide: wide)
+        if let trim = state.trim {
+            Section {
+                AppListRow(Text(.trimOffer), summary: trim.summary(units: stats.units).map { Text($0) }, icon: .trim) {
+                    state.eventSink(ImportActivityEvent.Trim.shared)
+                }
+                .disabled(!enabled)
+            }
+        }
+        ImportPageSections(preview: preview, page: state.page, wide: wide, kept: state.trimKept)
     }
 }
 
@@ -211,6 +218,8 @@ struct ImportPageSections: View {
     let preview: ImportPreview
     let page: ActivityPageContent?
     let wide: Bool
+    /// The kept part of a trim chosen before saving, which the map draws over the cut (feed/activity-trim).
+    var kept: String?
 
     @Environment(\.clock) private var clock
     @Environment(\.stats) private var stats
@@ -231,9 +240,9 @@ struct ImportPageSections: View {
             if !hero.isEmpty {
                 Section { HeroFigures(figures: hero).padding(.vertical, 4) }
             }
-            if let map = texts.routeMap(preview: preview) {
+            if let map = texts.routeMap(preview: preview, kept: kept) {
                 Section {
-                    RouteMapView(map: map).listRowInsets(EdgeInsets())
+                    RouteMapView(map: map, cut: kept != nil).listRowInsets(EdgeInsets())
                     if let lock = texts.mapLock(page: page) {
                         HStack(spacing: 4) {
                             Image(.lock)
@@ -295,7 +304,7 @@ struct ImportFormSections: View {
         }
         NewDevicesSections(fields: state.newDevices, enabled: enabled)
         if !state.addsRecording {
-            ImportVisibilitySections(fields: state.visibility, heading: Text(.activityVisibilityHeading), enabled: enabled)
+            ActivityPrivacySection(fields: state.visibility, enabled: enabled)
         }
         if state.saving {
             Section { AppProgress().frame(maxWidth: .infinity) }
@@ -340,23 +349,6 @@ struct GearSection: View {
             }
         } footer: {
             if let footer { Text(footer) }
-        }
-    }
-}
-
-/// Who may see the activity, or the batch's: the visibility sections every activity form places.
-struct ImportVisibilitySections: View {
-    let fields: VisibilityFields
-    let heading: Text
-    let enabled: Bool
-
-    var body: some View {
-        VisibilityFormSections(
-            fields: fields, heading: heading, activityEnabled: enabled && fields.canChoose, categoriesEnabled: enabled
-        ) {
-            Text(VisibilityTexts.shared.activityNote(fields: fields))
-        } detailsNote: {
-            EmptyView()
         }
     }
 }
@@ -481,7 +473,7 @@ struct AfterImportList: View {
             Section {
                 Text(texts.afterTitle).font(.headline)
                 if after.linksNotSaved {
-                    Text(texts.afterLinksNotSaved).font(.subheadline).foregroundStyle(.red)
+                    ErrorMessage(texts.afterLinksNotSaved, layout: .row).font(.subheadline)
                 }
             }
             if let past = after.pastImports {

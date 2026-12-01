@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.GroupChoice
@@ -20,8 +21,10 @@ import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.isLoading
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.TimeZone
 
 @CircuitSerializable(SessionScope::class) data object FeedScreen : Screen
 
@@ -98,6 +101,9 @@ data class FeedState(
             is TimelineItem.Repost -> "post:${item.reposted.post.uri.value}"
             is TimelineItem.Unknown -> "unknown:${item.hashCode()}"
         }
+
+    /** The day headers over [items] (feed/feed-cards), by [keyOf]: each day's first item's, read in [zone] beside [now]'s day. */
+    fun dayHeaders(now: Instant, zone: TimeZone): Map<String, AppText> = FeedDays.headers(items, ::keyOf, now, zone)
 }
 
 sealed interface FeedEvent {

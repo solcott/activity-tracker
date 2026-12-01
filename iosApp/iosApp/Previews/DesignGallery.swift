@@ -228,38 +228,41 @@
 
         /// A paged list in the state the block list's sample `name` is in (`PagedStates`: loading, failed, empty, loaded, refreshing,
         /// refreshFailed, loadingMore, pageFailed, end), with plain rows.
-        static func paged(_ name: String) -> some View {
-            PagedList(
-                Samples.blockList[name]!.accounts, of: BlockListAccount.self, errorKind: .LoadBlocks, id: { $0.profile.did.value },
-                retry: {}, loadMore: {}
-            ) {
-                EmptyView()
-            } row: { account in
-                Text(verbatim: account.profile.handle.value)
-            } empty: {
-                EmptyMessage(.blockedAccountsEmpty)
+        @ViewBuilder static func paged(_ name: String) -> some View {
+            if let accounts = Samples.blockList[name]?.accounts {
+                PagedList(
+                    accounts, of: BlockListAccount.self, errorKind: .LoadBlocks, id: { $0.profile.did.value },
+                    retry: {}, loadMore: {}
+                ) {
+                    EmptyView()
+                } row: { account in
+                    Text(verbatim: account.profile.handle.value)
+                } empty: {
+                    EmptyMessage(.blockedAccountsEmpty)
+                }
             }
         }
 
         /// A paged list with rows of its own around the items: "Choices" over them and "Your place" after them, loaded (`after`), and
         /// while a first page loads with the top kept (`keepsTop`).
-        static func pagedWithRows(_ name: String) -> some View {
-            let state = Samples.blockList[name == "keepsTop" ? "loading" : "loadingMore"]!.accounts
-            return PagedList(
-                state, of: BlockListAccount.self, errorKind: .LoadBlocks, id: { $0.profile.did.value }, keepsTop: name == "keepsTop",
-                retry: {}, loadMore: {}
-            ) {
-                Text(verbatim: "Choices").listStatusRow()
-            } row: { account in
-                Text(verbatim: account.profile.handle.value)
-            } after: {
-                Section {
-                    Text(verbatim: "carol.test")
-                } header: {
-                    Text(.leaderboardYourPlace)
+        @ViewBuilder static func pagedWithRows(_ name: String) -> some View {
+            if let state = Samples.blockList[name == "keepsTop" ? "loading" : "loadingMore"]?.accounts {
+                PagedList(
+                    state, of: BlockListAccount.self, errorKind: .LoadBlocks, id: { $0.profile.did.value }, keepsTop: name == "keepsTop",
+                    retry: {}, loadMore: {}
+                ) {
+                    Text(verbatim: "Choices").listStatusRow()
+                } row: { account in
+                    Text(verbatim: account.profile.handle.value)
+                } after: {
+                    Section {
+                        Text(verbatim: "carol.test")
+                    } header: {
+                        Text(.leaderboardYourPlace)
+                    }
+                } empty: {
+                    EmptyMessage(.blockedAccountsEmpty)
                 }
-            } empty: {
-                EmptyMessage(.blockedAccountsEmpty)
             }
         }
 
@@ -295,12 +298,30 @@
             .background(Color(.systemGroupedBackground))
         }
 
-        /// Line charts: one in the accent colour with a gap, a profile tinted by grade, and that profile with its readout shown.
+        /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of browse's sample map, every level.
+        static var ratings: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
+                    ForEach([TrailRating.EASIEST, .EASY, .INTERMEDIATE, .DIFFICULT, .EXTREME], id: \.self) { RatingSwatch(rating: $0) }
+                    RatingSwatch(rating: nil, showsUnrated: true)
+                }
+                if let browse = Samples.segmentBrowse["selected"] {
+                    RatingLegendView(map: browse.browse.segmentsMap)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.quaternarySystemFill))
+        }
+
+        /// Line charts: one in the accent colour with a gap, a profile tinted by grade, that profile with its readout shown, and with two
+        /// stretches marked under it in their rating colours, the second shaded.
         static var charts: some View {
             List {
                 LineChartView(chart: Samples.plainChart)
                 LineChartView(chart: Samples.profileChart)
                 LineChartView(chart: Samples.profileChart, selected: 80)
+                LineChartView(chart: Samples.spannedChart)
             }
         }
 
@@ -343,6 +364,53 @@
             .padding(24)
         }
 
+        /// Photos in a form with their Remove buttons (an activity's tile and a trail report's tighter one), and photos a label covers,
+        /// at each size: a gallery page on black, a media strip's tile, and a small tile in a row.
+        static var photos: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    RemovablePhotoTile(size: 88, label: Text(.detailsPhoto), removeLabel: Text(.detailsRemovePhoto), remove: {}) {
+                        Color.teal
+                    }
+                    RemovablePhotoTile(
+                        size: 72, cornerStyle: .continuous, inset: 2, label: Text(.trailPhotosTitle),
+                        removeLabel: Text(.trailReportRemovePicked), remove: {}
+                    ) { Color.orange }
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    CoveredPhoto(reason: Text(verbatim: "Graphic content"), show: Text(.labelShow), style: .tile, reveal: {}) {
+                        Color.teal
+                    }
+                    .frame(width: 140, height: 100).clipShape(RoundedRectangle(cornerRadius: 8))
+                    CoveredPhoto(reason: Text(verbatim: "Graphic content"), show: Text(.trailPhotoHidden), style: .smallTile, reveal: {}) {
+                        Color.orange
+                    }
+                    .frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+                CoveredPhoto(reason: Text(verbatim: "Graphic content"), show: Text(.labelShow), style: .screen, reveal: {}) {
+                    Color.teal
+                }
+                .frame(width: 345, height: 140).background(.black).clipped()
+            }
+            .padding(24)
+        }
+
+        /// Like buttons liked and not, full and in a comment row's compact form, and More as a menu's label.
+        static var likes: some View {
+            HStack(spacing: 16) {
+                LikeButton(liked: false, label: .likeContentDescription) {}
+                LikeButton(liked: true, label: .likeContentDescription) {}
+                LikeButton(liked: false, label: .likeContentDescription, compact: true) {}
+                LikeButton(liked: true, label: .likeContentDescription, compact: true) {}
+                Menu {
+                    Button(String(localized: .actionEdit)) {}
+                } label: {
+                    AppIconLabel(.more)
+                }
+            }
+            .padding(24)
+        }
+
         static var messages: some View {
             VStack(spacing: 24) {
                 ErrorMessage(offline) {}
@@ -362,12 +430,13 @@
         }
 
         /// The loaded-content layout in the state `name` gives: `loading`, `failed`, `loaded`, `refreshing` or `refreshFailed`.
-        static func content(_ name: String) -> some View {
-            let state = contentStates[name]!
-            return ContentStateView(state, as: UiError.self, errorKind: .LoadFeed, retry: {}) { _ in
-                List {
-                    RefreshStatusView(state: state, errorKind: .LoadFeed) {}
-                    ForEach(1..<4) { Text(verbatim: "Loaded row \($0)") }
+        @ViewBuilder static func content(_ name: String) -> some View {
+            if let state = contentStates[name] {
+                ContentStateView(state, as: UiError.self, errorKind: .LoadFeed, retry: {}) { _ in
+                    List {
+                        RefreshStatusView(state: state, errorKind: .LoadFeed) {}
+                        ForEach(1..<4) { Text(verbatim: "Loaded row \($0)") }
+                    }
                 }
             }
         }
@@ -454,11 +523,14 @@
         .tabViewStyle(.page)
     }
     #Preview("Cards") { DesignGallery.cards }
+    #Preview("Trail ratings") { DesignGallery.ratings }
     #Preview("Charts") { DesignGallery.charts }
     #Preview("Activity charts") { DesignGallery.activityCharts }
     #Preview("Step charts") { DesignGallery.stepCharts }
     #Preview("Layered charts") { DesignGallery.layeredCharts }
     #Preview("Icons") { DesignGallery.icons }
+    #Preview("Photos") { DesignGallery.photos }
+    #Preview("Likes") { DesignGallery.likes }
     #Preview("Messages") { DesignGallery.messages }
     #Preview("Empty messages") { DesignGallery.emptyMessages }
     #Preview("Content") {

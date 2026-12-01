@@ -75,6 +75,76 @@ class ManualActivityPresenterTest {
     }
 
     @Test
+    fun descriptionIsSavedTrimmed() = runTest {
+        val record = saveWithDescription("  Easy spin along the river.\n")
+        assertEquals("Easy spin along the river.", record.getValue("description").jsonPrimitive.content)
+    }
+
+    @Test
+    fun blankDescriptionSavesNone() = runTest {
+        val record = saveWithDescription("  \n ")
+        assertFalse("description" in record, "a blank description leaves the field out")
+    }
+
+    @Test
+    fun aDescriptionPastItsLimitHoldsSaveBackUntilShortened() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf(
+            {
+                ManualActivityPresenter(
+                    navigator,
+                    repos.activities,
+                    repos.units,
+                    repos.typeChoices,
+                    repos.gearChoices,
+                    repos.defaults,
+                    Clock.System,
+                )
+            },
+        ) {
+            val initial = awaitItem()
+            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            initial.description.setTextAndPlaceCursorAtEnd("x".repeat(1_001))
+            val tooLong = awaitUntil { it.durationEntered && !it.textsFit }
+            assertFalse(tooLong.valid, "a new state follows typing past the limit, for a native Save")
+            tooLong.eventSink(ManualActivityEvent.Save)
+
+            initial.description.setTextAndPlaceCursorAtEnd("x".repeat(1_000))
+            assertTrue(awaitUntil { it.textsFit }.valid, "and another once it's back under")
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(fixture.putRecords.isEmpty(), "Save while too long saved nothing")
+    }
+
+    /** Saves a 30-minute entry with [description] and returns the record put. */
+    private suspend fun saveWithDescription(description: String): JsonObject {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf(
+            {
+                ManualActivityPresenter(
+                    navigator,
+                    repos.activities,
+                    repos.units,
+                    repos.typeChoices,
+                    repos.gearChoices,
+                    repos.defaults,
+                    Clock.System,
+                )
+            },
+        ) {
+            val initial = awaitItem()
+            initial.description.setTextAndPlaceCursorAtEnd(description)
+            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            initial.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        return fixture.putRecords.single()
+    }
+
+    @Test
     fun typingADurationPublishesAStateThatCanSave() = runTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
@@ -94,9 +164,9 @@ class ManualActivityPresenterTest {
             val initial = awaitItem()
             assertFalse(initial.durationEntered)
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("45")
-            assertTrue(awaitUntil { it.durationEntered }.valid, "a new state follows typing, for a native Save")
+            assertTrue(awaitUntil { it.durationEntered }.canSave, "a new state follows typing, for a native Save")
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("0")
-            assertFalse(awaitUntil { !it.durationEntered }.valid)
+            assertFalse(awaitUntil { !it.durationEntered }.canSave)
             cancelAndIgnoreRemainingEvents()
         }
     }

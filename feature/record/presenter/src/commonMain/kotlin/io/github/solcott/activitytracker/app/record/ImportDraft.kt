@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.activity.DraftSource
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.data.training.ThresholdUpdates
 import io.github.solcott.activitytracker.data.training.ZoneSnapshots
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import kotlinx.collections.immutable.ImmutableSet
@@ -49,13 +50,20 @@ internal data class KeptFile(val read: ImportedFile, val source: SourceFile?)
 /** This file as a single activity's source; a logbook of one dive still names its entry. */
 internal fun SourceFile.single(): DraftSource = DraftSource(this, entry = if (format.isLogbook) 0 else null)
 
-/** This draft with what the athlete wrote in [form]: its description and photos, and for a dive ([isDive]) its site. */
+/**
+ * This draft with what the athlete wrote in [form]: its description and photos, for a dive ([isDive]) its site, and what its feed card
+ * shows.
+ */
 internal fun ActivityDraft.withDetails(form: DetailsForm, isDive: Boolean): ActivityDraft =
     withDetails(
-        description = form.description.text.toString(),
-        diveSite = form.diveSite.text.toString().takeIf { isDive },
-        photos = form.newPhotos(),
-    )
+            description = form.description.text.toString(),
+            diveSite = form.diveSite.text.toString().takeIf { isDive },
+            photos = form.newPhotos(),
+        )
+        .copy(cardPreview = form.savedCardPreview())
+
+/** The record [draft] would publish, for the feed card choice's previews (feed/feed-cards). */
+internal fun previewRecordOf(draft: ActivityDraft): ActivityRecord = draft.toRecord(createdAt = draft.startedAt)
 
 /** The detail categories an import has data in ([ActivityDraft.heldCategories]), and whether its cadence comes with running form. */
 internal data class ImportCategories(val categories: ImmutableSet<String>, val runningForm: Boolean)

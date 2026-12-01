@@ -49,19 +49,18 @@ object SegmentGeometry {
     /** Reference points a track sample may look ahead past the farthest its last step could reach. */
     private const val LOOKAHEAD = 3
 
-    private const val POLYLINE_SCALE = 1e6
-    private const val PRECISION_5_SCALE = 1e5
-    private const val EARTH_RADIUS_M = 6_371_000.0
+    private const val POLYLINE_PRECISION = 6
+    private const val ACTIVITY_POLYLINE_PRECISION = 5
     private const val DEGREES_PER_HALF_TURN = 180.0
 
     /** [line] as an encoded polyline at precision 6, the form `feed.segment#line` stores. */
-    fun encodePolyline(line: List<GeoPoint>): String = TrackMath.encodePolyline(line, POLYLINE_SCALE)
+    fun encodePolyline(line: List<GeoPoint>): String = TrackMath.encodePolyline(line, POLYLINE_PRECISION)
 
     /** A precision-6 encoded polyline's points, or null when it's malformed. */
-    fun decodePolyline(encoded: String): List<GeoPoint>? = TrackMath.decodePolyline(encoded, POLYLINE_SCALE)
+    fun decodePolyline(encoded: String): List<GeoPoint>? = TrackMath.decodePolyline(encoded, POLYLINE_PRECISION)
 
     /** [line] at precision 5, for the maps that draw `feed.activity` polylines. */
-    fun toPrecision5(line: List<GeoPoint>): String = TrackMath.encodePolyline(line, PRECISION_5_SCALE)
+    fun toPrecision5(line: List<GeoPoint>): String = TrackMath.encodePolyline(line, ACTIVITY_POLYLINE_PRECISION)
 
     fun distanceMeters(a: GeoPoint, b: GeoPoint): Double = TrackMath.distanceMeters(a.lat, a.lng, b.lat, b.lng)
 
@@ -170,6 +169,37 @@ object SegmentGeometry {
     fun distanceToLineMeters(p: GeoPoint, line: List<GeoPoint>): Double =
         if (line.size < 2) line.minOfOrNull { distanceMeters(p, it) } ?: Double.POSITIVE_INFINITY
         else line.zipWithNext().minOf { (a, b) -> toSegmentMeters(p, a, b) }
+
+    /**
+     * Where [p] lies along [line] (segments/path-profile): how far it is from the line's nearest stretch, and how far along the line, from
+     * its start, its projection onto that stretch is, in meters. Null when [line] has fewer than two points.
+     */
+    fun nearestAlong(p: GeoPoint, line: List<GeoPoint>): Along? {
+        if (line.size < 2) return null
+        var best: Along? = null
+        var before = 0.0
+        for ((a, b) in line.zipWithNext()) {
+            val stretch = distanceMeters(a, b)
+            val off = toSegmentMeters(p, a, b)
+            if (best == null || off < best.offMeters) best = Along(off, before + stretch * projection(p, a, b))
+            before += stretch
+        }
+        return best
+    }
+
+    /** How far a point is from a line ([offMeters]) and how far along it its projection lies ([alongMeters]), as [nearestAlong] gives. */
+    data class Along(val offMeters: Double, val alongMeters: Double)
+
+    /** The point [meters] along [line] from its start, clamped to its ends; null when [line] is empty. */
+    fun pointAlong(line: List<GeoPoint>, meters: Double): GeoPoint? {
+        var left = meters
+        for ((a, b) in line.zipWithNext()) {
+            val stretch = distanceMeters(a, b)
+            if (left <= stretch) return if (stretch == 0.0) a else lerp(a, b, (left / stretch).coerceIn(0.0, 1.0))
+            left -= stretch
+        }
+        return line.lastOrNull()
+    }
 
     /**
      * The furthest either of [a] and [b] gets from the other (their Hausdorff distance), in meters, measured from points every [every]
@@ -356,8 +386,8 @@ object SegmentGeometry {
 
     /** [q] in meters east and north of [origin] (equirectangular, fine at segment scale). */
     private fun local(q: GeoPoint, origin: GeoPoint): Pair<Double, Double> {
-        val x = (q.lng - origin.lng).toRadians() * cos(origin.lat.toRadians()) * EARTH_RADIUS_M
-        val y = (q.lat - origin.lat).toRadians() * EARTH_RADIUS_M
+        val x = (q.lng - origin.lng).toRadians() * cos(origin.lat.toRadians()) * TrackMath.EARTH_RADIUS_M
+        val y = (q.lat - origin.lat).toRadians() * TrackMath.EARTH_RADIUS_M
         return x to y
     }
 

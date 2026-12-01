@@ -24,21 +24,26 @@ enum AppIcon: CaseIterable {
     case hide
     case unhide
     case ungroup
+    case trim
     case export
     case close
     case location
     case lock
+    case closed
     case addPhoto
     case dropDown
     case expandAll
+    case sort
     case collapseAll
     case expand
     case recenter
     case zoomIn
     case zoomOut
     case like
+    case crown
     case repost
     case quote
+    case comment
     case star
     case feed
     case you
@@ -67,21 +72,26 @@ enum AppIcon: CaseIterable {
         case .hide: "eye.slash"
         case .unhide: "eye"
         case .ungroup: "arrow.branch"
+        case .trim: "scissors"
         case .export: "square.and.arrow.up"
         case .close: "xmark"
         case .location: "location"
         case .lock: "lock.fill"
+        case .closed: "xmark.octagon.fill"
         case .addPhoto: "photo.badge.plus"
         case .dropDown: "chevron.up.chevron.down"
         case .expandAll: "rectangle.expand.vertical"
+        case .sort: "arrow.up.arrow.down"
         case .collapseAll: "rectangle.compress.vertical"
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .recenter: "scope"
         case .zoomIn: "plus"
         case .zoomOut: "minus"
         case .like: "hand.thumbsup"
+        case .crown: "crown.fill"
         case .repost: "arrow.2.squarepath"
         case .quote: "quote.bubble"
+        case .comment: "bubble.left"
         case .star: "star"
         case .feed: "house"
         case .you: "person"
