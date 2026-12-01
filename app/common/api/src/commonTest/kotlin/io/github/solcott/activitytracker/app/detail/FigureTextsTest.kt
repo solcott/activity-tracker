@@ -69,4 +69,24 @@ class FigureTextsTest {
         assertEquals(named("chart_pace"), FigureTexts.cardTitle(card))
         assertEquals(named("chart_speed"), FigureTexts.cardTitle(card.copy(pace = null)))
     }
+
+    @Test
+    fun heroColumnsKeepAShortPageOnOneRow() {
+        assertEquals(1, FigureTexts.heroColumns(0, narrow = false))
+        assertEquals(1, FigureTexts.heroColumns(1, narrow = true))
+        assertEquals(3, FigureTexts.heroColumns(3, narrow = true))
+    }
+
+    @Test
+    fun heroColumnsSetFourTwoByTwo() {
+        assertEquals(2, FigureTexts.heroColumns(4, narrow = false))
+        assertEquals(2, FigureTexts.heroColumns(4, narrow = true))
+    }
+
+    @Test
+    fun heroColumnsSetMoreThreeToARowUnlessNarrow() {
+        assertEquals(3, FigureTexts.heroColumns(5, narrow = false))
+        assertEquals(3, FigureTexts.heroColumns(9, narrow = false))
+        assertEquals(2, FigureTexts.heroColumns(5, narrow = true))
+    }
 }

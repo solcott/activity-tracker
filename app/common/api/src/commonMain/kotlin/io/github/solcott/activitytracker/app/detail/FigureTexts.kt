@@ -95,6 +95,21 @@ object FigureTexts {
     /** A card's title: Pace for a speed card on a sport timed by pace, else its section's name. */
     fun cardTitle(card: MetricCard): AppText = if (card.pace != null) AppText.named("chart_pace") else section(card.section)
 
+    /**
+     * How many columns the hero lays [count] figures out in (feed/activity-page-layout): three or fewer on one row, so a short page reads
+     * as a short post; four two by two, so none sits alone on a row; more three to a row, or two when the column is [narrow] (under
+     * [HERO_THREE_COLUMNS_WIDTH] wide).
+     */
+    fun heroColumns(count: Int, narrow: Boolean): Int =
+        when {
+            count <= FEW_HERO_FIGURES -> count.coerceAtLeast(1)
+            count == FOUR_HERO_FIGURES || narrow -> 2
+            else -> THREE_COLUMNS
+        }
+
+    /** The narrowest hero, in dp or points, that lays five or more figures out three to a row. */
+    const val HERO_THREE_COLUMNS_WIDTH = 340
+
     /** What tapping a strip or an open card's title does, for a screen reader: show its chart, or hide it. */
     fun cardToggle(open: Boolean): AppText = AppText.named(if (open) "detail_close_card" else "detail_open_card")
 
@@ -270,6 +285,9 @@ object FigureTexts {
         }
     }
 
+    private const val FEW_HERO_FIGURES = 3
+    private const val FOUR_HERO_FIGURES = 4
+    private const val THREE_COLUMNS = 3
     private const val SECONDS_PER_HOUR = 3600L
     private const val MM_PER_M = 1000.0
     private const val SECONDS_PER_MINUTE = 60

@@ -106,11 +106,16 @@ extension MarkBadge {
 
 /// The hero, as the shared `HeroRow` lays it out: three figures or fewer on one row, set larger while every value fits its column on one
 /// line, else at the usual size, so a short page reads as a short post and a unit never wraps under a line sized for the larger figures;
-/// four two by two, so none sits alone on a row; more three to a row. A label wraps rather than being cut.
+/// four two by two, so none sits alone on a row; more three to a row, or two in a narrow column. Kotlin's `FigureTexts.heroColumns` says
+/// how many columns, as it does for the shared hero. A label wraps rather than being cut.
 struct HeroFigures: View {
     let figures: [Figure]
 
+    /// Whether the hero is narrower than the width that fits three columns (`FigureTexts.HERO_THREE_COLUMNS_WIDTH`).
+    @State private var narrow = false
+
     var body: some View {
+        let columns = Int(FigureTexts.shared.heroColumns(count: Int32(figures.count), narrow: narrow))
         if figures.count <= 3 {
             ViewThatFits(in: .horizontal) {
                 EqualColumns(spacing: 12) {
@@ -118,10 +123,15 @@ struct HeroFigures: View {
                         FigureBlock(figure: figures[index], font: .title, unitFont: .headline, oneLine: true)
                     }
                 }
-                grid(columns: max(figures.count, 1), font: .title3, unitFont: .footnote)
+                grid(columns: columns, font: .title3, unitFont: .footnote)
             }
         } else {
-            grid(columns: figures.count == 4 ? 2 : 3, font: .title3, unitFont: .footnote)
+            grid(columns: columns, font: .title3, unitFont: .footnote)
+                .onGeometryChange(for: Bool.self) {
+                    $0.size.width < CGFloat(FigureTexts.shared.HERO_THREE_COLUMNS_WIDTH)
+                } action: {
+                    narrow = $0
+                }
         }
     }
 
