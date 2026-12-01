@@ -27,18 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
+import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -257,29 +255,6 @@ private fun FactRow(fact: ProfileFact) {
             Text(fact.value.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audiencePublic) }
-    }
-}
-
-/**
- * Who may see a detail, as the athlete's own views mark it: a globe and "Public", or a lock and "Followers", "Mutuals" or "Only me". The
- * word sits in a box as wide as the widest mark's, so down a card the icons line up in one column and the words start at the same edge.
- * [description] ("Visible to: Followers") stands for the visible word, so a screen reader reads it once.
- */
-@Composable
-internal fun AudienceMark(audience: String, description: String?, public: Boolean, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.labelMedium
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier.clearAndSetSemantics { contentDescription = description ?: audience },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PlatformIcon(if (public) AppIcon.Public else AppIcon.Lock, null, size = 14.dp, tint = color)
-        Box {
-            // Invisible, only to size the box to the widest mark.
-            ProfileTexts.audienceMarks.forEach { Text(it.string(), Modifier.alpha(0f), style = style, maxLines = 1) }
-            Text(audience, style = style, color = color, maxLines = 1)
-        }
     }
 }
 

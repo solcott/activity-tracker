@@ -144,13 +144,6 @@ object ProfileTexts {
             audience == Visibility.PUBLIC,
         )
 
-    /**
-     * Every audience mark's label, so a UI can keep each mark as wide as the widest: their icons then line up in one column down a card and
-     * the words start at the same edge.
-     */
-    val audienceMarks: List<AppText>
-        get() = Visibility.all.map(VisibilityTexts::mark)
-
     fun factLabel(kind: ProfileFactKind): AppText =
         AppText.named(
             when (kind) {

@@ -64,6 +64,13 @@ object VisibilityTexts {
             badge(visibility) ?: AppText.named("activity_visibility_badge_self")
         }
 
+    /**
+     * Every [mark]'s label, so a UI can keep each mark as wide as the widest: their icons then line up in one column down a card and the
+     * words start at the same edge.
+     */
+    val marks: List<AppText>
+        get() = Visibility.all.map(::mark)
+
     /** What a screen reader says for [mark] ("Visible to: Public"). */
     fun markDescription(visibility: String): AppText = AppText.named("activity_visibility_badge_description", mark(visibility))
 
