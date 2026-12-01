@@ -1,13 +1,7 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,13 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -40,14 +32,14 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripChevron
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
+import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.stripToggle
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -110,8 +102,8 @@ fun PageCardUi(
             CardHeader(card, charts, open, onToggle)
             AnimatedVisibility(
                 visible = open,
-                enter = expandVertically(CARD_MOTION, expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(CARD_MOTION, shrinkTowards = Alignment.Top) + fadeOut(),
+                enter = StripMotion.enter,
+                exit = StripMotion.exit,
             ) {
                 Column(
                     Modifier.padding(start = CARD_PADDING, end = CARD_PADDING, bottom = CARD_PADDING),
@@ -124,9 +116,6 @@ fun PageCardUi(
         }
     }
 }
-
-/** How fast a card's body grows and folds: quickly to start and settling without overshoot. */
-private val CARD_MOTION = spring<IntSize>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 
 /** A card's content under its title: the headline figures past the first [shownHeadline], charts, zones, rows and table. */
 @Composable
@@ -157,12 +146,10 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
     val units = LocalUnitSystem.current
     val spark = remember(card, charts, units) { CardLines.spark(card, charts, units) }
     val sparkAlpha by animateFloatAsState(if (open) 0f else 1f)
-    val turn by animateFloatAsState(if (open) HALF_TURN else 0f)
     val toggle =
         onToggle?.let {
             Modifier.highlight(placement = HighlightPlacement.Gutter)
-                .clickable(onClickLabel = FigureTexts.cardToggle(open).string(), role = Role.Button, onClick = it)
-                .handCursor()
+                .stripToggle(open, it, onClickLabel = FigureTexts.cardToggle(open).string())
         } ?: Modifier.padding(horizontal = AppHighlight.Gutter)
     Row(
         // The card's 16dp side padding: the highlight's gutter and inset.
@@ -190,12 +177,7 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
             }
         }
         if (onToggle != null) {
-            PlatformIcon(
-                AppIcon.ChevronDown,
-                null,
-                Modifier.graphicsLayer { rotationZ = turn },
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            AppStripChevron(open)
         }
     }
 }
@@ -215,7 +197,6 @@ private fun StripFigures(card: MetricCard) {
     }
 }
 
-private const val HALF_TURN = 180f
 private val SPARK_WIDTH = 104.dp
 private val SPARK_HEIGHT = 28.dp
 

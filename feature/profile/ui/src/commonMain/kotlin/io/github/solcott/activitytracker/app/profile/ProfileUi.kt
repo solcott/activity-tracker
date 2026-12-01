@@ -67,6 +67,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
@@ -186,7 +187,7 @@ private fun PanedProfile(
     LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     val padding = contentPadding + PaddingValues(16.dp)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-        Box(Modifier.width(SIDE_PANE_WIDTH).fillMaxHeight()) {
+        Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
             LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
                 item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
             }
@@ -433,5 +434,4 @@ private const val ACTIVITIES_STATUS_KEY = "activitiesStatus"
 private const val TABS_KEY = "tabs"
 private const val NO_ACTIVITIES_KEY = "noActivities"
 
-private val SIDE_PANE_WIDTH = 400.dp
 private val LIST_MAX_WIDTH = 720.dp

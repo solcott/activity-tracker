@@ -33,6 +33,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -211,11 +214,11 @@ internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope
     var open by rememberSaveable { mutableStateOf(kinds.firstOrNull()?.kind?.name) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AppSectionHeader(stringResource(Res.string.zones_sets_heading))
-        StripCard {
+        AppStripCard {
             kinds.forEachIndexed { index, strip ->
-                if (index > 0) StripDivider()
+                if (index > 0) AppStripDivider()
                 val name = strip.kind.name
-                FoldStrip(
+                AppSummaryStrip(
                     title = ZoneTexts.heading(strip.kind).string(),
                     summary = ZoneTexts.kindSummary(strip.model, strip.zones).string(),
                     isOpen = open == name,

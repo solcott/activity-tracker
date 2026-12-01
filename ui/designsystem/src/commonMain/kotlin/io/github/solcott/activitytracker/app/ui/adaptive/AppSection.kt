@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
  * Drawn one way everywhere: [title] in `titleSmall` and the plain text colour (the brand's violet stays on actions, selection and focus),
  * with [help], one line or two saying what the group is, under it. [trailing] holds a count or a small action at the end of the title's
  * line. [inset] lines the text up with what follows: 16dp, the text of a card's content and of a list's rows; 0dp over controls in a padded
- * column. A note about the whole group goes under it with [AppSectionFooter].
+ * column. It owns its [gap] under itself, so what follows it adds no gap of its own: [AppListHeaderGap] above rows, the default, and
+ * [AppSectionHeaderGap] above a card. A note about the whole group goes under it with [AppSectionFooter].
  */
 @Composable
 fun AppSectionHeader(
@@ -32,9 +33,13 @@ fun AppSectionHeader(
     modifier: Modifier = Modifier,
     help: String? = null,
     inset: Dp = AppSectionInset,
+    gap: Dp = AppListHeaderGap,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = gap),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 title,
@@ -58,6 +63,12 @@ fun AppSectionFooter(text: String, modifier: Modifier = Modifier, inset: Dp = Ap
         style = MaterialTheme.typography.bodySmall,
     )
 }
+
+/** The gap an [AppSectionHeader] leaves above a card it names (DESIGN.md "Card pages"). */
+val AppSectionHeaderGap: Dp = 8.dp
+
+/** The gap an [AppSectionHeader] leaves above a list's rows, whose highlight inset already adds the rest of [AppSectionHeaderGap]. */
+val AppListHeaderGap: Dp = 4.dp
 
 /** Where a section's heading and footer start: the text of a card's content and of a list's rows. */
 val AppSectionInset: Dp = 16.dp

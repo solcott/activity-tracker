@@ -34,6 +34,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -101,8 +104,8 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
     val toggle = { key: String -> open = if (open == key) null else key }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (zones.hasZones) {
-            StripCard {
-                FoldStrip(
+            AppStripCard {
+                AppSummaryStrip(
                     title = stringResource(Res.string.zones_visibility_heading),
                     summary = stringResource(Res.string.zones_visibility_strip_help),
                     isOpen = open == VISIBILITY,
@@ -133,7 +136,7 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AppSectionHeader(stringResource(Res.string.zones_sets_heading), help = stringResource(Res.string.zones_sets_help))
-            StripCard {
+            AppStripCard {
                 SetStrip(
                     zones.defaults,
                     open == DEFAULTS,
@@ -142,18 +145,18 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                 )
                 zones.sports.forEach { summary ->
                     val sport = summary.sport ?: return@forEach
-                    StripDivider()
+                    AppStripDivider()
                     SetStrip(summary, open == sport, { toggle(sport) }, onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) })
                 }
                 if (zones.addableSports.isNotEmpty()) {
-                    StripDivider()
+                    AppStripDivider()
                     AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
                 }
             }
             if (zones.addableSports.isNotEmpty()) AppSectionFooter(stringResource(Res.string.zones_sports_help))
         }
         if (zones.hasHistory) {
-            StripCard {
+            AppStripCard {
                 Row(
                     Modifier.fillMaxWidth()
                         .highlight(placement = HighlightPlacement.Bleed)
@@ -178,7 +181,7 @@ private const val DEFAULTS = "defaults"
  */
 @Composable
 private fun SetStrip(summary: ZoneSummary, isOpen: Boolean, onToggle: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
-    FoldStrip(
+    AppSummaryStrip(
         title = TrainingZonesTexts.heading(summary).string(),
         summary = TrainingZonesTexts.summary(summary).string(),
         isOpen = isOpen,
