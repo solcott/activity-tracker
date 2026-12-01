@@ -16,25 +16,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 /** [ImportBatchScreen]'s states: Bob's imported rides and runs over two months. */
 object ImportBatchSamples {
-    private val activities: ImmutableList<ActivityView> =
-        listOf(10, 40)
-            .mapIndexed { i, daysAgo ->
-                fakeActivity(
-                    rkey = "3kimport$i",
-                    author = fakeProfileBasic(Fixed.BOB),
-                    record =
-                        fakeActivityRecord(
-                            sport = if (i % 2 == 0) Sport.RIDE else Sport.RUN,
-                            title = if (i % 2 == 0) "Evening Ride" else "Morning Run",
-                            startedAt = Fixed.NOW - (365 + daysAgo).days,
-                            // Without maps the cards are short, so a page's footer shows under them.
-                            polyline = null,
-                        ),
-                    likeCount = 0,
-                    commentCount = 0,
-                )
-            }
-            .toImmutableList()
+    // Without maps the cards are short, so a page's footer shows under them.
+    private val activities: ImmutableList<ActivityView> = batch(listOf(10, 40), "3kimport", polyline = null) { 0 }
 
     val all: Map<String, ImportBatchState>
         get() = pagedSamples(activities, Unit) { ImportBatchState("Bob", it, viewerDid = Fixed.ALICE.value, eventSink = {}) }
@@ -43,23 +26,7 @@ object ImportBatchSamples {
         get() = all.getValue(SampleKind.LOADED)
 
     /** Three activities over three months, with routes. */
-    private val withRoutes: ImmutableList<ActivityView> =
-        listOf(10, 40, 75)
-            .mapIndexed { i, daysAgo ->
-                fakeActivity(
-                    rkey = "3kimportroute$i",
-                    author = fakeProfileBasic(Fixed.BOB),
-                    record =
-                        fakeActivityRecord(
-                            sport = if (i % 2 == 0) Sport.RIDE else Sport.RUN,
-                            title = if (i % 2 == 0) "Evening Ride" else "Morning Run",
-                            startedAt = Fixed.NOW - (365 + daysAgo).days,
-                        ),
-                    likeCount = i.toLong(),
-                    commentCount = 0,
-                )
-            }
-            .toImmutableList()
+    private val withRoutes: ImmutableList<ActivityView> = batch(listOf(10, 40, 75), "3kimportroute") { it.toLong() }
 
     /**
      * States beyond the shared samples, which the native page's previews and snapshots draw too: three months of activities with routes,
@@ -71,4 +38,32 @@ object ImportBatchSamples {
                 "threeMonths" to loaded.copy(activities = PagedStates.loaded(withRoutes)),
                 "likeFailed" to loaded.copy(error = UiError(UiError.Kind.SignInAgain, null)),
             )
+
+    /**
+     * Bob's rides and runs in turn (a ride first), [daysAgo] a year back each, keyed [rkeyPrefix] and their index, with [polyline] and
+     * [likeCount] of their index.
+     */
+    private fun batch(
+        daysAgo: List<Int>,
+        rkeyPrefix: String,
+        polyline: String? = Fixed.POLYLINE,
+        likeCount: (Int) -> Long,
+    ): ImmutableList<ActivityView> =
+        daysAgo
+            .mapIndexed { i, days ->
+                fakeActivity(
+                    rkey = "$rkeyPrefix$i",
+                    author = fakeProfileBasic(Fixed.BOB),
+                    record =
+                        fakeActivityRecord(
+                            sport = if (i % 2 == 0) Sport.RIDE else Sport.RUN,
+                            title = if (i % 2 == 0) "Evening Ride" else "Morning Run",
+                            startedAt = Fixed.NOW - (365 + days).days,
+                            polyline = polyline,
+                        ),
+                    likeCount = likeCount(i),
+                    commentCount = 0,
+                )
+            }
+            .toImmutableList()
 }
