@@ -258,12 +258,12 @@ fun LeaderCard(
                     Avatar(leader.avatar, name, 36.dp)
                     if (stacked) {
                         Column(Modifier.weight(1f)) {
-                            Text(leaderValue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                            Text(leaderValue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     } else {
                         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Text(leaderValue, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                        Text(leaderValue, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

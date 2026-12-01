@@ -23,6 +23,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -60,13 +61,10 @@ fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
     }
 }
 
-/** A label above its value, the value in [style] with its unit smaller. */
+/** A value over its label ([AppStat], DESIGN.md "Stat Block"), the value in [style] with its unit smaller. */
 @Composable
 internal fun FigureBlock(figure: Figure, style: TextStyle, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(figureLabel(figure), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valueText(figure.value, style), style = style, fontWeight = FontWeight.SemiBold)
-    }
+    AppStat(valueText(figure.value, style), figureLabel(figure), modifier, valueStyle = style)
 }
 
 /** A figure's value alone, in [style] and semibold, its unit smaller. */

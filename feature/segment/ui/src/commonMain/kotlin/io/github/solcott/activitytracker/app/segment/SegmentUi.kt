@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -231,11 +232,11 @@ private fun Figures(figures: ImmutableList<SegmentFigure>) {
         Row(Modifier.padding(vertical = 12.dp, horizontal = 4.dp)) {
             figures.forEach { figure ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(figure.value.string(), style = MaterialTheme.typography.titleMedium)
-                    Text(
+                    AppStat(
+                        figure.value.string(),
                         figure.label.string(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        valueStyle = MaterialTheme.typography.titleMedium,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     )
                     figure.detail?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
