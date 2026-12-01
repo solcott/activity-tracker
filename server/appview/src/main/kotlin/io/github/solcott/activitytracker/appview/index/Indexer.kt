@@ -21,8 +21,6 @@ import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
-import io.github.solcott.activitytracker.appview.db.GraphEdges
-import io.github.solcott.activitytracker.appview.db.HeldGraphEdges
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
@@ -943,41 +941,6 @@ private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author:
     keptAtRkey(FollowApprovals, uri, FollowApprovalRecord.rkey(record.subject)) {
         putEdge(FollowApprovals, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
     }
-
-/**
- * One edge per pair, at [rkey] (its subject's): [put] runs only for a record there, so deleting that record always removes the edge. Under
- * any other rkey whatever [uri] held in [table] (from [origin], for [HeldGraphEdges]) is deleted instead.
- */
-private inline fun JdbcTransaction.keptAtRkey(table: GraphEdges, uri: AtUri, rkey: String, origin: String? = null, put: () -> Unit) {
-    if (uri.rkey == rkey) put() else deleteEdge(table, uri, origin)
-}
-
-/** [table]'s edge at [uri], from [origin] when the table is [HeldGraphEdges] (and then only that origin's copy). */
-private fun JdbcTransaction.deleteEdge(table: GraphEdges, uri: AtUri, origin: String?) {
-    if (table is HeldGraphEdges) table.deleteWhere { (table.uri eq uri.value) and (table.origin eq checkNotNull(origin)) }
-    else table.deleteWhere { table.uri eq uri.value }
-}
-
-/** Upserts [author]'s edge at [uri] to [subject] into [table], from [origin] when the table is [HeldGraphEdges]. */
-@Suppress("LongParameterList") // The edge, and where it's from.
-private fun JdbcTransaction.putEdge(
-    table: GraphEdges,
-    uri: AtUri,
-    author: Did,
-    subject: Did,
-    createdAt: Long,
-    now: Long,
-    origin: String? = null,
-) {
-    table.upsert {
-        it[table.uri] = uri.value
-        if (table is HeldGraphEdges) it[table.origin] = checkNotNull(origin) { "no origin for ${table.tableName}" }
-        it[table.authorDid] = author.value
-        it[table.subjectDid] = subject.value
-        it[table.createdAt] = createdAt
-        it[table.indexedAt] = now
-    }
-}
 
 /** Writes every profile column of [author] from [record], or clears them all when it's deleted (null), so no column outlives it. */
 private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, now: Long) {
