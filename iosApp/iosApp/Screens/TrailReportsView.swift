@@ -24,18 +24,8 @@ struct TrailReportsView: View {
         }
         .pageTitle(Text(verbatim: state.name), subtitle: Text(.trailConditionsTitle))
         .cardSpacing()
-        .alert(
-            Text(.blockConfirmTitle(blocking?.author ?? "")), isPresented: .shown(blocking != nil) { blocking = nil },
-            presenting: blocking
-        ) { row in
-            Button(role: .destructive) {
-                send(TrailReportsEvent.Block(uri: row.uri))
-            } label: {
-                Text(.actionBlock)
-            }
-            Button(.actionCancel, role: .cancel) {}
-        } message: { _ in
-            Text(ReportTexts.shared.blockConfirmMessage)
+        .blockConfirmation(blocking, title: \.blockTitle, isPresented: .shown(blocking != nil) { blocking = nil }) { row in
+            send(TrailReportsEvent.Block(uri: row.uri))
         }
         .reporting(state.reporting)
     }
@@ -170,15 +160,8 @@ struct TrailPhotosView: View {
         .environment(\.colorScheme, .dark)
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityAction(.escape) { send(TrailPhotosEvent.Back.shared) }
-        .alert(Text(.blockConfirmTitle(pages.indices.contains(index) ? pages[index].author : "")), isPresented: $confirmingBlock) {
-            Button(role: .destructive) {
-                send(TrailPhotosEvent.Block.shared)
-            } label: {
-                Text(.actionBlock)
-            }
-            Button(.actionCancel, role: .cancel) {}
-        } message: {
-            Text(ReportTexts.shared.blockConfirmMessage)
+        .blockConfirmation(pages.indices.contains(index) ? pages[index] : nil, title: \.blockTitle, isPresented: $confirmingBlock) { _ in
+            send(TrailPhotosEvent.Block.shared)
         }
         .reporting(state.reporting)
     }
@@ -281,6 +264,24 @@ struct TrailPhotosView: View {
 
     private func send(_ event: any TrailPhotosEvent) {
         state.eventSink(event)
+    }
+}
+
+extension View {
+    /// Block's confirmation for `subject`'s author, titled by Kotlin (`blockTitle`), as a profile or comment asks it.
+    fileprivate func blockConfirmation<Subject>(
+        _ subject: Subject?, title: @escaping (Subject) -> any AppText, isPresented: Binding<Bool>, block: @escaping (Subject) -> Void
+    ) -> some View {
+        alert(subject.map { Text(title($0)) } ?? Text(verbatim: ""), isPresented: isPresented, presenting: subject) { subject in
+            Button(role: .destructive) {
+                block(subject)
+            } label: {
+                Text(.actionBlock)
+            }
+            Button(.actionCancel, role: .cancel) {}
+        } message: { _ in
+            Text(ReportTexts.shared.blockConfirmMessage)
+        }
     }
 }
 
