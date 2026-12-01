@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -10,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -485,9 +485,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
             emptyMap()
         } else {
             Activities.select(Activities.uri, Activities.recordingOf, Activities.startedAt, Activities.record, Activities.visibility)
-                .where {
-                    (Activities.recordingOf inList primaries.keys) and visibleTo(viewer)
-                }
+                .where { (Activities.recordingOf inList primaries.keys) and visibleTo(viewer) }
                 .orderBy(Activities.startedAt to SortOrder.ASC, Activities.uri to SortOrder.ASC)
                 .filter { primaries[it[Activities.recordingOf]] == it[Activities.visibility] }
                 .groupBy({ it[Activities.recordingOf].orEmpty() }) {
@@ -523,7 +521,6 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
 
 class XrpcError(val status: Int, val error: String, override val message: String, override val cause: Throwable? = null) :
     Exception(message, cause)
-
 
 /**
  * The indexer kept only photos it can serve (see `Indexer.boundedPhotos`). A non-public activity's photos get URLs signed for [viewer];

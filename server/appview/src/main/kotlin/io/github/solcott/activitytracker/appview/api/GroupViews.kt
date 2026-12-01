@@ -60,7 +60,8 @@ internal fun JdbcTransaction.partnersOf(
         rule: Op<Boolean>,
         alsoSeen: Op<Boolean>? = null,
     ) =
-        pairs.join(Activities, JoinType.INNER, theirs, Activities.uri)
+        pairs
+            .join(Activities, JoinType.INNER, theirs, Activities.uri)
             .select(mine, theirs, theirAuthor, at)
             .where {
                 val seen = visibleTo(viewer, visibility = theirTier)
@@ -88,7 +89,12 @@ internal fun JdbcTransaction.partnersOf(
         side(ActivityGroupPairs, mine, theirs, theirAuthor, theirTier, ActivityGroupPairs.matchedAt, rule)
     val rows =
         groupSide(ActivityGroupPairs.activityA, ActivityGroupPairs.activityB, ActivityGroupPairs.authorB, ActivityGroupPairs.visibilityB) +
-            groupSide(ActivityGroupPairs.activityB, ActivityGroupPairs.activityA, ActivityGroupPairs.authorA, ActivityGroupPairs.visibilityA) +
+            groupSide(
+                ActivityGroupPairs.activityB,
+                ActivityGroupPairs.activityA,
+                ActivityGroupPairs.authorA,
+                ActivityGroupPairs.visibilityA,
+            ) +
             inviteSide(
                 ActivityInvitePairs.originalUri,
                 ActivityInvitePairs.copyUri,

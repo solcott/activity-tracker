@@ -39,7 +39,9 @@ internal class StretchCells<T>(lines: List<TaggedLine<T>>, private val nearM: Do
 
     /** The tags of the lines with a stretch within [nearM] of [point] that [filter] keeps, once each. */
     fun near(point: GeoPoint, filter: (T) -> Boolean = { true }): Set<T> =
-        stretchesAt(point).filter { filter(it.tag) && SegmentGeometry.toSegmentMeters(point, it.a, it.b) <= nearM }.mapTo(LinkedHashSet()) { it.tag }
+        stretchesAt(point)
+            .filter { filter(it.tag) && SegmentGeometry.toSegmentMeters(point, it.a, it.b) <= nearM }
+            .mapTo(LinkedHashSet()) { it.tag }
 
     /** The tag of the line with the nearest stretch to [point] within [nearM], the first by [tieBreak] on a tie; null when none is. */
     fun nearest(point: GeoPoint, tieBreak: Comparator<in T>): T? =

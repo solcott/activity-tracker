@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
-import io.github.solcott.activitytracker.appview.index.MAX_SPORT_LENGTH
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
+import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
+import io.github.solcott.activitytracker.appview.index.MAX_SPORT_LENGTH
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -162,4 +162,3 @@ private fun validMemberRows(where: () -> Op<Boolean>) =
                     Activities.visibility,
                 )
         }
-
