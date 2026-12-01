@@ -53,6 +53,9 @@ struct DesignSnapshotTests {
 
     @Test func ratings() { assertAppSnapshot(of: DesignGallery.ratings, size: CGSize(width: 393, height: 220), named: "ratings") }
     @Test func charts() { assertAppSnapshot(of: DesignGallery.charts, size: CGSize(width: 393, height: 800), named: "charts") }
+    @Test func breakCharts() {
+        assertAppSnapshot(of: DesignGallery.breakCharts, size: CGSize(width: 393, height: 600), named: "breakCharts")
+    }
     @Test func stepCharts() {
         assertAppSnapshot(of: DesignGallery.stepCharts, size: CGSize(width: 393, height: 520), named: "stepCharts")
     }

@@ -354,6 +354,16 @@
             }
         }
 
+        /// Break charts: the sample ride's heart rate with its pause and dropout labelled, the same with the readout inside the pause, and a
+        /// line whose three close pauses share one label beside a dropout labelled on its own.
+        static var breakCharts: some View {
+            List {
+                LineChartView(chart: Samples.heartRateChart)
+                LineChartView(chart: Samples.heartRateChart, selectedBreak: 0)
+                LineChartView(chart: Samples.clusteredChart)
+            }
+        }
+
         /// Step charts: a threshold's steps with its dots and values, the same with a readout, and its sparkline.
         static var stepCharts: some View {
             List {
@@ -668,6 +678,7 @@
     #Preview("Trail ratings") { DesignGallery.ratings }
     #Preview("Charts") { DesignGallery.charts }
     #Preview("Activity charts") { DesignGallery.activityCharts }
+    #Preview("Break charts") { DesignGallery.breakCharts }
     #Preview("Step charts") { DesignGallery.stepCharts }
     #Preview("Layered charts") { DesignGallery.layeredCharts }
     #Preview("Strips") { DesignGallery.strips }

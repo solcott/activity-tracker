@@ -10,9 +10,11 @@ import UIKit
 /// everything, more lines on the same scale in their own colours (a pair's right leg, another tank, a dive's ceiling), marked moments
 /// with their labels (a gas switch, or a warning in red along the bottom), and a fill above the line instead of below (a dive's depth,
 /// filled up to the surface), and stretches marked along the bottom in their rating colours, a selected one shaded over the chart (a
-/// trail's segments along its profile). Tapping or dragging
-/// sideways across it marks the nearest point and shows Kotlin's readout for it over the chart, staying where the finger left it; a
-/// mostly vertical drag scrolls the page instead and hides it (`ChartScrub`, through a UIKit pan that begins only sideways, since a
+/// trail's segments along its profile), and where the line breaks a faint hatched band with its label at the top ("Paused 4:12", "No
+/// heart rate"), bands too close to label apart sharing one label centred over them (`LineChart.breakLabels`, the shared chart's rule).
+/// Tapping or dragging sideways across it marks the nearest point and shows Kotlin's readout for it over the chart, staying where the
+/// finger left it, or inside a band the band's own ("Paused 4:12 · 56:20–1:00:32"); a mostly vertical drag scrolls the page instead and
+/// hides it (`ChartScrub`, through a UIKit pan that begins only sideways, since a
 /// SwiftUI drag over a list row takes the list's scroll). VoiceOver reads it as one element, Kotlin's description.
 ///
 /// Everything it shows is the value's; this only lays it out, so a page passes a chart and a height and nothing else.
@@ -23,19 +25,29 @@ struct LineChartView: View, Equatable {
     let onScrub: ((Double?) -> Void)?
 
     @State private var selected: Int32?
+    /// The x the finger is at while it's inside a break, and that break's index: the readout is the break's there.
+    @State private var inBreak: BreakSelection?
+    @Environment(\.colorScheme) private var colorScheme
 
     /// `selected` marks a point from the start, for a gallery or snapshot showing the readout. A chart that isn't `interactive` (a
     /// sparkline in a tile) shows no readout and leaves every touch to what holds it. `onScrub` hears the x of the point the readout
     /// marks as it moves, and nil when it goes (a trail's profile marking the map, segments/path-profile).
+    /// `selectedBreak` shows the readout inside that break from the start, at its middle.
     init(
         chart: LineChart, height: CGFloat = 140, selected: Int32? = nil, interactive: Bool = true,
-        onScrub: ((Double?) -> Void)? = nil
+        selectedBreak: Int32? = nil, onScrub: ((Double?) -> Void)? = nil
     ) {
         self.chart = chart
         self.height = height
         self.interactive = interactive
         self.onScrub = onScrub
         _selected = State(initialValue: selected)
+        _inBreak = State(
+            initialValue: selectedBreak.flatMap { index in
+                guard index >= 0, index < chart.breakCount else { return nil }
+                let mark = chart.breakAt(index: index)
+                return BreakSelection(index: index, x: (mark.from + mark.to) / 2)
+            })
     }
 
     /// The same chart object at the same size draws the same, so a page's update that hands it back again (a card's charts kept across
@@ -51,6 +63,7 @@ struct LineChartView: View, Equatable {
         // Each layer is its own typed builder: one builder holding them all took the type checker seconds, past CI's limit.
         Chart {
             backdropMarks()
+            breakMarks()
             shadeMarks()
             lineMarks(points)
             otherLineMarks()
@@ -77,6 +90,12 @@ struct LineChartView: View, Equatable {
             }
         }
         .chartOverlay { proxy in
+            GeometryReader { geometry in
+                ChartBreakLabelsView(chart: chart, proxy: proxy, geometry: geometry)
+            }
+            .allowsHitTesting(false)
+        }
+        .chartOverlay { proxy in
             if interactive {
                 GeometryReader { geometry in
                     Rectangle().fill(.clear).contentShape(Rectangle())
@@ -85,7 +104,10 @@ struct LineChartView: View, Equatable {
                         .gesture(
                             ChartScrubGesture(
                                 moved: { location in select(location, proxy: proxy, geometry: geometry) },
-                                scrolled: { selected = nil }))
+                                scrolled: {
+                                    selected = nil
+                                    inBreak = nil
+                                }))
                 }
             }
         }
@@ -110,6 +132,20 @@ struct LineChartView: View, Equatable {
                 AreaMark(x: .value("x", point.x), yStart: .value("y", bottom), yEnd: .value("y", point.y), series: .value("piece", series))
                     .foregroundStyle(Color(.label).opacity(0.12))
             }
+        }
+    }
+
+    /// Each break as a faint band hatched at 45° over the chart's whole height, under the line, as the shared chart draws it.
+    @ChartContentBuilder
+    private func breakMarks() -> some ChartContent {
+        let breaks: [ChartBreakMark] = (0..<chart.breakCount).map { chart.breakAt(index: $0) }
+        let hatch = ChartHatch.paint(dark: colorScheme == .dark)
+        ForEach(Array(breaks.enumerated()), id: \.offset) { _, mark in
+            RectangleMark(
+                xStart: .value("x", mark.from), xEnd: .value("x", mark.to),
+                yStart: .value("y", chart.axis.min), yEnd: .value("y", chart.axis.max)
+            )
+            .foregroundStyle(hatch)
         }
     }
 
@@ -244,10 +280,18 @@ struct LineChartView: View, Equatable {
         }
     }
 
-    /// The marked point, with Kotlin's readout for it over the chart.
+    /// The marked point, with Kotlin's readout for it over the chart; inside a break, the guideline at the finger with the break's.
     @ChartContentBuilder
     private func selectionMarks(_ points: [LinePoint]) -> some ChartContent {
-        if let selected, Int(selected) < points.count {
+        if let inBreak {
+            let readout: String = AppStrings.string(chart.breakAt(index: inBreak.index).readout)
+            RuleMark(x: .value("x", inBreak.x)).foregroundStyle(Color(.secondaryLabel)).lineStyle(StrokeStyle(lineWidth: 1))
+            PointMark(x: .value("x", inBreak.x), y: .value("y", (chart.axis.min + chart.axis.max) / 2))
+                .symbolSize(0)
+                .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                    ChartReadoutLabel(text: readout)
+                }
+        } else if let selected, Int(selected) < points.count {
             let point = points[Int(selected)]
             let readout: String = AppStrings.string(chart.readouts.elements(as: (any AppText).self)[Int(selected)])
             RuleMark(x: .value("x", point.x)).foregroundStyle(Color(.secondaryLabel)).lineStyle(StrokeStyle(lineWidth: 1))
@@ -264,11 +308,87 @@ struct LineChartView: View, Equatable {
     private func select(_ location: CGPoint?, proxy: ChartProxy, geometry: GeometryProxy) {
         guard let location, let plot = proxy.plotFrame else {
             selected = nil
+            inBreak = nil
             return
         }
         let origin = geometry[plot].origin
         guard let x: Double = proxy.value(atX: location.x - origin.x) else { return }
         selected = chart.nearest(x: x)
+        let index = chart.breakIndexAt(x: x)
+        inBreak = index >= 0 ? BreakSelection(index: index, x: x) : nil
+    }
+}
+
+/// Where the finger is inside a break: the break's index and the x it's at.
+private struct BreakSelection: Equatable {
+    let index: Int32
+    let x: Double
+}
+
+/// The labels over a chart's breaks at the top of its plot, placed and grouped by Kotlin's rule (`LineChart.breakLabels`): each band's
+/// own, or one centred over a cluster of bands too close to label apart ("3 pauses · 6:40").
+private struct ChartBreakLabelsView: View {
+    let chart: LineChart
+    let proxy: ChartProxy
+    let geometry: GeometryProxy
+
+    var body: some View {
+        if chart.breakCount > 0, let plot = proxy.plotFrame {
+            let frame = geometry[plot]
+            let marks: [ChartBreakMark] = (0..<chart.breakCount).map { chart.breakAt(index: $0) }
+            let texts = marks.map { AppStrings.string($0.label) }
+            let bands: [PixelSpan] = marks.map { mark in
+                let a = (proxy.position(forX: mark.from) ?? 0) + frame.minX
+                let b = (proxy.position(forX: mark.to) ?? 0) + frame.minX
+                return PixelSpan(from: Float(min(a, b)), to: Float(max(a, b)))
+            }
+            let labels = chart.breakLabels(bandsPx: bands, labelWidths: texts.map { Float(Self.width($0)) }, gapPx: 8)
+            ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
+                let text =
+                    label.first == label.last
+                    ? texts[Int(label.first)] : AppStrings.string(chart.breakCluster(first: label.first, last: label.last))
+                let half = Self.width(text) / 2
+                Text(verbatim: text)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .position(
+                        x: min(max(CGFloat(label.centre), frame.minX + half), frame.maxX - half),
+                        y: frame.minY + 2 + Self.lineHeight / 2)
+            }
+        }
+    }
+
+    private static let font = UIFont.preferredFont(forTextStyle: .caption2)
+    private static var lineHeight: CGFloat { font.lineHeight }
+
+    static func width(_ text: String) -> CGFloat { ceil((text as NSString).size(withAttributes: [.font: font]).width) }
+}
+
+/// The 45° hatch a break's band is filled with: faint lines in the separator's colour, as the shared chart's `outlineVariant`.
+enum ChartHatch {
+    private static let light = tile(dark: false)
+    private static let dark = tile(dark: true)
+
+    static func paint(dark isDark: Bool) -> ImagePaint { ImagePaint(image: Image(uiImage: isDark ? dark : light), scale: 1) }
+
+    private static func tile(dark: Bool) -> UIImage {
+        let size = CGSize(width: 6, height: 6)
+        let color = UIColor.separator.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let path = UIBezierPath()
+            // A line from the bottom left to the top right, and the corners' pieces, so the tiles join into unbroken diagonals.
+            path.move(to: CGPoint(x: 0, y: size.height))
+            path.addLine(to: CGPoint(x: size.width, y: 0))
+            path.move(to: CGPoint(x: -1, y: 1))
+            path.addLine(to: CGPoint(x: 1, y: -1))
+            path.move(to: CGPoint(x: size.width - 1, y: size.height + 1))
+            path.addLine(to: CGPoint(x: size.width + 1, y: size.height - 1))
+            path.lineWidth = 1
+            color.setStroke()
+            path.stroke()
+            _ = context
+        }
     }
 }
 

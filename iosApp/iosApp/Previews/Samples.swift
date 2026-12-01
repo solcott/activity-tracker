@@ -164,6 +164,8 @@
         /// Threshold history's step chart and sparkline (ios-native-leftovers).
         static var stepChart: LineChart { AppPackage.chart.LineChartSamples.shared.steps }
         static var sparklineChart: LineChart { AppPackage.chart.LineChartSamples.shared.sparkline }
+        /// A heart rate line whose three close pauses share a label, then a dropout labelled on its own.
+        static var clusteredChart: LineChart { AppPackage.chart.LineChartSamples.shared.clustered }
 
         /// The rest of the activity page (ios-native-activity-rest): every chart the samples with more charts and the dive draw, the
         /// combined ride's page for its edit sheet, and the screens the page opens in each state they show.
