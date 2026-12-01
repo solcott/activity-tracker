@@ -133,7 +133,7 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
                 }
                 IdentityCard(state)
                 DetailsCard(state)
-                AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+                AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }
             }
         }
     }
@@ -359,10 +359,12 @@ private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modif
             state.approveFollowers,
             { state.eventSink(EditProfileEvent.ApproveFollowersChanged(it)) },
             enabled = state.loaded && !state.saving,
-            placement = HighlightPlacement.Bleed,
+            // The card's first row fills it on hover (DESIGN.md "Card rows").
+            placement = HighlightPlacement.Fill,
         )
         Text(
             stringResource(Res.string.edit_profile_approve_followers_help),
+            Modifier.padding(bottom = 12.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

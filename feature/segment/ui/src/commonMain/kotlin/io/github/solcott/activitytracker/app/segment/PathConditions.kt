@@ -45,15 +45,17 @@ internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit,
 
 @Composable
 private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Unit) {
-    Column(Modifier.padding(vertical = 12.dp)) {
-        card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) }
+    // Each segment's row fills the card on hover (DESIGN.md "Card rows"); the band and photos pad themselves.
+    Column(Modifier.padding(bottom = if (card.photos.isNotEmpty()) 12.dp else 0.dp)) {
+        card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp)) }
         card.segments.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Gutter)
+                    .padding(horizontal = 16.dp)
+                    .highlight(placement = HighlightPlacement.Fill)
                     .clickable { send(PathEvent.Open(AtUri(row.uri))) }
-                    .highlightInset(),
+                    .highlightInset(placement = HighlightPlacement.Fill),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

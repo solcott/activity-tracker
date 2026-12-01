@@ -45,11 +45,11 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -244,16 +244,14 @@ private fun About(state: ProfileState) {
     if (rows.isEmpty()) return
     Column {
         AppSectionHeader(ProfileTexts.about.string(), gap = AppSectionHeaderGap)
-        AppCard {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                rows.forEachIndexed { index, fact ->
-                    if (index > 0) AppStripDivider()
-                    FactRow(fact)
-                }
-                if (state.offersAddDetails) {
-                    AppStripDivider()
-                    AddDetailsRow { state.eventSink(ProfileEvent.EditProfile) }
-                }
+        AppStripCard {
+            rows.forEachIndexed { index, fact ->
+                if (index > 0) AppStripDivider()
+                FactRow(fact)
+            }
+            if (state.offersAddDetails) {
+                AppStripDivider()
+                AddDetailsRow { state.eventSink(ProfileEvent.EditProfile) }
             }
         }
         if (rows.any { it.audience != null }) {
@@ -294,9 +292,9 @@ private fun FactRow(fact: ProfileFact) {
 private fun AddDetailsRow(onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Bleed)
+            .highlight(placement = HighlightPlacement.Fill)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(),
+            .highlightInset(placement = HighlightPlacement.Fill),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

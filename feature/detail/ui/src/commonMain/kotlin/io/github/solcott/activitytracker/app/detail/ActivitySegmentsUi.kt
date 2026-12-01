@@ -70,10 +70,14 @@ fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, 
     Column(modifier) {
         AppSectionHeader(stringResource(Res.string.detail_section_lifts))
         AppCard {
-            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
+            // Each lift's row fills the card on hover (DESIGN.md "Card rows").
+            Column(Modifier.padding(horizontal = CARD_PADDING)) {
                 lifts.forEach { lift ->
                     Row(
-                        Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Bleed).clickable { onOpen(lift) }.highlightInset(),
+                        Modifier.fillMaxWidth()
+                            .highlight(placement = HighlightPlacement.Fill)
+                            .clickable { onOpen(lift) }
+                            .highlightInset(placement = HighlightPlacement.Fill),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

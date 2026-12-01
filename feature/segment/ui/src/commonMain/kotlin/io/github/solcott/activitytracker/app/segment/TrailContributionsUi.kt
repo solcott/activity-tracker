@@ -171,10 +171,12 @@ private fun TrailPickerSheet(picker: TrailPicker, send: (TrailEvent) -> Unit) {
 @Composable
 private fun PickRow(option: TrailPickOption, selected: Boolean, onPick: () -> Unit) {
     Row(
+        // A row of the card of options, filling it on hover (DESIGN.md "Card rows").
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Gutter)
+            .padding(horizontal = 16.dp)
+            .highlight(placement = HighlightPlacement.Fill)
             .selectable(selected = selected, enabled = !option.current, role = Role.RadioButton, onClick = onPick)
-            .highlightInset(clickable = !option.current)
+            .highlightInset(clickable = !option.current, placement = HighlightPlacement.Fill)
             .heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
