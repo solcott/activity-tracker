@@ -307,6 +307,20 @@ The redesigns' main move: a card shows what it holds on one line and opens in pl
 - **Accessibility:** the whole line is one control with the strip's name that says whether it's open.
 - **Not a strip:** a tree of sections on a map sheet stays a list; a page link stays a row.
 
+### Choices in a strip
+- **Two short choices** (Metric / Imperial): a segmented control, in the row or in the open strip.
+- **Three or more, or any label that won't fit a phone at large text:** the open strip lists the choices as rows, one per choice, each with a radio and a one-line description of what it means (Followers: "People who follow you"). The whole row is the tap target, and labels and lines wrap freely.
+- **Never** a segmented control that truncates or wraps, and never the meaning of the choices in a paragraph under them.
+- The strip's summary names the current choice.
+
+### Explanations
+A setting or consent says what it does in one line under its title. The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, which opens it in place. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. A page's intro is a footer-style note under a heading, not a paragraph above the cards.
+
+### Settings search
+Settings opens with a search field over its cards.
+- **What it finds:** a match is any setting on any page, found by its name or by what it controls ("heart" finds Heart rate in Activity defaults and the heart rate zones).
+- **How matches show:** grouped under their page's name, each drawn as the setting itself (its strip, toggle or row), so it can be changed in the results without opening the page. A match that is a page opens it.
+
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
 - **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
@@ -387,6 +401,8 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** build Save, Manual activity, a single import and Edit activity from the one activity form.
 - **Do** put items that need a decision first, with a count and a filter to them.
 - **Do** draw a status as an ink icon, and say it in words when it changes.
+- **Do** list three or more choices as rows in their strip, each with a line saying what it means.
+- **Do** fold a long explanation under More, after one line of its own.
 
 ### Don't:
 - **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
@@ -400,3 +416,4 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** tint the light neutrals violet; they're plain grey by design.
 - **Don't** put form fields on a live capture screen; they wait for the Save step.
 - **Don't** let a filter hide items by default; list everything until the athlete narrows it.
+- **Don't** squeeze long or many choices into a segmented control.
