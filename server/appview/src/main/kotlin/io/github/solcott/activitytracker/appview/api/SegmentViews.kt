@@ -920,10 +920,10 @@ class SegmentViews(
      * why they aren't ranked (segments/segment-efforts).
      */
     suspend fun activitySegments(viewer: Did?, params: GetActivitySegments.Params): GetActivitySegments.Output = db.tx {
-        requireVisibleActivity(params.activity.value, viewer)
+        val author = requireVisibleActivity(params.activity.value, viewer)
         val efforts = effortViews(viewer, SegmentEfforts.activityUri eq params.activity.value)
         val sport = Activities.select(Activities.sport).where { Activities.uri eq params.activity.value }.first()[Activities.sport]
-        val own = viewer != null && params.activity.authority == viewer.value
+        val own = viewer != null && author == viewer.value
         val reasons = if (own) notRankedReasons(params.activity.value) else emptyMap()
         // Only an active run has boards, and only the fastest of this activity's efforts on a board can be the athlete's entry on it, so
         // the rest skip the board queries.
