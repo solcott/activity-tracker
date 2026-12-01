@@ -35,6 +35,9 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
@@ -48,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetPath
@@ -71,6 +75,7 @@ import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
@@ -141,6 +146,15 @@ fun Route.xrpcRoutes(
     xrpcViewerQuery(GetMutes.method, verifier) { params, viewer -> graph.mutes(viewer, params) }
     // The managing-app callout from an athlete's PDS, whose token is addressed to the managing app rather than the AppView.
     xrpcViewerQuery(ManagedSpace.CheckAccess.method, managingAppVerifier) { params, issuer -> spaceAccess.check(issuer, params) }
+}
+
+/** Clubs ([ClubViews], clubs/club-page, clubs/club-search). */
+fun Route.clubRoutes(clubs: ClubViews, verifier: ServiceAuthVerifier) {
+    xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
+    xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
+    xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.clubViews(viewer, params) }
+    xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }
+    xrpcQuery(GetMembers.method, verifier) { params, viewer -> clubs.members(viewer, params) }
 }
 
 /** Segments and the efforts on them ([SegmentViews]). */

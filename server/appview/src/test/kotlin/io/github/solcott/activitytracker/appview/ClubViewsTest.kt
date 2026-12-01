@@ -1,0 +1,244 @@
+package io.github.solcott.activitytracker.appview
+
+import io.github.solcott.activitytracker.appview.index.ensureClub
+import io.github.solcott.activitytracker.appview.index.setConfirmation
+import io.github.solcott.activitytracker.appview.index.updateClubAccess
+import io.github.solcott.activitytracker.appview.index.upsertClubRecord
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.testApplication
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+
+/** Club pages, member lists, My clubs and search (clubs/club-membership, clubs/club-search, clubs/club-page), served per viewer. */
+class ClubViewsTest : SpaceSyncFixture() {
+    private val now = clock.now.toEpochMilliseconds()
+
+    /** Seeds a club as its spaces would: about, config, policies, profile, and memberships with confirmations for [confirmed]. */
+    @Suppress("LongParameterList")
+    private fun club(
+        did: String,
+        name: String,
+        joinPolicy: String = JoinPolicy.APPROVAL,
+        metaPublic: Boolean = true,
+        membersPublic: Boolean = false,
+        unlisted: Boolean = false,
+        sports: List<String> = listOf("ride"),
+        home: Pair<Int, Int>? = null,
+        memberships: Map<String, List<String>> = emptyMap(),
+        confirmed: Set<String> = memberships.keys,
+    ) =
+        transaction(db) {
+            val club = Did(did)
+            val meta = SpaceUri.of(club, Nsid.ATGRP_META, "self")
+            val members = SpaceUri.of(club, Nsid.ATGRP_MEMBERS, "self")
+            val clubSpace = SpaceUri.of(club, Nsid.SPACE_CLUB, "self")
+            ensureClub(club, now, "${did.substringAfterLast(':')}.clubs.test")
+            upsertClubRecord(meta, Nsid.ATGRP_ABOUT, "self", json("""{"${'$'}type":"org.atgrp.about","displayName":"$name"}"""), now)
+            upsertClubRecord(meta, Nsid.ATGRP_CONFIG, "self", json("""{"${'$'}type":"org.atgrp.config","joinPolicy":"$joinPolicy"}"""), now)
+            upsertClubRecord(meta, POLICY, "self", policy(metaPublic), now)
+            upsertClubRecord(members, POLICY, "self", policy(membersPublic), now)
+            val homeJson = home?.let { (lat, lng) -> ""","homeLocation":{"lat":$lat,"lng":$lng,"name":"Somewhere"}""" }.orEmpty()
+            upsertClubRecord(
+                clubSpace,
+                Nsid.CLUB_PROFILE,
+                "self",
+                json(
+                    """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":[${sports.joinToString { "\"$it\"" }}],""" +
+                        """"createdAt":"2026-10-14T07:00:00Z","unlisted":$unlisted$homeJson}""",
+                ),
+                now,
+            )
+            upsertClubRecord(
+                members,
+                Nsid.ATGRP_RULE,
+                "3kr1",
+                json("""{"${'$'}type":"org.atgrp.rule","title":"No drop","text":"We regroup."}"""),
+                now,
+            )
+            memberships.forEach { (member, roles) ->
+                upsertClubRecord(
+                    members,
+                    Nsid.ATGRP_MEMBERSHIP,
+                    member,
+                    json(
+                        """{"${'$'}type":"org.atgrp.membership","roles":[${roles.joinToString { "\"$it\"" }}],""" +
+                            """"createdAt":"2026-10-14T07:00:00Z"}""",
+                    ),
+                    now,
+                )
+            }
+            confirmed.forEach { setConfirmation(club, Did(it), "3m1", present = true, now = now) }
+            updateClubAccess(club, members, synced = true, now = now)
+        }
+
+    private fun json(text: String) = AtJson.parseToJsonElement(text).jsonObject
+
+    private fun policy(public: Boolean) =
+        json("""{"${'$'}type":"$POLICY","policy":{"${'$'}type":"org.atgrp.policy","grants":[],"publicRead":$public}}""")
+
+    private fun profile(did: String) =
+        commit(did, Nsid.ACTOR_PROFILE, "self", """{"${'$'}type":"${Nsid.ACTOR_PROFILE}","displayName":"${did.substringAfterLast(':')}"}""")
+
+    private suspend fun HttpClient.query(nsid: String, query: String, viewer: String?): HttpResponse =
+        get("/xrpc/$nsid?$query") {
+            viewer?.let { header(HttpHeaders.Authorization, "Bearer ${keys.getValue(it).serviceJwt(it, service, nsid)}") }
+        }
+
+    private inline fun <reified T> decode(text: String, serializer: kotlinx.serialization.KSerializer<T>): T =
+        AtJson.decodeFromString(serializer, text)
+
+    private suspend fun HttpClient.page(club: String, viewer: String?) =
+        decode(query(Nsid.CLUB_GET_CLUB, "club=$club", viewer).bodyAsText(), GetClub.Output.serializer()).club
+
+    @Test
+    fun theAppViewAndLoneHalvesAreNeverMembers() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            memberships = mapOf(alice to listOf("owner", "member"), service to listOf("member", "app"), carol to listOf("member")),
+            confirmed = setOf(alice, service, "did:plc:mallory"),
+        )
+
+        val page = client.page(CLUB, bob)
+        // Alice only: the AppView's app membership, carol's lone membership and mallory's lone confirmation don't count.
+        assertEquals(1, page.basic.memberCount)
+        assertEquals(ClubAccess.FULL, page.basic.access)
+        assertNull(page.basic.viewer)
+
+        val aliceView = client.page(CLUB, alice).basic.viewer!!
+        assertTrue(aliceView.member)
+        assertEquals(listOf("owner", "member"), aliceView.roles)
+        // Carol was admitted but hasn't confirmed: her client writes it.
+        assertEquals(true, client.page(CLUB, carol).basic.viewer?.unconfirmed)
+    }
+
+    @Test
+    fun membersOnlyListsShowTheCountButNoRows() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member"), carol to listOf("moderator", "member")))
+
+        val outsider = client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", bob)
+        assertEquals(HttpStatusCode.Forbidden, outsider.status)
+        val page = client.page(CLUB, bob)
+        assertEquals(2, page.basic.memberCount)
+        assertTrue(page.rules.isEmpty(), "rules are in the members space too")
+
+        val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", alice).bodyAsText(), GetMembers.Output.serializer())
+        assertEquals(listOf(alice, carol), members.members.map { it.actor.did.value }, "owners first")
+        assertEquals(listOf(listOf("owner"), listOf("moderator")), members.members.map { it.roles }, "only the labelled roles")
+        assertEquals(listOf("No drop"), client.page(CLUB, alice).rules.map { it.title })
+    }
+
+    @Test
+    fun aBlockHidesAMemberButNotFromTheCount() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersPublic = true,
+            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member")),
+        )
+        commit(
+            alice,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb1",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$bob","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+
+        val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", alice).bodyAsText(), GetMembers.Output.serializer())
+        assertEquals(listOf(alice), members.members.map { it.actor.did.value })
+        assertEquals(2, client.page(CLUB, alice).basic.memberCount)
+        // Anyone may list a club that shows its members to anyone.
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", carol).status)
+    }
+
+    @Test
+    fun aPrivateClubShowsOutsidersOnlyItsHandle() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Secret Squad", metaPublic = false, memberships = mapOf(alice to listOf("owner", "member")))
+
+        val outsider = client.page(CLUB, bob)
+        assertEquals("club.clubs.test", outsider.basic.displayName)
+        assertEquals(ClubVisibility.PRIVATE, outsider.basic.visibility)
+        assertEquals(0, outsider.basic.memberCount)
+        assertEquals("Secret Squad", client.page(CLUB, alice).basic.displayName)
+        assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB, "club=did:plc:nobody", bob).status)
+    }
+
+    @Test
+    fun anUnknownJoinPolicyReadsAsInviteOnly() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", joinPolicy = "lottery")
+        assertEquals(JoinPolicy.INVITE, client.page(CLUB, bob).basic.joinPolicy)
+    }
+
+    @Test
+    fun myClubsListOnlyConfirmedMemberships() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Draper Dirt", memberships = mapOf(alice to listOf("member")), confirmed = emptySet())
+        val mine = decode(client.query(Nsid.CLUB_GET_CLUBS, "", alice).bodyAsText(), GetClubs.Output.serializer())
+        assertEquals(listOf(CLUB), mine.clubs.map { it.did.value })
+    }
+
+    @Test
+    fun searchListsPublicClubsBySportAndDistance() = testApplication {
+        application { appView(config, db, verifier) }
+        // Salt Lake City is at about 40.76, -111.89; Draper is 25 km south, Park City 40 km east.
+        club(CLUB, "Lone Péak Riders", home = 405_200_000 to -1_118_600_000, memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Park City Pedalers", home = 406_500_000 to -1_114_900_000)
+        club("did:plc:runners", "Wasatch Runners", sports = listOf("run"), home = 407_600_000 to -1_118_900_000)
+        club("did:plc:hidden", "Lone Peak Unlisted", unlisted = true)
+        club("did:plc:private", "Lone Peak Private", metaPublic = false)
+
+        suspend fun search(query: String, viewer: String = bob) =
+            decode(client.query(Nsid.CLUB_SEARCH_CLUBS, query, viewer).bodyAsText(), SearchClubs.Output.serializer()).clubs
+
+        assertEquals(listOf(CLUB), search("q=lone%20peak").map { it.did.value }, "accents ignored; unlisted and private left out")
+        val near = search("sports=ride&lat=407600000&lng=-1118900000")
+        assertEquals(listOf(CLUB, OTHER), near.map { it.did.value }, "ride clubs, nearest first")
+        assertTrue(near.first().distance!! in 20_000..30_000, "${near.first().distance}")
+
+        // A block between the viewer and a club's owner leaves the club out.
+        profile(alice)
+        commit(
+            alice,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb1",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$bob","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+        assertEquals(emptyList(), search("q=lone%20peak").map { it.did.value })
+        assertEquals(listOf(CLUB), search("q=lone%20peak", viewer = carol).map { it.did.value })
+    }
+
+    private companion object {
+        const val CLUB = "did:plc:club"
+        const val OTHER = "did:plc:other"
+        const val POLICY = "com.atproto.space.policy"
+    }
+}
