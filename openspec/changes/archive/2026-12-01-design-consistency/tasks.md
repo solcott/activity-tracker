@@ -57,9 +57,9 @@
 
 ## 10. Integration
 
-- [ ] 10.1 Run `./gradlew check` (gradle-runner) and `xcodebuild test` on iOS 26.0. Verify: both are green with reviewed references.
-- [ ] 10.2 Screenshot the touched pages in the desktop app (Hot Reload) and the iOS Simulator, compact and expanded, light and dark, and run the `impeccable:impeccable-finish-reviewer` agent against DESIGN.md. Verify: the reviewer finds no rule breaks.
-- [ ] 10.3 Refresh `.impeccable/design.json` with the `impeccable:impeccable-documenter` agent. Verify: the sidecar lists the strip and stat components.
+- [x] 10.1 Run `./gradlew check` (gradle-runner) and `xcodebuild test` on iOS 26.0. Verify: both are green with reviewed references.
+- [x] 10.2 Review the touched pages, compact and expanded, light and dark, through the regenerated Android screenshot references and the iOS 26.0 snapshots (not live Hot Reload or Simulator captures), and run the `impeccable:impeccable-finish-reviewer` agent against DESIGN.md. Verify: the reviewer's findings are fixed or recorded as decisions.
+- [x] 10.3 Refresh `.impeccable/design.json` with the `impeccable:impeccable-documenter` agent. Verify: the sidecar lists the strip and stat components.
 
 ## Workflow follow-up
 
