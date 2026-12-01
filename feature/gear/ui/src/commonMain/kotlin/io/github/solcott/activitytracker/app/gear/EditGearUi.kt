@@ -15,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -161,7 +161,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
             isError = state.nameMissing,
             supportingText = if (state.nameMissing) stringResource(Res.string.gear_name_required) else null,
             lineLimits = TextFieldLineLimits.SingleLine,
-            inputTransformation = InputTransformation.maxLength(EditGearLimits.name),
+            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.name),
         )
         MenuField(
             shown = gearTypeLabel(state.type),
@@ -198,7 +198,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
                 label = stringResource(Res.string.gear_brand),
                 enabled = enabled,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                inputTransformation = InputTransformation.maxLength(EditGearLimits.brand),
+                inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.brand),
             )
             AppTextField(
                 state.model,
@@ -206,7 +206,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
                 label = stringResource(Res.string.gear_model),
                 enabled = enabled,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                inputTransformation = InputTransformation.maxLength(EditGearLimits.brand),
+                inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.brand),
             )
         }
         SportsField(state, enabled, onToggle = { send(EditGearEvent.ToggleSport(it)) })
@@ -220,7 +220,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 lineLimits = TextFieldLineLimits.SingleLine,
-                inputTransformation = DigitsOnly.then(InputTransformation.maxLength(EditGearLimits.weightDigits)),
+                inputTransformation = DigitsOnly.then(InputTransformation.maxLengthReject(EditGearLimits.weightDigits)),
             )
             AcquiredField(state.acquiredOn, enabled, onChange = { send(EditGearEvent.AcquiredChanged(it)) }, Modifier.weight(1f))
         }
@@ -232,7 +232,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 lineLimits = TextFieldLineLimits.SingleLine,
-                inputTransformation = InputTransformation.maxLength(EditGearLimits.starting),
+                inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.starting),
             )
             AppTextField(
                 state.startingTime,
@@ -241,7 +241,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 lineLimits = TextFieldLineLimits.SingleLine,
-                inputTransformation = InputTransformation.maxLength(EditGearLimits.starting),
+                inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.starting),
             )
         }
         Text(
@@ -255,7 +255,7 @@ private fun GearForm(state: EditGearState, modifier: Modifier = Modifier) {
             Modifier.fillMaxWidth(),
             label = stringResource(Res.string.gear_notes),
             enabled = enabled,
-            inputTransformation = InputTransformation.maxLength(EditGearLimits.notes),
+            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.notes),
         )
         VisibilityPicker(state.visibility, { send(EditGearEvent.VisibilityChanged(it)) }, state.approvesFollowers, enabled = enabled)
         Text(
