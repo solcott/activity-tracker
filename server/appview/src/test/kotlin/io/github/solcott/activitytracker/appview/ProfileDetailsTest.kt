@@ -33,7 +33,11 @@ import io.ktor.server.testing.testApplication
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
@@ -136,6 +140,12 @@ class ProfileDetailsTest {
         val future = client.profile(null)
         assertNull(future.sports)
         assertNull(future.createdAt)
+
+        // A phone a little fast dates its sign-up just after it's indexed: shown, as when it was indexed.
+        val ahead = Clock.System.now() + 30.seconds
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"createdAt":"$ahead"}""", op = "update")
+        val skewed = assertNotNull(client.profile(null).createdAt)
+        assertTrue(skewed < ahead, "clamped to when it was indexed")
 
         commit(alice, Nsid.ACTOR_PROFILE, "self", """{"sports":["swim"],"createdAt":"2025-03-04T10:00:00Z"}""", op = "update")
         commit(alice, Nsid.ACTOR_PROFILE, "self", null, op = "delete")

@@ -975,6 +975,11 @@ private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author:
     }
 }
 
+/**
+ * How far ahead of the AppView's clock a profile's `createdAt` may be and still be shown (as now): a client clock running a little fast.
+ */
+private const val PROFILE_CREATED_AT_SKEW_MS = 10 * 60 * 1000L
+
 /** Writes every profile column of [author] from [record], or clears them all when it's deleted (null), so no column outlives it. */
 private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, now: Long) {
     val avatar = record?.let { ProfileDetailRules.avatarCid(it.avatar) }
@@ -995,8 +1000,10 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
         it[training] = ProfileDetailRules.encodeTraining(details?.training)
         it[followPolicy] = record?.followPolicy?.takeIf { policy -> policy == FollowPolicy.APPROVE }
         it[sports] = ProfileSportRules.encodeSports(record?.sports)
-        // A client can date its record ahead; one from the future isn't shown.
-        it[profileCreatedAt] = record?.createdAt?.toEpochMilliseconds()?.takeIf { at -> at <= now }
+        // A client can date its record ahead. A phone a little fast dates its sign-up a moment after it's indexed, so that's taken as now;
+        // one further in the future isn't shown.
+        it[profileCreatedAt] =
+            record?.createdAt?.toEpochMilliseconds()?.takeIf { at -> at <= now + PROFILE_CREATED_AT_SKEW_MS }?.coerceAtMost(now)
         it[indexedAt] = now
     }
 }
