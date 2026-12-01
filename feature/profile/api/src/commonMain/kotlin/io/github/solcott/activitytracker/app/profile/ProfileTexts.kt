@@ -70,6 +70,8 @@ data class ProfileFact(
     val value: AppText,
     val audience: AppText? = null,
     val audienceDescription: AppText? = null,
+    /** Whether [audience] says Public, which the UIs mark with a globe rather than a lock. */
+    val audiencePublic: Boolean = false,
 )
 
 /** A count under the header: the [figure], set larger than its [label], and the list a tap opens ([event]; null when it opens none). */
@@ -108,17 +110,8 @@ object ProfileTexts {
         countryName: String?,
     ): List<ProfileFact> {
         val details = profile.details ?: ProfileDetails()
-        fun fact(kind: ProfileFactKind, group: DetailGroup?, value: AppText): ProfileFact {
-            // A detail with no visibility chosen reads as Only me, as edit profile shows it; member since is the record's, always public.
-            val audience = if (group == null) null else ownVisibility?.let { group.visibility(it) ?: Visibility.SELF }
-            return ProfileFact(
-                kind,
-                factLabel(kind),
-                value,
-                audience?.let(VisibilityTexts::badge),
-                audience?.let(VisibilityTexts::badgeDescription),
-            )
-        }
+        fun fact(kind: ProfileFactKind, group: DetailGroup?, value: AppText): ProfileFact =
+            markedFact(kind, value, ownVisibility?.let { audienceOf(group, it) })
         return listOfNotNull(
             location(details, countryName)?.let { fact(ProfileFactKind.Location, DetailGroup.Location, it) },
             details.birthDate
@@ -133,6 +126,31 @@ object ProfileTexts {
     }
 
     /** A row's label: "Location", "Age", "Training"… */
+    /**
+     * Who may see [group] on the athlete's own profile: its tier, Only me when none is chosen (as edit profile shows it), and Public for
+     * when they joined (null [group]), which is the public record's.
+     */
+    private fun audienceOf(group: DetailGroup?, visibility: DetailsVisibility): String =
+        if (group == null) Visibility.PUBLIC else group.visibility(visibility) ?: Visibility.SELF
+
+    /** A row marked with [audience], or unmarked for null (anyone else's profile). */
+    private fun markedFact(kind: ProfileFactKind, value: AppText, audience: String?): ProfileFact =
+        ProfileFact(
+            kind,
+            factLabel(kind),
+            value,
+            audience?.let(VisibilityTexts::mark),
+            audience?.let(VisibilityTexts::markDescription),
+            audience == Visibility.PUBLIC,
+        )
+
+    /**
+     * Every audience mark's label, so a UI can keep each mark as wide as the widest: their icons then line up in one column down a card and
+     * the words start at the same edge.
+     */
+    val audienceMarks: List<AppText>
+        get() = Visibility.all.map(VisibilityTexts::mark)
+
     fun factLabel(kind: ProfileFactKind): AppText =
         AppText.named(
             when (kind) {

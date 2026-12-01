@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -34,7 +35,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.shownName
@@ -47,6 +47,8 @@ import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -211,8 +213,8 @@ private fun Counts(counts: ImmutableList<ProfileCount>, eventSink: (ProfileEvent
 }
 
 /**
- * The details this viewer may see, a row each with the label leading and the value trailing. On the athlete's own profile a detail only
- * some may see says who under its value, with a note under the card; nothing shows when there are no details.
+ * The details this viewer may see under their heading, a row each with the label over the value. On the athlete's own profile each says who
+ * may see it, with a note under the card; nothing shows when there are no details.
  */
 @Composable
 private fun About(state: ProfileState) {
@@ -223,13 +225,9 @@ private fun About(state: ProfileState) {
     val rows = remember(state.profile, state.ownVisibility, state.isSelf, now, units, country) { state.aboutRows(now, units, country) }
     if (rows.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppSectionHeader(ProfileTexts.about.string())
         AppCard {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(
-                    ProfileTexts.about.string(),
-                    Modifier.padding(vertical = 8.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                )
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 rows.forEachIndexed { index, fact ->
                     if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     FactRow(fact)
@@ -237,46 +235,50 @@ private fun About(state: ProfileState) {
             }
         }
         if (rows.any { it.audience != null }) {
-            Text(
-                ProfileTexts.aboutOwnNote.string(),
-                Modifier.padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            AppSectionFooter(ProfileTexts.aboutOwnNote.string())
         }
     }
 }
 
-/** One About row: the label leading, the value trailing (wrapping under itself when long), and who may see it under the value. */
+/**
+ * One About row, laid out as edit profile's detail strips: the label over the value, and on the athlete's own profile who may see it at the
+ * trailing end.
+ */
 @Composable
 private fun FactRow(fact: ProfileFact) {
-    val audience = fact.audience?.string()
-    val description = fact.audienceDescription?.string()
     Row(
         // One stop for a screen reader: the label, the value and who may see it.
         Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 12.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        // Top, so the label stays beside the value's first line however many lines follow it.
-        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            fact.label.string(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(fact.value.string(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
-            if (audience != null) {
-                Row(
-                    // The description stands for the visible word, so it's read once.
-                    Modifier.clearAndSetSemantics { contentDescription = description ?: audience },
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PlatformIcon(AppIcon.Lock, null, size = 12.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(audience, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(fact.label.string(), style = MaterialTheme.typography.bodyLarge)
+            Text(fact.value.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audiencePublic) }
+    }
+}
+
+/**
+ * Who may see a detail, as the athlete's own views mark it: a globe and "Public", or a lock and "Followers", "Mutuals" or "Only me". The
+ * word sits in a box as wide as the widest mark's, so down a card the icons line up in one column and the words start at the same edge.
+ * [description] ("Visible to: Followers") stands for the visible word, so a screen reader reads it once.
+ */
+@Composable
+internal fun AudienceMark(audience: String, description: String?, public: Boolean, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.labelMedium
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = description ?: audience },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlatformIcon(if (public) AppIcon.Public else AppIcon.Lock, null, size = 14.dp, tint = color)
+        Box {
+            // Invisible, only to size the box to the widest mark.
+            ProfileTexts.audienceMarks.forEach { Text(it.string(), Modifier.alpha(0f), style = style, maxLines = 1) }
+            Text(audience, style = style, color = color, maxLines = 1)
         }
     }
 }

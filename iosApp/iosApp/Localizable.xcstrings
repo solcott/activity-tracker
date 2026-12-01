@@ -17563,7 +17563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Details marked with a lock are only shown to the people named. Everything else is public."
+            "value" : "Only you see who can see each detail. Everyone else sees only the details shared with them."
           }
         }
       }

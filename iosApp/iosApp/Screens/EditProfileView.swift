@@ -108,11 +108,7 @@ struct EditProfileView: View {
                     strip(group)
                 }
             } header: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(.editProfileDetailsHeading).font(.headline).foregroundStyle(.primary)
-                    Text(EditProfileTexts.shared.detailsHelp).font(.subheadline.weight(.regular))
-                }
-                .textCase(nil)
+                SectionHeader(.editProfileDetailsHeading, help: EditProfileTexts.shared.detailsHelp)
             }
             Section {
                 Toggle(
@@ -208,7 +204,7 @@ struct EditProfileView: View {
         .padding(.vertical, 4)
     }
 
-    /// One detail group folded to a row: its name over what it holds, and who may see it as the profile marks it (nothing for Public).
+    /// One detail group folded to a row: its name over what it holds, and who may see it as the profile marks it.
     /// Open, its fields follow, then who may see all of them and the Followers note. An invalid group stays open, since Save waits on it.
     private func strip(_ group: DetailGroup) -> some View {
         DisclosureGroup(
@@ -236,9 +232,8 @@ struct EditProfileView: View {
     }
 
     private func stripLabel(_ group: DetailGroup) -> some View {
-        let audience = EditProfileTexts.shared.audience(state: state, group: group)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LabelText.shared.detailGroup(group: group)).foregroundStyle(.primary)
                     Text(EditProfileTexts.shared.summary(state: state, group: group, countryName: countries.name(of: state.country)))
@@ -247,18 +242,10 @@ struct EditProfileView: View {
                         .lineLimit(2)
                 }
                 Spacer(minLength: 8)
-                if let audience {
-                    HStack(spacing: 3) {
-                        Image(AppIcon.lock).imageScale(.small)
-                        Text(audience)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        EditProfileTexts.shared.audienceDescription(state: state, group: group).map { Text($0) } ?? Text(audience))
-                }
+                AudienceMark(
+                    audience: EditProfileTexts.shared.audience(state: state, group: group),
+                    description: EditProfileTexts.shared.audienceDescription(state: state, group: group),
+                    isPublic: EditProfileTexts.shared.audiencePublic(state: state, group: group))
             }
             if state.isNowHidden(group: group) {
                 Text(EditProfileTexts.shared.nowHidden(group: group)).font(.footnote).foregroundStyle(.orange)

@@ -394,25 +394,46 @@ struct ProfileAbout: View {
         }
     }
 
+    /// One row, laid out as edit profile's detail strips: the label over the value, and on the athlete's own profile who may see it.
     private func row(_ fact: ProfileFact) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(fact.label).foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(fact.label)
+                Text(fact.value).font(.subheadline).foregroundStyle(.secondary)
+            }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(fact.value).multilineTextAlignment(.trailing)
-                if let audience = fact.audience {
-                    HStack(spacing: 3) {
-                        Image(AppIcon.lock).imageScale(.small)
-                        Text(audience)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(fact.audienceDescription.map { Text($0) } ?? Text(audience))
-                }
+            if let audience = fact.audience {
+                AudienceMark(audience: audience, description: fact.audienceDescription, isPublic: fact.audiencePublic)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Who may see a detail, as the athlete's own views mark it: a globe and "Public", or a lock and "Followers", "Mutuals" or "Only me".
+/// The word sits in a stack as wide as the widest mark's, so the icons line up. The description ("Visible to: Followers") stands for the
+/// visible word, so VoiceOver reads it once.
+struct AudienceMark: View {
+    let audience: any AppText
+    let description: (any AppText)?
+    let isPublic: Bool
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(isPublic ? AppIcon.public : AppIcon.lock).imageScale(.small)
+            // As wide as the widest mark's word, so down a list the icons line up in one column and the words start at the same edge.
+            ZStack(alignment: .leading) {
+                ForEach(Array(ProfileTexts.shared.audienceMarks.enumerated()), id: \.offset) { _, mark in
+                    Text(mark).hidden()
+                }
+                Text(audience)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(description.map { Text($0) } ?? Text(audience))
     }
 }
 

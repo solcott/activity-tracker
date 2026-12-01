@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileSports
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Gender
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 
 /**
  * What edit profile says beyond its fixed labels, chosen once for the shared and the native forms (dev/shared-display-text). Numbers are
@@ -113,12 +114,16 @@ object EditProfileTexts {
             DetailGroup.Training -> null
         } ?: AppText.named("edit_profile_not_set")
 
-    /** Who may see [group] as its strip marks it ("Followers", "Mutuals", "Only me"), as the profile's About card does; null for Public. */
-    fun audience(state: EditProfileState, group: DetailGroup): AppText? = VisibilityTexts.badge(state.visibilityOf(group))
+    /** Who may see [group] as its strip marks it ("Public", "Followers", "Mutuals", "Only me"), as the profile's About card does. */
+    fun audience(state: EditProfileState, group: DetailGroup): AppText = VisibilityTexts.mark(state.visibilityOf(group))
 
-    /** What a screen reader says for [audience] ("Visible to: Followers"); null for Public. */
-    fun audienceDescription(state: EditProfileState, group: DetailGroup): AppText? =
-        VisibilityTexts.badgeDescription(state.visibilityOf(group))
+    /** What a screen reader says for [audience] ("Visible to: Followers"). */
+    fun audienceDescription(state: EditProfileState, group: DetailGroup): AppText =
+        VisibilityTexts.markDescription(state.visibilityOf(group))
+
+    /** Whether [audience] says Public, marked with a globe rather than a lock. */
+    fun audiencePublic(state: EditProfileState, group: DetailGroup): Boolean =
+        Visibility.known(state.visibilityOf(group)) == Visibility.PUBLIC
 
     /** The height and weight as typed, with their units, joined; null when both are blank. */
     private fun body(state: EditProfileState): AppText? {

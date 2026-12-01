@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -248,14 +249,7 @@ private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) 
     // A group's name, kept across a rotation; the one open strip, or none.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(Res.string.edit_profile_details_heading), style = MaterialTheme.typography.titleSmall)
-            Text(
-                EditProfileTexts.detailsHelp.string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        AppSectionHeader(stringResource(Res.string.edit_profile_details_heading), help = EditProfileTexts.detailsHelp.string())
         AppCard {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 DetailGroup.profile.forEachIndexed { index, group ->
@@ -308,8 +302,8 @@ private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) 
 }
 
 /**
- * One detail group as a strip: its name over what it holds, who may see it (as the profile's About card marks it, nothing for Public) and a
- * chevron. Open, its fields follow, then who may see all of them. The warning that it was public until now shows either way.
+ * One detail group as a strip: its name over what it holds, who may see it (as the profile's About card marks it) and a chevron. Open, its
+ * fields follow, then who may see all of them. The warning that it was public until now shows either way.
  */
 @Composable
 private fun DetailStrip(
@@ -321,8 +315,8 @@ private fun DetailStrip(
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val country = state.country.takeIf { it.isNotEmpty() }?.let { countryName(it) }
-    val audience = EditProfileTexts.audience(state, group)?.string()
-    val audienceDescription = EditProfileTexts.audienceDescription(state, group)?.string()
+    val audience = EditProfileTexts.audience(state, group).string()
+    val audienceDescription = EditProfileTexts.audienceDescription(state, group).string()
     Column(modifier.animateContentSize()) {
         Row(
             Modifier.fillMaxWidth()
@@ -342,16 +336,7 @@ private fun DetailStrip(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (audience != null) {
-                Row(
-                    Modifier.semantics { audienceDescription?.let { contentDescription = it } },
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PlatformIcon(AppIcon.Lock, null, size = 12.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(audience, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            AudienceMark(audience, audienceDescription, EditProfileTexts.audiencePublic(state, group))
             PlatformIcon(if (isOpen) AppIcon.ChevronUp else AppIcon.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.isNowHidden(group)) {

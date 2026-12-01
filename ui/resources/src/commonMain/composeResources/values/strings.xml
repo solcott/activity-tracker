@@ -965,7 +965,7 @@
     <string name="profile_training_threshold_hr">LTHR %1$s bpm</string>
     <string name="profile_training_resting_hr">Resting %1$s bpm</string>
     <!-- On the athlete's own profile, under the About card. -->
-    <string name="profile_about_own_note">Details marked with a lock are only shown to the people named. Everything else is public.</string>
+    <string name="profile_about_own_note">Only you see who can see each detail. Everyone else sees only the details shared with them.</string>
 
     <!-- Edit profile -->
     <string name="edit_profile_title">Edit profile</string>

@@ -132,7 +132,7 @@ class ProfileTextsTest {
     }
 
     @Test
-    fun onlyTheAthletesOwnProfileMarksNonPublicDetails() {
+    fun onlyTheAthletesOwnProfileMarksEachDetailsAudience() {
         val visibility =
             DetailsVisibility(
                 location = Visibility.PUBLIC,
@@ -144,7 +144,7 @@ class ProfileTextsTest {
         val own = ProfileState(content = ContentState(everything), isSelf = true, ownVisibility = visibility)
         assertEquals(
             listOf(
-                "profile_fact_location=Boulder",
+                "profile_fact_location=Boulder [visibility_public]",
                 "profile_fact_age=36 [activity_visibility_badge_self]",
                 "profile_fact_gender=gender_female [activity_visibility_badge_followers]",
                 "profile_fact_height=180 cm [activity_visibility_badge_mutuals]",
@@ -152,13 +152,19 @@ class ProfileTextsTest {
                 // A detail with no visibility recorded reads as Only me, as edit profile shows it.
                 "profile_fact_training=profile_fact_lines profile_fact_lines profile_training_ftp 250 profile_training_max_hr 188" +
                     " profile_training_resting_hr 48 [activity_visibility_badge_self]",
-                "profile_fact_member_since=month_year month_short_3 2025",
+                // When they joined is the public record's.
+                "profile_fact_member_since=month_year month_short_3 2025 [visibility_public]",
             ),
             own.aboutRows(now, UnitSystem.Metric, null).read(),
         )
         assertEquals(
             "activity_visibility_badge_description activity_visibility_badge_self",
             own.aboutRows(now, UnitSystem.Metric, null)[1].audienceDescription?.read(),
+        )
+        // Public is marked with a globe, the rest with a lock.
+        assertEquals(
+            listOf(true, false, false, false, false, false, true),
+            own.aboutRows(now, UnitSystem.Metric, null).map { it.audiencePublic },
         )
         // Someone else's profile never carries marks, even if a visibility were somehow set.
         val other = own.copy(isSelf = false)
