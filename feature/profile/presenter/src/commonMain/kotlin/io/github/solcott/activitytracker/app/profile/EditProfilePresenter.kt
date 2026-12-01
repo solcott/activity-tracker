@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
-import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.formContent
@@ -62,8 +61,8 @@ fun EditProfilePresenter(
     var error by remember { mutableStateOf<UiError?>(null) }
     // Null until loaded; saved, like the form, so a configuration change keeps the athlete's choice.
     var approveFollowers by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    // Null until loaded; retained, so a configuration change keeps the athlete's picks.
-    var sports by rememberRetained { mutableStateOf<List<String>?>(null) }
+    // Null until loaded; saved, like the form, so a configuration change or the process being recreated keeps the athlete's picks.
+    var sports by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val sportUsage by recentTypes.usage.collectAsState(SportUsage.None)
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(EditProfileEvent.Save)
