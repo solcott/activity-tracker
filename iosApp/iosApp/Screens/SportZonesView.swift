@@ -40,9 +40,7 @@ struct SportZonesView: View {
 
     private var form: some View {
         Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             Section {
                 if state.offers(kind: .Speed) {
                     AppTextField(

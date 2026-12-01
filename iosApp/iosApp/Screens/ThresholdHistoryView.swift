@@ -148,13 +148,7 @@ private struct ValueRow: View {
             }
             Spacer(minLength: 8)
             if row.current {
-                // The badge shape `MarkBadge` draws (DESIGN.md "Badges and audience").
-                Text(.zonesHistoryCurrent)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                MarkBadge(.zonesHistoryCurrent)
             }
             if state.isRemoving(row: row) {
                 AppProgress(small: true).frame(width: 28)
@@ -198,10 +192,7 @@ private struct Overview: View {
                     }
                     ChangeLine(section: section).font(.caption2)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .insetTile(vertical: 10)
                 .accessibilityElement(children: .combine)
             }
         }

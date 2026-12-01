@@ -114,14 +114,11 @@ struct ImportBatchSections: View {
                     // Buttons, not segments: the shown duplicates can each be set differently, so none is chosen.
                     FlowRow {
                         ForEach(texts.bulkChoices, id: \.action) { choice in
-                            Button {
+                            AppChip(filled: false) {
                                 send(ImportActivityEvent.ShownDuplicatesAction(action: choice.action))
                             } label: {
                                 Text(texts.action(action: choice.action)).font(.subheadline)
                             }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                            .controlSize(.small)
                         }
                     }
                 }
@@ -152,9 +149,8 @@ struct ImportBatchRowView: View {
                 Button {
                     send(ImportActivityEvent.ItemToggled(index: row.index))
                 } label: {
-                    Image(systemName: row.selected ? "checkmark.circle.fill" : "circle")
+                    SelectionMark(row.selected ? .all : .none, emptyStyle: .secondary)
                         .font(.title3)
-                        .foregroundStyle(row.selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(texts.rowTitle(row: row)))
@@ -217,9 +213,7 @@ struct ImportItemSheet: View {
                     )
                     .disabled(!enabled)
                 }
-                if let error = item.error {
-                    Section { ErrorMessage(error, layout: .row) }
-                }
+                FormErrorSection(item.error)
                 if let row, let matched = item.matched, let duplicate = row.duplicate {
                     Section {
                         ImportComparison(row: row, matched: matched, duplicate: duplicate)
@@ -231,7 +225,7 @@ struct ImportItemSheet: View {
                     Section { Text(verbatim: preview.fileName).font(.headline) }
                     ImportPageSections(preview: preview, page: item.page, wide: false)
                 } else if item.error == nil {
-                    Section { AppProgress().frame(maxWidth: .infinity) }
+                    FormProgressSection()
                 }
             }
             .listStyle(.insetGrouped)

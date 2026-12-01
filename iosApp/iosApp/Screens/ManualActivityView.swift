@@ -23,9 +23,7 @@ struct ManualActivityView: View {
     var body: some View {
         let enabled = !state.saving
         Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             Section {
                 ActivityTypeRow(field: state.type, enabled: enabled)
                 ActivityTitleField(label: .fieldTitle, model: title, state: state.title)
@@ -62,7 +60,7 @@ struct ManualActivityView: View {
             Section { GearFieldRow(field: state.gear, enabled: enabled) }
             ActivityPrivacySection(fields: state.visibility, enabled: enabled)
             if state.saving {
-                Section { AppProgress().frame(maxWidth: .infinity) }
+                FormProgressSection()
             }
         }
         .pageTitle(Text(.manualTitle)) {

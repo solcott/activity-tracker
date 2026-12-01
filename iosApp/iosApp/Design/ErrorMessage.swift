@@ -82,3 +82,26 @@ struct EmptyMessage: View {
         text.foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
 }
+
+/// A form's failure in a section of its own, as a row (`ErrorMessage`'s `.row` layout); nothing while there is none.
+struct FormErrorSection: View {
+    private let message: ErrorMessage?
+
+    init(_ error: UiError?) {
+        message = error.map { ErrorMessage($0, layout: .row) }
+    }
+
+    init(_ text: any AppText) {
+        message = ErrorMessage(text, layout: .row)
+    }
+
+    init(_ text: LocalizedStringResource) {
+        message = ErrorMessage(text, layout: .row)
+    }
+
+    var body: some View {
+        if let message {
+            Section { message }
+        }
+    }
+}

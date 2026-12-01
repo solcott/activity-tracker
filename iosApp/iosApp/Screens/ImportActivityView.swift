@@ -266,7 +266,7 @@ struct ImportPageSections: View {
             }
             StatsSections(groups: page.stats.elements(as: StatsGroup.self)) { _ in }
         } else {
-            Section { AppProgress().frame(maxWidth: .infinity) }
+            FormProgressSection()
         }
     }
 }
@@ -279,9 +279,7 @@ struct ImportFormSections: View {
     var body: some View {
         let texts = ImportActivityTexts.shared
         let enabled = !state.saving
-        if let error = state.error {
-            Section { ErrorMessage(error, layout: .row) }
-        }
+        FormErrorSection(state.error)
         Section { ActivityTypeRow(field: state.type, enabled: enabled) }
         let hint = state.defaultTitle.map { texts.defaultTitle(title: $0) }
         if let details = state.details {
@@ -307,7 +305,7 @@ struct ImportFormSections: View {
             ActivityPrivacySection(fields: state.visibility, enabled: enabled)
         }
         if state.saving {
-            Section { AppProgress().frame(maxWidth: .infinity) }
+            FormProgressSection()
         }
     }
 }

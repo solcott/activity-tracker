@@ -41,6 +41,18 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.menuChips, size: CGSize(width: 393, height: 160), named: "menuChips")
     }
 
+    @Test func chipPieces() {
+        assertAppSnapshot(of: DesignGallery.chipPieces, size: CGSize(width: 393, height: 160), named: "chipPieces")
+    }
+
+    @Test func insetTiles() { assertAppSnapshot(of: DesignGallery.insetTiles, size: CGSize(width: 393, height: 300), named: "insetTiles") }
+
+    @Test func selectionMarks() {
+        assertAppSnapshot(of: DesignGallery.selectionMarks, size: CGSize(width: 393, height: 200), named: "selectionMarks")
+    }
+
+    @Test func formSections() { assertAppSnapshot(of: DesignGallery.formSections, size: panel, named: "formSections") }
+
     @Test(arguments: DesignGallery.pagedNames)
     func pagedList(state: String) {
         assertAppSnapshot(of: DesignGallery.paged(state), size: panel, named: state)

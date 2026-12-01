@@ -128,9 +128,7 @@ struct TrailSheetView: View {
                         Text(.trailVotesPrivate)
                     }
                 }
-                if let error = fields.error {
-                    Section { ErrorMessage(error, layout: .row) }
-                }
+                FormErrorSection(fields.error)
                 if sheet.canSuggest {
                     Section {
                         Button {
