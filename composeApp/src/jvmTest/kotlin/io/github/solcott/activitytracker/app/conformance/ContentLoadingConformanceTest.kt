@@ -9,6 +9,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubSamples
+import io.github.solcott.activitytracker.app.club.ClubUi
+import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
+import io.github.solcott.activitytracker.app.club.ClubsHomeUi
 import io.github.solcott.activitytracker.app.comments.CommentsSamples
 import io.github.solcott.activitytracker.app.comments.CommentsUi
 import io.github.solcott.activitytracker.app.detail.ActivityDataSamples
@@ -165,6 +169,8 @@ class ContentLoadingConformanceTest {
             entry({ ProfileSamples.all }, "Trail runner and weekend rider.") { ProfileUi(it) },
             entry({ FollowRequestsSamples.all }, "Carol") { FollowRequestsUi(it) },
             entry({ ActivityInvitesSamples.all }, "Gravel loop") { ActivityInvitesUi(it) },
+            entry({ ClubsHomeSamples.all }, "Lone Peak Riders") { ClubsHomeUi(it) },
+            entry({ ClubSamples.all }, "No drop") { ClubUi(it) },
             entry({ AcceptInviteSamples.all }, "none of their heart rate") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },

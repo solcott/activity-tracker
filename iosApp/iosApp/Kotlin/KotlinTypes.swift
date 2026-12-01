@@ -172,6 +172,14 @@ typealias ProfileViewBasic = ExportedKotlinPackages.io.github.solcott.activitytr
 typealias Did = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.Did
 
 // Activity invites (feed/activity-invites): the invitee's list and the owner's Add people, and the lexicon views they list.
+typealias ClubPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.club
+typealias ClubsHomeScreen = ClubPackage.ClubsHomeScreen
+typealias ClubsHomeState = ClubPackage.ClubsHomeState
+typealias ClubsHomeEvent = ClubPackage.ClubsHomeEvent
+typealias ClubScreen = ClubPackage.ClubScreen
+typealias ClubState = ClubPackage.ClubState
+typealias ClubEvent = ClubPackage.ClubEvent
+typealias ClubTexts = ClubPackage.ClubTexts
 typealias InvitesPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.invites
 typealias ActivityInvitesScreen = InvitesPackage.ActivityInvitesScreen
 typealias ActivityInvitesState = InvitesPackage.ActivityInvitesState
@@ -182,6 +190,9 @@ typealias AddPeopleScreen = InvitesPackage.AddPeopleScreen
 typealias AddPeopleState = InvitesPackage.AddPeopleState
 typealias AddPeopleEvent = InvitesPackage.AddPeopleEvent
 typealias AddPeopleTexts = InvitesPackage.AddPeopleTexts
+typealias ClubView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubView
+typealias ClubViewBasic = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+typealias ClubRuleView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 typealias InviteView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.InviteView
 typealias InviteeView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.InviteeView
 

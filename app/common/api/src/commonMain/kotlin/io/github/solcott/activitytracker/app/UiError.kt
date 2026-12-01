@@ -106,6 +106,8 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadFollowRequests,
         AnswerFollowRequest,
         LoadActivityInvites,
+        LoadClubs,
+        LoadClub,
         LoadActivityInvite,
         AnswerActivityInvite,
         LoadInvitees,

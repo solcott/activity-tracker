@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -84,6 +86,8 @@ object AppLinkRoutes {
             TRAIL,
             DIVE_SITE,
             SEARCH,
+            CLUBS,
+            CLUB,
             STARRED_SEGMENTS,
             FOLLOW_REQUESTS,
             INVITES,
@@ -120,6 +124,9 @@ object AppLinkRoutes {
         return when (segments.firstOrNull()) {
             null -> LinkPlan(LinkTab.Feed, emptyList())
             SEARCH -> LinkPlan(LinkTab.Search, emptyList()).takeIf { rest.isEmpty() }
+            CLUBS -> LinkPlan(LinkTab.Clubs, emptyList()).takeIf { rest.isEmpty() }
+            // A club by DID or handle, opened on the Clubs tab (clubs/club-page).
+            CLUB -> rest.singleOrNull()?.takeIf { it.isNotBlank() }?.let { LinkPlan(LinkTab.Clubs, listOf(ClubScreen(it))) }
             PROFILE -> profile(rest, viewer, resolve)
             SEGMENT -> place(rest, Nsid.FEED_SEGMENT, resolve) { uri, tail -> segment(uri, tail, query) }
             TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> trail(uri, tail, query) }
@@ -147,6 +154,8 @@ object AppLinkRoutes {
         when (screen) {
             FeedScreen -> AppLink.of()
             AthleteSearchScreen -> AppLink.of(SEARCH)
+            ClubsHomeScreen -> AppLink.of(CLUBS)
+            is ClubScreen -> AppLink.of(CLUB, screen.club)
             is ProfileScreen -> AppLink.of(PROFILE, screen.actor)
             is FollowListScreen -> AppLink.of(PROFILE, screen.actor, screen.kind.segment)
             is ActivityDetailScreen -> activity(screen.uri)
@@ -447,6 +456,8 @@ object AppLinkRoutes {
     private const val TRAIL = "trail"
     private const val DIVE_SITE = "dive-site"
     private const val SEARCH = "search"
+    private const val CLUBS = "clubs"
+    private const val CLUB = "club"
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"

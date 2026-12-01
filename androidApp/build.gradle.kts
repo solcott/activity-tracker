@@ -33,6 +33,7 @@ android {
             dependencies {
                 implementation(projects.appCommonUi)
                 implementation(projects.appFixtures)
+                implementation(projects.featureClubUi)
                 implementation(projects.featureCommentsUi)
                 implementation(projects.featureDetailUi)
                 implementation(projects.featureDivesiteUi)

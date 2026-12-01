@@ -49,6 +49,9 @@
 
         /// The invites list a profile opens and Add people an activity opens; states beyond content loading apart.
         static var activityInvites: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.all }
+        static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
+        static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
+        static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
         static var activityInvitesVariants: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.variants }
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }
         static var addPeopleVariants: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.variants }

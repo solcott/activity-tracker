@@ -19,6 +19,8 @@ dependencies {
     implementation(projects.composeApp)
     implementation(projects.coreData)
     implementation(projects.coreLocation)
+    implementation(projects.featureClubPresenter)
+    implementation(projects.featureClubUi)
     implementation(projects.featureCommentsPresenter)
     implementation(projects.featureCommentsUi)
     implementation(projects.featureDetailPresenter)

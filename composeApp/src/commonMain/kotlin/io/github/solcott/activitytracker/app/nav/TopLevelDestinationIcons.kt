@@ -8,5 +8,6 @@ val TopLevelDestination.icon: AppIcon
         when (this) {
             TopLevelDestination.Feed -> AppIcon.Feed
             TopLevelDestination.Search -> AppIcon.Search
+            TopLevelDestination.Clubs -> AppIcon.Clubs
             TopLevelDestination.You -> AppIcon.You
         }

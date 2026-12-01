@@ -101,6 +101,8 @@
     <string name="error_load_follow_requests">Couldn't load follow requests</string>
     <string name="error_answer_follow_request">Couldn't answer the follow request</string>
     <string name="error_load_activity_invites">Couldn't load activity invites</string>
+    <string name="error_load_clubs">Couldn't load your clubs</string>
+    <string name="error_load_club">Couldn't load this club</string>
     <string name="error_load_activity_invite">Couldn't load the invite</string>
     <string name="error_answer_activity_invite">Couldn't answer the invite</string>
     <string name="error_load_invitees">Couldn't load who you added</string>
@@ -419,6 +421,7 @@
     <!-- Top-level navigation (tabs, rail, sidebar) -->
     <string name="nav_feed">Feed</string>
     <string name="nav_search">Search</string>
+    <string name="nav_clubs">Clubs</string>
     <string name="nav_you">You</string>
 
     <!-- Feed -->
@@ -2654,6 +2657,29 @@
     <string name="gear_total_joined">%1$s · %2$s</string>
     <!-- A list of names, each next one joined on: "Ride, Run". -->
     <string name="text_list_pair">%1$s, %2$s</string>
+
+    <!-- Clubs (clubs/club-page) -->
+    <string name="clubs_title">Clubs</string>
+    <string name="clubs_yours">Your clubs</string>
+    <string name="clubs_empty">Clubs are groups you ride, run or ski with: their members, rules and where they go. You aren't in one yet.</string>
+    <string name="club_title">Club</string>
+    <plurals name="club_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <string name="club_summary_pair">%1$s · %2$s</string>
+    <string name="club_role_owner">Owner</string>
+    <string name="club_role_admin">Admin</string>
+    <string name="club_role_moderator">Moderator</string>
+    <string name="club_join_open">Anyone can join</string>
+    <string name="club_join_approval">Approve requests</string>
+    <string name="club_join_invite">Invite only</string>
+    <string name="club_visibility_unlisted">Unlisted</string>
+    <string name="club_visibility_private">Private</string>
+    <string name="club_about">About</string>
+    <string name="club_rules">Rules</string>
+    <string name="club_access_limited">This club doesn't share its members with Activity Tracker.</string>
+    <string name="club_access_unavailable">This club is unavailable in Activity Tracker.</string>
     <!-- Sentences of one paragraph, each next one joined on: "Segments are public. It links the activity." -->
     <string name="text_sentence_pair">%1$s %2$s</string>
     <!-- Paragraphs, each next one joined on after a blank line. -->

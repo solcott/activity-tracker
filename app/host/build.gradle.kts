@@ -24,6 +24,7 @@ kotlin {
 
             // The screens the host names: the tabs' roots, the flows that take the whole window, and what a request opens.
             implementation(projects.coreLocation)
+            implementation(projects.featureClubApi)
             implementation(projects.featureEditApi)
             implementation(projects.featureFeedApi)
             implementation(projects.featureLoginApi)
