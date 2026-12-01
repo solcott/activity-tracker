@@ -38,7 +38,6 @@ class ProfileTextsTest {
         object : TextSource {
             override fun string(name: String, args: List<String>): String? =
                 when (name) {
-                    "profile_facts_pair" -> "${args[0]} · ${args[1]}"
                     "unit_height_ft_in" -> "${args[0]}′ ${args[1]}″"
                     "unit_height_cm" -> "${args[0]} cm"
                     "profile_follow_requests" -> "Follow requests (${args[0]})"

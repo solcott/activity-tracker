@@ -17579,39 +17579,6 @@
         }
       }
     },
-    "profile_age" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ year old"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ years old"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "profile_approves_followers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17795,17 +17762,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weight"
-          }
-        }
-      }
-    },
-    "profile_facts_pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
