@@ -25,12 +25,15 @@ class ZonesTextNamesTest {
         val texts =
             ZoneKind.entries.flatMap { kind -> PaceUnit.entries.flatMap { unit -> zones.map { ZoneTexts.range(it, kind, unit) } } } +
                 ZoneKind.entries.map(ZoneTexts::heading) +
-                ZoneBasis.entries.flatMap { listOf(ZoneTexts.basis(it), ZoneTexts.missing(it)) } +
+                ZoneBasis.entries.flatMap { listOf(ZoneTexts.basis(it), ZoneTexts.missing(it), ZoneTexts.needs(it)) } +
+                ZoneModels.heartRate.flatMap { listOf(ZoneTexts.kindSummary(it, zones), ZoneTexts.kindSummary(it, null)) } +
                 zones.map(ZoneTexts::label) +
                 listOf(true, false).map(PrivacyZonesTexts::addHere) +
                 PrivacyZonesTexts.distance(0, io.github.solcott.activitytracker.data.units.UnitSystem.Metric) +
                 listOf(SportZonesTexts.title(Sport.RUN), SportZonesTexts.help(Sport.RUN), SportZonesTexts.remove(Sport.RUN)) +
-                PaceUnit.entries.map(SportZonesTexts::paceLabel)
+                PaceUnit.entries.map(SportZonesTexts::paceLabel) +
+                // What a set's folded strip says when the samples' sets don't: nothing set, a sport on the defaults, max heart rate alone.
+                listOf("zones_strip_none", "zones_strip_uses_default", "zones_strip_max", "zones_strip_pair").map { AppText.named(it) }
         val models = (ZoneModels.heartRate + ZoneModels.power + ZoneModels.speed).map { (ZoneTexts.model(it) as AppText.Named).name }
         val missing = (texts.flatMap(::names) + models).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
@@ -46,6 +49,7 @@ class ZonesTextNamesTest {
                     (listOf(zones.defaults) + zones.sports).flatMap { summary ->
                         TrainingZonesTexts.thresholds(summary).flatMap { listOf(it.label, it.value) } +
                             TrainingZonesTexts.heading(summary) +
+                            TrainingZonesTexts.summary(summary) +
                             TrainingZonesTexts.help(summary)
                     }
                 }

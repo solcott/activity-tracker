@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
@@ -153,6 +154,14 @@ fun ProfilePresenter(
     LaunchedEffect(approves) { requests = if (approves) runSuspendCatching { followRequests.followRequests() }.getOrNull() else null }
     // Counted afresh too, so answering invites and coming back updates it.
     LaunchedEffect(isSelf) { inviteCount = if (isSelf) runSuspendCatching { invites.incoming().pending.size }.getOrDefault(0) else 0 }
+    // Who may see each of the athlete's own details, for the About card's marks: read from their tier spaces, only on their own profile,
+    // and afresh each time it shows, so coming back from edit profile shows what was saved. Kept while it reloads, so marks don't flicker;
+    // a session without the spaces' grant, or a failed read, leaves the details unmarked.
+    // An earlier read's marks may no longer be true (an edit since), so a failed read clears them rather than leaving stale ones.
+    val ownVisibility =
+        rememberRetainedExtra(reload.key, enabled = isSelf, clearOnFailure = true) {
+            runSuspendCatching { profiles.ownProfile() }.getOrNull()?.let { own -> own.visibility.takeUnless { own.needsSignIn } }
+        }
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,
@@ -165,6 +174,7 @@ fun ProfilePresenter(
         followRequestCount = requests?.pending?.size,
         moreFollowRequests = requests?.truncated == true,
         activityInviteCount = inviteCount,
+        ownVisibility = ownVisibility.takeIf { isSelf },
         error = error,
         reporting = reporting,
         revealed = rememberRevealed(),

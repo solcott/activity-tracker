@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -47,7 +48,7 @@ internal fun ExportSheet(export: ActivityExportState, eventSink: (ActivityDetail
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (original != null) OriginalFileRow(original, showDownload = rebuilt, enabled = !export.busy, eventSink)
             if (rebuilt) {
-                if (original != null) Text(ActivityPageTexts.exportRebuilt.string(), style = MaterialTheme.typography.titleMedium)
+                if (original != null) AppSectionHeader(ActivityPageTexts.exportRebuilt.string(), inset = 0.dp)
                 if (export.formats.size > 1) {
                     val labels = export.formats.map { ActivityPageTexts.formatName(it).string() }.toImmutableList()
                     AppSegmentedControl(labels, selected, onSelect = { selected = it }, enabled = !export.busy)

@@ -814,6 +814,18 @@
     <string name="zones_summary_value_watts">%1$s W</string>
     <string name="zones_summary_value_pace">%1$s %2$s</string>
     <string name="action_edit">Edit</string>
+    <string name="zones_strip_pair">%1$s · %2$s</string>
+    <string name="zones_strip_max">max %1$s bpm</string>
+    <string name="zones_strip_none">No thresholds yet</string>
+    <string name="zones_strip_uses_default">Uses your default thresholds</string>
+    <string name="zones_short_needs_threshold_heart_rate">Needs threshold heart rate</string>
+    <string name="zones_short_needs_max_heart_rate">Needs max heart rate</string>
+    <string name="zones_short_needs_reserve">Needs max and resting heart rate</string>
+    <string name="zones_short_needs_ftp">Needs threshold power</string>
+    <string name="zones_short_needs_threshold_pace">Needs threshold pace</string>
+    <string name="zones_sets_heading">Zones</string>
+    <string name="zones_sets_help">Your defaults, and each sport with its own. Open one to see its zones.</string>
+    <string name="zones_visibility_strip_help">Your defaults and every sport's</string>
     <string name="zones_history">Threshold history</string>
     <string name="zones_history_help">Each value your thresholds have had, by sport. Removing the current value puts back the one before it.</string>
     <string name="zones_history_empty">No thresholds yet. Values you enter, or that imports read from your device, show here.</string>
@@ -831,8 +843,6 @@
         <item quantity="one">%1$d value</item>
         <item quantity="other">%1$d values</item>
     </plurals>
-    <string name="zones_history_expanded">Expanded</string>
-    <string name="zones_history_collapsed">Collapsed</string>
     <string name="zones_history_only_value">Only value</string>
     <string name="zones_history_change_up">+%1$s since %2$s</string>
     <string name="zones_history_change_down">−%1$s since %2$s</string>
@@ -934,26 +944,57 @@
     <string name="profile_requested">Requested</string>
     <string name="profile_follow_requests">Follow requests (%1$s)</string>
     <string name="profile_edit">Edit profile</string>
-    <plurals name="profile_age">
-        <item quantity="one">%1$d year old</item>
-        <item quantity="other">%1$d years old</item>
-    </plurals>
     <string name="unit_weight_kg">%1$s kg</string>
     <string name="unit_weight_lb">%1$s lb</string>
     <string name="unit_height_cm">%1$s cm</string>
     <string name="unit_height_ft_in">%1$s′ %2$s″</string>
-    <!-- Two of a profile's facts (age, gender, height, weight) side by side; more are chained. -->
-    <string name="profile_facts_pair">%1$s · %2$s</string>
+    <!-- The counts under a profile's header: a figure set large over each of these. -->
+    <plurals name="profile_count_activities">
+        <item quantity="one">Activity</item>
+        <item quantity="other">Activities</item>
+    </plurals>
+    <plurals name="profile_count_followers">
+        <item quantity="one">Follower</item>
+        <item quantity="other">Followers</item>
+    </plurals>
+    <string name="profile_count_following">Following</string>
+    <string name="profile_follows_you">Follows you</string>
+    <string name="profile_approves_followers">Approves followers</string>
+    <string name="profile_about">About</string>
+    <string name="profile_fact_location">Location</string>
+    <string name="profile_fact_age">Age</string>
+    <string name="profile_fact_gender">Gender</string>
+    <string name="profile_fact_height">Height</string>
+    <string name="profile_fact_weight">Weight</string>
+    <string name="profile_fact_training">Training</string>
+    <string name="profile_fact_member_since">Joined</string>
+    <!-- Two lines of one About row (training thresholds), the second under the first; more are chained. -->
+    <string name="profile_fact_lines">%1$s\n%2$s</string>
+    <string name="profile_training_ftp">FTP %1$s W</string>
+    <string name="profile_training_max_hr">Max %1$s bpm</string>
+    <string name="profile_training_threshold_hr">LTHR %1$s bpm</string>
+    <string name="profile_training_resting_hr">Resting %1$s bpm</string>
+    <!-- On the athlete's own profile, under the About card. -->
+    <string name="profile_add_sports">Add sports</string>
+    <string name="profile_add_details">Add details</string>
+    <string name="profile_about_own_note">Only you see who can see each detail. Everyone else sees only the details shared with them.</string>
 
     <!-- Edit profile -->
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_display_name">Display name</string>
+    <string name="edit_profile_sports">Sports</string>
+    <string name="edit_profile_sports_none">None listed</string>
+    <string name="edit_profile_sports_choose">Your sports</string>
+    <string name="edit_profile_sports_hint">Shown on your profile to everyone.</string>
+    <string name="edit_profile_sports_add">Add</string>
+    <string name="edit_profile_sports_limit">Up to %1$s sports</string>
     <string name="edit_profile_description">Bio</string>
     <string name="edit_profile_length">%1$d/%2$d</string>
     <string name="edit_profile_photo_change">Change photo</string>
     <string name="edit_profile_photo_remove">Remove photo</string>
     <string name="edit_profile_details_heading">Details</string>
-    <string name="edit_profile_details_help">Each section has its own setting for who can see it, which covers every field in that section. Followers are people who follow you, and Mutuals are people you follow who also follow you.</string>
+    <string name="edit_profile_details_help_short">Each section has its own audience. Mutuals are people you follow who follow you back.</string>
+    <string name="edit_profile_photo_edit">Edit photo</string>
     <string name="edit_profile_approve_followers">Approve followers</string>
     <string name="edit_profile_approve_followers_help">New followers wait until you approve them before they see what you share with Followers or Mutuals, or your activities in their feed. Everyone who follows you now stays a follower.</string>
     <string name="edit_profile_location_heading">Location</string>
@@ -972,6 +1013,7 @@
     <string name="edit_profile_height_in_row">Height (in)</string>
     <string name="edit_profile_clear">Clear</string>
     <string name="edit_profile_not_set">Not set</string>
+    <string name="edit_profile_summary_pair">%1$s · %2$s</string>
     <string name="edit_profile_now_hidden">%1$s: public until now. Hiding removes it from your profile, but anyone may already have a copy.</string>
     <string name="detail_location">Location</string>
     <string name="detail_birth_date">Birthdate</string>

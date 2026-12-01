@@ -138,7 +138,7 @@ struct ActivityExportSheet: View {
                             .disabled(export.busy)
                         }
                     } header: {
-                        Text(texts.exportOriginal)
+                        SectionHeader(Text(texts.exportOriginal))
                     }
                 }
                 if count > 0 {
@@ -158,7 +158,7 @@ struct ActivityExportSheet: View {
                         }
                         Text(texts.exportNote(export: export)).font(.footnote).foregroundStyle(.secondary)
                     } header: {
-                        if export.original != nil { Text(texts.exportRebuilt) }
+                        if export.original != nil { SectionHeader(Text(texts.exportRebuilt)) }
                     }
                 }
                 if export.busy {

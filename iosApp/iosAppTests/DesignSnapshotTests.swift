@@ -11,6 +11,8 @@ struct DesignSnapshotTests {
 
     @Test func buttons() { assertAppSnapshot(of: DesignGallery.buttons, size: panel, named: "buttons") }
 
+    @Test func choiceButtons() { assertAppSnapshot(of: DesignGallery.choiceButtons, size: panel, named: "choiceButtons") }
+
     @Test func fields() { assertAppSnapshot(of: DesignGallery.fields, size: panel, named: "fields") }
 
     @Test func rows() { assertAppSnapshot(of: DesignGallery.rows, size: panel, named: "rows") }
@@ -39,6 +41,18 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.menuChips, size: CGSize(width: 393, height: 160), named: "menuChips")
     }
 
+    @Test func chipPieces() {
+        assertAppSnapshot(of: DesignGallery.chipPieces, size: CGSize(width: 393, height: 160), named: "chipPieces")
+    }
+
+    @Test func insetTiles() { assertAppSnapshot(of: DesignGallery.insetTiles, size: CGSize(width: 393, height: 300), named: "insetTiles") }
+
+    @Test func selectionMarks() {
+        assertAppSnapshot(of: DesignGallery.selectionMarks, size: CGSize(width: 393, height: 200), named: "selectionMarks")
+    }
+
+    @Test func formSections() { assertAppSnapshot(of: DesignGallery.formSections, size: panel, named: "formSections") }
+
     @Test(arguments: DesignGallery.pagedNames)
     func pagedList(state: String) {
         assertAppSnapshot(of: DesignGallery.paged(state), size: panel, named: state)
@@ -56,6 +70,14 @@ struct DesignSnapshotTests {
     @Test func stepCharts() {
         assertAppSnapshot(of: DesignGallery.stepCharts, size: CGSize(width: 393, height: 520), named: "stepCharts")
     }
+
+    @Test func strips() { assertAppSnapshot(of: DesignGallery.strips, size: CGSize(width: 393, height: 520), named: "strips") }
+
+    @Test func stats() { assertAppSnapshot(of: DesignGallery.stats, size: CGSize(width: 393, height: 220), named: "stats") }
+
+    @Test func marks() { assertAppSnapshot(of: DesignGallery.marks, size: panel, named: "marks") }
+
+    @Test func zoneBar() { assertAppSnapshot(of: DesignGallery.zoneBar, size: CGSize(width: 393, height: 60), named: "zoneBar") }
 
     @Test func icons() { assertAppSnapshot(of: DesignGallery.icons, size: panel, named: "icons") }
 

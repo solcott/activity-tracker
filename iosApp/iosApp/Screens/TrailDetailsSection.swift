@@ -19,7 +19,7 @@ struct TrailDetailsSection: View {
     var body: some View {
         ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
             if headingsAsRows {
-                heading(group, first: index == 0)
+                rowHeading(group, first: index == 0)
                     .padding(.top, 8)
                     .listRowSeparator(.hidden)
                 rows(group)
@@ -27,7 +27,7 @@ struct TrailDetailsSection: View {
                 Section {
                     rows(group)
                 } header: {
-                    heading(group, first: index == 0)
+                    header(group, first: index == 0)
                 }
             }
         }
@@ -53,8 +53,30 @@ struct TrailDetailsSection: View {
         }
     }
 
-    /// The section's heading over the first card, as the shared page titles the cards, then the card's.
-    private func heading(_ group: TrailDetailGroup, first: Bool) -> some View {
+    /// A card's section header in the system's header type (`SectionHeader`): over the first, the section's title with when riders last
+    /// confirmed the details under it, then the card's own title.
+    private func header(_ group: TrailDetailGroup, first: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if first {
+                if let lastConfirmed {
+                    SectionHeader(Text(TrailTexts.shared.title)) {
+                        Label {
+                            Text(lastConfirmed)
+                        } icon: {
+                            Image(AppIcon.check)
+                        }
+                    }
+                } else {
+                    SectionHeader(TrailTexts.shared.title)
+                }
+            }
+            SectionHeader(group.title)
+        }
+    }
+
+    /// The headings as rows, on a plain list, where section headers would pin: the section's title over the first card, as the shared
+    /// page titles the cards, then the card's.
+    private func rowHeading(_ group: TrailDetailGroup, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if first {
                 Text(TrailTexts.shared.title).font(.headline).foregroundStyle(.primary).textCase(nil)
@@ -129,13 +151,13 @@ private struct TrailDetailRow: View {
                         Image(systemName: "person.2.fill").accessibilityHidden(true)
                         Text(source)
                     }
-                    .font(.footnote).foregroundStyle(.tint)
+                    .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     Text(source).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if let note = row.note {
-                Text(note).font(.footnote.weight(.medium)).foregroundStyle(.tint)
+                Text(note).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
             }
         }
     }

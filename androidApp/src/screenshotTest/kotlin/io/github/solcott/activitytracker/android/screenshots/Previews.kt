@@ -18,37 +18,44 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.preview.SessionPreviewSubUis
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 
+/**
+ * The device every screenshot renders on: 2x (320dpi), not layoutlib's default 2.625x. Comparing and writing the images costs per pixel and
+ * is most of the suite's time (the engine diffs every pixel and writes a PNG for each), so this renders 1.7x fewer pixels for the same
+ * layouts. A preview's `widthDp` and `heightDp` still set its size.
+ */
+const val SCREENSHOT_DEVICE = "spec:width=411dp,height=891dp,dpi=320"
+
 /** A screen's primary sample at compact, medium and expanded widths (400, 610, 900dp), each 400, 500 and 1000dp tall. */
-@Preview(name = "400x400", widthDp = 400, heightDp = 400)
-@Preview(name = "400x500", widthDp = 400, heightDp = 500)
-@Preview(name = "400x1000", widthDp = 400, heightDp = 1000)
-@Preview(name = "610x400", widthDp = 610, heightDp = 400)
-@Preview(name = "610x500", widthDp = 610, heightDp = 500)
-@Preview(name = "610x1000", widthDp = 610, heightDp = 1000)
-@Preview(name = "900x400", widthDp = 900, heightDp = 400)
-@Preview(name = "900x500", widthDp = 900, heightDp = 500)
-@Preview(name = "900x1000", widthDp = 900, heightDp = 1000)
+@Preview(name = "400x400", widthDp = 400, heightDp = 400, device = SCREENSHOT_DEVICE)
+@Preview(name = "400x500", widthDp = 400, heightDp = 500, device = SCREENSHOT_DEVICE)
+@Preview(name = "400x1000", widthDp = 400, heightDp = 1000, device = SCREENSHOT_DEVICE)
+@Preview(name = "610x400", widthDp = 610, heightDp = 400, device = SCREENSHOT_DEVICE)
+@Preview(name = "610x500", widthDp = 610, heightDp = 500, device = SCREENSHOT_DEVICE)
+@Preview(name = "610x1000", widthDp = 610, heightDp = 1000, device = SCREENSHOT_DEVICE)
+@Preview(name = "900x400", widthDp = 900, heightDp = 400, device = SCREENSHOT_DEVICE)
+@Preview(name = "900x500", widthDp = 900, heightDp = 500, device = SCREENSHOT_DEVICE)
+@Preview(name = "900x1000", widthDp = 900, heightDp = 1000, device = SCREENSHOT_DEVICE)
 annotation class PreviewScreenSizes
 
 /** A phone-sized window, where a screen's other samples render. */
-@Preview(name = "phone", widthDp = 400, heightDp = 500) annotation class PreviewPhoneSize
+@Preview(name = "phone", widthDp = 400, heightDp = 500, device = SCREENSHOT_DEVICE) annotation class PreviewPhoneSize
 
 /** A phone window tall enough for a long page's whole layout, such as the Segment page down to its efforts. */
-@Preview(name = "tall-phone", widthDp = 400, heightDp = 1600) annotation class PreviewTallPhoneSize
+@Preview(name = "tall-phone", widthDp = 400, heightDp = 1600, device = SCREENSHOT_DEVICE) annotation class PreviewTallPhoneSize
 
 /** A screen's primary sample at phone size in dark theme and at 1.5x font scale. */
-@Preview(name = "dark", widthDp = 400, heightDp = 500, uiMode = UI_MODE_NIGHT_YES)
-@Preview(name = "large-text", widthDp = 400, heightDp = 500, fontScale = 1.5f)
+@Preview(name = "dark", widthDp = 400, heightDp = 500, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Preview(name = "large-text", widthDp = 400, heightDp = 500, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
 annotation class PreviewScreenVariants
 
 /**
  * A group of shared components in light and dark theme, each at 1x and 1.5x font scale, 400x480dp (layoutlib renders a preview without a
  * height at the device's).
  */
-@Preview(name = "light", widthDp = 400, heightDp = 480)
-@Preview(name = "light-large-text", widthDp = 400, heightDp = 480, fontScale = 1.5f)
-@Preview(name = "dark", widthDp = 400, heightDp = 480, uiMode = UI_MODE_NIGHT_YES)
-@Preview(name = "dark-large-text", widthDp = 400, heightDp = 480, uiMode = UI_MODE_NIGHT_YES, fontScale = 1.5f)
+@Preview(name = "light", widthDp = 400, heightDp = 480, device = SCREENSHOT_DEVICE)
+@Preview(name = "light-large-text", widthDp = 400, heightDp = 480, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 480, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark-large-text", widthDp = 400, heightDp = 480, uiMode = UI_MODE_NIGHT_YES, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
 annotation class PreviewComponentVariants
 
 /** [AppPreview] sized by the preview, in the preview's theme. */

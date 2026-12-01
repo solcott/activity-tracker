@@ -33,7 +33,7 @@ import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.sport.SportUsage
-import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.parseDecimal
@@ -151,7 +151,7 @@ fun EditGearPresenter(
             model.setTextAndPlaceCursorAtEnd(record.model.orEmpty())
             weight.setTextAndPlaceCursorAtEnd(record.weight?.toString().orEmpty())
             startingDistance.setTextAndPlaceCursorAtEnd(
-                record.startingDistance?.let { formatStarting(UnitConversions.toDistanceUnit(it.toDouble(), units)) }.orEmpty(),
+                record.startingDistance?.let { DistanceFieldValue.format(it.toDouble(), units, decimals = 1, trimZeros = true) }.orEmpty(),
             )
             startingTime.setTextAndPlaceCursorAtEnd(record.startingTime?.let { formatStarting(it / SECONDS_PER_HOUR) }.orEmpty())
             notes.setTextAndPlaceCursorAtEnd(record.notes.orEmpty())
@@ -183,7 +183,7 @@ fun EditGearPresenter(
                     model = model.trimmedOrNull(),
                     sports = sports.ifEmpty { null },
                     weight = weight.text.toString().toIntOrNull()?.coerceIn(0, GearItemRecord.MAX_WEIGHT),
-                    startingDistance = startingDistance.parsedOrNull { UnitConversions.fromDistanceUnit(it, units) },
+                    startingDistance = DistanceFieldValue.parse(startingDistance.text.toString(), units)?.takeIf { it >= 0 }?.roundToLong(),
                     startingTime = startingTime.parsedOrNull { it * SECONDS_PER_HOUR },
                     notes = notes.trimmedOrNull(),
                     acquiredAt = acquiredOn?.atStartOfDayIn(TimeZone.UTC),
@@ -298,11 +298,11 @@ private const val DELETE = "delete"
 
 private fun TextFieldState.trimmedOrNull(): String? = text.trim().toString().ifEmpty { null }
 
-/** The field's number, in its unit, as stored ([toStored]: meters or seconds), rounded; null when empty, unreadable or negative. */
+/** The field's number, in its unit, as stored ([toStored]: seconds), rounded; null when empty, unreadable or negative. */
 private fun TextFieldState.parsedOrNull(toStored: (Double) -> Double): Long? =
     parseDecimal(text.toString())?.takeIf { it >= 0 }?.let { toStored(it).roundToLong() }
 
-/** A starting value for its field: up to one decimal, ungrouped, so [parsedOrNull] reads it back. */
+/** A starting time for its field: up to one decimal, ungrouped, so [parsedOrNull] reads it back. */
 private fun formatStarting(value: Double): String = formatDecimal(value, decimals = 1, trimZeros = true, grouping = null)
 
 private const val SECONDS_PER_HOUR = 3600.0

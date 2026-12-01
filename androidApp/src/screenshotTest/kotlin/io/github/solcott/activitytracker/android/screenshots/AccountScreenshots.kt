@@ -25,7 +25,7 @@ private fun AccountStates(@PreviewParameter(AccountStates::class) state: Account
 
 // The data export's section sits below the fold of a phone-sized preview: a tall phone shows it.
 @PreviewTest
-@Preview(name = "tallPhone", widthDp = 400, heightDp = 1100)
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1100, device = SCREENSHOT_DEVICE)
 @Composable
 private fun AccountExportStates(@PreviewParameter(AccountExportStates::class) state: AccountState) {
     ScreenPreview { AccountUi(state) }

@@ -24,6 +24,8 @@ data class OwnProfile(
     val needsSignIn: Boolean = false,
     /** A `FollowPolicy` value: whether the athlete approves followers. */
     val followPolicy: String = FollowPolicy.OPEN,
+    /** The sports the athlete lists on their profile, as `Sport` tokens. Always public. */
+    val sports: List<String> = emptyList(),
 )
 
 /**
@@ -39,6 +41,8 @@ data class ProfileEdit(
     val groups: Set<DetailGroup> = DetailGroup.profile,
     /** A `FollowPolicy` value, or null to keep the current one. Turning approval on first approves everyone who follows the athlete now. */
     val followPolicy: String? = null,
+    /** The sports to list on the profile (public), or null to keep the current ones. */
+    val sports: List<String>? = null,
 )
 
 sealed interface AvatarEdit {
@@ -48,4 +52,17 @@ sealed interface AvatarEdit {
 
     /** A new picture, already downscaled to fit the lexicon's 1 MB limit. */
     class Replace(val bytes: ByteArray, val mimeType: String) : AvatarEdit
+}
+
+/** The rules for a profile's sports list: the lexicon's limits. */
+object ProfileSports {
+    /** The lexicon's `maxLength` of `sports`. */
+    const val MAX = 16
+
+    /** The lexicon's `maxLength` of each token, in UTF-8 bytes as lexicon string lengths are counted. */
+    const val MAX_LENGTH = 64
+
+    /** [sports] as saved: distinct, non-blank tokens of at most [MAX_LENGTH] bytes, at most [MAX] of them, as the AppView keeps them. */
+    fun clean(sports: List<String>): List<String> =
+        sports.map(String::trim).filter { it.isNotEmpty() && it.encodeToByteArray().size <= MAX_LENGTH }.distinct().take(MAX)
 }

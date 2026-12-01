@@ -1,0 +1,156 @@
+# Spec Delta
+
+## Purpose
+
+How a page built from cards looks and behaves on Android, desktop, web and iOS alike. It covers strips that open in place, stats, the rhythm of headings and cards, colour roles, read and edit parity, and audience markers, so every redesigned page reads as one app.
+
+## ADDED Requirements
+
+### Requirement: Summary strips
+A card of grouped details SHALL show each group as a summary strip on one line. The line SHALL show:
+- the group's title,
+- a muted summary of at most two lines under it,
+- an optional trailing value or audience mark,
+- a chevron at the trailing edge.
+
+Tapping the strip SHALL open the group's content in place under it. Tapping it again SHALL close it. Strips sharing a card SHALL be split by a hairline.
+
+#### Scenario: Opening a zone strip
+- **WHEN** the athlete taps the Heart rate strip on the Training zones page
+- **THEN** its zones open in place under it, and its chevron turns to point up
+
+#### Scenario: Long summary
+- **WHEN** a strip's summary would take three lines
+- **THEN** it shows two lines, ending in an ellipsis
+
+### Requirement: One open strip per card
+At most one summary strip SHALL be open in a card. Opening another SHALL close the open one. A strip whose fields hold an error SHALL open itself.
+
+#### Scenario: Switching strips
+- **WHEN** the Body strip is open in Edit profile and the athlete taps Location
+- **THEN** Location opens and Body closes
+
+#### Scenario: Invalid field
+- **WHEN** the athlete saves Edit profile with a height that isn't a number
+- **THEN** the strip holding height opens, showing the error
+
+### Requirement: Figure strips
+A metric card that is not open SHALL show as a figure strip. The strip SHALL show, on one line:
+- the card's title,
+- its lead figure, value before label and larger than the label,
+- its second figure, muted,
+- a sparkline or zone bar.
+
+Tapping the strip SHALL open the card in place.
+
+#### Scenario: Heart rate strip
+- **WHEN** a ride is opened whose lead card is power
+- **THEN** the heart rate strip shows "Heart rate", the average value then its label, the maximum muted, and the zone bar
+
+### Requirement: Strips share their chevron and motion
+Every strip on every page SHALL use the same chevron and the same motion. The chevron SHALL point down while closed and turn half a turn to point up while open. It SHALL be drawn in the muted text colour. The opening SHALL use the same spring on every page, with no bounce.
+
+On iOS, a summary strip MAY keep the system disclosure chevron.
+
+#### Scenario: Two pages alike
+- **WHEN** the athlete opens a strip on the activity page and then one on Training zones on Android
+- **THEN** both chevrons turn the same way, in the same colour, with the same motion
+
+### Requirement: A strip is one accessible control
+A strip SHALL be read by a screen reader as one control. The control SHALL carry the strip's title and say whether it is open.
+
+#### Scenario: VoiceOver on a strip
+- **WHEN** VoiceOver focuses the closed Visibility strip on Training zones
+- **THEN** it reads the title, the summary and "collapsed" as one element
+
+### Requirement: Stats put the value over the label
+Every stat outside a label-and-value table SHALL show its value above its label, set larger and heavier than the label and the unit, with the label muted. This SHALL hold for:
+- the activity hero,
+- an open card's headline,
+- profile counts,
+- segment and leader figures,
+- a feed card's stats,
+- overview tiles.
+
+In a label-and-value table, the label SHALL lead and the value SHALL trail on the same line.
+
+#### Scenario: Activity hero
+- **WHEN** an activity's hero shows its distance
+- **THEN** "42.1 km" is above "Distance", and larger and heavier than it
+
+#### Scenario: Table rows
+- **WHEN** an open heart rate card lists its other figures
+- **THEN** each row shows its label on the left and its value on the right
+
+### Requirement: Card and heading rhythm
+On a page of cards:
+- cards SHALL sit 12dp (12pt on iOS) apart;
+- a card of content SHALL pad 16dp;
+- a card of rows SHALL pad 16dp at its sides;
+- a heading that names a group SHALL sit outside, above it, 8dp from it, with more space above the heading than below.
+
+The rule SHALL apply on every page alike.
+
+#### Scenario: Edit profile and the activity page alike
+- **WHEN** Edit profile and an activity page are measured on the same phone
+- **THEN** both put 12dp between cards and 8dp between a heading and its card
+
+### Requirement: Every group is headed
+A card of rows or strips that names a group SHALL have a section heading above it in the plain text colour, unless the card's own strip title names it. On iOS the heading SHALL be the design system's `SectionHeader`, in mixed case and the system's header colour. A page SHALL NOT use intro text in place of a group's heading, and SHALL NOT style a label inside a card as a group heading.
+
+#### Scenario: Threshold history
+- **WHEN** the athlete opens Threshold history with heart rate and power changes
+- **THEN** each group is a card whose strip title names it, under the page's help, and no label inside a card is styled as a heading
+
+#### Scenario: iOS header case
+- **WHEN** the activity page shows its Segments group on iOS
+- **THEN** its heading reads "Segments" in mixed case, as the shared UI shows it
+
+### Requirement: Zones use the zone palette everywhere
+A zone SHALL be drawn in the training-zone palette wherever it appears: an activity's zone times, a strip's zone bar, the settings zone pages' bars, and their zone labels. A zone SHALL NOT be drawn in shades of the brand colour.
+
+#### Scenario: Same zone, two pages
+- **WHEN** the athlete compares heart rate zone 4 on an activity page and on the Training zones page
+- **THEN** both draw it in the palette's zone 4 colour
+
+### Requirement: Brand colours stay on their roles
+On these pages:
+- the brand violet SHALL mark only actions, links, selection, focus, the main chart line and the viewer's own route;
+- the amber accent SHALL mark only likes and highlights;
+- text that only informs SHALL be in the plain or muted text colour. This includes a sport label, a rank, a change figure, a source note, a fold's caption, a warning and a leader's title;
+- a warning SHALL use the error colour, or muted text with an icon.
+
+#### Scenario: Sport label
+- **WHEN** an activity page shows "Ride · Road"
+- **THEN** the label is in the muted text colour, not violet
+
+#### Scenario: Hidden detail warning
+- **WHEN** Edit profile says a detail is now hidden from someone
+- **THEN** the line is not in amber or orange
+
+### Requirement: Read and edit share an anatomy
+A read view SHALL show its details with the same title and value layout as the edit form's strips, without the fold, in the same order. Its values SHALL wrap to the same two lines.
+
+On their own profile, an owner with no details or no sports SHALL see an "Add…" row that opens the edit form. Other viewers SHALL see nothing in that place.
+
+#### Scenario: Own empty profile
+- **WHEN** the athlete opens their own profile having set no sports
+- **THEN** an "Add sports" row shows where the sports would be, and tapping it opens Edit profile
+
+#### Scenario: Someone else's empty profile
+- **WHEN** a viewer opens a profile with no sports
+- **THEN** no sports row shows
+
+### Requirement: Audience markers by role
+A non-public content item (an activity, a card) SHALL show a small visibility badge, which every viewer sees. A detail on the owner's own profile or edit form SHALL show an audience mark: an icon and the audience's name, Public included. Only the owner SHALL see it.
+
+#### Scenario: Owner and visitor
+- **WHEN** the owner and a follower each open the owner's profile, which has a Followers-only location
+- **THEN** the owner sees the location marked "Followers", and the follower sees the location with no mark
+
+### Requirement: Rows that open a page or hold a switch
+A row that opens another page SHALL be drawn as a list row with a chevron. A row that holds a switch SHALL be drawn as a list row with the switch trailing. Both SHALL take the same highlight, inset and height as every other list row.
+
+#### Scenario: History row
+- **WHEN** Training zones shows its link to Threshold history
+- **THEN** it is a list row with a chevron, the same height and highlight as a Settings row

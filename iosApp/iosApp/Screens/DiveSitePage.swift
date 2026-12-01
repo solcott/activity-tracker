@@ -57,7 +57,7 @@ struct DiveSitePage: View {
             // The dives' heading, over their cards.
             Section {
             } header: {
-                Text(DiveSiteTexts.shared.dives)
+                SectionHeader(Text(DiveSiteTexts.shared.dives))
             }
         } row: { dive in
             card(dive)
@@ -138,7 +138,7 @@ private struct ConditionsSection: View {
                 Text(line).font(.footnote)
             }
         } header: {
-            Text(texts.conditionsTitle)
+            SectionHeader(Text(texts.conditionsTitle))
         } footer: {
             Text(texts.conditionsFrom(conditions: conditions))
         }

@@ -1,5 +1,12 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
@@ -20,3 +27,29 @@ fun ContentState<*>.formContent(seeded: Boolean): ContentState<Unit> =
         status is LoadStatus.Failed -> ContentState(Unit, null, status)
         else -> ContentState(Unit, null, LoadStatus.Loading)
     }
+
+/**
+ * Something extra a page shows beside its content (a board's leader, a trail's conditions), read by [load] each time [keys] change while
+ * [enabled], and never an error: the page shows without it. A failed read, [load] answering null, keeps the last value, or clears it when
+ * [clearOnFailure]. Null before the first answer and while not [enabled]. Retained, so coming back to the page shows the last value at
+ * once.
+ */
+@Composable
+fun <T : Any> rememberRetainedExtra(
+    vararg keys: Any?,
+    enabled: Boolean = true,
+    clearOnFailure: Boolean = false,
+    load: suspend () -> T?,
+): T? {
+    var value by rememberRetained { mutableStateOf<T?>(null) }
+    val latestLoad by rememberUpdatedState(load)
+    LaunchedEffect(enabled, *keys) {
+        if (!enabled) {
+            value = null
+            return@LaunchedEffect
+        }
+        val loaded = latestLoad()
+        if (loaded != null || clearOnFailure) value = loaded
+    }
+    return value
+}

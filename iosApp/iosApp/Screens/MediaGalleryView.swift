@@ -11,27 +11,17 @@ struct MediaGalleryView: View {
     let state: MediaGalleryState
 
     var body: some View {
-        let texts = MediaGalleryTexts.shared
-        ZStack {
-            Color.black.ignoresSafeArea()
-            ContentStateView(state.content, errorKind: .LoadActivity, retry: retry) {
-                let photos = state.items.elements(as: MediaPhoto.self)
-                if !photos.isEmpty {
-                    pager(photos)
-                }
+        GalleryFrame(
+            state.content, errorKind: .LoadActivity, error: state.error, retry: retry, back: { send(MediaGalleryEvent.Back.shared) }
+        ) {
+            let photos = state.items.elements(as: MediaPhoto.self)
+            if !photos.isEmpty {
+                pager(photos)
             }
-            VStack(spacing: 8) {
-                bar
-                Spacer()
-                RefreshStatusView(state: state.content, errorKind: .LoadActivity, retry: retry)
-                if let error = state.error { ErrorMessage(error, layout: .row) }
-            }
-            .padding(12)
+        } bar: {
+            bar
         }
-        .environment(\.colorScheme, .dark)
-        .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(state.zoomed)
-        .accessibilityAction(.escape) { send(MediaGalleryEvent.Back.shared) }
         .reporting(state.reporting)
     }
 

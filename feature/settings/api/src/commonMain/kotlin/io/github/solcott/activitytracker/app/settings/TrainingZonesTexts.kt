@@ -52,6 +52,39 @@ object TrainingZonesTexts {
         }
     }
 
+    /**
+     * A set's strip folded: the thresholds its zones come from, joined ("4:30 /km · 172 bpm · 265 W"). Threshold heart rate stands for the
+     * heart rates, or max heart rate without one; a sport shows only what it sets itself, and says it uses the defaults when it sets none
+     * of them. "No thresholds yet" when nothing is set.
+     */
+    fun summary(summary: ZoneSummary): AppText {
+        val training = summary.training
+        val own = summary.override
+        val isSport = summary.sport != null
+        val unit = summary.paceUnit
+        fun <T> mine(value: T?, ownValue: T?): T? = if (isSport) ownValue else value
+        val values = buildList {
+            if (summary.offers(ZoneKind.Speed)) {
+                training.thresholdSpeed?.let {
+                    add(AppText.named("zones_summary_value_pace", AppText.written(PaceText.format(it, unit)), ZoneTexts.paceUnit(unit)))
+                }
+            }
+            val threshold = mine(training.thresholdHeartRate, own?.thresholdHeartRate)
+            val max = mine(training.maxHeartRate, own?.maxHeartRate)
+            when {
+                threshold != null -> add(AppText.named("zones_summary_value_bpm", AppText.written(threshold.toString())))
+                max != null -> add(AppText.named("zones_strip_max", AppText.written(max.toString())))
+            }
+            if (summary.offers(ZoneKind.Power)) {
+                mine(training.functionalThresholdPower, own?.functionalThresholdPower)?.let {
+                    add(AppText.named("zones_summary_value_watts", AppText.written(it.toString())))
+                }
+            }
+        }
+        return values.reduceOrNull { list, next -> AppText.named("zones_strip_pair", list, next) }
+            ?: AppText.named(if (isSport) "zones_strip_uses_default" else "zones_strip_none")
+    }
+
     private fun bpm(value: Long?): AppText? = value?.let { AppText.named("zones_summary_value_bpm", AppText.written(it.toString())) }
 
     /** "Not set" without a value, and "170 bpm (default)" for one taken from the defaults. */

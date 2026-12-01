@@ -37,34 +37,34 @@ struct LeaveView: View {
         Section {
             bullets(LeaveTexts.shared.deletedLines())
         } header: {
-            Text(.leaveSectionDeleted)
+            SectionHeader(Text(.leaveSectionDeleted))
         }
         Section {
             bullets(LeaveTexts.shared.staysLines(handle: state.handle))
         } header: {
-            Text(.leaveSectionStays)
+            SectionHeader(Text(.leaveSectionStays))
         }
         Section {
             places
         } header: {
-            Text(.leaveSectionPlaces)
+            SectionHeader(Text(.leaveSectionPlaces))
         }
         if state.showsDeviceWork {
             Section {
                 bullets(LeaveTexts.shared.deviceLines(state: state))
             } header: {
-                Text(.leaveSectionDevice)
+                SectionHeader(Text(.leaveSectionDevice))
             }
         }
         Section {
             export
         } header: {
-            Text(.leaveSectionExport)
+            SectionHeader(Text(.leaveSectionExport))
         }
         Section {
             confirm
         } header: {
-            Text(.leaveSectionConfirm)
+            SectionHeader(Text(.leaveSectionConfirm))
         }
     }
 
@@ -136,15 +136,9 @@ struct LeaveView: View {
             if state.starting {
                 AppProgress()
             } else if !state.needsSignInAgain {
-                Button(role: .destructive) {
-                    state.eventSink(LeaveEvent.Leave.shared)
-                } label: {
-                    Text(.leaveConfirm).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                // Asked with the text as typed, which reaches the state a keystroke later.
-                .disabled(!state.canLeave(typed: typed.text))
+                AppButton(.leaveConfirm, wide: true, role: .destructive) { state.eventSink(LeaveEvent.Leave.shared) }
+                    // Asked with the text as typed, which reaches the state a keystroke later.
+                    .disabled(!state.canLeave(typed: typed.text))
             }
             AppSecondaryButton(.actionCancel) { state.eventSink(LeaveEvent.Back.shared) }
                 .disabled(state.starting)

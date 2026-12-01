@@ -90,16 +90,10 @@ struct AthleteSearchView: View {
                 EmptyMessage(empty)
             }
         }
-        .searchable(
-            text: Binding(get: { query.text }, set: { query.edit($0) }), placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text(.searchLabel)
-        )
+        .searchable(text: query.binding, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.searchLabel))
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .task(id: ObjectIdentifier(state.query)) {
-            query.bind(to: state.query)
-            await query.follow(state.query.values.asAsyncSequence())
-        }
+        .follows(query, state: state.query)
     }
 
     private func send(_ event: any AthleteSearchEvent) {

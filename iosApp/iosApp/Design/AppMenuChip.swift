@@ -35,15 +35,39 @@ struct AppMenuChip<Value: Hashable>: View {
             }
             .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 4) {
-                Text(verbatim: shown).lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
-            }
-            .chipLabel(filled: filled)
+            AppMenuChipLabel(Text(verbatim: shown), filled: filled)
         }
         .chipStyle(filled: filled)
         .accessibilityLabel(Text(verbatim: name ?? shown))
         .accessibilityValue(Text(verbatim: name == nil ? "" : shown))
+    }
+}
+
+/// A menu chip's label (`AppMenuChip`'s): the choice on one line and the chevron, for a chip whose menu holds more than one picker of
+/// options (the feed's dates, with Custom after them).
+struct AppMenuChipLabel: View {
+    private let text: Text
+    private let filled: Bool
+
+    init(_ text: Text, filled: Bool) {
+        self.text = text
+        self.filled = filled
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            text.lineLimit(1)
+            AppMenuChipChevron()
+        }
+        .chipLabel(filled: filled)
+    }
+}
+
+/// The chevron a menu chip ends with, for a chip that opens a sheet rather than a menu (the feed's types, an `AppChip`), as the shared
+/// `AppMenuChipChevron` is.
+struct AppMenuChipChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
     }
 }
 

@@ -53,29 +53,47 @@ extension Snapshotting where Value == UIViewController, Format == UIImage {
     /// layer time stands still: its symbol is a RenderBox layer that steps its appearing once a rendered frame. Under load that start can
     /// come a draw late, so the first two draws both lack the button and agree; a third has to agree too, and by then it has begun.
     /// The draws are synchronous, with a short pause between them and no turn of the run loop, so no other test runs in between and
-    /// changes the key window.
+    /// changes the key window. Two draws agree when their bitmaps hold the same bytes (`DrawnPixels`); nothing is encoded to tell, and
+    /// only the last draw's bytes are kept.
     static func settledImage(precision: Float, perceptualPrecision: Float, size: CGSize, traits: UITraitCollection) -> Snapshotting {
         let base = Snapshotting.image(
             drawHierarchyInKeyWindow: true, precision: precision, perceptualPrecision: perceptualPrecision, size: size, traits: traits)
         return Snapshotting(
             pathExtension: base.pathExtension, diffing: base.diffing,
             asyncSnapshot: { controller in
-                var last: (image: UIImage, png: Data?)?
+                var last: (image: UIImage, pixels: DrawnPixels?)?
                 var agreeing = 0
                 for _ in 0..<Snapshots.settleDraws {
                     var drawn: UIImage?
                     base.snapshot(controller).run { drawn = $0 }
                     // A draw the library finishes later (a web view's) isn't one this app has: leave it to the library.
                     guard let image = drawn else { return base.snapshot(controller) }
-                    let png = image.pngData()
-                    // A draw that couldn't be encoded never agrees, or two such would pass for a settled view.
-                    agreeing = png != nil && last?.png == png ? agreeing + 1 : 1
+                    let pixels = DrawnPixels(image)
+                    // A draw whose bitmap can't be read never agrees, or two such would pass for a settled view.
+                    agreeing = pixels != nil && last?.pixels == pixels ? agreeing + 1 : 1
                     if agreeing == Snapshots.settledDraws { return Async(value: image) }
-                    last = (image, png)
+                    last = (image, pixels)
                     usleep(50_000)
                 }
                 return last.map { Async(value: $0.image) } ?? base.snapshot(controller)
             })
+    }
+}
+
+/// A draw's bitmap as it was drawn: its bytes with the size and row length they're laid out by, so that two draws can be told apart
+/// without encoding either. A draw whose image has no bitmap to read has none.
+private struct DrawnPixels: Equatable {
+    let width: Int
+    let height: Int
+    let bytesPerRow: Int
+    let bytes: Data
+
+    init?(_ image: UIImage) {
+        guard let cgImage = image.cgImage, let data = cgImage.dataProvider?.data else { return nil }
+        width = cgImage.width
+        height = cgImage.height
+        bytesPerRow = cgImage.bytesPerRow
+        bytes = data as Data
     }
 }
 
@@ -99,10 +117,11 @@ func assertAppSnapshot(
     column: UInt = #column
 ) {
     for (style, appearance) in [(UIUserInterfaceStyle.light, "light"), (UIUserInterfaceStyle.dark, "dark")] {
-        // Three pixels a point whatever the simulator, so the same references serve any device of the recorded OS.
+        // Two pixels a point whatever the simulator, so the same references serve any device of the recorded OS. Two show every
+        // line a layout draws, at under half the pixels of a phone's three to draw, compare and keep.
         let traits = UITraitCollection { mutable in
             mutable.userInterfaceStyle = style
-            mutable.displayScale = 3
+            mutable.displayScale = 2
         }
         let hosting = UIHostingController(rootView: view.frame(width: size.width, height: size.height))
         // Time stands still in the view, so a spinner is drawn at the same turn on every run.

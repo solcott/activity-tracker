@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -38,7 +39,7 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun DataSourcesSection(sources: DataSources, eventSink: (ActivityDetailEvent) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(CombinationTexts.dataSources.string(), style = MaterialTheme.typography.labelLarge)
+        AppSectionHeader(CombinationTexts.dataSources.string(), inset = 0.dp)
         if (sources.isLoading) AppProgressIndicator(small = true)
         sources.error?.let { error ->
             ErrorText(error, style = MaterialTheme.typography.bodySmall)

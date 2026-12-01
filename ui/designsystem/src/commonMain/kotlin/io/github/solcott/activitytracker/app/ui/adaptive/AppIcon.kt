@@ -69,6 +69,7 @@ enum class AppIcon(
     Close(Icons.Filled.Close, "xmark"),
     Location(Icons.Filled.Place, "location"),
     Lock(Icons.Filled.Lock, "lock.fill"),
+    Public(MaterialIcons.Public, "globe"),
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */
     Closed(MaterialIcons.Dangerous, "xmark.octagon.fill"),
     AddPhoto(Icons.Filled.Add, "photo.badge.plus"),

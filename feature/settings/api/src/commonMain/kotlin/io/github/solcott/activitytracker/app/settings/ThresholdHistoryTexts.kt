@@ -33,10 +33,6 @@ object ThresholdHistoryTexts {
             count("zones_history_values", group.valueCount),
         )
 
-    /** Whether the group is expanded, for assistive technology. */
-    fun expansion(group: ThresholdHistoryGroup): AppText =
-        AppText.named(if (group.expanded) "zones_history_expanded" else "zones_history_collapsed")
-
     /** The bar's button: Collapse all while any group is expanded, else Expand all. */
     fun toggleAll(state: ThresholdHistoryState): AppText =
         AppText.named(if (state.anyExpanded) "zones_history_collapse_all" else "zones_history_expand_all")

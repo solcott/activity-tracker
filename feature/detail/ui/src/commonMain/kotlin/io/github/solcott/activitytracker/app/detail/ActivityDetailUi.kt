@@ -67,8 +67,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
+import io.github.solcott.activitytracker.app.ui.adaptive.CardsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.TwoUpCardsMinWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -248,7 +251,7 @@ private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, conte
     val cardsState = rememberLazyListState()
     val padding = contentPadding + PaddingValues(CARD_PADDING)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
-        Box(Modifier.width(SIDE_PANE_WIDTH).fillMaxHeight()) {
+        Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
             val allData = state.allData
             if (allData != null) {
                 // Keyed on where it opened, so a second Show all starts there afresh.
@@ -285,8 +288,8 @@ private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, conte
                 AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
         }
-        BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CARDS_MAX_WIDTH).fillMaxHeight()) {
-            val columns = if (maxWidth >= TWO_CARD_COLUMNS) 2 else 1
+        BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CardsMaxWidth).fillMaxHeight()) {
+            val columns = if (maxWidth >= TwoUpCardsMinWidth) 2 else 1
             val rows = cardRows(state, columns)
             val tops = remember { CardTops() }
             LazyColumn(
@@ -306,9 +309,6 @@ private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, conte
     }
 }
 
-private val SIDE_PANE_WIDTH = 400.dp
-private val CARDS_MAX_WIDTH = 1040.dp
-private val TWO_CARD_COLUMNS = 640.dp
 private val MEDIUM_MOSAIC_HEIGHT = 240.dp
 
 /**
@@ -341,11 +341,11 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
         val device = ActivityPageTexts.deviceLine(activity)
         ActivityPageTexts.typeLine(activity)?.let { type ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     type.string(),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 device?.let { DeviceText(it.string(), Modifier.weight(1f, fill = false)) }
             }

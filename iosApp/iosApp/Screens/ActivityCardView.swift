@@ -62,14 +62,7 @@ struct ActivityCardView: View {
 
     @ViewBuilder private var author: some View {
         let line = CardAuthorLine(avatar: content.activity.author.avatar, name: content.author(), blurred: content.avatarBlur != nil) {
-            if let badge = content.badge() {
-                Text(badge)
-                    .font(.caption2)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    .accessibilityLabel(content.badgeDescription().map { Text($0) } ?? Text(badge))
-            }
+            MarkBadge(text: content.badge(), description: content.badgeDescription())
         } lines: {
             clock.text(content.startLine(now: clock.now, zone: clock.kotlinZone))
             if let together = content.together() {
@@ -195,7 +188,7 @@ struct CardPreviewBody: View {
     }
 }
 
-/// A card's figures, a label over each value, spread across the card as the shared row spreads them; one under another when they don't
+/// A card's figures, each value over its label (`StatBlock`), spread across the card as the shared row spreads them; one under another when they don't
 /// fit side by side (a large text size).
 struct CardStats: View {
     let stats: [LabeledText]
@@ -215,11 +208,7 @@ struct CardStats: View {
     }
 
     private func figure(_ stat: LabeledText) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(stat.label).font(.caption).foregroundStyle(.secondary)
-            Text(stat.value).font(.headline).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
+        StatBlock(value: Text(stat.value), label: Text(stat.label), alignment: .leading, font: .headline)
     }
 }
 

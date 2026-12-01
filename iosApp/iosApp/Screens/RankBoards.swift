@@ -40,11 +40,7 @@ struct BoardSegments: View {
 
     var body: some View {
         let options = choice.options.elements(as: BoardOption.self)
-        Picker(
-            selection: Binding(
-                get: { options.firstIndex(where: choice.isChosen(option:)) ?? 0 },
-                set: { send(options[$0].value) })
-        ) {
+        Picker(selection: .chosenIndex(in: options, isChosen: choice.isChosen(option:)) { send($0.value) }) {
             ForEach(options.indices, id: \.self) { index in
                 Text(options[index].label).tag(index)
             }
@@ -106,9 +102,7 @@ struct BoardMenu: View {
         if choice.offersMenu {
             AppMenuChip(
                 nil, filled: choice.narrows,
-                selection: Binding(
-                    get: { options.firstIndex(where: choice.isChosen(option:)) ?? 0 },
-                    set: { send(options[$0].value) }),
+                selection: .chosenIndex(in: options, isChosen: choice.isChosen(option:)) { send($0.value) },
                 options: Array(options.indices), optionLabel: { AppStrings.string(options[$0].label) })
         } else {
             Text(choice.label).font(.subheadline.weight(.medium)).padding(.vertical, 6)
@@ -230,7 +224,7 @@ struct LeaderCardView: View {
         Button(action: open) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     if let leader {
                         let name = AppPackage.getShownName(leader)
                         HStack(spacing: 12) {
@@ -238,7 +232,7 @@ struct LeaderCardView: View {
                             if stacked {
                                 VStack(alignment: .leading, spacing: 0) {
                                     if let value {
-                                        Text(value).font(.headline)
+                                        Text(value).font(.headline).monospacedDigit()
                                     }
                                     Text(verbatim: name).font(.subheadline).lineLimit(1)
                                 }
@@ -246,7 +240,7 @@ struct LeaderCardView: View {
                             } else {
                                 Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
                                 if let value {
-                                    Text(value).fontWeight(.medium)
+                                    Text(value).fontWeight(.semibold).monospacedDigit()
                                 }
                             }
                         }

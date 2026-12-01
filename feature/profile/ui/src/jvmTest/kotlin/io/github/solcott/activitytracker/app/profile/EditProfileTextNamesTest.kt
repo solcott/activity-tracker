@@ -17,6 +17,9 @@ class EditProfileTextNamesTest {
                 EditProfileTexts.counter("Alice", EditProfileLimits.displayName),
                 EditProfileTexts.inchesBeside,
                 EditProfileTexts.inchesRow,
+                EditProfileTexts.sportsAdd,
+                EditProfileTexts.detailsHelp,
+                EditProfileTexts.photoEdit,
             ) +
                 UnitSystem.entries.flatMap { listOf(EditProfileTexts.weightLabel(it), EditProfileTexts.heightLabel(it)) } +
                 DetailGroup.profile.map(EditProfileTexts::nowHidden) +

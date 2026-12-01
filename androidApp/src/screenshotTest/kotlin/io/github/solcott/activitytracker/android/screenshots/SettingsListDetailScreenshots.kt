@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.app.settings.SettingsUi
 // Settings on a wide window (ui/settings-layout): the list beside a page it opened, and beside the page shown until a row is chosen.
 
 @PreviewTest
-@Preview(name = "desktop", widthDp = 1200, heightDp = 800)
+@Preview(name = "desktop", widthDp = 1200, heightDp = 800, device = SCREENSHOT_DEVICE)
 @Composable
 private fun SettingsListDetailPageOpen() {
     ScreenPreview {
@@ -29,7 +29,7 @@ private fun SettingsListDetailPageOpen() {
 }
 
 @PreviewTest
-@Preview(name = "desktop", widthDp = 1200, heightDp = 800)
+@Preview(name = "desktop", widthDp = 1200, heightDp = 800, device = SCREENSHOT_DEVICE)
 @Composable
 private fun SettingsListDetailFirstPage() {
     ScreenPreview {
@@ -42,7 +42,7 @@ private fun SettingsListDetailFirstPage() {
 }
 
 @PreviewTest
-@Preview(name = "desktop", widthDp = 1200, heightDp = 800)
+@Preview(name = "desktop", widthDp = 1200, heightDp = 800, device = SCREENSHOT_DEVICE)
 @Composable
 private fun SettingsListDetailAccount() {
     ScreenPreview {

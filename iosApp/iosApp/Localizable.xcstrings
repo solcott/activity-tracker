@@ -5644,13 +5644,13 @@
         }
       }
     },
-    "edit_profile_details_help" : {
+    "edit_profile_details_help_short" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each section has its own setting for who can see it, which covers every field in that section. Followers are people who follow you, and Mutuals are people you follow who also follow you."
+            "value" : "Each section has its own audience. Mutuals are people you follow who follow you back."
           }
         }
       }
@@ -5798,6 +5798,17 @@
         }
       }
     },
+    "edit_profile_photo_edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit photo"
+          }
+        }
+      }
+    },
     "edit_profile_photo_remove" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5816,6 +5827,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "State or province"
+          }
+        }
+      }
+    },
+    "edit_profile_sports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports"
+          }
+        }
+      }
+    },
+    "edit_profile_sports_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "edit_profile_sports_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sports"
+          }
+        }
+      }
+    },
+    "edit_profile_sports_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown on your profile to everyone."
+          }
+        }
+      }
+    },
+    "edit_profile_sports_limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %1$@ sports"
+          }
+        }
+      }
+    },
+    "edit_profile_sports_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None listed"
+          }
+        }
+      }
+    },
+    "edit_profile_summary_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -17458,6 +17546,28 @@
         }
       }
     },
+    "profile_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "profile_about_own_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you see who can see each detail. Everyone else sees only the details shared with them."
+          }
+        }
+      }
+    },
     "profile_activities_count" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17502,7 +17612,40 @@
         }
       }
     },
-    "profile_age" : {
+    "profile_add_details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add details"
+          }
+        }
+      }
+    },
+    "profile_add_sports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add sports"
+          }
+        }
+      }
+    },
+    "profile_approves_followers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approves followers"
+          }
+        }
+      }
+    },
+    "profile_count_activities" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -17519,18 +17662,62 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%2$@ year old"
+                      "value" : "Activity"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%2$@ years old"
+                      "value" : "Activities"
                     }
                   }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "profile_count_followers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Follower"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Followers"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "profile_count_following" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Following"
           }
         }
       }
@@ -17546,13 +17733,90 @@
         }
       }
     },
-    "profile_facts_pair" : {
+    "profile_fact_age" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "Age"
+          }
+        }
+      }
+    },
+    "profile_fact_gender" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gender"
+          }
+        }
+      }
+    },
+    "profile_fact_height" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height"
+          }
+        }
+      }
+    },
+    "profile_fact_lines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n%2$@"
+          }
+        }
+      }
+    },
+    "profile_fact_location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location"
+          }
+        }
+      }
+    },
+    "profile_fact_member_since" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joined"
+          }
+        }
+      }
+    },
+    "profile_fact_training" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training"
+          }
+        }
+      }
+    },
+    "profile_fact_weight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
           }
         }
       }
@@ -17630,6 +17894,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ following"
+          }
+        }
+      }
+    },
+    "profile_follows_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows you"
           }
         }
       }
@@ -17751,6 +18026,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profile"
+          }
+        }
+      }
+    },
+    "profile_training_ftp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP %1$@ W"
+          }
+        }
+      }
+    },
+    "profile_training_max_hr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max %1$@ bpm"
+          }
+        }
+      }
+    },
+    "profile_training_resting_hr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting %1$@ bpm"
+          }
+        }
+      }
+    },
+    "profile_training_threshold_hr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LTHR %1$@ bpm"
           }
         }
       }
@@ -29921,17 +30240,6 @@
         }
       }
     },
-    "zones_history_collapsed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapsed"
-          }
-        }
-      }
-    },
     "zones_history_current" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30016,17 +30324,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expand all"
-          }
-        }
-      }
-    },
-    "zones_history_expanded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expanded"
           }
         }
       }
@@ -30493,6 +30790,83 @@
         }
       }
     },
+    "zones_sets_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zones"
+          }
+        }
+      }
+    },
+    "zones_sets_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your defaults, and each sport with its own. Open one to see its zones."
+          }
+        }
+      }
+    },
+    "zones_short_needs_ftp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs threshold power"
+          }
+        }
+      }
+    },
+    "zones_short_needs_max_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs max heart rate"
+          }
+        }
+      }
+    },
+    "zones_short_needs_reserve" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs max and resting heart rate"
+          }
+        }
+      }
+    },
+    "zones_short_needs_threshold_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs threshold heart rate"
+          }
+        }
+      }
+    },
+    "zones_short_needs_threshold_pace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs threshold pace"
+          }
+        }
+      }
+    },
     "zones_speed_heading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30511,6 +30885,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give a sport its own thresholds and zones, like pace zones for running or swimming. Sports without their own use your default zones."
+          }
+        }
+      }
+    },
+    "zones_strip_max" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "max %1$@ bpm"
+          }
+        }
+      }
+    },
+    "zones_strip_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No thresholds yet"
+          }
+        }
+      }
+    },
+    "zones_strip_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "zones_strip_uses_default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses your default thresholds"
           }
         }
       }
@@ -30687,6 +31105,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Applies to all your thresholds and zones: the defaults and every sport's."
+          }
+        }
+      }
+    },
+    "zones_visibility_strip_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your defaults and every sport's"
           }
         }
       }

@@ -23,3 +23,14 @@ private fun ProfileStates(@PreviewParameter(ProfileStates::class) state: Profile
 }
 
 class ProfileStates : OtherSamples<ProfileState>(ProfileSamples.all)
+
+/** The header's details: everything a viewer may see, a mutual who follows back, and the athlete's own profile with its marks. */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun ProfileDetails(@PreviewParameter(ProfileDetailVariants::class) state: ProfileState) {
+    ScreenPreview { ProfileUi(state) }
+}
+
+class ProfileDetailVariants :
+    OtherSamples<ProfileState>(ProfileSamples.variants.filterKeys { it in setOf("details", "followsYou", "ownDetails") })

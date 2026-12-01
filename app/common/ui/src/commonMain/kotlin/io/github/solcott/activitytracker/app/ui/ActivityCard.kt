@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.activitylist.CardRunRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -107,12 +108,7 @@ fun ActivityCard(
 @Composable
 fun StatsRow(stats: ImmutableList<Stat>, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        stats.forEach { (label, value) ->
-            Column {
-                Text(label, style = MaterialTheme.typography.labelSmall)
-                Text(value, style = MaterialTheme.typography.titleMedium)
-            }
-        }
+        stats.forEach { (label, value) -> AppStat(value, label, valueStyle = MaterialTheme.typography.titleMedium) }
     }
 }
 

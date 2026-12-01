@@ -53,6 +53,27 @@ object VisibilityTexts {
     fun badgeDescription(visibility: String): AppText? =
         badge(visibility)?.let { AppText.named("activity_visibility_badge_description", it) }
 
+    /**
+     * Who may see a detail, as an owner's own view marks every one: "Public" (beside a globe rather than a lock), else [badge]'s label,
+     * Only me for an unknown tier. The profile's About card and edit profile's detail strips show it.
+     */
+    fun mark(visibility: String): AppText =
+        if (Visibility.known(visibility) == Visibility.PUBLIC) {
+            AppText.named("visibility_public")
+        } else {
+            badge(visibility) ?: AppText.named("activity_visibility_badge_self")
+        }
+
+    /**
+     * Every [mark]'s label, so a UI can keep each mark as wide as the widest: their icons then line up in one column down a card and the
+     * words start at the same edge.
+     */
+    val marks: List<AppText>
+        get() = Visibility.all.map(::mark)
+
+    /** What a screen reader says for [mark] ("Visible to: Public"). */
+    fun markDescription(visibility: String): AppText = AppText.named("activity_visibility_badge_description", mark(visibility))
+
     /** A detail [category] stored at the narrower [visibility], as its lock reads ("Heart rate · Only me"); null for a public tier. */
     fun lock(category: String, visibility: String): AppText? =
         badge(visibility)?.let { AppText.named("detail_category_lock", LabelText.detailCategory(category), it) }

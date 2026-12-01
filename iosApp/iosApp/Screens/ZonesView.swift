@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The default zones' form (ui/settings-layout), drawn from the states `ZonesPresenter` publishes: the thresholds, each with whether
-/// imports may update it, and the heart rate and power models with the zones they give. What it says, limits and enables is Kotlin's
+/// imports may update it, under the Thresholds heading, then the heart rate and power zones, each folded to its model and opening to its
+/// picker, bar and zones. What it says, limits and enables is Kotlin's
 /// (`ZoneThreshold`, `ZoneTexts`, the state's getters), shared with the Compose form. Save is in the bar, a failed save shows at the
 /// top, and a save that succeeds returns to Training zones.
 ///
@@ -13,6 +14,7 @@ struct ZonesView: View {
     @State private var maxHeartRate: TextFieldModel
     @State private var restingHeartRate: TextFieldModel
     @State private var power: TextFieldModel
+    @State private var open: ZoneKind? = .HeartRate
 
     init(state: ZonesState) {
         self.state = state
@@ -37,45 +39,38 @@ struct ZonesView: View {
 
     private var form: some View {
         Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             Section {
                 threshold(.ThresholdHeartRate, label: .zonesThresholdHeartRate, model: thresholdHeartRate, field: state.thresholdHeartRate)
-            } header: {
-                // What the defaults are for, over the thresholds, as the shared form opens with it.
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(.zonesDefaultHelp).font(.subheadline.weight(.regular)).textCase(nil)
-                    Text(.zonesThresholdsHeading)
-                }
-            }
-            Section { threshold(.MaxHeartRate, label: .zonesMaxHeartRate, model: maxHeartRate, field: state.maxHeartRate) }
-            Section { threshold(.RestingHeartRate, label: .zonesRestingHeartRate, model: restingHeartRate, field: state.restingHeartRate) }
-            Section {
+                threshold(.MaxHeartRate, label: .zonesMaxHeartRate, model: maxHeartRate, field: state.maxHeartRate)
+                threshold(.RestingHeartRate, label: .zonesRestingHeartRate, model: restingHeartRate, field: state.restingHeartRate)
                 threshold(.Power, label: .zonesFtp, model: power, field: state.functionalThresholdPower)
+            } header: {
+                SectionHeader(.zonesThresholdsHeading, help: .zonesDefaultHelp)
             } footer: {
                 Text(.zonesAutoUpdateHelp)
             }
             Section {
-                ZoneRows.modelPicker(
-                    model: state.heartRateModel, models: state.heartRateModels.elements(as: ZoneModel.self), enabled: state.loaded
+                ZoneRows.KindGroup(
+                    kind: .HeartRate, model: state.heartRateModel, models: state.heartRateModels.elements(as: ZoneModel.self),
+                    zones: state.heartRateZones?.elements(as: Zone.self), paceUnit: .PerKilometer, enabled: state.loaded,
+                    isExpanded: expanded(.HeartRate)
                 ) { send(ZonesEvent.HeartRateModelChanged(token: $0)) }
-                ZoneRows.zones(
-                    state.heartRateZones?.elements(as: Zone.self), model: state.heartRateModel, kind: .HeartRate, paceUnit: .PerKilometer)
+                ZoneRows.KindGroup(
+                    kind: .Power, model: state.powerModel, models: state.powerModels.elements(as: ZoneModel.self),
+                    zones: state.powerZones?.elements(as: Zone.self), paceUnit: .PerKilometer, enabled: state.loaded,
+                    isExpanded: expanded(.Power)
+                ) { send(ZonesEvent.PowerModelChanged(token: $0)) }
             } header: {
-                Text(ZoneTexts.shared.heading(kind: .HeartRate))
-            }
-            Section {
-                ZoneRows.modelPicker(model: state.powerModel, models: state.powerModels.elements(as: ZoneModel.self), enabled: state.loaded)
-                {
-                    send(ZonesEvent.PowerModelChanged(token: $0))
-                }
-                ZoneRows.zones(state.powerZones?.elements(as: Zone.self), model: state.powerModel, kind: .Power, paceUnit: .PerKilometer)
-            } header: {
-                Text(ZoneTexts.shared.heading(kind: .Power))
+                SectionHeader(.zonesSetsHeading)
             }
         }
         .disabled(state.saving)
+    }
+
+    /// Whether `kind`'s group is open: one at a time, heart rate when the page opens, as the shared form does.
+    private func expanded(_ kind: ZoneKind) -> Binding<Bool> {
+        Binding(get: { open == kind }, set: { open = $0 ? kind : nil })
     }
 
     /// A threshold's row, in the error colour while its text isn't a value it takes, and whether imports may update it.

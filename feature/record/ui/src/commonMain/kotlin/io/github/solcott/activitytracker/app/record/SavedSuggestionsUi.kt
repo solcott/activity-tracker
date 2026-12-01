@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -35,8 +36,11 @@ internal fun SavedSuggestions(
     ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
         result?.let { BatchSavedSummary(it) }
         if (!saved.isNullOrEmpty()) {
-            Text(ImportActivityTexts.suggestionsTitle.string(), style = MaterialTheme.typography.titleMedium)
-            Text(ImportActivityTexts.suggestionsExplained.string(), style = MaterialTheme.typography.bodyMedium)
+            AppSectionHeader(
+                ImportActivityTexts.suggestionsTitle.string(),
+                Modifier.padding(top = 8.dp),
+                help = ImportActivityTexts.suggestionsExplained.string(),
+            )
         }
         saved.orEmpty().forEach { suggestion ->
             AppCard {

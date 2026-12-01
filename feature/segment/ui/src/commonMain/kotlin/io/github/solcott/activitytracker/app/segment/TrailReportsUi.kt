@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -75,14 +76,7 @@ fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
 @Composable
 private fun ReportRow(row: TrailReportRow, heading: AppText?, state: TrailReportsState) {
     Column {
-        heading?.let { text ->
-            Text(
-                text.string(),
-                Modifier.padding(top = 16.dp, bottom = 4.dp),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        heading?.let { text -> AppSectionHeader(text.string(), Modifier.padding(top = 16.dp), inset = 0.dp) }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Avatar(row.avatar, row.author, AVATAR_SIZE)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,7 +144,7 @@ private fun RowMenu(row: TrailReportRow, state: TrailReportsState) {
     }
     if (confirmingBlock) {
         TrailBlockConfirm(
-            row.author,
+            row.blockTitle,
             onBlock = {
                 confirmingBlock = false
                 send(TrailReportsEvent.Block(row.uri))

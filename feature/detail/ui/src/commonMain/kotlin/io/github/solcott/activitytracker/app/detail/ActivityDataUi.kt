@@ -29,8 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -41,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
@@ -171,8 +170,8 @@ private fun DataSectionUi(data: ActivityData, section: DataSection, onOpenGear: 
 /** A section's heading over its [content]. */
 @Composable
 private fun Section(heading: AppText, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        Text(heading.string(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Column {
+        AppSectionHeader(heading.string())
         content()
     }
 }

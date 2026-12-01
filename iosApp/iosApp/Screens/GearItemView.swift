@@ -82,7 +82,7 @@ struct GearItemView: View {
                     ErrorMessage(error, layout: .row).listStatusRow()
                 }
             } header: {
-                Text(.gearPageActivities)
+                SectionHeader(Text(.gearPageActivities))
             }
         } row: { activity in
             card(activity)
@@ -125,7 +125,7 @@ struct GearItemView: View {
                     .disabled(!state.mountEnabled)
             }
         } header: {
-            Text(.gearComponents)
+            SectionHeader(Text(.gearComponents))
         }
         let previous = page.previous.elements(as: GearComponent.self)
         if !previous.isEmpty {
@@ -139,7 +139,7 @@ struct GearItemView: View {
                         ])
                 }
             } header: {
-                Text(.gearComponentsPrevious)
+                SectionHeader(Text(.gearComponentsPrevious))
             }
         }
     }
@@ -158,7 +158,7 @@ struct GearItemView: View {
                         ])
                 }
             } header: {
-                Text(.gearMountedOn)
+                SectionHeader(Text(.gearMountedOn))
             }
         }
     }
@@ -194,7 +194,7 @@ struct GearItemView: View {
                     }
                 }
             } header: {
-                Text(.gearLinkedSensors)
+                SectionHeader(Text(.gearLinkedSensors))
             }
         }
     }
@@ -213,7 +213,7 @@ struct GearItemView: View {
                     }
                 }
             } header: {
-                Text(.gearLinkedProfiles)
+                SectionHeader(Text(.gearLinkedProfiles))
             }
         }
     }
@@ -223,7 +223,7 @@ struct GearItemView: View {
         Section {
             figures(GearPageTexts.shared.figures(page: page, units: stats.units))
         } header: {
-            Text(.gearPageTotals)
+            SectionHeader(Text(.gearPageTotals))
         } footer: {
             if let starting = GearPageTexts.shared.starting(starting: page.usage.starting, units: stats.units) {
                 Text(starting)
@@ -237,7 +237,7 @@ struct GearItemView: View {
             Section {
                 figures(rows)
             } header: {
-                Text(title)
+                SectionHeader(Text(title))
             }
         }
     }

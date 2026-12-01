@@ -6,12 +6,16 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.sport.SportTypeGroup
+import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.CalendarDate
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
+import io.github.solcott.activitytracker.data.profile.ProfileSports
+import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.units.HeightConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.WeightConversions
@@ -20,6 +24,7 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
@@ -59,6 +64,10 @@ data class EditProfileState(
     val approveFollowers: Boolean = false,
     /** Details that were public when the screen opened and are now set to be hidden. Anyone may already have copied them. */
     val nowHidden: ImmutableList<DetailGroup>,
+    /** The sports to list on the profile, as `Sport` tokens in the order picked; always public. */
+    val sports: ImmutableList<String> = persistentListOf(),
+    /** How often the athlete tracks each type, so the sports sheet lists theirs first. */
+    val sportUsage: SportUsage = SportUsage.None,
     /** The profile the form is filled from: loading or failed until it is, then loaded. */
     val content: ContentState<Unit>,
     /** A session signed in before its grant covered the athlete's spaces: hidden details can't be saved until they sign in again. */
@@ -132,6 +141,21 @@ data class EditProfileState(
     val signInAgainNotice: SignInAgainNotice?
         get() = SignInAgainNotice.of(error, needsSignIn)
 
+    /** The chosen sports' names joined, or "None listed", as the sports field shows them. */
+    val sportsLabel: AppText
+        get() = EditProfileTexts.sports(sports)
+
+    /** What the sports sheet lists: each category's sports, the athlete's most tracked first ([SportTypeGroups.gearSports]). */
+    val sportGroups: ImmutableList<SportTypeGroup>
+        get() = SportTypeGroups.gearSports(sportUsage)
+
+    /** Whether as many sports are listed as the profile may list ([ProfileSports.MAX]): the sheet then says so, and ignores more. */
+    val sportsFull: Boolean
+        get() = sports.size >= ProfileSports.MAX
+
+    /** Whether [sport] is listed, as the sports sheet ticks it. */
+    fun isSportChosen(sport: String): Boolean = sport in sports
+
     /** Whether [height] (and, for imperial, [heightInches]) is blank or a height the lexicon allows. */
     val heightValid: Boolean
         get() =
@@ -139,6 +163,27 @@ data class EditProfileState(
                 UnitSystem.Metric -> HeightConversions.isValidCentimetersText(height.text.toString())
                 UnitSystem.Imperial -> HeightConversions.isValidFeetInchesText(height.text.toString(), heightInches.text.toString())
             }
+
+    /**
+     * Whether every field of [group] holds what the lexicon allows; a folded group that doesn't opens itself, so Save never waits on a
+     * hidden field.
+     */
+    fun groupValid(group: DetailGroup): Boolean =
+        when (group) {
+            DetailGroup.Location -> detailValid(locality.text.toString()) && detailValid(region.text.toString())
+            DetailGroup.Gender -> detailValid(gender.text.toString())
+            DetailGroup.Body -> heightValid && weightValid
+            DetailGroup.BirthDate,
+            DetailGroup.Training -> true
+        }
+
+    /** Whether the display name's counter shows ([EditProfileTexts.counterShown]). */
+    val displayNameCounterShown: Boolean
+        get() = EditProfileTexts.counterShown(displayName.text.toString(), DISPLAY_NAME_MAX_LENGTH)
+
+    /** Whether the bio's counter shows ([EditProfileTexts.counterShown]). */
+    val descriptionCounterShown: Boolean
+        get() = EditProfileTexts.counterShown(description.text.toString(), DESCRIPTION_MAX_LENGTH)
 
     /** Whether a locality, region or self-described gender of [text] fits its limit. */
     fun detailValid(text: String): Boolean = text.length <= DETAIL_MAX_LENGTH
@@ -200,6 +245,15 @@ sealed interface EditProfileEvent {
     data class VisibilityChanged(val group: DetailGroup, val visibility: String) : EditProfileEvent
 
     data class ApproveFollowersChanged(val approve: Boolean) : EditProfileEvent
+
+    /** Lists [sport] (a `Sport` token) on the profile, or takes it off; more than [ProfileSports.MAX] are ignored. */
+    data class ToggleSport(val sport: String) : EditProfileEvent
+
+    /** Puts the listed sports back to [sports] (`Sport` tokens), as the sports sheet's Cancel does with the list it opened on. */
+    data class SetSports(val sports: ImmutableList<String>) : EditProfileEvent {
+        /** For Swift, whose export gives no initialiser to a class that takes an immutable collection (dev/ios-swift-interop). */
+        constructor(sports: List<String>) : this(sports.toImmutableList())
+    }
 
     data object Save : EditProfileEvent
 

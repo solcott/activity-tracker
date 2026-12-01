@@ -60,7 +60,6 @@ fun EffortRow(
                 ordinal.string(),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
             )
         }
         EffortTexts.pr(effort)?.let { pr ->
@@ -68,7 +67,7 @@ fun EffortRow(
                 pr.string(),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Text(EffortTexts.time(effort), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)

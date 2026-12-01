@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -115,17 +116,7 @@ private fun MoreMenu(eventSink: (GearListEvent) -> Unit) {
 /** The athlete's collections, each with its item count, and New collection. */
 private fun LazyListScope.collections(lists: GearLists, eventSink: (GearListEvent) -> Unit) {
     item(key = "header/collections") {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Not AppListSectionTitle: centred beside New collection, the heading takes no padding of its own.
-            Text(
-                stringResource(Res.string.gear_collections),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
+        AppSectionHeader(stringResource(Res.string.gear_collections), Modifier.padding(top = 16.dp)) {
             AppTextButton(onClick = { eventSink(GearListEvent.AddCollection) }) { Text(stringResource(Res.string.gear_collection_new)) }
         }
     }

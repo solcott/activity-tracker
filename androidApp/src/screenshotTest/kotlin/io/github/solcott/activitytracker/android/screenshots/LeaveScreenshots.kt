@@ -18,7 +18,7 @@ private fun LeaveLoaded() {
 
 // The summary runs well below a phone's fold: a tall phone shows the places, device, export and confirm sections the states change.
 @PreviewTest
-@Preview(name = "tallPhone", widthDp = 400, heightDp = 2000)
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 2000, device = SCREENSHOT_DEVICE)
 @Composable
 private fun LeaveSummaryStates(@PreviewParameter(LeaveSummaryStates::class) state: LeaveState) {
     ScreenPreview { LeaveUi(state) }

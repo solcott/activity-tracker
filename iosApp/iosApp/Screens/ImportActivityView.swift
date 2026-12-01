@@ -196,7 +196,7 @@ struct ImportPreviewSections: View {
             Section {
                 Text(texts.addingTo(target: target)).font(.subheadline)
                 if state.tooFarFromTarget {
-                    Text(texts.tooFar).font(.footnote).foregroundStyle(.red)
+                    Text(texts.tooFar).font(.footnote).foregroundStyle(.error)
                 }
             }
         }
@@ -266,7 +266,7 @@ struct ImportPageSections: View {
             }
             StatsSections(groups: page.stats.elements(as: StatsGroup.self)) { _ in }
         } else {
-            Section { AppProgress().frame(maxWidth: .infinity) }
+            FormProgressSection()
         }
     }
 }
@@ -279,9 +279,7 @@ struct ImportFormSections: View {
     var body: some View {
         let texts = ImportActivityTexts.shared
         let enabled = !state.saving
-        if let error = state.error {
-            Section { ErrorMessage(error, layout: .row) }
-        }
+        FormErrorSection(state.error)
         Section { ActivityTypeRow(field: state.type, enabled: enabled) }
         let hint = state.defaultTitle.map { texts.defaultTitle(title: $0) }
         if let details = state.details {
@@ -296,7 +294,7 @@ struct ImportFormSections: View {
                     Text(texts.thresholdChange(change: change)).font(.subheadline)
                 }
             } header: {
-                Text(texts.thresholdsHeading)
+                SectionHeader(Text(texts.thresholdsHeading))
             }
         }
         if let gear = state.gear {
@@ -307,7 +305,7 @@ struct ImportFormSections: View {
             ActivityPrivacySection(fields: state.visibility, enabled: enabled)
         }
         if state.saving {
-            Section { AppProgress().frame(maxWidth: .infinity) }
+            FormProgressSection()
         }
     }
 }
@@ -345,7 +343,7 @@ struct GearSection: View {
         Section {
             GearFieldRow(field: gear, enabled: enabled)
             ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
-                Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.red)
+                Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.error)
             }
         } footer: {
             if let footer { Text(footer) }
@@ -386,7 +384,7 @@ struct DuplicateWarningView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
                 .font(.footnote)
-                .foregroundStyle(.red)
+                .foregroundStyle(.error)
                 .fixedSize(horizontal: false, vertical: true)
             Picker(selection: Binding(get: { info.action }, set: onAction)) {
                 ForEach(choices, id: \.action) { choice in
@@ -542,7 +540,7 @@ struct SavedImportList: View {
                         .padding(.vertical, 4)
                     }
                 } header: {
-                    Text(texts.suggestionsTitle)
+                    SectionHeader(Text(texts.suggestionsTitle))
                 } footer: {
                     Text(texts.suggestionsExplained)
                 }

@@ -52,11 +52,9 @@ private struct CreateSegmentForm: View {
         let texts = CreateSegmentTexts.shared
         let duplicates = state.duplicates.elements(as: SegmentView.self)
         Form {
-            if let error = state.actionError {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.actionError)
             if state.limitReached {
-                Section { ErrorMessage(.segmentCreateLimit, layout: .row) }
+                FormErrorSection(.segmentCreateLimit)
             }
             if !duplicates.isEmpty {
                 Section {
@@ -66,7 +64,7 @@ private struct CreateSegmentForm: View {
                         }
                     }
                 } header: {
-                    Text(.segmentCreateDuplicates)
+                    SectionHeader(Text(.segmentCreateDuplicates))
                 }
             }
             Section {
@@ -82,11 +80,11 @@ private struct CreateSegmentForm: View {
                         state.eventSink(CreateSegmentEvent.SelectionChanged(start: Float(start), end: Float(end)))
                     }
                     Text(texts.selection(state: state, units: stats.units))
-                        .foregroundStyle(texts.selectionFails(state: state) ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                        .foregroundStyle(texts.selectionFails(state: state) ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
                 }
                 .disabled(state.publishing)
             } header: {
-                Text(texts.range)
+                SectionHeader(Text(texts.range))
             }
             Section {
                 AppTextField(label: .segmentCreateName, model: name, state: state.name, layout: .row)

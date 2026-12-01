@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.profile.EditProfilePresenter
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileState
 import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.profile.ProfileSports
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.dataresult.DataError
@@ -19,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -32,11 +34,37 @@ class EditProfilePresenterTest {
     private val fixture = SessionTestFixture()
 
     @Test
+    fun sportsAreLoadedToggledCappedAndSaved() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice","sports":["run"]}"""
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(EditProfileScreen)
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+            val loaded = awaitUntil { it.loaded }
+            assertEquals(listOf("run"), loaded.sports)
+            assertTrue(loaded.isSportChosen("run"))
+
+            loaded.eventSink(EditProfileEvent.ToggleSport("ride"))
+            awaitUntil { it.sports == listOf("run", "ride") }.eventSink(EditProfileEvent.ToggleSport("run"))
+            // The sheet's Cancel puts back the list it opened on.
+            awaitUntil { it.sports == listOf("ride") }.eventSink(EditProfileEvent.ToggleSport("swim"))
+            awaitUntil { it.sports == listOf("ride", "swim") }.eventSink(EditProfileEvent.SetSports(persistentListOf("ride")))
+            val picked = awaitUntil { it.sports == listOf("ride") }
+            // At most the lexicon's 16: a seventeenth pick is ignored.
+            (1..20).forEach { picked.eventSink(EditProfileEvent.ToggleSport("s$it")) }
+            awaitUntil { it.sports.size == ProfileSports.MAX }.eventSink(EditProfileEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = fixture.putRecords.single()["sports"]?.jsonArray?.map { it.jsonPrimitive.content }
+        assertEquals(listOf("ride") + (1..15).map { "s$it" }, saved)
+    }
+
+    @Test
     fun savingKeepsOtherFieldsAndShowsOnTheProfileAtOnce() = runTest {
         fixture.profileRecord = """{"displayName":"Alice","description":"Runner","units":"imperial"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals("Alice", loaded.displayName.text.toString())
             assertEquals("Runner", loaded.description.text.toString())
@@ -64,7 +92,7 @@ class EditProfilePresenterTest {
         fixture.failWrites = true
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals("", loaded.displayName.text.toString())
 
@@ -83,7 +111,9 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"displayName":"Alice"}"""
         fixture.offline = true
         val repos = fixture.repos()
-        presenterTestOf({ EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf(
+            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
+        ) {
             val failed = awaitUntil { it.content.errorOrNull != null }
             assertEquals(DataError.Network, failed.content.errorOrNull)
             assertFalse(failed.loaded)
@@ -103,7 +133,9 @@ class EditProfilePresenterTest {
     fun aLaterLoadKeepsWhatWasTyped() = runTest {
         fixture.profileRecord = """{"displayName":"Alice"}"""
         val repos = fixture.repos()
-        presenterTestOf({ EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf(
+            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
+        ) {
             val loaded = awaitUntil { it.loaded }
             val reads = fixture.profileReads
             loaded.displayName.setTextAndPlaceCursorAtEnd("Alice A.")
@@ -128,7 +160,9 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"displayName":"Alice","details":{"location":{"locality":"Portland"}}}"""
         fixture.scopeMissing = true
         val repos = fixture.repos()
-        presenterTestOf({ EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf(
+            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
+        ) {
             val loaded = awaitUntil { it.loaded }
             assertTrue(loaded.needsSignIn)
             assertNull(loaded.error, "signing in again isn't a failed save")
@@ -144,7 +178,7 @@ class EditProfilePresenterTest {
     fun savingWithoutSpaceAccessAsksToSignInAgain() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             fixture.scopeMissing = true
             loaded.weight.setTextAndPlaceCursorAtEnd("60")
@@ -160,7 +194,9 @@ class EditProfilePresenterTest {
     @Test
     fun overLongNameIsInvalid() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf(
+            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
+        ) {
             val loaded = awaitUntil { it.loaded }
             loaded.displayName.setTextAndPlaceCursorAtEnd("a".repeat(EditProfileState.DISPLAY_NAME_MAX_LENGTH))
             assertTrue(loaded.valid)
@@ -174,7 +210,7 @@ class EditProfilePresenterTest {
     fun hiddenDetailsGoToTheirTierSpaceAndWeightIsStoredInGrams() = runTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals(Visibility.SELF, loaded.visibility.weight, "unset details default to Only me")
 
@@ -200,7 +236,7 @@ class EditProfilePresenterTest {
         fixture.privateDetails = """{"details":{"height":1803},"visibility":{}}"""
         val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals("5", loaded.height.text.toString())
             assertEquals("11", loaded.heightInches.text.toString())
@@ -227,7 +263,7 @@ class EditProfilePresenterTest {
     fun heightIsEnteredInCentimeters() = runTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             loaded.height.setTextAndPlaceCursorAtEnd("400")
             assertFalse(loaded.valid)
@@ -244,7 +280,7 @@ class EditProfilePresenterTest {
     fun pickedAvatarShowsThenUploadsOnSave() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertNull(loaded.avatar)
             val jpeg = ByteString(1, 2, 3)
@@ -264,7 +300,9 @@ class EditProfilePresenterTest {
     @Test
     fun invalidWeightBlocksSaving() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf(
+            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
+        ) {
             val loaded = awaitUntil { it.loaded }
             loaded.weight.setTextAndPlaceCursorAtEnd("heavy")
             assertFalse(loaded.valid)
@@ -278,7 +316,7 @@ class EditProfilePresenterTest {
         fixture.followers = listOf("did:plc:bob", "did:plc:carol")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertFalse(loaded.approveFollowers)
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(true))
@@ -298,7 +336,7 @@ class EditProfilePresenterTest {
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             assertTrue(loaded.approveFollowers)
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(false))
@@ -316,7 +354,7 @@ class EditProfilePresenterTest {
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
             fixture.failWrites = true
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(true))

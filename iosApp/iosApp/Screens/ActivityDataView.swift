@@ -107,7 +107,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
                         .anchored(index == 0 ? anchor(.Sources) : nil)
                 }
             } header: {
-                Text(option.label)
+                SectionHeader(Text(option.label))
             }
         default:
             // A table, in full: the laps, legs, lengths or sets.
@@ -118,7 +118,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
                 Section {
                     LapTableView(table: table).anchored(anchor(option.section))
                 } header: {
-                    Text(option.label)
+                    SectionHeader(Text(option.label))
                 }
             }
         }

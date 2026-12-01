@@ -31,9 +31,7 @@ struct RecordView: View {
         let texts = RecordTexts.shared
         let enabled = !state.saving
         Form {
-            if let error = state.error {
-                Section { ErrorMessage(error, layout: .row) }
-            }
+            FormErrorSection(state.error)
             notices
             Section { clock }
             Section {
@@ -76,7 +74,7 @@ struct RecordView: View {
             Section { Text(texts.recovered) }
         }
         if state.saveFailed {
-            Section { ErrorMessage(texts.saveFailed, layout: .row) }
+            FormErrorSection(texts.saveFailed)
         }
         if refused && !state.hasPermission {
             Section {

@@ -17,13 +17,17 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
+import io.github.solcott.activitytracker.data.profile.DetailsVisibility
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.pagedStateOf
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -53,6 +57,11 @@ data class ProfileState(
     val moreFollowRequests: Boolean = false,
     /** The athlete's own pending invites to other athletes' activities (feed/activity-invites), less those they declined; 0 shows none. */
     val activityInviteCount: Int = 0,
+    /**
+     * Who may see each of the athlete's details, read from their own tier spaces: only on their own profile, so the About card can mark the
+     * non-public ones; null on anyone else's, and until (or unless) it's read.
+     */
+    val ownVisibility: DetailsVisibility? = null,
     /** Why an action (a follow, block, mute or like) failed; loading failures are [content]'s and [activities]'. */
     val error: UiError? = null,
     /** Report on someone else's profile, kept when the viewer blocks them. */
@@ -140,6 +149,37 @@ data class ProfileState(
         profile
             ?.takeUnless { isSelf || !reporting.available }
             ?.let { ReportingEvent.Open(ReportTarget.Account(it.did), authorName, offerBlock = !blocking) }
+
+    /** The About card's rows this viewer may see, each non-public one marked with its audience on the athlete's own profile. */
+    fun aboutRows(now: Instant, units: UnitSystem, countryName: String?): List<ProfileFact> =
+        profile?.let { ProfileTexts.aboutRows(it, ownVisibility.takeIf { isSelf }, now, units, countryName) }.orEmpty()
+
+    /** The athlete follows the viewer (an effective follow): never on their own profile. */
+    val followsYou: Boolean
+        get() = !isSelf && profile?.viewer?.followedBy != null
+
+    /** The athlete approves who follows them ([FollowPolicy.APPROVE]). */
+    val approvesFollowers: Boolean
+        get() = profile?.followPolicy == FollowPolicy.APPROVE
+
+    /** The sports the athlete lists, as chips under the bio. */
+    val sports: List<ProfileSport>
+        get() = profile?.let(ProfileTexts::sports).orEmpty()
+
+    /**
+     * The owner's "Add sports" in place of the sports, which opens Edit profile (DESIGN.md "Read and edit"): only on their own profile with
+     * none.
+     */
+    val offersAddSports: Boolean
+        get() = isSelf && profile != null && sports.isEmpty()
+
+    /** The owner's "Add details" in the About card while it holds only when they joined: only on their own profile. */
+    val offersAddDetails: Boolean
+        get() = isSelf && profile?.let { !ProfileTexts.hasAboutDetails(it.details) } == true
+
+    /** The counts under the header. */
+    val counts: List<ProfileCount>
+        get() = profile?.let(ProfileTexts::counts).orEmpty()
 
     /** The labels' notices over the header: a warning, the athlete's own note that their media is blurred, or a takedown. */
     fun notices(): List<NoticeText> =

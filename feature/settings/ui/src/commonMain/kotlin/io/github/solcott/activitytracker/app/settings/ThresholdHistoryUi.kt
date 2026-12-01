@@ -1,9 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,11 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,13 +45,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
@@ -84,6 +78,15 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
                 title = stringResource(Res.string.zones_history),
                 onBack = { state.eventSink(ThresholdHistoryEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    if (state.content.data.isNotEmpty()) {
+                        AppIconButton(
+                            if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
+                            ThresholdHistoryTexts.toggleAll(state).string(),
+                            onClick = { state.eventSink(ThresholdHistoryEvent.ToggleAll) },
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
@@ -97,7 +100,9 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
                     if (groups.isEmpty()) {
                         item { Text(stringResource(Res.string.zones_history_empty), Modifier.padding(top = 16.dp)) }
                     } else {
-                        item { Intro(state) }
+                        // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names
+                        // itself.
+                        item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(top = 8.dp)) }
                         items(groups, key = { "group/${it.sport}" }) { group -> GroupCard(group, state, Modifier.animateContentSize()) }
                         item { Spacer(Modifier.heightIn(min = 16.dp)) }
                     }
@@ -107,82 +112,35 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
     }
 }
 
-/** What the screen holds, and one icon button to expand or collapse every group. */
-@Composable
-private fun Intro(state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(Res.string.zones_history_help),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        AppIconButton(
-            if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
-            ThresholdHistoryTexts.toggleAll(state).string(),
-            onClick = { state.eventSink(ThresholdHistoryEvent.ToggleAll) },
-        )
-    }
-}
-
-/** The defaults or one sport: a header that expands or collapses it, then each threshold in full, or an overview tile for each. */
+/**
+ * The defaults or one sport as the shared summary strip: its name over what it covers, how many values it holds, and the chevron. Closed,
+ * an overview tile for each threshold shows under it; open, each threshold in full. The presenter holds which are open, so Expand all can
+ * open them together.
+ */
 @Composable
 private fun GroupCard(group: ThresholdHistoryGroup, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Surface(
-        modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column {
-            GroupHeader(group, onToggle = { state.eventSink(ThresholdHistoryEvent.ToggleGroup(group.sport)) })
-            if (group.expanded) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                group.thresholds.forEachIndexed { i, section ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DIVIDER_ALPHA))
-                    ThresholdBlock(section, state)
+    AppStripCard(modifier) {
+        AppSummaryStrip(
+            ThresholdHistoryTexts.heading(group).string(),
+            ThresholdHistoryTexts.help(group).string(),
+            group.expanded,
+            onToggle = { state.eventSink(ThresholdHistoryEvent.ToggleGroup(group.sport)) },
+            trailing = {
+                Text(
+                    ThresholdHistoryTexts.summary(group).string(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            note = if (group.expanded) null else ({ Overview(group) }),
+        ) {
+            Column {
+                group.thresholds.forEachIndexed { index, section ->
+                    AppStripDivider()
+                    ThresholdBlock(section, state, last = index == group.thresholds.lastIndex)
                 }
-            } else {
-                Overview(group, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun GroupHeader(group: ThresholdHistoryGroup, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val stateText = ThresholdHistoryTexts.expansion(group).string()
-    Row(
-        modifier
-            .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Gutter)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics { stateDescription = stateText }
-            .highlightInset()
-            .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PlatformIcon(
-            AppIcon.Chevron,
-            contentDescription = null,
-            modifier = Modifier.rotate(if (group.expanded) EXPANDED_ROTATION else 0f),
-            tint = MaterialTheme.colorScheme.primary,
-            size = 20.dp,
-        )
-        Column(Modifier.weight(1f)) {
-            Text(ThresholdHistoryTexts.heading(group).string(), style = MaterialTheme.typography.titleMedium)
-            Text(
-                ThresholdHistoryTexts.help(group).string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            ThresholdHistoryTexts.summary(group).string(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -208,17 +166,10 @@ private fun OverviewTile(section: ThresholdHistorySection, modifier: Modifier = 
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            thresholdLabel(section.threshold),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
+        AppStat(
             ThresholdHistoryTexts.current(section).string(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            thresholdLabel(section.threshold),
+            valueStyle = MaterialTheme.typography.titleMedium,
         )
         ThresholdHistoryTexts.chart(section, detailed = false)?.let { LineChartUi(it, height = SPARKLINE_HEIGHT, interactive = false) }
         ChangeText(section, MaterialTheme.typography.labelSmall)
@@ -227,10 +178,14 @@ private fun OverviewTile(section: ThresholdHistorySection, modifier: Modifier = 
 
 /** One threshold in full: its value now and how it moved, a chart when it has two dated values, then its values newest first. */
 @Composable
-private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHistoryState, last: Boolean, modifier: Modifier = Modifier) {
+    // The strip's own padding closes the last block.
+    Column(
+        modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (last) 0.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(thresholdLabel(section.threshold), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(thresholdLabel(section.threshold), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     ThresholdHistoryTexts.current(section).string(),
@@ -303,10 +258,12 @@ private fun HistoryRow(
         if (row.current) {
             Text(
                 stringResource(Res.string.zones_history_current),
-                Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
+                // The badge shape `VisibilityBadge` draws (DESIGN.md "Badges and audience").
+                Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
         if (state.isRemoving(row)) {
@@ -353,11 +310,10 @@ private fun RemoveButton(
 private fun ChangeText(section: ThresholdHistorySection, style: TextStyle, modifier: Modifier = Modifier) {
     val text = changeText(section) ?: return
     val color =
-        if (ThresholdHistoryTexts.changed(section)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        if (ThresholdHistoryTexts.changed(section)) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Text(text, modifier, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private const val EXPANDED_ROTATION = 90f
 private const val DIVIDER_ALPHA = 0.5f
 private val OVERVIEW_TILE_WIDTH = 165.dp
 private val VALUE_WIDTH = 92.dp

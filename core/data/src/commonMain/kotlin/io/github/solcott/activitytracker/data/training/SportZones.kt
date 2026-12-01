@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatClock
+import io.github.solcott.activitytracker.data.units.parseClock
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportTraining
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
@@ -125,8 +126,6 @@ enum class PaceUnit(val meters: Double) {
 
 /** Paces as `m:ss` (`h:mm:ss` from an hour up, as [formatClock] writes every pace), converted to and from the mm/s records store. */
 object PaceText {
-    private const val SECONDS_PER_MINUTE = 60L
-
     /** Whole seconds per [unit] at [mmPerSecond]. */
     fun seconds(mmPerSecond: Long, unit: PaceUnit): Long = unit.secondsAt(mmPerSecond.toDouble()).roundToLong()
 
@@ -134,22 +133,6 @@ object PaceText {
     fun format(mmPerSecond: Long, unit: PaceUnit): String = formatClock(seconds(mmPerSecond, unit))
 
     /** Typed `m:ss`, `h:mm:ss` or whole seconds per [unit] in mm/s; null when it doesn't parse or isn't positive. */
-    fun parse(text: String, unit: PaceUnit): Long? {
-        val parts = text.trim().split(':')
-        val seconds =
-            when (parts.size) {
-                1 -> parts[0].toLongOrNull()
-                2,
-                3 -> {
-                    val lead = parts[0].ifEmpty { "0" }.toLongOrNull()
-                    val rest =
-                        parts.drop(1).map { part -> part.takeIf { it.length == 2 }?.toLongOrNull()?.takeIf { it < SECONDS_PER_MINUTE } }
-                    val digits = rest.filterNotNull()
-                    if (lead == null || digits.size != rest.size) null
-                    else digits.fold(lead) { total, part -> total * SECONDS_PER_MINUTE + part }
-                }
-                else -> null
-            }
-        return seconds?.takeIf { it > 0 }?.let { unit.secondsAt(it.toDouble()).roundToLong() }
-    }
+    fun parse(text: String, unit: PaceUnit): Long? =
+        parseClock(text, strictParts = true)?.takeIf { it > 0 }?.let { unit.secondsAt(it.toDouble()).roundToLong() }
 }

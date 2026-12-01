@@ -53,7 +53,7 @@ struct ModerationView: View {
                     content: ActivityCardContent(activity: shown.activity, isOwn: false), authorClickable: false, likeable: false,
                     send: { _ in })
             } header: {
-                Text(ModerationSubjectTexts.shared.visibility(visibility: shown.visibility))
+                SectionHeader(Text(ModerationSubjectTexts.shared.visibility(visibility: shown.visibility)))
             }
         } else if let shown = subject as? ModerationSubject.Comment {
             Section {
@@ -64,7 +64,7 @@ struct ModerationView: View {
                 .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
             } header: {
-                Text(ModerationSubjectTexts.shared.visibility(visibility: shown.visibility))
+                SectionHeader(Text(ModerationSubjectTexts.shared.visibility(visibility: shown.visibility)))
             }
         } else {
             Section {

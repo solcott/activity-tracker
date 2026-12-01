@@ -28,22 +28,7 @@ object SegmentBoardTexts {
      * the board's own [default].
      */
     fun period(chosen: String, default: String): BoardChoice =
-        BoardChoice.of(BoardPeriod.all, chosen, narrows = chosen != default, label = ::periodLabel)
-
-    private fun periodLabel(period: String): AppText =
-        AppText.named(
-            when (period) {
-                BoardPeriod.TODAY -> "board_period_today"
-                BoardPeriod.ALL_TIME -> "leaderboard_period_all_time"
-                BoardPeriod.THIS_YEAR -> "leaderboard_period_year"
-                BoardPeriod.LAST_YEAR -> "mayor_period_last_year"
-                BoardPeriod.THIS_MONTH -> "leaderboard_period_month"
-                BoardPeriod.LAST_MONTH -> "mayor_period_last_month"
-                BoardPeriod.THIS_WEEK -> "mayor_period_this_week"
-                BoardPeriod.LAST_WEEK -> "mayor_period_last_week"
-                else -> "mayor_period_last_90_days"
-            },
-        )
+        BoardChoice.of(BoardPeriod.all, chosen, narrows = chosen != default, label = RankBoardTexts::periodLabel)
 
     /**
      * The board's type [board] among [boards], the types the viewer may choose, as a menu; null while there is no type or only one, since

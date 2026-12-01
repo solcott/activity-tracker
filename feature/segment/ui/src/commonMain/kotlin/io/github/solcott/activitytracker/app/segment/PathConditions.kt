@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -35,51 +36,52 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth().testTag(PATH_CONDITIONS_TAG)) {
-        Column(Modifier.padding(vertical = 12.dp)) {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.trail_conditions_title), style = MaterialTheme.typography.titleMedium)
-                card.summary?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 4.dp)) }
-            card.segments.forEachIndexed { index, row ->
-                if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    Modifier.fillMaxWidth()
-                        .highlight(placement = HighlightPlacement.Gutter)
-                        .clickable { send(PathEvent.Open(AtUri(row.uri))) }
-                        .highlightInset(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(row.name, style = MaterialTheme.typography.titleSmall)
-                        row.officialClosed?.let { OfficialClosedLine(it) }
-                        row.riders?.let {
-                            Text(
-                                it.string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    row.lead?.let { ConditionChip(it, closed = row.ridersClosed) }
-                }
-            }
-            if (card.photos.isNotEmpty()) {
-                Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.path_photos_title), style = MaterialTheme.typography.titleSmall)
-                    Column {
-                        PhotoStrip(
-                            card.photos,
-                            card.morePhotos,
-                            onOpen = { send(PathEvent.OpenPhoto(it)) },
-                            count = PathConditionsTexts.STRIP,
+    // The group's heading and how much of the trail it covers sit above the card, as every group's do (AppSectionHeader).
+    Column(modifier.fillMaxWidth().testTag(PATH_CONDITIONS_TAG)) {
+        AppSectionHeader(stringResource(Res.string.trail_conditions_title), help = card.summary?.string())
+        AppCard(Modifier.fillMaxWidth()) { ConditionsCardBody(card, send) }
+    }
+}
+
+@Composable
+private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Unit) {
+    Column(Modifier.padding(vertical = 12.dp)) {
+        card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) }
+        card.segments.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth()
+                    .highlight(placement = HighlightPlacement.Gutter)
+                    .clickable { send(PathEvent.Open(AtUri(row.uri))) }
+                    .highlightInset(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(row.name, style = MaterialTheme.typography.bodyLarge)
+                    row.officialClosed?.let { OfficialClosedLine(it) }
+                    row.riders?.let {
+                        Text(
+                            it.string(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        card.seeAll?.let { AppTextButton(onClick = { send(PathEvent.OpenPhoto(0)) }) { Text(it.string()) } }
                     }
+                }
+                row.lead?.let { ConditionChip(it, closed = row.ridersClosed) }
+            }
+        }
+        if (card.photos.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.path_photos_title), style = MaterialTheme.typography.labelLarge)
+                Column {
+                    PhotoStrip(
+                        card.photos,
+                        card.morePhotos,
+                        onOpen = { send(PathEvent.OpenPhoto(it)) },
+                        count = PathConditionsTexts.STRIP,
+                    )
+                    card.seeAll?.let { AppTextButton(onClick = { send(PathEvent.OpenPhoto(0)) }) { Text(it.string()) } }
                 }
             }
         }

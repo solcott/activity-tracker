@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -31,6 +32,8 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.activityItems
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -119,12 +122,12 @@ private fun LazyListScope.pageItems(state: GearState, page: GearPage, onRetry: (
         }
     }
     item(key = "totals") {
-        Section(stringResource(Res.string.gear_page_totals))
+        Section(stringResource(Res.string.gear_page_totals), inset = AppSectionInset)
         AppCard(Modifier.fillMaxWidth()) { Totals(page) }
     }
     breakdown("sport", Res.string.gear_page_by_sport) { GearPageTexts.bySport(page, it) }
     breakdown("year", Res.string.gear_page_by_year) { GearPageTexts.byYear(page, it) }
-    item(key = "activities-header") { Section(stringResource(Res.string.gear_page_activities)) }
+    item(key = "activities-header") { Section(stringResource(Res.string.gear_page_activities), inset = AppSectionInset) }
     errorItem(state.activitiesError, key = "action-error")
     activityItems(
         state.activities.items.toImmutableList(),
@@ -168,9 +171,10 @@ private fun Header(page: GearPage) {
     }
 }
 
+/** A group's heading on the gear page: flush with the rows and figures under it, or [AppSectionInset] in over a card's text. */
 @Composable
-private fun Section(title: String) {
-    Text(title, Modifier.padding(top = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+private fun Section(title: String, inset: Dp = 0.dp) {
+    AppSectionHeader(title, Modifier.padding(top = 16.dp, bottom = 4.dp), inset = inset)
 }
 
 /** Every total that applies to the item's type ([GearPageTexts.figures]), and the starting usage they include. */

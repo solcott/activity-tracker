@@ -33,7 +33,7 @@ struct ImportBatchSections: View {
                     ImportBatchRowView(row: row, batch: batch, enabled: enabled, send: send)
                 }
             } header: {
-                Text(month.heading)
+                SectionHeader(Text(month.heading))
             }
         }
         if let gear = state.gear {
@@ -48,7 +48,7 @@ struct ImportBatchSections: View {
         ActivityPrivacySection(fields: state.visibility, label: AppStrings.string(texts.batchVisibilityHeading), enabled: enabled)
         Section {
             if let failure = texts.saveFailure(state: state, batch: batch) {
-                Text(failure).font(.subheadline).foregroundStyle(.red)
+                Text(failure).font(.subheadline).foregroundStyle(.error)
             }
             Button {
                 send(state.saveBatchEvent(source: CatalogText.shared))
@@ -74,7 +74,7 @@ struct ImportBatchSections: View {
                 Text(texts.exportNote(export: export)).font(.subheadline)
             }
             if let skipped = texts.skipped(batch: batch) {
-                Text(skipped).font(.footnote).foregroundStyle(.red)
+                Text(skipped).font(.footnote).foregroundStyle(.error)
             }
             if let ignored = texts.ignored(batch: batch) {
                 Text(ignored).font(.footnote).foregroundStyle(.secondary)
@@ -114,14 +114,11 @@ struct ImportBatchSections: View {
                     // Buttons, not segments: the shown duplicates can each be set differently, so none is chosen.
                     FlowRow {
                         ForEach(texts.bulkChoices, id: \.action) { choice in
-                            Button {
+                            AppChip(filled: false) {
                                 send(ImportActivityEvent.ShownDuplicatesAction(action: choice.action))
                             } label: {
                                 Text(texts.action(action: choice.action)).font(.subheadline)
                             }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                            .controlSize(.small)
                         }
                     }
                 }
@@ -152,9 +149,8 @@ struct ImportBatchRowView: View {
                 Button {
                     send(ImportActivityEvent.ItemToggled(index: row.index))
                 } label: {
-                    Image(systemName: row.selected ? "checkmark.circle.fill" : "circle")
+                    SelectionMark(row.selected ? .all : .none, emptyStyle: .secondary)
                         .font(.title3)
-                        .foregroundStyle(row.selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(texts.rowTitle(row: row)))
@@ -217,21 +213,19 @@ struct ImportItemSheet: View {
                     )
                     .disabled(!enabled)
                 }
-                if let error = item.error {
-                    Section { ErrorMessage(error, layout: .row) }
-                }
+                FormErrorSection(item.error)
                 if let row, let matched = item.matched, let duplicate = row.duplicate {
                     Section {
                         ImportComparison(row: row, matched: matched, duplicate: duplicate)
                     } header: {
-                        if duplicate.exactCopy { Text(texts.compareExact) }
+                        if duplicate.exactCopy { SectionHeader(Text(texts.compareExact)) }
                     }
                 }
                 if let preview = item.preview {
                     Section { Text(verbatim: preview.fileName).font(.headline) }
                     ImportPageSections(preview: preview, page: item.page, wide: false)
                 } else if item.error == nil {
-                    Section { AppProgress().frame(maxWidth: .infinity) }
+                    FormProgressSection()
                 }
             }
             .listStyle(.insetGrouped)
@@ -292,7 +286,7 @@ struct NewDevicesSections: View {
             Section {
                 Text(texts.newDevicesHelp).font(.footnote).foregroundStyle(.secondary)
             } header: {
-                Text(texts.newDevicesTitle)
+                SectionHeader(Text(texts.newDevicesTitle))
             }
             ForEach(cards, id: \.id) { card in
                 NewDeviceSection(card: card, fields: fields, enabled: enabled)

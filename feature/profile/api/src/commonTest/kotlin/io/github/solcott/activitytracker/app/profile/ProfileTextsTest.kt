@@ -5,15 +5,20 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.data.moderation.BlurReason
+import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
@@ -33,7 +38,6 @@ class ProfileTextsTest {
         object : TextSource {
             override fun string(name: String, args: List<String>): String? =
                 when (name) {
-                    "profile_facts_pair" -> "${args[0]} · ${args[1]}"
                     "unit_height_ft_in" -> "${args[0]}′ ${args[1]}″"
                     "unit_height_cm" -> "${args[0]} cm"
                     "profile_follow_requests" -> "Follow requests (${args[0]})"
@@ -85,17 +89,127 @@ class ProfileTextsTest {
         assertNull(ProfileTexts.location(ProfileDetails(), null))
     }
 
-    @Test
-    fun theFactsAreAgeGenderHeightAndWeight() {
-        val details = ProfileDetails(birthDate = "1990-04-12", gender = "female", height = 1803, weight = 61_500)
-        val now = Instant.parse("2026-04-12T12:00:00Z")
-        assertEquals(
-            "profile_age/36 36 · gender_female · 180 cm · unit_weight_kg 61.5",
-            ProfileTexts.facts(details, now, UnitSystem.Metric)?.read(),
+    private val now = Instant.parse("2026-04-12T12:00:00Z")
+    private val everything =
+        bob.copy(
+            details =
+                ProfileDetails(
+                    location = Location(locality = "Boulder"),
+                    birthDate = "1990-04-12",
+                    gender = "female",
+                    height = 1803,
+                    weight = 61_500,
+                    training = TrainingDetails(functionalThresholdPower = 250, maxHeartRate = 188, restingHeartRate = 48),
+                ),
+            createdAt = Instant.parse("2025-03-31T23:30:00Z"),
         )
+
+    private fun List<ProfileFact>.read() = map {
+        "${it.label.read()}=${it.value.read()}" + it.audience?.let { a -> " [${a.read()}]" }.orEmpty()
+    }
+
+    @Test
+    fun theAboutRowsAreWhatTheViewerReceivedInOrder() {
+        assertEquals(
+            listOf(
+                "profile_fact_location=Boulder",
+                "profile_fact_age=36",
+                "profile_fact_gender=gender_female",
+                "profile_fact_height=180 cm",
+                "profile_fact_weight=unit_weight_kg 61.5",
+                "profile_fact_training=profile_fact_lines profile_fact_lines profile_training_ftp 250 profile_training_max_hr 188" +
+                    " profile_training_resting_hr 48",
+                "profile_fact_member_since=month_year month_short_3 2025",
+            ),
+            ProfileTexts.aboutRows(everything, null, now, UnitSystem.Metric, null).read(),
+        )
+        // Nothing received, nothing shown: a future birthdate has no age, and training with no defaults set has no row.
+        val sparse =
+            bob.copy(details = ProfileDetails(birthDate = "2030-01-01", training = TrainingDetails(heartRateZoneModel = "frielRunning")))
+        assertEquals(emptyList(), ProfileTexts.aboutRows(sparse, null, now, UnitSystem.Metric, null))
+        assertEquals(emptyList(), ProfileTexts.aboutRows(bob, null, now, UnitSystem.Metric, null))
         assertEquals("5′ 11″", ProfileTexts.height(1803, UnitSystem.Imperial).read())
-        assertEquals("Agender", ProfileTexts.facts(ProfileDetails(gender = "Agender"), now, UnitSystem.Metric)?.read())
-        assertNull(ProfileTexts.facts(ProfileDetails(birthDate = "2030-01-01"), now, UnitSystem.Metric))
+    }
+
+    @Test
+    fun theOwnerIsOfferedAddDetailsWhileTheAboutCardWouldShowOnlyWhenTheyJoined() {
+        assertTrue(state(bob, isSelf = true).offersAddDetails)
+        // Training with no default threshold shows no row, so it still offers Add details.
+        val overridesOnly = bob.copy(details = ProfileDetails(training = TrainingDetails(heartRateZoneModel = "frielRunning")))
+        assertTrue(state(overridesOnly, isSelf = true).offersAddDetails)
+        val withFtp = bob.copy(details = ProfileDetails(training = TrainingDetails(functionalThresholdPower = 250)))
+        assertFalse(state(withFtp, isSelf = true).offersAddDetails)
+        assertFalse(state(bob.copy(details = ProfileDetails(gender = "female")), isSelf = true).offersAddDetails)
+        assertFalse(state(bob, isSelf = false).offersAddDetails)
+        assertFalse(state(null, isSelf = true).offersAddDetails)
+    }
+
+    @Test
+    fun onlyTheAthletesOwnProfileMarksEachDetailsAudience() {
+        val visibility =
+            DetailsVisibility(
+                location = Visibility.PUBLIC,
+                birthDate = Visibility.SELF,
+                gender = Visibility.FOLLOWERS,
+                weight = Visibility.MUTUALS,
+                training = null,
+            )
+        val own = ProfileState(content = ContentState(everything), isSelf = true, ownVisibility = visibility)
+        assertEquals(
+            listOf(
+                "profile_fact_location=Boulder [visibility_public]",
+                "profile_fact_age=36 [activity_visibility_badge_self]",
+                "profile_fact_gender=gender_female [activity_visibility_badge_followers]",
+                "profile_fact_height=180 cm [activity_visibility_badge_mutuals]",
+                "profile_fact_weight=unit_weight_kg 61.5 [activity_visibility_badge_mutuals]",
+                // A detail with no visibility recorded reads as Only me, as edit profile shows it.
+                "profile_fact_training=profile_fact_lines profile_fact_lines profile_training_ftp 250 profile_training_max_hr 188" +
+                    " profile_training_resting_hr 48 [activity_visibility_badge_self]",
+                // When they joined is the public record's.
+                "profile_fact_member_since=month_year month_short_3 2025 [visibility_public]",
+            ),
+            own.aboutRows(now, UnitSystem.Metric, null).read(),
+        )
+        assertEquals(
+            "activity_visibility_badge_description activity_visibility_badge_self",
+            own.aboutRows(now, UnitSystem.Metric, null)[1].audienceDescription?.read(),
+        )
+        // Public is marked with a globe, the rest with a lock.
+        assertEquals(
+            listOf(true, false, false, false, false, false, true),
+            own.aboutRows(now, UnitSystem.Metric, null).map { it.audiencePublic },
+        )
+        // Someone else's profile never carries marks, even if a visibility were somehow set.
+        val other = own.copy(isSelf = false)
+        assertTrue(other.aboutRows(now, UnitSystem.Metric, null).all { it.audience == null && it.audienceDescription == null })
+    }
+
+    @Test
+    fun theHeaderSaysWhoFollowsAndWhoApproves() {
+        val followsBack = bob.copy(viewer = ProfileViewerState(followedBy = follow), followPolicy = FollowPolicy.APPROVE)
+        assertTrue(state(followsBack).followsYou)
+        assertFalse(state(followsBack, isSelf = true).followsYou)
+        assertFalse(state(bob).followsYou)
+        assertTrue(state(followsBack).approvesFollowers)
+        assertFalse(state(bob.copy(followPolicy = FollowPolicy.OPEN)).approvesFollowers)
+    }
+
+    @Test
+    fun theCountsLeadWithTheirFiguresAndOpenTheirLists() {
+        val counted = bob.copy(activitiesCount = 1, followersCount = 1_200, followsCount = null)
+        assertEquals(
+            listOf("1 profile_count_activities/1", "1,200 profile_count_followers/1200", "0 profile_count_following"),
+            ProfileTexts.counts(counted).map { "${it.figure.read().replace(' ', ',')} ${it.label.read()}" },
+        )
+        assertEquals(listOf(null, ProfileEvent.OpenFollowers, ProfileEvent.OpenFollowing), ProfileTexts.counts(counted).map { it.event })
+    }
+
+    @Test
+    fun theSportsKeepTheAthletesOrder() {
+        val sporty = bob.copy(sports = listOf("ride", "run"))
+        assertEquals(listOf("sport_ride", "sport_run"), state(sporty).sports.map { it.label.read() })
+        assertEquals(listOf(ActivityType("ride"), ActivityType("run")), state(sporty).sports.map { it.type })
+        assertEquals(emptyList(), state(bob).sports)
     }
 
     @Test

@@ -11,15 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 object DiveSiteRegularsTexts {
     /** All time, This year or Last year, a [RegularsPeriod] value [chosen]. */
     fun period(chosen: String): BoardChoice =
-        BoardChoice.of(RegularsPeriod.all, chosen, narrows = true) {
-            AppText.named(
-                when (it) {
-                    RegularsPeriod.THIS_YEAR -> "leaderboard_period_year"
-                    RegularsPeriod.LAST_YEAR -> "mayor_period_last_year"
-                    else -> "leaderboard_period_all_time"
-                },
-            )
-        }
+        BoardChoice.of(RegularsPeriod.all, chosen, narrows = true, label = RankBoardTexts::periodLabel)
 
     /** "Reached" the day an entry reached its count. */
     fun reached(entry: DiveSiteRegularEntry): AppText = RankBoardTexts.reached(DateText.isoDate(entry.reachedOn))

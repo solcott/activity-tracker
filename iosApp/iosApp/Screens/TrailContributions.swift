@@ -30,11 +30,7 @@ struct QuickCheckSection: View {
                 AppSecondaryButton(.trailQuickAll, small: true) { send(TrailEvent.AllStillRight.shared) }
             }
         } header: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(.trailQuickTitle).font(.headline).foregroundStyle(.primary)
-                Text(.trailQuickBody).font(.subheadline).foregroundStyle(.secondary)
-            }
-            .textCase(nil)
+            SectionHeader(.trailQuickTitle, help: .trailQuickBody)
         }
     }
 
@@ -75,7 +71,7 @@ struct MissingDetailsSection: View {
                     }
                 }
             } header: {
-                if invite { Text(TrailTexts.shared.title).font(.headline).foregroundStyle(.primary).textCase(nil) }
+                if invite { SectionHeader(TrailTexts.shared.title) }
             }
         }
     }
@@ -127,14 +123,12 @@ struct TrailSheetView: View {
                     Section {
                         ForEach(suggestions, id: \.uri) { row in SuggestionRowView(row: row, send: fields.eventSink) }
                     } header: {
-                        Text(.trailSuggestedHeading)
+                        SectionHeader(Text(.trailSuggestedHeading))
                     } footer: {
                         Text(.trailVotesPrivate)
                     }
                 }
-                if let error = fields.error {
-                    Section { ErrorMessage(error, layout: .row) }
-                }
+                FormErrorSection(fields.error)
                 if sheet.canSuggest {
                     Section {
                         Button {
@@ -159,11 +153,7 @@ struct TrailSheetView: View {
     @ViewBuilder
     private func answer(_ title: LocalizedStringResource, chosen: Bool, action: @escaping () -> Void) -> some View {
         // The chosen answer is the prominent one; choosing it again takes it back.
-        if chosen {
-            Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
-        } else {
-            Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.bordered)
-        }
+        AppButton(title, filled: chosen, wide: true, action: action)
     }
 }
 
@@ -233,7 +223,7 @@ struct TrailPickerView: View {
                         .disabled(option.current)
                     }
                 } header: {
-                    if let current = picker.current { Text(current).textCase(nil) }
+                    if let current = picker.current { SectionHeader(Text(current)) }
                 } footer: {
                     Text(.trailSuggestPublic)
                 }

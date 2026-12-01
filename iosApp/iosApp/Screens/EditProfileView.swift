@@ -1,13 +1,16 @@
 import PhotosUI
 import SwiftUI
 
-/// Edit profile (profile/private-details), drawn from the states `EditProfilePresenter` publishes: the photo, the display name and bio,
-/// Approve followers, and each detail group with who may see it. What it says, counts, offers and allows is Kotlin's (`EditProfileState`'s
+/// Edit profile (profile/private-details), drawn from the states `EditProfilePresenter` publishes and laid out like the profile it edits:
+/// the photo beside the name, then the name, bio and sports; each detail group folded to a row saying what it holds and who may see it,
+/// opening in place to edit both; then Approve followers. What it says, counts, offers and allows is Kotlin's (`EditProfileState`'s
 /// getters, `EditProfileTexts`, `GenderChoices`, `CountrySearch`), shared with the Compose form. Save is in the bar, and a failed save or
 /// the need to sign in again shows at the top. It is pushed over the athlete's own profile.
 struct EditProfileView: View {
     let state: EditProfileState
 
+    /// The photo badge, sized with the text so its pencil grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .caption) private var photoBadge: CGFloat = 26
     @State private var displayName: TextFieldModel
     @State private var bio: TextFieldModel
     @State private var locality: TextFieldModel
@@ -19,8 +22,11 @@ struct EditProfileView: View {
     /// Self-describe was chosen and no known gender since, so its field stays while it is empty.
     @State private var choseSelfDescribe = false
     @State private var choosingCountry = false
+    @State private var choosingSports = false
     @State private var photoItem: PhotosPickerItem?
     @State private var countries = CountryNames()
+    /// The one detail group opened, or none; a group whose fields don't hold valid values stays open too.
+    @State private var openGroup: DetailGroup?
 
     init(state: EditProfileState) {
         self.state = state
@@ -54,6 +60,9 @@ struct EditProfileView: View {
         .sheet(isPresented: $choosingCountry) {
             CountrySheet(countries: countries, chosen: state.country) { send(EditProfileEvent.CountryChanged(value: $0)) }
         }
+        .sheet(isPresented: $choosingSports) {
+            ProfileSportsSheet(state: state)
+        }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             photoItem = nil
@@ -79,15 +88,29 @@ struct EditProfileView: View {
                     SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(EditProfileEvent.SignInAgain.shared) }
                 }
             }
-            Section { photo }
             Section {
+                identity
                 AppTextField(
                     label: .editProfileDisplayName, model: displayName, state: state.displayName, layout: .row,
-                    options: TextFieldOptions(capitalization: .words), supportingText: AppStrings.string(state.displayNameCounter),
+                    options: TextFieldOptions(capitalization: .words),
+                    supportingText: state.displayNameCounterShown || !state.displayNameValid
+                        ? AppStrings.string(state.displayNameCounter) : nil,
                     isError: !state.displayNameValid)
                 AppTextField(
                     label: .editProfileDescription, model: bio, state: state.bio, layout: .multiline,
-                    supportingText: AppStrings.string(state.descriptionCounter), isError: !state.descriptionValid)
+                    supportingText: state.descriptionCounterShown || !state.descriptionValid
+                        ? AppStrings.string(state.descriptionCounter) : nil,
+                    isError: !state.descriptionValid)
+                sports
+            } footer: {
+                Text(EditProfileTexts.shared.sportsHint)
+            }
+            Section {
+                ForEach(DetailGroups.edited, id: \.self) { group in
+                    strip(group)
+                }
+            } header: {
+                SectionHeader(.editProfileDetailsHeading, help: EditProfileTexts.shared.detailsHelp)
             }
             Section {
                 Toggle(
@@ -100,42 +123,154 @@ struct EditProfileView: View {
             } footer: {
                 Text(.editProfileApproveFollowersHelp)
             }
-            detailSection(.Location) {
-                detailField(.editProfileLocality, model: locality, state: state.locality)
-                detailField(.editProfileRegion, model: region, state: state.region)
-                AppListRow(
-                    Text(.editProfileCountry),
-                    summary: countries.name(of: state.country).map { Text(verbatim: $0) } ?? Text(.editProfileNotSet),
-                    opens: { choosingCountry = true })
-            } header: {
-                // The details' heading and help lead the first group's section, as they lead the shared form's groups.
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(.editProfileDetailsHeading).font(.headline).foregroundStyle(.primary)
-                    Text(.editProfileDetailsHelp).font(.subheadline.weight(.regular))
-                    Text(LabelText.shared.detailGroup(group: .Location)).padding(.top, 10)
-                }
-                .textCase(nil)
-            }
-            detailSection(.BirthDate) { birthDate }
-            detailSection(.Gender) { genderFields }
-            detailSection(.Body) { bodyFields }
         }
         .disabled(!state.loaded)
     }
 
-    /// The photo as it is now, picked from the library, changed or removed.
-    private var photo: some View {
+    /// The photo at the profile's size with a pencil badge, beside the name as the profile will show it. A tap picks a photo, or, when
+    /// there is one, offers changing or removing it.
+    private var identity: some View {
         HStack(spacing: 16) {
-            ProfilePhotoView(avatar: state.avatar, name: displayName.text)
-            VStack(alignment: .leading, spacing: 8) {
-                PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) {
-                    Text(.editProfilePhotoChange)
-                }
-                if state.avatar != nil {
-                    Button(.editProfilePhotoRemove, role: .destructive) { send(EditProfileEvent.RemoveAvatar.shared) }
+            Group {
+                if state.avatar == nil {
+                    PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) { badgedPhoto }
+                        .accessibilityLabel(Text(.editProfilePhotoChange))
+                } else {
+                    Menu {
+                        PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) {
+                            Text(.editProfilePhotoChange)
+                        }
+                        Button(.editProfilePhotoRemove, role: .destructive) { send(EditProfileEvent.RemoveAvatar.shared) }
+                    } label: {
+                        badgedPhoto
+                    }
+                    .accessibilityLabel(Text(EditProfileTexts.shared.photoEdit))
                 }
             }
             .buttonStyle(.borderless)
+            let name = displayName.text.trimmingCharacters(in: .whitespaces)
+            Group {
+                if name.isEmpty {
+                    Text(.editProfileDisplayName).foregroundStyle(.secondary)
+                } else {
+                    Text(verbatim: name)
+                }
+            }
+            .font(.title2.weight(.semibold))
+            .lineLimit(2)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var badgedPhoto: some View {
+        ProfilePhotoView(avatar: state.avatar, name: displayName.text, size: 80)
+            .overlay(alignment: .bottomTrailing) {
+                Image(AppIcon.manualEntry)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(.onAccent))
+                    .frame(width: photoBadge, height: photoBadge)
+                    .background(Color.accentColor, in: Circle())
+                    .overlay(Circle().strokeBorder(Color(uiColor: .secondarySystemGroupedBackground), lineWidth: 2))
+                    .offset(x: 2, y: 2)
+            }
+    }
+
+    /// The sports as the profile lists them, a capsule each, then Add; any opens the sports sheet.
+    private var sports: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(EditProfileTexts.shared.sportsLabel)
+            FlowRow(spacing: 8, lineSpacing: 8) {
+                ForEach(Array(EditProfileTexts.shared.sportPills(state: state).enumerated()), id: \.offset) { _, sport in
+                    Button {
+                        choosingSports = true
+                    } label: {
+                        SportCapsule {
+                            SportIcon(sport.type, size: 18).foregroundStyle(.secondary)
+                            Text(sport.label).foregroundStyle(.primary)
+                        }
+                    }
+                }
+                Button {
+                    choosingSports = true
+                } label: {
+                    SportCapsule {
+                        Image(AppIcon.add).imageScale(.small)
+                        Text(EditProfileTexts.shared.sportsAdd)
+                    }
+                    .foregroundStyle(Color.accentColor)
+                }
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// One detail group folded to a row: its name over what it holds, and who may see it as the profile marks it.
+    /// Open, its fields follow, then who may see all of them and the Followers note. An invalid group stays open, since Save waits on it.
+    private func strip(_ group: DetailGroup) -> some View {
+        DisclosureGroup(
+            isExpanded: Binding(
+                get: { openGroup == group || !state.groupValid(group: group) },
+                set: { openGroup = $0 ? group : (openGroup == group ? nil : openGroup) })
+        ) {
+            stripFields(group)
+            AppPickerRow(
+                name: String(localized: .visibilityLabel),
+                selection: Binding(
+                    get: { state.visibilityOf(group: group) },
+                    set: { send(EditProfileEvent.VisibilityChanged(group: group, visibility: $0)) }),
+                options: state.visibilityOptions.elements(as: String.self),
+                optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }
+            ) {
+                Text(LabelText.shared.visibilityScope(group: group))
+            }
+            if let note = state.followersNote(group: group) {
+                Text(note).font(.footnote).foregroundStyle(.secondary)
+            }
+        } label: {
+            stripLabel(group)
+        }
+    }
+
+    private func stripLabel(_ group: DetailGroup) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            StripLabel(
+                Text(LabelText.shared.detailGroup(group: group)),
+                summary: Text(EditProfileTexts.shared.summary(state: state, group: group, countryName: countries.name(of: state.country)))
+            ) {
+                AudienceMark(
+                    audience: EditProfileTexts.shared.audience(state: state, group: group),
+                    description: EditProfileTexts.shared.audienceDescription(state: state, group: group),
+                    isPublic: EditProfileTexts.shared.audiencePublic(state: state, group: group))
+            }
+            if state.isNowHidden(group: group) {
+                // A note, not an alarm (DESIGN.md "Amber Is Kudos"): muted, with the hidden eye.
+                Label {
+                    Text(EditProfileTexts.shared.nowHidden(group: group))
+                } icon: {
+                    Image(AppIcon.hide)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func stripFields(_ group: DetailGroup) -> some View {
+        switch group {
+        case .Location:
+            detailField(.editProfileLocality, model: locality, state: state.locality)
+            detailField(.editProfileRegion, model: region, state: state.region)
+            AppListRow(
+                Text(.editProfileCountry),
+                summary: countries.name(of: state.country).map { Text(verbatim: $0) } ?? Text(.editProfileNotSet),
+                opens: { choosingCountry = true })
+        case .BirthDate: birthDate
+        case .Gender: genderFields
+        case .Body: bodyFields
+        default: EmptyView()
         }
     }
 
@@ -200,59 +335,54 @@ struct EditProfileView: View {
             isError: !state.detailValid(text: model.text))
     }
 
-    /// One detail group's section: its fields, then who may see all of them, with the Followers note and the now-hidden warning under it.
-    private func detailSection<Fields: View, Header: View>(
-        _ group: DetailGroup, @ViewBuilder fields: () -> Fields, @ViewBuilder header: () -> Header
-    ) -> some View {
-        Section {
-            fields()
-            AppPickerRow(
-                name: String(localized: .visibilityLabel),
-                selection: Binding(
-                    get: { state.visibilityOf(group: group) },
-                    set: { send(EditProfileEvent.VisibilityChanged(group: group, visibility: $0)) }),
-                options: state.visibilityOptions.elements(as: String.self),
-                optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }
-            ) {
-                Text(LabelText.shared.visibilityScope(group: group))
-            }
-        } header: {
-            header()
-        } footer: {
-            detailFooter(group)
-        }
-    }
-
-    private func detailSection<Fields: View>(_ group: DetailGroup, @ViewBuilder fields: () -> Fields) -> some View {
-        detailSection(group, fields: fields) { Text(LabelText.shared.detailGroup(group: group)) }
-    }
-
-    @ViewBuilder private func detailFooter(_ group: DetailGroup) -> some View {
-        let note = state.followersNote(group: group)
-        let hidden = state.isNowHidden(group: group)
-        if note != nil || hidden {
-            VStack(alignment: .leading, spacing: 8) {
-                if let note { Text(note) }
-                if hidden { Text(EditProfileTexts.shared.nowHidden(group: group)).foregroundStyle(.orange) }
-            }
-        }
-    }
-
     private func send(_ event: any EditProfileEvent) {
         state.eventSink(event)
     }
 }
 
-/// The profile photo at 72 points, round: one picked and not yet saved from its bytes, the saved one from its URL, or the initial.
+/// The sports listed on the profile: each category's bare sports to tick (`TypeChoiceList`, the gear form's), in a stack of its own for
+/// its title and Done. A tap ticks or unticks at once, as the shared sheet does, so Done only closes it.
+struct ProfileSportsSheet: View {
+    let state: EditProfileState
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            TypeChoiceList(
+                groups: state.sportGroups.elements(as: SportTypeGroup.self),
+                isChosen: { state.isSportChosen(sport: $0.sport) },
+                toggle: { state.eventSink(EditProfileEvent.ToggleSport(sport: $0.sport)) }
+            )
+            // The limit, in red once it's reached: a tick past it does nothing, so it says why.
+            .safeAreaInset(edge: .top) {
+                Text(EditProfileTexts.shared.sportsLimit)
+                    .font(.footnote)
+                    .foregroundStyle(state.sportsFull ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.vertical, 4)
+                    .background(.bar)
+            }
+            .navigationTitle(Text(EditProfileTexts.shared.sportsChoose))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(.gearSportsDone) { dismiss() } }
+            }
+        }
+    }
+}
+
+/// The profile photo, round (72 points unless given a size): one picked and not yet saved from its bytes, the saved one from its URL, or the initial.
 struct ProfilePhotoView: View {
     let avatar: (any AvatarImage)?
     let name: String
+    var size: CGFloat = 72
 
     var body: some View {
         ZStack {
-            Avatar(url: (avatar as? AvatarImage.Saved)?.url, name: name, size: 72)
+            Avatar(url: (avatar as? AvatarImage.Saved)?.url, name: name, size: size)
             if let picked = avatar as? AvatarImage.Picked {
-                PickedPhotoThumbnail(bytes: picked.jpeg, size: 72) { Color.clear }.frame(width: 72, height: 72).clipShape(Circle())
+                PickedPhotoThumbnail(bytes: picked.jpeg, size: size) { Color.clear }.frame(width: size, height: size).clipShape(Circle())
             }
         }
         .accessibilityHidden(true)
@@ -300,6 +430,11 @@ struct CountrySheet: View {
             Text(verbatim: name).foregroundStyle(.primary)
         }
     }
+}
+
+/// The detail groups edit profile edits, in its order (Kotlin's `DetailGroup.profile`, a list of enums Swift can't read).
+enum DetailGroups {
+    static let edited: [DetailGroup] = [.Location, .BirthDate, .Gender, .Body]
 }
 
 #if DEBUG

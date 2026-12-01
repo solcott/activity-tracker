@@ -9,11 +9,11 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ProfileSnapshotTests {
     nonisolated private static let samples = [
-        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "self", "posts", "noPosts", "postsFailed",
+        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "self", "ownEmpty", "posts", "noPosts", "postsFailed",
     ]
     nonisolated private static let variants = [
-        "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "details", "labeled",
-        "warned", "hidden", "actionFailed",
+        "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "details", "followsYou",
+        "ownDetails", "labeled", "warned", "hidden", "actionFailed",
     ]
 
     @Test(arguments: samples + variants)

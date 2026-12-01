@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.detail
 
 import io.github.solcott.activitytracker.app.text.AppText.Companion.named
+import io.github.solcott.activitytracker.app.text.AppText.Companion.whole
 import io.github.solcott.activitytracker.app.text.AppText.Companion.written
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -68,5 +69,50 @@ class FigureTextsTest {
         val card = MetricCard(DetailSection.Speed, persistentListOf(), pace = PaceKind.Distance)
         assertEquals(named("chart_pace"), FigureTexts.cardTitle(card))
         assertEquals(named("chart_speed"), FigureTexts.cardTitle(card.copy(pace = null)))
+    }
+
+    @Test
+    fun heroColumnsKeepAShortPageOnOneRow() {
+        assertEquals(1, FigureTexts.heroColumns(0, narrow = false))
+        assertEquals(1, FigureTexts.heroColumns(1, narrow = true))
+        assertEquals(3, FigureTexts.heroColumns(3, narrow = true))
+    }
+
+    @Test
+    fun heroColumnsSetFourTwoByTwo() {
+        assertEquals(2, FigureTexts.heroColumns(4, narrow = false))
+        assertEquals(2, FigureTexts.heroColumns(4, narrow = true))
+    }
+
+    @Test
+    fun heroColumnsSetMoreThreeToARowUnlessNarrow() {
+        assertEquals(3, FigureTexts.heroColumns(5, narrow = false))
+        assertEquals(3, FigureTexts.heroColumns(9, narrow = false))
+        assertEquals(2, FigureTexts.heroColumns(5, narrow = true))
+    }
+
+    @Test
+    fun aCardReadsAsItsTitleThenTwoHeadlineFigures() {
+        val card =
+            MetricCard(
+                DetailSection.HeartRate,
+                persistentListOf(
+                    Figure(FigureKey.Avg, FigureValue.Count(142)),
+                    Figure(FigureKey.Max, FigureValue.Count(171)),
+                    Figure(FigureKey.Min, FigureValue.Count(90)),
+                ),
+            )
+        assertEquals(
+            named(
+                "text_list_pair",
+                named("text_list_pair", named("chart_heart_rate"), named("text_space_pair", named("page_average"), whole(142))),
+                named("text_space_pair", named("page_maximum"), whole(171)),
+            ),
+            FigureTexts.cardSpoken(card, UnitSystem.Metric, now, TimeZone.UTC),
+        )
+        assertEquals(
+            named("chart_heart_rate"),
+            FigureTexts.cardSpoken(card.copy(headline = persistentListOf()), UnitSystem.Metric, now, TimeZone.UTC),
+        )
     }
 }

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -123,6 +124,6 @@ private fun manualDraft(
         startedAt = clock.now() - minutes.minutes,
         elapsed = minutes.minutes,
         movingSeconds = (minutes * 60).toLong(),
-        distanceMeters = parseDecimal(distance.toString())?.let { UnitConversions.fromDistanceUnit(it, units) },
+        distanceMeters = DistanceFieldValue.parse(distance.toString(), units),
         avgTemperatureCelsius = parseDecimal(temperature.toString())?.let { UnitConversions.fromTemperatureUnit(it, units) },
     )

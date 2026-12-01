@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChipIconSize
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
@@ -197,22 +198,15 @@ private fun CategoryHeader(
     onClick: ((SportCategory) -> Unit)?,
     trailing: @Composable RowScope.(SportCategory) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+    AppSectionHeader(
+        sportCategoryLabel(category),
+        Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
             .highlight(placement = HighlightPlacement.Gutter)
             .then(if (onClick != null) Modifier.clickable { onClick(category) }.handCursor() else Modifier)
             .padding(AppHighlight.inset),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            sportCategoryLabel(category),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
-        trailing(category)
-    }
+        inset = 0.dp,
+        trailing = { trailing(category) },
+    )
 }
 
 /**

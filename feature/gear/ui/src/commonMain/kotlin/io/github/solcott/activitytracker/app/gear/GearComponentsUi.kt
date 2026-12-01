@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
@@ -83,11 +84,7 @@ internal fun LazyListScope.componentItems(state: GearState, page: GearPage, sect
         }
         if (page.previous.isNotEmpty()) {
             item(key = "components-previous") {
-                Text(
-                    stringResource(Res.string.gear_components_previous),
-                    Modifier.padding(top = 8.dp, bottom = 4.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                )
+                AppSectionHeader(stringResource(Res.string.gear_components_previous), Modifier.padding(top = 8.dp), inset = 0.dp)
             }
             items(page.previous, key = { "previous/${it.gear.uri.value}/${it.from}" }) { component ->
                 ComponentEntry(component, send = state.eventSink)

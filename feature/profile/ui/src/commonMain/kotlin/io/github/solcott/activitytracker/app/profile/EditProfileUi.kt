@@ -1,64 +1,70 @@
 package io.github.solcott.activitytracker.app.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.AvatarFrame
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.MenuField
-import io.github.solcott.activitytracker.app.ui.PastDateField
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuEntry
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuShape
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.countryName
@@ -70,38 +76,30 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_approve_followers
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_approve_followers_help
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_birth_date
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_birth_date_choose
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_clear
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_country
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_description
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_details_heading
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_details_help
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_display_name
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_gender
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_gender_describe
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_locality
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_not_set
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_photo_change
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_region
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_title
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.profile.CalendarDate
 import io.github.solcott.activitytracker.data.profile.DetailGroup
-import io.github.solcott.activitytracker.data.text.stripDiacritics
-import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
-import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.readBytes
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Edit profile, laid out like the profile it edits: the photo beside the name over the name, bio and sports in one card, then each detail
+ * group folded to a line saying what it holds and who may see it, opening in place to edit both (one at a time, and any whose fields don't
+ * hold a valid value), then Approve followers. Save is in the bar; a failed save or the need to sign in again shows at the top.
+ */
 @CircuitInject(EditProfileScreen::class, SessionScope::class)
 @Composable
 fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
@@ -113,68 +111,18 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
                 title = stringResource(Res.string.edit_profile_title),
                 onBack = { state.eventSink(EditProfileEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    if (state.loaded) {
+                        AppTextButton(onClick = { state.eventSink(EditProfileEvent.Save) }, enabled = state.canSave) {
+                            Text(LabelText.save(state.saving).string())
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AvatarRow(state)
-                LimitedTextField(
-                    state.displayName,
-                    label = stringResource(Res.string.edit_profile_display_name),
-                    counter = state.displayNameCounter,
-                    isError = !state.displayNameValid,
-                    enabled = state.loaded,
-                    singleLine = true,
-                )
-                LimitedTextField(
-                    state.description,
-                    label = stringResource(Res.string.edit_profile_description),
-                    counter = state.descriptionCounter,
-                    isError = !state.descriptionValid,
-                    enabled = state.loaded,
-                    singleLine = false,
-                )
-                HorizontalDivider()
-                ApproveFollowers(state)
-                HorizontalDivider()
-                Text(stringResource(Res.string.edit_profile_details_heading), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(Res.string.edit_profile_details_help), style = MaterialTheme.typography.bodySmall)
-                DetailSection(DetailGroup.Location, state) {
-                    DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
-                    DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
-                    CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
-                }
-                DetailSection(DetailGroup.BirthDate, state) {
-                    BirthDateField(
-                        state.birthDate,
-                        EditProfileTexts.birthDate(state)?.string().orEmpty(),
-                        { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
-                        enabled = state.loaded,
-                    )
-                }
-                DetailSection(DetailGroup.Gender, state) {
-                    GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
-                }
-                DetailSection(DetailGroup.Body, state) {
-                    HeightFields(state)
-                    AppTextField(
-                        state.weight,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = state.loaded,
-                        label = state.weightLabel.string(),
-                        isError = !state.weightValid,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                    )
-                }
-                state.nowHidden.forEach { group ->
-                    Text(
-                        EditProfileTexts.nowHidden(group).string(),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
                 state.signInAgainNotice?.let { notice ->
                     ErrorText(notice.error)
                     if (notice.offersSignInAgain) {
@@ -183,17 +131,59 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                AppButton(onClick = { state.eventSink(EditProfileEvent.Save) }, enabled = state.canSave) {
-                    Text(LabelText.save(state.saving).string())
-                }
+                IdentityCard(state)
+                DetailsCard(state)
+                AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
             }
         }
     }
 }
 
-/** The profile picture, with buttons to pick a new one (downscaled and compressed here) or remove it. */
+/** The photo beside the name as it will show, then the name, bio and sports: everything everyone sees, in one card. */
 @Composable
-private fun AvatarRow(state: EditProfileState, modifier: Modifier = Modifier) {
+private fun IdentityCard(state: EditProfileState, modifier: Modifier = Modifier) {
+    AppCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                EditableAvatar(state)
+                val name = state.displayName.text.toString().trim()
+                Text(
+                    name.ifEmpty { stringResource(Res.string.edit_profile_display_name) },
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (name.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            LimitedTextField(
+                state.displayName,
+                label = stringResource(Res.string.edit_profile_display_name),
+                counter = state.displayNameCounter.takeIf { state.displayNameCounterShown || !state.displayNameValid },
+                isError = !state.displayNameValid,
+                enabled = state.loaded,
+                singleLine = true,
+            )
+            LimitedTextField(
+                state.description,
+                label = stringResource(Res.string.edit_profile_description),
+                counter = state.descriptionCounter.takeIf { state.descriptionCounterShown || !state.descriptionValid },
+                isError = !state.descriptionValid,
+                enabled = state.loaded,
+                singleLine = false,
+            )
+            SportsField(state, Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/**
+ * The profile photo at the profile's size, with a pencil badge; a tap opens Change photo (picked, then downscaled and compressed here) and,
+ * when there is one, Remove photo.
+ */
+@Composable
+private fun EditableAvatar(state: EditProfileState, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val pick =
         rememberFilePickerLauncher(type = FileKitType.Image) { file ->
@@ -203,241 +193,185 @@ private fun AvatarRow(state: EditProfileState, modifier: Modifier = Modifier) {
                     .onSuccess { state.eventSink(EditProfileEvent.AvatarPicked(ByteString(it))) }
             }
         }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        val name = state.displayName.text.toString()
-        when (val avatar = state.avatar) {
-            is AvatarImage.Saved -> Avatar(avatar.url, name, AVATAR_SIZE)
-            is AvatarImage.Picked ->
-                AvatarFrame(name, AVATAR_SIZE) {
-                    val bytes = remember(avatar) { avatar.jpeg.toByteArray() }
-                    AsyncImage(bytes, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    var menu by remember { mutableStateOf(false) }
+    val editLabel = EditProfileTexts.photoEdit.string()
+    val change = stringResource(Res.string.edit_profile_photo_change)
+    val remove = stringResource(Res.string.edit_profile_photo_remove)
+    Box(modifier) {
+        Box(
+            Modifier.clip(CircleShape)
+                .clickable(enabled = state.loaded, onClickLabel = editLabel, role = Role.Button) {
+                    if (state.avatar == null) pick.launch() else menu = true
                 }
-            null -> Avatar(null, name, AVATAR_SIZE)
-        }
-        Column {
-            AppTextButton(onClick = { pick.launch() }, enabled = state.loaded) {
-                Text(stringResource(Res.string.edit_profile_photo_change))
+                .semantics { contentDescription = if (state.avatar == null) change else editLabel },
+        ) {
+            val name = state.displayName.text.toString()
+            when (val avatar = state.avatar) {
+                is AvatarImage.Saved -> Avatar(avatar.url, name, AVATAR_SIZE)
+                is AvatarImage.Picked ->
+                    AvatarFrame(name, AVATAR_SIZE) {
+                        val bytes = remember(avatar) { avatar.jpeg.toByteArray() }
+                        AsyncImage(bytes, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
+                null -> Avatar(null, name, AVATAR_SIZE)
             }
-            if (state.avatar != null) {
-                AppTextButton(onClick = { state.eventSink(EditProfileEvent.RemoveAvatar) }, enabled = state.loaded) {
-                    Text(stringResource(Res.string.edit_profile_photo_remove))
+        }
+        // The badge: the brand's fill ringed in the card's colour, so it reads as sitting on the photo's edge.
+        Box(
+            Modifier.align(Alignment.BottomEnd)
+                .size(BADGE_SIZE)
+                .border(2.dp, MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
+                .padding(2.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            PlatformIcon(AppIcon.ManualEntry, null, size = 14.dp, tint = MaterialTheme.colorScheme.onPrimary)
+        }
+        AppMenu(
+            expanded = menu,
+            onDismiss = { menu = false },
+            items =
+                persistentListOf(
+                    AppMenuItem(change) { pick.launch() },
+                    AppMenuItem(remove, destructive = true) { state.eventSink(EditProfileEvent.RemoveAvatar) },
+                ),
+        )
+    }
+}
+
+private val AVATAR_SIZE = 80.dp
+private val BADGE_SIZE = 28.dp
+
+/** The detail groups under their heading, each folded to a strip, split by hairlines in one card. */
+@Composable
+private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) {
+    // A group's name, kept across a rotation; the one open strip, or none.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    Column(modifier) {
+        AppSectionHeader(
+            stringResource(Res.string.edit_profile_details_heading),
+            help = EditProfileTexts.detailsHelp.string(),
+            gap = AppSectionHeaderGap,
+        )
+        AppStripCard {
+            DetailGroup.profile.forEachIndexed { index, group ->
+                if (index > 0) AppStripDivider()
+                DetailStrip(
+                    group,
+                    state,
+                    // An invalid group stays open so its error shows, since Save waits on it.
+                    isOpen = open == group.name || !state.groupValid(group),
+                    onToggle = { open = if (open == group.name) null else group.name },
+                ) {
+                    when (group) {
+                        DetailGroup.Location -> {
+                            DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
+                            DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
+                            CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
+                        }
+                        DetailGroup.BirthDate ->
+                            BirthDateField(
+                                state.birthDate,
+                                EditProfileTexts.birthDate(state)?.string().orEmpty(),
+                                { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
+                                enabled = state.loaded,
+                            )
+                        DetailGroup.Gender ->
+                            GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
+                        DetailGroup.Body -> {
+                            HeightFields(state)
+                            AppTextField(
+                                state.weight,
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = state.loaded,
+                                label = state.weightLabel.string(),
+                                isError = !state.weightValid,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                            )
+                        }
+                        DetailGroup.Training -> Unit
+                    }
                 }
             }
         }
     }
 }
 
-private val AVATAR_SIZE = 72.dp
+/**
+ * One detail group as the shared summary strip: its name over what it holds, who may see it (as the profile's About card marks it) and the
+ * chevron. Open, its fields follow, then who may see all of them. The note that it was public until now shows either way.
+ */
+@Composable
+private fun DetailStrip(
+    group: DetailGroup,
+    state: EditProfileState,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    fields: @Composable ColumnScope.() -> Unit,
+) {
+    val country = state.country.takeIf { it.isNotEmpty() }?.let { countryName(it) }
+    val audience = EditProfileTexts.audience(state, group).string()
+    val audienceDescription = EditProfileTexts.audienceDescription(state, group).string()
+    AppSummaryStrip(
+        detailGroupLabel(group),
+        EditProfileTexts.summary(state, group, country).string(),
+        isOpen,
+        onToggle,
+        modifier,
+        trailing = { AudienceMark(audience, audienceDescription, EditProfileTexts.audiencePublic(state, group)) },
+        note = if (state.isNowHidden(group)) ({ NowHidden(group) }) else null,
+    ) {
+        fields()
+        VisibilityPicker(
+            state.visibilityOf(group),
+            { state.eventSink(EditProfileEvent.VisibilityChanged(group, it)) },
+            state.approveFollowers,
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            enabled = state.loaded,
+            // Named for every field it covers, so it doesn't read as belonging to the last field above it.
+            label = visibilityScopeLabel(group),
+        )
+    }
+}
+
+/** That [group] was public until now: a note, not an alarm (DESIGN.md "Amber Is Kudos"), so muted, with the hidden eye. */
+@Composable
+private fun NowHidden(group: DetailGroup) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        PlatformIcon(AppIcon.Hide, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
+        Text(
+            EditProfileTexts.nowHidden(group).string(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
 
 /** The Approve followers switch, with what turning it on means. */
 @Composable
 private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .toggleable(state.approveFollowers, enabled = state.loaded && !state.saving, role = Role.Switch) {
-                    state.eventSink(EditProfileEvent.ApproveFollowersChanged(it))
-                }
-                .highlightInset(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(Res.string.edit_profile_approve_followers),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            AppSwitch(state.approveFollowers, onCheckedChange = null, enabled = state.loaded && !state.saving)
-        }
-        Text(stringResource(Res.string.edit_profile_approve_followers_help), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-/** One detail group's fields, headed by its name and followed by who may see all of them. */
-@Composable
-private fun DetailSection(
-    group: DetailGroup,
-    state: EditProfileState,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(detailGroupLabel(group), style = MaterialTheme.typography.titleSmall)
-        content()
-        // Named for every field it covers, so it doesn't read as belonging to the last field above it.
-        Text(visibilityScopeLabel(group), style = MaterialTheme.typography.labelMedium)
-        VisibilityPicker(
-            state.visibilityOf(group),
-            { state.eventSink(EditProfileEvent.VisibilityChanged(group, it)) },
+        AppSwitchRow(
+            stringResource(Res.string.edit_profile_approve_followers),
             state.approveFollowers,
-            Modifier.fillMaxWidth(),
-            enabled = state.loaded,
+            { state.eventSink(EditProfileEvent.ApproveFollowersChanged(it)) },
+            enabled = state.loaded && !state.saving,
+            placement = HighlightPlacement.Bleed,
         )
-    }
-}
-
-/** Height in cm, or in feet and inches side by side for imperial. */
-@Composable
-private fun HeightFields(state: EditProfileState, modifier: Modifier = Modifier) {
-    val isError = !state.heightValid
-    val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-    when (state.units) {
-        UnitSystem.Metric ->
-            AppTextField(
-                state.height,
-                modifier = modifier.fillMaxWidth(),
-                enabled = state.loaded,
-                label = state.heightLabel.string(),
-                isError = isError,
-                keyboardOptions = keyboard,
-                lineLimits = TextFieldLineLimits.SingleLine,
-            )
-        UnitSystem.Imperial ->
-            Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField(
-                    state.height,
-                    modifier = Modifier.weight(1f),
-                    enabled = state.loaded,
-                    label = state.heightLabel.string(),
-                    isError = isError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                )
-                AppTextField(
-                    state.heightInches,
-                    modifier = Modifier.weight(1f),
-                    enabled = state.loaded,
-                    label = EditProfileTexts.inchesBeside.string(),
-                    isError = isError,
-                    keyboardOptions = keyboard,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                )
-            }
-    }
-}
-
-/** A country chosen by typing part of its localized name. [code] is ISO 3166-1 alpha-2, or empty. */
-@Composable
-private fun CountryField(
-    code: String,
-    onSelect: (String) -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val countries = remember {
-        CountrySearch.sorted(CountrySearch.codes.map { CountryName(it, countryName(it), searchKey(countryName(it))) })
-    }
-    val selectedName = if (code.isEmpty()) "" else countryName(code)
-    val query = rememberTextFieldState(selectedName)
-    // The name shows once the profile has loaded, and again after a pick.
-    SideEffect(selectedName) { query.setTextAndPlaceCursorAtEnd(selectedName) }
-    var expanded by remember { mutableStateOf(false) }
-    val typed = query.text.toString()
-    val matches = if (typed == selectedName) countries else CountrySearch.matches(countries, searchKey(typed.trim()))
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it && enabled }, modifier = modifier) {
-        AppTextField(
-            query,
-            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, enabled).fillMaxWidth(),
-            enabled = enabled,
-            label = stringResource(Res.string.edit_profile_country),
-            trailingIcon = { PlatformIcon(AppIcon.DropDown, null) },
-            // Typing opens the menu; setting the text from code doesn't.
-            inputTransformation = InputTransformation { expanded = true },
-            lineLimits = TextFieldLineLimits.SingleLine,
+        Text(
+            stringResource(Res.string.edit_profile_approve_followers_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            shape = AppMenuShape,
-            onDismissRequest = {
-                expanded = false
-                query.setTextAndPlaceCursorAtEnd(selectedName)
-            },
-        ) {
-            AppMenuEntry(
-                stringResource(Res.string.edit_profile_not_set),
-                onClick = {
-                    onSelect("")
-                    expanded = false
-                },
-            )
-            matches.forEach { (countryCode, name) ->
-                AppMenuEntry(
-                    name,
-                    onClick = {
-                        onSelect(countryCode)
-                        query.setTextAndPlaceCursorAtEnd(name)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** Folds case and accents, so "cote" finds "Côte d'Ivoire". */
-private fun searchKey(text: String): String = stripDiacritics(text).lowercase()
-
-/** A past date from the date picker, stored as `YYYY-MM-DD` ([date], empty when unset) and [shown] written out. */
-@Composable
-private fun BirthDateField(
-    date: String,
-    shown: String,
-    onChange: (String) -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    PastDateField(
-        shown = shown,
-        label = stringResource(Res.string.edit_profile_birth_date),
-        chooseLabel = stringResource(Res.string.edit_profile_birth_date_choose),
-        clearLabel = stringResource(Res.string.edit_profile_clear),
-        pickedMillis = CalendarDate.toPickerMillis(date),
-        onPick = { onChange(CalendarDate.fromPickerMillis(it)) },
-        onClear = if (date.isNotEmpty()) ({ onChange("") }) else null,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-    )
-}
-
-/** One of the known genders, or the athlete's own words ([GenderChoices]). The gender is empty when unset. */
-@Composable
-private fun GenderField(
-    state: EditProfileState,
-    onPick: (String) -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    // Kept until a known value is chosen, so clearing the description doesn't hide its field.
-    var choseSelfDescribe by remember { mutableStateOf(false) }
-    val gender = state.gender.text.toString()
-    val chosen = GenderChoices.chosen(gender, choseSelfDescribe)
-    val labels = GenderChoices.all.associateWith { GenderChoices.label(it).string() }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val items =
-            labels
-                .map { (choice, label) ->
-                    AppMenuItem(label, checked = choice == chosen) {
-                        choseSelfDescribe = choice == GenderChoices.SELF_DESCRIBE
-                        onPick(GenderChoices.valueFor(choice, gender))
-                    }
-                }
-                .toImmutableList()
-        MenuField(
-            labels.getValue(chosen),
-            stringResource(Res.string.edit_profile_gender),
-            items,
-            Modifier.fillMaxWidth(),
-            enabled = enabled,
-        )
-        if (GenderChoices.selfDescribes(gender, choseSelfDescribe)) {
-            DetailTextField(state, state.gender, stringResource(Res.string.edit_profile_gender_describe), enabled = enabled)
-        }
     }
 }
 
 /** A locality, region or self-described gender, with its counter against the detail limit. */
 @Composable
-private fun DetailTextField(
+internal fun DetailTextField(
     state: EditProfileState,
     field: TextFieldState,
     label: String,
@@ -445,23 +379,30 @@ private fun DetailTextField(
     enabled: Boolean = state.loaded,
 ) {
     val text = field.text.toString()
+    val valid = state.detailValid(text)
     LimitedTextField(
         field,
         label = label,
-        counter = EditProfileTexts.counter(text, EditProfileLimits.detail),
-        isError = !state.detailValid(text),
+        counter =
+            EditProfileTexts.counter(text, EditProfileLimits.detail).takeIf {
+                !valid || EditProfileTexts.counterShown(text, EditProfileLimits.detail)
+            },
+        isError = !valid,
         enabled = enabled,
         singleLine = true,
         modifier = modifier,
     )
 }
 
-/** A text field with its length [counter] under it, which turns to an error when the text is too long ([isError]). */
+/**
+ * A text field with its length [counter] under it (null while the limit is far), which turns to an error when the text is too long
+ * ([isError]).
+ */
 @Composable
 private fun LimitedTextField(
     state: TextFieldState,
     label: String,
-    counter: AppText,
+    counter: AppText?,
     isError: Boolean,
     enabled: Boolean,
     singleLine: Boolean,
@@ -472,7 +413,7 @@ private fun LimitedTextField(
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         label = label,
-        supportingText = counter.string(),
+        supportingText = counter?.string(),
         isError = isError,
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 3),
     )

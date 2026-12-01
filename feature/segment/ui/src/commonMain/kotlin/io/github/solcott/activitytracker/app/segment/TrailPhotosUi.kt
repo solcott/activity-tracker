@@ -75,7 +75,7 @@ fun TrailPhotosUi(state: TrailPhotosState, modifier: Modifier = Modifier) {
     }
     if (confirmingBlock && shown != null) {
         TrailBlockConfirm(
-            shown.author,
+            shown.blockTitle,
             onBlock = {
                 confirmingBlock = false
                 state.eventSink(TrailPhotosEvent.Block)

@@ -31,8 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.subcircuit.SubCircuitContent
@@ -57,6 +55,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppPullToRefresh
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -335,14 +334,10 @@ private fun LazyListScope.timelineItems(state: FeedState, headers: Map<String, A
     }
 }
 
-/** A day's header over its first item (feed/feed-cards), a heading for screen readers. */
+/** A day's header over its first item (feed/feed-cards), in line with the cards' text and a heading for screen readers. */
 @Composable
 private fun DayHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-    )
+    AppSectionHeader(text, modifier.padding(top = 8.dp))
 }
 
 @Composable

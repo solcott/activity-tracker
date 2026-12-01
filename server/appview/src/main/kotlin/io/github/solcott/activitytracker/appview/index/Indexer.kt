@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
+import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
@@ -454,13 +455,7 @@ class Indexer(
 
             Nsid.GRAPH_FOLLOW -> {
                 val record = AtJson.decodeFromJsonElement(FollowRecord.serializer(), json)
-                Follows.upsert {
-                    it[Follows.uri] = uri.value
-                    it[authorDid] = author.value
-                    it[subjectDid] = record.subject.value
-                    it[createdAt] = record.createdAt.toEpochMilliseconds()
-                    it[indexedAt] = now
-                }
+                putEdge(Follows, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
                 regroupRecent(author, record.subject, segmentJobs, now)
             }
 
@@ -915,21 +910,18 @@ private fun JdbcTransaction.upsertBlockOrMute(
 ) {
     if (collection == Nsid.GRAPH_BLOCK) {
         val record = AtJson.decodeFromJsonElement(BlockRecord.serializer(), json)
-        if (uri.rkey == BlockRecord.rkey(record.subject))
+        keptAtRkey(Blocks, uri, BlockRecord.rkey(record.subject), placement.origin) {
             upsertBlock(uri, placement, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
-        else deleteBlockOrMute(collection, uri, placement)
+        }
     } else {
         val record = AtJson.decodeFromJsonElement(MuteRecord.serializer(), json)
-        if (uri.rkey == MuteRecord.rkey(record.subject)) upsertMute(uri, placement, author, record, now)
-        else deleteBlockOrMute(collection, uri, placement)
+        keptAtRkey(Mutes, uri, MuteRecord.rkey(record.subject), placement.origin) { upsertMute(uri, placement, author, record, now) }
     }
 }
 
 /** A block (either kind) or mute deleted from [placement]'s origin. */
-private fun JdbcTransaction.deleteBlockOrMute(collection: String, uri: AtUri, placement: Placement) {
-    if (collection == Nsid.GRAPH_MUTE) Mutes.deleteWhere { (Mutes.uri eq uri.value) and (origin eq placement.origin) }
-    else Blocks.deleteWhere { (Blocks.uri eq uri.value) and (origin eq placement.origin) }
-}
+private fun JdbcTransaction.deleteBlockOrMute(collection: String, uri: AtUri, placement: Placement) =
+    deleteEdge(if (collection == Nsid.GRAPH_MUTE) Mutes else Blocks, uri, placement.origin)
 
 @Suppress("LongParameterList") // The block, and where it's from.
 internal fun JdbcTransaction.upsertBlock(uri: AtUri, placement: Placement, author: Did, subject: Did, createdAt: Long, now: Long) {
@@ -937,42 +929,24 @@ internal fun JdbcTransaction.upsertBlock(uri: AtUri, placement: Placement, autho
     // A block ends grouping between the two: an unblock pairs them again only once one of their tracks is matched again.
     dropPairsBetween(author, subject)
     dropInvitePairsBetween(author, subject)
-    Blocks.upsert {
-        it[Blocks.uri] = uri.value
-        it[origin] = placement.origin
-        it[authorDid] = author.value
-        it[subjectDid] = subject.value
-        it[Blocks.createdAt] = createdAt
-        it[indexedAt] = now
-    }
+    putEdge(Blocks, uri, author, subject, createdAt, now, placement.origin)
 }
 
 private fun JdbcTransaction.upsertMute(uri: AtUri, placement: Placement, author: Did, record: MuteRecord, now: Long) {
     require(record.subject != author) { "mute of self" }
-    Mutes.upsert {
-        it[Mutes.uri] = uri.value
-        it[origin] = placement.origin
-        it[authorDid] = author.value
-        it[subjectDid] = record.subject.value
-        it[createdAt] = record.createdAt.toEpochMilliseconds()
-        it[indexedAt] = now
-    }
+    putEdge(Mutes, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now, placement.origin)
 }
 
 /** One approval per pair: only the one at rkey = its subject counts, so deleting that record really removes the follower. */
-private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author: Did, uri: AtUri, now: Long) {
-    if (uri.rkey != FollowApprovalRecord.rkey(record.subject)) {
-        FollowApprovals.deleteWhere { FollowApprovals.uri eq uri.value }
-        return
+private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author: Did, uri: AtUri, now: Long) =
+    keptAtRkey(FollowApprovals, uri, FollowApprovalRecord.rkey(record.subject)) {
+        putEdge(FollowApprovals, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
     }
-    FollowApprovals.upsert {
-        it[FollowApprovals.uri] = uri.value
-        it[authorDid] = author.value
-        it[subjectDid] = record.subject.value
-        it[createdAt] = record.createdAt.toEpochMilliseconds()
-        it[indexedAt] = now
-    }
-}
+
+/**
+ * How far ahead of the AppView's clock a profile's `createdAt` may be and still be shown (as now): a client clock running a little fast.
+ */
+private const val PROFILE_CREATED_AT_SKEW_MS = 10 * 60 * 1000L
 
 /** Writes every profile column of [author] from [record], or clears them all when it's deleted (null), so no column outlives it. */
 private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, now: Long) {
@@ -993,6 +967,11 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
         it[heightMm] = details?.height
         it[training] = ProfileDetailRules.encodeTraining(details?.training)
         it[followPolicy] = record?.followPolicy?.takeIf { policy -> policy == FollowPolicy.APPROVE }
+        it[sports] = ProfileSportRules.encodeSports(record?.sports)
+        // A client can date its record ahead. A phone a little fast dates its sign-up a moment after it's indexed, so that's taken as now;
+        // one further in the future isn't shown.
+        it[profileCreatedAt] =
+            record?.createdAt?.toEpochMilliseconds()?.takeIf { at -> at <= now + PROFILE_CREATED_AT_SKEW_MS }?.coerceAtMost(now)
         it[indexedAt] = now
     }
 }

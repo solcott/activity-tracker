@@ -96,7 +96,7 @@ internal fun JdbcTransaction.viewerState(viewer: String, did: String): ProfileVi
             ?.let { AtUri(it[Follows.uri]) }
     val followedBy =
         Follows.select(Follows.uri)
-            .where { (Follows.authorDid eq did) and (Follows.subjectDid eq viewer) and effectiveFollow() }
+            .where { effectivelyFollows(stringParam(did), stringParam(viewer)) }
             .firstOrNull()
             ?.let { AtUri(it[Follows.uri]) }
     // A block leaves the follow records in place, but neither one counts or waits for approval while it holds.

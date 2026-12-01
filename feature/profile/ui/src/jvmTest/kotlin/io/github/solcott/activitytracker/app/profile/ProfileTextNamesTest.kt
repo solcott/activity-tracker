@@ -4,11 +4,14 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -20,7 +23,18 @@ import kotlin.time.Instant
 class ProfileTextNamesTest {
     @Test
     fun everyNameTheProfileTextsChooseHasItsString() {
-        val details = ProfileDetails(birthDate = "1990-04-12", gender = "female", height = 1803, weight = 61_500)
+        val details =
+            ProfileDetails(
+                birthDate = "1990-04-12",
+                gender = "female",
+                height = 1803,
+                weight = 61_500,
+                training =
+                    TrainingDetails(functionalThresholdPower = 250, maxHeartRate = 188, thresholdHeartRate = 170, restingHeartRate = 48),
+            )
+        val profile =
+            ProfileView(Did("did:plc:bob"), Handle("bob.test"), details = details, createdAt = Instant.parse("2025-03-01T00:00:00Z"))
+        val marks = DetailsVisibility(Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF, Visibility.PUBLIC, Visibility.SELF)
         val own = ProfileState(isSelf = true, activityInviteCount = 2, followRequestCount = 3)
         val texts =
             listOf(
@@ -40,7 +54,15 @@ class ProfileTextNamesTest {
                 ProfileTexts.more,
                 ProfileTexts.settings,
             ) +
-                UnitSystem.entries.mapNotNull { ProfileTexts.facts(details, Instant.parse("2026-01-01T00:00:00Z"), it) } +
+                UnitSystem.entries.flatMap { units ->
+                    ProfileTexts.aboutRows(profile, marks, Instant.parse("2026-01-01T00:00:00Z"), units, null).flatMap {
+                        listOfNotNull(it.label, it.value, it.audience, it.audienceDescription)
+                    }
+                } +
+                ProfileFactKind.entries.map(ProfileTexts::factLabel) +
+                ProfileTexts.counts(profile.copy(activitiesCount = 1, followersCount = 2)).flatMap { listOf(it.figure, it.label) } +
+                listOf(ProfileTexts.about, ProfileTexts.aboutOwnNote, ProfileTexts.followsYou, ProfileTexts.approvesFollowers) +
+                listOf(ProfileTexts.addSports, ProfileTexts.addDetails) +
                 FollowLabel.entries.map(ProfileTexts::follow) +
                 ProfileTexts.ownEntries(own).map { it.label }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }

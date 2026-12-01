@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -146,8 +147,8 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
 
 @Composable
 private fun TagGroup(title: String, tags: ImmutableList<TagToggle>, send: (ReportEvent) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column {
+        AppSectionHeader(title, inset = 0.dp)
         FlexBox(
             config = {
                 wrap(FlexWrap.Wrap)
@@ -223,14 +224,11 @@ private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportE
                 }
             }
             if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.trail_photos_from_rides), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(Res.string.trail_photos_from_rides_detail, segmentName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            AppSectionHeader(
+                stringResource(Res.string.trail_photos_from_rides),
+                help = stringResource(Res.string.trail_photos_from_rides_detail, segmentName),
+                inset = 0.dp,
+            )
             if (add.loading) AppProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             add.rides.forEach { ride ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

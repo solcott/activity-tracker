@@ -219,9 +219,9 @@ struct RouteMarkerDot: View {
 /// How a route's line and markers look, on the map and in the line preview alike: copied from the shared UI's `RouteMarkers`, so every
 /// platform draws the same marks.
 enum RouteMarkerStyle {
-    static let startColor = Color(red: 0x43 / 255, green: 0xA0 / 255, blue: 0x47 / 255)
-    static let endColor = Color(red: 0xE5 / 255, green: 0x39 / 255, blue: 0x35 / 255)
-    static let breakColor = Color(red: 1, green: 0xA0 / 255, blue: 0)
+    static let startColor = RouteColors.start
+    static let endColor = RouteColors.end
+    static let breakColor = RouteColors.gap
     /// A highlighted stretch's colour: the catalog's, by name, since inside a map's content the asset symbols resolve as the system's.
     static let highlightColor = Color(.like)
     static let radius: CGFloat = 7

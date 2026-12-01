@@ -1,4 +1,5 @@
 import Observation
+import SwiftUI
 
 /// A text a field edits and something else may change: the app's Kotlin `TextFieldState`, which a screen's presenter owns and can seed,
 /// clear or replace (dev/ios-swift-interop). Tests use a Swift one.
@@ -88,6 +89,23 @@ final class TextFieldModel {
             }
         } catch {
             // Cancelled, or the flow ended with an error; either way there is nothing more to follow.
+        }
+    }
+}
+
+extension TextFieldModel {
+    /// The text for a SwiftUI field or `searchable`: it shows `text` and writes through `edit`.
+    var binding: Binding<String> {
+        Binding(get: { self.text }, set: { self.edit($0) })
+    }
+}
+
+extension View {
+    /// Keeps `model` on `state` while this view is on screen: bound to it, and showing each change the presenter makes (`follow`).
+    func follows(_ model: TextFieldModel, state: KotlinTextFieldState) -> some View {
+        task(id: ObjectIdentifier(state)) {
+            model.bind(to: state)
+            await model.follow(state.values.asAsyncSequence())
         }
     }
 }

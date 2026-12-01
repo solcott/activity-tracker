@@ -89,16 +89,11 @@ struct AppTextField: View {
                 field(axis: .horizontal)
                     // Whatever the screen around it does: a field's text starts at its leading edge.
                     .multilineTextAlignment(.leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay {
-                        if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.red, lineWidth: 1) }
-                    }
+                    .fieldBox(isError: isError)
             case .row:
                 HStack(spacing: 12) {
                     label
-                        .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                        .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
                         .fixedSize()
                         .accessibilityHidden(true)
                     field(axis: .horizontal).multilineTextAlignment(.trailing)
@@ -109,44 +104,49 @@ struct AppTextField: View {
             case .bare:
                 field(axis: .horizontal)
                     .multilineTextAlignment(.leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay {
-                        if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.red, lineWidth: 1) }
-                    }
+                    .fieldBox(isError: isError)
             }
             if let supportingText {
                 Text(supportingText)
                     .font(.caption)
-                    .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                     .padding(.leading, layout == .stacked || layout == .bare ? 4 : 0)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
             }
         }
-        .task(id: ObjectIdentifier(state)) {
-            model.bind(to: state)
-            await model.follow(state.values.asAsyncSequence())
-        }
+        .follows(model, state: state)
     }
 
     private var caption: some View {
         label
             .font(.caption)
-            .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+            .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
             .padding(.leading, layout == .stacked ? 4 : 0)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
     }
 
     private func field(axis: Axis) -> some View {
-        TextField(text: Binding(get: { model.text }, set: { model.edit($0) }), prompt: hint ?? Text(verbatim: ""), axis: axis) { label }
+        TextField(text: model.binding, prompt: hint ?? Text(verbatim: ""), axis: axis) { label }
             .keyboardType(options.keyboard)
             .textInputAutocapitalization(options.capitalization)
             .autocorrectionDisabled(!options.autocorrection)
             .textContentType(options.contentType)
             .submitLabel(options.submitLabel)
             .onSubmit(onSubmit)
+    }
+}
+
+extension View {
+    /// A field's box: the text inset in a filled rounded box, outlined in the error colour while `isError`, as a stacked or bare field and the comment
+    /// preview's Add a comment draw it.
+    func fieldBox(isError: Bool = false) -> some View {
+        padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+            .overlay {
+                if isError { RoundedRectangle(cornerRadius: 10).strokeBorder(.error, lineWidth: 1) }
+            }
     }
 }

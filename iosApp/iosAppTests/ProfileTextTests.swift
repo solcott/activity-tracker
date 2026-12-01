@@ -69,14 +69,27 @@ struct ProfileTextTests {
             ])
     }
 
-    @Test func theDetailsInBothUnits() throws {
+    @Test func theAboutRowsInBothUnits() throws {
         let state = try #require(Samples.profileVariants["details"])
-        let details = try #require(state.profile?.details)
-        #expect(read(ProfileTexts.shared.location(details: details, countryName: "United States")) == "Boulder, CO, United States")
-        let metric = read(ProfileTexts.shared.facts(details: details, now: Samples.clock.now, units: .Metric))
-        #expect(metric == "36 years old · Female · 168 cm · 61.5 kg")
-        let imperial = read(ProfileTexts.shared.facts(details: details, now: Samples.clock.now, units: .Imperial))
-        #expect(imperial?.contains("5′ 6″") == true)
+        let metric = state.aboutRows(now: Samples.clock.now, units: .Metric, countryName: "United States")
+        #expect(metric.map { read($0.value) }.first == "Boulder, CO, United States")
+        #expect(metric.contains { read($0.value) == "168 cm" })
+        #expect(metric.contains { read($0.value) == "61.5 kg" })
+        #expect(metric.allSatisfy { $0.audience == nil })
+        let imperial = state.aboutRows(now: Samples.clock.now, units: .Imperial, countryName: nil)
+        #expect(imperial.contains { read($0.value) == "5′ 6″" })
+    }
+
+    @Test func onlyTheOwnProfileMarksWhoSeesADetail() throws {
+        let own = try #require(Samples.profileVariants["ownDetails"])
+        let rows = own.aboutRows(now: Samples.clock.now, units: .Metric, countryName: nil)
+        // Public is marked too, beside a globe rather than a lock.
+        #expect(read(rows.first?.audience) == "Public")
+        #expect(rows.first?.audiencePublic == true)
+        #expect(rows.contains { read($0.audience) == "Mutuals" })
+        let other = try #require(Samples.profileVariants["followsYou"])
+        #expect(other.followsYou)
+        #expect(other.approvesFollowers)
     }
 
     @Test func labelsBlurTheAvatarAndHideTheActivities() throws {

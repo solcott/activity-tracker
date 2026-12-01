@@ -20,6 +20,24 @@
             .padding(24)
         }
 
+        /// Buttons at the size of the controls around them: a choice's answers, the chosen one filled, a form's inline actions, and a
+        /// destructive main action, filled red.
+        static var choiceButtons: some View {
+            VStack(spacing: 16) {
+                HStack(spacing: 8) {
+                    AppButton(.trailStillRight, filled: true, wide: true) {}
+                    AppButton(.trailChanged, filled: false, wide: true) {}
+                }
+                HStack {
+                    AppSecondaryButton(inline: .trimExactEarlier) {}
+                    Spacer()
+                    AppSecondaryButton(inline: .trimExactLater) {}
+                }
+                AppButton(.leaveConfirm, wide: true, role: .destructive) {}
+            }
+            .padding(24)
+        }
+
         static var fields: some View {
             VStack(spacing: 16) {
                 GalleryField(text: "alice.test")
@@ -65,6 +83,27 @@
                     AppListRow(Text(verbatim: "Privacy zones"), summary: Text(verbatim: "2 zones"), selected: true, opens: {})
                 } header: {
                     Text(verbatim: "Settings")
+                }
+            }
+        }
+
+        /// Section headings: a group's title alone, with a line of help under it, and help alone over a section with no title.
+        static var sectionHeaders: some View {
+            List {
+                Section {
+                    AppListRow(Text(verbatim: "Heart rate"), summary: Text(verbatim: "Followers"))
+                } header: {
+                    SectionHeader(Text(verbatim: "Details"))
+                }
+                Section {
+                    AppListRow(Text(verbatim: "Birthday"), summary: Text(verbatim: "Only me"))
+                } header: {
+                    SectionHeader(Text(verbatim: "About you"), help: Text(verbatim: "Who sees each detail, and what it holds"))
+                }
+                Section {
+                    AppListRow(Text(verbatim: "Home"), summary: Text(verbatim: "200 m"))
+                } header: {
+                    SectionHeader(help: Text(verbatim: "Hides your route near places you choose"))
                 }
             }
         }
@@ -226,6 +265,92 @@
             }
         }
 
+        /// Chips' pieces: a chip that opens a sheet, with the menu chip's chevron, filled and not, and a menu chip's label in a menu of
+        /// its own.
+        static var chipPieces: some View {
+            List {
+                HStack(spacing: 8) {
+                    AppChip(filled: true) {
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "Ride, Run")
+                            AppMenuChipChevron()
+                        }
+                    }
+                    AppChip(filled: false) {
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "All types")
+                            AppMenuChipChevron()
+                        }
+                    }
+                    Menu {
+                        Button(String(localized: .actionEdit)) {}
+                    } label: {
+                        AppMenuChipLabel(Text(verbatim: "Last 30 days"), filled: true)
+                    }
+                    .chipStyle(filled: true)
+                }
+                .listStatusRow()
+            }
+        }
+
+        /// Tiles inset in a card: at the usual inset, and at a tighter one from top and bottom.
+        static var insetTiles: some View {
+            VStack(spacing: 16) {
+                AppCard {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: "Proposed name").font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: "Ridge Climb").font(.headline)
+                    }
+                    .insetTile()
+                }
+                AppCard {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "FTP").font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: "265 W").font(.headline)
+                    }
+                    .insetTile(vertical: 10)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(Color(.systemGroupedBackground))
+        }
+
+        /// Marks of how much is picked (all, part, none, and none muted less), and a photo's, picked and not.
+        static var selectionMarks: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
+                    SelectionMark(.all)
+                    SelectionMark(.partial)
+                    SelectionMark(.none)
+                    SelectionMark(.none, emptyStyle: .secondary)
+                }
+                .font(.title3)
+                HStack(spacing: 12) {
+                    Color.teal.frame(width: 72, height: 72).overlay(alignment: .topTrailing) {
+                        SelectionMark(onPhoto: true).font(.title3).padding(4)
+                    }
+                    Color.orange.frame(width: 72, height: 72).overlay(alignment: .topTrailing) {
+                        SelectionMark(onPhoto: false).font(.title3).padding(4)
+                    }
+                }
+            }
+            .padding(24)
+        }
+
+        /// A form's failure and work in progress, each in a section of its own, over the form's other rows.
+        static var formSections: some View {
+            Form {
+                FormErrorSection(offline)
+                FormErrorSection(.segmentCreateLimit)
+                FormErrorSection(nil as UiError?)
+                Section { Text(verbatim: "Title") }
+                FormProgressSection()
+            }
+        }
+
         /// A paged list in the state the block list's sample `name` is in (`PagedStates`: loading, failed, empty, loaded, refreshing,
         /// refreshFailed, loadingMore, pageFailed, end), with plain rows.
         @ViewBuilder static func paged(_ name: String) -> some View {
@@ -347,6 +472,126 @@
         static var layeredCharts: some View {
             List {
                 ForEach(Array(Samples.layeredCharts.enumerated()), id: \.offset) { _, chart in LineChartView(chart: chart) }
+            }
+        }
+
+        private static func written(_ text: String) -> any AppText { AppText.Companion.shared.written(text: text) }
+
+        /// Strips: settings strips folded and open (a title over its summary, one with who may see it at the end, one with a summary
+        /// too long for two lines), and a strip of figures closed with its glance and open with its chevron turned.
+        static var strips: some View {
+            List {
+                Section {
+                    DisclosureGroup(isExpanded: .constant(false)) {
+                        EmptyView()
+                    } label: {
+                        StripLabel(Text(verbatim: "Heart rate"), summary: Text(verbatim: "Max heart rate · 5 zones"))
+                    }
+                    DisclosureGroup(isExpanded: .constant(false)) {
+                        EmptyView()
+                    } label: {
+                        StripLabel(Text(verbatim: "Location"), summary: Text(verbatim: "Burlington, Vermont, United States")) {
+                            AudienceMark(audience: written("Followers"), description: nil, isPublic: false)
+                        }
+                    }
+                    DisclosureGroup(isExpanded: .constant(true)) {
+                        Text(verbatim: "Zones from your threshold pace").font(.footnote).foregroundStyle(.secondary)
+                    } label: {
+                        StripLabel(
+                            Text(verbatim: "Running"),
+                            summary: Text(
+                                verbatim: "Threshold pace 4:30 /km · Max heart rate 188 bpm · FTP 260 W · Resting heart rate 48 bpm")
+                        ) {
+                            AudienceMark(audience: written("Public"), description: nil, isPublic: true)
+                        }
+                    }
+                }
+                Section {
+                    figureStrip(open: false)
+                    figureStrip(open: true)
+                }
+            }
+        }
+
+        private static func figureStrip(open: Bool) -> some View {
+            FigureStripHeader(open: open, toggle: {}, spoken: Text(verbatim: "Heart rate"), hint: Text(verbatim: "")) {
+                HStack(spacing: 8) {
+                    Text(verbatim: "Heart rate").font(.headline)
+                    MarkBadge(text: written("Only me"))
+                }
+            } figures: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "148").font(.title3.weight(.semibold)).monospacedDigit()
+                    Text(verbatim: "Avg bpm").font(.caption).foregroundStyle(.secondary)
+                }
+            } glance: {
+                LineChartView(chart: Samples.sparklineChart, height: 28, interactive: false)
+                ZoneStripBar(rows: zoneRows)
+            }
+        }
+
+        /// Stats: three counts in equal columns, and one led from the leading edge.
+        static var stats: some View {
+            VStack(spacing: 24) {
+                HStack(spacing: 0) {
+                    StatBlock(value: Text(verbatim: "128"), label: Text(verbatim: "Activities")).frame(maxWidth: .infinity)
+                    Divider().frame(height: 32)
+                    StatBlock(value: Text(verbatim: "1,204"), label: Text(verbatim: "Followers")).frame(maxWidth: .infinity)
+                    Divider().frame(height: 32)
+                    StatBlock(value: Text(verbatim: "87"), label: Text(verbatim: "Following")).frame(maxWidth: .infinity)
+                }
+                StatBlock(value: Text(verbatim: "42.2 km"), label: Text(verbatim: "Distance"), alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(24)
+        }
+
+        /// Marks: who may see each detail, lined up down a column; the badges, plain and with an icon; and notices, plain and an error.
+        static var marks: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    AudienceMark(audience: written("Public"), description: nil, isPublic: true)
+                    AudienceMark(audience: written("Followers"), description: nil, isPublic: false)
+                    AudienceMark(audience: written("Only me"), description: nil, isPublic: false)
+                }
+                FlowRow(spacing: 6, lineSpacing: 6) {
+                    MarkBadge(text: written("Only me"))
+                    MarkBadge(text: written("Follows you"))
+                    MarkBadge(text: written("Approves followers"), icon: .lock)
+                }
+                FlowRow(spacing: 8, lineSpacing: 8) {
+                    SportCapsule {
+                        SportIcon(KotlinActivityType(sport: "run", subSport: nil), size: 18).foregroundStyle(.secondary)
+                        Text(verbatim: "Run")
+                    }
+                    SportCapsule {
+                        Image(AppIcon.add).imageScale(.small)
+                        Text(verbatim: "Add")
+                    }
+                    .foregroundStyle(Color.accentColor)
+                }
+                NoticeChip(notice: NoticeText(text: written("Labelled: graphic media"), isError: false))
+                NoticeChip(
+                    notice: NoticeText(
+                        text: written("This activity was taken down for breaking the community guidelines."), isError: true))
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        /// Time in zones as one bar in the zone palette, recovery through purple.
+        static var zoneBar: some View {
+            ZoneStripBar(rows: zoneRows).padding(24)
+        }
+
+        private static var zoneRows: [ZoneRow] {
+            let tones: [(ZoneTone, Double)] = [
+                (.Recovery, 0.08), (.Blue, 0.22), (.Green, 0.34), (.Yellow, 0.18), (.Orange, 0.1), (.Red, 0.06), (.Purple, 0.02),
+            ]
+            return tones.enumerated().map { index, tone in
+                ZoneRow(
+                    label: written("Z\(index + 1)"), name: written(""), range: written(""), time: written(""), fraction: tone.1,
+                    tone: tone.0)
             }
         }
 
@@ -497,9 +742,11 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Choice buttons") { DesignGallery.choiceButtons }
     #Preview("Fields") { DesignGallery.fields }
     #Preview("Form rows") { DesignGallery.formRows }
     #Preview("Rows") { DesignGallery.rows }
+    #Preview("Section headers") { DesignGallery.sectionHeaders }
     #Preview("Check rows") { DesignGallery.checkRows }
     #Preview("Page bar") { DesignGallery.pageBar }
     #Preview("Page bar with actions") { DesignGallery.pageBarActions }
@@ -510,6 +757,10 @@
     #Preview("Images") { DesignGallery.images }
     #Preview("Item rows") { DesignGallery.itemRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
+    #Preview("Chip pieces") { DesignGallery.chipPieces }
+    #Preview("Inset tiles") { DesignGallery.insetTiles }
+    #Preview("Selection marks") { DesignGallery.selectionMarks }
+    #Preview("Form sections") { DesignGallery.formSections }
     #Preview("Paged list") {
         TabView {
             ForEach(DesignGallery.pagedNames, id: \.self) { DesignGallery.paged($0) }
@@ -528,6 +779,10 @@
     #Preview("Activity charts") { DesignGallery.activityCharts }
     #Preview("Step charts") { DesignGallery.stepCharts }
     #Preview("Layered charts") { DesignGallery.layeredCharts }
+    #Preview("Strips") { DesignGallery.strips }
+    #Preview("Stats") { DesignGallery.stats }
+    #Preview("Marks") { DesignGallery.marks }
+    #Preview("Zone bar") { DesignGallery.zoneBar }
     #Preview("Icons") { DesignGallery.icons }
     #Preview("Photos") { DesignGallery.photos }
     #Preview("Likes") { DesignGallery.likes }

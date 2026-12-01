@@ -1,0 +1,131 @@
+import SwiftUI
+
+/// A strip's label, for a `DisclosureGroup` folded to one row (settings strips, the zone pages, edit profile's details): its title in the
+/// body style over what it holds in brief, muted and at most two lines, and an optional mark at the end (who may see it).
+struct StripLabel<Mark: View>: View {
+    private let title: Text
+    private let summary: Text?
+    private let mark: Mark
+
+    init(_ title: Text, summary: Text?, @ViewBuilder mark: () -> Mark) {
+        self.title = title
+        self.summary = summary
+        self.mark = mark()
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                title.foregroundStyle(.primary)
+                if let summary {
+                    summary.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            if Mark.self != EmptyView.self {
+                Spacer(minLength: 8)
+                mark
+            }
+        }
+    }
+}
+
+extension StripLabel where Mark == EmptyView {
+    init(_ title: Text, summary: Text?) {
+        self.init(title, summary: summary) { EmptyView() }
+    }
+}
+
+/// The first row of a strip of figures that opens in place (the activity page's metric cards, feed/activity-page-layout), the same height
+/// open or closed: its title, its figures under it, a glance at the end (a sparkline, a zone bar) that fades as it opens but keeps its
+/// place so nothing moves (left out with `showsGlance` false), and a chevron that turns. A tap sends `toggle`, read as `spoken` with
+/// `hint`; without one (a table, always open) it is a plain header with no chevron.
+struct FigureStripHeader<Title: View, Figures: View, Glance: View>: View {
+    let open: Bool
+    let toggle: (() -> Void)?
+    let spoken: Text
+    let hint: Text
+    private let title: Title
+    private let figures: Figures
+    private let glance: Glance?
+
+    init(
+        open: Bool, toggle: (() -> Void)?, spoken: Text, hint: Text, showsGlance: Bool = true, @ViewBuilder title: () -> Title,
+        @ViewBuilder figures: () -> Figures, @ViewBuilder glance: () -> Glance
+    ) {
+        self.open = open
+        self.toggle = toggle
+        self.spoken = spoken
+        self.hint = hint
+        self.title = title()
+        self.figures = figures()
+        self.glance = showsGlance ? glance() : nil
+    }
+
+    var body: some View {
+        if let toggle {
+            Button(action: toggle) { row.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityHint(hint)
+                .accessibilityAddTraits(open ? [.isButton, .isHeader] : .isButton)
+        } else {
+            row.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                title
+                figures
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let glance {
+                VStack(spacing: 4) { glance }
+                    .frame(width: 104)
+                    // Kept in the layout, so the title and figures don't move as it fades.
+                    .opacity(open ? 0 : 1)
+                    .accessibilityHidden(open)
+            }
+            if toggle != nil {
+                StripChevron(open: open)
+            }
+        }
+    }
+}
+
+/// A strip's chevron: pointing down while it is closed, turned up while it is open.
+struct StripChevron: View {
+    let open: Bool
+
+    var body: some View {
+        Image(.chevronDown)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .rotationEffect(.degrees(open ? 180 : 0))
+            .accessibilityHidden(true)
+    }
+}
+
+extension Animation {
+    /// How a strip opens or closes: a smooth spring with no bounce, as the shared UI's `StripMotion` moves (DESIGN.md "Strips").
+    static let strip = Animation.smooth(duration: 0.35)
+}
+
+extension View {
+    /// Animates strips opening or closing as `value` changes: a strip grows or shrinks in place and what follows moves to its new place,
+    /// with `Animation.strip`. With Reduce Motion the change is immediate.
+    func stripMotion(_ value: some Equatable) -> some View {
+        modifier(StripMotion(value: value))
+    }
+}
+
+private struct StripMotion<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : .strip, value: value)
+    }
+}

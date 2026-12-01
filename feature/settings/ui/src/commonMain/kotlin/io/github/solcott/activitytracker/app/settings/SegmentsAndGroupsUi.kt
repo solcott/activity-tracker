@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -72,7 +73,7 @@ private fun SegmentMatching(state: SegmentsAndGroupsState, modifier: Modifier = 
     val enabled = state.canChangeMatching
     val checked = state.segmentMatching == true
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.settings_segments_heading), style = MaterialTheme.typography.titleMedium)
+        AppSectionHeader(stringResource(Res.string.settings_segments_heading), inset = 0.dp)
         Row(
             Modifier.fillMaxWidth()
                 .highlight(placement = HighlightPlacement.Bleed)
@@ -135,7 +136,7 @@ private fun GroupActivities(state: SegmentsAndGroupsState, modifier: Modifier = 
     val selected = options.indexOfFirst { it.choice == state.shownGroupChoice }
     val labels = options.map { it.label.string() }.toImmutableList()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.settings_groups_heading), style = MaterialTheme.typography.titleMedium)
+        AppSectionHeader(stringResource(Res.string.settings_groups_heading), inset = 0.dp)
         AppSegmentedControl(
             labels,
             selected,

@@ -40,9 +40,8 @@ struct CommentsSection: View {
                 .onAppear { onScreen.insert(CommentsTexts.shared.LOADING_KEY) }
                 .onDisappear { onScreen.remove(CommentsTexts.shared.LOADING_KEY) }
         } header: {
-            // The screen's bar already says they're comments. At a grouped list's usual header size: the first header under a bar would
-            // otherwise draw large.
-            Text(CommentsTexts.shared.count(state: state)).font(.footnote)
+            // The screen's bar already says they're comments; the header counts them.
+            SectionHeader(CommentsTexts.shared.count(state: state))
         }
         .onChange(of: wantsMore, initial: true) { _, wants in
             if wants { send(CommentEvent.LoadMore.shared) }

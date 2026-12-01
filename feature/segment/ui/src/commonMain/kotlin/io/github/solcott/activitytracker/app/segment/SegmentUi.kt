@@ -39,6 +39,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -183,7 +185,8 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
                 item { MissingDetails(state.trail, invite = state.invitesTrailDetails) }
             }
             if (!lift) item { SegmentNames(state, segment) }
-            item { Text(SegmentPageTexts.efforts(lift).string(), style = MaterialTheme.typography.titleMedium) }
+            // Over the efforts' rows, whose text starts at the list's edge, with more room above it than under it.
+            item { AppSectionHeader(SegmentPageTexts.efforts(lift).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
             if (state.efforts.isEmpty()) {
                 item { Text(SegmentPageTexts.noEfforts.string(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -239,14 +242,14 @@ private fun Heading(state: SegmentState, segment: SegmentView) {
 @Composable
 private fun Figures(figures: ImmutableList<SegmentFigure>) {
     AppCard(Modifier.testTag(SEGMENT_FIGURES_TAG)) {
-        Row(Modifier.padding(vertical = 12.dp, horizontal = 4.dp)) {
+        Row(Modifier.padding(vertical = 16.dp, horizontal = 4.dp)) {
             figures.forEach { figure ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(figure.value.string(), style = MaterialTheme.typography.titleMedium)
-                    Text(
+                    AppStat(
+                        figure.value.string(),
                         figure.label.string(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        valueStyle = MaterialTheme.typography.titleMedium,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     )
                     figure.detail?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -262,7 +265,7 @@ private fun Figures(figures: ImmutableList<SegmentFigure>) {
 private fun ProfileCard(profile: SegmentProfile) {
     val units = LocalUnitSystem.current
     AppCard {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Text(
                 SegmentPageTexts.extremes(profile, units).string(),
                 style = MaterialTheme.typography.labelLarge,

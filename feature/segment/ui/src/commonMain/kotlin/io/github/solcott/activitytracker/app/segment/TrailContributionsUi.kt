@@ -29,6 +29,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -77,17 +79,9 @@ private fun TrailDetailSheet(sheet: TrailSheet, fields: TrailFields) {
             }
             if (sheet.suggestions.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text("trail_suggested_heading").string(),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    AppSectionHeader(text("trail_suggested_heading").string())
                     sheet.suggestions.forEach { SuggestionCard(it, send) }
-                    Text(
-                        text("trail_votes_private").string(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    AppSectionFooter(text("trail_votes_private").string())
                 }
             }
             fields.error?.let { ErrorText(it) }
@@ -274,8 +268,8 @@ internal fun MissingDetails(fields: TrailFields, invite: Boolean, modifier: Modi
         }
     }
     if (invite) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(TrailTexts.title.string(), style = MaterialTheme.typography.titleMedium)
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AppSectionHeader(TrailTexts.title.string())
             AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(text("trail_empty_title").string(), style = MaterialTheme.typography.bodyLarge)
@@ -289,12 +283,8 @@ internal fun MissingDetails(fields: TrailFields, invite: Boolean, modifier: Modi
             }
         }
     } else {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text("trail_add_missing").string(),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AppSectionHeader(text("trail_add_missing").string(), inset = 0.dp)
             chips()
         }
     }

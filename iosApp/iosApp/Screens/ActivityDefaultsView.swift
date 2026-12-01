@@ -15,7 +15,7 @@ struct ActivityDefaultsView: View {
                 content(defaults)
             } else if let error = state.error {
                 // Nothing to choose from until the defaults are read, as the shared page.
-                Section { ErrorMessage(error, layout: .row) }
+                FormErrorSection(error)
             }
         }
         .pageTitle(Text(.settingsActivityDefaults))

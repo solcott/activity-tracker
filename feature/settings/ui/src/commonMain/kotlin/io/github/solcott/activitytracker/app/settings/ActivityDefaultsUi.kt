@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.ui.DetailVisibilityPicker
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
@@ -42,7 +43,7 @@ fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifi
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.defaults?.let { defaults ->
                 val enabled = state.canChange
-                Text(stringResource(Res.string.settings_defaults_activity), style = MaterialTheme.typography.labelLarge)
+                AppSectionHeader(stringResource(Res.string.settings_defaults_activity), inset = 0.dp)
                 VisibilityPicker(
                     defaults.activity,
                     onSelect = { defaults.eventSink(VisibilityEvent.ActivityChanged(it)) },

@@ -1,18 +1,19 @@
 import SwiftUI
 
-/// An athlete's profile (graph/follow-requests, graph/blocks, graph/mutes), drawn from the states `ProfilePresenter` publishes: the header
-/// (avatar, handle, the labels' notices, bio, the details the viewer may see, the counts opening the follow lists), one row of actions (the
-/// athlete's own entries, Follow, Unblock or the Bluesky note), and their activities as native cards, loaded on their own below. Settings
-/// sits in the bar on the athlete's own profile, and a menu with Mute and Block on anyone else's. Every word and condition is Kotlin's
-/// (`ProfileTexts`, `ProfileState`), shared with the Compose page.
+/// An athlete's profile (graph/follow-requests, graph/blocks, graph/mutes), drawn from the states `ProfilePresenter` publishes: who they
+/// are (avatar, name over handle, Follows you and Approves followers), the labels' notices, bio and sports, the counts with their figures
+/// leading (followers and following open their lists), one row of actions (the athlete's own entries, Follow, Unblock or the Bluesky
+/// note), the About card of the details the viewer may see (on the athlete's own profile, each non-public one marked with who may), and
+/// their activities as native cards, loaded on their own below. From a regular width of 840 points the header sits in a 400-point pane
+/// beside the list, as the shared page lays it out. Settings sits in the bar on the athlete's own profile, and a menu with Mute and Block
+/// on anyone else's. Every word and condition is Kotlin's (`ProfileTexts`, `ProfileState`), shared with the Compose page.
 ///
 /// The Activities and Posts choice sits under the actions, and Posts lists native post cards (`ProfilePosts`, ios-native-post-card), with
 /// the quote sheet. The menu's Report opens the native report sheet (`reporting(_:)`, ios-native-report-sheet). Named `ProfilePage`
 /// because `ProfileView` is the lexicon's.
 struct ProfilePage: View {
     let state: ProfileState
-    @Environment(\.clock) private var clock
-    @Environment(\.stats) private var stats
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var confirmingBlock = false
 
     var body: some View {
@@ -39,27 +40,56 @@ struct ProfilePage: View {
         .reporting(state.reporting)
     }
 
-    private func list(_ profile: ProfileView) -> some View {
-        List {
-            // The activities show their own refresh below; the header's progress shows here only when they don't.
-            RefreshStatusView(state: state.content, errorKind: .LoadProfile, showsProgress: state.blocking, retry: retry)
-                .listStatusRow()
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
-            Section {
-                ProfileHeader(state: state, profile: profile, send: send)
-            }
-            actions
-            ProfileTabPicker(state: state, send: send)
-            if state.tab == .Posts {
-                ProfilePosts(state: state, send: send)
+    @ViewBuilder private func list(_ profile: ProfileView) -> some View {
+        GeometryReader { geometry in
+            if sizeClass == .regular && geometry.size.width >= 840 {
+                HStack(spacing: 0) {
+                    List { header(profile) }
+                        .listStyle(.insetGrouped)
+                        .cardSpacing()
+                        .frame(width: 400)
+                    Divider()
+                    List { lists }
+                        .listStyle(.insetGrouped)
+                        .cardSpacing()
+                        .frame(maxWidth: 720)
+                }
+                .frame(maxWidth: .infinity)
             } else {
-                activities
+                List {
+                    header(profile)
+                    lists
+                }
+                .listStyle(.insetGrouped)
+                .cardSpacing()
             }
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+    }
+
+    /// The header's sections: the refresh and an action's failure, who the athlete is, the counts, the actions and the About card.
+    @ViewBuilder private func header(_ profile: ProfileView) -> some View {
+        // The activities show their own refresh below; the header's progress shows here only when they don't.
+        RefreshStatusView(state: state.content, errorKind: .LoadProfile, showsProgress: state.blocking, retry: retry)
+            .listStatusRow()
+        if let error = state.error {
+            ErrorMessage(error, layout: .row).listStatusRow()
+        }
+        Section {
+            ProfileHeader(state: state, profile: profile)
+            ProfileCounts(state: state, send: send)
+        }
+        actions
+        ProfileAbout(state: state)
+    }
+
+    /// The Activities and Posts choice and the chosen list.
+    @ViewBuilder private var lists: some View {
+        ProfileTabPicker(state: state, send: send)
+        if state.tab == .Posts {
+            ProfilePosts(state: state, send: send)
+        } else {
+            activities
+        }
     }
 
     // MARK: Actions
@@ -187,36 +217,39 @@ struct ProfilePage: View {
     }
 }
 
-/// A profile's header: the avatar beside the handle, the labels' notices, the bio, the details' lines and the three counts, the
-/// followers and following opening their lists.
+/// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
+/// notices, the bio and the sports they list.
 struct ProfileHeader: View {
     let state: ProfileState
     let profile: ProfileView
-    let send: (any ProfileEvent) -> Void
-    @Environment(\.clock) private var clock
-    @Environment(\.stats) private var stats
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 16) {
                 avatar
-                Text(LabelText.shared.handle(handle: profile.handle.value)).font(.subheadline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold))
+                    // The handle repeats the name when there's no display name; it then says nothing new.
+                    if profile.displayName != nil {
+                        Text(LabelText.shared.handle(handle: profile.handle.value))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    badges.padding(.top, 4)
+                }
             }
             notices
             if let bio = state.bio {
                 Text(verbatim: bio)
             }
-            if let details = profile.details {
-                detailLines(details)
-            }
-            counts
+            sports
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 
     /// The avatar, blurred under its label until tapped, which reveals it as the shared avatar does.
     @ViewBuilder private var avatar: some View {
-        let picture = Avatar(url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)), size: 72)
+        let picture = Avatar(url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)), size: 80)
         if let blur = state.avatarBlur, profile.avatar != nil {
             Button {
                 state.revealed.eventSink(profile.did.value)
@@ -227,6 +260,19 @@ struct ProfileHeader: View {
             .accessibilityLabel(Text(ModerationTexts.shared.blur(reason: blur)))
         } else {
             picture
+        }
+    }
+
+    @ViewBuilder private var badges: some View {
+        if state.followsYou || state.approvesFollowers {
+            FlowRow(spacing: 6, lineSpacing: 6) {
+                if state.followsYou {
+                    MarkBadge(text: ProfileTexts.shared.followsYou)
+                }
+                if state.approvesFollowers {
+                    MarkBadge(text: ProfileTexts.shared.approvesFollowers, icon: .lock)
+                }
+            }
         }
     }
 
@@ -241,36 +287,121 @@ struct ProfileHeader: View {
         }
     }
 
-    @ViewBuilder private func detailLines(_ details: ProfileDetails) -> some View {
-        let country = details.location?.country.flatMap { CountryNames.name(of: $0) }
-        let location = ProfileTexts.shared.location(details: details, countryName: country)
-        let facts = ProfileTexts.shared.facts(details: details, now: clock.now, units: stats.units)
-        if location != nil || facts != nil {
-            VStack(alignment: .leading, spacing: 2) {
-                if let location { Text(location) }
-                if let facts { Text(facts) }
+    /// The sports the athlete lists, each its icon and name in a hairline capsule. With none, the owner sees Add sports, which opens Edit
+    /// profile, and anyone else nothing (DESIGN.md "Read and edit").
+    @ViewBuilder private var sports: some View {
+        let sports = state.sports
+        if state.offersAddSports {
+            Button {
+                state.eventSink(ProfileEvent.EditProfile.shared)
+            } label: {
+                SportCapsule {
+                    Image(AppIcon.add)
+                    Text(ProfileTexts.shared.addSports)
+                }
+                .foregroundStyle(.tint)
             }
-            .font(.subheadline)
+            .buttonStyle(.plain)
+        } else if !sports.isEmpty {
+            FlowRow(spacing: 8, lineSpacing: 8) {
+                ForEach(Array(sports.enumerated()), id: \.offset) { _, sport in
+                    SportCapsule {
+                        SportIcon(sport.type, size: 18).foregroundStyle(.secondary)
+                        Text(sport.label)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The counts in three equal columns, each figure set larger and heavier than its label (numbers lead); followers and following open
+/// their lists.
+struct ProfileCounts: View {
+    let state: ProfileState
+    let send: (any ProfileEvent) -> Void
+
+    var body: some View {
+        let counts = state.counts
+        HStack(spacing: 0) {
+            ForEach(Array(counts.enumerated()), id: \.offset) { index, count in
+                if index > 0 {
+                    Divider().frame(height: 32)
+                }
+                cell(count)
+            }
+        }
+        // Borderless, so each count takes only its own tap in the list row.
+        .buttonStyle(.borderless)
+    }
+
+    @ViewBuilder private func cell(_ count: ProfileCount) -> some View {
+        // The system's label colours, not the button's tint: the figures lead, and tapping a count is the row's affordance.
+        let figures = StatBlock(value: Text(count.figure), label: Text(count.label))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        if let event = count.event {
+            Button {
+                send(event)
+            } label: {
+                figures
+            }
+        } else {
+            figures
+        }
+    }
+}
+
+/// The About card: a row per detail the viewer may see, its label leading and value trailing, and on the athlete's own profile who may
+/// see each non-public one under its value, with a note under the card.
+struct ProfileAbout: View {
+    let state: ProfileState
+    @Environment(\.clock) private var clock
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let country = state.profile?.details?.location?.country.flatMap { CountryNames.name(of: $0) }
+        let rows = state.aboutRows(now: clock.now, units: stats.units, countryName: country)
+        if !rows.isEmpty {
+            Section {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, fact in
+                    row(fact)
+                }
+                if state.offersAddDetails {
+                    Button {
+                        state.eventSink(ProfileEvent.EditProfile.shared)
+                    } label: {
+                        Label {
+                            Text(ProfileTexts.shared.addDetails)
+                        } icon: {
+                            Image(AppIcon.add)
+                        }
+                    }
+                }
+            } header: {
+                SectionHeader(Text(ProfileTexts.shared.about))
+            } footer: {
+                if rows.contains(where: { $0.audience != nil }) {
+                    Text(ProfileTexts.shared.aboutOwnNote)
+                }
+            }
         }
     }
 
-    private var counts: some View {
-        HStack(spacing: 16) {
-            Text(ProfileTexts.shared.activities(count: profile.activitiesCount)).foregroundStyle(.secondary)
-            Button {
-                send(ProfileEvent.OpenFollowers.shared)
-            } label: {
-                Text(ProfileTexts.shared.followers(count: profile.followersCount))
+    /// One row, laid out as edit profile's detail strips: the label over the value, and on the athlete's own profile who may see it.
+    private func row(_ fact: ProfileFact) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(fact.label)
+                // Two lines at most, as edit profile's strip summaries (DESIGN.md "Read and edit").
+                Text(fact.value).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
-            Button {
-                send(ProfileEvent.OpenFollowing.shared)
-            } label: {
-                Text(ProfileTexts.shared.following(count: profile.followsCount))
+            Spacer(minLength: 8)
+            if let audience = fact.audience {
+                AudienceMark(audience: audience, description: fact.audienceDescription, isPublic: fact.audiencePublic)
             }
         }
-        .font(.footnote)
-        // Borderless, so each count takes only its own tap in the list row.
-        .buttonStyle(.borderless)
+        .accessibilityElement(children: .combine)
     }
 }
 

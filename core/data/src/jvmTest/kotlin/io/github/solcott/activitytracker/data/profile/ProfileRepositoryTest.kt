@@ -7,8 +7,10 @@ import io.github.solcott.activitytracker.atproto.space.SpaceMacHost
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Location
@@ -17,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportTraining
 import io.github.solcott.activitytracker.lexicon.app.Threshold
@@ -141,6 +144,11 @@ class ProfileRepositoryTest {
                         val sent = AtJson.parseToJsonElement(body()).jsonObject.getValue("record")
                         record = AtJson.decodeFromJsonElement(ProfileRecord.serializer(), sent).also { writes += "record" to it }
                         respond("""{"uri":"at://$did/x/self","cid":"bafyrec"}""", headers = json)
+                    }
+
+                    "pds.test/xrpc/com.atproto.repo.deleteRecord" -> {
+                        writes += "deleteRecord" to body()
+                        respond("{}", headers = json)
                     }
 
                     "pds.test/xrpc/com.atproto.repo.uploadBlob" -> {
@@ -342,6 +350,20 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun sportsAreSavedCleanedAndKeptWhenAnEditLeavesThemOut() = runTest {
+        record = ProfileRecord(sports = listOf("swim"))
+        val repo = repository()
+        val edit = ProfileEdit(displayName = "Alice", description = "", details = ProfileDetails(), visibility = DetailsVisibility())
+
+        repo.save(edit)
+        assertEquals(listOf("swim"), record!!.sports)
+
+        repo.save(edit.copy(sports = listOf("run", " ride ", "", "run", "x".repeat(65)) + (1..20).map { "s$it" }))
+        assertEquals(listOf("run", "ride") + (1..14).map { "s$it" }, record!!.sports)
+        assertEquals(record!!.sports, repo.ownProfile().sports)
+    }
+
+    @Test
     fun aPublicOnlySaveTouchesNoSpace() = runTest {
         repository().save(ProfileEdit("", "", ProfileDetails(location = portland), DetailsVisibility(location = Visibility.PUBLIC)))
         assertEquals(listOf("record"), writes.map { it.first })
@@ -538,6 +560,33 @@ class ProfileRepositoryTest {
         assertEquals(mapOf(AthleteSpace.FOLLOWERS to ProfileDetails(gender = "female")), tiers.toMap())
         assertNull(record!!.details)
         assertEquals(Visibility.FOLLOWERS, repo.ownProfile().visibility.gender)
+    }
+
+    @Test
+    fun unfollowingTakesBackTheTierDetails() = runTest {
+        bobFollowers = ProfileDetails(gender = "male")
+        bobMutuals = ProfileDetails(birthDate = "1985-02-03")
+        val repo = repository()
+        val followed = repo.profile(bob.value)
+        assertEquals("male", followed.details?.gender)
+        val unfollowed = repo.unfollow(followed)
+        assertNull(unfollowed.viewer?.following)
+        assertEquals(ProfileDetails(location = Location(country = "CA"), weight = 75_000), unfollowed.details)
+        // A view of Bob read some other way keeps its own details.
+        val elsewhere = followed.copy(details = ProfileDetails(location = Location(country = "US")))
+        assertEquals(elsewhere.details, repo.unfollow(elsewhere).details)
+    }
+
+    @Test
+    fun unfollowingAProfileNeverReadKeepsItsOwnDetails() = runTest {
+        val view =
+            ProfileView(
+                did = bob,
+                handle = Handle("bob.test"),
+                details = ProfileDetails(gender = "male"),
+                viewer = ProfileViewerState(following = AtUri("at://$did/${Nsid.GRAPH_FOLLOW}/3k")),
+            )
+        assertEquals(ProfileDetails(gender = "male"), repository().unfollow(view).details)
     }
 
     @Test

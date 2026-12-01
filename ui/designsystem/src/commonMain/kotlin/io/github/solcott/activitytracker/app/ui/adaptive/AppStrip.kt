@@ -1,0 +1,135 @@
+package io.github.solcott.activitytracker.app.ui.adaptive
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.detail_section_collapsed
+import io.github.solcott.activitytracker.composeApp.resources.detail_section_expanded
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The one chevron of everything that opens in place: [AppIcon.ChevronDown], turned half way round on [StripMotion.turn] when [open], in the
+ * muted text colour. Only a picture of the state its row announces, so it has no description.
+ */
+@Composable
+fun AppStripChevron(open: Boolean, modifier: Modifier = Modifier) {
+    val turn by animateFloatAsState(if (open) HALF_TURN else 0f, StripMotion.turn)
+    PlatformIcon(AppIcon.ChevronDown, null, modifier.graphicsLayer { rotationZ = turn }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Makes a row the one control that opens and closes what follows it: a button that announces whether it's expanded or collapsed and offers
+ * the matching expand or collapse action. Put it after the row's highlight and before its inset.
+ */
+@Composable
+fun Modifier.stripToggle(open: Boolean, onToggle: () -> Unit, onClickLabel: String? = null): Modifier {
+    val state = stringResource(if (open) Res.string.detail_section_expanded else Res.string.detail_section_collapsed)
+    return clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onToggle).handCursor().semantics {
+        stateDescription = state
+        if (open) {
+            collapse {
+                onToggle()
+                true
+            }
+        } else {
+            expand {
+                onToggle()
+                true
+            }
+        }
+    }
+}
+
+/**
+ * A card of strips split by [AppStripDivider]s, as Edit profile's details, the zone pages and the activity page's strips are: an [AppCard]
+ * with the 16dp side padding a strip's text lines up with.
+ */
+@Composable
+fun AppStripCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    AppCard(modifier) { Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), content = content) }
+}
+
+/** The 1dp `outlineVariant` line between two strips of an [AppStripCard]. */
+@Composable
+fun AppStripDivider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+}
+
+/**
+ * One strip of an [AppStripCard]: [title] in `bodyLarge` over [summary], muted and at most two lines, anything [trailing] (who sees it),
+ * and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight bleeding to the card's edges. A [note] about the
+ * group (a warning that it changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone
+ * wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no
+ * [content], what it opens lives outside the card (the trail page's detail cards).
+ */
+@Composable
+fun AppSummaryStrip(
+    title: String,
+    summary: String,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    rowModifier: Modifier = Modifier,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    note: (@Composable () -> Unit)? = null,
+    onClickLabel: String? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    Column(modifier) {
+        Row(
+            rowModifier
+                .fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Bleed)
+                .stripToggle(isOpen, onToggle, onClickLabel)
+                .highlightInset(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            trailing?.invoke(this)
+            AppStripChevron(isOpen)
+        }
+        note?.let { Box(Modifier.padding(bottom = 12.dp)) { it() } }
+        if (content != null) {
+            AnimatedVisibility(visible = isOpen, enter = StripMotion.enter, exit = StripMotion.exit) {
+                Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            }
+        }
+    }
+}
+
+private const val HALF_TURN = 180f

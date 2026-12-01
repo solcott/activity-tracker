@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.ownBlobUrl
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -35,6 +36,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 @SingleIn(SessionScope::class)
 @Inject
@@ -72,6 +74,12 @@ class ProfileRepository(
     private val pendingFollows = PendingFollows()
 
     /**
+     * Each athlete's details as [withHiddenDetails] last showed them and as the AppView served them, before tier details were laid under
+     * them, so [unfollow] can take back what only a follower may see from that view, and from no other.
+     */
+    private val laidDetails = MutableStateFlow<Map<Did, LaidDetails>>(emptyMap())
+
+    /**
      * [actor]'s profile as the AppView shows it (public details only), with the non-public details this athlete may see laid under the
      * public ones: all of their own, and a followed athlete's Mutuals details when that athlete's PDS admits them as a mutual.
      */
@@ -85,6 +93,11 @@ class ProfileRepository(
                 displayName = pending.record.displayName,
                 description = pending.record.description,
                 followPolicy = pending.record.followPolicy.toFollowPolicy(),
+                // As the AppView keeps them, so the overlay matches its view once indexed and is dropped.
+                sports = ProfileSports.clean(pending.record.sports).takeUnless { it.isEmpty() },
+                // Always the AppView's: it clamps a record dated a little ahead and drops one further ahead, so the overlay can still
+                // match.
+                createdAt = view.createdAt,
                 details = if (pending.details == null) view.details else pending.details.takeUnless { it == ProfileDetails() },
                 avatar =
                     if (avatarCid == view.avatar?.substringAfterLast('/')) view.avatar
@@ -102,6 +115,12 @@ class ProfileRepository(
      * down never breaks a profile.
      */
     private suspend fun withHiddenDetails(view: ProfileView): ProfileView {
+        val shown = laidUnder(view)
+        laidDetails.update { it + (view.did to LaidDetails(shown.details, view.details)) }
+        return shown
+    }
+
+    private suspend fun laidUnder(view: ProfileView): ProfileView {
         val viewer = view.viewer
         val readable =
             when {
@@ -166,6 +185,7 @@ class ProfileRepository(
             visibility,
             needsSignIn = hidden == null,
             followPolicy = record?.followPolicy.toFollowPolicy(),
+            sports = ProfileSports.clean(record?.sports.orEmpty()),
         )
     }
 
@@ -233,6 +253,7 @@ class ProfileRepository(
                 avatar = avatar,
                 details = allDetails.only(placed[Visibility.PUBLIC].orEmpty()).takeUnless { it == ProfileDetails() },
                 followPolicy = policy.takeIf { it == FollowPolicy.APPROVE },
+                sports = edit.sports?.let(ProfileSports::clean) ?: record.sports,
             )
         putProfileRecord(saved)
         // 3. Trim the copies left behind, and drop what was cleared.
@@ -284,7 +305,9 @@ class ProfileRepository(
 
     /**
      * Unfollows [profile]'s athlete, or cancels a follow request, and returns [profile] as it now stands (not following, one fewer follower
-     * unless the follow was still a request).
+     * unless the follow was still a request), with only its public details: the tier details a follower may see go with the follow. A view
+     * whose details aren't the ones this repository last showed for the athlete (never read here, or read some other way since) keeps its
+     * own.
      */
     suspend fun unfollow(profile: ProfileView): ProfileView {
         val rkey = profile.viewer?.following?.rkey ?: return profile
@@ -293,7 +316,11 @@ class ProfileRepository(
             DeleteRecord.Input(clients.did, Nsid.GRAPH_FOLLOW, rkey),
         )
         pendingFollows.wrote(profile.did, null)
-        return pendingFollows.applyTo(profile)
+        val unfollowed = pendingFollows.applyTo(profile)
+        // Used once: the next read of the profile lays its details again.
+        val laid = laidDetails.value[profile.did]
+        laidDetails.update { it - profile.did }
+        return if (laid != null && laid.shown == profile.details) unfollowed.copy(details = laid.public) else unfollowed
     }
 }
 
@@ -346,6 +373,9 @@ internal fun ownDetails(record: ProfileRecord?, tiers: Map<String, ProfileDetail
     }
     return OwnDetails(details, visibility)
 }
+
+/** An athlete's details as a profile showed them ([shown]) and as the AppView served them ([public]). */
+private data class LaidDetails(val shown: ProfileDetails?, val public: ProfileDetails?)
 
 /** [top] with each group it doesn't set taken from [bottom]. */
 private fun under(top: ProfileDetails, bottom: ProfileDetails): ProfileDetails =

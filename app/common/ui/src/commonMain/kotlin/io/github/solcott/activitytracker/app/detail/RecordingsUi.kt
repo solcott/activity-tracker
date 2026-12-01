@@ -3,17 +3,16 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -43,7 +42,7 @@ fun Recordings(activity: ActivityView, onOpen: (AtUri) -> Unit, modifier: Modifi
             Text(RecordingTexts.recordingOf.string(), style = MaterialTheme.typography.bodyMedium)
             Link(RecordingTexts.openRecorded.string()) { onOpen(recordingOf) }
         } else {
-            Text(RecordingTexts.recordings.string(), style = MaterialTheme.typography.labelLarge)
+            AppSectionHeader(RecordingTexts.recordings.string(), inset = 0.dp)
             recordings.forEach { recording -> Link(recordingName(recording, activity.record.startedAt)) { onOpen(recording.uri) } }
         }
     }
@@ -67,15 +66,19 @@ fun Members(activity: ActivityView, onOpen: (AtUri) -> Unit, onEdit: (() -> Unit
             Text(RecordingTexts.memberOf.string(), style = MaterialTheme.typography.bodyMedium)
             Link(RecordingTexts.openCombined.string()) { onOpen(combinedInto) }
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(RecordingTexts.members.string(), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                if (onEdit != null) {
-                    val description = stringResource(Res.string.edit_combination)
-                    AppTextButton(onClick = onEdit, modifier = Modifier.semantics { contentDescription = description }) {
-                        Text(stringResource(Res.string.action_edit))
-                    }
-                }
-            }
+            AppSectionHeader(
+                RecordingTexts.members.string(),
+                inset = 0.dp,
+                trailing =
+                    onEdit?.let { edit ->
+                        {
+                            val description = stringResource(Res.string.edit_combination)
+                            AppTextButton(onClick = edit, modifier = Modifier.semantics { contentDescription = description }) {
+                                Text(stringResource(Res.string.action_edit))
+                            }
+                        }
+                    },
+            )
             members.forEach { member -> Link(memberName(member)) { onOpen(member.uri) } }
         }
     }

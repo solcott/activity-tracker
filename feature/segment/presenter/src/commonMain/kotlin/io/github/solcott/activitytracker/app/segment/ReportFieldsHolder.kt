@@ -66,7 +66,6 @@ fun rememberReportFields(
     var adding by rememberRetained { mutableStateOf(false) }
     var ticked by rememberRetained { mutableStateOf<Set<String>>(emptySet()) }
     var confirming by rememberRetained { mutableStateOf(false) }
-    var posting by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     var nextKey by rememberRetained { mutableIntStateOf(0) }
     val rides = rememberRides(adding, efforts, feed)
@@ -85,15 +84,10 @@ fun rememberReportFields(
         val chosen = tags
         val text = note.text.toString()
         val sent = photos.map { it.photo }
-        posting = true
         error = null
         flights.launchAction(ReportEvent.Post, UiError.Kind.PostTrailReport, onError = { error = it }) {
-            try {
-                reports.post(StrongRef(view.uri, view.cid), chosen, text, sent)
-                reset()
-            } finally {
-                posting = false
-            }
+            reports.post(StrongRef(view.uri, view.cid), chosen, text, sent)
+            reset()
         }
     }
 
@@ -130,7 +124,7 @@ fun rememberReportFields(
                         noteCount = TrailReportTexts.noteCount(TrailReportTexts.noteLength(note.text.toString())),
                         noteFits = TrailReportTexts.noteFits(note.text.toString()),
                         photos = photos.map { it.choice }.toImmutableList(),
-                        posting = posting,
+                        posting = flights.isRunning(ReportEvent.Post),
                     )
                 },
         addPhotos =
@@ -176,7 +170,9 @@ fun rememberReportFields(
             }
             ReportEvent.Post ->
                 when {
-                    posting || (tags.isEmpty() && photos.isEmpty()) || !TrailReportTexts.noteFits(note.text.toString()) -> Unit
+                    flights.isRunning(ReportEvent.Post) ||
+                        (tags.isEmpty() && photos.isEmpty()) ||
+                        !TrailReportTexts.noteFits(note.text.toString()) -> Unit
                     // A public copy of a photo from a ride that isn't public is asked about every time (segments/trail-reports).
                     photos.any { it.choice.fromNonPublic } -> confirming = true
                     else -> post(view)

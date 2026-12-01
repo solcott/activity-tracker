@@ -29,7 +29,7 @@ struct AddPeopleView: View {
                 Section {
                     ForEach(invitees, id: \.invitee.did.value) { invitee in inviteeRow(invitee) }
                 } header: {
-                    Text(.addPeopleAdded)
+                    SectionHeader(Text(.addPeopleAdded))
                 }
             }
             Section {
@@ -38,7 +38,7 @@ struct AddPeopleView: View {
                 }
                 ForEach(followers, id: \.did.value) { follower in followerRow(follower) }
             } header: {
-                Text(.addPeopleFollowers)
+                SectionHeader(Text(.addPeopleFollowers))
             } footer: {
                 if state.full {
                     Text(.addPeopleFull)

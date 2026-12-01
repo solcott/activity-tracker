@@ -1,0 +1,69 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: The header says who the athlete is
+The profile header SHALL show the athlete's avatar beside their display name, with their handle under it when they have a display name, followed by the labels' notices, their bio and the sports they list. It SHALL show "Follows you" when the athlete effectively follows the viewer, never on the viewer's own profile, and "Approves followers" when the athlete's follow policy is approve.
+
+#### Scenario: A mutual's profile
+- **WHEN** bob opens alice's profile and alice follows bob back
+- **THEN** the header shows "Follows you" under alice's name
+
+#### Scenario: Own profile
+- **WHEN** alice opens her own profile
+- **THEN** the header shows no "Follows you" badge
+
+#### Scenario: Sports listed
+- **WHEN** alice's profile record lists run and ride
+- **THEN** her header shows a Run chip and a Ride chip, in that order
+
+### Requirement: Counts lead with their figures
+The profile SHALL show the activity, follower and following counts as figures set larger and heavier than their labels. Followers and Following SHALL open their lists.
+
+#### Scenario: Opening followers
+- **WHEN** the viewer taps the Followers count
+- **THEN** the athlete's followers list opens
+
+### Requirement: The About card shows only what the viewer received
+The About card SHALL show one row for each detail in the profile view the viewer received: location, age (from the birth date), gender, height, weight, training thresholds (the default FTP, max, threshold and resting heart rate that are set; never a sport's override or the history) and when the athlete joined (the profile record's `createdAt`, by month). It SHALL show no row for a detail the viewer did not receive, and no card when there are none.
+
+#### Scenario: A one-way follower
+- **WHEN** carol follows alice, alice keeps her weight as Mutuals and her gender as Followers, and carol opens alice's profile
+- **THEN** the About card shows alice's gender and no weight row
+
+#### Scenario: Nothing permitted
+- **WHEN** a viewer who doesn't follow alice opens her profile and alice has no public details or join date
+- **THEN** no About card shows
+
+### Requirement: Only the athlete sees who may see each detail
+On the athlete's own profile, each About row for a non-public detail SHALL say who may see it (Followers, Mutuals or Only me), as read from the athlete's own tier spaces, with a note under the card. No other viewer's profile SHALL carry these marks, and a viewer's client SHALL NOT read the viewer's own tier spaces for someone else's profile. When the athlete's own visibilities can't be read, the rows SHALL show without marks.
+
+#### Scenario: Own profile with mixed visibilities
+- **WHEN** alice keeps her location Public, her weight as Mutuals and her birth date as Only me, and opens her own profile
+- **THEN** the weight row says Mutuals, the age row says Only me, and the location row has no mark
+
+#### Scenario: Someone else's profile
+- **WHEN** bob, alice's mutual, opens her profile
+- **THEN** no row carries a mark
+
+#### Scenario: Old session
+- **WHEN** alice's session predates the `space:` scope and she opens her own profile
+- **THEN** her public details show unmarked, with no error
+
+### Requirement: Wide windows put the header beside the list
+From an Expanded width (840dp wide and 500dp tall) on Android, desktop and web, and from 840 points at a regular width on iOS, the header, counts, actions and About card SHALL sit in a 400dp pane scrolling on its own beside the Activities and Posts list.
+
+#### Scenario: Desktop window
+- **WHEN** the profile opens in a desktop window 1200dp wide
+- **THEN** the header shows in a pane on the leading side and the activities list beside it
+
+### Requirement: Sports and join date are served and edited
+`getProfile` SHALL serve the profile record's `sports` (at most 16 distinct, non-blank tokens of at most 64 characters) and `createdAt` (left out when it is later than when it was indexed). Edit profile SHALL let the athlete pick up to 16 sports, saved to the public profile record, and SHALL say that everyone sees them.
+
+#### Scenario: Picking sports
+- **WHEN** alice picks Run and Ride in edit profile and saves
+- **THEN** her profile record's `sports` is `["run", "ride"]` and her profile shows both chips
+
+#### Scenario: A record dated ahead
+- **WHEN** a profile record's `createdAt` is later than when the AppView indexed it
+- **THEN** `getProfile` serves no `createdAt`

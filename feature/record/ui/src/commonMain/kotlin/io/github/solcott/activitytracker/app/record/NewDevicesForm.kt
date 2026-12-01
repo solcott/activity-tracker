@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -41,11 +42,10 @@ fun NewDevicesForm(fields: NewDevicesFields, modifier: Modifier = Modifier, enab
     if (fields.cards.isEmpty() && fields.profileOffer == null) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (fields.cards.isNotEmpty()) {
-            Text(ImportActivityTexts.newDevicesTitle.string(), style = MaterialTheme.typography.titleSmall)
-            Text(
-                ImportActivityTexts.newDevicesHelp.string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Inset as the cards' own text is (12dp), so the heading lines up with each device's name.
+            AppSectionHeader(
+                ImportActivityTexts.newDevicesTitle.string(),
+                help = ImportActivityTexts.newDevicesHelp.string(),
             )
             fields.cards.forEach { card -> NewDeviceCardUi(card, fields, enabled) }
         }
@@ -57,7 +57,7 @@ fun NewDevicesForm(fields: NewDevicesFields, modifier: Modifier = Modifier, enab
 private fun NewDeviceCardUi(card: NewDeviceCard, fields: NewDevicesFields, enabled: Boolean) {
     val send = fields.eventSink
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(ImportActivityTexts.deviceName(card).string(), style = MaterialTheme.typography.titleSmall)
             ImportActivityTexts.deviceAbout(card)?.let { about ->
                 Text(
@@ -166,7 +166,7 @@ private fun NewItemFields(card: NewDeviceCard, fields: NewDevicesFields, enabled
 @Composable
 private fun ProfileLink(offer: ProfileLinkOffer, send: (NewDeviceEvent) -> Unit, enabled: Boolean) {
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(ImportActivityTexts.profileLinkTitle(offer).string(), style = MaterialTheme.typography.titleSmall)
             Text(
                 ImportActivityTexts.profileLinkHelp.string(),

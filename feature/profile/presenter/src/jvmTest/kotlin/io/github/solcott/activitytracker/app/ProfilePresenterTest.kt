@@ -99,6 +99,9 @@ class ProfilePresenterTest {
     private var served = listOf<ActivityView>()
     private val activityRequests = mutableListOf<String?>()
 
+    /** Reads of Alice's own profile record, which only her own profile's About marks ask for. */
+    private var ownReads = 0
+
     /** Each `com.atproto.space.putRecord`, as `<space key> <collection>`. */
     private val spacePuts = mutableListOf<String>()
 
@@ -129,6 +132,27 @@ class ProfilePresenterTest {
                             """{"requests":[{"did":"did:plc:bob","handle":"bob.test"},{"did":"did:plc:carol","handle":"carol.test"}]}""",
                             headers = json,
                         )
+                    }
+
+                    "/xrpc/com.atproto.repo.getRecord" -> {
+                        ownReads++
+                        respond(
+                            """{"uri":"at://$alice/${Nsid.ACTOR_PROFILE}/self","value":{"details":{"location":{"locality":"Portland"}}}}""",
+                            headers = json,
+                        )
+                    }
+
+                    "/xrpc/com.atproto.space.getRecord" -> {
+                        val tier = request.url.parameters["space"].orEmpty().substringAfterLast('/')
+                        if (tier == "mutuals" && request.url.parameters["collection"] == Nsid.ACTOR_PRIVATE_DETAILS) {
+                            respond(
+                                """{"uri":"at://$alice/${Nsid.ACTOR_PRIVATE_DETAILS}/self","cid":"bafyrec",""" +
+                                    """"value":{"details":{"weight":61500}}}""",
+                                headers = json,
+                            )
+                        } else {
+                            respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                        }
                     }
 
                     "/xrpc/com.atproto.space.listRecords" -> {
@@ -461,6 +485,26 @@ class ProfilePresenterTest {
             assertEquals(2, puts)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun ownProfileMarksWhoSeesEachDetailAndNoOneElsesReadsThem() = runTest {
+        presenterTestOf(presenter(actor = alice.value)) {
+            val own = awaitUntil { it.isSelf && it.ownVisibility != null }
+            assertEquals(Visibility.PUBLIC, own.ownVisibility?.location)
+            assertEquals(Visibility.MUTUALS, own.ownVisibility?.weight)
+            cancelAndIgnoreRemainingEvents()
+        }
+        val reads = ownReads
+        assertTrue(reads > 0)
+
+        presenterTestOf(presenter()) {
+            val other = awaitUntil { it.profile != null && !it.isSelf }
+            testScheduler.runCurrent()
+            assertNull(other.ownVisibility)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(reads, ownReads, "someone else's profile never reads the viewer's own details")
     }
 
     @Test

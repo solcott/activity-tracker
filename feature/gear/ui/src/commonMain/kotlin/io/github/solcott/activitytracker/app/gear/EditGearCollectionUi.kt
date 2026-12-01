@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -119,7 +120,7 @@ private fun CollectionForm(state: EditGearCollectionState, modifier: Modifier = 
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(stringResource(Res.string.gear_collection_items), style = MaterialTheme.typography.titleSmall)
+        AppSectionHeader(stringResource(Res.string.gear_collection_items), inset = 0.dp)
         if (state.members.isEmpty()) {
             Text(stringResource(Res.string.gear_collection_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
