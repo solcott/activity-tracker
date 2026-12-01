@@ -460,6 +460,21 @@ object Space {
      * `notify` endpoint of an [AuthorizeSpaceSync] to echo [Input.challenge] for [Input.token], which proves the syncer issued that token
      * for [Input.space].
      */
+    /**
+     * `com.atproto.space.listWriters`, at the space's authority with a reader's credential: the changes to the space's writer set in order,
+     * the last for each repo, as [SpaceUpdate.RepoWrite] or [SpaceUpdate.RepoRemoved]. A syncer reads each written repo from its own host.
+     * [Output.cursor] is the last change's space revision.
+     */
+    object ListWriters {
+        const val MAX_LIMIT = 1000
+
+        @Serializable data class Params(val space: SpaceUri, val limit: Int? = null, val cursor: String? = null)
+
+        @Serializable data class Output(val repos: List<SpaceUpdate>, val cursor: String? = null)
+
+        val method = XrpcQuery("com.atproto.space.listWriters", Params.serializer(), Output.serializer())
+    }
+
     object ConfirmRegistration {
         @Serializable data class Input(val space: SpaceUri, val token: String, val challenge: String)
 

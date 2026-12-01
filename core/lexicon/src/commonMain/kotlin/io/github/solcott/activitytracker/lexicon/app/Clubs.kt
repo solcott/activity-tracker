@@ -92,6 +92,8 @@ data class ClubProfileRecord(
     val cover: BlobRef? = null,
     /** A [ClubKind] value. */
     val kind: String? = null,
+    /** Left out of search though its meta is public (Unlisted). Absent means `false`. */
+    val unlisted: Boolean? = null,
     @SerialName("\$type") val type: String = Nsid.CLUB_PROFILE,
 ) {
     companion object {
