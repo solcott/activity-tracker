@@ -5,7 +5,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -15,6 +14,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.browse.MapSelection
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -57,7 +57,7 @@ fun PathPresenter(
     val filter = choices.filter
     val query = choices.query
     val unitSystem by units.units.collectAsState()
-    var retry by rememberRetained { mutableIntStateOf(0) }
+    val reload = rememberReload()
     val selection = rememberRetained { MapSelection() }
     var collapsed by rememberRetained { mutableStateOf(persistentSetOf<String>()) }
     // Retained, not saved: a new visit opens with the Trail details folded (segments/trail-attributes).
@@ -67,7 +67,7 @@ fun PathPresenter(
     var sectionTextsExpanded by rememberRetained { mutableStateOf(persistentSetOf<String>()) }
     // Retained, so coming back from a segment shows the page at once; a retry reloads under it. A new sport filter only regroups what
     // loaded, so it never asks again.
-    val loaded = produceRetainedContentState<GetPath.Output?>(null, screen.uri, retry) { segments.pathOutcome(AtUri(screen.uri)) }
+    val loaded = produceRetainedContentState<GetPath.Output?>(null, screen.uri, reload.key) { segments.pathOutcome(AtUri(screen.uri)) }
     val content =
         remember(loaded, sport) { ContentState(loaded.data?.let { contentOf(it, sport) } ?: PathContent(), loaded.origin, loaded.status) }
 
@@ -88,7 +88,8 @@ fun PathPresenter(
 
     // The trail's conditions are extra (segments/trail-reports): the page shows without them, and no error, when they fail to load.
     val zone = remember { TimeZones.device() }
-    val rollUp = rememberRetainedExtra(screen.uri, retry) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
+    val rollUp =
+        rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
     val official = path?.officialStatus
     val conditions = remember(rollUp, official) { rollUp?.let { PathConditionsTexts.card(it, clock.now(), zone, official) } }
     val closed = remember(conditions) { conditions?.segments.orEmpty().filter { it.closed }.map { it.uri }.toSet() }
@@ -148,7 +149,7 @@ fun PathPresenter(
         if (choices.on(event)) return@PathState
         when (event) {
             PathEvent.Back -> navigator.pop()
-            PathEvent.Retry -> retry++
+            PathEvent.Retry -> reload.retry()
             is PathEvent.ViewportChanged -> selection.viewportChanged(event.viewport)
             is PathEvent.Select -> {
                 reveal(event.uri)
