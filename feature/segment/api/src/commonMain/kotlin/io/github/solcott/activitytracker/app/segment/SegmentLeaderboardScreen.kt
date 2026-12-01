@@ -39,7 +39,7 @@ data class SegmentLeaderboardState(
     fun accents(entry: LeaderboardEntry): Boolean = entry.rank <= PODIUM
 
     /** Whether [entry] is the viewer's own, marked as theirs wherever it shows. */
-    fun isOwn(entry: LeaderboardEntry): Boolean = RankBoards.isOwn((entries.meta?.viewer ?: viewerEntry)?.athlete, entry.athlete)
+    fun isOwn(entry: LeaderboardEntry): Boolean = RankBoards.isOwn(entries.meta?.viewer?.athlete, viewerEntry?.athlete, entry.athlete)
 
     /**
      * How far the pinned [viewerEntry]'s time is behind the board's first, as filtered ("51 s behind 1st"); null while there is no pinned
