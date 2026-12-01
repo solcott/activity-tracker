@@ -155,11 +155,7 @@ struct TrailSheetView: View {
     @ViewBuilder
     private func answer(_ title: LocalizedStringResource, chosen: Bool, action: @escaping () -> Void) -> some View {
         // The chosen answer is the prominent one; choosing it again takes it back.
-        if chosen {
-            Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
-        } else {
-            Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.bordered)
-        }
+        AppButton(title, filled: chosen, wide: true, action: action)
     }
 }
 

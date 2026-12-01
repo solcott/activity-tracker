@@ -11,6 +11,8 @@ struct DesignSnapshotTests {
 
     @Test func buttons() { assertAppSnapshot(of: DesignGallery.buttons, size: panel, named: "buttons") }
 
+    @Test func choiceButtons() { assertAppSnapshot(of: DesignGallery.choiceButtons, size: panel, named: "choiceButtons") }
+
     @Test func fields() { assertAppSnapshot(of: DesignGallery.fields, size: panel, named: "fields") }
 
     @Test func rows() { assertAppSnapshot(of: DesignGallery.rows, size: panel, named: "rows") }

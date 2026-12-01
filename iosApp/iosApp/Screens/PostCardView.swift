@@ -135,8 +135,7 @@ struct PostCardView: View {
         let spoken = Text(up ? content.voteUp() : content.voteDown())
         let action = { send(content.vote(up: up)) }
         if up && !content.votedUp {
-            Button(action: action) { label }
-                .buttonStyle(.borderedProminent)
+            AppButton(content.voteForLabel(), filled: true, action: action)
                 .accessibilityLabel(spoken)
         } else if up {
             Button(action: action) {

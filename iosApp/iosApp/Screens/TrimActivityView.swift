@@ -252,19 +252,9 @@ private struct TrimExactSheet: View {
                 }
                 Section {
                     HStack {
-                        Button {
-                            send(TrimEvent.StepExact(later: false, units: stats.units))
-                        } label: {
-                            Text(.trimExactEarlier)
-                        }
-                        .buttonStyle(.bordered)
+                        AppSecondaryButton(inline: .trimExactEarlier) { send(TrimEvent.StepExact(later: false, units: stats.units)) }
                         Spacer()
-                        Button {
-                            send(TrimEvent.StepExact(later: true, units: stats.units))
-                        } label: {
-                            Text(.trimExactLater)
-                        }
-                        .buttonStyle(.bordered)
+                        AppSecondaryButton(inline: .trimExactLater) { send(TrimEvent.StepExact(later: true, units: stats.units)) }
                     }
                 }
             }

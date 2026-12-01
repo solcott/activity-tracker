@@ -20,6 +20,24 @@
             .padding(24)
         }
 
+        /// Buttons at the size of the controls around them: a choice's answers, the chosen one filled, a form's inline actions, and a
+        /// destructive main action, filled red.
+        static var choiceButtons: some View {
+            VStack(spacing: 16) {
+                HStack(spacing: 8) {
+                    AppButton(.trailStillRight, filled: true, wide: true) {}
+                    AppButton(.trailChanged, filled: false, wide: true) {}
+                }
+                HStack {
+                    AppSecondaryButton(inline: .trimExactEarlier) {}
+                    Spacer()
+                    AppSecondaryButton(inline: .trimExactLater) {}
+                }
+                AppButton(.leaveConfirm, wide: true, role: .destructive) {}
+            }
+            .padding(24)
+        }
+
         static var fields: some View {
             VStack(spacing: 16) {
                 GalleryField(text: "alice.test")
@@ -638,6 +656,7 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Choice buttons") { DesignGallery.choiceButtons }
     #Preview("Fields") { DesignGallery.fields }
     #Preview("Form rows") { DesignGallery.formRows }
     #Preview("Rows") { DesignGallery.rows }
