@@ -95,8 +95,9 @@ class ProfileRepository(
                 followPolicy = pending.record.followPolicy.toFollowPolicy(),
                 // As the AppView keeps them, so the overlay matches its view once indexed and is dropped.
                 sports = ProfileSports.clean(pending.record.sports).takeUnless { it.isEmpty() },
-                // The AppView's date once it has one: it may have clamped a record dated ahead of it.
-                createdAt = view.createdAt ?: pending.record.createdAt,
+                // Always the AppView's: it clamps a record dated a little ahead and drops one further ahead, so the overlay can still
+                // match.
+                createdAt = view.createdAt,
                 details = if (pending.details == null) view.details else pending.details.takeUnless { it == ProfileDetails() },
                 avatar =
                     if (avatarCid == view.avatar?.substringAfterLast('/')) view.avatar
@@ -184,7 +185,7 @@ class ProfileRepository(
             visibility,
             needsSignIn = hidden == null,
             followPolicy = record?.followPolicy.toFollowPolicy(),
-            sports = record?.sports.orEmpty(),
+            sports = ProfileSports.clean(record?.sports.orEmpty()),
         )
     }
 
@@ -371,10 +372,10 @@ internal fun ownDetails(record: ProfileRecord?, tiers: Map<String, ProfileDetail
     return OwnDetails(details, visibility)
 }
 
-/** [top] with each group it doesn't set taken from [bottom]. */
 /** An athlete's details as a profile showed them ([shown]) and as the AppView served them ([public]). */
 private data class LaidDetails(val shown: ProfileDetails?, val public: ProfileDetails?)
 
+/** [top] with each group it doesn't set taken from [bottom]. */
 private fun under(top: ProfileDetails, bottom: ProfileDetails): ProfileDetails =
     DetailGroup.entries.filterNot { it.isSet(top) }.fold(top) { acc, group -> group.copy(bottom, acc) }
 
