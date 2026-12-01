@@ -227,6 +227,38 @@ object Nsid {
     /** Procedure: an athlete tells the AppView one of their [SPACE_ATHLETE] spaces exists, so it syncs it. */
     const val SPACE_NOTIFY_SPACE = "$NAMESPACE.space.notifySpace"
 
+    /*
+     * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names
+     * whatever NAMESPACE becomes.
+     */
+    const val ATGRP_ABOUT = "org.atgrp.about"
+    const val ATGRP_CONFIG = "org.atgrp.config"
+    /** An empty record in a group's public repo while its meta space is `publicRead`: how the AppView finds clubs on Jetstream. */
+    const val ATGRP_DECLARATION = "org.atgrp.declaration"
+    const val ATGRP_MEMBERSHIP = "org.atgrp.membership"
+    const val ATGRP_CONFIRMATION = "org.atgrp.confirmation"
+    const val ATGRP_ROLE = "org.atgrp.role"
+    const val ATGRP_RULE = "org.atgrp.rule"
+    /** The host's index of a group's spaces, in its members space. */
+    const val ATGRP_SPACE = "org.atgrp.space"
+    const val ATGRP_INVITE = "org.atgrp.invite"
+    /** Space type: a group's `about` and `config` (key `self`). */
+    const val ATGRP_META = "org.atgrp.meta"
+    /** Space type: a group's roles, memberships, confirmations, rules and space index (key `self`). */
+    const val ATGRP_MEMBERS = "org.atgrp.members"
+    /** Space type: a person's invites from groups, under their own DID (key `self`). */
+    const val ATGRP_INBOX = "org.atgrp.inbox"
+    const val ATGRP_REQUEST_JOIN = "org.atgrp.requestJoin"
+    const val ATGRP_CANCEL_JOIN_REQUEST = "org.atgrp.cancelJoinRequest"
+    const val ATGRP_LEAVE_GROUP = "org.atgrp.leaveGroup"
+    const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
+    const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
+    const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"
+    const val ATGRP_AUTH_MANAGE_BASIC = "org.atgrp.authManageBasic"
+    const val ATGRP_AUTH_MANAGE_MEMBERS = "org.atgrp.authManageMembers"
+    const val ATGRP_AUTH_MODERATE = "org.atgrp.authModerate"
+    const val ATGRP_AUTH_MANAGE_ADMIN = "org.atgrp.authManageAdmin"
+
     /** Record collections the AppView indexes (used as the Jetstream `wantedCollections` filter). */
     val indexedCollections =
         listOf(
