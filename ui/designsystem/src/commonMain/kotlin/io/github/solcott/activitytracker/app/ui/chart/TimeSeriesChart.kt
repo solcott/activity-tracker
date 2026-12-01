@@ -53,7 +53,10 @@ import kotlinx.collections.immutable.toImmutableList
  * a line with gaps, are [AreaUnderlay]s drawn under Vico's layers, so they cost little more than the line itself. [lineBrush] and
  * [areaBrush] paint the line and its fill across the chart instead of the theme's colour, as an elevation profile is tinted by grade
  * ([GradeBands]); a line with gaps keeps its plain fill. [spans] mark stretches of x along the bottom, a selected one shaded over the chart
- * ([SeriesSpan]), and [onScrub] is told the x of the point the readout marks, and null when it goes.
+ * ([SeriesSpan]), and [onScrub] is told the x of the point the readout marks, and null when it goes. [breaks] are faint hatched bands where
+ * the line breaks, each labelled at the top, or one label for a cluster too close to label apart ([breakCluster] for its first and last
+ * break; [BreakBands]), and the readout inside one is its own; [description], what assistive technology reads, should name them, as
+ * `LineChart`'s does.
  */
 @Composable
 @Suppress("LongParameterList") // A chart's data, its labels and what it draws with them.
@@ -80,6 +83,8 @@ fun TimeSeriesChart(
     interactive: Boolean = true,
     spans: ImmutableList<SeriesSpan> = persistentListOf(),
     onScrub: ((Double?) -> Unit)? = null,
+    breaks: ImmutableList<SeriesBreak> = persistentListOf(),
+    breakCluster: (first: Int, last: Int) -> String = { _, _ -> "" },
 ) {
     if (points.size < 2) return
     val colors = chartColors(FILL_ALPHA)
@@ -119,13 +124,14 @@ fun TimeSeriesChart(
     val currentScrub by rememberUpdatedState(onScrub)
     val scrubs = onScrub != null
     val readout =
-        remember(points, extra, minY, maxY, frame, scrubs) {
+        remember(points, extra, minY, maxY, frame, scrubs, breaks) {
             ChartReadout(
                 frame,
                 points,
                 minY..maxY,
                 extra.map { it.toImmutableList() }.toImmutableList(),
                 onScrub = if (scrubs) { x -> currentScrub?.invoke(x) } else null,
+                breaks = breaks,
             ) { x, y ->
                 currentLabel(x, y)
             }
@@ -135,6 +141,12 @@ fun TimeSeriesChart(
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     // A little room between each axis's labels and the plot, so a label doesn't touch the line, its fill or the spans along the bottom.
     val label = rememberTextComponent(labelStyle)
+    val hatch = MaterialTheme.colorScheme.outlineVariant.copy(alpha = HATCH_ALPHA)
+    val currentCluster by rememberUpdatedState(breakCluster)
+    val breakBands =
+        remember(breaks, hatch, label) {
+            BreakBands(breaks, hatch, label) { first, last -> currentCluster(first, last) }.takeIf { breaks.isNotEmpty() }
+        }
     val yLabel = rememberTextComponent(labelStyle, margins = Y_LABEL_MARGINS)
     val xLabel = rememberTextComponent(labelStyle, margins = X_LABEL_MARGINS)
     val grid = rememberLineComponent(Fill(colors.grid), thickness = 1.dp)
@@ -186,10 +198,22 @@ fun TimeSeriesChart(
                     itemPlacer = remember(xLabels) { FixedXLabels(xLabels.map { it.value }) },
                 ),
             decorations =
-                remember(backdropUnder, fillUnder, spanMarks, average, averageLine, labelsAbove, eventMarks, warningMarks, frame) {
+                remember(
+                    backdropUnder,
+                    breakBands,
+                    fillUnder,
+                    spanMarks,
+                    average,
+                    averageLine,
+                    labelsAbove,
+                    eventMarks,
+                    warningMarks,
+                    frame,
+                ) {
                     listOfNotNull(
-                        // Under the layers in this order: the backdrop, then the line's fill, then a selected span's shading.
+                        // Under the layers in this order: the backdrop, the breaks' bands, the line's fill, then a selected span's shading.
                         backdropUnder,
+                        breakBands,
                         fillUnder,
                         spanMarks,
                         average?.let { avg ->
@@ -213,6 +237,7 @@ private fun fillOf(brush: Brush?, color: Color): Fill = if (brush != null) Fill(
 
 private const val FILL_ALPHA = 0.18f
 private const val SPAN_SHADE_ALPHA = 0.10f
+private const val HATCH_ALPHA = 0.7f
 
 /** Between a y label and the plot. */
 private val Y_LABEL_MARGINS = Insets(end = 6.dp)

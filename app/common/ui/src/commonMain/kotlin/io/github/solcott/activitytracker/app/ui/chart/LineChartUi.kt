@@ -12,11 +12,13 @@ import io.github.solcott.activitytracker.app.chart.ChartTick
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.LinePoint
 import io.github.solcott.activitytracker.app.detail.timeFormat
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.load
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -24,8 +26,8 @@ import kotlinx.collections.immutable.toImmutableList
  * (dev/shared-display-text): every label, readout and the description are the chart's, and its axis, average, steps, dots, backdrop, other
  * lines, marks and fill are drawn as given, [height] tall. One that isn't [interactive] (a sparkline in a tile) shows no readout. A chart
  * with bands is tinted by grade ([GradeBands]). Its spans are marked in their rating levels' colours ([TrailRatingColors]), as the map
- * draws their lines, and [onScrub] is told the x of the point the readout marks, null when it goes. It chooses no text and no tick of its
- * own.
+ * draws their lines, and [onScrub] is told the x of the point the readout marks, null when it goes. Its breaks are labelled bands
+ * (`BreakBands`) on an [interactive] chart, and none on a sparkline. It chooses no text and no tick of its own.
  */
 @Composable
 fun LineChartUi(
@@ -64,6 +66,8 @@ fun LineChartUi(
                 .map { SeriesSpan(it.from, it.to, ratings.line(it.rating?.ordinal), ratings.casing(it.rating?.ordinal), it.selected) }
                 .toImmutableList()
         }
+    val breaks = breaks(chart, interactive)
+    val clusters = clusterTexts(chart, breaks.isNotEmpty())
     TimeSeriesChart(
         points = points,
         xRange = chart.xMin..chart.xMax,
@@ -87,8 +91,49 @@ fun LineChartUi(
         interactive = interactive,
         spans = spans,
         onScrub = onScrub,
+        breaks = breaks,
+        breakCluster = { first, last -> clusters[chart.breakCluster(first, last)].orEmpty() },
     )
 }
+
+/** [chart]'s breaks with their labels and readouts read; none when it isn't [interactive]. */
+@Composable
+private fun breaks(chart: LineChart, interactive: Boolean): ImmutableList<SeriesBreak> {
+    val marks = if (interactive) chart.breaks else persistentListOf()
+    val labels = marks.map { it.label.string() }
+    val readouts = marks.map { it.readout.string() }
+    return remember(marks, labels, readouts) {
+        marks.mapIndexed { i, mark -> SeriesBreak(mark.from, mark.to, labels[i], readouts[i]) }.toImmutableList()
+    }
+}
+
+/**
+ * The label of each cluster of [chart]'s breaks that `BreakBands` may draw, read: every run of two or more neighbours, as the chart's width
+ * decides which form. A few are read in composition, so a preview shows them; more off it, as readouts are; past [MAX_CLUSTERED] breaks
+ * none, and a cluster draws its bands unlabelled.
+ */
+@Composable
+private fun clusterTexts(chart: LineChart, shown: Boolean): Map<AppText, String> {
+    val texts =
+        remember(chart.breaks, shown) {
+            val count = chart.breakCount.takeIf { shown && it <= MAX_CLUSTERED } ?: 0
+            buildSet { for (first in 0 until count) for (last in first + 1 until count) add(chart.breakCluster(first, last)) }.toList()
+        }
+    if (texts.size <= READ_IN_COMPOSITION) {
+        val read = texts.map { it.string() }
+        return remember(texts, read) { texts.zip(read).toMap() }
+    }
+    val zone = LocalTimeZone.current
+    val format = timeFormat()
+    val loaded by produceState(emptyMap(), texts, zone, format) { value = texts.associateWith { it.load(zone, format) } }
+    return loaded
+}
+
+/** Above this many breaks, a chart's clusters go unlabelled: too many runs of them to read. */
+private const val MAX_CLUSTERED = 60
+
+/** Cluster labels read in composition at most: a chart of up to 8 breaks. */
+private const val READ_IN_COMPOSITION = 28
 
 /** [ticks] with their labels read. */
 @Composable
