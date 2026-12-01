@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -22,6 +23,10 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
@@ -45,8 +50,10 @@ import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.dataresult.Outcome
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -86,6 +93,16 @@ class ClubRepository(
     private val db: AppDatabase,
     private val clock: Clock,
 ) {
+    /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
+    fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow {
+        clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
+    }
+
+    /** [club] (a DID or handle) as the athlete may see it. A club the AppView can't read loads as unavailable, not as a failure. */
+    fun clubOutcome(club: String): Flow<Outcome<ClubView>> = outcomeFlow {
+        clients.appView.query(GetClub.method, GetClub.Params(club)).club
+    }
+
     /** The signed-in athlete's own `org.atgrp.inbox`, writable by anyone and readable by them, made once (clubs/club-invites). */
     suspend fun ensureInbox(): SpaceUri = clients.spaces.createSpace(Nsid.ATGRP_INBOX, SELF, SpacePolicy.Member(publicWrite = true)).uri
 
@@ -316,6 +333,7 @@ class ClubRepository(
 
     private companion object {
         const val SELF = "self"
+        const val MY_CLUBS = 100
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
         const val PROVISION_DESCRIPTION_CHARS = 3000
 
