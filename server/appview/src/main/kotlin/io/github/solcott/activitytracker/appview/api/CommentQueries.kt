@@ -63,10 +63,7 @@ internal val Roots = Comments.alias("roots")
 internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
     subject.visibleTo(Comments.authorDid) and
         commentAudienceAdmits(viewer, subject) and
-        notBlocked(viewer, Comments.authorDid) and
-        notMuted(viewer, Comments.authorDid) and
-        served(viewer, Comments.authorDid, Comments.uri, Comments.cid) and
-        unhidden(viewer, Comments.authorDid, Comments.uri)
+        recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
 
 /**
  * The tier a [row] of [admittedComments] is served at, as [commentsVisibleTo] admits it: the narrowest of its [subject]'s visibility, its

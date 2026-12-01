@@ -60,8 +60,7 @@ internal fun JdbcTransaction.partnersOf(
                         record = Activities.uri,
                         cid = Activities.cid,
                     ) and
-                    accountShownTo(viewer, theirAuthor) and
-                    notMuted(viewer, theirAuthor)
+                    recordListedTo(viewer, theirAuthor)
             }
             .orderBy(ActivityGroupPairs.matchedAt to SortOrder.DESC)
             .map { Triple(it[mine], it[theirs] to it[theirAuthor], it[ActivityGroupPairs.matchedAt]) }
@@ -83,8 +82,7 @@ internal fun JdbcTransaction.partnersOf(
                             record = Activities.uri,
                             cid = Activities.cid,
                         )) and
-                    accountShownTo(viewer, theirAuthor) and
-                    notMuted(viewer, theirAuthor)
+                    recordListedTo(viewer, theirAuthor)
             }
             .map { Triple(it[mine], it[theirs] to it[theirAuthor], it[ActivityInvitePairs.pairedAt]) }
     val rows =
