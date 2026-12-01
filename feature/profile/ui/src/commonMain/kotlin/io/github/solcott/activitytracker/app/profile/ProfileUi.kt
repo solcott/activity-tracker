@@ -163,7 +163,7 @@ private fun ColumnProfile(
             contentPadding = listPadding + PaddingValues(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = HEADER_KEY) { ProfileHeader(state, retry) }
+            item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
             profileLists(state, retry, motion)
         }
     }
@@ -188,7 +188,7 @@ private fun PanedProfile(
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         Box(Modifier.width(SIDE_PANE_WIDTH).fillMaxHeight()) {
             LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
-                item(key = HEADER_KEY) { ProfileHeader(state, retry) }
+                item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
             }
             AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
