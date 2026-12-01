@@ -30790,6 +30790,83 @@
         }
       }
     },
+    "zones_sets_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zones"
+          }
+        }
+      }
+    },
+    "zones_sets_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your defaults, and each sport with its own. Open one to see its zones."
+          }
+        }
+      }
+    },
+    "zones_short_needs_ftp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs threshold power"
+          }
+        }
+      }
+    },
+    "zones_short_needs_max_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs max heart rate"
+          }
+        }
+      }
+    },
+    "zones_short_needs_reserve" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs max and resting heart rate"
+          }
+        }
+      }
+    },
+    "zones_short_needs_threshold_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs threshold heart rate"
+          }
+        }
+      }
+    },
+    "zones_short_needs_threshold_pace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs threshold pace"
+          }
+        }
+      }
+    },
     "zones_speed_heading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30808,6 +30885,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give a sport its own thresholds and zones, like pace zones for running or swimming. Sports without their own use your default zones."
+          }
+        }
+      }
+    },
+    "zones_strip_max" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "max %1$@ bpm"
+          }
+        }
+      }
+    },
+    "zones_strip_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No thresholds yet"
+          }
+        }
+      }
+    },
+    "zones_strip_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "zones_strip_uses_default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses your default thresholds"
           }
         }
       }
@@ -30984,6 +31105,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Applies to all your thresholds and zones: the defaults and every sport's."
+          }
+        }
+      }
+    },
+    "zones_visibility_strip_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your defaults and every sport's"
           }
         }
       }

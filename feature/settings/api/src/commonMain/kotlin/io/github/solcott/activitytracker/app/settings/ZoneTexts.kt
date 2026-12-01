@@ -95,6 +95,25 @@ object ZoneTexts {
             },
         )
 
+    /**
+     * A kind of zone's strip folded: the model it comes from ("Andy Coggan (5)"), and what it still needs when it has no zones yet ("Andy
+     * Coggan (5) · Needs threshold power").
+     */
+    fun kindSummary(model: ZoneModel, zones: List<Zone>?): AppText =
+        if (zones != null) model(model) else AppText.named("zones_strip_pair", model(model), needs(model.basis))
+
+    /** What a model still needs, in brief: "Needs threshold power". */
+    fun needs(basis: ZoneBasis): AppText =
+        AppText.named(
+            when (basis) {
+                ZoneBasis.ThresholdHeartRate -> "zones_short_needs_threshold_heart_rate"
+                ZoneBasis.MaxHeartRate -> "zones_short_needs_max_heart_rate"
+                ZoneBasis.HeartRateReserve -> "zones_short_needs_reserve"
+                ZoneBasis.FunctionalThresholdPower -> "zones_short_needs_ftp"
+                ZoneBasis.ThresholdPace -> "zones_short_needs_threshold_pace"
+            },
+        )
+
     /** A privacy zone's name: its label, or "Zone 2" for the second in the list when it has none. [index] is its place, from 0. */
     fun privacyZoneName(zone: PrivacyZone, index: Int): AppText =
         zone.label?.let(AppText::written) ?: AppText.named("privacy_zones_unnamed", AppText.whole(index + 1))
