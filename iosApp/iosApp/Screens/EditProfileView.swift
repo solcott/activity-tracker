@@ -268,6 +268,16 @@ struct ProfileSportsSheet: View {
                 isChosen: { state.isSportChosen(sport: $0.sport) },
                 toggle: { state.eventSink(EditProfileEvent.ToggleSport(sport: $0.sport)) }
             )
+            // The limit, in red once it's reached: a tick past it does nothing, so it says why.
+            .safeAreaInset(edge: .top) {
+                Text(EditProfileTexts.shared.sportsLimit)
+                    .font(.footnote)
+                    .foregroundStyle(state.sportsFull ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.vertical, 4)
+                    .background(.bar)
+            }
             .navigationTitle(Text(EditProfileTexts.shared.sportsChoose))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

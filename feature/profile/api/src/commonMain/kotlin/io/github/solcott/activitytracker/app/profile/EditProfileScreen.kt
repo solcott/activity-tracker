@@ -149,6 +149,10 @@ data class EditProfileState(
     val sportGroups: ImmutableList<SportTypeGroup>
         get() = SportTypeGroups.gearSports(sportUsage)
 
+    /** Whether as many sports are listed as the profile may list ([ProfileSports.MAX]): the sheet then says so, and ignores more. */
+    val sportsFull: Boolean
+        get() = sports.size >= ProfileSports.MAX
+
     /** Whether [sport] is listed, as the sports sheet ticks it. */
     fun isSportChosen(sport: String): Boolean = sport in sports
 

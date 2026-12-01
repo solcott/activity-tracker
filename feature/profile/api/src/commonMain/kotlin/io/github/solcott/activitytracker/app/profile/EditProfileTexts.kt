@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.profile.DetailGroup
+import io.github.solcott.activitytracker.data.profile.ProfileSports
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.Gender
 
@@ -60,6 +61,10 @@ object EditProfileTexts {
 
     val sportsHint: AppText
         get() = AppText.named("edit_profile_sports_hint")
+
+    /** "Up to 16 sports": the sheet's note of the limit, which a tick past it is ignored for. */
+    val sportsLimit: AppText
+        get() = AppText.named("edit_profile_sports_limit", AppText.whole(ProfileSports.MAX))
 }
 
 /** Edit profile's limits, for each UI's fields and for the avatar's compression. */

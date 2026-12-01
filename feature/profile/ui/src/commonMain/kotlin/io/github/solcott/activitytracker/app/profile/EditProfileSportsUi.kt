@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +57,13 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
                 onCancel = { choosing = false },
                 confirmLabel = stringResource(Res.string.gear_sports_done),
                 onConfirm = { choosing = false },
+            )
+            // The limit, in the error colour once it's reached: a tick past it does nothing, so it says why.
+            Text(
+                EditProfileTexts.sportsLimit.string(),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (state.sportsFull) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             var expanded by rememberExpandedSports()
             // Folded to a row per category, those holding a tick open.
