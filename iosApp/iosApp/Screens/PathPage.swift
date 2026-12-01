@@ -371,13 +371,10 @@ private struct PathSearch: ViewModifier {
     func body(content: Content) -> some View {
         if searchable {
             content
-                .searchable(text: Binding(get: { query.text }, set: { query.edit($0) }), prompt: prompt)
+                .searchable(text: query.binding, prompt: prompt)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .task(id: ObjectIdentifier(field)) {
-                    query.bind(to: field)
-                    await query.follow(field.values.asAsyncSequence())
-                }
+                .follows(query, state: field)
         } else {
             content
         }
