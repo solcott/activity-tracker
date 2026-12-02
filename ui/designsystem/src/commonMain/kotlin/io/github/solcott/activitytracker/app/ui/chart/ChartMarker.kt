@@ -87,7 +87,7 @@ internal fun ReadoutOverlay(readout: ChartReadout, modifier: Modifier = Modifier
                         val frame = current.frame.frame
                         val before = pointerX.doubleValue
                         pointerX.doubleValue = if (shows && frame != null) frame.valueAt(change.position.x) else Double.NaN
-                        current.onScrub?.let { report -> reportScrub(before, pointerX.doubleValue, current.points, report) }
+                        current.onScrub?.let { report -> reportScrub(before, pointerX.doubleValue, current.points, report, current.breaks) }
                     }
                 }
             }
@@ -146,11 +146,18 @@ private fun ChartReadout.at(x: Double, frame: AreaFrame): ReadoutAt {
 
 /**
  * Tells [report] the x of the point of [points] nearest [now] when it differs from the one nearest [before], or null when the readout went
- * ([now] NaN) after showing.
+ * ([now] NaN) after showing or moved inside one of [breaks], where it marks no point.
  */
-internal fun reportScrub(before: Double, now: Double, points: List<SeriesPoint>, report: (Double?) -> Unit) {
+internal fun reportScrub(
+    before: Double,
+    now: Double,
+    points: List<SeriesPoint>,
+    report: (Double?) -> Unit,
+    breaks: List<SeriesBreak> = emptyList(),
+) {
     if (points.isEmpty()) return
-    fun nearest(x: Double) = if (x.isNaN()) null else points[points.nearestIndexBy(x) { it.x }].x
+    fun nearest(x: Double) =
+        if (x.isNaN() || breaks.any { x >= it.from && x <= it.to }) null else points[points.nearestIndexBy(x) { it.x }].x
     val was = nearest(before)
     val shown = nearest(now)
     if (shown != was) report(shown)

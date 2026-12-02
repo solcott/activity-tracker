@@ -26,7 +26,7 @@ object ChartTexts {
      * any of them isn't a pause.
      */
     fun breakCluster(breaks: List<ChartBreakMark>): AppText {
-        val seconds = breaks.sumOf { (it.to - it.from).toInt() }
+        val seconds = breaks.sumOf { it.seconds }
         val name = if (breaks.all { it.paused }) "chart_pauses" else "chart_gaps"
         return AppText.Plural(name, breaks.size, persistentListOf(AppText.whole(breaks.size), time(seconds)))
     }
