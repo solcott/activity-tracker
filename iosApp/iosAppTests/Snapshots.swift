@@ -4,6 +4,8 @@ import SwiftUI
 import Testing
 import UIKit
 
+@testable import ActivityTracker
+
 /// How the app's views are compared with their reference images (dev/ios-snapshot-tests).
 nonisolated enum Snapshots {
     /// The simulator OS the references under `__Snapshots__` were recorded on. A reference is true for one OS version only: fonts,
@@ -123,8 +125,10 @@ func assertAppSnapshot(
             mutable.userInterfaceStyle = style
             mutable.displayScale = 2
         }
-        let hosting = UIHostingController(rootView: view.frame(width: size.width, height: size.height))
-        // Time stands still in the view, so a spinner is drawn at the same turn on every run.
+        // A spinner draws still: the system's steps on a clock of its own, which the layer's stopped time below doesn't hold.
+        let hosting = UIHostingController(
+            rootView: view.frame(width: size.width, height: size.height).environment(\.liveSpinners, false))
+        // Time stands still in the view, so whatever animates on the layer's time is drawn at the same point on every run.
         hosting.view.layer.speed = 0
         // A component lays out in its whole frame; a stack inside still reads the kept safe area from UIKit.
         hosting.safeAreaRegions = []

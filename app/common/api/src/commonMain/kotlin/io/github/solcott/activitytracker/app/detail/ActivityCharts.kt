@@ -150,9 +150,9 @@ enum class StreamKind {
 
 /**
  * [points] in [kind]'s unit; [average], [max] and [min] are over every sample, not just the thinned points. [breaks] are where its line
- * breaks (a point with [ChartSample.gapBefore] follows each), in time order, and why. A null [average] means the series has none worth
- * giving, like grade, whose time average reads a loop as uphill. For a left/right pair (torque effectiveness, pedal smoothness, platform
- * centre offset) this is the left leg and [right] the right, drawn on one chart.
+ * breaks (a point with [ChartSample.gapBefore] follows each; for a pair, either leg's), in time order, and why. A null [average] means the
+ * series has none worth giving, like grade, whose time average reads a loop as uphill. For a left/right pair (torque effectiveness, pedal
+ * smoothness, platform centre offset) this is the left leg and [right] the right, drawn on one chart.
  */
 @Immutable
 data class LineSeries(
@@ -165,8 +165,11 @@ data class LineSeries(
     val breaks: ImmutableList<ChartBreak> = persistentListOf(),
 )
 
-/** A stretch of a line with no samples, from [from] to [to] seconds, labelled on its chart by its [kind]. */
-@Immutable data class ChartBreak(val from: Int, val to: Int, val kind: ChartBreakKind)
+/**
+ * A stretch of a line with no samples, from [from] to [to] seconds, labelled on its chart by its [kind]. A [ChartBreakKind.Paused] one was
+ * paused for [pausedSeconds], which can be shorter than the stretch: a channel's line may stop a little before the recorder did.
+ */
+@Immutable data class ChartBreak(val from: Int, val to: Int, val kind: ChartBreakKind, val pausedSeconds: Int = to - from)
 
 /** Why a line breaks: the recorder was [Paused] (no samples at all), or it recorded on while this channel had [NoSignal]. */
 enum class ChartBreakKind {

@@ -162,11 +162,40 @@ object ChartsBuilder {
         )
     }
 
-    /** The left leg's line with the right's as its [LineSeries.right]; the right alone when the left is missing. */
+    /**
+     * The left leg's line with the right's as its [LineSeries.right]; the right alone when the left is missing. Its breaks are both legs',
+     * so a gap in either is banded.
+     */
     private fun pair(kind: StreamKind, time: List<Int>, left: List<Double?>?, right: List<Double?>?, pauses: List<TimeGap>): LineSeries? {
         val leftLine = line(kind, time, left, pauses)
         val rightLine = line(kind, time, right, pauses)
-        return leftLine?.copy(right = rightLine) ?: rightLine
+        if (leftLine == null || rightLine == null) return leftLine ?: rightLine
+        return leftLine.copy(right = rightLine, breaks = mergeBreaks(leftLine.breaks + rightLine.breaks).toImmutableList())
+    }
+
+    /**
+     * [breaks] in time order, overlapping ones joined into one: a pause if either was, paused for the longer of their pauses, since both
+     * legs' gaps over one pause cover it.
+     */
+    fun mergeBreaks(breaks: List<ChartBreak>): List<ChartBreak> {
+        val merged = ArrayList<ChartBreak>(breaks.size)
+        for (gap in breaks.sortedBy { it.from }) {
+            val last = merged.lastOrNull()
+            if (last == null || gap.from > last.to) {
+                merged += gap
+                continue
+            }
+            val paused = last.kind == ChartBreakKind.Paused || gap.kind == ChartBreakKind.Paused
+            val to = maxOf(last.to, gap.to)
+            merged[merged.lastIndex] =
+                if (paused) {
+                    val seconds = listOf(last, gap).filter { it.kind == ChartBreakKind.Paused }.maxOf { it.pausedSeconds }
+                    ChartBreak(last.from, to, ChartBreakKind.Paused, seconds)
+                } else {
+                    ChartBreak(last.from, to, ChartBreakKind.NoSignal)
+                }
+        }
+        return merged
     }
 
     /** The deco stop's depth, in meters, wherever it's set: a gap in the data is a gap in the line. */
@@ -220,12 +249,16 @@ object ChartsBuilder {
     /**
      * Why a line breaks across [gap]: [ChartBreakKind.Paused] when [pauses] (stretches with no time samples) cover at least half of it, as
      * a channel's gap around a pause starts at its last sample and may begin a little before the recorder stopped; otherwise the recorder
-     * went on while the channel had no signal.
+     * went on while the channel had no signal. A pause is labelled by how long the recorder was paused within [gap], so every channel's
+     * line reads the same length for it.
      */
     fun breakOf(gap: TimeGap, pauses: List<TimeGap>): ChartBreak {
         val paused = pauses.sumOf { (minOf(it.to, gap.to) - maxOf(it.from, gap.from)).coerceAtLeast(0) }
-        val kind = if (paused * 2 >= gap.seconds) ChartBreakKind.Paused else ChartBreakKind.NoSignal
-        return ChartBreak(gap.from, gap.to, kind)
+        return if (paused * 2 >= gap.seconds) {
+            ChartBreak(gap.from, gap.to, ChartBreakKind.Paused, pausedSeconds = paused)
+        } else {
+            ChartBreak(gap.from, gap.to, ChartBreakKind.NoSignal)
+        }
     }
 
     /**

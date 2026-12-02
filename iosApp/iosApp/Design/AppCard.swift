@@ -18,12 +18,47 @@ struct AppCard<Content: View>: View {
 }
 
 /// Work in progress with no known end: the system's spinner, small where it sits over content that is already there.
+///
+/// Where spinners are still (`\.liveSpinners`, which snapshots turn off) it keeps the spinner's frame but draws the system's stopped
+/// indicator in it: on iOS 26 the spinner steps on a clock of its own that a stopped layer time doesn't hold, so a snapshot caught it
+/// with a spoke a shade apart depending on what the run drew before it (dev/ios-snapshot-tests).
 struct AppProgress: View {
     var small = false
+    @Environment(\.liveSpinners) private var live
 
     var body: some View {
-        ProgressView().controlSize(small ? .small : .regular)
+        let spinner = ProgressView().controlSize(small ? .small : .regular)
+        if live {
+            spinner
+        } else {
+            spinner.hidden().overlay { GeometryReader { StillSpinner(size: $0.size) } }
+        }
     }
+}
+
+/// The system's activity indicator, stopped and shown, scaled to `size`: the same spokes the spinner draws, at one fixed step.
+private struct StillSpinner: UIViewRepresentable {
+    let size: CGSize
+
+    func makeUIView(context: Context) -> UIActivityIndicatorView {
+        let view = UIActivityIndicatorView(style: .medium)
+        view.hidesWhenStopped = false
+        return view
+    }
+
+    func updateUIView(_ view: UIActivityIndicatorView, context: Context) {
+        let natural = view.intrinsicContentSize.width
+        let scale = natural > 0 ? min(size.width, size.height) / natural : 1
+        view.transform = CGAffineTransform(scaleX: scale, y: scale)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIActivityIndicatorView, context: Context) -> CGSize? { size }
+}
+
+extension EnvironmentValues {
+    /// Whether `AppProgress` draws the system's animating spinner: everywhere but snapshots, which draw it still so it is the same on
+    /// every run.
+    @Entry var liveSpinners = true
 }
 
 extension View {
