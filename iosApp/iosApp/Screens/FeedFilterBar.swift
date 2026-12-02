@@ -140,7 +140,7 @@ struct TypePickerSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.sportPickerSearch))
             .navigationTitle(Text(.feedFilterTypesTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { eventSink(FeedFilterEvent.DismissTypes.shared) }
                 }
@@ -227,7 +227,7 @@ struct CustomRangeSheet: View {
             .padding()
             .navigationTitle(Text(.feedFilterCustom))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { eventSink(FeedFilterEvent.DismissCustomRange.shared) }
                 }

@@ -13,7 +13,9 @@ import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.uistate.circuit.Paging
 
 /**
  * Handles [ActivityListEvent]s for a host presenter: opens navigate, and like toggles once per activity at a time. A like the session can't
@@ -54,6 +56,14 @@ fun rememberActivityListEventSink(
             }
         }
     }
+}
+
+/**
+ * Lays [liked]'s queued like over its item in a paged list, whose pages aren't cached: the `onLike` a paged host gives
+ * [rememberActivityListEventSink].
+ */
+fun <M> Paging<ActivityView, M>.showLocalLike(feed: FeedRepository, liked: ActivityView) {
+    update { list -> list.map { if (it.uri == liked.uri) feed.withLocalChanges(it) else it } }
 }
 
 /**

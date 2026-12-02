@@ -50,8 +50,7 @@ extension ScreenRegistry {
         registry.register(IgnoredSensorsScreen.self, IgnoredSensorsState.self) { state in IgnoredSensorsView(state: state) }
         registry.register(BlockListScreen.self, BlockListState.self) { state in BlockListView(state: state) }
         registry.register(FollowListScreen.self, FollowListState.self) { state in FollowListView(state: state) }
-        registry.register(FollowRequestsScreen.self, FollowRequestsState.self) { state in FollowRequestsView(state: state) }
-        registry.register(ActivityInvitesScreen.self, ActivityInvitesState.self) { state in ActivityInvitesView(state: state) }
+        registry.register(InboxScreen.self, InboxState.self) { state in InboxView(state: state) }
         registry.register(ClubsHomeScreen.self, ClubsHomeState.self) { state in ClubsHomeView(state: state) }
         registry.register(ClubScreen.self, ClubState.self) { state in ClubPage(state: state) }
         registry.register(ClubSearchScreen.self, ClubSearchState.self) { state in ClubSearchView(state: state) }

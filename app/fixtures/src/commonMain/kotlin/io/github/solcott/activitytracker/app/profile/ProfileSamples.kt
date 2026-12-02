@@ -5,12 +5,14 @@ import io.github.solcott.activitytracker.app.feed.FeedSamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
+import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfile
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -34,7 +36,6 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.io.bytestring.ByteString
 
 object ProfileSamples {
@@ -190,68 +191,21 @@ object ProfileSamples {
         }
 }
 
-object FollowRequestsSamples {
-    private val content = FollowRequestsContent(requests = persistentListOf(fakeProfileBasic(Fixed.BOB), fakeProfileBasic(Fixed.CAROL)))
-
-    val all: Map<String, FollowRequestsState>
-        get() =
-            mapOf(
-                SampleKind.LOADING to FollowRequestsState(content = ContentStates.loading(FollowRequestsContent())),
-                SampleKind.FAILED to FollowRequestsState(content = ContentStates.failed(FollowRequestsContent())),
-                SampleKind.EMPTY to FollowRequestsState(content = ContentStates.loaded(FollowRequestsContent())),
-                SampleKind.LOADED to FollowRequestsState(content = ContentStates.loaded(content)),
-                SampleKind.REFRESHING to FollowRequestsState(content = ContentStates.refreshing(content)),
-                SampleKind.REFRESH_FAILED to FollowRequestsState(content = ContentStates.refreshFailed(content)),
-            )
-
-    /**
-     * What [all]'s content-loading states don't show: the Declined tab, listing dave or no one; bob's answer being written, an account
-     * whose DID isn't a valid record key and the last answer failed; a session that must sign in again to decline; and more requests than
-     * were read. Kept apart from [all], whose keys are the content-loading conformance set.
-     */
-    val variants: Map<String, FollowRequestsState>
-        get() =
-            mapOf(
-                "declined" to
-                    FollowRequestsState(
-                        tab = FollowRequestsTab.Declined,
-                        content = ContentStates.loaded(content.copy(declined = persistentListOf(fakeProfileBasic(DAVE)))),
-                    ),
-                "declinedEmpty" to FollowRequestsState(tab = FollowRequestsTab.Declined, content = ContentStates.loaded(content)),
-                "answering" to
-                    FollowRequestsState(
-                        content =
-                            ContentStates.loaded(
-                                content.copy(
-                                    requests =
-                                        (content.requests + fakeProfileBasic(ODD, handle = "dev.test", displayName = null))
-                                            .toImmutableList(),
-                                ),
-                            ),
-                        answering = persistentSetOf(Fixed.BOB),
-                        unanswerable = persistentSetOf(ODD),
-                        error = UiError(UiError.Kind.AnswerFollowRequest, DataError.Network),
-                    ),
-                "needsSignIn" to FollowRequestsState(content = ContentStates.loaded(content), needsSignIn = true),
-                "truncated" to FollowRequestsState(content = ContentStates.loaded(content.copy(truncated = true))),
-            )
-
-    private val DAVE = Did("did:plc:dave")
-
-    /** An account whose DID isn't a valid record key (`%` isn't allowed in one), so it can't be answered. */
-    private val ODD = Did("did:web:localhost%3A3000")
-}
-
 object FollowListSamples {
-    val accounts: ImmutableList<ProfileViewBasic> = persistentListOf(fakeProfileBasic(Fixed.BOB), fakeProfileBasic(Fixed.CAROL))
+    /** The samples' viewer, Alice, and her follow actions. */
+    val follows: RowFollows = RowFollows(viewer = Fixed.ALICE)
+
+    /** Alice's followers: Bob, whom she follows back, and Carol, whom she doesn't. */
+    val accounts: ImmutableList<ProfileViewBasic> = persistentListOf(People.mutual, People.follower)
 
     val all: Map<String, FollowListState>
-        get() = pagedSamples(accounts, fakeProfileBasic()) { FollowListState(FollowListKind.Followers, it, eventSink = {}) }
+        get() =
+            pagedSamples(accounts, fakeProfileBasic()) { FollowListState(FollowListKind.Followers, it, follows = follows, eventSink = {}) }
 
     /**
-     * What [all]'s content-loading states don't show: bob's Following list, listing alice and carol or no one, and alice's own followers
-     * while she approves followers, with bob's removal being written and the last removal failed. Kept apart from [all], whose keys are the
-     * content-loading conformance set.
+     * What [all]'s content-loading states don't show: bob's Following list, seen by Alice (a mutual, someone she follows, someone unrelated
+     * and Alice herself), or listing no one, and alice's own followers while she approves followers, with bob's removal being written and
+     * the last removal failed. Kept apart from [all], whose keys are the content-loading conformance set.
      */
     val variants: Map<String, FollowListState>
         get() {
@@ -260,10 +214,12 @@ object FollowListSamples {
                 "following" to
                     FollowListState(
                         FollowListKind.Following,
-                        PagedStates.end(listOf(fakeProfileBasic(), fakeProfileBasic(Fixed.CAROL)), bob),
+                        PagedStates.end(listOf(People.followed, People.stranger, fakeProfileBasic(), People.follower), bob),
+                        follows = follows,
                         eventSink = {},
                     ),
-                "followingEmpty" to FollowListState(FollowListKind.Following, PagedStates.end(emptyList(), bob), eventSink = {}),
+                "followingEmpty" to
+                    FollowListState(FollowListKind.Following, PagedStates.end(emptyList(), bob), follows = follows, eventSink = {}),
                 "removable" to
                     FollowListState(
                         FollowListKind.Followers,
@@ -271,6 +227,7 @@ object FollowListSamples {
                         canRemove = true,
                         removing = persistentSetOf(Fixed.BOB),
                         actionError = UiError(UiError.Kind.RemoveFollower, DataError.Network),
+                        follows = follows,
                         eventSink = {},
                     ),
             )
@@ -279,7 +236,10 @@ object FollowListSamples {
 
 object BlockListSamples {
     val accounts: ImmutableList<BlockListAccount> =
-        persistentListOf(BlockListAccount(fakeProfileBasic(Fixed.BOB)), BlockListAccount(fakeProfileBasic(Fixed.CAROL)))
+        persistentListOf(
+            BlockListAccount(People.withoutActivity(People.mutual)),
+            BlockListAccount(People.withoutActivity(People.stranger)),
+        )
 
     val all: Map<String, BlockListState>
         get() = pagedSamples(accounts, Unit) { BlockListState(BlockListKind.Blocked, it, eventSink = {}) }

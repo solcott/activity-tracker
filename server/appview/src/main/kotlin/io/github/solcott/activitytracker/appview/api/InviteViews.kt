@@ -51,7 +51,7 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
                 .toList()
         val pending = unaccepted.asSequence().filter { inviteLive(it) }.take(offset + pageSize + 1).toList()
         val (page, cursor) = offsetPageAt(pending, offset, pageSize)
-        val inviters = basicProfiles(page.map { it[ActivityInvites.inviterDid] }, avatars)
+        val inviters = listedProfiles(page.map { it[ActivityInvites.inviterDid] }, viewer, avatars)
         GetActivityInvites.Output(invites = page.mapNotNull { inviteView(it, inviters) }, cursor = cursor)
     }
 
@@ -70,7 +70,7 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
         val invite =
             db.tx {
                 val row = inviteRow(params.uri)?.takeIf { it[ActivityInvites.inviteeDid] == viewer.value && inviteLive(it) && !joined(it) }
-                row?.let { inviteView(it, basicProfiles(listOf(it[ActivityInvites.inviterDid]), avatars)) }
+                row?.let { inviteView(it, listedProfiles(listOf(it[ActivityInvites.inviterDid]), viewer, avatars)) }
             } ?: throw notFound()
         val data = streams.granted(invite.activity, GRANTED)
         return GetActivityInvite.Output(invite = invite, channels = data?.channels, data = data)

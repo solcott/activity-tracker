@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.Segments
@@ -175,7 +176,7 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
                         it[SegmentMatchJobs.enqueuedAt],
                     )
                 }
-        pageOf(rows, limit) { Cursor(it.firstFailedAt, it.kind, it.subject) }
+        pageOf(rows, limit, { Cursor(it.firstFailedAt, it.kind, it.subject).toString() }, ::QueuePage)
     }
 
     /** Failed jobs, of [kind] when given, most recent first, after the [cursor] an earlier page returned. */
@@ -204,7 +205,7 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
                         it[SegmentJobFailures.failedAt],
                     )
                 }
-        pageOf(rows, limit) { Cursor(it.failedAt, it.kind, it.subject) }
+        pageOf(rows, limit, { Cursor(it.failedAt, it.kind, it.subject).toString() }, ::QueuePage)
     }
 
     /** Makes the retrying job due now; false when it's no longer retrying. */
@@ -262,11 +263,6 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
         var where: Op<Boolean> = box?.touched() ?: Op.TRUE
         if (onlyMissing) where = where and (Segments.terrainGainM.isNull() or Segments.terrainMaxGrade.isNull())
         return where
-    }
-
-    private fun <T> pageOf(rows: List<T>, limit: Int, cursorOf: (T) -> Cursor): QueuePage<T> {
-        val items = rows.take(limit)
-        return QueuePage(items, items.lastOrNull()?.takeIf { rows.size > limit }?.let { cursorOf(it).toString() })
     }
 
     /** A keyset position: a time, then kind and subject. Written `<time>:<kind>:<subject>`; the subject may hold colons. */

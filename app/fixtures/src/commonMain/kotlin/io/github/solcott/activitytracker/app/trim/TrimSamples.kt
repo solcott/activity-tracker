@@ -11,7 +11,7 @@ import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
-import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.collections.immutable.persistentListOf
@@ -33,7 +33,7 @@ object TrimSamples {
     private fun route(): List<LocationSample> =
         (0..POINTS)
             .map { i ->
-                val angle = 2 * PI * i / POINTS
+                val angle = TAU * i / POINTS
                 LocationSample(
                     latitude = 44.26 + 0.03 * sin(angle),
                     longitude = -72.58 + 0.05 * cos(angle) * (1 + 0.2 * sin(3 * angle)),

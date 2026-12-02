@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.parseDecimal
@@ -153,7 +154,7 @@ fun EditGearPresenter(
             startingDistance.setTextAndPlaceCursorAtEnd(
                 record.startingDistance?.let { DistanceFieldValue.format(it.toDouble(), units, decimals = 1, trimZeros = true) }.orEmpty(),
             )
-            startingTime.setTextAndPlaceCursorAtEnd(record.startingTime?.let { formatStarting(it / SECONDS_PER_HOUR) }.orEmpty())
+            startingTime.setTextAndPlaceCursorAtEnd(record.startingTime?.let { formatStarting(it.toDouble() / SECONDS_PER_HOUR) }.orEmpty())
             notes.setTextAndPlaceCursorAtEnd(record.notes.orEmpty())
             type = record.type
             kind = record.kind
@@ -304,5 +305,3 @@ private fun TextFieldState.parsedOrNull(toStored: (Double) -> Double): Long? =
 
 /** A starting time for its field: up to one decimal, ungrouped, so [parsedOrNull] reads it back. */
 private fun formatStarting(value: Double): String = formatDecimal(value, decimals = 1, trimZeros = true, grouping = null)
-
-private const val SECONDS_PER_HOUR = 3600.0

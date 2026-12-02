@@ -14,11 +14,15 @@ The Regulars board of a dive site: which athletes have dived it most, counted fr
 - **THEN** the AppView returns no entries
 
 ### Requirement: Regulars count visits the viewer may see
-A board SHALL count, per athlete, their visits to the site in the window that the viewer may see, leaving out athletes who chose not to appear on leaderboards and activities excluded from leaderboards. It SHALL order athletes by count, most first, the athlete who reached their count on an earlier date first, with equal counts reached on one date sharing a rank.
+A board SHALL count, per athlete, their visits to the site in the window that the viewer may see under the effort rule (`segments/segment-efforts`), labels included, leaving out athletes who chose not to appear on leaderboards and activities excluded from leaderboards. It SHALL order athletes by count, most first, the athlete who reached their count on an earlier date first, with equal counts reached on one date sharing a rank.
 
 #### Scenario: Hidden athlete
 - **WHEN** an athlete with the most dives at a site has chosen not to appear on leaderboards
 - **THEN** the board leaves them out, to everyone, themselves included
+
+#### Scenario: Hidden by a label
+- **WHEN** one of bob's three dives at a site carries `!hide`
+- **THEN** another viewer sees bob with a count of two, and bob sees three
 
 #### Scenario: Private dives
 - **WHEN** bob has six visits, four from Only me dives

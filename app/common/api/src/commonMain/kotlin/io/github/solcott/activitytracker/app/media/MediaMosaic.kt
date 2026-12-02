@@ -20,7 +20,7 @@ data class MediaMosaic(val map: Boolean, val photos: Int, val more: Int) {
 
     /** What the last tile says over its photo, "+2"; null when every photo shows. */
     val moreText: AppText?
-        get() = if (more > 0) AppText.count("media_more", more) else null
+        get() = AppText.countOrNull("media_more", more)
 
     companion object {
         const val MAX_BESIDE_MAP = 2

@@ -2,9 +2,9 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
+import io.github.solcott.activitytracker.appview.segments.segmentUriPrefix
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
@@ -34,7 +34,7 @@ internal fun JdbcTransaction.replaceSections(uri: AtUri, author: Did, sections: 
         if (description != null || photo != null) media += Triple(order, description, photo)
         for (key in section.segments.take(PathSection.MAX_SEGMENTS)) {
             if (!RECORD_KEY.matches(key)) continue
-            rows.putIfAbsent("at://${author.value}/${Nsid.FEED_SEGMENT}/$key", name to order)
+            rows.putIfAbsent(segmentUriPrefix(author) + key, name to order)
         }
     }
     PathSectionSegments.batchInsert(rows.entries) { (segment, section) ->
@@ -47,15 +47,7 @@ internal fun JdbcTransaction.replaceSections(uri: AtUri, author: Did, sections: 
         this[PathSectionMedia.pathUri] = uri.value
         this[PathSectionMedia.sectionOrder] = order
         this[PathSectionMedia.authorDid] = author.value
-        this[PathSectionMedia.description] = description?.text
-        this[PathSectionMedia.descriptionAttribution] = description?.attribution
-        this[PathSectionMedia.descriptionLicense] = description?.license
-        this[PathSectionMedia.photoCid] = photo?.image?.ref?.link
-        this[PathSectionMedia.photoAlt] = photo?.alt
-        this[PathSectionMedia.photoWidth] = photo?.aspectRatio?.width
-        this[PathSectionMedia.photoHeight] = photo?.aspectRatio?.height
-        this[PathSectionMedia.photoAttribution] = photo?.attribution
-        this[PathSectionMedia.photoLicense] = photo?.license
+        PathSectionMedia.media.write(this, description, photo)
     }
 }
 

@@ -100,6 +100,7 @@ internal val TRAIL_SUGGESTIONS =
                         TrailDetailVotes.direction,
                     ),
                 on = { suggestions -> TrailDetailVotes.suggestionUri inList suggestions },
+                onSubjects = { segments -> TrailDetailVotes.segmentUri inList segments },
                 read = { row ->
                     row[TrailDetailVotes.suggestionUri]?.let { suggestion ->
                         VoteRow(

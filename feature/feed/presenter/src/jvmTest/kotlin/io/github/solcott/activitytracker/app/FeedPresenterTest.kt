@@ -1,8 +1,14 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withCompositionLocals
 import app.cash.turbine.ReceiveTurbine
 import co.touchlab.kermit.Logger
+import com.slack.circuit.retained.LocalRetainedStateRegistry
+import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
@@ -90,6 +96,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.JsonObject
 
+@Suppress("LargeClass") // One test per part of the feed, each composing the presenter over the same fake PDS and AppView.
 class FeedPresenterTest {
     private val http = HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) { expectSuccess = false }
 
@@ -262,6 +269,8 @@ class FeedPresenterTest {
 
     private suspend fun filterTest(
         scope: String = OAuthClientConfig.DEFAULT_SCOPE,
+        registry: RetainedStateRegistry = RetainedStateRegistry(),
+        shown: () -> Boolean = { true },
         block: suspend ReceiveTurbine<FeedState>.() -> Unit,
     ) {
         val (db, _, clients) = signedInTestSession(appView, scope = scope)
@@ -292,33 +301,38 @@ class FeedPresenterTest {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
             )
         val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
+        val rejected = RejectedChanges(db, clients, zones.outbox, feed, localLikes)
+        val uploads = UploadQueue(db, clients, rejected, Clock.System, testImportSaves(db))
+        // The last state, marked [awayMark], stands in for the feed while another screen covers it (not [shown]).
+        var last: FeedState? = null
         presenterTestOf(
             {
-                FeedPresenter(
-                    FakeNavigator(FeedScreen),
-                    feed,
-                    activities,
-                    profiles,
-                    UnsupportedLocationTracker(),
-                    Clock.System,
-                    segmentsOf(clients).prefs,
-                    segmentsOf(clients).groups,
-                    UploadQueue(
-                        db,
-                        clients,
-                        RejectedChanges(db, clients, zones.outbox, feed, localLikes),
-                        Clock.System,
-                        testImportSaves(db),
-                    ),
-                    namesOf(db, clients, feed),
-                    ReportRepository(clients),
-                    blocksOf(db, clients, feed),
-                    quotesOf(db, clients, feed),
-                )
+                withCompositionLocals(LocalRetainedStateRegistry provides registry) {
+                    if (!shown()) return@withCompositionLocals checkNotNull(last).copy(error = awayMark)
+                    FeedPresenter(
+                            FakeNavigator(FeedScreen),
+                            feed,
+                            activities,
+                            profiles,
+                            UnsupportedLocationTracker(),
+                            Clock.System,
+                            segmentsOf(clients).prefs,
+                            segmentsOf(clients).groups,
+                            uploads,
+                            namesOf(db, clients, feed),
+                            ReportRepository(clients),
+                            blocksOf(db, clients, feed),
+                            quotesOf(db, clients, feed),
+                        )
+                        .also { last = it }
+                }
             },
             block = block,
         )
     }
+
+    /** Marks the stand-in state while the feed is covered. */
+    private val awayMark = UiError(UiError.Kind.LoadFeed)
 
     /** Waits out the refresh in flight and returns the settled state. */
     private suspend fun ReceiveTurbine<FeedState>.awaitRefreshed(): FeedState {
@@ -458,6 +472,32 @@ class FeedPresenterTest {
             val settled = awaitUntil { !it.content.isLoading }
             assertEquals(listOf(bobsFollowersRun.uri), settled.activities.map { it.uri })
             assertEquals(null, settled.content.errorOrNull)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun comingBackAfterARefreshDoesntLoadAgain() = runTest {
+        timeline = listOf(bobsFollowersRun)
+        val registry = RetainedStateRegistry()
+        var shown by mutableStateOf(true)
+        filterTest(registry = registry, shown = { shown }) {
+            awaitRefreshed().eventSink(FeedEvent.Refresh)
+            val refreshed = awaitRefreshed()
+            val asked = queries.size
+            // Away on another screen and back, as the back stack does.
+            registry.saveAll()
+            shown = false
+            awaitUntil { it.error == awayMark }
+            shown = true
+            // A refresh after coming back is the one load: coming back started none of its own.
+            val back = awaitUntil { it.error == null }
+            assertFalse(back.content.isLoading, "coming back shows the feed as it was left")
+            assertEquals(refreshed.activities, back.activities)
+            back.eventSink(FeedEvent.Refresh)
+            val again = awaitRefreshed()
+            assertEquals(asked + 1, queries.size, "only the refresh asked the AppView")
+            assertEquals(listOf(bobsFollowersRun.uri), again.activities.map { it.uri })
             cancelAndIgnoreRemainingEvents()
         }
     }

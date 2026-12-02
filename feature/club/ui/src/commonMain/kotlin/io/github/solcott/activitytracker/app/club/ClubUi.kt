@@ -30,13 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.AccountRow
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.MarkBadge
+import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -182,14 +182,11 @@ private fun LazyListScope.details(state: ClubState, club: ClubView) {
             Section(stringResource(Res.string.club_members_title), padded = false) {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     state.members.forEach { member ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AccountRow(
-                                member.actor,
-                                onClick = { state.eventSink(ClubEvent.OpenMember(member.actor.did.value)) },
-                                Modifier.weight(1f),
-                            )
-                            state.memberRole(member)?.let { MarkBadge(it.string(), Modifier.padding(end = 16.dp)) }
-                        }
+                        PersonRow(
+                            member.actor,
+                            onClick = { state.eventSink(ClubEvent.OpenMember(member.actor.did.value)) },
+                            badge = state.memberRole(member),
+                        )
                     }
                 }
             }

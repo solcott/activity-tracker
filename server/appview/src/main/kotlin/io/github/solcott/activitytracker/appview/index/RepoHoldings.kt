@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailReports
+import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -66,7 +67,7 @@ private fun byUri(uri: Column<String>, cid: Column<String>? = null, origin: Colu
     val columns = listOfNotNull(uri, cid)
     uri.table
         .select(columns)
-        .where { (uri like "${likeEscaped(prefix)}%") and (origin?.let { it eq Origins.REPO } ?: Op.TRUE) }
+        .where { (uri like likeStartsWith(prefix)) and (origin?.let { it eq Origins.REPO } ?: Op.TRUE) }
         .mapNotNull { row -> rkeyUnder(row[uri], prefix)?.let { it to cid?.let { c -> row[c] } } }
         .toMap()
 }
@@ -81,7 +82,7 @@ private fun placed(uri: Column<String>, cid: Column<String>, origin: Column<Stri
                 .where {
                     (RecordShadows.origin eq Origins.REPO) and
                         (RecordShadows.collection eq collection) and
-                        (RecordShadows.uri like "${likeEscaped(prefix)}%")
+                        (RecordShadows.uri like likeStartsWith(prefix))
                 }
                 .mapNotNull { row -> rkeyUnder(row[RecordShadows.uri], prefix)?.let { it to row[RecordShadows.cid] } }
         held(author, collection) + shadows
@@ -96,9 +97,6 @@ private val profile: HoldingsOf = { author, _ ->
 /** The rkey of [uri] when it is directly under [prefix] (`at://did/collection/`); null for anything else a LIKE matched. */
 private fun rkeyUnder(uri: String, prefix: String): String? =
     uri.removePrefix(prefix).takeIf { uri.startsWith(prefix) && it.isNotEmpty() && '/' !in it && AtUri(uri).rkey == it }
-
-/** [value] with LIKE's wildcards escaped (H2 and PostgreSQL both default to `\` as the escape). */
-private fun likeEscaped(value: String) = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 /** One entry per collection in `Nsid.indexedCollections`. */
 private val REPO_HOLDINGS: Map<String, HoldingsOf> =

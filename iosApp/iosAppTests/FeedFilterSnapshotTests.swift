@@ -21,28 +21,28 @@ struct FeedFilterSnapshotTests {
 
     @Test func typePicker() throws {
         let picker = try #require(Samples.feedFilter["picking"]?.typePicker)
-        assertAppSnapshot(of: TypePickerSheet(picker: picker) { _ in }, named: "picking", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: TypePickerSheet(picker: picker) { _ in }, named: "picking")
     }
 
     /// Run disclosed: its sub-sports under it, Trail Run picked and Run part-picked.
     @Test func typePickerExpanded() throws {
         let picker = try #require(Samples.feedFilter["picking"]?.typePicker)
         assertAppSnapshot(
-            of: TypePickerSheet(picker: picker, expanded: ["run"]) { _ in }, named: "expanded", precision: Snapshots.barButtons)
+            of: TypePickerSheet(picker: picker, expanded: ["run"]) { _ in }, named: "expanded")
     }
 
     /// "tra" typed: Trail Run and Track Run, no quick types, a plain category header.
     @Test func typePickerSearching() throws {
         let picker = try #require(Samples.feedFilter["picking"]?.typePicker)
         assertAppSnapshot(
-            of: TypePickerSheet(picker: picker, query: "tra") { _ in }, named: "searching", precision: Snapshots.barButtons)
+            of: TypePickerSheet(picker: picker, query: "tra") { _ in }, named: "searching")
     }
 
     /// Nothing matches: the sheet says so.
     @Test func typePickerNoMatches() throws {
         let picker = try #require(Samples.feedFilter["picking"]?.typePicker)
         assertAppSnapshot(
-            of: TypePickerSheet(picker: picker, query: "zzz") { _ in }, named: "noMatches", precision: Snapshots.barButtons)
+            of: TypePickerSheet(picker: picker, query: "zzz") { _ in }, named: "noMatches")
     }
 
     @Test func everySampleHasASnapshot() {

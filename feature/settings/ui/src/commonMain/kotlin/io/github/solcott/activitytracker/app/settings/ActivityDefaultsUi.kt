@@ -1,31 +1,43 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
-import io.github.solcott.activitytracker.app.ui.DetailVisibilityPicker
+import io.github.solcott.activitytracker.app.text.ExplanationText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.VisibilityPicker
+import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
+import io.github.solcott.activitytracker.app.visibility.VisibilityFields
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.detail_visibility_heading
 import io.github.solcott.activitytracker.composeApp.resources.settings_activity_defaults
 import io.github.solcott.activitytracker.composeApp.resources.settings_defaults_activity
 import io.github.solcott.activitytracker.data.di.SessionScope
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-/** Who new activities and each detail category start out shown to; the categories' choices are capped at the activity's. */
+/**
+ * Who new activities and each detail category start out shown to (ui/settings-layout): a strip for new activities, then a card of strips,
+ * one per category, each summarising its audience and opening to the four audiences with who each is. A category's choices wider than new
+ * activities show unavailable. The notes are one line with More.
+ */
 @CircuitInject(ActivityDefaultsScreen::class, SessionScope::class)
 @Composable
 fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
@@ -41,21 +53,60 @@ fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifi
         },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            state.defaults?.let { defaults ->
-                val enabled = state.canChange
-                AppSectionHeader(stringResource(Res.string.settings_defaults_activity), inset = 0.dp)
-                VisibilityPicker(
-                    defaults.activity,
-                    onSelect = { defaults.eventSink(VisibilityEvent.ActivityChanged(it)) },
-                    approvesFollowers = defaults.approvesFollowers,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled,
-                    options = defaults.activityOptions,
-                )
-                DetailVisibilityPicker(defaults, modifier = Modifier.fillMaxWidth(), enabled = enabled)
-                Text(SettingsTexts.defaultsNote(defaults, state.saving).string(), style = MaterialTheme.typography.bodySmall)
-            }
+            state.defaults?.let { Defaults(state, it) }
             state.error?.let { ErrorText(it) }
         }
     }
 }
+
+/** The strips: new activities first, then the categories; one open at a time on the page. */
+@Composable
+private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // The open strip: ACTIVITY, a category's token, or none; kept across a rotation.
+        var open by rememberSaveable { mutableStateOf<String?>(null) }
+        val toggle = { key: String -> open = if (open == key) null else key }
+        val enabled = state.canChange
+        val status = SettingsTexts.defaultsStatus(defaults, state.saving)
+        SettingsCard(null) {
+            ChoiceStrip(
+                stringResource(Res.string.settings_defaults_activity),
+                LabelText.visibility(defaults.activity).string(),
+                SettingsTexts.activityOptions(defaults).toImmutableList(),
+                defaults.activity,
+                enabled,
+                isOpen = open == ACTIVITY,
+                onToggle = { toggle(ACTIVITY) },
+                onSelect = { defaults.eventSink(VisibilityEvent.ActivityChanged(it)) },
+            )
+        }
+        if (defaults.categories.isNotEmpty()) {
+            SettingsCard(stringResource(Res.string.detail_visibility_heading)) {
+                val options = SettingsTexts.categoryOptions(defaults).toImmutableList()
+                defaults.categories.forEachIndexed { index, category ->
+                    if (index > 0) AppStripDivider()
+                    ChoiceStrip(
+                        VisibilityTexts.categoryName(defaults, category.category).string(),
+                        LabelText.visibility(category.visibility).string(),
+                        options,
+                        category.visibility,
+                        enabled,
+                        isOpen = open == category.category,
+                        onToggle = { toggle(category.category) },
+                        onSelect = { defaults.eventSink(VisibilityEvent.CategoryChanged(category.category, it)) },
+                        explanation = VisibilityTexts.categoryHelp(category.category)?.let(::ExplanationText),
+                    )
+                }
+            }
+        }
+        // Followers' meaning while it's chosen anywhere, then saving, or why nothing can be chosen, in place of the page's explanation.
+        val followers =
+            (listOf(defaults.activity) + defaults.categories.map { it.visibility }).firstNotNullOfOrNull {
+                VisibilityTexts.followersExplanation(it, defaults.approvesFollowers)
+            }
+        followers?.let { Explanation(it, Modifier.padding(horizontal = 16.dp)) }
+        SettingNote(SettingsTexts.defaultsExplanation, status, Modifier.padding(horizontal = 16.dp), inCard = false)
+    }
+}
+
+private const val ACTIVITY = "activity"

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// An error as every platform words it (ui/error-messages): what failed and, when the reason is one the athlete can act on or wait
-/// out, why, in the error colour, with Retry when there is a way to try again. The wording is Kotlin's `ErrorTexts`.
+/// out, why, in the error colour, with Retry when there is a way to try again. The wording is Kotlin's `ErrorTexts`. A form's red
+/// footnote (a conflict, a refused value) is one too, `.row` in the `.footnote` font.
 struct ErrorMessage: View {
     /// Where Retry goes: under the text for a failure that has the screen to itself, beside it for one above content.
     enum Layout {
@@ -11,30 +12,32 @@ struct ErrorMessage: View {
 
     private let text: Text
     private let layout: Layout
+    private let font: Font?
     private let retry: (() -> Void)?
 
-    init(_ error: UiError, layout: Layout = .stacked, retry: (() -> Void)? = nil) {
-        self.init(text: AppStrings.string(ErrorTexts.shared.of(error: error)), layout: layout, retry: retry)
+    init(_ error: UiError, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
+        self.init(text: AppStrings.string(ErrorTexts.shared.of(error: error)), layout: layout, font: font, retry: retry)
     }
 
     /// For a failure whose text the screen has already built.
-    init(text: String, layout: Layout = .stacked, retry: (() -> Void)? = nil) {
-        self.init(message: Text(verbatim: text), layout: layout, retry: retry)
+    init(text: String, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
+        self.init(message: Text(verbatim: text), layout: layout, font: font, retry: retry)
     }
 
     /// For a failure Kotlin words itself (a save that failed, an overlap).
-    init(_ text: any AppText, layout: Layout = .stacked, retry: (() -> Void)? = nil) {
-        self.init(message: Text(text), layout: layout, retry: retry)
+    init(_ text: any AppText, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
+        self.init(message: Text(text), layout: layout, font: font, retry: retry)
     }
 
     /// For a failure only the iOS app words (a limit reached).
-    init(_ text: LocalizedStringResource, layout: Layout = .stacked, retry: (() -> Void)? = nil) {
-        self.init(message: Text(text), layout: layout, retry: retry)
+    init(_ text: LocalizedStringResource, layout: Layout = .stacked, font: Font? = nil, retry: (() -> Void)? = nil) {
+        self.init(message: Text(text), layout: layout, font: font, retry: retry)
     }
 
-    private init(message: Text, layout: Layout, retry: (() -> Void)?) {
+    private init(message: Text, layout: Layout, font: Font?, retry: (() -> Void)?) {
         text = message
         self.layout = layout
+        self.font = font
         self.retry = retry
     }
 
@@ -53,8 +56,13 @@ struct ErrorMessage: View {
         }
     }
 
-    private var message: some View {
-        text.foregroundStyle(.error)
+    // Only a given font: `.font(nil)` would put back the default, not keep the one around the message.
+    @ViewBuilder private var message: some View {
+        if let font {
+            text.font(font).foregroundStyle(.error)
+        } else {
+            text.foregroundStyle(.error)
+        }
     }
 
     @ViewBuilder private var retryButton: some View {

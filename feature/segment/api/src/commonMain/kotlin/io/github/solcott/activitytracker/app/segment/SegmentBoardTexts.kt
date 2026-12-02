@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.WeightConversions
 import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
@@ -78,8 +79,6 @@ object BoardGapTexts {
     /** What it takes to be Mayor, [count] more efforts: "8 more efforts to be Mayor". */
     fun moreToBeMayor(count: Int): AppText = AppText.count("mayors_more_to_be_mayor", count)
 }
-
-private const val SECONDS_PER_MINUTE = 60L
 
 /**
  * The age, weight and gender brackets a segment's leaderboard and Mayors board offer (segments/leaderboard-brackets,

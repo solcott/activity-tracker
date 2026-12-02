@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.profile
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 
 /**
@@ -39,5 +40,17 @@ internal class PendingFollows {
             }
         val viewer = (view.viewer ?: ProfileViewerState()).copy(following = wrote.uri, followRequested = wrote.requested.takeIf { it })
         return view.copy(viewer = viewer, followersCount = adjusted)
+    }
+
+    /** [view] with the athlete's last follow or unfollow of its athlete, until it's indexed: a list's row ([applyTo] for a profile). */
+    fun applyTo(view: ProfileViewBasic): ProfileViewBasic {
+        val wrote = pending[view.did]
+        return if (wrote == null || wrote.uri == view.viewer?.following) {
+            view
+        } else {
+            view.copy(
+                viewer = (view.viewer ?: ProfileViewerState()).copy(following = wrote.uri, followRequested = wrote.requested.takeIf { it }),
+            )
+        }
     }
 }

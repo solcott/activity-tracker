@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.activityfile.ImportedActivity
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.math.abs
@@ -207,7 +208,6 @@ object ActivityMatcher {
     /** A ski lunch, a shuttle or a device swap, but not a morning and evening double. */
     val MAX_BREAK = 2.hours
     private const val LENGTH_TOLERANCE = 0.1
-    private const val MINUTES_PER_HOUR = 60
     /** UTC-12 to UTC+14 apart, rounded: the most two zones differ by in practice. */
     private const val MAX_ZONE_HOURS = 14
 }

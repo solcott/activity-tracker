@@ -1,13 +1,12 @@
 package io.github.solcott.activitytracker.data.segments
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackPiece
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.toE7
 import kotlin.math.roundToInt
 import kotlin.time.Instant
-
-private const val CM_PER_M = 100
 
 /**
  * [pieces] (a track already trimmed by the athlete's zones) as a segment track's data: positions in 1e-7 degrees, times in whole seconds

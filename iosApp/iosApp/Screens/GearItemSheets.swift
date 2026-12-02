@@ -12,7 +12,7 @@ struct MountSheet: View {
             list
                 .navigationTitle(Text(GearPageTexts.shared.pickerTitle(picker: picker)))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .appToolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(.actionCancel) { send(GearEvent.DismissMount.shared) }
                     }
@@ -73,7 +73,7 @@ struct UnmountSheet: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .navigationTitle(Text(.gearComponentUnmount))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { send(GearEvent.DismissUnmount.shared) }
                 }

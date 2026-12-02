@@ -11,13 +11,19 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.segmentStarRkey
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.export.testDataExports
+import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.location.ActivityRecorder
+import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.hasAnswer
@@ -33,6 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -104,10 +111,21 @@ class StarredSegmentsPresenterTest {
     private lateinit var db: AppDatabase
     private lateinit var stars: SegmentStars
     private lateinit var segments: SegmentRepository
+    private lateinit var auth: AuthRepository
 
     private suspend fun signIn(scope: String = OAuthClientConfig.DEFAULT_SCOPE) {
-        val (db, _, clients) = signedInTestSession(http, did = alice, scope = scope)
+        val (db, manager, clients) = signedInTestSession(http, did = alice, scope = scope)
         this.db = db
+        auth =
+            AuthRepository(
+                manager,
+                db,
+                http,
+                ActivityRecorder(FakeLocationTracker(), Clock.System),
+                testImportSaves(db),
+                testDataExports(db),
+                testClubSessions(db),
+            )
         stars = SegmentStars(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System)
         segments = SegmentRepository(clients)
     }
@@ -121,7 +139,7 @@ class StarredSegmentsPresenterTest {
         star("3kb", "2026-10-03T00:00:00Z")
         star("3kc", "2026-10-02T00:00:00Z")
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val state = awaitUntil { it.answered }
             assertEquals(listOf("Bridge", "Dam", "Hill"), state.segments.items.map { it.segment?.record?.name })
             assertNull(state.actionError)
@@ -138,7 +156,7 @@ class StarredSegmentsPresenterTest {
         val gate = CompletableDeferred<Unit>()
         starsGate = gate
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val loading = awaitUntil { it.segments.refresh is LoadStatus.Loading }
             assertFalse(loading.segments.hasAnswer, "not that there are none")
             gate.complete(Unit)
@@ -152,7 +170,7 @@ class StarredSegmentsPresenterTest {
         star("3ka", "2026-10-01T00:00:00Z")
         star("3kx", "2026-10-02T00:00:00Z")
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val state = awaitUntil { it.answered }
             assertEquals(listOf(uri("3kx"), uri("3ka")), state.segments.items.map { it.uri })
             assertNull(state.segments.items.first().segment, "unavailable")
@@ -176,7 +194,7 @@ class StarredSegmentsPresenterTest {
         star("3ko", "2026-10-01T00:00:00Z")
         handedOff["3ko"] = "3ka"
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val state = awaitUntil { it.answered }
             assertEquals(listOf(uri("3ka")), state.segments.items.map { it.uri })
             assertEquals("Hill", state.segments.items.single().segment?.record?.name)
@@ -192,7 +210,7 @@ class StarredSegmentsPresenterTest {
         star("3kb", "2026-10-02T00:00:00Z")
         unreachable += "3kb"
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val failed = awaitUntil { it.segments.refresh is LoadStatus.Failed }
             assertEquals(DataError.Network, (failed.segments.refresh as LoadStatus.Failed).error)
             assertEquals(emptyList(), failed.segments.items, "no segment shown as unavailable")
@@ -211,7 +229,7 @@ class StarredSegmentsPresenterTest {
         // The oldest star is the only one on the second page.
         unreachable += "3k1"
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val first = awaitUntil { it.answered }
             assertEquals(30, first.segments.items.size)
             first.eventSink(StarredSegmentsEvent.LoadMore)
@@ -230,7 +248,7 @@ class StarredSegmentsPresenterTest {
         star("3ka", "2026-10-01T00:00:00Z")
         pdsDown = true
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val failed = awaitUntil { it.segments.refresh is LoadStatus.Failed }
             assertEquals(DataError.Network, (failed.segments.refresh as LoadStatus.Failed).error)
             assertEquals(emptyList(), failed.segments.items, "never shown as none")
@@ -248,7 +266,7 @@ class StarredSegmentsPresenterTest {
         (1..31).forEach { star("3k$it", "2026-10-01T00:00:${it.toString().padStart(2, '0')}Z") }
         (1..31).forEach { served["3k$it"] = "Segment $it" }
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val first = awaitUntil { it.answered }
             // The outbox can't take the delete, so the unstar is undone.
             db.close()
@@ -266,7 +284,7 @@ class StarredSegmentsPresenterTest {
     @Test
     fun noStarsIsAnEmptyList() = runTest {
         signIn()
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val state = awaitUntil { it.answered }
             assertEquals(emptyList(), state.segments.items)
             cancelAndIgnoreRemainingEvents()
@@ -277,10 +295,13 @@ class StarredSegmentsPresenterTest {
     fun aSessionWithoutTheGrantIsToldToSignInAgain() = runTest {
         star("3ka", "2026-10-01T00:00:00Z")
         signIn(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
-        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments) }) {
+        presenterTestOf({ StarredSegmentsPresenter(navigator, stars, segments, auth) }) {
             val state = awaitUntil { it.segments.refresh is LoadStatus.Idle }
             assertTrue(state.needsSignIn)
             assertEquals(emptyList(), state.segments.items, "nothing loads")
+
+            state.eventSink(StarredSegmentsEvent.SignInAgain)
+            auth.session.first { it == null }
             cancelAndIgnoreRemainingEvents()
         }
     }

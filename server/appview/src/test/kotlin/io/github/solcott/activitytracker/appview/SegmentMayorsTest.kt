@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.api.DateWindow
 import io.github.solcott.activitytracker.appview.api.boardWindow
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
@@ -222,6 +223,24 @@ class SegmentMayorsTest : SegmentTestBase() {
         assertEquals(listOf(Triple(alice, 1, 3)), client.mayors(null, "board" to "eBike").entries.places)
         assertEquals(listOf(Triple(bob, 1, 2), Triple(alice, 2, 1)), client.mayors(bob, "scope" to "following").entries.places)
         assertEquals(listOf(Triple(bob, 1, 2)), client.mayors(null, "ageGroup" to "35-44").entries.places)
+    }
+
+    @Test
+    fun athletesAndActivitiesHiddenByALabelAreNotCounted() = testApplication {
+        val labeler = "did:plc:labeler"
+        application { appView(config.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test")), db, verifier) }
+        segment("3ks", did = carol)
+        effort(alice, "3ka", laps = 3)
+        effort(bob, "3kb", laps = 2)
+        effort(bob, "3kc", date = today.minusDays(1))
+        matchActive()
+        runBlocking {
+            LabelStore(db, labeler, null)
+                .apply(labeler, 1, listOf(testLabel(labeler, alice, "!hide"), testLabel(labeler, activityUri("3kb", bob), "!hide")))
+        }
+
+        assertEquals(listOf(Triple(bob, 1, 1)), client.mayors(carol).entries.places)
+        assertEquals(listOf(Triple(alice, 1, 3), Triple(bob, 2, 1)), client.mayors(alice).entries.places, "alice still sees her own")
     }
 
     @Test

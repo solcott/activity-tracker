@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.db.AdminActions
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -60,7 +61,7 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
         filter.admin?.let { where = where and (AdminActions.adminDid eq it) }
         filter.action?.let { where = where and (AdminActions.action eq it) }
         filter.target?.let { where = where and (AdminActions.target eq it) }
-        cursorOf(cursor)?.let { (at, id) ->
+        auditPosition(cursor)?.let { (at, id) ->
             where = where and ((AdminActions.at less at) or ((AdminActions.at eq at) and (AdminActions.id less id)))
         }
         val rows =
@@ -79,8 +80,7 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
                         at = Instant.fromEpochMilliseconds(it[AdminActions.at]),
                     )
                 }
-        val page = rows.take(limit)
-        AuditPageOf(page, page.lastOrNull()?.takeIf { rows.size > limit }?.let { "${it.at.toEpochMilliseconds()}:${it.id}" })
+        pageOf(rows, limit, { "${it.at.toEpochMilliseconds()}:${it.id}" }, ::AuditPageOf)
     }
 
     /** Deletes entries older than [RETENTION]; returns how many. */
@@ -90,7 +90,7 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
     }
 
     /** `<acted_at>:<id>` as those two numbers, or null for anything else. */
-    private fun cursorOf(cursor: String?): Pair<Long, Long>? =
+    private fun auditPosition(cursor: String?): Pair<Long, Long>? =
         CURSOR.matchEntire(cursor.orEmpty())?.destructured?.let { (at, id) ->
             at.toLongOrNull()?.let { a -> id.toLongOrNull()?.let { a to it } }
         }

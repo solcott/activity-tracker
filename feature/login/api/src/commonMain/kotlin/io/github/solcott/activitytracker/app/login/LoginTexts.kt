@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app.login
 
+import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /** Sign-in's text that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text). */
 object LoginTexts {
@@ -14,11 +17,62 @@ object LoginTexts {
                     Status.Stage.Start -> "error_sign_in_start"
                     Status.Stage.Complete -> "error_sign_in_complete"
                     Status.Stage.FindAccount -> "error_sign_in_find_account"
+                    Status.Stage.FinishSignUp -> "error_sign_up_finish"
                 },
             ),
             status.reason,
         )
 
-    /** The message after leaving Activity Tracker, naming the account that is unchanged (auth/leaving). */
-    fun left(handle: String): AppText = AppText.named("login_left", AppText.written(handle))
+    val headline: AppText
+        get() = AppText.named("login_headline")
+
+    /** The three numbered promises, each stating only what a spec guarantees (auth/oauth-session; design decision 2). */
+    val promises: ImmutableList<LoginPromise>
+        get() =
+            persistentListOf(
+                LoginPromise(AppText.named("login_promise_own_title"), AppText.named("login_promise_own")),
+                LoginPromise(
+                    AppText.named("login_promise_choose_title"),
+                    AppText.named("login_promise_choose"),
+                    more = AppText.named("login_promise_choose_more"),
+                ),
+                LoginPromise(AppText.named("login_promise_leave_title"), AppText.named("login_promise_leave")),
+            )
+
+    /** [notice]'s title. */
+    fun noticeTitle(notice: LoginNotice): AppText =
+        AppText.named(
+            when (notice) {
+                is LoginNotice.Left -> "login_notice_left_title"
+                LoginNotice.SignInAgain -> "notice_permissions_title"
+                is LoginNotice.Expired -> "login_notice_expired_title"
+            },
+        )
+
+    /** [notice]'s line: an expiry says the recording still runs; leaving names the account that is unchanged (auth/leaving). */
+    fun noticeLine(notice: LoginNotice): AppText =
+        when (notice) {
+            is LoginNotice.Left -> AppText.named("login_notice_left", AppText.written(notice.handle))
+            LoginNotice.SignInAgain -> AppText.named("login_sign_in_again")
+            is LoginNotice.Expired -> AppText.named(if (notice.recording) "login_notice_expired_recording" else "login_notice_expired")
+        }
+
+    /** The filled button's label: Sign in again under an expiry or a chosen Sign in again, else Sign in. */
+    fun signIn(state: LoginState): AppText =
+        AppText.named(
+            when (state.notice) {
+                is LoginNotice.Expired,
+                LoginNotice.SignInAgain -> "action_sign_in_again"
+                else -> "login_sign_in"
+            },
+        )
+
+    val newToAtproto: AppText
+        get() = AppText.named("login_new_to_atproto")
+
+    val createAccount: AppText
+        get() = AppText.named("login_create_account")
 }
+
+/** One numbered promise on the login screen: its [title], its [line], and [more] behind More where one line can't say it all. */
+@Immutable data class LoginPromise(val title: AppText, val line: AppText, val more: AppText? = null)

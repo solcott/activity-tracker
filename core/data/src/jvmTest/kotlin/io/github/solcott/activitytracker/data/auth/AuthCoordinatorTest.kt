@@ -20,14 +20,22 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 
 class AuthCoordinatorTest {
+    private val opened = mutableListOf<String>()
+
+    /** The `state` the last PAR request sent, which the redirect brings back. */
+    private var parState: String? = null
+
     private fun coordinator(network: MockRequestHandler): AuthCoordinator {
         val http = HttpClient(MockEngine(network)) { expectSuccess = false }
         val config =
@@ -54,7 +62,7 @@ class AuthCoordinatorTest {
                 testDataExports(db),
                 testClubSessions(db),
             ),
-            AuthBrowser {},
+            AuthBrowser { opened += it },
             testClubSignIns(db, http, config),
             Logger,
         )
@@ -78,6 +86,105 @@ class AuthCoordinatorTest {
         val coordinator = coordinator { throw IOException("offline") }
         coordinator.signIn("alice.test")
         assertEquals(Status.Failed(Status.Stage.Start, DataError.Network), coordinator.status.value)
+    }
+
+    /** A host at `pds.test` whose server lists [prompts]; its token names [sub], whose PDS is [subPds]. */
+    private fun signUpHost(prompts: String, sub: String = "did:plc:newbie", subPds: String = "https://pds.test"): MockRequestHandler =
+        { request ->
+            val json = headersOf("Content-Type", "application/json")
+            when (request.url.host + request.url.encodedPath) {
+                "pds.test/.well-known/oauth-protected-resource" -> {
+                    respond("""{"resource":"https://pds.test","authorization_servers":["https://pds.test"]}""", headers = json)
+                }
+
+                "pds.test/.well-known/oauth-authorization-server" -> {
+                    respond(
+                        """{"issuer":"https://pds.test","authorization_endpoint":"https://pds.test/oauth/authorize",
+                    "token_endpoint":"https://pds.test/oauth/token","pushed_authorization_request_endpoint":"https://pds.test/oauth/par",
+                    "prompt_values_supported":[$prompts]}""",
+                        headers = json,
+                    )
+                }
+
+                "pds.test/oauth/par" -> {
+                    parState =
+                        parseRedirectParams("?" + (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString())["state"]
+                    respond("""{"request_uri":"urn:req:1","expires_in":60}""", headers = json)
+                }
+
+                "pds.test/oauth/token" -> {
+                    respond(
+                        """{"access_token":"at1","token_type":"DPoP","refresh_token":"rt1","scope":"atproto","sub":"$sub"}""",
+                        headers = json,
+                    )
+                }
+
+                "localhost/$sub" -> {
+                    respond(
+                        """{"id":"$sub","alsoKnownAs":["at://newbie.pds.test"],
+                    "service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"$subPds"}]}""",
+                        headers = json,
+                    )
+                }
+
+                "other.test/.well-known/oauth-protected-resource" -> {
+                    respond("""{"resource":"https://other.test","authorization_servers":["https://other.test"]}""", headers = json)
+                }
+
+                "other.test/.well-known/oauth-authorization-server" -> {
+                    respond(
+                        """{"issuer":"https://other.test","authorization_endpoint":"https://other.test/oauth/authorize",
+                    "token_endpoint":"https://other.test/oauth/token",
+                    "pushed_authorization_request_endpoint":"https://other.test/oauth/par"}""",
+                        headers = json,
+                    )
+                }
+
+                else -> {
+                    respond("not found", HttpStatusCode.NotFound)
+                }
+            }
+        }
+
+    @Test
+    fun signingUpOpensTheHostsAuthorizationPage() = runTest {
+        val coordinator = coordinator(signUpHost(""""login","create""""))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        assertEquals(Status.WaitingForBrowser, coordinator.status.value)
+        assertTrue(opened.single().startsWith("https://pds.test/oauth/authorize?"))
+    }
+
+    @Test
+    fun aHostWithoutCreateOpensItsSignUpPage() = runTest {
+        val coordinator = coordinator(signUpHost(""""login","consent""""))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        assertEquals(Status.SignUpPageOpened, coordinator.status.value)
+        assertEquals(listOf("https://pds.test/signup"), opened)
+    }
+
+    @Test
+    fun aHostWhoseServerCantBeReachedOpensItsSignUpPage() = runTest {
+        val coordinator = coordinator { throw IOException("offline") }
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        assertEquals(Status.SignUpPageOpened, coordinator.status.value)
+        assertEquals(listOf("https://pds.test/signup"), opened)
+    }
+
+    @Test
+    fun aCancelledSignUpFailsAsItselfNotAsUnfinished() = runTest {
+        val coordinator = coordinator(signUpHost(""""create""""))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        coordinator.handleRedirect(mapOf("error" to "access_denied", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
+        val failed = assertIs<Status.Failed>(coordinator.status.value)
+        assertEquals(Status.Stage.Complete, failed.stage)
+    }
+
+    @Test
+    fun aSignUpWhoseAccountIsOnAnotherServerIsRefused() = runTest {
+        val coordinator = coordinator(signUpHost(""""create"""", subPds = "https://other.test"))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        coordinator.handleRedirect(mapOf("code" to "c1", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
+        assertEquals(Status.Failed(Status.Stage.FinishSignUp), coordinator.status.value)
     }
 
     @Test

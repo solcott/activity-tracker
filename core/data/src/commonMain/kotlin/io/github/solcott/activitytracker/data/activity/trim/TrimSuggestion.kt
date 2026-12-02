@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.location.medianOf
 
 /**
  * A trim the app offers for what looks like junk at either end of a recording (feed/activity-trim): standing time before the athlete set
@@ -95,11 +96,10 @@ data class TrimSuggestion(val span: KeptSpan, val start: StartCut?, val end: End
             if (tailSeconds <= 0 || tailSeconds > MAX_TAIL_SECONDS || tailMeters > MAX_TAIL_SHARE * distance.last()) return null
             val before = (0 until stopStart).filter { moving[it] }.mapNotNull { s.speedOver(it) }
             val tail = (stopEnd until s.size - 1).filter { moving[it] }.mapNotNull { s.speedOver(it) }
-            if (before.isEmpty() || tail.isEmpty()) return null
-            if (median(tail) < maxOf(TAIL_SPEED_FACTOR * median(before), TRAVEL_SPEED_MPS)) return null
+            val tailSpeed = medianOf(tail) ?: return null
+            val beforeSpeed = medianOf(before) ?: return null
+            if (tailSpeed < maxOf(TAIL_SPEED_FACTOR * beforeSpeed, TRAVEL_SPEED_MPS)) return null
             return EndCut.Travel(seconds = end - s.time[stopStart], meters = tailMeters)
         }
-
-        private fun median(values: List<Double>): Double = values.sorted()[values.size / 2]
     }
 }

@@ -17,7 +17,7 @@ struct GearPagesSnapshotTests {
     @Test(arguments: collectionSamples + collectionVariants)
     func gearCollection(sample: String) throws {
         let state = try #require(Samples.gearCollection[sample] ?? Samples.gearCollectionVariants[sample])
-        assertAppSnapshot(of: NavigationStack { GearCollectionView(state: state) }, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: NavigationStack { GearCollectionView(state: state) }, named: sample)
     }
 
     @Test(arguments: ignoredSamples + ignoredVariants)

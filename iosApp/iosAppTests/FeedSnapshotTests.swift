@@ -27,7 +27,7 @@ struct FeedSnapshotTests {
                 FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
             }
             .environment(\.clock, Samples.clock),
-            named: sample, precision: Snapshots.barButtons)
+            named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

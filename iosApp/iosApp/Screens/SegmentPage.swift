@@ -185,12 +185,8 @@ private struct SegmentHeading: View {
                 FlowRow(spacing: 6, lineSpacing: 4) {
                     Text(texts.onTrails).font(.subheadline)
                     ForEach(trails, id: \.self) { trail in
-                        Button {
-                            openTrail(trail.uri)
-                        } label: {
-                            Text(verbatim: trail.name).font(.subheadline.weight(.medium))
-                        }
-                        .buttonStyle(.borderless)
+                        AppTextButton(verbatim: trail.name) { openTrail(trail.uri) }
+                            .font(.subheadline.weight(.medium))
                     }
                 }
             }

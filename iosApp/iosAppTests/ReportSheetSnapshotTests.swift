@@ -10,19 +10,19 @@ import Testing
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ReportSheetSnapshotTests {
-    nonisolated private static let reportSamples = ["loaded", "chosen", "other", "sending", "failed", "sent", "sentNoBlock"]
+    nonisolated private static let reportSamples = ["loaded", "chosen", "other", "sending", "failed", "sent", "sentNoBlock", "sentPrivate"]
     nonisolated private static let nameSamples = ["loaded", "edit", "invalid", "sharing", "sharingPublicOnly", "sending", "failed"]
 
     @Test(arguments: reportSamples)
     func reportSheet(sample: String) throws {
         let state = try #require(Samples.report[sample])
-        assertAppSnapshot(of: ReportSheet(state: state), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: ReportSheet(state: state), named: sample)
     }
 
     @Test(arguments: nameSamples)
     func placeNameSheet(sample: String) throws {
         let state = try #require(Samples.proposePlaceName[sample])
-        assertAppSnapshot(of: ProposePlaceNameSheet(state: state), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: ProposePlaceNameSheet(state: state), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

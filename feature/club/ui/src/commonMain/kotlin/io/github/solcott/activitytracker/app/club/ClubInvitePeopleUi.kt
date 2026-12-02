@@ -10,14 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
-import io.github.solcott.activitytracker.app.ui.AccountActionRow
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.PersonRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_invite_message
@@ -53,8 +54,8 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
         state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
         state.emptyText?.let { text -> item(key = "empty") { EmptyListText(text.string()) } }
         items(state.results, key = { "found/${it.did.value}" }) { athlete ->
-            AccountActionRow(athlete, onClick = {}) {
-                AppButton(
+            PersonRow(athlete, onClick = null, placement = HighlightPlacement.Gutter) {
+                AppSecondaryButton(
                     onClick = { state.eventSink(ClubInvitePeopleEvent.Invite(athlete.did.value)) },
                     enabled = athlete.did.value !in state.busy,
                 ) {
@@ -64,7 +65,7 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
         }
         state.sentTitle?.let { title -> item(key = "sentTitle") { AppSectionHeader(title.string()) } }
         items(state.sent, key = { "sent/${it.rkey}" }) { sent ->
-            AccountActionRow(sent.invitee, onClick = {}) {
+            PersonRow(sent.invitee, onClick = null, placement = HighlightPlacement.Gutter) {
                 AppTextButton(
                     onClick = { state.eventSink(ClubInvitePeopleEvent.Revoke(sent.invitee.did.value)) },
                     enabled = sent.invitee.did.value !in state.busy,

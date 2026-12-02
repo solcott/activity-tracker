@@ -149,8 +149,7 @@ object ThresholdHistoryTexts {
         else AppText.named("zones_history_show_all", AppText.written(section.rows.size.toString()))
 
     /** "2 undated values not charted", or null when every value has a date. */
-    fun undated(section: ThresholdHistorySection): AppText? =
-        section.undatedCount.takeIf { it > 0 }?.let { count("zones_history_undated", it) }
+    fun undated(section: ThresholdHistorySection): AppText? = AppText.countOrNull("zones_history_undated", section.undatedCount)
 
     /** The chart's first date, written under its left end; "Today" is under its right. */
     fun chartStart(chart: ThresholdChart): AppText = longDate(chart.start)

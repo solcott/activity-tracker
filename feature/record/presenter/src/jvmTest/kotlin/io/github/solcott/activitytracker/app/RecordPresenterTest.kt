@@ -69,11 +69,13 @@ class RecordPresenterTest {
                     Clock.System,
                     repos.profiles,
                     TrimDrafts(),
+                    repos.figureTiles,
+                    repos.recentTypes,
                 )
             },
         ) {
-            awaitItem().eventSink(RecordEvent.Start)
-            awaitUntil { it.status == RecordingState.Status.Recording }.eventSink(RecordEvent.Finish)
+            awaitItem().eventSink(RecordEvent.StartWithoutGps)
+            awaitUntil { it.status == RecordingState.Status.Recording }.eventSink(RecordEvent.Save)
 
             navigator.awaitPop()
             val opened = navigator.awaitNextScreen() as ActivityDetailScreen
@@ -100,6 +102,8 @@ class RecordPresenterTest {
                     Clock.System,
                     repos.profiles,
                     TrimDrafts(),
+                    repos.figureTiles,
+                    repos.recentTypes,
                 )
             },
         ) {
@@ -133,6 +137,8 @@ class RecordPresenterTest {
                     Clock.System,
                     repos.profiles,
                     TrimDrafts(),
+                    repos.figureTiles,
+                    repos.recentTypes,
                 )
             },
         ) {
@@ -170,7 +176,55 @@ class RecordPresenterTest {
             Clock.System,
             repos.profiles,
             TrimDrafts(),
+            repos.figureTiles,
+            repos.recentTypes,
         )
+    }
+
+    /** Before the athlete has answered the location prompt. */
+    private val unasked =
+        object : LocationTracker {
+            override fun hasPermission() = false
+
+            override fun updates(): Flow<LocationSample> = emptyFlow()
+        }
+
+    private fun presenterUnasked(recorder: ActivityRecorder, repos: SessionTestFixture.Repos): @Composable () -> RecordState = {
+        RecordPresenter(
+            FakeNavigator(RecordScreen),
+            recorder,
+            unasked,
+            repos.activities,
+            repos.typeChoices,
+            repos.gearChoices,
+            repos.defaults,
+            Clock.System,
+            repos.profiles,
+            TrimDrafts(),
+            repos.figureTiles,
+            repos.recentTypes,
+        )
+    }
+
+    @Test
+    fun grantingAccessForStartWithoutGpsStartsRecording() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal(), samples = emptyList()), repos)) {
+            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = true, withoutGps = true))
+            awaitUntil { it.status == RecordingState.Status.Recording }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun grantingAccessForStartStartsOnceThereIsAFix() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal()), repos)) {
+            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = true))
+            // The recorder's tracker gives its fixes once watching starts, and Start goes ahead on the first.
+            awaitUntil { it.status == RecordingState.Status.Recording }
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
@@ -181,8 +235,8 @@ class RecordPresenterTest {
         val journal = InMemoryRecordingJournal()
         val recorder = recorder(journal)
         presenterTestOf(presenter(recorder, repos)) {
-            awaitItem().eventSink(RecordEvent.Start)
-            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Finish)
+            awaitItem().eventSink(RecordEvent.StartWithoutGps)
+            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Save)
 
             val refused = awaitUntil { it.error != null && it.status == RecordingState.Status.Paused }
             assertEquals(RecordingState.Status.Paused, refused.status, "still on the recording screen, to try again or discard")
@@ -202,8 +256,8 @@ class RecordPresenterTest {
         val journal = InMemoryRecordingJournal()
         val navigator = FakeNavigator(RecordScreen)
         presenterTestOf(presenter(recorder(journal), repos, navigator)) {
-            awaitItem().eventSink(RecordEvent.Start)
-            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Finish)
+            awaitItem().eventSink(RecordEvent.StartWithoutGps)
+            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Save)
 
             navigator.awaitPop()
             assertTrue(journal.saved.isEmpty(), "queued for publishing, so removed from the journal")
@@ -228,18 +282,18 @@ class RecordPresenterTest {
         val repos = fixture.repos()
         presenterTestOf(presenter(recorder(InMemoryRecordingJournal()), repos)) {
             val initial = awaitItem()
-            initial.eventSink(RecordEvent.Start)
+            initial.eventSink(RecordEvent.StartWithoutGps)
             awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Pause)
             initial.title.setTextAndPlaceCursorAtEnd("x".repeat(101))
             val tooLong = awaitUntil { it.status == RecordingState.Status.Paused && !it.textsFit }
-            assertFalse(tooLong.enabled(RecordAction.Finish))
-            assertTrue(tooLong.enabled(RecordAction.Resume), "only Finish waits")
-            tooLong.eventSink(RecordEvent.Finish)
+            assertFalse(tooLong.enabled(RecordAction.Save))
+            assertTrue(tooLong.enabled(RecordAction.Resume), "only Save waits")
+            tooLong.eventSink(RecordEvent.Save)
             initial.title.setTextAndPlaceCursorAtEnd("Morning loop")
-            assertTrue(awaitUntil { it.textsFit }.enabled(RecordAction.Finish))
+            assertTrue(awaitUntil { it.textsFit }.enabled(RecordAction.Save))
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(fixture.putRecords.isEmpty(), "Finish while too long published nothing")
+        assertTrue(fixture.putRecords.isEmpty(), "Save while too long published nothing")
     }
 
     /** A clock the test moves: the recording's elapsed time comes from it. */
@@ -285,10 +339,12 @@ class RecordPresenterTest {
                     clock,
                     repos.profiles,
                     drafts,
+                    repos.figureTiles,
+                    repos.recentTypes,
                 )
             },
         ) {
-            awaitItem().eventSink(RecordEvent.Start)
+            awaitItem().eventSink(RecordEvent.StartWithoutGps)
             // The ride, then minutes standing before the athlete pauses at ten minutes.
             val riding = awaitUntil { it.distanceMeters >= 990.0 && it.status == RecordingState.Status.Recording }
             clock.now = ride.first().time + 600.seconds
@@ -301,7 +357,7 @@ class RecordPresenterTest {
             assertEquals(TrimScreen(draftId = "recording"), navigator.awaitNextScreen())
             // What the trim screen's Done does.
             drafts.apply("recording", KeptSpan(0, 300))
-            awaitUntil { it.trim?.applied == true }.eventSink(RecordEvent.Finish)
+            awaitUntil { it.trim?.applied == true }.eventSink(RecordEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -315,9 +371,9 @@ class RecordPresenterTest {
         val navigator = FakeNavigator(RecordScreen)
         presenterTestOf(presenter(recorder(InMemoryRecordingJournal()), repos, navigator)) {
             val initial = awaitItem()
-            initial.description.setTextAndPlaceCursorAtEnd(description)
-            initial.eventSink(RecordEvent.Start)
-            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Finish)
+            initial.details.description.setTextAndPlaceCursorAtEnd(description)
+            initial.eventSink(RecordEvent.StartWithoutGps)
+            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }

@@ -1,7 +1,7 @@
 [versions]
-# Toolchain. A Kotlin preview, for Swift export (Beta from 2.5; dev/ios-swift-interop). Circuit 0.39 is built with Kotlin 2.4.20 and
-# needs Compose Multiplatform 1.12.x; Metro supports 2.5.0-RC from 1.6.0.
-kotlin = "2.5.0-RC2"
+# Toolchain. Kotlin 2.5 for Swift export (Beta from 2.5; dev/ios-swift-interop). Circuit 0.39 is built with Kotlin 2.4.20 and
+# needs Compose Multiplatform 1.12.x; Metro supports 2.5.0 from 1.6.0.
+kotlin = "2.5.0"
 # JDK used for every compile/test/run toolchain (Amazon Corretto, provisioned via foojay).
 #noinspection UnusedVersionCatalogEntry
 jdk = "25"
@@ -58,6 +58,10 @@ kotlinxDatetime = "0.8.0"
 jsJodaTimezone = "2.22.0"
 kotlinxIo = "0.9.3"
 kmpZip = "2.1.0"
+# Retry with backoff for the data export's reads (DataExporter.withRetries).
+kotlinRetry = "2.0.2"
+# Unicode normalization on every target, for stripping diacritics in search (data/text/Diacritics.kt).
+normalize = "1.4.0"
 kmpZlib = "2.1.0"
 maplibreCompose = "0.20.0"
 filekit = "0.17.1"
@@ -108,8 +112,11 @@ htmx = "2.0.11"
 osmpbf = "1.8.0"
 # A trail's official description from a mapped dataset, its HTML turned into plain text, for the segment importer (segments/path-media).
 jsoup = "1.24.1"
-# A trail's official photo's EXIF orientation, applied before the importer strips its metadata (segments/path-media).
-metadataExtractor = "2.22.0"
+# A trail's official photo turned upright by its EXIF orientation, scaled and re-encoded without metadata by the importer
+# (segments/path-media). MIT.
+thumbnailator = "0.4.21"
+# The segment importer's command line: its commands, flags and help. Apache-2.0.
+clikt = "5.2.1"
 # GeoClue over the system D-Bus, the desktop app's location on Linux (segments/segment-browse). MIT; JDK unix sockets, no native code.
 dbusJava = "5.2.2"
 
@@ -198,6 +205,8 @@ zoomimage-compose-coil3 = { module = "io.github.panpf.zoomimage:zoomimage-compos
 garmin-fit = { module = "com.garmin:fit", version.ref = "garminFit" }
 kmp-zip = { module = "no.synth:kmp-zip", version.ref = "kmpZip" }
 kmp-zip-kotlinx = { module = "no.synth:kmp-zip-kotlinx", version.ref = "kmpZip" }
+kotlin-retry = { module = "com.michael-bull.kotlin-retry:kotlin-retry", version.ref = "kotlinRetry" }
+normalize = { module = "com.doist.x:normalize", version.ref = "normalize" }
 kmp-zlib = { module = "no.synth:kmp-zlib", version.ref = "kmpZlib" }
 xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlutil" }
 spatialk-polyline-encoding = { module = "org.maplibre.spatialk:polyline-encoding", version.ref = "spatialk" }
@@ -240,7 +249,9 @@ h2 = { module = "com.h2database:h2", version.ref = "h2" }
 htmx = { module = "org.webjars.npm:htmx.org", version.ref = "htmx" }
 osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
-metadata-extractor = { module = "com.drewnoakes:metadata-extractor", version.ref = "metadataExtractor" }
+thumbnailator = { module = "net.coobird:thumbnailator", version.ref = "thumbnailator" }
+clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+spatialk-geojson = { module = "org.maplibre.spatialk:geojson", version.ref = "spatialk" }
 
 molecule-runtime = { module = "app.cash.molecule:molecule-runtime", version.ref = "molecule" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

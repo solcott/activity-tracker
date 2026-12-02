@@ -13,7 +13,6 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
@@ -55,7 +54,7 @@ internal const val QUALITY_MAX_AGE_MS = 24L * 60 * 60 * 1000
  */
 internal fun JdbcTransaction.computeDatasetQuality(importer: Did?, threshold: Int, now: Long) {
     refitAllLines(threshold)
-    val prefix = importer?.let { "at://${it.value}/${Nsid.FEED_SEGMENT}/" }
+    val prefix = importer?.let(::segmentUriPrefix)
     val segments =
         if (importer == null) emptyList()
         else

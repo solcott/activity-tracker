@@ -22,10 +22,12 @@ import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -121,6 +123,10 @@ internal class ProposalVotes(
     val on: (proposals: Collection<String>) -> Op<Boolean>,
     /** A row of [columns] as a vote, or null when it names no proposal. */
     val read: (ResultRow) -> VoteRow?,
+    /**
+     * Rows naming one of these subjects directly rather than a proposal on them (trail detail confirmations); null when this kind has none.
+     */
+    val onSubjects: ((subjects: Collection<String>) -> Op<Boolean>)? = null,
 )
 
 /** A proposal kind's tables, as the shared machinery reads them. */
@@ -173,6 +179,64 @@ internal class ProposalTable(
         val column = this.topic
         return if (column == null || topic == null) onSubject else onSubject and (column eq topic)
     }
+}
+
+/** Every proposal kind, for what each does alike: a handoff keeping the adopted ones (`index/Handoffs.kt`). */
+internal val PROPOSAL_KINDS: List<ProposalTable> by lazy { listOf(NAME_PROPOSALS, TRAIL_SUGGESTIONS) }
+
+/**
+ * A proposal of [kind] from its author's repo, at [uri] and version [cid], for [subject] by [author], its own columns written by [values]
+ * (a name; a detail and its value), at [now]. A rewrite of a stored proposal is an edit: ignored unless the proposal is open, names the
+ * same subject and [changed] (the kind's own check that its value changed to a valid new one) holds; then it takes the new version, so
+ * every earlier vote stops counting, and restarts its time open. A new one is first [admit]ted by the kind's own checks, which throw to
+ * drop it like an undecodable record.
+ */
+@Suppress("LongParameterList") // The record, and the kind's own checks and columns.
+internal fun JdbcTransaction.upsertProposal(
+    kind: ProposalTable,
+    uri: String,
+    cid: String,
+    subject: String,
+    author: String,
+    now: Long,
+    changed: (stored: ResultRow) -> Boolean,
+    admit: () -> Unit,
+    values: (UpdateBuilder<*>) -> Unit,
+) {
+    val stored = kind.table.selectAll().where { kind.uri eq uri }.firstOrNull()
+    if (stored != null) {
+        if (stored[kind.state] != ProposalState.OPEN || stored[kind.subject] != subject || !changed(stored)) return
+        kind.table.update({ kind.uri eq uri }) {
+            it[kind.cid] = cid
+            values(it)
+            it[kind.openedAt] = now
+        }
+        return
+    }
+    admit()
+    kind.table.insert {
+        it[kind.uri] = uri
+        it[kind.cid] = cid
+        it[kind.subject] = subject
+        it[kind.author] = author
+        it[kind.state] = ProposalState.OPEN
+        it[kind.openedAt] = now
+        values(it)
+    }
+}
+
+/**
+ * Of [kind]'s proposals on [subjects], keeps the adopted ones (the history, with their final totals) and drops the rest and every vote,
+ * those naming a subject directly too: what a handoff keeps (`index/Handoffs.kt`).
+ */
+internal fun JdbcTransaction.keepAdoptedProposals(kind: ProposalTable, subjects: Set<String>) {
+    if (subjects.isEmpty()) return
+    val proposals = kind.table.select(kind.uri, kind.state).where { kind.subject inList subjects }.toList()
+    val all = proposals.map { it[kind.uri] }
+    if (all.isNotEmpty()) kind.votes.table.deleteWhere { kind.votes.on(all) }
+    kind.votes.onSubjects?.let { on -> kind.votes.table.deleteWhere { on(subjects) } }
+    val open = proposals.filter { it[kind.state] != ProposalState.ADOPTED }.map { it[kind.uri] }
+    if (open.isNotEmpty()) kind.table.deleteWhere { kind.uri inList open }
 }
 
 /**

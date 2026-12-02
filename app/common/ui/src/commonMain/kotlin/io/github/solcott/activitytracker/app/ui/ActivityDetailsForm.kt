@@ -3,15 +3,18 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,8 +62,9 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What an athlete writes about an activity, shared by the import and edit screens: its [title] (blank saves as [titlePlaceholder]), then
- * [fields]' description, a dive's site, and photos, each compressed here ([compressPhoto]) as it's picked.
+ * What an athlete writes about an activity on Edit activity, until it moves onto [ActivityForm] (DESIGN.md "Activity form"): its [title]
+ * (blank saves as [titlePlaceholder]), then [fields]' dive site, description and photos, each compressed here ([compressPhoto]) as it's
+ * picked. Its dive site and photos are the shared [DiveSiteField] and [PhotoTilesRow].
  */
 @Composable
 fun ActivityDetailsForm(
@@ -71,16 +76,7 @@ fun ActivityDetailsForm(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = titlePlaceholder, enabled = enabled)
-        fields.diveSite?.let { site ->
-            AppTextField(
-                site,
-                label = stringResource(Res.string.details_dive_site_label),
-                enabled = enabled,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                leadingIcon = { PlatformIcon(AppIcon.Location, contentDescription = null, size = 20.dp) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        fields.diveSite?.let { DiveSiteField(it, enabled = enabled) }
         ActivityDescriptionField(fields.description, enabled = enabled)
         PhotoGrid(fields, enabled)
         fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
@@ -89,7 +85,7 @@ fun ActivityDetailsForm(
 
 /** What the activity's feed card shows (feed/feed-cards): automatic, or a preview the activity has something for. */
 @Composable
-private fun CardPreviewPicker(field: CardPreviewField, onEvent: (DetailsEvent) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+internal fun CardPreviewPicker(field: CardPreviewField, onEvent: (DetailsEvent) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     val labels = field.options.map { it.label.string() }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MenuField(
@@ -168,28 +164,66 @@ private fun PhotoGrid(fields: ActivityDetailsFields, enabled: Boolean, modifier:
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            fields.media.forEachIndexed { index, media ->
-                PhotoTile(media, onRemove = { fields.eventSink(DetailsEvent.RemoveMedia(index)) }, enabled = enabled)
-            }
-            if (fields.canAddMedia) {
-                AddPhotosTile(
-                    stringResource(Res.string.details_add_photos),
-                    onClick = { picks.choose() },
-                    enabled = enabled && !preparing,
-                    preparing = preparing,
-                )
-            }
-        }
+        PhotoTilesRow(fields, picks, enabled, wraps = true)
         if (preparing) {
             Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
+/** A dive's site on an activity form, as one line with the location icon leading. */
 @Composable
-private fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean) {
+fun DiveSiteField(site: TextFieldState, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    AppTextField(
+        site,
+        label = stringResource(Res.string.details_dive_site_label),
+        enabled = enabled,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        leadingIcon = { PlatformIcon(AppIcon.Location, contentDescription = null, size = 20.dp) },
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * A form's photos, each with its remove button, then the Add tile while [fields] take more, which opens [picks]: wrapping onto more rows
+ * when [wraps], else in one row that scrolls sideways. [addModifier] goes on the Add tile (a test tag).
+ */
+@Composable
+fun PhotoTilesRow(
+    fields: ActivityDetailsFields,
+    picks: PhotoPicks,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    addModifier: Modifier = Modifier,
+    wraps: Boolean = false,
+) {
+    val tiles: @Composable () -> Unit = {
+        fields.media.forEachIndexed { index, media ->
+            PhotoTile(media, onRemove = { fields.eventSink(DetailsEvent.RemoveMedia(index)) }, enabled = enabled)
+        }
+        if (fields.canAddMedia) {
+            AddPhotosTile(
+                stringResource(Res.string.details_add_photos),
+                onClick = { picks.choose() },
+                modifier = addModifier,
+                enabled = enabled && !picks.preparing,
+                preparing = picks.preparing,
+            )
+        }
+    }
+    val gap = Arrangement.spacedBy(8.dp)
+    if (wraps) {
+        FlowRow(modifier, horizontalArrangement = gap, verticalArrangement = gap) { tiles() }
+    } else {
+        Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = gap) { tiles() }
+    }
+}
+
+@Composable
+internal fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean) {
     RemovablePhotoTile(stringResource(Res.string.details_remove_photo), onRemove, enabled = enabled) {
+        // Previews and screenshots draw the tile alone: a picked photo decodes off the main thread, after the frame is taken.
+        if (LocalInspectionMode.current) return@RemovablePhotoTile
         val model: Any =
             when (media) {
                 is EditMedia.Existing ->

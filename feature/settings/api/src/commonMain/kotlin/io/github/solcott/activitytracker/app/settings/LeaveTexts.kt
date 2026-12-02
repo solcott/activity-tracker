@@ -36,10 +36,10 @@ object LeaveTexts {
             is SharedPlacesSummary.Loaded -> {
                 val counts =
                     listOfNotNull(
-                        count("leave_places_active_segments", places.activeSegments),
-                        count("leave_places_active_sites", places.activeSites),
-                        count("leave_places_other_segments", places.otherSegments),
-                        count("leave_places_other_sites", places.otherSites),
+                        AppText.countOrNull("leave_places_active_segments", places.activeSegments),
+                        AppText.countOrNull("leave_places_active_sites", places.activeSites),
+                        AppText.countOrNull("leave_places_other_segments", places.otherSegments),
+                        AppText.countOrNull("leave_places_other_sites", places.otherSites),
                     )
                 counts.ifEmpty { listOf(AppText.named("leave_places_none")) }
             }
@@ -48,7 +48,7 @@ object LeaveTexts {
     /** What this device would lose: changes not uploaded, an import saving, a recording. Empty when it holds none of them. */
     fun deviceLines(state: LeaveState): List<AppText> =
         listOfNotNull(
-            count("leave_device_changes", state.pending?.changes ?: 0),
+            AppText.countOrNull("leave_device_changes", state.pending?.changes ?: 0),
             if (state.pending?.importSaving == true) AppText.named("leave_device_import") else null,
             if (state.recording) AppText.named("leave_device_recording") else null,
         )
@@ -66,7 +66,7 @@ object LeaveTexts {
         )
 
     /** How many records it has deleted, once it has deleted any. */
-    fun recordsDeleted(run: LeaveRun): AppText? = count("leave_records_deleted", run.recordsDeleted)
+    fun recordsDeleted(run: LeaveRun): AppText? = AppText.countOrNull("leave_records_deleted", run.recordsDeleted)
 
     /** Until when the server asked it to wait, as a time of day on the device's clock, while it does. */
     fun paused(run: LeaveRun): AppText? = run.pausedUntil?.let { AppText.named("leave_paused", AppText.Time(it.epochSeconds)) }
@@ -94,6 +94,4 @@ object LeaveTexts {
                 LeaveExport.Ready -> ExportControl(ExportAction.Save, AppText.named("leave_export_save"), primary = true)
             },
         )
-
-    private fun count(name: String, quantity: Int): AppText? = if (quantity > 0) AppText.count(name, quantity) else null
 }

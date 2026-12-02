@@ -11,6 +11,14 @@ struct DesignSnapshotTests {
 
     @Test func buttons() { assertAppSnapshot(of: DesignGallery.buttons, size: panel, named: "buttons") }
 
+    @Test func notices() { assertAppSnapshot(of: DesignGallery.notices, size: CGSize(width: 393, height: 560), named: "notices") }
+
+    @Test func noticesAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.notices.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_200),
+            named: "noticesAccessibility")
+    }
+
     @Test func choiceButtons() { assertAppSnapshot(of: DesignGallery.choiceButtons, size: panel, named: "choiceButtons") }
 
     @Test func fields() { assertAppSnapshot(of: DesignGallery.fields, size: panel, named: "fields") }
@@ -37,6 +45,16 @@ struct DesignSnapshotTests {
 
     @Test func itemRows() { assertAppSnapshot(of: DesignGallery.itemRows, size: panel, named: "itemRows") }
 
+    @Test func personRows() {
+        assertAppSnapshot(of: DesignGallery.personRows, size: CGSize(width: 393, height: 560), named: "personRows")
+    }
+
+    @Test func personRowsAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.personRows.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_100),
+            named: "personRowsAccessibility")
+    }
+
     @Test func menuChips() {
         assertAppSnapshot(of: DesignGallery.menuChips, size: CGSize(width: 393, height: 160), named: "menuChips")
     }
@@ -49,6 +67,19 @@ struct DesignSnapshotTests {
 
     @Test func selectionMarks() {
         assertAppSnapshot(of: DesignGallery.selectionMarks, size: CGSize(width: 393, height: 200), named: "selectionMarks")
+    }
+
+    @Test func gpsStatus() { assertAppSnapshot(of: DesignGallery.gpsStatus, size: CGSize(width: 393, height: 360), named: "gpsStatus") }
+
+    @Test func activityForm() {
+        assertAppSnapshot(of: DesignGallery.activityForm, size: CGSize(width: 393, height: 720), named: "activityForm")
+    }
+
+    @Test func choices() { assertAppSnapshot(of: DesignGallery.choices, size: CGSize(width: 393, height: 560), named: "choices") }
+
+    @Test func choicesAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.choices.dynamicTypeSize(.accessibility2), size: CGSize(width: 393, height: 1100), named: "choicesLarge")
     }
 
     @Test func formSections() { assertAppSnapshot(of: DesignGallery.formSections, size: panel, named: "formSections") }

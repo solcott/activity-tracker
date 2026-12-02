@@ -132,6 +132,22 @@ internal object MaterialIcons {
             addPath(PathParser().parsePathString("M19,13H5v-2h14v2z").toNodes(), fill = SolidColor(Color.Black))
         }
 
+    /** A camera (Material's PhotoCamera), for taking a photo while recording. */
+    val PhotoCamera: ImageVector =
+        materialIcon("Filled.PhotoCamera") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M12,12m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" +
+                            "M9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2" +
+                            "L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2L9,2z" +
+                            "M12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     val CenterFocusStrong: ImageVector =
         materialIcon("Filled.CenterFocusStrong") {
             addPath(
@@ -246,7 +262,101 @@ internal object MaterialIcons {
             )
         }
 
-    /** People (Material's People), the Clubs tab while chosen. */
+    /** A thumb down (Material's outlined ThumbDown), for disagreeing with a suggestion. */
+    val ThumbDownOutline: ImageVector =
+        materialIcon("Filled.ThumbDownOutline") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M15,3L6,3c-0.83,0 -1.54,0.5 -1.84,1.22l-3.02,7.05c-0.09,0.23 -0.14,0.47 -0.14,0.73v2c0,1.1 0.9,2" +
+                            " 2,2h6.31l-0.95,4.57 -0.03,0.32c0,0.41 0.17,0.79 0.44,1.06L9.83,23l6.59,-6.59c0.36,-0.36 0.58,-0.86" +
+                            " 0.58,-1.41L17,5c0,-1.1 -0.9,-2 -2,-2z" +
+                            "M15,15l-4.34,4.34L12,14L3,14v-2l3,-7h9v10zM19,3h4v12h-4z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A thumb down (Material's ThumbDown), filled once chosen. */
+    val ThumbDown: ImageVector =
+        materialIcon("Filled.ThumbDown") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M15,3H6c-0.83,0 -1.54,0.5 -1.84,1.22l-3.02,7.05c-0.09,0.23 -0.14,0.47 -0.14,0.73v2c0,1.1 0.9,2" +
+                            " 2,2h6.31l-0.95,4.57 -0.03,0.32c0,0.41 0.17,0.79 0.44,1.06L9.83,23l6.59,-6.59c0.36,-0.36 0.58,-0.86" +
+                            " 0.58,-1.41V5c0,-1.1 -0.9,-2 -2,-2z" +
+                            "M19,3v12h4V3h-4z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A page with a plus (Material's NoteAdd), for choosing files to import. */
+    val NoteAdd: ImageVector =
+        materialIcon("Filled.NoteAdd") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M14,2L6,2c-1.1,0 -1.99,0.9 -1.99,2L4,20c0,1.1 0.89,2 1.99,2L18,22c1.1,0 2,-0.9 2,-2L20,8l-6,-6z" +
+                            "M16,16h-3v3h-2v-3L8,16v-2h3v-3h2v3h3v2zM13,9L13,3.5L18.5,9L13,9z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A speech bubble with an exclamation mark (Material's Feedback), for telling others how a trail is. */
+    val Feedback: ImageVector =
+        materialIcon("Filled.Feedback") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M20,2L4,2c-1.1,0 -1.99,0.9 -1.99,2L2,22l4,-4h14c1.1,0 2,-0.9 2,-2L22,4c0,-1.1 -0.9,-2 -2,-2z" +
+                            "M13,14h-2v-2h2v2zM13,10h-2L11,6h2v4z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** Stacked photos (Material's PhotoLibrary), for choosing photos from the library. */
+    val PhotoLibrary: ImageVector =
+        materialIcon("Filled.PhotoLibrary") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M22,16V4c0,-1.1 -0.9,-2 -2,-2H8c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2z" +
+                            "M11,12l2.03,2.71L16,11l4,5H8l3,-4zM2,6v14c0,1.1 0.9,2 2,2h14v-2H4V6H2z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A bicycle (Material's DirectionsBike), for photos from the athlete's rides. */
+    val DirectionsBike: ImageVector =
+        materialIcon("Filled.DirectionsBike") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M15.5,5.5c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2z" +
+                            "M5,12c-2.8,0 -5,2.2 -5,5s2.2,5 5,5 5,-2.2 5,-5 -2.2,-5 -5,-5z" +
+                            "M5,20.5c-1.9,0 -3.5,-1.6 -3.5,-3.5s1.6,-3.5 3.5,-3.5 3.5,1.6 3.5,3.5 -1.6,3.5 -3.5,3.5z" +
+                            "M10.8,10.5l2.4,-2.4 0.8,0.8c1.3,1.3 3,2.1 5.1,2.1L19.1,9c-1.5,0 -2.7,-0.6" +
+                            " -3.6,-1.5l-1.9,-1.9c-0.5,-0.4 -1,-0.6 -1.6,-0.6s-1.1,0.2 -1.4,0.6L7.8,8.4c-0.4,0.4 -0.6,0.9" +
+                            " -0.6,1.4 0,0.6 0.2,1.1 0.6,1.4L11,14v5h2v-6.2l-2.2,-2.3z" +
+                            "M19,12c-2.8,0 -5,2.2 -5,5s2.2,5 5,5 5,-2.2 5,-5 -2.2,-5 -5,-5z" +
+                            "M19,20.5c-1.9,0 -3.5,-1.6 -3.5,-3.5s1.6,-3.5 3.5,-3.5 3.5,1.6 3.5,3.5 -1.6,3.5 -3.5,3.5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** Two people (Material's People), for what riders chose together and the Clubs tab while chosen. */
     val People: ImageVector =
         materialIcon("Filled.People") {
             addPath(
@@ -277,6 +387,19 @@ internal object MaterialIcons {
                             "M7.5,6.5c1.1,0 2,0.9 2,2s-0.9,2 -2,2 -2,-0.9 -2,-2 0.9,-2 2,-2z" +
                             "M16.5,12c1.93,0 3.5,-1.57 3.5,-3.5S18.43,5 16.5,5 13,6.57 13,8.5s1.57,3.5 3.5,3.5z" +
                             "M16.5,6.5c1.1,0 2,0.9 2,2s-0.9,2 -2,2 -2,-0.9 -2,-2 0.9,-2 2,-2z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** Lines narrowing (Material's FilterList), for a list's filters. */
+    val FilterList: ImageVector =
+        materialIcon("Filled.FilterList") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M10,18h4v-2h-4v2zM3,6v2h18L21,6L3,6zM6,13h12v-2L6,11v2z",
                     )
                     .toNodes(),
                 fill = SolidColor(Color.Black),

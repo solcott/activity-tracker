@@ -22,6 +22,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Parameters
+import io.ktor.http.ParametersBuilder
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlin.time.Clock
@@ -37,6 +38,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * ATProto OAuth public client: identity → PDS → authorization server discovery, PAR with PKCE (S256), DPoP-bound tokens, and refresh.
  * Stateless; persistence lives in [OAuthSessionManager].
  */
+// Sign-in, sign-up, refresh and revocation share one client so their discovery and DPoP handling can't drift apart.
+@Suppress("TooManyFunctions")
 class OAuthClient(
     private val http: HttpClient,
     private val identity: IdentityResolver,
@@ -51,8 +54,63 @@ class OAuthClient(
      */
     suspend fun startAuthorization(identifier: String, scope: String = config.scope): AuthorizationRequest {
         val account = identity.resolve(identifier)
-        val server = authorizationServerFor(account.pdsUrl)
+        return authorize(authorizationServerFor(account.pdsUrl), expectedDid = account.did, scope = scope) {
+            append("login_hint", identifier.trim().removePrefix("@"))
+        }
+    }
 
+    /**
+     * Starts creating an account at [host], a PDS's URL, with `prompt=create` and no `login_hint` (auth/create-account). No DID is known
+     * ahead, so [completeAuthorization] keeps the session only when the new account's PDS names the server that issued the tokens. Throws
+     * [SignUpUnsupportedException] when the host's server doesn't offer `create` or can't be discovered; the caller opens the host's
+     * sign-up page instead.
+     */
+    suspend fun startSignUp(host: String): AuthorizationRequest {
+        val secure = secureHost(host)
+        // A server that can't be found can't sign anyone up either: the host's own page is the way left.
+        val server = runSuspendCatching { signUpServerFor(secure) }.getOrElse { throw SignUpUnsupportedException(host, it) }
+        if (SIGN_UP_PROMPT !in server.promptValues) throw SignUpUnsupportedException(host)
+        return authorize(server, expectedDid = null, signUp = true) { append("prompt", SIGN_UP_PROMPT) }
+    }
+
+    /** Whether [host]'s authorization server can sign someone up through OAuth (`create` in `prompt_values_supported`). */
+    suspend fun supportsSignUp(host: String): Boolean = SIGN_UP_PROMPT in signUpServerFor(secureHost(host)).promptValues
+
+    /**
+     * The authorization server that signs people up at [host]: the one its protected-resource metadata names, as for a PDS, else, for an
+     * entryway that serves none (`bsky.social`), [host] itself when its own metadata names it as the issuer. Either way the new account is
+     * kept only when its PDS names this issuer ([verifiedAccount]).
+     */
+    private suspend fun signUpServerFor(host: String): AuthorizationServerMetadata {
+        val asResource = runSuspendCatching { authorizationServerFor(host) }
+        val own = if (asResource.isSuccess) null else runSuspendCatching { ownServerMetadata(host) }.getOrNull()
+        return own ?: asResource.getOrThrow()
+    }
+
+    /** An entryway's own authorization-server metadata, once its issuer is [host] and every endpoint is secure. */
+    // False positive, as for authorizationServerFor: detekt can't see that getJson suspends.
+    @Suppress("RedundantSuspendModifier")
+    private suspend fun ownServerMetadata(host: String): AuthorizationServerMetadata {
+        val metadata = getJson("$host/.well-known/oauth-authorization-server", AuthorizationServerMetadata.serializer())
+        if (metadata.issuer.trimEnd('/') != host) throw OAuthException("Authorization server issuer mismatch")
+        return metadata.requireSecureEndpoints()
+    }
+
+    /** [host] without a trailing slash, once it passes [isSecureEndpoint]: an address from the athlete or a list is never trusted as is. */
+    private fun secureHost(host: String): String {
+        val trimmed = host.trim().trimEnd('/')
+        if (!isSecureEndpoint(trimmed)) throw OAuthException("$host isn't an https address")
+        return trimmed
+    }
+
+    /** Pushes an authorization request to [server] for [scope] with PKCE and a fresh DPoP key, plus [extra] parameters. */
+    private suspend fun authorize(
+        server: AuthorizationServerMetadata,
+        expectedDid: Did?,
+        signUp: Boolean = false,
+        scope: String = config.scope,
+        extra: ParametersBuilder.() -> Unit,
+    ): AuthorizationRequest {
         val verifier = randomToken(32)
         val challenge = sha256(verifier.encodeToByteArray()).base64Url()
         val state = randomToken(16)
@@ -66,7 +124,7 @@ class OAuthClient(
             append("state", state)
             append("code_challenge", challenge)
             append("code_challenge_method", "S256")
-            append("login_hint", identifier.trim().removePrefix("@"))
+            extra()
         }
         val (par, nonce) = postWithDpop(server.parEndpoint, params, key, null, ParResponse.serializer())
 
@@ -83,9 +141,10 @@ class OAuthClient(
                     issuer = server.issuer,
                     tokenEndpoint = server.tokenEndpoint,
                     revocationEndpoint = server.revocationEndpoint,
-                    expectedDid = account.did,
+                    expectedDid = expectedDid,
                     dpopNonce = nonce,
                     issRequired = server.issParameterSupported,
+                    signUp = signUp,
                 ),
         )
     }
@@ -96,6 +155,18 @@ class OAuthClient(
         callback: Map<String, String>,
     ): OAuthSession {
         val code = authorizationCode(pending, callback)
+        if (!pending.signUp) return exchange(pending, code)
+        // A code came back, so the new account exists; if it can't be kept, the athlete signs in with its handle. A refused or cancelled
+        // sign-up fails above, as itself.
+        return try {
+            exchange(pending, code)
+        } catch (e: OAuthException) {
+            throw SignUpNotFinishedException(e)
+        }
+    }
+
+    /** Trades [code] for [pending]'s tokens and checks whose they are. */
+    private suspend fun exchange(pending: PendingAuthorization, code: String): OAuthSession {
         val key = DpopKey.restore(pending.dpopKey)
         val params = Parameters.build {
             append("grant_type", "authorization_code")
@@ -152,7 +223,7 @@ class OAuthClient(
 
     /**
      * The token's `sub` must be an account whose PDS delegates to this same authorization server; otherwise a malicious server could mint
-     * tokens for someone else's DID.
+     * tokens for someone else's DID. A sign-up ([PendingAuthorization.signUp]) knows no DID ahead, so this check is all that binds it.
      */
     private suspend fun verifiedAccount(pending: PendingAuthorization, sub: Did): ResolvedIdentity {
         if (pending.expectedDid != null && pending.expectedDid != sub) throw OAuthException("Signed in as unexpected account $sub")
@@ -347,6 +418,9 @@ private data class XrpcOrOAuthError(
 )
 
 private const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
+
+/** The `prompt` value that asks the authorization server to create an account. */
+private const val SIGN_UP_PROMPT = "create"
 
 /** OAuth error codes that mean the refresh grant itself is dead, so asking again can't help. */
 private val DEAD_GRANT_ERRORS = setOf("invalid_grant", "invalid_client", "unauthorized_client")

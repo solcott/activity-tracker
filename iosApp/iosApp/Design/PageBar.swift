@@ -50,7 +50,7 @@ private struct PageTitle: ViewModifier {
                 .navigationBarTitleDisplayMode(tabRoot ? .large : .inline)
                 // The stack's back button pops the Kotlin stack itself; a page that can't go back hides it, and its edge swipe with it.
                 .navigationBarBackButtonHidden(!canGoBack)
-                .toolbar {
+                .appToolbar {
                     if let actions {
                         ToolbarItemGroup(placement: .topBarTrailing) { actions }
                     }
@@ -78,7 +78,7 @@ struct PageBar: View {
             .overlay(alignment: .leading) {
                 if let back {
                     Button(action: back) {
-                        Image(systemName: "chevron.backward")
+                        Image(.chevronBack)
                             .font(.title3.weight(.semibold))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())

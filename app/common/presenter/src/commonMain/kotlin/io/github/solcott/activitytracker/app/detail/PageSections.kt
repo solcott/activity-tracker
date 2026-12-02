@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import kotlin.math.abs
@@ -54,7 +55,6 @@ fun poolLength(centimeters: Int?): PoolLength? {
     else PoolLength((centimeters / CM_PER_M.toDouble()).roundToInt(), yards = false)
 }
 
-private const val CM_PER_M = 100
 private const val CM_PER_YARD = 91.44
 private const val YARD_TOLERANCE = 0.02
 

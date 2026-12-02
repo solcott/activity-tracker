@@ -22,4 +22,12 @@ private fun ImportBatchStates(@PreviewParameter(ImportBatchStates::class) state:
     ScreenPreview { ImportBatchUi(state) }
 }
 
+/** A range tapped on the grid, the chip and its count over the list. */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun ImportBatchRange() {
+    ScreenPreview { ImportBatchUi(ImportBatchSamples.variants.getValue("range")) }
+}
+
 class ImportBatchStates : OtherSamples<ImportBatchState>(ImportBatchSamples.all)

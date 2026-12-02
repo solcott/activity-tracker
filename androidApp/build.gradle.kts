@@ -41,6 +41,7 @@ android {
                 implementation(projects.featureFeedUi)
                 implementation(projects.featureFeedfilterUi)
                 implementation(projects.featureGearUi)
+                implementation(projects.featureInboxUi)
                 implementation(projects.featureInvitesUi)
                 implementation(projects.featureLoginUi)
                 implementation(projects.featureMapUi)

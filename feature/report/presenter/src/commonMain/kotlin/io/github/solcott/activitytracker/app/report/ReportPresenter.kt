@@ -36,6 +36,7 @@ class ReportPresenter(private val screen: ReportScreen, private val reports: Rep
             sent = sent,
             offerBlock = screen.offerBlock,
             error = error,
+            subjectPublic = screen.target.isPublic,
             // Read here, in composition, so a note typed in a native field publishes a new state (Send follows it there).
             noteWritten = note.text.isNotBlank(),
         ) { event ->

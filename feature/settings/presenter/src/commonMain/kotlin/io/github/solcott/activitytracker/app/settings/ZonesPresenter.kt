@@ -46,7 +46,7 @@ fun ZonesPresenter(navigator: Navigator, profiles: ProfileRepository, clock: Clo
     val saving = flights.isRunning(ZonesEvent.Save)
 
     // As saved when the form was filled, for each value's setAt.
-    val saved = rememberFormSeed(loaded, form::fillOnce)?.let { it.details.training ?: TrainingDetails() }
+    val saved = rememberFormSeed(loaded, formIsSaveable = true, form::fill)?.let { it.details.training ?: TrainingDetails() }
 
     // Reading the typed text here keeps the zones live as the athlete types.
     val training = form.training()
@@ -118,11 +118,8 @@ private class Form(
     val powerModel: MutableState<String>,
     /** The `Threshold` values imports may update. A list, so it saves in a Bundle. */
     val autoUpdate: MutableState<List<String>>,
-    /** True once loaded, so a configuration change keeps what the athlete typed instead of reloading it. */
-    val filled: MutableState<Boolean>,
 ) {
-    fun fillOnce(profile: OwnProfile) {
-        if (filled.value) return
+    fun fill(profile: OwnProfile) {
         val saved = profile.details.training ?: TrainingDetails()
         thresholdHeartRate.setTextAndPlaceCursorAtEnd(saved.thresholdHeartRate?.toString().orEmpty())
         maxHeartRate.setTextAndPlaceCursorAtEnd(saved.maxHeartRate?.toString().orEmpty())
@@ -131,7 +128,6 @@ private class Form(
         heartRateModel.value = saved.heartRateZoneModel.orEmpty()
         powerModel.value = saved.powerZoneModel.orEmpty()
         autoUpdate.value = saved.autoUpdate.distinct()
-        filled.value = true
     }
 
     /** What would be saved. Blank or out-of-range thresholds and unpicked models are left out. */
@@ -166,5 +162,4 @@ private fun rememberForm(): Form =
         heartRateModel = rememberSaveable { mutableStateOf("") },
         powerModel = rememberSaveable { mutableStateOf("") },
         autoUpdate = rememberSaveable { mutableStateOf(emptyList()) },
-        filled = rememberSaveable { mutableStateOf(false) },
     )

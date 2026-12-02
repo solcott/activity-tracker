@@ -1,18 +1,22 @@
 package io.github.solcott.activitytracker.app.record
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableList
 
@@ -30,11 +34,15 @@ internal fun DuplicateWarning(
     inFileNumber: Int? = info.inBatchIndex?.plus(1),
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            ImportActivityTexts.duplicateWarning(info, inFileNumber).string(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
+        // A status, not a failure (The Status Is Ink Rule): ink muted after an icon.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlatformIcon(AppIcon.Info, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                ImportActivityTexts.duplicateWarning(info, inFileNumber).string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         val actions = ImportActivityTexts.duplicateChoices(info).map { it.action }
         AppSegmentedControl(
             actions.map { actionLabel(it) }.toImmutableList(),
@@ -70,11 +78,13 @@ internal fun PreviewDuplicate(state: ImportActivityState, preview: ImportPreview
 @Composable
 internal fun DuplicatesBanner(banner: AppText?, check: DuplicateCheck, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     if (banner == null) return
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium).padding(12.dp)) {
-        Text(banner.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-        if (ImportActivityTexts.offersRetry(check) && onRetry != null) {
-            AppTextButton(onClick = onRetry) { Text(ImportActivityTexts.retry.string()) }
-        }
+    val retry = onRetry?.takeIf { ImportActivityTexts.offersRetry(check) }
+    AppBanner(
+        AppBannerTone.Error,
+        modifier,
+        action = retry?.let { { AppTextButton(onClick = it) { Text(ImportActivityTexts.retry.string()) } } },
+    ) {
+        Text(banner.string())
     }
 }
 

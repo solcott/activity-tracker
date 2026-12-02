@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.likeStartsWith
+import io.github.solcott.activitytracker.appview.db.likeWildcards
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.ExpressionWithColumnType
@@ -13,13 +15,9 @@ import org.jetbrains.exposed.v1.core.like
  * names with a word starting with it, and names holding it anywhere. Athlete search and segment name search share them.
  */
 internal class NameMatch(q: String) {
-    val prefix: LikePattern = LikePattern.ofLiteral(q, ESCAPE) + "%"
-    val wordPrefix: LikePattern = LikePattern("% ", ESCAPE) + prefix
-    val anywhere: LikePattern = LikePattern("%", ESCAPE) + prefix
-
-    private companion object {
-        const val ESCAPE = '\\'
-    }
+    val prefix: LikePattern = likeStartsWith(q)
+    val wordPrefix: LikePattern = likeWildcards("% ") + prefix
+    val anywhere: LikePattern = likeWildcards("%") + prefix
 }
 
 /** How well a name matches a name search: the whole name, its start, a word's start, anywhere. Lower is better. */

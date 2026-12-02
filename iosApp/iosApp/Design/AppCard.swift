@@ -59,6 +59,10 @@ extension EnvironmentValues {
     /// Whether `AppProgress` draws the system's animating spinner: everywhere but snapshots, which draw it still so it is the same on
     /// every run.
     @Entry var liveSpinners = true
+
+    /// Whether a bar's items sit on the system's shared glass (`appToolbar`): everywhere but snapshots, where the glass's backdrop, which the render
+    /// server captures apart from the draw, came out a few levels apart from run to run (dev/ios-snapshot-tests).
+    @Entry var liveGlass = true
 }
 
 extension View {

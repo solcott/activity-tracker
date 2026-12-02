@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -279,7 +280,15 @@ object ActivityPageTexts {
     fun reportEvent(page: ActivityDetailPage, authorName: String): ReportingEvent.Open? {
         val activity = page.activity
         if (!offersReport(page)) return null
-        return ReportingEvent.Open(ReportTarget.Activity(activity.uri, activity.cid, activity.author.did), authorName)
+        return ReportingEvent.Open(
+            ReportTarget.Activity(
+                activity.uri,
+                activity.cid,
+                activity.author.did,
+                isPublic = activity.visibilityOrPublic == Visibility.PUBLIC,
+            ),
+            authorName,
+        )
     }
 
     val cancel: AppText = AppText.named("action_cancel")

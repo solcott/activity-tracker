@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.text
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -57,6 +58,4 @@ object DateText {
      * 5:30 PM". Read as UTC at offset 0, it formats back to its own hour and minute on the device's 12- or 24-hour clock.
      */
     fun of(dateTime: LocalDateTime): AppText = at(dateTime.toInstant(TimeZone.UTC).epochSeconds, 0)
-
-    private const val SECONDS_PER_MINUTE = 60
 }

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.location
 
 import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -23,7 +24,7 @@ data class PrivacyCircle(val latitude: Double, val longitude: Double, val radius
          */
         fun offsetCenter(latitude: Double, longitude: Double, radiusMeters: Double, random: Random = Random.Default): GeoPoint {
             val distance = radiusMeters / 2 * sqrt(random.nextDouble())
-            val bearing = 2 * PI * random.nextDouble()
+            val bearing = TAU * random.nextDouble()
             val dLat = distance * cos(bearing) / TrackMath.EARTH_RADIUS_M
             val dLon = distance * sin(bearing) / (TrackMath.EARTH_RADIUS_M * cos(latitude * PI / DEGREES_PER_HALF_TURN))
             return GeoPoint(latitude + dLat.toDegrees(), longitude + dLon.toDegrees())

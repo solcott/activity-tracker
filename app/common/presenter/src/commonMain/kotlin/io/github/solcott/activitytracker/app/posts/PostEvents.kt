@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 
 /**
  * Handles [PostEvent]s for a host presenter (feed/posts): opens navigate, a vote goes through [SegmentNames] and a like or repost
@@ -87,7 +88,10 @@ fun rememberPostEventSink(
                 is PostEvent.Report -> {
                     val post = event.post
                     currentReporting.eventSink(
-                        ReportingEvent.Open(ReportTarget.Post(post.uri, post.cid, post.author.did), post.author.shownName),
+                        ReportingEvent.Open(
+                            ReportTarget.Post(post.uri, post.cid, post.author.did, isPublic = post.visibilityOrPublic == Visibility.PUBLIC),
+                            post.author.shownName,
+                        ),
                     )
                 }
             }

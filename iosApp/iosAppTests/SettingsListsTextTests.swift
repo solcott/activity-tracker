@@ -65,9 +65,11 @@ struct SettingsListsTextTests {
 
     @Test func accountsReachSwiftWithTheirNamesAndIds() throws {
         let accounts = try #require(Samples.blockList["loaded"]).accounts.items.compactMap { $0 as? BlockListAccount }
-        #expect(accounts.map { AppPackage.getShownName($0.profile) } == ["Bob", "Carol"])
-        #expect(accounts.map { read(LabelText.shared.handle(handle: $0.profile.handle.value)) } == ["@bob.test", "@carol.test"])
-        #expect(accounts.map(\.profile.did.value) == ["did:plc:bob", "did:plc:carol"])
+        #expect(accounts.map { AppPackage.getShownName($0.profile) } == ["Bob", "Fay"])
+        #expect(accounts.map { read(LabelText.shared.handle(handle: $0.profile.handle.value)) } == ["@bob.test", "@fay.test"])
+        #expect(accounts.map(\.profile.did.value) == ["did:plc:bob", "did:plc:fay"])
+        // A block list keeps no latest activity (graph/people-lists).
+        #expect(accounts.allSatisfy { $0.profile.latestActivity == nil })
     }
 
     @Test func anUnblockInFlightABlueskyBlockAndAFailure() throws {

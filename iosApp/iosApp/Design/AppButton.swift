@@ -3,16 +3,14 @@ import SwiftUI
 /// A screen's main action: the filled button in the app's colour (ui/ios-design-system).
 ///
 /// Its label is drawn in the colour that reads on the fill (`OnAccentColor`, the theme's on-primary), since the system's white label
-/// doesn't on the dark theme's light violet. A destructive one (`role`) is filled red with the system's label instead.
+/// doesn't on the dark theme's light violet. A destructive action is never filled: it is `AppDestructiveButton`.
 struct AppButton: View {
     private let button: AppStyledButton
 
     /// `small` is the size for a list row's trailing end (Approve), and the default the size of a screen's own buttons. `wide` fills the
-    /// width it's given, and a destructive `role` fills it red (Leave's Delete my account).
-    init(
-        _ title: LocalizedStringResource, small: Bool = false, wide: Bool = false, role: ButtonRole? = nil, action: @escaping () -> Void
-    ) {
-        button = AppStyledButton(title: Text(title), filled: true, size: small ? .small : .large, wide: wide, role: role, action: action)
+    /// width it's given.
+    init(_ title: LocalizedStringResource, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: true, size: small ? .small : .large, wide: wide, action: action)
     }
 
     /// A button whose label Kotlin chose (a profile's Follow). `wide` fills the width it's given, as a bar of controls shares it
@@ -27,9 +25,9 @@ struct AppButton: View {
         button = AppStyledButton(title: Text(title), filled: filled, size: nil, wide: wide, action: action)
     }
 
-    /// A choice's button whose label Kotlin chose.
-    init(_ title: any AppText, filled: Bool, wide: Bool = false, action: @escaping () -> Void) {
-        button = AppStyledButton(title: Text(title), filled: filled, size: nil, wide: wide, action: action)
+    /// A choice's button whose label Kotlin chose, with `icon` before it (a vote given, checked).
+    init(_ title: any AppText, filled: Bool, icon: AppIcon? = nil, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: filled, size: nil, wide: wide, icon: icon, action: action)
     }
 
     var body: some View { button }
@@ -57,7 +55,26 @@ struct AppSecondaryButton: View {
     var body: some View { button }
 }
 
-/// What `AppButton` and `AppSecondaryButton` share: the app's colour filled, or tinted, at a screen's or a row's size, or with no `size`
+/// An action that removes or cuts off (Block): the system's bordered button with the destructive role, its label and tint in red,
+/// never filled, so it never takes the region's one filled action (DESIGN.md "Buttons").
+struct AppDestructiveButton: View {
+    private let button: AppStyledButton
+
+    init(_ title: LocalizedStringResource, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(
+            title: Text(title), filled: false, size: small ? .small : .large, wide: wide, role: .destructive, action: action)
+    }
+
+    /// A button whose label Kotlin chose ("Block Bob").
+    init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(
+            title: Text(title), filled: false, size: small ? .small : .large, wide: wide, role: .destructive, action: action)
+    }
+
+    var body: some View { button }
+}
+
+/// What `AppButton`, `AppSecondaryButton` and `AppDestructiveButton` share: the app's colour filled, or tinted, at a screen's or a row's size, or with no `size`
 /// at the size of the controls around it.
 private struct AppStyledButton: View {
     let title: Text
@@ -65,16 +82,19 @@ private struct AppStyledButton: View {
     let size: ControlSize?
     let wide: Bool
     var role: ButtonRole?
+    var icon: AppIcon?
     let action: () -> Void
     @Environment(\.controlSize) private var aroundSize
 
     var body: some View {
         if filled {
-            Button(role: role, action: action) { AppButtonLabel(title: title, onAccent: role != .destructive).wideLabel(wide) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(size ?? aroundSize)
+            Button(action: action) {
+                AppButtonLabel(title: title, icon: icon, onAccent: true).wideLabel(wide)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(size ?? aroundSize)
         } else {
-            Button(role: role, action: action) { title.wideLabel(wide) }
+            Button(role: role, action: action) { AppButtonLabel(title: title, icon: icon, onAccent: false).wideLabel(wide) }
                 .buttonStyle(.bordered)
                 .controlSize(size ?? aroundSize)
         }
@@ -83,14 +103,28 @@ private struct AppStyledButton: View {
 
 private struct AppButtonLabel: View {
     let title: Text
-    /// Whether the fill is the app's colour, which the label reads on; a destructive button's red takes the system's label.
+    /// Drawn before the title, when there is one.
+    let icon: AppIcon?
+    /// Whether the label sits on the app's colour fill (a filled button), else it takes the button's own tint.
     let onAccent: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         // A disabled button keeps the system's dimmed label.
         if isEnabled && onAccent {
-            title.foregroundStyle(Color(.onAccent))
+            content.foregroundStyle(Color(.onAccent))
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let icon {
+            Label {
+                title
+            } icon: {
+                Image(icon)
+            }
         } else {
             title
         }
@@ -110,6 +144,12 @@ struct AppTextButton: View {
     /// A button whose words Kotlin chose (`AppText`), such as the Trail page's Expand all or Collapse all.
     init(_ title: any AppText, action: @escaping () -> Void) {
         self.title = Text(title)
+        self.action = action
+    }
+
+    /// A button named by what it opens (a trail's name).
+    init(verbatim title: String, action: @escaping () -> Void) {
+        self.title = Text(verbatim: title)
         self.action = action
     }
 

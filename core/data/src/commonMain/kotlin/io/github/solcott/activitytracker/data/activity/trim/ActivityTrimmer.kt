@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.activity.trim
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.CardPreviewData
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.Lap
@@ -196,7 +197,6 @@ object ActivityTrimmer {
         )
     }
 
-    private const val MM_PER_M = 1000L
     private const val J_PER_KJ = 1000.0
     private const val TENTHS = 10.0
 }

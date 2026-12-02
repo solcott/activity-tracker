@@ -25,8 +25,8 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsScreen
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
@@ -38,7 +38,6 @@ import io.github.solcott.activitytracker.app.profile.BlockListScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
-import io.github.solcott.activitytracker.app.profile.FollowRequestsScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
@@ -130,8 +129,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(DiveSiteScreen(SITE), "/dive-site/did:plc:carol/3ksite"),
             LinkSample(DiveSiteRegularsScreen(SITE, "Blue Hole"), "/dive-site/did:plc:carol/3ksite/regulars", DiveSiteRegularsScreen(SITE)),
             LinkSample(StarredSegmentsScreen, "/starred-segments"),
-            LinkSample(FollowRequestsScreen, "/follow-requests"),
-            LinkSample(ActivityInvitesScreen, "/invites"),
+            LinkSample(InboxScreen, "/you/inbox"),
             LinkSample(AcceptInviteScreen("at://$BOB/${Nsid.FEED_ACTIVITY_INVITE}/3kinv"), "/invites/$BOB/3kinv"),
             LinkSample(EditProfileScreen, "/edit-profile"),
             LinkSample(UploadsScreen, "/uploads"),

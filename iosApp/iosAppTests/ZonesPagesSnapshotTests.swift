@@ -28,7 +28,7 @@ struct ZonesPagesSnapshotTests {
     func trainingZones(sample: String) throws {
         let state = try #require(Samples.trainingZones[sample] ?? Samples.trainingZonesVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { TrainingZonesView(state: state) }, size: Self.trainingSize, named: sample, precision: Snapshots.barButtons
+            of: NavigationStack { TrainingZonesView(state: state) }, size: Self.trainingSize, named: sample
         )
     }
 
@@ -36,21 +36,21 @@ struct ZonesPagesSnapshotTests {
     func defaultZones(sample: String) throws {
         let state = try #require(Samples.zones[sample] ?? Samples.zonesVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { ZonesView(state: state) }, size: Self.formSize, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { ZonesView(state: state) }, size: Self.formSize, named: sample)
     }
 
     @Test(arguments: sportSamples + sportVariants)
     func sportZones(sample: String) throws {
         let state = try #require(Samples.sportZones[sample] ?? Samples.sportZonesVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { SportZonesView(state: state) }, size: Self.formSize, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { SportZonesView(state: state) }, size: Self.formSize, named: sample)
     }
 
     @Test(arguments: privacySamples + privacyVariants)
     func privacyZones(sample: String) throws {
         let state = try #require(Samples.privacyZones[sample] ?? Samples.privacyZonesVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { PrivacyZonesView(state: state) }, size: Self.privacySize, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { PrivacyZonesView(state: state) }, size: Self.privacySize, named: sample)
     }
 
     /// Run's zones beside the list, as the column's second page: a back button in its header, Save at its trailing end.
@@ -67,7 +67,7 @@ struct ZonesPagesSnapshotTests {
                     },
                     page: page)
             },
-            size: CGSize(width: 1_024, height: 1_366), named: "sportZonesBeside", precision: Snapshots.barButtons)
+            size: CGSize(width: 1_024, height: 1_366), named: "sportZonesBeside")
     }
 
     @Test func everySampleHasASnapshot() {

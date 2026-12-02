@@ -56,6 +56,7 @@
                 <data android:pathPrefix="/starred-segments" />
                 <data android:pathPrefix="/follow-requests" />
                 <data android:pathPrefix="/invites" />
+                <data android:pathPrefix="/you" />
                 <data android:pathPrefix="/edit-profile" />
                 <data android:pathPrefix="/uploads" />
                 <data android:pathPrefix="/record" />

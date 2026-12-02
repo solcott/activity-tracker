@@ -28,7 +28,7 @@ class LeaveUiTest {
         onNodeWithText("Your gear", substring = true).assertExists()
         onNodeWithText("Your follows", substring = true).assertExists()
         onNodeWithText("comments", substring = true).performScrollTo().assertExists()
-        onNodeWithText("Your atproto account and its handle, alice.test", substring = true).performScrollTo().assertExists()
+        onNodeWithText("Your ATProto account and its handle, alice.test", substring = true).performScrollTo().assertExists()
         onNodeWithText("Bluesky posts", substring = true).performScrollTo().assertExists()
     }
 

@@ -7,6 +7,8 @@
     enum Samples {
         /// Sign-in in each state it shows, by the sample's name.
         static var login: [String: LoginState] { LoginPackage.LoginSamples.shared.all }
+        /// Create an account (auth/create-account): its hosts as their checks find them, and Another host.
+        static var createAccount: [String: CreateAccountState] { LoginPackage.CreateAccountSamples.shared.all }
 
         /// The feed's filter bar (ios-host-subcircuits): the shared samples, its picker open, and its longest words.
         static var feedFilter: [String: FeedFilterState] { FeedFilterPackage.FeedFilterSamples.shared.variants }
@@ -41,14 +43,18 @@
         static var blockList: [String: BlockListState] { ProfilePackage.BlockListSamples.shared.all }
         static var blockListVariants: [String: BlockListState] { ProfilePackage.BlockListSamples.shared.variants }
 
-        /// The follow lists and follow requests a profile opens; states beyond content loading apart.
+        /// The follow lists a profile opens; states beyond content loading apart.
         static var followList: [String: FollowListState] { ProfilePackage.FollowListSamples.shared.all }
         static var followListVariants: [String: FollowListState] { ProfilePackage.FollowListSamples.shared.variants }
-        static var followRequests: [String: FollowRequestsState] { ProfilePackage.FollowRequestsSamples.shared.all }
-        static var followRequestsVariants: [String: FollowRequestsState] { ProfilePackage.FollowRequestsSamples.shared.variants }
 
-        /// The invites list a profile opens and Add people an activity opens; states beyond content loading apart.
-        static var activityInvites: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.all }
+        /// The Inbox the athlete's own profile opens (graph/people-inbox); states beyond content loading apart.
+        static var inbox: [String: InboxState] { InboxPackage.InboxSamples.shared.all }
+        static var inboxVariants: [String: InboxState] { InboxPackage.InboxSamples.shared.variants }
+
+        /// Accounts as lists of people show them (graph/people-lists), each related to the samples' viewer, Alice, in one way.
+        static let people = ExportedKotlinPackages.io.github.solcott.activitytracker.app.fixtures.People.shared
+
+        /// Clubs: My clubs, a club page, search, invites, creating and managing one; states beyond content loading apart.
         static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
         static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
         static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
@@ -63,7 +69,8 @@
                 a, _ in a
             }
         }
-        static var activityInvitesVariants: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.variants }
+
+        /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }
         static var addPeopleVariants: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.variants }
 

@@ -14,6 +14,7 @@ colors:
   paper-grey: "#FAFAFA"
   card-white: "#FFFFFF"
   surface-container: "#EEEEEE"
+  surface-container-highest: "#E2E2E2"
   ink: "#1C1C1C"
   ink-muted: "#474747"
   outline: "#757575"
@@ -93,6 +94,12 @@ components:
     textColor: "{colors.ridgeline-violet}"
     rounded: "{rounded.full}"
     padding: "10px 12px"
+  button-destructive:
+    backgroundColor: "{colors.paper-grey}"
+    textColor: "{colors.error}"
+    rounded: "{rounded.full}"
+    padding: "10px 24px"
+    height: "40px"
   card:
     backgroundColor: "{colors.paper-grey}"
     rounded: "{rounded.xl}"
@@ -101,6 +108,16 @@ components:
     backgroundColor: "{colors.card-white}"
     rounded: "{rounded.lg}"
     padding: "16px"
+  notice:
+    backgroundColor: "{colors.paper-grey}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
+    padding: "16px"
+  numeral:
+    backgroundColor: "{colors.surface-container-highest}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.full}"
+    size: "28px"
   chip-filter:
     backgroundColor: "{colors.paper-grey}"
     textColor: "{colors.ink-muted}"
@@ -165,7 +182,7 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 ### Neutral
 - **Paper Grey** (`paper-grey`): the light background and surface. Plain grey, deliberately not violet-tinted.
 - **Card White** (`card-white`): the lowest surface container, and iOS grouped cards on light.
-- **Surface Container** (`surface-container`): the middle of the tonal ladder for sheets, bars and wells (`#F4F4F4` low to `#E2E2E2` highest).
+- **Surface Container** (`surface-container`): the middle of the tonal ladder for sheets, bars and wells (`#F4F4F4` low to `#E2E2E2` highest, `surface-container-highest`, which a numeral disc takes).
 - **Ink** (`ink`) and **Ink Muted** (`ink-muted`): primary and secondary text.
 - **Outline** (`outline`) and **Outline Variant** (`outline-variant`): field strokes and the hairline on cards and dividers.
 - **Night Ground** (`night-ground`), **Night Container** (`night-container`), **Night Ink** (`night-ink`), **Night Outline Variant** (`night-outline-variant`): the dark scheme's ground, cards, text and hairlines. Dark neutrals keep a faint violet cast, unlike the plain light greys.
@@ -189,6 +206,8 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 **The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a failure is `.error` (`Design/AppColors.swift`), a warning is muted text with an icon, and a palette (`ZoneColors`, `RouteColors`) lives in `Design/`. Photos are the exception: a full-screen photo viewer sits on black, and a mark over a photo keeps a small shadow so it reads on any picture.
 
 **The No Orange Primary Rule.** The brand primary is never orange, in this palette or any future one. Orange may appear only inside semantic palettes (zones, grades, route breaks), where it carries data.
+
+**The Status Is Ink Rule.** A status the athlete reads but doesn't act on (GPS signal, a connected sensor, an upload's stage) is ink or ink muted, an icon first and a word when it changes. Only a failure takes the error colour. Status is never violet or amber.
 
 ## Typography
 
@@ -257,6 +276,7 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Primary** (`AppButton`): a filled Ridgeline Violet pill with white label, 40px tall, 24px side padding. On iOS it's `.borderedProminent`. One per screen region: it's the main action.
 - **Secondary** (`AppSecondaryButton`): an outlined pill with a violet label. On iOS it's `.bordered`.
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
+- **Destructive** (`AppDestructiveButton`: Block, Leave, Discard): an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
 - **Disabled:** dimmed, and does nothing when tapped.
 
@@ -284,6 +304,7 @@ Every background that changes on hover, press or selection, other than buttons, 
 - **Style** (`AppTextField`): Material's outlined text field, with the label floating in the stroke and supporting text below. On iOS, `AppTextField` shows a label, the field and explanatory text.
 - **Focus:** the stroke thickens and turns Ridgeline Violet.
 - **Error:** the stroke and supporting text turn Error. The text says what's wrong ("Enter a number").
+- **Searchable choice** (`SearchableMenuField`): a choice among many (a country, a time zone) is a field showing the chosen name; typing part of a name opens a menu of what matches, and closing it puts the chosen name back.
 
 ### Lists
 - **Style** (`AppListSection`, `AppListRow`): a titled group of rows under a section heading (below). A row has a title, an optional summary of its value, and a chevron when it opens something or a trailing control. On iOS, form rows keep the picker or toggle on one line at the trailing edge while the label wraps.
@@ -305,13 +326,123 @@ The redesigns' main move: a card shows what it holds on one line and opens in pl
 - **Accessibility:** the whole line is one control with the strip's name that says whether it's open.
 - **Not a strip:** a tree of sections on a map sheet stays a list; a page link stays a row.
 
+### Choices in a strip
+- **Two short choices** (Metric / Imperial): a segmented control, in the row or in the open strip, with the chosen one's line under it.
+- **Three or more, or any label that won't fit a phone at large text:** the open strip lists the choices as rows (`AppChoiceList` over Kotlin's `ChoiceOption`s; iOS `ChoiceList`, an inline `Picker` in the strip's `DisclosureGroup`), one per choice, each with a radio (iOS: the picker's check) and a one-line description of what it means (Followers: "People who follow you"). The whole row is the tap target, and labels and lines wrap freely.
+- **Unavailable choices** stay in the list, dimmed, with why under their line (a detail wider than new activities: "Wider than who sees new activities"), so the list always shows every choice.
+- **Never** a segmented control that truncates or wraps, and never the meaning of the choices in a paragraph under them.
+- The strip's summary names the current choice. Used on Activity defaults (every audience), Segments & groups (grouping) and Privacy zones (a zone's radius, Hide start and end).
+
+### Explanations
+A setting or consent says what it does in one line under its title (`AppExplanation` over Kotlin's `ExplanationText`; iOS `Explanation`). The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, a violet text action that opens it in place with the strip motion and turns into Less. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. While a note applies (Saving…, sign in again), it stands in for the line. A page's intro is a footer-style note under a heading, not a paragraph above the cards. The line is small and muted by default; inside a notice or a numbered row it reads at body size (`style`), and a notice keeps it in ink.
+
+**The Unfolded Consequences Rule.** What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.
+
+### Settings search
+Settings opens with a search field over its cards (Compose `SearchField`; iOS the system `searchable` in the bar's drawer).
+- **What it finds:** a match is any setting on any page, found by its name or by what it controls ("heart" finds Heart rate in Activity defaults and the heart rate zones). The index is Kotlin's `SettingsIndex`; each UI hands it the index in the shown words, so a search finds what the athlete reads, ignoring case and accents, by the start of each word.
+- **How matches show:** grouped under their page's name in the list's order, each drawn as the setting itself (its strip, switch or row) from the same parts the pages use, so it can be changed in the results without opening the page, and saves, waits and fails as there. A match that is a page opens it.
+- **Nothing matches:** one line saying so, and Clear search.
+
+### Privacy zones map
+The zones as stored, on a map card: each a dashed ink circle (2px, never violet) at its stored, offset centre with its radius, its name on a surface chip at the centre, fitted to every circle whole (`ZonesMap`). Static, so a drag scrolls the page. Where no tiles load (previews, screenshots, the web) the same circles are drawn on a plain tonal ground. No zones, no map.
+
+### Live capture (signature)
+A screen used mid-effort (recording) is a map with a figures sheet, not a form.
+- **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
+- **Over the map:** back, the sport chip and the status pill (`AppStatusPill`; iOS `StatusPill`) float at the top; map actions (Recenter, camera) sit on its trailing edge, 48px round.
+- **The sheet** has three heights, and the controls stay at its bottom at every height:
+  - down: time, distance and the main control;
+  - middle: a 60px time (the recording's time with pauses left out, labelled Time; moving time is a tile) over three figures and the controls;
+  - up: figure tiles, laps and more.
+- **Controls** are 64px pills: the main action filled violet, the other outlined. Anything to describe the activity waits for the Save step.
+- **The sheet** looks and drags like the platform's own, never a hand-built panel: SwiftUI detents on iOS, and on Android, desktop and web the shared `MapSheetLayout` in Material's sheet look, since Material's bottom sheet has only two heights.
+
+### GPS status
+A target glyph with three signal bars, drawn one way on every platform (`AppGpsStatus`; iOS `GpsStatus`):
+- **Searching:** dashed outline, no bars.
+- **Weak:** ink muted, one bar.
+- **Good:** ink, three bars.
+- **Lost:** error, slashed.
+
+It sits in the status pill with any sensor beside it. A change to Weak or Lost is also said once in words in the sheet. See The Status Is Ink Rule.
+
+### Month grid
+A list of dated items that can run to months (an import batch, an imported batch) shows a month grid over it.
+- **Marks:** one per item on its day, shaped by kind: a dot for an ordinary item, a diamond for one that needs a decision. The shapes are shown in a legend under the grid.
+- **Filtering:** the grid filters, it never hides by default. Every item is listed until the athlete taps two days. The range's ends are filled violet, the days between Dusk Slate Container, and a chip naming the range (with its clear control) says how many are shown, beside Show all.
+- **Wide windows:** the grid moves into the side pane.
+
+Built once from Kotlin's `MonthGrid` (`:app-common-api`): `MonthGridCard` in Compose, `MonthGridView` natively.
+
+### Decisions lead
+When some items in a list need the athlete to choose (duplicates in an import, refused uploads), they lead:
+- a banner saying how many, whose action filters to them;
+- their own mark on any grid;
+- under that filter, each one as a decision card: the item beside what it repeats (in the log, or earlier in the same import), why it needs a look, and its choices as a segmented control with the default chosen. It becomes a menu at the largest text sizes.
+
+The list's main action then says what it will do in counts ("13 to save · 11 new · 2 combined · 1 ignored").
+
 ### Read and edit
 A read view and its edit form use the same anatomy, so a detail is in the same place in both. The read view's rows are the edit strips' title and summary without the fold: About on the profile mirrors Edit profile's strips, and Training zones mirrors the zone pages. On their own page, an owner whose detail or sports are empty sees an "Add…" row that opens the edit form; other viewers see nothing there. A read view's value wraps to the same two lines as the strip's summary.
 
+### Activity form
+One form for every way an activity comes in: the Save step after a recording, Manual activity, a single-file import, and, once it is redesigned, Edit activity, which still lays out the older `ActivityDetailsForm` (sharing its dive-site field and photo tiles, `DiveSiteField` and `PhotoTilesRow`). In order:
+1. A card of the map and figures (figures only when there's no route).
+2. Photos, with Add up to the activity's limit.
+3. Strips for Sport, Title and description, Gear, and Who sees it, each summarising its value on one line.
+
+A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
+
+Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
+
 ### Badges and audience
-- **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it.
+- **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
 - **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
 - **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
+
+### Person row
+Every list of people (search, recent searches, followers, following, the Inbox's requests and invites, Join activity's inviter, blocks and mutes) draws a person one way (`PersonRow` in `:app-common-ui`; `PersonRow` in `iosApp/iosApp/Design`), over the rules in `:app-common-api`'s `app.people` (`Relationship`, `PeopleSections`, `PeopleTexts`):
+- **Identity:** a 44px avatar, then the name in semibold (up to two lines) and the handle under it. A small badge for the relationship (Mutual, Follows you, You follow) sits beside the name where the list doesn't already say it: in search results (whose You follow and Others don't tell a mutual or a follower apart), on the Inbox's cards and on Join activity's inviter. Follow lists, sectioned by it, and recent searches and the block lists show none. It goes under a long name rather than squeezing it.
+- **What they do:** a line of their sports as icons (at most four), then their latest activity the viewer may see ("Ride · 2 days ago · 42 km", in the viewer's units, whole from 10 km or mi and to one decimal below; without how long ago when the start isn't served), in ink muted. A number keeps its unit and each " ·" its part on one line, so the line wraps only between parts. The line is left out when there's nothing the viewer may see. Recent searches and the block lists show the sports without the latest activity; a block made on Bluesky says so there ("Blocked on Bluesky") in its place.
+- **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following and Requested (the same outline, the label in ink muted), with progress while it's written; Remove (a close icon) beside it on the athlete's own removable followers; Unblock / Unmute on the block lists (none on a block made on Bluesky); a recent search's remove (a close icon); none on Join activity's inviter, whose row opens nothing and whose line says "Added you to this activity". Never a filled pill on every row.
+- **In a card:** rows share a card, split by hairlines, each filling it to its edges (Card rows).
+
+### Relationship sections
+A list of people the athlete is connected to is sectioned by how: Followers and Following by Mutual, Follows you, You follow, then Others (no relation, and the athlete's own row); search results by You follow (mutuals too), then Others. Each section has a heading with its count of what's loaded ("Mutual (2)"), and an empty section is left out; the list's own total stays under the title. A person moves sections on the next load, never while the athlete is looking: following from a row changes its button only.
+
+### Inbox
+Everything someone asks of the athlete (follow requests, activity invites, and any later kind) waits in one Inbox (`InboxScreen`, `feature/inbox`). It is reached from one entry on their own profile showing the combined count ("Inbox (3)", or no number while nothing waits and they approve followers). The page follows Decisions lead:
+- a quiet lilac banner (a low-chroma primary tint, so a card's filled action stays the loudest violet) leading with what's waiting: the numeral at title size, then "waiting" in body, read aloud as one phrase ("3 waiting"), or "Nothing waiting";
+- a heading per kind over its decision cards: the person row, what they ask ("Wants to follow you", or the activity's title over its distance and time), then Decline (outlined) and the one filled action (Approve, View); each kind loads and fails on its own;
+- one Declined fold at the end, a strip with its count, holding both kinds' declined ones under their notes.
+
+A session that can't decline says so once at the top, with Sign in again, and its cards offer the filled action alone. A new kind of request joins the Inbox rather than getting its own page.
+
+### Notices
+When the athlete is on a page for a reason (their session expired, the app needs new permissions, they just left, they must sign in again for something), the page says so in a notice: a card (16px padding, 8px between its parts) with a semibold title (titleMedium; iOS headline) and one line in ink at body size (iOS subheadline), with More for anything longer, and at most one action under it, outlined (Sign in again).
+- It takes the place of the page's intro, so the field and the main action never move. Where the page's own filled action already does what the notice asks (sign-in's Sign in again), the notice carries no action.
+- One notice at a time; the most specific wins.
+- A notice is ink. Only a failure takes the error colour, and a failure shows under what failed.
+- A fact about what's on the page is a notice under it too: Moderation's says who may see the subject and, for one that isn't public, that this look was recorded, or that the subject isn't under review.
+
+**The Notice Is Ink Rule.** A notice (why the athlete is here, what a page's subject is) is a card in ink with at most one outlined action. Only a failure takes the error colour, and it shows under what failed. A notice replaces the page's intro and never moves the field or the main action.
+
+Built once per platform: `AppNotice` (`ui/adaptive`) and `NoticeCard` (`iosApp/iosApp/Design`; `framed: false` in a grouped form's row, which is the card already). Signing in again is the shared one (`SignInAgainCard`, which a list places with `signInAgainItem`; iOS `SignInAgainNoticeRow`): "New permissions needed", its line, the error's own words under More, and Sign in again. A list's other failures stay `ErrorText` / `ErrorMessage`.
+
+### Banners
+A tonal banner (`AppBanner`, `ui/adaptive`) says something about the work right under or around it that the athlete should know or decide while they're there: a file's time zone to choose, duplicates found, thresholds a save will update, a save that stopped, a lost GPS fix.
+- **Style:** full width, the theme's medium corners, 16px by 12px padding, the text in body size. Info is the secondary container with its ink; Error is the error container with its ink. No border, no shadow.
+- **Parts:** an optional leading glyph (the lost fix's), the text (and a field, when the banner asks for a choice), and at most one text button at the trailing edge (Review, Retry, Dismiss).
+- A banner is about the work in front of the athlete; why they're on the page at all is a notice (Notices), and a failure of one field shows under that field.
+
+### Sign-in
+The first screen says what's different in three numbered promises (your activities live in your account, you choose who sees each part, leave any time), then the handle field and the filled Sign in, then "New to ATProto? Create an account" as a text link. A notice replaces the promises, and under an expiry or a sign-in-again notice the filled button reads "Sign in again". Every promise, like everything a sent report says happens next, states only what the specs guarantee.
+- **The page:** a column at most 420px wide with 24px sides: the wordmark in ink (titleMedium semibold), a semibold headline (headlineSmall; iOS title2), then one card of numbered rows split by hairlines: a numeral disc, a semibold title (titleSmall) and a muted line at body size, More where one line can't say it all.
+- **Numerals** (`AppNumeral`; iOS `NumeralDisc` and `NumberedRow`): a 28px disc on the surface's highest tone (iOS tertiary system fill, growing with the text), the number semibold in ink, never the brand colour, 12px before its row's content. A list of one is a sentence, with no numeral.
+- **At thumb height only where there's a thumb:** in a Compact window (and always on iOS) the card scrolls above a bottom part pinned over the keyboard: the field, a failure under it in the error colour, Sign in (or the waiting line with Cancel, or progress) and the link. A wider window has no thumb, so the whole column is centred, the controls under the card. Either way the link keeps its space while it's withdrawn, so waiting for the browser doesn't move the field.
+- **Create an account** opens as a sheet over sign-in: a semibold title with Cancel, an intro saying the account is made at a host, the sign-up's status under it (in the error colour only when it failed), then a section heading over the hosts as one card of rows (name, what its live check found, how sign-up works there, Sign up outlined), then Another host by address with Check outlined.
+- **A sent report** says thanks (titleLarge semibold), then under a section heading what happens next as numbered rows in a card. When blocking is offered, a card titled "Stop seeing <name>?" says what blocking does, with Done outlined beside the destructive "Block <name>" at its trailing edge; with no offer, Done is the filled, full-width action.
 
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
@@ -340,6 +471,16 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** keep cards 12px apart with 16px padding, and a heading 8px above what it names.
 - **Do** draw zones in the training-zone palette, wherever they appear.
 - **Do** add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.
+- **Do** build Save, Manual activity, a single import and Edit activity from the one activity form.
+- **Do** put items that need a decision first, with a count and a filter to them.
+- **Do** draw a status as an ink icon, and say it in words when it changes.
+- **Do** list three or more choices as rows in their strip, each with a line saying what it means.
+- **Do** fold a long explanation under More, after one line of its own, and never a destructive action's consequences.
+- **Do** draw every listed person with the person row, and section lists of connections by relationship.
+- **Do** send anything someone asks of the athlete to the Inbox.
+- **Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.
+- **Do** state on sign-in, and after a report, only what the app guarantees.
+- **Do** number steps with the grey numeral disc only when there are two or more.
 
 ### Don't:
 - **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
@@ -351,3 +492,9 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** make iOS look like Material, or Android look like iOS. Each platform keeps its own controls.
 - **Don't** let the violet drift toward blue, or use a purple for a chart's other lines: either would read as the brand or as a trail rating.
 - **Don't** tint the light neutrals violet; they're plain grey by design.
+- **Don't** put form fields on a live capture screen; they wait for the Save step.
+- **Don't** let a filter hide items by default; list everything until the athlete narrows it.
+- **Don't** squeeze long or many choices into a segmented control.
+- **Don't** draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.
+- **Don't** put a filled button on every row of a list; one filled action per card or region.
+- **Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.

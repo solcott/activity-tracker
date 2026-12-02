@@ -41,66 +41,6 @@ fun fakeInvitee(invitee: Did = Fixed.BOB, status: String = InviteStatus.PENDING)
         copy = if (status == InviteStatus.JOINED) Fixed.uri(invitee, Nsid.FEED_ACTIVITY, "3kcopy0000001") else null,
     )
 
-object ActivityInvitesSamples {
-    private val content =
-        ActivityInvitesContent(
-            pending = persistentListOf(fakeInvite(), fakeInvite(Fixed.CAROL, "3kcride000001", title = null)),
-            declined = persistentListOf(),
-        )
-
-    val all: Map<String, ActivityInvitesState>
-        get() =
-            mapOf(
-                SampleKind.LOADING to ActivityInvitesState(content = ContentStates.loading(ActivityInvitesContent())),
-                SampleKind.FAILED to ActivityInvitesState(content = ContentStates.failed(ActivityInvitesContent())),
-                SampleKind.EMPTY to ActivityInvitesState(content = ContentStates.loaded(ActivityInvitesContent())),
-                SampleKind.LOADED to ActivityInvitesState(content = ContentStates.loaded(content)),
-                SampleKind.REFRESHING to ActivityInvitesState(content = ContentStates.refreshing(content)),
-                SampleKind.REFRESH_FAILED to ActivityInvitesState(content = ContentStates.refreshFailed(content)),
-            )
-
-    /**
-     * What [all]'s content-loading states don't show: the Declined tab, listing bob's invite or nothing; bob's decline being written and
-     * the last one failed; a session that must sign in again to decline; and an activity with no distance. Kept apart from [all], whose
-     * keys are the content-loading conformance set.
-     */
-    val variants: Map<String, ActivityInvitesState>
-        get() =
-            mapOf(
-                "declined" to
-                    ActivityInvitesState(
-                        tab = ActivityInvitesTab.Declined,
-                        content =
-                            ContentStates.loaded(
-                                ActivityInvitesContent(
-                                    content.pending.drop(1).toImmutableList(),
-                                    content.pending.take(1).toImmutableList(),
-                                ),
-                            ),
-                    ),
-                "declinedEmpty" to ActivityInvitesState(tab = ActivityInvitesTab.Declined, content = ContentStates.loaded(content)),
-                "answering" to
-                    ActivityInvitesState(
-                        content = ContentStates.loaded(content),
-                        answering = persistentSetOf(content.pending.first().uri),
-                        error = UiError(UiError.Kind.AnswerActivityInvite, DataError.Network),
-                    ),
-                "needsSignIn" to ActivityInvitesState(content = ContentStates.loaded(content), needsSignIn = true),
-                "noDistance" to
-                    ActivityInvitesState(
-                        content =
-                            ContentStates.loaded(
-                                ActivityInvitesContent(
-                                    pending =
-                                        persistentListOf(
-                                            fakeInvite().copy(record = fakeActivityRecord(title = "Trainer ride", distance = null)),
-                                        ),
-                                ),
-                            ),
-                    ),
-            )
-}
-
 object AcceptInviteSamples {
     private fun state(invite: InviteView?, overlaps: Boolean = false) =
         AcceptInviteState(

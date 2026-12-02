@@ -153,3 +153,32 @@ A row that opens another page SHALL be drawn as a list row with a chevron. A row
 #### Scenario: History row
 - **WHEN** Training zones shows its link to Threshold history
 - **THEN** it is a list row with a chevron, the same height and highlight as a Settings row
+
+### Requirement: One activity form
+Saving a recording, adding an activity by hand and importing one file SHALL use one activity form. In order: a card of the activity's map and figures (figures only when it has no route), its photos with a way to add one up to the activity's limit, then strips for the sport, the title and description, the gear and who sees it, each summarising its value on one line. The same details SHALL be in the same place in each.
+
+#### Scenario: Adding a ride by hand
+- **WHEN** an athlete adds a ride by hand
+- **THEN** the form shows the ride's figures, Photos with Add, and the sport, title and description, gear and who sees it strips
+
+#### Scenario: Importing a file
+- **WHEN** an athlete imports one ride file
+- **THEN** the form shows the same anatomy with the ride's map, under a note of the file and device it came from
+
+### Requirement: Choices in a strip
+A choice of three or more options, or with any label too long for a phone at the largest text size, SHALL open in its strip as a list: one row per option with its title and a line saying what it means, the current one marked, the whole row the target. A choice of two short options MAY be a segmented control. A segmented control SHALL NOT truncate or wrap its labels.
+
+#### Scenario: Grouping at large text
+- **WHEN** an athlete with the largest text size opens the grouping strip
+- **THEN** Off, People I follow and Anyone each show in full with their lines, wrapping as needed
+
+### Requirement: Explanations fold under More
+A setting's or consent's explanation SHALL be one sentence of its own under its title, with More opening the full text in place. The consequences of a destructive action (what leaving deletes and keeps) SHALL NOT be folded.
+
+#### Scenario: Matching's explanation
+- **WHEN** an athlete reads Find segments on my activities
+- **THEN** one line says what it shares, and More opens the rest under it
+
+#### Scenario: Leaving
+- **WHEN** an athlete opens Leave Activity Tracker
+- **THEN** what will be deleted and what stays are listed in full, with nothing behind More

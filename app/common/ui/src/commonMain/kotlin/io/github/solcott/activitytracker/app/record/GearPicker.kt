@@ -62,7 +62,7 @@ fun GearPicker(field: GearField, modifier: Modifier = Modifier, enabled: Boolean
 }
 
 @Composable
-private fun GearSheet(field: GearField, onDismiss: () -> Unit) {
+internal fun GearSheet(field: GearField, onDismiss: () -> Unit) {
     AppBottomSheet(onDismiss = onDismiss, sheetState = rememberAppSheetState()) {
         AppSheetHeader(
             title = stringResource(Res.string.gear_field_choose),

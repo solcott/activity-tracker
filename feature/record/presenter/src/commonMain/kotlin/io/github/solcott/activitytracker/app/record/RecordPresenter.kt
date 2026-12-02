@@ -1,18 +1,27 @@
 package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
+import io.github.solcott.activitytracker.app.edit.DetailsEvent
+import io.github.solcott.activitytracker.app.edit.EditMedia
+import io.github.solcott.activitytracker.app.edit.PickedPhoto
+import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.app.uiErrorOf
@@ -21,23 +30,38 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
+import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.sport.SportCatalog
+import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.location.ActivityRecorder
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.GpsSignal
 import io.github.solcott.activitytracker.location.LocationTracker
+import io.github.solcott.activitytracker.location.RecordingPhoto
 import io.github.solcott.activitytracker.location.RecordingState
+import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.io.bytestring.ByteString
+
+/** A photo taken while recording, removed on the Save step: keyed by photo, so removing two in a row removes both. */
+private data class RecordedPhotoKey(val id: Long)
 
 @CircuitInject(RecordScreen::class, SessionScope::class)
 @Composable
-@Suppress("CyclomaticComplexMethod") // One branch per control of the recording.
+@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // One branch per control of the recording.
 fun RecordPresenter(
     navigator: Navigator,
     recorder: ActivityRecorder,
@@ -49,21 +73,52 @@ fun RecordPresenter(
     clock: Clock,
     profiles: ProfileRepository,
     drafts: TrimDrafts,
+    figureTiles: RecordFigureTiles,
+    recentTypes: RecentActivityTypes,
 ): RecordState {
     val did = profiles.did
     val recording by recorder.state.collectAsState()
+    val track by recorder.track.collectAsState()
+    val lastFix by recorder.lastFix.collectAsState()
+    val photos by recorder.photos.collectAsState()
     val title = rememberTextFieldState()
-    val description = rememberTextFieldState()
+    val form = rememberDetailsForm()
     var hasPermission by remember { mutableStateOf(tracker.hasPermission()) }
     var error by remember { mutableStateOf<UiError?>(null) }
     var now by remember { mutableStateOf(clock.now()) }
+    var finishing by rememberRetained { mutableStateOf(false) }
+    var saveStep by rememberRetained { mutableStateOf(false) }
+    var photoJustTaken by rememberRetained { mutableStateOf<Long?>(null) }
+    var startOnFix by rememberRetained { mutableStateOf(false) }
     val flights = rememberSingleFlight()
-    val saving = flights.isRunning(RecordEvent.Finish)
+    val saving = flights.isRunning(RecordEvent.Save)
     // GPS recording: indoor types are for manual entry and import.
     val type = typeChoices.produce(ActivityType(Sport.RUN), outdoorOnly = true)
     val gear = gearChoices.produce(type.selected)
     // Offered before there's any data: what a GPS recording holds, and Gear once there's some.
     val visibility = rememberNewActivityVisibility(defaults, gear.offering(ActivityDraft.RECORDED_CATEGORIES))
+
+    // The sport the athlete recorded last leads and is chosen (record/record-screen-layout, Recent sport first), once.
+    val recent by recentTypes.types.collectAsState(null)
+    var recentChosen by rememberSaveable { mutableStateOf(false) }
+    DisposableEffect(recent) {
+        recent
+            ?.firstOrNull { !SportCatalog.isIndoor(it) }
+            ?.let { last ->
+                if (!recentChosen && recording.status == RecordingState.Status.Idle) type.select(last)
+                recentChosen = true
+            }
+        onDispose {}
+    }
+
+    // The figure tiles chosen for this sport on this device, else its defaults.
+    val sport = type.selected.sport
+    val storedTiles by remember(sport) { figureTiles.tiles(sport) }.collectAsState(null)
+    val tiles =
+        storedTiles
+            ?.mapNotNull { token -> FigureKind.entries.firstOrNull { it.name == token } }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::figureTiles) ?: RecordTexts.defaultTiles
 
     // A paused recording is offered for trimming (feed/activity-trim) with what it suggests; recording again drops any trim, which
     // was chosen over a shorter recording.
@@ -81,15 +136,67 @@ fun RecordPresenter(
         }
     }
 
-    LaunchedEffect(recording.status) {
-        while (recording.status == RecordingState.Status.Recording) {
+    // Before Start, the signal comes from watching positions without recording them; Start waits for a fix.
+    LaunchedEffect(recording.status == RecordingState.Status.Idle && hasPermission) {
+        if (recording.status == RecordingState.Status.Idle && hasPermission) recorder.watch()
+    }
+
+    val signal = GpsSignal.of(lastFix, now)
+
+    // A Start that asked for access starts once the first fix comes in (after the composition that sees it, and only once: it clears
+    // startOnFix first).
+    SideEffect {
+        if (!startOnFix) return@SideEffect
+        if (recording.status != RecordingState.Status.Idle) {
+            startOnFix = false
+        } else if (!signal.searching) {
+            startOnFix = false
+            recorder.start(did.value)
+        }
+    }
+
+    // The clock ticks for the time and for the signal, whose fix ages between positions.
+    LaunchedEffect(Unit) {
+        while (true) {
             now = clock.now()
             delay(1_000.milliseconds)
         }
     }
 
+    // The route so far, keyed by the recording so a new point doesn't frame the map again.
+    val routeKey = recording.startedAt?.let { "recording:${it.toEpochMilliseconds()}" }
+    val route = remember(track, routeKey) { if (track.size < 2) null else RouteMap.of(TrackMath.encodePolyline(track), key = routeKey) }
+    val laps = recording.lapTotals(now)
+    val current = laps.lastOrNull()
+
+    // The Save step's photos: those taken on the way first, then those added there.
+    val taken = remember(photos) { photos.map { EditMedia.Picked(PickedPhoto(ByteString(it.bytes), it.mimeType, it.width, it.height)) } }
+    val details =
+        ActivityDetailsFields(
+            description = form.description,
+            diveSite = null,
+            media = (taken + form.media).toImmutableList(),
+            maxMedia = ActivityMedia.MAX,
+            eventSink = { event ->
+                when (event) {
+                    is DetailsEvent.RemoveMedia ->
+                        if (event.index < photos.size) {
+                            val id = photos[event.index].id
+                            flights.launch(RecordedPhotoKey(id)) { recorder.removePhoto(id) }
+                        } else {
+                            form.onEvent(DetailsEvent.RemoveMedia(event.index - photos.size))
+                        }
+                    is DetailsEvent.PhotosPicked -> {
+                        val room = ActivityMedia.MAX - photos.size - form.media.size
+                        if (room > 0) form.onEvent(DetailsEvent.PhotosPicked(event.photos.take(room).toImmutableList()))
+                    }
+                    else -> form.onEvent(event)
+                }
+            },
+        )
+
     // Read in composition, so typing over or back under a limit publishes a new state.
-    val textsFit = ActivityTextLimits.fits(title.text.toString(), description.text.toString())
+    val textsFit = ActivityTextLimits.fits(title.text.toString(), form.description.text.toString())
     return RecordState(
         status = recording.status,
         elapsed = recording.elapsed(now),
@@ -100,7 +207,6 @@ fun RecordPresenter(
         saveFailed = recording.saveFailed,
         type = type.field,
         title = title,
-        description = description,
         hasPermission = hasPermission,
         saving = saving,
         error = error,
@@ -108,14 +214,48 @@ fun RecordPresenter(
         gear = gear.field,
         textsFit = textsFit,
         trim = TrimOffer(trimOffered, applied = trimSpan != null).takeIf { trimmable },
+        finishing = finishing && recording.status != RecordingState.Status.Idle,
+        saveStep = saveStep && recording.status != RecordingState.Status.Idle,
+        signal = signal,
+        route = route,
+        position = lastFix?.let { GeoPoint(it.latitude, it.longitude) },
+        maxSpeedMps = recording.maxSpeedMps,
+        laps =
+            if (recording.laps.isEmpty()) {
+                persistentListOf()
+            } else {
+                laps
+                    .map { LapRow(it.number, it.active.inWholeSeconds, it.distanceMeters, current = it === current) }
+                    .asReversed()
+                    .toImmutableList()
+            },
+        lapSeconds = current?.active?.inWholeSeconds ?: 0,
+        lapDistanceMeters = current?.distanceMeters ?: 0.0,
+        tiles = tiles,
+        photoMarks =
+            photos
+                .mapNotNull { photo -> photo.latitude?.let { lat -> photo.longitude?.let { PhotoMark(photo.id, GeoPoint(lat, it)) } } }
+                .toImmutableList(),
+        photoCount = photos.size,
+        maxPhotos = ActivityMedia.MAX,
+        photoJustTaken = photoJustTaken?.takeIf { id -> photos.any { it.id == id } },
+        details = details,
     ) { event ->
         when (event) {
             is RecordEvent.PermissionResult -> {
                 hasPermission = event.granted
-                if (event.granted) recorder.start(did.value)
+                // The start that asked goes ahead: without GPS now, Start once there's a fix.
+                if (event.granted) {
+                    if (event.withoutGps) recorder.start(did.value) else startOnFix = true
+                }
             }
 
             RecordEvent.Start -> {
+                // Held while searching: Start without GPS is the way past it.
+                if (!signal.searching) recorder.start(did.value)
+            }
+
+            RecordEvent.StartWithoutGps -> {
                 recorder.start(did.value)
             }
 
@@ -127,20 +267,71 @@ fun RecordPresenter(
                 recorder.resume()
             }
 
+            RecordEvent.Finish -> {
+                finishing = true
+            }
+
+            RecordEvent.KeepGoing -> {
+                finishing = false
+            }
+
+            RecordEvent.SaveRide -> {
+                // The Save step stands over the recording paused, so nothing more is counted while the athlete writes.
+                if (recording.status == RecordingState.Status.Recording) recorder.pause()
+                saveStep = true
+            }
+
+            RecordEvent.Lap -> {
+                recorder.lap()
+            }
+
+            is RecordEvent.PhotoTaken -> {
+                flights.launch(RecordEvent.PhotoTaken::class) {
+                    val photo = event.photo
+                    val kept =
+                        recorder.addPhoto(
+                            RecordingPhoto(clock.now(), photo.bytes.toByteArray(), photo.mimeType, photo.width, photo.height),
+                            maxPhotos = ActivityMedia.MAX,
+                        )
+                    if (kept) photoJustTaken = recorder.photos.value.lastOrNull()?.id
+                }
+            }
+
+            RecordEvent.UndoPhoto -> {
+                val id = photoJustTaken ?: return@RecordState
+                photoJustTaken = null
+                flights.launch(RecordEvent.UndoPhoto) { recorder.removePhoto(id) }
+            }
+
+            RecordEvent.PhotoNoticeShown -> {
+                photoJustTaken = null
+            }
+
+            is RecordEvent.ChooseTile -> {
+                val chosen = tiles.map { it.kind }.toMutableList()
+                if (event.index in chosen.indices) {
+                    chosen[event.index] = event.kind
+                    flights.launch(RecordEvent.ChooseTile::class) { figureTiles.save(sport, chosen.map { it.name }) }
+                }
+            }
+
             RecordEvent.Discard -> {
                 flights.launch(RecordEvent.Discard) {
                     drafts.drop(RECORDING_DRAFT)
                     recorder.discard()
+                    finishing = false
+                    saveStep = false
                     navigator.pop()
                 }
             }
 
-            RecordEvent.Finish -> {
+            RecordEvent.Save -> {
                 if (!textsFit) return@RecordState
                 error = null
-                flights.launch(RecordEvent.Finish) {
+                flights.launch(RecordEvent.Save) {
                     // Paused and still saved: a refused publish leaves it here to try again or discard.
                     val result = recorder.finish() ?: return@launch
+                    val taken = recorder.photos.value.map { NewPhoto(it.bytes, it.mimeType, it.width, it.height) }
                     runSuspendCatching {
                         val saved =
                             activities.publish(
@@ -151,14 +342,16 @@ fun RecordPresenter(
                                             result,
                                             type.selected,
                                             title.text.toString().ifBlank { null },
-                                            description.text.toString().trim().ifEmpty { null },
+                                            form.description.text.toString().trim().ifEmpty { null },
                                         ),
                                     )
-                                    .copy(gear = gear.selected)
+                                    .copy(gear = gear.selected, photos = taken + form.newPhotos())
                                     .withVisibility(visibility.current),
                             )
                         drafts.drop(RECORDING_DRAFT)
                         recorder.finished()
+                        finishing = false
+                        saveStep = false
                         // The saved activity opens, asking whether to combine it with another of the athlete's.
                         navigator.pop()
                         navigator.goTo(ActivityDetailScreen(saved.value, suggestOnOpen = true))
@@ -168,7 +361,8 @@ fun RecordPresenter(
             }
 
             RecordEvent.Back -> {
-                navigator.pop()
+                // Back from the Save step returns to the Finish question with the recording kept.
+                if (saveStep) saveStep = false else navigator.pop()
             }
 
             RecordEvent.Trim -> {

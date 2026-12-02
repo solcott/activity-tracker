@@ -1,13 +1,16 @@
 import SwiftUI
 
 /// Who new activities and each of their detail categories are shown to unless the athlete chooses otherwise (ui/settings-layout),
-/// drawn from the states `ActivityDefaultsPresenter` publishes. A category offers only the activity's visibility or narrower. What it
-/// says that follows a rule, and when it can be changed, is Kotlin's (`VisibilityTexts`, `SettingsTexts`, `canChange`), shared with
-/// the Compose page.
+/// drawn from the states `ActivityDefaultsPresenter` publishes as a card of strips: new activities, then a strip per category, each
+/// summarising its audience and opening to the four audiences with who each is, those wider than new activities unavailable. What it
+/// says that follows a rule, and when it can be changed, is Kotlin's (`VisibilityTexts`, `SettingsTexts`, `canChange`), shared with the
+/// Compose page.
 ///
 /// Alone it is titled in the stack's bar; beside Settings' list, where it is the page shown until a row is chosen, in its own header.
 struct ActivityDefaultsView: View {
     let state: ActivityDefaultsState
+    /// The open strip: "activity", a category's token, or none.
+    @State private var open: String?
 
     var body: some View {
         Form {
@@ -21,25 +24,51 @@ struct ActivityDefaultsView: View {
         .pageTitle(Text(.settingsActivityDefaults))
     }
 
-    private func content(_ defaults: VisibilityFields) -> some View {
-        let hasCategories = !defaults.categories.elements(as: CategoryVisibility.self).isEmpty
-        return VisibilityFormSections(
-            fields: defaults, heading: Text(.settingsDefaultsActivity), activityEnabled: state.canChange,
-            categoriesEnabled: state.canChange
-        ) {
-            if !hasCategories { pageNote(defaults) }
-        } detailsNote: {
-            pageNote(defaults)
+    @ViewBuilder private func content(_ defaults: VisibilityFields) -> some View {
+        let texts = SettingsTexts.shared
+        let categories = defaults.categories.elements(as: CategoryVisibility.self)
+        Section {
+            ChoiceStripRow(
+                title: Text(.settingsDefaultsActivity), summary: Text(LabelText.shared.visibility(visibility: defaults.activity)),
+                options: texts.activityOptions(defaults: defaults), selected: defaults.activity, enabled: state.canChange,
+                isOpen: .strip("activity", of: $open)
+            ) { defaults.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }
+        }
+        if !categories.isEmpty {
+            Section {
+                let options = texts.categoryOptions(defaults: defaults)
+                ForEach(categories, id: \.category) { category in
+                    ChoiceStripRow(
+                        title: Text(VisibilityTexts.shared.categoryName(fields: defaults, category: category.category)),
+                        summary: Text(LabelText.shared.visibility(visibility: category.visibility)), options: options,
+                        selected: category.visibility, enabled: state.canChange, isOpen: .strip(category.category, of: $open),
+                        note: VisibilityTexts.shared.categoryHelp(category: category.category)
+                    ) { defaults.eventSink(VisibilityEvent.CategoryChanged(category: category.category, visibility: $0)) }
+                }
+            } header: {
+                SectionHeader(Text(.detailVisibilityHeading))
+            }
+        }
+        // The page's notes, under its last section as the shared page ends with them, then a failed save.
+        Section {
+            if let error = state.error {
+                ErrorMessage(error, layout: .row)
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                if let followers = followersExplanation(defaults, categories) {
+                    Explanation(followers)
+                }
+                SettingNote(explanation: texts.defaultsExplanation, note: texts.defaultsStatus(defaults: defaults, saving: state.saving))
+            }
         }
     }
 
-    /// What the page says last, under its last section, as the shared page ends with it: that a change is saving, why nothing can be
-    /// chosen, or that each activity can differ; and a failed save.
-    @ViewBuilder private func pageNote(_ defaults: VisibilityFields) -> some View {
-        Text(SettingsTexts.shared.defaultsNote(defaults: defaults, saving: state.saving))
-        if let error = state.error {
-            ErrorMessage(error, layout: .row)
-        }
+    /// Followers' meaning while it's chosen anywhere and anyone can follow the athlete, as the shared page says it once.
+    private func followersExplanation(_ defaults: VisibilityFields, _ categories: [CategoryVisibility]) -> ExplanationText? {
+        ([defaults.activity] + categories.map(\.visibility)).lazy
+            .compactMap { VisibilityTexts.shared.followersExplanation(selected: $0, approvesFollowers: defaults.approvesFollowers) }
+            .first
     }
 }
 

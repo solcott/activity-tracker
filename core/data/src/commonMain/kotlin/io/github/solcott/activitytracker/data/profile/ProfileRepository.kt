@@ -149,12 +149,12 @@ class ProfileRepository(
 
     /** A page of [followers] for a paged list, headed by the actor whose followers they are. */
     suspend fun followersPage(actor: String, cursor: String?): Outcome<Page<ProfileViewBasic, ProfileViewBasic>> = outcomeOf {
-        followers(actor, cursor).let { Page(it.followers, it.subject, it.cursor) }
+        followers(actor, cursor).let { Page(it.followers.map(::withOwnFollows), it.subject, it.cursor) }
     }
 
     /** A page of [follows] for a paged list, headed by the actor who follows them. */
     suspend fun followsPage(actor: String, cursor: String?): Outcome<Page<ProfileViewBasic, ProfileViewBasic>> = outcomeOf {
-        follows(actor, cursor).let { Page(it.follows, it.subject, it.cursor) }
+        follows(actor, cursor).let { Page(it.follows.map(::withOwnFollows), it.subject, it.cursor) }
     }
 
     /** The signed-in athlete's own profile record, read from their PDS (not the AppView, which may lag); null if they have none. */
@@ -302,6 +302,20 @@ class ProfileRepository(
         pendingFollows.wrote(profile.did, AtUri("at://${clients.did.value}/${Nsid.GRAPH_FOLLOW}/$rkey"), requested)
         return pendingFollows.applyTo(profile)
     }
+
+    /**
+     * Follows a listed [account], unfollows them, or cancels the request (graph/people-lists, Following from a row), as the profile's
+     * button does: reads their profile from the AppView first, for their follow policy and the follow as it stands now, and returns the
+     * viewer state the write left.
+     */
+    suspend fun toggleFollow(account: ProfileViewBasic): ProfileViewerState {
+        val current = pendingFollows.applyTo(clients.appView.query(GetProfile.method, GetProfile.Params(account.did.value)))
+        val acted = if (current.viewer?.following == null) follow(current) else unfollow(current)
+        return acted.viewer ?: ProfileViewerState()
+    }
+
+    /** [account] with the athlete's follows and unfollows of it laid over, until the AppView indexes them. */
+    fun withOwnFollows(account: ProfileViewBasic): ProfileViewBasic = pendingFollows.applyTo(account)
 
     /**
      * Unfollows [profile]'s athlete, or cancels a follow request, and returns [profile] as it now stands (not following, one fewer follower

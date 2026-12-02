@@ -24,7 +24,7 @@ struct ActivityRestSnapshotTests {
     func activityPage(sample: String) throws {
         let state = try #require(Samples.activityDetailVariants[sample])
         let page = NavigationStack { ActivityPage(state: state) }.environment(\.clock, Samples.clock)
-        assertAppSnapshot(of: page, size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page, size: Self.tall, named: sample)
     }
 
     @Test func layeredCharts() {
@@ -33,14 +33,13 @@ struct ActivityRestSnapshotTests {
 
     @Test func editCombination() {
         assertAppSnapshot(
-            of: EditCombinationSheet(page: Samples.combinedPage).environment(\.clock, Samples.clock), named: "editCombination",
-            precision: Snapshots.barButtons)
+            of: EditCombinationSheet(page: Samples.combinedPage).environment(\.clock, Samples.clock), named: "editCombination")
     }
 
     @Test(arguments: routeMaps)
     func routeMap(sample: String) throws {
         let state = try #require(Samples.routeMap[sample])
-        assertAppSnapshot(of: NavigationStack { ActivityRouteMapView(state: state) }, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: NavigationStack { ActivityRouteMapView(state: state) }, named: sample)
     }
 
     @Test(arguments: galleries)
@@ -53,7 +52,7 @@ struct ActivityRestSnapshotTests {
     func combinePicker(sample: String) throws {
         let state = try #require(Samples.combinePicker[sample])
         let picker = NavigationStack { CombinePickerView(state: state) }.environment(\.clock, Samples.clock)
-        assertAppSnapshot(of: picker, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: picker, named: sample)
     }
 }
 

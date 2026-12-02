@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
+import io.github.solcott.activitytracker.appview.db.OfficialMediaColumns
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
 import io.github.solcott.activitytracker.appview.db.PathSegments
@@ -394,7 +395,7 @@ class SegmentViews(
                 .toList()
         GetTrailReports.Output(
             trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media),
-            nextCursor(rows, limit) { "${it[TrailReports.indexedAt]}::${it[TrailReports.uri]}" },
+            nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
         )
     }
 
@@ -456,7 +457,7 @@ class SegmentViews(
 
     /** The segments [path] lists to [viewer], as [path] (the Trail page) does; `NotFound` for a path that isn't indexed. */
     private fun JdbcTransaction.listedOnPath(viewer: Did?, path: String): List<String> {
-        if (Paths.select(Paths.uri).where { Paths.uri eq path }.empty()) throw notFound("Path not found")
+        if (Paths.select(Paths.uri).where { (Paths.uri eq path) and pathServed() }.empty()) throw notFound("Path not found")
         return Segments.join(PathSegments, JoinType.INNER, Segments.uri, PathSegments.segmentUri)
             .select(Segments.uri)
             .where { (PathSegments.pathUri eq path) and onPathListed(viewer) }
@@ -468,7 +469,8 @@ class SegmentViews(
      * stretch of each of those along it (segments/path-profile); `NotFound` when not indexed.
      */
     suspend fun path(viewer: Did?, params: GetPath.Params): GetPath.Output = db.tx {
-        val row = Paths.selectAll().where { Paths.uri eq params.uri.value }.firstOrNull() ?: throw notFound("Path not found")
+        val row =
+            Paths.selectAll().where { (Paths.uri eq params.uri.value) and pathServed() }.firstOrNull() ?: throw notFound("Path not found")
         val segments =
             Segments.join(PathSegments, JoinType.INNER, Segments.uri, PathSegments.segmentUri)
                 .select(Segments.columns)
@@ -494,7 +496,7 @@ class SegmentViews(
         val uris = segments.map { it[Segments.uri] }
         if (uris.isEmpty()) return emptyList()
         // What boardOf picks for every segment and type at once, all time and everyone.
-        val visible = (SegmentEfforts.segmentUri inList uris) and effortsVisibleTo(viewer) and rankable()
+        val visible = (SegmentEfforts.segmentUri inList uris) and SegmentPlace.usesVisibleTo(viewer) and rankable()
         val picks = pathBests(visible).groupBy { it.board.segment }.mapNotNull { (_, rows) -> boardPick(viewer, rows) }
         val wanted =
             picks.flatMap { pick -> listOfNotNull(pick.board to pick.leader.first, pick.own?.let { pick.board to it.first }) }.toSet()
@@ -607,36 +609,21 @@ class SegmentViews(
             .sortedBy { (section, _) -> section.first }
             .map { (section, uris) ->
                 val row = media[section.first]
-                GetPath.SectionView(section.second, uris, row?.let(::sectionTextOf), row?.let(::sectionPhotoOf))
+                GetPath.SectionView(
+                    section.second,
+                    uris,
+                    row?.let { officialTextOf(PathSectionMedia.media, it) },
+                    row?.let { officialPhotoOf(PathSectionMedia.media, PathSectionMedia.authorDid, it) },
+                )
             }
     }
-
-    /** A [PathSectionMedia] row's description (segments/path-media); null for none. */
-    private fun sectionTextOf(row: ResultRow): OfficialTextView? =
-        officialText(
-            row[PathSectionMedia.description],
-            row[PathSectionMedia.descriptionAttribution],
-            row[PathSectionMedia.descriptionLicense],
-        )
-
-    /** A [PathSectionMedia] row's photo, linked through the media redirect (segments/path-media); null for none. */
-    private fun sectionPhotoOf(row: ResultRow): OfficialPhotoView? =
-        officialPhoto(
-            row[PathSectionMedia.authorDid],
-            row[PathSectionMedia.photoCid],
-            row[PathSectionMedia.photoAlt],
-            row[PathSectionMedia.photoWidth],
-            row[PathSectionMedia.photoHeight],
-            row[PathSectionMedia.photoAttribution],
-            row[PathSectionMedia.photoLicense],
-        )
 
     /** The views of up to [GetPaths.MAX_URIS] paths, in the order asked, leaving out those not indexed. */
     suspend fun paths(viewer: Did?, params: GetPaths.Params): GetPaths.Output {
         if (params.uris.size > GetPaths.MAX_URIS) invalidRequest("At most ${GetPaths.MAX_URIS} paths, not ${params.uris.size}")
         val asked = params.uris.map { it.value }.distinct()
         return db.tx {
-            val rows = Paths.selectAll().where { Paths.uri inList asked }.associateBy { it[Paths.uri] }
+            val rows = Paths.selectAll().where { (Paths.uri inList asked) and pathServed() }.associateBy { it[Paths.uri] }
             GetPaths.Output(pathViews(viewer, asked.mapNotNull { rows[it] }))
         }
     }
@@ -713,7 +700,7 @@ class SegmentViews(
                 bestHits(need) { size, skip ->
                     val named =
                         Paths.select(Paths.uri, Paths.name, Paths.minLatE7, Paths.maxLatE7, Paths.minLngE7, Paths.maxLngE7)
-                            .where { Paths.name.lowerCase() like match.anywhere }
+                            .where { (Paths.name.lowerCase() like match.anywhere) and pathServed() }
                             .orderByBestMatches(
                                 Paths.name,
                                 q,
@@ -755,7 +742,7 @@ class SegmentViews(
                     .map { same -> same.minWith(NAME_HIT_ORDER) }
                     .sortedWith(NAME_HIT_ORDER.thenBy { it.key })
             val (page, cursor) = offsetPageAt(ranked, offset, limit)
-            val pathRows = Paths.selectAll().where { Paths.uri inList page.filter { it.path }.map { it.key } }.toList()
+            val pathRows = Paths.selectAll().where { (Paths.uri inList page.filter { it.path }.map { it.key }) and pathServed() }.toList()
             val pathViews = pathViews(viewer, pathRows).associateBy { it.uri.value }
             val groupKeys = page.filterNot { it.path }.map { it.key }
             val members =
@@ -795,12 +782,13 @@ class SegmentViews(
     /** Segments on a path that [viewer] may find: what [nameListed] admits without a sport or a box. */
     private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sports = null, box = null)
 
-    /** The paths each of [segments] lies on. */
+    /** The served paths ([pathServed]) each of [segments] lies on. */
     private fun pathsOf(segments: List<String>): Map<String, List<String>> =
         segments
             .inChunks { chunk ->
-                PathSegments.selectAll()
-                    .where { PathSegments.segmentUri inList chunk }
+                PathSegments.join(Paths, JoinType.INNER, PathSegments.pathUri, Paths.uri)
+                    .select(PathSegments.segmentUri, PathSegments.pathUri)
+                    .where { (PathSegments.segmentUri inList chunk) and pathServed() }
                     .map { it[PathSegments.segmentUri] to it[PathSegments.pathUri] }
             }
             .groupBy({ it.first }, { it.second })
@@ -833,55 +821,37 @@ class SegmentViews(
                 // Stored cleaned, and cleaned again so a tightened rule needs no reindex (segments/trail-attributes).
                 trail = TrailAttributesSanitizer.decoded(row[Paths.trail]),
                 officialStatus = official[row[Paths.uri]],
-                description = officialTextOf(row),
-                photo = officialPhotoOf(row),
+                description = officialTextOf(Paths.media, row),
+                photo = officialPhotoOf(Paths.media, Paths.authorDid, row),
             )
         }
     }
 
-    /** A [Paths] row's official description (segments/path-media); null for none. */
-    private fun officialTextOf(row: ResultRow): OfficialTextView? =
-        officialText(row[Paths.description], row[Paths.descriptionAttribution], row[Paths.descriptionLicense])
+    /** A path's or section's official description in [columns] of [row] (segments/path-media); null for none. */
+    private fun officialTextOf(columns: OfficialMediaColumns, row: ResultRow): OfficialTextView? =
+        columns.textOf(row)?.let { OfficialTextView(it.text, it.attribution, it.license) }
 
-    private fun officialText(text: String?, attribution: String?, license: String?): OfficialTextView? =
-        if (text == null || attribution == null) null else OfficialTextView(text, attribution, license.orEmpty())
-
-    /** A [Paths] row's official photo, linked through the media redirect (segments/path-media); null for none. */
-    private fun officialPhotoOf(row: ResultRow): OfficialPhotoView? =
-        officialPhoto(
-            row[Paths.authorDid],
-            row[Paths.photoCid],
-            row[Paths.photoAlt],
-            row[Paths.photoWidth],
-            row[Paths.photoHeight],
-            row[Paths.photoAttribution],
-            row[Paths.photoLicense],
-        )
-
-    /** An official photo of [author]'s, linked through the media redirect (segments/path-media); null without a CID or credit. */
-    @Suppress("LongParameterList") // The stored columns of one photo.
-    private fun officialPhoto(
-        author: String,
-        cid: String?,
-        alt: String?,
-        width: Int?,
-        height: Int?,
-        attribution: String?,
-        license: String?,
-    ): OfficialPhotoView? {
-        if (cid == null || attribution == null) return null
-        val image =
-            ActivityMediaView.Image(
-                fullsize = media.url(author, cid),
-                alt = alt,
-                aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
-            )
-        return OfficialPhotoView(image, attribution, license.orEmpty())
-    }
+    /**
+     * A path's or section's official photo in [columns] of [row], of the importer [author]'s, linked through the media redirect
+     * (segments/path-media); null for none.
+     */
+    private fun officialPhotoOf(columns: OfficialMediaColumns, author: Column<String>, row: ResultRow): OfficialPhotoView? =
+        columns.photoOf(row)?.let { photo ->
+            val image =
+                ActivityMediaView.Image(
+                    fullsize = media.url(row[author], photo.cid),
+                    alt = photo.alt,
+                    aspectRatio = if (photo.width != null && photo.height != null) AspectRatio(photo.width, photo.height) else null,
+                )
+            OfficialPhotoView(image, photo.attribution, photo.license)
+        }
 
     /** [path]'s official photo (segments/path-media); null for none or a path that isn't indexed. */
     private fun JdbcTransaction.officialPhotoOfPath(path: String): OfficialPhotoView? =
-        Paths.selectAll().where { Paths.uri eq path }.firstOrNull()?.let(::officialPhotoOf)
+        Paths.selectAll()
+            .where { (Paths.uri eq path) and pathServed() }
+            .firstOrNull()
+            ?.let { officialPhotoOf(Paths.media, Paths.authorDid, it) }
 
     /**
      * For each path in [covered] (its segments, by path URI), the sport groups other than alpine whose segments on it are all served
@@ -1050,7 +1020,7 @@ class SegmentViews(
                     SegmentEfforts.columns +
                         listOf(Segments.uri, Segments.currentName, Segments.sport, Segments.kind, Segments.distanceM, Segments.status),
                 )
-                .where { where and effortsVisibleTo(viewer) }
+                .where { where and SegmentPlace.usesVisibleTo(viewer) }
                 .apply { order.forEach { (expression, direction) -> orderBy(expression, direction) } }
                 .let { if (limit != null) it.limit(limit) else it }
                 .toList()
@@ -1059,7 +1029,9 @@ class SegmentViews(
             val min = SegmentEfforts.elapsedS.min()
             visibleEfforts()
                 .select(min)
-                .where { (SegmentEfforts.authorDid eq author) and (SegmentEfforts.segmentUri eq segment) and effortsVisibleTo(viewer) }
+                .where {
+                    (SegmentEfforts.authorDid eq author) and (SegmentEfforts.segmentUri eq segment) and SegmentPlace.usesVisibleTo(viewer)
+                }
                 .firstOrNull()
                 ?.get(min)
         }
@@ -1121,7 +1093,7 @@ class SegmentViews(
             else (SegmentEfforts.eBike eq false) and (Activities.sport eq board)
         return (SegmentEfforts.segmentUri eq segment) and
             type and
-            effortsVisibleTo(viewer) and
+            SegmentPlace.usesVisibleTo(viewer) and
             rankable() and
             (since?.let { SegmentEfforts.startedOn greaterEq it } ?: Op.TRUE) and
             (until?.let { SegmentEfforts.startedOn less it } ?: Op.TRUE) and
@@ -1138,7 +1110,7 @@ class SegmentViews(
         val listed =
             rankedEfforts()
                 .select(SegmentEfforts.eBike, Activities.sport, count)
-                .where { (SegmentEfforts.segmentUri eq segment) and effortsVisibleTo(viewer) and rankable() }
+                .where { (SegmentEfforts.segmentUri eq segment) and SegmentPlace.usesVisibleTo(viewer) and rankable() }
                 .groupBy(SegmentEfforts.eBike, Activities.sport)
                 .map { (if (it[SegmentEfforts.eBike]) SegmentBoard.E_BIKE else it[Activities.sport]) to it[count] }
                 .filter { (type, _) -> type in SegmentBoard.all }
@@ -1275,9 +1247,6 @@ class SegmentViews(
             },
         )
     }
-
-    private fun effortsVisibleTo(viewer: Did?): Op<Boolean> =
-        SegmentEfforts.rowsVisibleTo(viewer) and visibleTo(viewer) and SegmentPlace.servedTo(viewer)
 
     /**
      * Whether [author] is the segment importer, whose segments alone may be served one-way or with a climb (segments/segment-direction).

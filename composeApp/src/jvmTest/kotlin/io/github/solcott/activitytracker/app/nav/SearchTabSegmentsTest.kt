@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import co.touchlab.kermit.Logger
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.foundation.CircuitCompositionLocals
@@ -24,11 +25,17 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchUi
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.RecentSearches
+import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -49,11 +56,15 @@ class SearchTabSegmentsTest {
 
     @Test
     fun segmentsModeOpensOnTheTabAndKeepsItsStateComingBack() = runComposeUiTest {
-        val athletes = runBlocking { AthleteSearchRepository(signedInTestSession(http, did = Did("did:plc:alice")).clients) }
+        val session = runBlocking { signedInTestSession(http, did = Did("did:plc:alice")) }
+        val athletes = AthleteSearchRepository(session.clients)
+        val profiles = ProfileRepository(session.clients, Clock.System, Logger, TrainingNarrowing {})
+        val recent =
+            RecentSearches(session.db, session.clients, FeedRepository(session.db, session.clients, LocalLikes(), Logger), Clock.System)
         val circuit =
             Circuit.Builder()
                 .addPresenter<AthleteSearchScreen, AthleteSearchState> { _, navigator, _ ->
-                    presenterOf { AthleteSearchPresenter(navigator, athletes) }
+                    presenterOf { AthleteSearchPresenter(navigator, athletes, profiles, recent) }
                 }
                 .addUi<AthleteSearchScreen, AthleteSearchState> { state, modifier -> AthleteSearchUi(state, modifier) }
                 .addPresenter<SegmentBrowseScreen, BrowseStub> { _, navigator, _ ->

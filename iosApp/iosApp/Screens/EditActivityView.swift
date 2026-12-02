@@ -19,7 +19,7 @@ struct EditActivityView: View {
                 send(EditActivityEvent.Save.shared)
             }
         }
-        .toolbar {
+        .appToolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(.actionCancel) { send(EditActivityEvent.Back.shared) }
             }

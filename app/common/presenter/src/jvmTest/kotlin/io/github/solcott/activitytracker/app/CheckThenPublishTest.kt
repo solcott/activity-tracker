@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.data.di.SpacesUnsupportedException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -90,6 +91,17 @@ class CheckThenPublishTest {
         testScheduler.advanceUntilIdle()
         assertEquals(UiError.Kind.PublishSegment, checks.error?.kind)
         assertEquals(0, published)
+    }
+
+    @Test
+    fun aPublishFailureSaysWhyWhenItCan() = runTest {
+        val flights = SingleFlight(this)
+        val checks = PublishChecks<String>()
+
+        publishAfter(flights, checks, { PublishCheck(emptyList(), remaining = 1) }) { throw SpacesUnsupportedException() }
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(UiError.Kind.SpacesUnsupported, checks.error?.kind)
     }
 
     @Test

@@ -30,7 +30,7 @@ struct RemovablePhotoTile<Picture: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 8, style: cornerStyle))
             .overlay(alignment: .topTrailing) {
                 Button(action: remove) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(.clear)
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(.white, .black.opacity(0.5))
                         .font(.title3)

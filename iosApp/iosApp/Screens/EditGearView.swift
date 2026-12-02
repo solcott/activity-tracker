@@ -54,15 +54,7 @@ struct EditGearView: View {
         .sheet(item: $choosing) { choice in
             TypeChoiceSheet(choice: choice, state: state)
         }
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            photoItem = nil
-            Task {
-                await PhotoPick.app.pick({ try await item.loadTransferable(type: Data.self) }) { photo in
-                    send(EditGearEvent.PhotoPicked(photo: photo))
-                }
-            }
-        }
+        .photoPicked($photoItem, with: PhotoPick.app) { send(EditGearEvent.PhotoPicked(photo: $0)) }
     }
 
     private var form: some View {

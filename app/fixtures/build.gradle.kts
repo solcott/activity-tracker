@@ -21,6 +21,7 @@ kotlin {
             api(projects.featureFeedApi)
             api(projects.featureFeedfilterApi)
             api(projects.featureGearApi)
+            api(projects.featureInboxApi)
             api(projects.featureInvitesApi)
             api(projects.featureLoginApi)
             api(projects.featureMapApi)

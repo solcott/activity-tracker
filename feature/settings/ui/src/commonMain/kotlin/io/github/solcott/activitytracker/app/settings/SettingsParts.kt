@@ -1,0 +1,155 @@
+package io.github.solcott.activitytracker.app.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.ExplanationText
+import io.github.solcott.activitytracker.app.ui.ChoiceOptions
+import io.github.solcott.activitytracker.app.ui.Explanation
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.string
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+
+/**
+ * The pieces Settings' pages and its search results share (DESIGN.md "Strips", "Choices in a strip", "Explanations"), so a setting looks
+ * the same wherever it is changed.
+ */
+
+/** A titled card of rows: [title] above it as a group's heading (none for a card that needs none), [content] inside it. */
+@Composable
+internal fun SettingsCard(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier) {
+        title?.let { AppSectionHeader(it, gap = AppSectionHeaderGap) }
+        AppStripCard(content = content)
+    }
+}
+
+/** A row of a card of rows opening a page: [title] over [summary], and the chevron of a page link. */
+@Composable
+internal fun PageRow(title: String, summary: String?, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
+    AppListRow(
+        title,
+        modifier,
+        summary = summary,
+        onClick = onClick,
+        selected = selected,
+        placement = HighlightPlacement.Fill,
+        trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+    )
+}
+
+/**
+ * A setting's switch in a card of rows, with what it does in one line and More ([explanation]); [note] (saving, sign in again) stands in
+ * for the line while it applies.
+ */
+@Composable
+internal fun SettingSwitch(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    explanation: ExplanationText?,
+    note: AppText?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        AppSwitchRow(title, checked, onCheckedChange, enabled = enabled, placement = HighlightPlacement.Fill)
+        SettingNote(explanation, note)
+    }
+}
+
+/**
+ * A choice in a strip of a card ([AppSummaryStrip]): [title] over the chosen option ([summary]), opening to [options] as a list, each with
+ * its line, the current one [selected]. [note] (saving, why it can't change) and [explanation] go under the choices.
+ */
+@Composable
+@Suppress("LongParameterList") // A strip's text, its choices and their state, and whether it's open.
+internal fun ChoiceStrip(
+    title: String,
+    summary: String,
+    options: ImmutableList<ChoiceOption>,
+    selected: String,
+    enabled: Boolean,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    note: AppText? = null,
+    explanation: ExplanationText? = null,
+) {
+    AppSummaryStrip(title, summary, isOpen, onToggle, modifier) {
+        ChoiceOptions(options, selected, onSelect, enabled = enabled)
+        if (note != null || explanation != null) SettingNote(explanation, note, inCard = false)
+    }
+}
+
+/**
+ * Two short choices ([options]: Metric and Imperial) in a card's row: [title], a segmented control, and [note] or the chosen one's line.
+ */
+@Composable
+internal fun SegmentedSetting(
+    title: String,
+    options: ImmutableList<ChoiceOption>,
+    selected: String,
+    enabled: Boolean,
+    onSelect: (String) -> Unit,
+    note: AppText?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.padding(vertical = 12.dp)) {
+        Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
+        AppSegmentedControl(
+            options.map { it.title.string() }.toImmutableList(),
+            options.indexOfFirst { it.key == selected },
+            onSelect = { onSelect(options[it].key) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+        val line = note ?: options.firstOrNull { it.key == selected }?.line
+        line?.let {
+            Text(
+                it.string(),
+                Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * Under a setting: [note] while one applies (saving, sign in again), else its [explanation]; nothing when neither. In a card of rows it
+ * leaves the row's 12dp bottom inset, less the 8dp a More link's own touch inset already adds below it ([inCard]).
+ */
+@Composable
+internal fun SettingNote(explanation: ExplanationText?, note: AppText?, modifier: Modifier = Modifier, inCard: Boolean = true) {
+    val bottom = if (!inCard) 0.dp else if (note == null && explanation?.more != null) 4.dp else 12.dp
+    when {
+        note != null ->
+            Text(
+                note.string(),
+                modifier.padding(bottom = bottom),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        explanation != null -> Explanation(explanation, modifier.padding(bottom = bottom))
+    }
+}

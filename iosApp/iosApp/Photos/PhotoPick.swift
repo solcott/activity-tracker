@@ -41,3 +41,36 @@ extension PhotoPickOf where Photo == PickedPhoto {
         }
     }
 }
+
+extension View {
+    /// A form's library pick of one photo: once `item` is picked it is cleared for the next pick, and its image compressed with `pick`
+    /// and handed to `send` (the form's own event); nothing when it isn't a picture.
+    func photoPicked<Photo>(
+        _ item: Binding<PhotosPickerItem?>, with pick: PhotoPickOf<Photo>, send: @escaping (Photo) -> Void
+    ) -> some View {
+        onChange(of: item.wrappedValue) { _, picked in
+            guard let picked else { return }
+            item.wrappedValue = nil
+            Task {
+                await pick.pick({ try await picked.loadTransferable(type: Data.self) }, send: send)
+            }
+        }
+    }
+
+    /// A form's library pick of several photos: once `items` are picked they are cleared for the next pick, `preparing` holds while
+    /// they compress (`PhotoPick.app`), and the pictures among them go to `send` together, as the shared form sends them.
+    func photosPicked(
+        _ items: Binding<[PhotosPickerItem]>, preparing: Binding<Bool>, send: @escaping ([PickedPhoto]) -> Void
+    ) -> some View {
+        onChange(of: items.wrappedValue) { _, picked in
+            guard !picked.isEmpty else { return }
+            items.wrappedValue = []
+            preparing.wrappedValue = true
+            Task {
+                let photos = await PhotoPick.app.pickAll(picked)
+                preparing.wrappedValue = false
+                if !photos.isEmpty { send(photos) }
+            }
+        }
+    }
+}

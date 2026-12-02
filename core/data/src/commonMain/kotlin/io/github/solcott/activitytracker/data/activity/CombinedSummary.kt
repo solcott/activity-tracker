@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.activityfile.PerSecond
 import io.github.solcott.activitytracker.data.streams.StreamAnalytics
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
@@ -176,9 +178,6 @@ internal object CombinedSummary {
     /** Average cadence while pedalling or stepping: devices leave out the zeros of coasting and standing. */
     private fun cadence(streams: ActivityStreamData?): Int? =
         streams?.let { channel(it, StreamChannel.CADENCE) }?.filter { it > 0 }?.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
-
-    private const val CM_PER_M = 100
-    private const val MM_PER_M = 1000L
 }
 
 /** A combined activity's legs: none when its members were all recorded at the same time, one per group of them otherwise. */
@@ -235,8 +234,6 @@ internal object CombinedLegs {
         val within = time.indices.filter { time[it] in group.from..group.to }.mapNotNull { distance[it] }
         return if (within.size < 2) null else (within.last() - within.first()) / CM_PER_M
     }
-
-    private const val CM_PER_M = 100
 }
 
 /** A combined activity's [member] that [CombinedSummary.pick] chose for a field, and its [value] there. */

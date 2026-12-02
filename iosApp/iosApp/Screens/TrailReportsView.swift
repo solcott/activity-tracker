@@ -180,18 +180,10 @@ struct TrailPhotosView: View {
                 Text(verbatim: alt).font(.footnote).foregroundStyle(.white.opacity(0.7)).lineLimit(4)
             }
             HStack(spacing: 20) {
-                Button {
-                    send(TrailPhotosEvent.OpenReport.shared)
-                } label: {
-                    Text(.trailPhotoSeeReport).font(.subheadline.weight(.semibold))
-                }
-                Button {
-                    send(TrailPhotosEvent.OpenSegment.shared)
-                } label: {
-                    Text(.trailPhotoSeeSegment).font(.subheadline.weight(.semibold))
-                }
+                AppTextButton(.trailPhotoSeeReport) { send(TrailPhotosEvent.OpenReport.shared) }
+                AppTextButton(.trailPhotoSeeSegment) { send(TrailPhotosEvent.OpenSegment.shared) }
             }
-            .buttonStyle(.borderless)
+            .font(.subheadline.weight(.semibold))
             .padding(.top, 4)
         }
         .galleryCaption()

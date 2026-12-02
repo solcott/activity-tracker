@@ -3,9 +3,11 @@ package io.github.solcott.activitytracker.data.recording
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.RecordingEvent
+import io.github.solcott.activitytracker.location.RecordingPhoto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -52,5 +54,25 @@ class RoomRecordingJournalTest {
 
         assertNull(journal.unfinished("did:plc:alice"))
         assertEquals(emptyList(), db.recordings().events(id))
+    }
+
+    @Test
+    fun lapsAndPhotosAreKeptUntilDeleted() = runTest {
+        val id = journal.begin("did:plc:alice", start)
+        journal.append(id, RecordingEvent.Lap(start + 90.seconds))
+        val photoId = journal.addPhoto(id, RecordingPhoto(start + 60.seconds, byteArrayOf(9, 8, 7), "image/webp", 4, 3, 45.0, 7.0))
+        journal.addPhoto(id, RecordingPhoto(start + 70.seconds, byteArrayOf(1), "image/webp", 1, 1))
+
+        val saved = journal.unfinished("did:plc:alice")!!
+        assertEquals(listOf(RecordingEvent.Lap(start + 90.seconds)), saved.events)
+        assertEquals(2, saved.photos.size)
+        assertTrue(saved.photos.first().bytes.contentEquals(byteArrayOf(9, 8, 7)))
+        assertEquals(45.0, saved.photos.first().latitude)
+
+        journal.removePhoto(photoId)
+        assertEquals(1, journal.unfinished("did:plc:alice")!!.photos.size)
+
+        journal.delete(id)
+        assertEquals(emptyList(), db.recordings().photos(id))
     }
 }

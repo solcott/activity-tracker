@@ -47,6 +47,7 @@ class AccountPresenterTest {
                     SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
                     repos.exports,
                     repos.dataExporter,
+                    repos.profiles,
                 )
             },
         ) {

@@ -1,5 +1,22 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.CliktError
+import com.github.ajalt.clikt.core.PrintHelpMessage
+import com.github.ajalt.clikt.core.UsageError
+import com.github.ajalt.clikt.core.parse
+import com.github.ajalt.clikt.core.subcommands
+import com.github.ajalt.clikt.parameters.arguments.argument
+import com.github.ajalt.clikt.parameters.arguments.optional
+import com.github.ajalt.clikt.parameters.options.OptionWithValues
+import com.github.ajalt.clikt.parameters.options.RawOption
+import com.github.ajalt.clikt.parameters.options.convert
+import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.multiple
+import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.options.transformAll
+import com.github.ajalt.clikt.parameters.options.validate
+import com.github.ajalt.clikt.parameters.types.file
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import io.ktor.client.HttpClient
@@ -9,7 +26,7 @@ import java.io.IOException
 import kotlin.system.exitProcess
 import kotlinx.coroutines.runBlocking
 
-/** The importer's commands, parsed by hand: a few subcommands don't need a CLI library. */
+/** The importer's commands, as the help every malformed command line prints. */
 private const val USAGE =
     """Usage: segment-importer <command>
 
@@ -64,15 +81,15 @@ private val LANGUAGE = Regex("[a-z]{2}")
 fun main(args: Array<String>) {
     val command =
         try {
-            parse(args.toList())
+            parseOrFail(args.toList())
         } catch (e: DatasetMapping.Invalid) {
             System.err.println("Can't use this mapping: ${e.message}")
             exitProcess(1)
+        } catch (e: CliktError) {
+            (e as? UsageError)?.message?.let(System.err::println)
+            System.err.println(USAGE)
+            exitProcess(2)
         }
-    if (command == null) {
-        System.err.println(USAGE)
-        exitProcess(2)
-    }
     when (command) {
         is Command.Extract ->
             extract(
@@ -159,92 +176,136 @@ internal sealed interface Command {
 
 /** [args] as a [Command], or null when they don't make one; [DatasetMapping.Invalid] when a `--dataset` mapping can't be used. */
 internal fun parse(args: List<String>): Command? =
-    when (args.firstOrNull()) {
-        "extract" -> parseExtract(args.drop(1))
-        "extract-sites" -> parseExtractSites(args.drop(1))
-        "stage" -> args.drop(1).singleOrNull()?.takeUnless { it.startsWith("--") }?.let { Command.Stage(File(it)) }
-        "publish" -> parsePublish(args.drop(1))
-        "refine" -> args.drop(1).singleOrNull()?.takeUnless { it.startsWith("--") }?.let { Command.Refine(File(it)) }
-        "publish-paths" -> parsePublishPaths(args.drop(1))
-        "publish-sites" -> args.drop(1).singleOrNull()?.takeUnless { it.startsWith("--") }?.let { Command.PublishSites(File(it)) }
-        "handoff" -> Command.Handoff.takeIf { args.size == 1 }
-        else -> null
+    try {
+        parseOrFail(args)
+    } catch (_: CliktError) {
+        null
     }
 
-@Suppress("ReturnCount", "CyclomaticComplexMethod") // Each way the arguments can fail to make a command.
-private fun parseExtract(args: List<String>): Command.Extract? {
-    val options = mutableMapOf<String, String>()
-    val agency = mutableListOf<AgencyDataset>()
-    val positional = mutableListOf<String>()
-    var i = 0
-    while (i < args.size) {
-        val arg = args[i]
-        if (arg.startsWith("--")) {
-            val value = args.getOrNull(i + 1) ?: return null
-            if (arg == "--agency") {
-                val rules = AgencyRules.ofKind(value.substringBefore('=', "")) ?: return null
-                agency += AgencyDataset(rules, File(value.substringAfter('=').takeIf { it.isNotEmpty() } ?: return null))
-            } else if (arg == "--dataset") {
-                val mapping = value.substringBefore('=', "").takeIf { it.isNotEmpty() } ?: return null
-                val file = value.substringAfter('=').takeIf { it.isNotEmpty() && '=' in value } ?: return null
-                agency += AgencyDataset(MappedRules(DatasetMapping.read(File(mapping))), File(file))
-            } else if (options.put(arg, value) != null) {
-                return null
+/** [args] as a [Command]; a [CliktError] saying why when they don't make one, [DatasetMapping.Invalid] for a mapping that can't be used. */
+private fun parseOrFail(args: List<String>): Command {
+    var parsed: Command? = null
+    val found: (Command) -> Unit = { parsed = it }
+    Importer()
+        .subcommands(
+            ExtractCommand(found),
+            ExtractSitesCommand(found),
+            FileCommand("stage", found, Command::Stage),
+            PublishCommand(found),
+            FileCommand("refine", found, Command::Refine),
+            PublishPathsCommand(found),
+            FileCommand("publish-sites", found, Command::PublishSites),
+            HandoffCommand(found),
+        )
+        .parse(args)
+    return parsed ?: throw PrintHelpMessage(null)
+}
+
+/** The importer: one of its subcommands, each of which reports what it parsed to the caller rather than running it. */
+private class Importer : CliktCommand(name = "segment-importer") {
+    override fun run() = Unit
+}
+
+/** A subcommand that parses into a [Command] and hands it to [found]. */
+private abstract class ParsedCommand(name: String, private val found: (Command) -> Unit) : CliktCommand(name) {
+    abstract fun command(): Command
+
+    final override fun run() = found(command())
+}
+
+/** An option given at most once: a second use is an error rather than the last one winning. */
+private fun <EachT : Any, ValueT> OptionWithValues<EachT?, EachT, ValueT>.once() = transformAll { values ->
+    if (values.size > 1) fail("given more than once")
+    values.singleOrNull()
+}
+
+/** An option given exactly once. Clikt's `required` and `default` would let a repeat's last value win, so they aren't used. */
+private fun RawOption.requiredOnce() =
+    transformAll(showAsRequired = true) { values ->
+        if (values.size != 1) fail(if (values.isEmpty()) "missing" else "given more than once")
+        values.single()
+    }
+
+/** `--region <id>`, required once: lower-case letters, digits and dashes. */
+private fun RawOption.region() =
+    requiredOnce().validate { require(REGION_ID.matches(it)) { "a region id is lower-case letters, digits and dashes" } }
+
+/** `stage`, `refine` and `publish-sites`: one file and nothing else. */
+private class FileCommand(name: String, found: (Command) -> Unit, private val make: (File) -> Command) : ParsedCommand(name, found) {
+    private val file by argument().file()
+
+    override fun command() = make(file)
+}
+
+private class ExtractCommand(found: (Command) -> Unit) : ParsedCommand("extract", found) {
+    private val pbf by argument().file().optional()
+    private val agency by
+        option("--agency")
+            .convert { value ->
+                val rules = AgencyRules.ofKind(value.substringBefore('=', "")) ?: fail("an unknown agency kind")
+                AgencyDataset(rules, File(value.substringAfter('=').takeIf { it.isNotEmpty() } ?: fail("no file")))
             }
-            i += 2
-        } else {
-            positional += arg
-            i++
-        }
+            .multiple()
+    private val mapped by
+        option("--dataset")
+            .convert { value ->
+                val mapping = value.substringBefore('=', "").takeIf { it.isNotEmpty() } ?: fail("no mapping")
+                File(mapping) to File(value.substringAfter('=').takeIf { it.isNotEmpty() && '=' in value } ?: fail("no file"))
+            }
+            .multiple()
+    private val region by option("--region").region()
+    private val out by option("--out").requiredOnce()
+    private val language by option("--lang").once().validate { require(LANGUAGE.matches(it)) { "a two-letter code" } }
+    private val paths by option("--paths").once()
+    private val terrain by option("--terrain").once()
+    private val terrainZoom by option("--terrain-zoom").convert { it.toIntOrNull() ?: fail("a whole number") }.once()
+    private val refBridgeM by
+        option("--ref-bridge-m").convert { it.toIntOrNull()?.takeIf { m -> m > 0 } ?: fail("a positive number") }.once()
+
+    override fun command(): Command {
+        if (pbf == null && agency.isEmpty() && mapped.isEmpty()) throw UsageError("an extract, an agency dataset or a mapped dataset")
+        val zoom = terrainZoom
+        if (zoom != null && (terrain == null || zoom !in 1..TerrainTiles.MAX_ZOOM))
+            throw UsageError("--terrain-zoom needs --terrain, 1 to ${TerrainTiles.MAX_ZOOM}")
+        // Mappings are read last, once the command line is known to be well formed: one that can't be used ends the run. Agency
+        // datasets come first, as DatasetPrecedence ranks them anyway.
+        val datasets = agency + mapped.map { (mapping, file) -> AgencyDataset(MappedRules(DatasetMapping.read(mapping)), file) }
+        return Command.Extract(
+            pbf,
+            datasets,
+            region,
+            File(out),
+            language ?: "en",
+            paths?.let(::File),
+            terrain?.let(::File),
+            zoom ?: TerrainTiles.DEFAULT_ZOOM,
+            refBridgeM ?: TrailBuilder.DEFAULT_REF_BRIDGE_M.toInt(),
+        )
     }
-    if (positional.size > 1 || (positional.isEmpty() && agency.isEmpty())) return null
-    val region = options["--region"]?.takeIf { REGION_ID.matches(it) } ?: return null
-    val out = options["--out"] ?: return null
-    val language = options["--lang"] ?: "en"
-    if (!LANGUAGE.matches(language)) return null
-    if (options.keys.any { it !in setOf("--region", "--out", "--lang", "--paths", "--terrain", "--terrain-zoom", "--ref-bridge-m") }) {
-        return null
-    }
-    val refBridgeM = options["--ref-bridge-m"]?.let { it.toIntOrNull()?.takeIf { m -> m > 0 } ?: return null }
-    val zoom = options["--terrain-zoom"]?.let { it.toIntOrNull()?.takeIf { z -> z in 1..TerrainTiles.MAX_ZOOM } ?: return null }
-    if (zoom != null && "--terrain" !in options) return null
-    return Command.Extract(
-        positional.singleOrNull()?.let(::File),
-        agency,
-        region,
-        File(out),
-        language,
-        options["--paths"]?.let(::File),
-        options["--terrain"]?.let(::File),
-        zoom ?: TerrainTiles.DEFAULT_ZOOM,
-        refBridgeM ?: TrailBuilder.DEFAULT_REF_BRIDGE_M.toInt(),
-    )
 }
 
-/** An extract, then `--region <id>` and `--out <sites.ndjson>`, each once and in any order. */
-private fun parseExtractSites(args: List<String>): Command.ExtractSites? {
-    val pbf = args.firstOrNull()?.takeUnless { it.startsWith("--") }
-    val rest = args.drop(1)
-    val options = rest.chunked(2).filter { it.size == 2 }.associate { (name, value) -> name to value }
-    val wellFormed = rest.size % 2 == 0 && options.size == rest.size / 2 && options.keys == setOf("--region", "--out")
-    val region = options["--region"]?.takeIf { pbf != null && wellFormed && REGION_ID.matches(it) }
-    return region?.let { Command.ExtractSites(File(requireNotNull(pbf)), it, File(options.getValue("--out"))) }
+private class ExtractSitesCommand(found: (Command) -> Unit) : ParsedCommand("extract-sites", found) {
+    private val pbf by argument().file()
+    private val region by option("--region").region()
+    private val out by option("--out").requiredOnce()
+
+    override fun command() = Command.ExtractSites(pbf, region, File(out))
 }
 
-/** `--region <id>`, then optionally `--all <candidates.ndjson>`, each once and in any order. */
-private fun parsePublish(args: List<String>): Command.Publish? {
-    val options = args.chunked(2).filter { it.size == 2 }.associate { (name, value) -> name to value }
-    val wellFormed = args.size % 2 == 0 && options.size == args.size / 2 && options.keys.all { it in setOf("--region", "--all") }
-    val region = options["--region"]?.takeIf { wellFormed && REGION_ID.matches(it) }
-    return region?.let { Command.Publish(it, options["--all"]?.let(::File)) }
+private class PublishCommand(found: (Command) -> Unit) : ParsedCommand("publish", found) {
+    private val region by option("--region").region()
+    private val all by option("--all").once()
+
+    override fun command() = Command.Publish(region, all?.let(::File))
 }
 
-/** A paths file, then optionally `--rewrite`. */
-private fun parsePublishPaths(args: List<String>): Command.PublishPaths? {
-    val file = args.firstOrNull()?.takeUnless { it.startsWith("--") } ?: return null
-    return when (args.drop(1)) {
-        emptyList<String>() -> Command.PublishPaths(File(file))
-        listOf("--rewrite") -> Command.PublishPaths(File(file), rewrite = true)
-        else -> null
-    }
+private class PublishPathsCommand(found: (Command) -> Unit) : ParsedCommand("publish-paths", found) {
+    private val file by argument().file()
+    private val rewrite by option("--rewrite").flag()
+
+    override fun command() = Command.PublishPaths(file, rewrite)
+}
+
+private class HandoffCommand(found: (Command) -> Unit) : ParsedCommand("handoff", found) {
+    override fun command() = Command.Handoff
 }

@@ -173,7 +173,7 @@ struct ActivityExportSheet: View {
             }
             .navigationTitle(Text(texts.exportTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
@@ -182,12 +182,9 @@ struct ActivityExportSheet: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button {
+                    AppBarAction(texts.exportAction(export: export), busy: export.busy, smallSpinner: true) {
                         if let event = texts.exportEvent(export: export, selected: Int32(selected)) { send(event) }
-                    } label: {
-                        Text(texts.exportAction(export: export))
                     }
-                    .disabled(export.busy)
                 }
             }
         }

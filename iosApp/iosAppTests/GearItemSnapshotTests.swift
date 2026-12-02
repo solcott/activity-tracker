@@ -25,21 +25,20 @@ struct GearItemSnapshotTests {
     @Test(arguments: samples)
     func gear(sample: String) throws {
         let state = try #require(Samples.gear[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test(arguments: variants.filter { $0 != "linked" })
     func gearVariant(sample: String) throws {
         let state = try #require(Samples.gearVariants[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test(arguments: ["replacing", "mountingNone"])
     func mountSheet(sample: String) throws {
         let picker = try #require(Samples.gearVariants[sample]?.picker)
         assertAppSnapshot(
-            of: MountSheet(picker: picker, send: { _ in }), size: CGSize(width: 393, height: 420), named: sample,
-            precision: Snapshots.barButtons)
+            of: MountSheet(picker: picker, send: { _ in }), size: CGSize(width: 393, height: 420), named: sample)
     }
 
     @Test func unmountSheet() throws {
@@ -49,7 +48,7 @@ struct GearItemSnapshotTests {
         let initial = try #require(state.unmountInitialDay(now: Samples.clock.now, zone: zone))
         assertAppSnapshot(
             of: UnmountSheet(firstDay: first, initialDay: initial, send: { _ in }),
-            size: CGSize(width: 393, height: 560), named: "unmounting", precision: Snapshots.barButtons)
+            size: CGSize(width: 393, height: 560), named: "unmounting")
     }
 
     @Test func everySampleHasASnapshot() {

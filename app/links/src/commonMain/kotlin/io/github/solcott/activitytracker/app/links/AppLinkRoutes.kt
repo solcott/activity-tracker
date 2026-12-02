@@ -27,8 +27,8 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsScreen
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.login.LoginScreen
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
@@ -41,7 +41,6 @@ import io.github.solcott.activitytracker.app.profile.BlockListScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
-import io.github.solcott.activitytracker.app.profile.FollowRequestsScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
@@ -97,6 +96,7 @@ object AppLinkRoutes {
             STARRED_SEGMENTS,
             FOLLOW_REQUESTS,
             INVITES,
+            YOU,
             EDIT_PROFILE,
             UPLOADS,
             RECORD,
@@ -138,7 +138,9 @@ object AppLinkRoutes {
             TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> trail(uri, tail, query) }
             DIVE_SITE -> place(rest, Nsid.FEED_DIVE_SITE, resolve) { uri, tail -> diveSite(uri, tail) }
             STARRED_SEGMENTS -> you(StarredSegmentsScreen).takeIf { rest.isEmpty() }
-            FOLLOW_REQUESTS -> you(FollowRequestsScreen).takeIf { rest.isEmpty() }
+            // The Inbox's own path, and the old Follow requests one, which it replaced (graph/people-inbox).
+            YOU -> you(InboxScreen).takeIf { rest == listOf(INBOX) }
+            FOLLOW_REQUESTS -> you(InboxScreen).takeIf { rest.isEmpty() }
             INVITES -> invites(rest, resolve)
             EDIT_PROFILE -> you(EditProfileScreen).takeIf { rest.isEmpty() }
             UPLOADS -> here(UploadsScreen).takeIf { rest.isEmpty() }
@@ -223,8 +225,7 @@ object AppLinkRoutes {
             is DiveSiteScreen -> placed(screen.uri, Nsid.FEED_DIVE_SITE, DIVE_SITE)
             is DiveSiteRegularsScreen -> placed(screen.uri, Nsid.FEED_DIVE_SITE, DIVE_SITE, REGULARS)
             StarredSegmentsScreen -> AppLink.of(STARRED_SEGMENTS)
-            FollowRequestsScreen -> AppLink.of(FOLLOW_REQUESTS)
-            ActivityInvitesScreen -> AppLink.of(INVITES)
+            InboxScreen -> AppLink.of(YOU, INBOX)
             is AcceptInviteScreen -> placed(screen.invite, Nsid.FEED_ACTIVITY_INVITE, INVITES)
             EditProfileScreen -> AppLink.of(EDIT_PROFILE)
             UploadsScreen -> AppLink.of(UPLOADS)
@@ -386,15 +387,16 @@ object AppLinkRoutes {
 
     private suspend fun invites(rest: List<String>, resolve: suspend (String) -> String?): LinkPlan? =
         when (rest.size) {
-            0 -> you(ActivityInvitesScreen)
+            // The old Activity invites path opens the Inbox, which replaced it (graph/people-inbox); an invite opens over it.
+            0 -> you(InboxScreen)
             2 -> {
                 val did = if (rest[0].isDid()) rest[0] else resolve(rest[0])
                 did?.let {
                     LinkPlan(
                         LinkTab.You,
-                        listOf(ActivityInvitesScreen, AcceptInviteScreen(AtUri.of(Did(it), Nsid.FEED_ACTIVITY_INVITE, rest[1]).value)),
+                        listOf(InboxScreen, AcceptInviteScreen(AtUri.of(Did(it), Nsid.FEED_ACTIVITY_INVITE, rest[1]).value)),
                     )
-                } ?: you(ActivityInvitesScreen)
+                } ?: you(InboxScreen)
             }
             else -> null
         }
@@ -503,6 +505,8 @@ object AppLinkRoutes {
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"
+    private const val YOU = "you"
+    private const val INBOX = "inbox"
     private const val EDIT_PROFILE = "edit-profile"
     private const val UPLOADS = "uploads"
     private const val RECORD = "record"

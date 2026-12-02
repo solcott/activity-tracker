@@ -3,9 +3,11 @@ plugins { id("activitytracker.feature.presenter") }
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // The gear list and the blocked and muted lists, which a search's matches open.
+            implementation(projects.featureGearApi)
             // Moderation, which Settings opens full width; its pages come from the UI's rows.
             implementation(projects.featureModerationApi)
+            implementation(projects.featureProfileApi)
         }
-        jvmTest.dependencies { implementation(projects.featureGearApi) }
     }
 }

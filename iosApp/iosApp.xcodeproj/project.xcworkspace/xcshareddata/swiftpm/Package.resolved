@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/garmin/fit-swift-sdk.git",
       "state" : {
-        "revision" : "f845616db8b355382964e28e1dfaaa00d2099c3b",
-        "version" : "21.217.0"
+        "revision" : "0cf6330bdc3bbda1fcb478529a85156361c880cc",
+        "version" : "21.222.0"
       }
     },
     {

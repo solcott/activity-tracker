@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.RecordScreen
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
@@ -84,21 +85,22 @@ fun FeedPresenter(
     val mine = scope == FeedScope.Mine
     val uploadSummary by uploads.summary.collectAsState(UploadSummary())
     var error by remember { mutableStateOf<UiError?>(null) }
-    var refreshKey by remember { mutableIntStateOf(0) }
-    var syncedFor by remember { mutableIntStateOf(-1) }
+    // Retained with the screen, so coming back after a refresh neither restarts the load nor sends own writes again.
+    val refresh = rememberReload()
+    var syncedFor by rememberRetained { mutableIntStateOf(-1) }
     val flights = rememberSingleFlight()
     // Keyed by the query, so a new filter starts from its own cache instead of showing the last filter's activities. A refresh restarts
     // the stream under the same state, so the activities stay listed while it runs and after it fails.
     val content =
         key(mine, query) {
-            produceRetainedContentState<ImmutableList<TimelineItem>>(persistentListOf(), refreshKey) {
+            produceRetainedContentState<ImmutableList<TimelineItem>>(persistentListOf(), refresh.key) {
                 feed
                     .feedOutcomes(mine, viewerDid, query) {
                         // The athlete's own writes go on the first load and on an explicit refresh, not on every filter change; an
                         // import's are left to the pacer, so the feed never waits for them (data/outbox).
-                        if (syncedFor != refreshKey) {
+                        if (syncedFor != refresh.key) {
                             activities.syncOwn()
-                            syncedFor = refreshKey
+                            syncedFor = refresh.key
                         }
                     }
                     // The athlete's votes on posts' proposals show at once (feed/posts).
@@ -141,7 +143,7 @@ fun FeedPresenter(
     ) { event ->
         when (event) {
             FeedEvent.Refresh -> {
-                refreshKey++
+                refresh.retry()
             }
 
             is FeedEvent.SetScope -> {

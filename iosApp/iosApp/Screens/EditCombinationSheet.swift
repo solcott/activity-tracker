@@ -37,7 +37,7 @@ struct EditCombinationSheet: View {
             .listStyle(.insetGrouped)
             .navigationTitle(Text(texts.title))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         dismiss()
@@ -127,7 +127,7 @@ private struct DataSourcesSection: View {
                             Label {
                                 Text(texts.sourceName(member: member))
                             } icon: {
-                                Image(systemName: "checkmark")
+                                Image(.check)
                             }
                         } else {
                             Text(texts.sourceName(member: member))
@@ -137,7 +137,7 @@ private struct DataSourcesSection: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(texts.sourceName(member: chosen))
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2)
+                    Image(.dropDown).font(.caption2)
                 }
                 .font(.subheadline)
             }

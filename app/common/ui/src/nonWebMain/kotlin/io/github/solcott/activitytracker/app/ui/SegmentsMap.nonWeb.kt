@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,7 +80,6 @@ import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
-import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.LineString
@@ -159,7 +157,7 @@ private fun SegmentsMapLibre(
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnHover by rememberUpdatedState(onHover)
     val currentOnViewport by rememberUpdatedState(onViewport)
-    val style = BaseStyle.Uri(if (isSystemInDarkTheme()) MapStyles.DARK else MapStyles.LIGHT)
+    val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
             // MapLibre Compose can't replace a source's data, so new lines make a new source and layer, in this place in the order.

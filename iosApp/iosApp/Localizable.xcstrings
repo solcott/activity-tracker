@@ -1,24 +1,13 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "accept_invite_accept" : {
+    "accept_invite_added_you" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accept"
-          }
-        }
-      }
-    },
-    "accept_invite_accepting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accepting…"
+            "value" : "Added you to this activity"
           }
         }
       }
@@ -52,6 +41,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ added you to this activity. Accepting adds your own copy to your activities, with its route, time, distance and speed, but none of their heart rate, power, photos or notes."
+          }
+        }
+      }
+    },
+    "accept_invite_intro_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joining adds your own copy of this activity to yours."
+          }
+        }
+      }
+    },
+    "accept_invite_intro_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your copy keeps its route, time, distance and speed, but none of their heart rate, power, photos or notes. You can edit it afterward like any of your activities."
+          }
+        }
+      }
+    },
+    "accept_invite_join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join"
+          }
+        }
+      }
+    },
+    "accept_invite_joining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joining…"
+          }
+        }
+      }
+    },
+    "accept_invite_less" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        }
+      }
+    },
+    "accept_invite_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
           }
         }
       }
@@ -331,6 +386,28 @@
         }
       }
     },
+    "account_managed_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your password and security are managed by %1$@."
+          }
+        }
+      }
+    },
+    "account_managed_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That includes two-factor sign-in, app passwords and your handle, and deactivating or deleting your account. You sign in on that server's own page, so Activity Tracker never sees your password."
+          }
+        }
+      }
+    },
     "account_section_export" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -602,6 +679,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "activity_form_gear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gear"
+          }
+        }
+      }
+    },
+    "activity_form_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "activity_form_narrower" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ detail narrower"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ details narrower"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "activity_form_no_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No description"
+          }
+        }
+      }
+    },
+    "activity_form_sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        }
+      }
+    },
+    "activity_form_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title and description"
+          }
+        }
+      }
+    },
+    "activity_form_untitled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No title"
+          }
+        }
+      }
+    },
+    "activity_form_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who sees it"
           }
         }
       }
@@ -3704,6 +3891,171 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show its elevation and distance charts?"
+          }
+        }
+      }
+    },
+    "create_account_address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host address (e.g. pds.example.com)"
+          }
+        }
+      }
+    },
+    "create_account_address_refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't a host's address"
+          }
+        }
+      }
+    },
+    "create_account_another_host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another host"
+          }
+        }
+      }
+    },
+    "create_account_check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
+    "create_account_checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        }
+      }
+    },
+    "create_account_host_page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sign up on its site, then sign in here with your new handle."
+          }
+        }
+      }
+    },
+    "create_account_hosts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hosts"
+          }
+        }
+      }
+    },
+    "create_account_in_browser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sign up in your browser and come back signed in."
+          }
+        }
+      }
+    },
+    "create_account_intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too."
+          }
+        }
+      }
+    },
+    "create_account_page_opened" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once your account exists, come back and sign in with its handle."
+          }
+        }
+      }
+    },
+    "create_account_private_kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps private data"
+          }
+        }
+      }
+    },
+    "create_account_public_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public only"
+          }
+        }
+      }
+    },
+    "create_account_sign_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign up"
+          }
+        }
+      }
+    },
+    "create_account_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account"
+          }
+        }
+      }
+    },
+    "create_account_unchecked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check this host"
           }
         }
       }
@@ -9230,6 +9582,17 @@
         }
       }
     },
+    "error_sign_up_finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish signing up. Sign in with your new handle"
+          }
+        }
+      }
+    },
     "error_spaces_unsupported" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9648,6 +10011,39 @@
         }
       }
     },
+    "explanation_less" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        }
+      }
+    },
+    "explanation_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "explanation_more_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the whole explanation"
+          }
+        }
+      }
+    },
     "export_action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9747,6 +10143,17 @@
         }
       }
     },
+    "export_data_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download everything Activity Tracker holds of yours as a zip."
+          }
+        }
+      }
+    },
     "export_data_listing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9754,6 +10161,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gathering your records…"
+          }
+        }
+      }
+    },
+    "export_data_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It includes private activities, exact tracks, your settings, gear, likes and comments. Each activity also comes as a file you can open elsewhere."
           }
         }
       }
@@ -10788,6 +11206,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
+          }
+        }
+      }
+    },
+    "follow_list_remove_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %1$@ from your followers"
           }
         }
       }
@@ -13740,6 +14169,50 @@
         }
       }
     },
+    "gps_status_good" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPS is good"
+          }
+        }
+      }
+    },
+    "gps_status_lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPS is lost"
+          }
+        }
+      }
+    },
+    "gps_status_searching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for GPS"
+          }
+        }
+      }
+    },
+    "gps_status_weak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPS is weak"
+          }
+        }
+      }
+    },
     "handle_format" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13944,13 +14417,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "Import %2$@ activity"
+                      "value" : "Save %2$@"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "Import %2$@ activities"
+                      "value" : "Save %2$@"
                     }
                   }
                 }
@@ -14154,6 +14627,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Who can see these activities"
+          }
+        }
+      }
+    },
+    "import_before_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you save"
+          }
+        }
+      }
+    },
+    "import_before_save_devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ new device"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ new devices"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import_before_save_zone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time zone to choose"
           }
         }
       }
@@ -14543,6 +15071,39 @@
         }
       }
     },
+    "import_duplicates_need_look" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ duplicate needs a look"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ duplicates need a look"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "import_duplicates_unchecked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14583,6 +15144,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New"
+          }
+        }
+      }
+    },
+    "import_from_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
           }
         }
       }
@@ -14697,6 +15269,50 @@
         }
       }
     },
+    "import_reason_exact_copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An exact copy"
+          }
+        }
+      }
+    },
+    "import_reason_hours_apart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours apart, without a time zone"
+          }
+        }
+      }
+    },
+    "import_reason_other_device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same activity on another device"
+          }
+        }
+      }
+    },
+    "import_reason_twice_in_batch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded twice in this import"
+          }
+        }
+      }
+    },
     "import_recorded_with" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14704,6 +15320,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recorded with %1$@"
+          }
+        }
+      }
+    },
+    "import_repeats_batch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier in this import"
+          }
+        }
+      }
+    },
+    "import_repeats_log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your log"
+          }
+        }
+      }
+    },
+    "import_review" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
           }
         }
       }
@@ -14840,6 +15489,138 @@
         }
       }
     },
+    "import_summary_combined" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ combined"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ combined"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import_summary_ignored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ ignored"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ ignored"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import_summary_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ new"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ new"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import_summary_to_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ to save"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ to save"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "import_threshold_change" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14946,6 +15727,149 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "View uploads"
+          }
+        }
+      }
+    },
+    "inbox_activity_invites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity invites"
+          }
+        }
+      }
+    },
+    "inbox_declined" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declined (%1$@)"
+          }
+        }
+      }
+    },
+    "inbox_follow_requests" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow requests"
+          }
+        }
+      }
+    },
+    "inbox_nothing_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing waiting"
+          }
+        }
+      }
+    },
+    "inbox_subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests and invites"
+          }
+        }
+      }
+    },
+    "inbox_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbox"
+          }
+        }
+      }
+    },
+    "inbox_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ waiting"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_waiting_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "waiting"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_wants_to_follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants to follow you"
           }
         }
       }
@@ -15792,7 +16716,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leaving deletes everything Activity Tracker keeps in your atproto account and signs you out. Your %1$@ account itself stays, with its other apps. To delete the account, go to the server hosting it."
+            "value" : "Leaving deletes everything Activity Tracker keeps in your ATProto account and signs you out. Your %1$@ account itself stays, with its other apps. To delete the account, go to the server hosting it."
           }
         }
       }
@@ -16100,7 +17024,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your atproto account and its handle, %1$@"
+            "value" : "Your ATProto account and its handle, %1$@"
           }
         }
       }
@@ -16457,6 +17381,17 @@
         }
       }
     },
+    "login_create_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account"
+          }
+        }
+      }
+    },
     "login_handle_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16468,46 +17403,156 @@
         }
       }
     },
-    "login_intro" : {
+    "login_headline" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in with your ATProto account. Your activities are stored in your own repository."
+            "value" : "Track every sport. Keep your data."
           }
         }
       }
     },
-    "login_left" : {
+    "login_new_to_atproto" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You've left Activity Tracker. Your atproto account %1$@ and its other apps are unchanged."
+            "value" : "New to ATProto?"
           }
         }
       }
     },
-    "login_session_expired" : {
+    "login_notice_expired" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your session expired. Sign in again to carry on."
+            "value" : "Sign in again to carry on."
           }
         }
       }
     },
-    "login_session_expired_recording" : {
+    "login_notice_expired_recording" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your recording is still running."
+            "value" : "Sign in again to carry on. Your recording is still running."
+          }
+        }
+      }
+    },
+    "login_notice_expired_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session expired"
+          }
+        }
+      }
+    },
+    "login_notice_left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ATProto account %1$@ and its other apps are unchanged."
+          }
+        }
+      }
+    },
+    "login_notice_left_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've left Activity Tracker"
+          }
+        }
+      }
+    },
+    "login_promise_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it."
+          }
+        }
+      }
+    },
+    "login_promise_choose_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers without private data keep everything public. You'll see which kind yours is before you choose."
+          }
+        }
+      }
+    },
+    "login_promise_choose_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You choose who sees each part"
+          }
+        }
+      }
+    },
+    "login_promise_leave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ATProto account and its other apps stay as they are."
+          }
+        }
+      }
+    },
+    "login_promise_leave_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave any time"
+          }
+        }
+      }
+    },
+    "login_promise_own" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They're stored in your own ATProto account, not kept by Activity Tracker."
+          }
+        }
+      }
+    },
+    "login_promise_own_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your activities live in your account"
           }
         }
       }
@@ -16947,7 +17992,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open a reported activity or comment by its AT-URI from the labeler's queue. Content that isn't Public opens only while it's under review, and each time you open it, it's recorded."
+            "value" : "Open a reported activity or comment by its AT-URI from the labeler's queue."
+          }
+        }
+      }
+    },
+    "moderation_help_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content that isn't Public opens only while it's under review, and each time you open it, it's recorded."
           }
         }
       }
@@ -16958,7 +18014,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not under review: there's no open report on it or its author, or it doesn't exist."
+            "value" : "There's no open report on it or its author, or it doesn't exist."
+          }
+        }
+      }
+    },
+    "moderation_not_under_review_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not under review"
           }
         }
       }
@@ -16970,6 +18037,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open"
+          }
+        }
+      }
+    },
+    "moderation_public_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can see it."
+          }
+        }
+      }
+    },
+    "moderation_recorded_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's open because it's under review, and this look was recorded."
           }
         }
       }
@@ -17014,6 +18103,171 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visible to: %1$@"
+          }
+        }
+      }
+    },
+    "month_grid_clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear range"
+          }
+        }
+      }
+    },
+    "month_grid_day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "month_grid_decisions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ duplicate"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ duplicates"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "month_grid_items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ activity"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ activities"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "month_grid_legend_diamond" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
+    "month_grid_legend_dot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        }
+      }
+    },
+    "month_grid_next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next month"
+          }
+        }
+      }
+    },
+    "month_grid_previous" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous month"
+          }
+        }
+      }
+    },
+    "month_grid_range" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
+    "month_grid_show_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "month_grid_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ shown"
           }
         }
       }
@@ -17520,6 +18774,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New devices"
+          }
+        }
+      }
+    },
+    "notice_permissions_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New permissions needed"
           }
         }
       }
@@ -18921,6 +20186,138 @@
         }
       }
     },
+    "people_ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ago"
+          }
+        }
+      }
+    },
+    "people_distance_km" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ km"
+          }
+        }
+      }
+    },
+    "people_distance_mi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mi"
+          }
+        }
+      }
+    },
+    "people_dot_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "people_relationship_follows_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows you"
+          }
+        }
+      }
+    },
+    "people_relationship_mutual" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutual"
+          }
+        }
+      }
+    },
+    "people_relationship_you_follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You follow"
+          }
+        }
+      }
+    },
+    "people_section_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "people_section_follows_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows you"
+          }
+        }
+      }
+    },
+    "people_section_mutual" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutual"
+          }
+        }
+      }
+    },
+    "people_section_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Others"
+          }
+        }
+      }
+    },
+    "people_section_you_follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You follow"
+          }
+        }
+      }
+    },
     "place_name_proposal_line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19493,6 +20890,28 @@
         }
       }
     },
+    "privacy_zones_heading_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a zone"
+          }
+        }
+      }
+    },
+    "privacy_zones_heading_zones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zones"
+          }
+        }
+      }
+    },
     "privacy_zones_help" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19500,6 +20919,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Others never see the parts of your routes inside these zones, whoever you share an activity with. You still see your whole route."
+          }
+        }
+      }
+    },
+    "privacy_zones_help_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Others never see the parts of your routes inside these zones."
+          }
+        }
+      }
+    },
+    "privacy_zones_help_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That holds whoever you share an activity with, and you still see your whole route. Each circle is placed a little off the spot you chose, which isn't kept."
           }
         }
       }
@@ -19548,6 +20989,17 @@
         }
       }
     },
+    "privacy_zones_map_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map of your privacy zones"
+          }
+        }
+      }
+    },
     "privacy_zones_off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19555,6 +21007,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off"
+          }
+        }
+      }
+    },
+    "privacy_zones_others_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes apply to all your activities here."
+          }
+        }
+      }
+    },
+    "privacy_zones_others_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies other apps already hold aren't changed."
           }
         }
       }
@@ -19588,6 +21062,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove zone"
+          }
+        }
+      }
+    },
+    "privacy_zones_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to change your privacy zones."
           }
         }
       }
@@ -19966,6 +21451,28 @@
         }
       }
     },
+    "profile_inbox" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbox"
+          }
+        }
+      }
+    },
+    "profile_inbox_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbox (%1$@)"
+          }
+        }
+      }
+    },
     "profile_link_help" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20307,6 +21814,17 @@
         }
       }
     },
+    "record_choose_figure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a figure"
+          }
+        }
+      }
+    },
     "record_discard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20329,13 +21847,112 @@
         }
       }
     },
+    "record_edit_tiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "record_finish" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finish & save"
+            "value" : "Finish"
+          }
+        }
+      }
+    },
+    "record_finish_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish this recording?"
+          }
+        }
+      }
+    },
+    "record_gps_lost_notice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPS is lost. Time is still recorded."
+          }
+        }
+      }
+    },
+    "record_gps_weak_notice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPS is weak. Distance may be off until it improves."
+          }
+        }
+      }
+    },
+    "record_keep_going" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep going"
+          }
+        }
+      }
+    },
+    "record_lap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap"
+          }
+        }
+      }
+    },
+    "record_lap_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        }
+      }
+    },
+    "record_lap_number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap %1$@"
+          }
+        }
+      }
+    },
+    "record_laps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laps"
           }
         }
       }
@@ -20347,6 +21964,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Location access is off for Activity Tracker. Turn it on in Settings to record."
+          }
+        }
+      }
+    },
+    "record_more_sports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More sports"
           }
         }
       }
@@ -20373,6 +22001,83 @@
         }
       }
     },
+    "record_paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused"
+          }
+        }
+      }
+    },
+    "record_photo_taken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo added"
+          }
+        }
+      }
+    },
+    "record_photos_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ photo"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ photos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "record_photos_full" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo limit reached"
+          }
+        }
+      }
+    },
+    "record_recenter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recenter"
+          }
+        }
+      }
+    },
     "record_recovered" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20395,6 +22100,17 @@
         }
       }
     },
+    "record_save_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save activity"
+          }
+        }
+      }
+    },
     "record_save_failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20402,6 +22118,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the recording on this device. Recording goes on and tries again."
+          }
+        }
+      }
+    },
+    "record_save_ride" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save ride"
+          }
+        }
+      }
+    },
+    "record_save_run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save run"
+          }
+        }
+      }
+    },
+    "record_save_step_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save activity"
+          }
+        }
+      }
+    },
+    "record_sheet_down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show less"
+          }
+        }
+      }
+    },
+    "record_sheet_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show more"
           }
         }
       }
@@ -20417,6 +22188,83 @@
         }
       }
     },
+    "record_start_without_gps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start without GPS"
+          }
+        }
+      }
+    },
+    "record_take_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo"
+          }
+        }
+      }
+    },
+    "record_tile_elapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elapsed time"
+          }
+        }
+      }
+    },
+    "record_tile_lap_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap distance"
+          }
+        }
+      }
+    },
+    "record_tile_lap_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap time"
+          }
+        }
+      }
+    },
+    "record_tile_max_speed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max speed"
+          }
+        }
+      }
+    },
+    "record_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
+    },
     "record_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20424,6 +22272,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Record"
+          }
+        }
+      }
+    },
+    "record_undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "record_waiting_for_gps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for GPS. Start once it has a fix, or start without it."
           }
         }
       }
@@ -20450,6 +22320,17 @@
         }
       }
     },
+    "report_block_effect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You won't see each other anywhere in Activity Tracker."
+          }
+        }
+      }
+    },
     "report_block_offer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20461,6 +22342,17 @@
         }
       }
     },
+    "report_block_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop seeing %1$@?"
+          }
+        }
+      }
+    },
     "report_comment" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20468,6 +22360,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Report comment"
+          }
+        }
+      }
+    },
+    "report_next_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What happens next"
           }
         }
       }
@@ -20527,6 +22430,17 @@
         }
       }
     },
+    "report_reason_harassment_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bullying, insults or targeting someone"
+          }
+        }
+      }
+    },
     "report_reason_misleading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20538,6 +22452,17 @@
         }
       }
     },
+    "report_reason_misleading_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "False information, or pretending to be someone else"
+          }
+        }
+      }
+    },
     "report_reason_other" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20545,6 +22470,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other"
+          }
+        }
+      }
+    },
+    "report_reason_other_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something else: say what in the note"
           }
         }
       }
@@ -20571,6 +22507,17 @@
         }
       }
     },
+    "report_reason_sexual_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nudity or sexual content"
+          }
+        }
+      }
+    },
     "report_reason_spam" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20578,6 +22525,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spam"
+          }
+        }
+      }
+    },
+    "report_reason_spam_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ads, scams, or the same thing posted over and over"
           }
         }
       }
@@ -20593,6 +22551,17 @@
         }
       }
     },
+    "report_reason_violence_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threats, violence or gore"
+          }
+        }
+      }
+    },
     "report_send" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20600,6 +22569,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send"
+          }
+        }
+      }
+    },
+    "report_step_private" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn't public, so moderators open it only while it's under review, and each time they do it's recorded."
+          }
+        }
+      }
+    },
+    "report_step_sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It went to the app's moderators, who review it."
           }
         }
       }
@@ -20754,6 +22745,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find athletes who use this app by name, @handle or DID."
+          }
+        }
+      }
+    },
+    "search_recent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent"
+          }
+        }
+      }
+    },
+    "search_recent_clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "search_recent_remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %1$@ from recent searches"
           }
         }
       }
@@ -22749,6 +24773,17 @@
         }
       }
     },
+    "settings_defaults_capped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wider than who sees new activities"
+          }
+        }
+      }
+    },
     "settings_defaults_help" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22782,6 +24817,17 @@
         }
       }
     },
+    "settings_groups_anyone_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With anyone who also chose to be grouped"
+          }
+        }
+      }
+    },
     "settings_groups_connected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22789,6 +24835,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "People I follow"
+          }
+        }
+      }
+    },
+    "settings_groups_connected_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With people you follow or who follow you"
           }
         }
       }
@@ -22815,6 +24872,28 @@
         }
       }
     },
+    "settings_groups_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links your activities with others' you did together, like a ride with friends."
+          }
+        }
+      }
+    },
+    "settings_groups_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It shares a copy of your routes, with your privacy zones and hidden starts and ends removed, with the app's server so it can tell who you were with. No one else sees it. A partner is shown only to people who may see their activity, its start time and its map. You can leave the group on any activity."
+          }
+        }
+      }
+    },
     "settings_groups_off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22822,6 +24901,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off"
+          }
+        }
+      }
+    },
+    "settings_groups_off_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your activities aren't grouped with anyone's"
           }
         }
       }
@@ -22936,6 +25026,226 @@
         }
       }
     },
+    "settings_search_account_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "handle DID server sign-in profile"
+          }
+        }
+      }
+    },
+    "settings_search_blocked_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "block"
+          }
+        }
+      }
+    },
+    "settings_search_clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear search"
+          }
+        }
+      }
+    },
+    "settings_search_defaults_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "visibility privacy audience public followers mutuals"
+          }
+        }
+      }
+    },
+    "settings_search_export_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "download zip backup copy"
+          }
+        }
+      }
+    },
+    "settings_search_gear_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bikes shoes equipment"
+          }
+        }
+      }
+    },
+    "settings_search_heart_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "max heart rate threshold resting"
+          }
+        }
+      }
+    },
+    "settings_search_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search settings"
+          }
+        }
+      }
+    },
+    "settings_search_history_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thresholds FTP max heart rate"
+          }
+        }
+      }
+    },
+    "settings_search_leave_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "delete close account"
+          }
+        }
+      }
+    },
+    "settings_search_muted_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mute"
+          }
+        }
+      }
+    },
+    "settings_search_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No setting matches “%1$@”."
+          }
+        }
+      }
+    },
+    "settings_search_pace_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "threshold pace speed"
+          }
+        }
+      }
+    },
+    "settings_search_power_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP threshold watts"
+          }
+        }
+      }
+    },
+    "settings_search_privacy_zones_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hide home work location map"
+          }
+        }
+      }
+    },
+    "settings_search_segments_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leaderboards matching group activities"
+          }
+        }
+      }
+    },
+    "settings_search_sign_out_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "log out"
+          }
+        }
+      }
+    },
+    "settings_search_training_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate power pace thresholds"
+          }
+        }
+      }
+    },
+    "settings_search_units_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "metric imperial kilometers miles meters feet temperature"
+          }
+        }
+      }
+    },
+    "settings_search_zone_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "radius privacy zone"
+          }
+        }
+      }
+    },
     "settings_section_account" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23024,6 +25334,28 @@
         }
       }
     },
+    "settings_segments_brackets_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares only your age group, weight class and gender with the app's server."
+          }
+        }
+      }
+    },
+    "settings_segments_brackets_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on."
+          }
+        }
+      }
+    },
     "settings_segments_heading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23057,6 +25389,17 @@
         }
       }
     },
+    "settings_segments_leaderboards_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your times show on a segment's board to people who may see those activities."
+          }
+        }
+      }
+    },
     "settings_segments_matching" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23064,6 +25407,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find segments on my activities"
+          }
+        }
+      }
+    },
+    "settings_segments_matching_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares a copy of your routes, without your privacy zones, with the app's server to find the segments you've done."
+          }
+        }
+      }
+    },
+    "settings_segments_matching_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden starts and ends are removed too, and no one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies."
           }
         }
       }
@@ -31010,6 +33375,17 @@
         }
       }
     },
+    "uploads_by_month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By month"
+          }
+        }
+      }
+    },
     "uploads_cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31164,6 +33540,17 @@
         }
       }
     },
+    "uploads_import_activities" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activities"
+          }
+        }
+      }
+    },
     "uploads_import_counts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31171,6 +33558,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "uploads_import_of" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %1$@ uploaded"
           }
         }
       }
@@ -31274,6 +33672,39 @@
         }
       }
     },
+    "uploads_import_skipped_reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ skipped: its file couldn't be read again"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ skipped: their files couldn't be read again"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "uploads_import_stopped" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31325,6 +33756,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "uploads_month_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploaded"
+          }
+        }
+      }
+    },
+    "uploads_month_uploading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ uploaded"
+          }
+        }
+      }
+    },
+    "uploads_month_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting"
+          }
+        }
+      }
+    },
+    "uploads_needs_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs you"
           }
         }
       }
@@ -31659,6 +34134,50 @@
         }
       }
     },
+    "visibility_followers_approved_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People you approved to follow you"
+          }
+        }
+      }
+    },
+    "visibility_followers_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People who follow you"
+          }
+        }
+      }
+    },
+    "visibility_followers_open_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who follows you can see what you share with Followers."
+          }
+        }
+      }
+    },
+    "visibility_followers_open_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Approve followers in your profile to choose who."
+          }
+        }
+      }
+    },
     "visibility_followers_open_note" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31692,6 +34211,17 @@
         }
       }
     },
+    "visibility_mutuals_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People you follow who follow you back"
+          }
+        }
+      }
+    },
     "visibility_public" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31699,6 +34229,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Public"
+          }
+        }
+      }
+    },
+    "visibility_public_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone, signed in or not"
           }
         }
       }
@@ -31758,6 +34299,17 @@
         }
       }
     },
+    "visibility_self_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one else"
+          }
+        }
+      }
+    },
     "water_custom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31798,6 +34350,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salt"
+          }
+        }
+      }
+    },
+    "weekday_initial_1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M"
+          }
+        }
+      }
+    },
+    "weekday_initial_2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T"
+          }
+        }
+      }
+    },
+    "weekday_initial_3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W"
+          }
+        }
+      }
+    },
+    "weekday_initial_4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T"
+          }
+        }
+      }
+    },
+    "weekday_initial_5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F"
+          }
+        }
+      }
+    },
+    "weekday_initial_6" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        }
+      }
+    },
+    "weekday_initial_7" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
           }
         }
       }

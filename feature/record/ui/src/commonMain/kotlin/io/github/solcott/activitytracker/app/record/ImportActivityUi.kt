@@ -23,9 +23,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
-import io.github.solcott.activitytracker.app.ui.ActivityDetailsForm
-import io.github.solcott.activitytracker.app.ui.ActivityVisibilityForm
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -76,12 +76,17 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
                     scrollBehavior = scrollBehavior,
                 )
             },
-            bottomBar = { if (pinnedSave) SaveBar(state, save) },
+            bottomBar = {
+                when {
+                    pinnedSave -> SaveBar(state, save)
+                    state.panel == ImportPanel.Batch -> state.batch?.let { BatchSaveBar(state, it) }
+                }
+            },
         ) { padding ->
             when (state.panel) {
                 ImportPanel.AfterImport -> AfterImportPanel(checkNotNull(state.afterImport), state.eventSink, padding)
                 ImportPanel.Saved -> SavedSuggestions(state.batchSaved, state.savedSuggestions, state.eventSink, padding)
-                ImportPanel.Batch -> BatchContent(state, checkNotNull(state.batch), padding, pick::launch)
+                ImportPanel.Batch -> BatchContent(state, checkNotNull(state.batch), padding, pick::launch, wide)
                 ImportPanel.Preview ->
                     if (wide) WidePreview(state, checkNotNull(preview), padding, save, pick::launch)
                     else NarrowContent(state, padding, width, pick::launch)
@@ -98,8 +103,10 @@ private fun NarrowContent(state: ImportActivityState, padding: PaddingValues, wi
         PickSection(state, onPick)
         val preview = state.preview
         if (preview != null) {
-            PreviewContent(state, preview, medium = width == WindowWidth.Medium)
+            PreviewContent(state, preview)
+            ImportForm(state, preview)
             SavePanel(state, save = null)
+            PreviewRest(state.page, medium = width == WindowWidth.Medium)
         }
     }
 }
@@ -116,7 +123,9 @@ private fun WidePreview(state: ImportActivityState, preview: ImportPreview, padd
                 verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
             ) {
                 PickSection(state, onPick)
-                PreviewContent(state, preview, medium = true)
+                PreviewContent(state, preview)
+                ImportForm(state, preview)
+                PreviewRest(state.page, medium = true)
             }
         }
         ScrollbarBox(panelScroll, Modifier.width(SAVE_PANEL_WIDTH), contentPadding = padding) {
@@ -151,22 +160,16 @@ internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifie
     }
 }
 
-/** The choices saving keeps: the type, the title and details, threshold changes and who may see it; and Save, when [save] is given. */
+/**
+ * What saving also does beyond the shared form (above it in [ImportForm]): threshold changes, gear the sensors matched twice and new
+ * devices to add as gear; and Save, when [save] is given.
+ */
 @Composable
 private fun SavePanel(state: ImportActivityState, save: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        ActivityTypePicker(state.type, enabled = !state.saving)
-        val defaultTitle = state.defaultTitle?.let { defaultTitleLabel(it) }
-        // Present whenever a single activity is: the title, description, dive site and photos.
-        state.details?.let { ActivityDetailsForm(state.title, titlePlaceholder = defaultTitle, fields = it, enabled = !state.saving) }
         if (state.thresholdChanges.isNotEmpty()) ThresholdChanges(state.thresholdChanges)
-        state.gear?.let {
-            GearPicker(it, enabled = !state.saving)
-            GearConflicts(it.conflicts)
-        }
+        state.gear?.let { GearConflicts(it.conflicts) }
         NewDevicesForm(state.newDevices, enabled = !state.saving)
-        // A recording added to an activity takes its visibility.
-        if (!state.addsRecording) ActivityVisibilityForm(state.visibility, enabled = !state.saving)
         val preview = state.preview
         if (save != null && preview != null) {
             state.error?.let { ErrorText(it) }
@@ -199,21 +202,10 @@ private val PREVIEW_MAX_WIDTH = 900.dp
 /** The thresholds saving updates from the device's settings: "FTP: 231 → 240 W", or "Run · FTP: …" for a sport's override. */
 @Composable
 private fun ThresholdChanges(changes: ImmutableList<ThresholdChange>, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            ImportActivityTexts.thresholdsHeading.string(),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        changes.forEach { change ->
-            Text(
-                ImportActivityTexts.thresholdChange(change).string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+    AppBanner(AppBannerTone.Info, modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(ImportActivityTexts.thresholdsHeading.string(), style = MaterialTheme.typography.titleSmall)
+            changes.forEach { change -> Text(ImportActivityTexts.thresholdChange(change).string()) }
         }
     }
 }

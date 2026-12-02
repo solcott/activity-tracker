@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -205,7 +206,6 @@ internal object MetricCards {
     private val EMPTY_CURVE = persistentListOf<CurvePoint>()
     private val EMPTY_GEARS = persistentListOf<GearPoint>()
     private const val BEST_POWER_SECONDS = 1200
-    private const val SECONDS_PER_MINUTE = 60
 }
 
 /** [series] with the average and maximum its card's headline gives, so its chart marks the same ones; the stream's where none is stored. */

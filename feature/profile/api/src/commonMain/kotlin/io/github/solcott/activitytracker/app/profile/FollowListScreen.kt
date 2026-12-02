@@ -5,12 +5,16 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.people.PeopleGroup
+import io.github.solcott.activitytracker.app.people.PeopleSections
+import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.uistate.PagedState
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.serialization.Serializable
@@ -36,10 +40,19 @@ data class FollowListState(
     val canRemove: Boolean = false,
     /** Followers whose removal is being written. */
     val removing: ImmutableSet<Did> = persistentSetOf(),
-    /** Why the last removal failed; the next one clears it. */
+    /** Why the last removal or follow from a row failed; the next one clears it. */
     val actionError: UiError? = null,
+    /** Each account's follow action (graph/people-lists, Following from a row). */
+    val follows: RowFollows = RowFollows(),
     val eventSink: (FollowListEvent) -> Unit,
 ) : CircuitUiState {
+    /**
+     * The loaded accounts by their relationship to the viewer (graph/people-lists): Mutual, Follows you, You follow, then Others, each with
+     * its count of loaded accounts. Built from what was loaded, so a follow from a row moves no one until the list loads again.
+     */
+    val sections: ImmutableList<PeopleGroup>
+        get() = PeopleSections.followList(accounts.items, follows.viewer)
+
     /** The actor whose list this is; null until the first page loads. */
     val subject: ProfileViewBasic?
         get() = accounts.meta
@@ -69,6 +82,9 @@ object FollowListTexts {
 
     /** The line under the title: whose list it is, by handle; null until the first page says. */
     fun subtitle(subject: ProfileViewBasic?): AppText? = subject?.let { LabelText.handle(it.handle.value) }
+
+    /** A follower's Remove, naming whom: "Remove Bob from your followers". */
+    fun remove(account: ProfileViewBasic): AppText = AppText.named("follow_list_remove_account", LabelText.shownName(account))
 
     /** What the list says when it lists no one. */
     fun empty(kind: FollowListKind): AppText =

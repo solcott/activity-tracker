@@ -28,5 +28,5 @@ object GearFieldTexts {
         )
 
     /** How many of the last added collection's items the activity's gear limit left out; null when none were. */
-    fun notAdded(field: GearField): AppText? = field.notAdded.takeIf { it > 0 }?.let { AppText.count("gear_field_not_added", it) }
+    fun notAdded(field: GearField): AppText? = AppText.countOrNull("gear_field_not_added", field.notAdded)
 }

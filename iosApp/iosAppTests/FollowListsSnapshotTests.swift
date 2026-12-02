@@ -3,7 +3,7 @@ import Testing
 
 @testable import ActivityTracker
 
-/// The follow lists and follow requests in each of their sample states, against their references (graph/follow-requests,
+/// The follow lists and the Inbox in each of their sample states, against their references (graph/follow-requests, graph/people-inbox,
 /// dev/ios-snapshot-tests). The samples hold no picture URLs, so avatars are their initials.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
@@ -12,25 +12,27 @@ struct FollowListsSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let listVariants = ["following", "followingEmpty", "removable"]
-    nonisolated private static let requestSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let requestVariants = ["declined", "declinedEmpty", "answering", "needsSignIn", "truncated"]
+    nonisolated private static let inboxSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
+    nonisolated private static let inboxVariants = ["invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "answering"]
 
     @Test(arguments: listSamples + listVariants)
     func followList(sample: String) throws {
         let state = try #require(Samples.followList[sample] ?? Samples.followListVariants[sample])
-        assertAppSnapshot(of: NavigationStack { FollowListView(state: state) }, named: sample)
+        assertAppSnapshot(of: NavigationStack { FollowListView(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
-    @Test(arguments: requestSamples + requestVariants)
-    func followRequests(sample: String) throws {
-        let state = try #require(Samples.followRequests[sample] ?? Samples.followRequestsVariants[sample])
-        assertAppSnapshot(of: NavigationStack { FollowRequestsView(state: state) }, named: sample)
+    @Test(arguments: inboxSamples + inboxVariants)
+    func inbox(sample: String) throws {
+        let state = try #require(Samples.inbox[sample] ?? Samples.inboxVariants[sample])
+        // Drawn tall enough to reach the Declined fold under the cards.
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state) }, size: CGSize(width: Snapshots.screen.width, height: 1_300), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.followList.keys) == Set(Self.listSamples))
         #expect(Set(Samples.followListVariants.keys) == Set(Self.listVariants))
-        #expect(Set(Samples.followRequests.keys) == Set(Self.requestSamples))
-        #expect(Set(Samples.followRequestsVariants.keys) == Set(Self.requestVariants))
+        #expect(Set(Samples.inbox.keys) == Set(Self.inboxSamples))
+        #expect(Set(Samples.inboxVariants.keys) == Set(Self.inboxVariants))
     }
 }

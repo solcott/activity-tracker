@@ -26,7 +26,23 @@ fun SegmentsAndGroupsPresenter(
     val flights = rememberSingleFlight()
     val segments = rememberSegmentMatchingSetting(segmentPrefs, leaderboardBrackets, flights) { error = it }
     val groups = rememberGroupActivitiesSetting(groupPrefs, flights) { error = it }
-    return SegmentsAndGroupsState(
+    return segmentsAndGroupsState(segments, groups, error) { event ->
+        when (event) {
+            SegmentsAndGroupsEvent.Back -> navigator.pop()
+            is SegmentsAndGroupsEvent.SegmentSettingEvent -> segments.onEvent(event)
+            is SegmentsAndGroupsEvent.GroupActivitiesChanged -> groups.set(event.choice)
+        }
+    }
+}
+
+/** The page's state from its holders, as Settings' search reads its switches and choice too. */
+internal fun segmentsAndGroupsState(
+    segments: SegmentMatchingSetting,
+    groups: GroupActivitiesSetting,
+    error: UiError?,
+    eventSink: (SegmentsAndGroupsEvent) -> Unit = {},
+): SegmentsAndGroupsState =
+    SegmentsAndGroupsState(
         error = error,
         segmentMatching = segments.matching,
         canUseSegments = segments.canUse,
@@ -39,11 +55,5 @@ fun SegmentsAndGroupsPresenter(
         groupActivities = groups.choice,
         canUseGroups = groups.canUse,
         savingGroups = groups.saving,
-    ) { event ->
-        when (event) {
-            SegmentsAndGroupsEvent.Back -> navigator.pop()
-            is SegmentsAndGroupsEvent.SegmentSettingEvent -> segments.onEvent(event)
-            is SegmentsAndGroupsEvent.GroupActivitiesChanged -> groups.set(event.choice)
-        }
-    }
-}
+        eventSink = eventSink,
+    )

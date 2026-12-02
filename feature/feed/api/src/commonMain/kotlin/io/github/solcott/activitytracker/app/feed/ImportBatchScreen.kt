@@ -6,10 +6,12 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.uistate.PagedState
+import kotlinx.datetime.LocalDate
 
 /**
  * The activities of one batch import (feed/import-cards), opened from its card on the timeline: [actor]'s (a DID) activities saved with
@@ -30,8 +32,16 @@ data class ImportBatchState(
     val revealed: Revealed = Revealed(),
     /** An action that failed (a like); load failures are [activities]'. */
     val error: UiError? = null,
+    /** The range tapped on the month grid, which narrows the list; none lists the whole batch (feed/import-cards). */
+    val pick: RangePick = RangePick.None,
+    /** The month the grid shows; null for the newest loaded. */
+    val month: LocalDate? = null,
     val eventSink: (ImportBatchEvent) -> Unit,
-) : CircuitUiState
+) : CircuitUiState {
+    /** The loaded activities the range shows, newest started first; a copy Swift can read. */
+    val shown: List<ActivityView>
+        get() = ImportBatchTexts.inRange(activities.items, pick.range).toList()
+}
 
 sealed interface ImportBatchEvent {
     data object Back : ImportBatchEvent
@@ -44,4 +54,13 @@ sealed interface ImportBatchEvent {
 
     /** A tap on one of [ImportBatchState.activities]. */
     data class Activity(val event: ActivityListEvent) : ImportBatchEvent
+
+    /** A day tapped on the month grid: the first of a range, or its other end. */
+    data class DayTapped(val day: LocalDate) : ImportBatchEvent
+
+    /** The range chip's clear, or Show all. */
+    data object RangeCleared : ImportBatchEvent
+
+    /** The grid stepped to [month]'s first day. */
+    data class MonthShown(val month: LocalDate) : ImportBatchEvent
 }

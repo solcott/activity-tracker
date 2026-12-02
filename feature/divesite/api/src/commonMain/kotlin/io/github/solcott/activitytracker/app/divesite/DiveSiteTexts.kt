@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRegularEntry
@@ -78,12 +79,14 @@ object DiveSiteTexts {
                     StatText.temperature(conditions.maxTemperature, units),
                 )
             },
-            conditions.medianVisibility?.let { AppText.named("dive_site_conditions_visibility", StatText.depth(it / CM_PER_M, units)) },
+            conditions.medianVisibility?.let {
+                AppText.named("dive_site_conditions_visibility", StatText.depth(it.toDouble() / CM_PER_M, units))
+            },
             conditions.medianMaxDepth?.let { median ->
                 AppText.named(
                     "dive_site_conditions_depth",
-                    StatText.depth(median / CM_PER_M, units),
-                    StatText.depth(conditions.maxDepth?.let { it / CM_PER_M }, units),
+                    StatText.depth(median.toDouble() / CM_PER_M, units),
+                    StatText.depth(conditions.maxDepth?.let { it.toDouble() / CM_PER_M }, units),
                 )
             },
         )
@@ -98,7 +101,7 @@ object DiveSiteTexts {
                     "dive_site_conditions_month",
                     AppText.named("month_short_${month.month}"),
                     StatText.temperature(month.medianTemperature, units),
-                    StatText.depth(month.medianVisibility?.let { it / CM_PER_M }, units),
+                    StatText.depth(month.medianVisibility?.let { it.toDouble() / CM_PER_M }, units),
                 )
             }
         }
@@ -108,6 +111,4 @@ object DiveSiteTexts {
 
     /** No dives the viewer may see. */
     val noDives: AppText = AppText.named("dive_site_no_dives")
-
-    private const val CM_PER_M = 100.0
 }

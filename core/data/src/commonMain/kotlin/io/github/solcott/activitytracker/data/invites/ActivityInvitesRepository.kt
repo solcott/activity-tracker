@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.readPages
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -250,15 +251,13 @@ fun copyOf(invite: GetActivityInvite.Output, title: String?): ActivityDraft {
         distanceMeters = record.distance?.toDouble(),
         elevationGainMeters = record.elevationGain?.toDouble(),
         elevationLossMeters = record.elevationLoss?.toDouble(),
-        maxSpeedMps = record.maxSpeed?.let { it / MM_PER_M },
+        maxSpeedMps = record.maxSpeed?.let { it.toDouble() / MM_PER_M },
         utcOffsetMinutes = record.utcOffset,
         route = route,
         streams = invite.data?.copy(laps = null, legs = null, lengths = null, sets = null)?.takeIf { it.channels.isNotEmpty() },
         copyOf = invite.invite.activity,
     )
 }
-
-private const val MM_PER_M = 1000.0
 
 /** Who the athlete added to an activity ([invitees]), and their [followers], whom they may add. */
 data class People(val invitees: List<InviteeView>, val followers: List<ProfileViewBasic>)

@@ -11,13 +11,13 @@ struct ReportSheetTextTests {
     @Test func theReportSheetNamesTheAuthorAndListsEveryReason() throws {
         let state = try #require(Samples.report["loaded"])
         #expect(read(ReportTexts.shared.title(authorName: state.authorName)) == "Report Bob")
-        let reasons = ReportTexts.shared.reasons.elements(as: ReportReasonChoice.self)
+        let reasons = ReportTexts.shared.reasonOptions
         #expect(
-            reasons.map { read($0.label) } == [
+            reasons.map { read($0.title) } == [
                 "Spam", "Sexual content", "Violence or graphic content", "Harassment or rude behavior", "Misleading or impersonation",
                 "Other",
             ])
-        #expect(reasons.allSatisfy { !state.chose(choice: $0) })
+        #expect(state.chosenReasonKey == nil)
         #expect(!state.canSend)
     }
 
@@ -36,7 +36,15 @@ struct ReportSheetTextTests {
         let sent = try #require(Samples.report["sent"])
         #expect(sent.offerBlock)
         #expect(read(ReportTexts.shared.blockOffer(authorName: sent.authorName)) == "Block Bob")
+        #expect(read(ReportTexts.shared.blockTitle(authorName: sent.authorName)) == "Stop seeing Bob?")
         #expect(try #require(Samples.report["sentNoBlock"]).offerBlock == false)
+    }
+
+    @Test func whatHappensNextSaysMoreOnlyForANonPublicSubject() throws {
+        let steps = { (state: ReportState) in ReportTexts.shared.nextSteps(state: state).elements(as: (any AppText).self).map(self.read) }
+        #expect(try steps(#require(Samples.report["sent"])) == ["It went to the app's moderators, who review it."])
+        #expect(try steps(#require(Samples.report["sentPrivate"])).count == 2)
+        #expect(read(ReportTexts.shared.reasonDescription(reason: .SPAM)) == "Ads, scams, or the same thing posted over and over")
     }
 
     @Test func theNameSheetSaysWhatProposingOrEditingDoes() throws {

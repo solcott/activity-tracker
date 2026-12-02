@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
+import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.location.ActivityRecorder
@@ -67,6 +68,9 @@ class AuthRepository(
     /** Returns the authorization URL to open in a browser. */
     suspend fun beginSignIn(handleOrDid: String): String = sessionManager.beginSignIn(handleOrDid)
 
+    /** Returns the authorization URL that creates an account at [host] (auth/create-account). */
+    suspend fun beginSignUp(host: String): String = sessionManager.beginSignUp(host)
+
     /** [callback] are the query parameters of the OAuth redirect. */
     suspend fun completeSignIn(callback: Map<String, String>): OAuthSession =
         sessionManager.completeSignIn(callback).also { lastEnd.value = null }
@@ -93,6 +97,7 @@ class AuthRepository(
             saves.signedOut(ending.did)
             exports.signedOut(ending.did)
             clubSessions.signedOut(ending.did)
+            RecentSearches.signedOut(db, ending.did)
             lastEnd.value = EndedSession(ending.did, ending.handle, EndedSession.Reason.Left)
             sessionManager.signOut(revoke = true)
             db.feed().clearAll()
@@ -125,6 +130,8 @@ class AuthRepository(
             sessionManager.session.value?.did?.let { exports.signedOut(it) }
             // The athlete's sessions as clubs go with their own (clubs/club-hosting); an expiry keeps them for signing back in.
             sessionManager.session.value?.did?.let { clubSessions.signedOut(it) }
+            // Recent searches are the account's alone, on this device (graph/recent-searches).
+            sessionManager.session.value?.did?.let { RecentSearches.signedOut(db, it) }
             lastEnd.value = signingInAgain?.let { EndedSession(it.did, it.handle, EndedSession.Reason.SignInAgain) }
         } else {
             lastEnd.value = EndedSession(expired.did, expired.handle, EndedSession.Reason.Expired)

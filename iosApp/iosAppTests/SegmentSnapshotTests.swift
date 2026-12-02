@@ -28,13 +28,13 @@ struct SegmentSnapshotTests {
     @Test(arguments: samples)
     func segment(sample: String) throws {
         let state = try #require(Samples.segment[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test(arguments: variants)
     func segmentVariant(sample: String) throws {
         let state = try #require(Samples.segmentVariants[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     /// A detail's sheet and the suggest picker (segments/trail-detail-suggestions), drawn alone as their sheets show them.
@@ -42,16 +42,14 @@ struct SegmentSnapshotTests {
         let state = try #require(Samples.segment["trailSheet"])
         let sheet = try #require(state.trail.sheet)
         assertAppSnapshot(
-            of: TrailSheetView(sheet: sheet, fields: state.trail), size: CGSize(width: 393, height: 700), named: "trailSheet",
-            precision: Snapshots.barButtons)
+            of: TrailSheetView(sheet: sheet, fields: state.trail), size: CGSize(width: 393, height: 700), named: "trailSheet")
     }
 
     @Test func trailPicker() throws {
         let state = try #require(Samples.segment["trailSuggest"])
         let picker = try #require(state.trail.picker)
         assertAppSnapshot(
-            of: TrailPickerView(picker: picker, send: { _ in }), size: CGSize(width: 393, height: 700), named: "trailPicker",
-            precision: Snapshots.barButtons)
+            of: TrailPickerView(picker: picker, send: { _ in }), size: CGSize(width: 393, height: 700), named: "trailPicker")
     }
 
     /// The report sheet (segments/trail-reports), drawn alone as its sheet shows it, and adding photos from the viewer's rides as the
@@ -60,8 +58,7 @@ struct SegmentSnapshotTests {
         let state = try #require(Samples.segment["reportSheet"])
         let sheet = try #require(state.reports.sheet)
         assertAppSnapshot(
-            of: TrailReportSheetView(sheet: sheet, fields: state.reports), size: CGSize(width: 393, height: 1_500), named: "reportSheet",
-            precision: Snapshots.barButtons)
+            of: TrailReportSheetView(sheet: sheet, fields: state.reports), size: CGSize(width: 393, height: 1_500), named: "reportSheet")
     }
 
     @Test func reportAddPhotos() throws {
@@ -69,13 +66,12 @@ struct SegmentSnapshotTests {
         let adding = try #require(state.reports.addPhotos)
         assertAppSnapshot(
             of: NavigationStack { TrailAddPhotosView(adding: adding, send: { _ in }) }, size: CGSize(width: 393, height: 700),
-            named: "reportAddPhotos", precision: Snapshots.barButtons)
+            named: "reportAddPhotos")
     }
 
     @Test func imperialProfile() throws {
         let state = try #require(Samples.segmentVariants["openStreetMap"])
         assertAppSnapshot(
-            of: page(state).environment(\.stats, Stats(units: .Imperial)), size: Self.tall, named: "imperial",
-            precision: Snapshots.barButtons)
+            of: page(state).environment(\.stats, Stats(units: .Imperial)), size: Self.tall, named: "imperial")
     }
 }

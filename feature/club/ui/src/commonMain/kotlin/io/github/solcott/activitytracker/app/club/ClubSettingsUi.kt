@@ -19,13 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.AccountActionRow
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.MenuField
+import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -204,21 +203,15 @@ private fun LazyListScope.requests(state: ClubSettingsState) {
                 EmptyListText(stringResource(Res.string.club_settings_requests_none))
             }
             state.requests.forEach { request ->
-                AccountActionRow(
-                    request.requester,
-                    onClick = {},
-                    supporting =
-                        request.message?.let { message ->
-                            {
-                                Text(
-                                    message,
-                                    Modifier.padding(start = 68.dp, bottom = 8.dp),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        },
+                val did = request.requester.did.value
+                PersonRow(request.requester, onClick = null)
+                request.message?.let { message ->
+                    Text(message, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    val did = request.requester.did.value
                     AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.Deny(did)) }, enabled = state.canAct) {
                         Text(stringResource(Res.string.club_settings_deny))
                     }
@@ -245,8 +238,7 @@ private fun LazyListScope.members(state: ClubSettingsState) {
 private fun MemberRow(state: ClubSettingsState, member: ClubMemberView) {
     val changes = state.roleChanges(member)
     var open by rememberSaveable { mutableStateOf(false) }
-    AccountActionRow(member.actor, onClick = {}) {
-        ClubTexts.role(member.roles)?.let { MarkBadge(it.string()) }
+    PersonRow(member.actor, onClick = null, badge = ClubTexts.role(member.roles)) {
         if (changes.isNotEmpty()) {
             Box {
                 AppIconButton(AppIcon.More, null, onClick = { open = true })
@@ -330,7 +322,7 @@ private fun LazyListScope.handOver(state: ClubSettingsState) {
     item(key = "handOver") {
         Section(stringResource(Res.string.club_settings_hand_over), padded = false) {
             candidates.forEach { member ->
-                AccountActionRow(member.actor, onClick = { state.eventSink(ClubSettingsEvent.HandOverTo(member.actor.did.value)) }) {}
+                PersonRow(member.actor, onClick = { state.eventSink(ClubSettingsEvent.HandOverTo(member.actor.did.value)) })
             }
         }
         AppSectionFooter(stringResource(Res.string.club_settings_hand_over_help))

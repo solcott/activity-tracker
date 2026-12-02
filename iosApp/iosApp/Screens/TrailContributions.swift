@@ -141,7 +141,7 @@ struct TrailSheetView: View {
             }
             .navigationTitle(Text(sheet.label))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(.actionDone) { fields.eventSink(TrailEvent.Close.shared) }
                 }
@@ -171,24 +171,20 @@ private struct SuggestionRowView: View {
             }
             Spacer()
             if !row.own {
-                vote(systemImage: "hand.thumbsup", chosen: row.agreed, label: .trailAgree) {
+                vote(.like, chosen: row.agreed, label: .trailAgree) {
                     send(TrailEvent.Vote(uri: row.uri, up: true))
                 }
-                vote(systemImage: "hand.thumbsdown", chosen: row.disagreed, label: .trailDisagree) {
+                vote(.dislike, chosen: row.disagreed, label: .trailDisagree) {
                     send(TrailEvent.Vote(uri: row.uri, up: false))
                 }
             }
         }
     }
 
-    private func vote(systemImage: String, chosen: Bool, label: LocalizedStringResource, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: chosen ? systemImage + ".fill" : systemImage).frame(minWidth: 44, minHeight: 44)
-        }
-        .buttonStyle(.borderless)
-        .tint(chosen ? .accentColor : .secondary)
-        .accessibilityLabel(Text(label))
-        .accessibilityAddTraits(chosen ? .isSelected : [])
+    private func vote(_ icon: AppIcon, chosen: Bool, label: LocalizedStringResource, action: @escaping () -> Void) -> some View {
+        AppIconButton(icon, label: label, filled: chosen, action: action)
+            .tint(chosen ? .accentColor : .secondary)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 
@@ -230,7 +226,7 @@ struct TrailPickerView: View {
             }
             .navigationTitle(Text(picker.title))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { send(TrailEvent.ClosePicker.shared) }
                 }

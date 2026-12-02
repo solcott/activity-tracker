@@ -10,7 +10,38 @@
         "handle": { "type": "string", "format": "handle" },
         "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
         "avatar": { "type": "string", "format": "uri", "description": "URL of the athlete's profile picture." },
-        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "Labels on the athlete's account (their DID). Absent when there are none." }
+        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "Labels on the athlete's account (their DID). Absent when there are none." },
+        "sports": {
+          "type": "array",
+          "maxLength": 16,
+          "items": { "type": "string", "maxLength": 64 },
+          "description": "The sports the athlete lists on their profile, as profileView.sports. Absent when they list none."
+        },
+        "viewer": {
+          "type": "ref",
+          "ref": "#viewerState",
+          "description": "The signed-in caller's relationship to the athlete, as getProfile reports it. Absent for a signed-out caller, and in views that don't list people (feed authors and the like)."
+        },
+        "latestActivity": {
+          "type": "ref",
+          "ref": "#latestActivity",
+          "description": "The athlete's newest activity the caller may see. Served only in lists of people (search, follow lists, follow requests, an invite's inviter), never in getBlocks or getMutes, and absent for a signed-out caller or when they may see none."
+        }
+      }
+    },
+    "latestActivity": {
+      "type": "object",
+      "description": "A listed athlete's newest activity the caller may see, in brief.",
+      "required": ["uri", "sport"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "sport": { "type": "string", "maxLength": 64, "description": "The activity's sport token." },
+        "distance": { "type": "integer", "minimum": 0, "description": "Meters. Absent when the activity has none." },
+        "startedAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "When it started, only when the caller may see the activity's Start time category."
+        }
       }
     },
     "profileView": {

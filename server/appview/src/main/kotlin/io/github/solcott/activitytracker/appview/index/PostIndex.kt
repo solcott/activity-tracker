@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.PostQuoteChains
 import io.github.solcott.activitytracker.appview.db.Posts
+import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -11,7 +12,6 @@ import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import kotlinx.serialization.json.JsonObject
-import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
@@ -135,7 +135,7 @@ internal fun JdbcTransaction.dropQuoteChain(post: AtUri) {
 /** Drops the chains of every post by [author], with their account. */
 internal fun JdbcTransaction.dropQuoteChainsBy(author: Did) {
     // Escaped: a DID may hold LIKE metacharacters, such as the `%` of a did:web's encoded port.
-    PostQuoteChains.deleteWhere { postUri like LikePattern.ofLiteral("at://${author.value}/${Nsid.FEED_POST}/") + "%" }
+    PostQuoteChains.deleteWhere { postUri like likeStartsWith("at://${author.value}/${Nsid.FEED_POST}/") }
 }
 
 /** Posts have no Only me tier: a post in `self` would be seen by no one but its author. */

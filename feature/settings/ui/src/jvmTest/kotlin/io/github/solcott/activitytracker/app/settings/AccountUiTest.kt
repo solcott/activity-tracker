@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,12 +16,16 @@ class AccountUiTest {
     @Test
     fun showsTheAccountAndWhereItsManaged() = runComposeUiTest {
         setContent { AppPreview { AccountUi(AccountSamples.default) } }
+        onNodeWithText("Alice Rivera").assertExists()
         onNodeWithText("alice.test").assertExists()
         onNodeWithText("did:plc:4z5n2d7xkqvu3hy6wbjmlcfe").assertExists()
         onNodeWithText("pds.example.com").assertExists()
         onNodeWithText("Your sign-in is up to date.").assertExists()
         onNodeWithText("Sign in again").assertDoesNotExist()
-        onNodeWithText("managed by pds.example.com", substring = true).performScrollTo().assertExists()
+        onNodeWithText("Your password and security are managed by pds.example.com.").performScrollTo().assertExists()
+        onNodeWithText("never sees your password", substring = true).assertDoesNotExist()
+        onAllNodesWithText("More")[0].performScrollTo().performClick()
+        onNodeWithText("never sees your password", substring = true).assertExists()
     }
 
     @Test
@@ -82,7 +87,7 @@ class AccountUiTest {
     fun noExportOffersOne() = runComposeUiTest {
         val events = mutableListOf<AccountEvent>()
         setContent { AppPreview { AccountUi(AccountSamples.default.copy(eventSink = { events += it })) } }
-        onNodeWithText("including private activities", substring = true).performScrollTo().assertExists()
+        onNodeWithText("Download everything Activity Tracker holds of yours as a zip.").performScrollTo().assertExists()
         onNodeWithText("Export your data").performScrollTo().performClick()
         assertEquals(AccountEvent.Export, events.last())
     }

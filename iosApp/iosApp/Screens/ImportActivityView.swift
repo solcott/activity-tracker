@@ -44,12 +44,24 @@ struct ImportActivityView: View {
         } else if state.panel == .Saved {
             SavedImportList(state: state)
         } else if state.panel == .Batch, let batch = state.batch {
-            List {
-                ImportPickSections(state: state) { picking = true }
-                ImportBatchSections(state: state, batch: batch)
+            GeometryReader { geometry in
+                // From a regular width of 840 points the grid stands in a 400-point pane beside the list (DESIGN.md "Wide windows").
+                let wide = sizeClass == .regular && geometry.size.width >= 840
+                HStack(spacing: 0) {
+                    List {
+                        ImportPickSections(state: state) { picking = true }
+                        ImportBatchSections(state: state, batch: batch, gridInPane: wide)
+                    }
+                    .listStyle(.insetGrouped)
+                    .cardSpacing()
+                    if wide {
+                        Divider()
+                        ScrollView { BatchGridView(state: state, batch: batch).padding(16) }
+                            .frame(width: 400)
+                    }
+                }
             }
-            .listStyle(.insetGrouped)
-            .cardSpacing()
+            .safeAreaInset(edge: .bottom) { BatchSaveBar(state: state, batch: batch) }
             .sheet(
                 isPresented: .shown(state.batch?.preview != nil) { send(ImportActivityEvent.ItemClosed.shared) }
             ) {
@@ -64,12 +76,14 @@ struct ImportActivityView: View {
                         List {
                             ImportPickSections(state: state) { picking = true }
                             ImportPreviewSections(state: state, preview: preview, wide: true)
+                            ImportFormSections(state: state, preview: preview)
+                            ImportPageSections(preview: preview, page: state.page, wide: true, kept: state.trimKept, lead: false)
                         }
                         .listStyle(.insetGrouped)
                         .cardSpacing()
                         .frame(maxWidth: 900)
                         Divider()
-                        List { ImportFormSections(state: state) }
+                        List { ImportExtraSections(state: state) }
                             .listStyle(.insetGrouped)
                             .frame(width: 380)
                     }
@@ -78,7 +92,9 @@ struct ImportActivityView: View {
                     List {
                         ImportPickSections(state: state) { picking = true }
                         ImportPreviewSections(state: state, preview: preview, wide: false)
-                        ImportFormSections(state: state)
+                        ImportFormSections(state: state, preview: preview)
+                        ImportExtraSections(state: state)
+                        ImportPageSections(preview: preview, page: state.page, wide: false, kept: state.trimKept, lead: false)
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
@@ -112,7 +128,7 @@ struct ImportPickSections: View {
                 Label {
                     Text(texts.pick(picked: picked))
                 } icon: {
-                    Image(systemName: "doc.badge.plus")
+                    Image(.addFile)
                 }
             }
             .disabled(state.reading || state.saving)
@@ -170,12 +186,20 @@ struct ImportPreviewSections: View {
     let preview: ImportPreview
     let wide: Bool
     @Environment(\.stats) private var stats
+    @Environment(\.clock) private var clock
 
     var body: some View {
         let texts = ImportActivityTexts.shared
         let enabled = !state.saving
+        // Where it comes from: the file, its device and its start (ui/card-pages, Importing a file).
         Section {
-            Text(verbatim: preview.fileName).font(.headline)
+            StripLabel(Text(texts.fromTitle), summary: Text(texts.fromLine(preview: preview)))
+            if let start = state.page?.start {
+                Text(verbatim: FigureValueText.string(start.value, units: stats.units, clock: clock)).font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        Section {
             if let clock = preview.clock {
                 TimeZoneRows(notice: texts.zoneNotice(clock: clock, fileName: nil), clock: clock, enabled: enabled) { id in
                     state.eventSink(ImportActivityEvent.TimeZoneChanged(id: id))
@@ -196,7 +220,7 @@ struct ImportPreviewSections: View {
             Section {
                 Text(texts.addingTo(target: target)).font(.subheadline)
                 if state.tooFarFromTarget {
-                    Text(texts.tooFar).font(.footnote).foregroundStyle(.error)
+                    ErrorMessage(texts.tooFar, layout: .row, font: .footnote)
                 }
             }
         }
@@ -208,7 +232,6 @@ struct ImportPreviewSections: View {
                 .disabled(!enabled)
             }
         }
-        ImportPageSections(preview: preview, page: state.page, wide: wide, kept: state.trimKept)
     }
 }
 
@@ -220,6 +243,8 @@ struct ImportPageSections: View {
     let wide: Bool
     /// The kept part of a trim chosen before saving, which the map draws over the cut (feed/activity-trim).
     var kept: String?
+    /// Whether it leads with the start, the hero figures and the map; false under the shared form, which shows them itself.
+    var lead = true
 
     @Environment(\.clock) private var clock
     @Environment(\.stats) private var stats
@@ -227,23 +252,27 @@ struct ImportPageSections: View {
     var body: some View {
         let texts = ImportActivityTexts.shared
         if let page {
-            if let start = page.start {
-                Section {
-                    HStack(spacing: 8) {
-                        Text(verbatim: FigureValueText.string(start.value, units: stats.units, clock: clock)).font(.footnote)
-                            .foregroundStyle(.secondary)
-                        MarkBadge(mark: start.mark)
+            if lead {
+                if let start = page.start {
+                    Section {
+                        HStack(spacing: 8) {
+                            Text(verbatim: FigureValueText.string(start.value, units: stats.units, clock: clock)).font(.footnote)
+                                .foregroundStyle(.secondary)
+                            MarkBadge(mark: start.mark)
+                        }
                     }
                 }
+                let hero = page.hero.elements(as: Figure.self)
+                if !hero.isEmpty {
+                    Section { HeroFigures(figures: hero).padding(.vertical, 4) }
+                }
             }
-            let hero = page.hero.elements(as: Figure.self)
-            if !hero.isEmpty {
-                Section { HeroFigures(figures: hero).padding(.vertical, 4) }
-            }
-            if let map = texts.routeMap(preview: preview, kept: kept) {
+            let map = lead ? texts.routeMap(preview: preview, kept: kept) : nil
+            let lock = texts.mapLock(page: page)
+            if map != nil || lock != nil {
                 Section {
-                    RouteMapView(map: map, cut: kept != nil).listRowInsets(EdgeInsets())
-                    if let lock = texts.mapLock(page: page) {
+                    if let map { RouteMapView(map: map, cut: kept != nil).listRowInsets(EdgeInsets()) }
+                    if let lock {
                         HStack(spacing: 4) {
                             Image(.lock)
                             Text(lock)
@@ -271,22 +300,52 @@ struct ImportPageSections: View {
     }
 }
 
-/// The choices saving keeps for one activity: a failed save, the type, the title and details, threshold changes, gear and its
-/// conflicts, the new devices, and who may see it (not for a recording added to an activity, which takes that activity's).
+/// One activity's form (ui/card-pages): a failed save, then the shared activity form, its map over the hero figures, Photos, and the
+/// sport, title and description, gear and who sees it strips (who sees it left out for a recording added to an activity, which takes
+/// that activity's); the title alone while the file has no details.
 struct ImportFormSections: View {
     let state: ImportActivityState
+    let preview: ImportPreview
 
     var body: some View {
         let texts = ImportActivityTexts.shared
         let enabled = !state.saving
         FormErrorSection(state.error)
-        Section { ActivityTypeRow(field: state.type, enabled: enabled) }
         let hint = state.defaultTitle.map { texts.defaultTitle(title: $0) }
         if let details = state.details {
-            ActivityDetailsSections(title: state.title, titleHint: hint, fields: details, enabled: enabled)
+            ActivityFormSections(
+                title: state.title, titleHint: hint, details: details,
+                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected)) {
+                    ActivityTypeRow(field: state.type, enabled: enabled)
+                },
+                gear: state.gear, visibility: state.addsRecording ? nil : state.visibility, enabled: enabled
+            ) {
+                if let map = texts.routeMap(preview: preview, kept: state.trimKept) {
+                    RouteMapView(map: map, cut: state.trimKept != nil)
+                }
+                if let hero = state.page?.hero.elements(as: Figure.self), !hero.isEmpty {
+                    HeroFigures(figures: hero).padding(.vertical, 4)
+                }
+            } more: {
+                EmptyView()
+            }
         } else {
+            Section { ActivityTypeRow(field: state.type, enabled: enabled) }
             ImportTitleSection(title: state.title, hint: hint, enabled: enabled)
         }
+        if state.saving {
+            FormProgressSection()
+        }
+    }
+}
+
+/// What saving also does beyond the form: threshold changes, gear the sensors matched twice, and the new devices.
+struct ImportExtraSections: View {
+    let state: ImportActivityState
+
+    var body: some View {
+        let texts = ImportActivityTexts.shared
+        let enabled = !state.saving
         let changes = state.thresholdChanges.elements(as: ThresholdChange.self)
         if !changes.isEmpty {
             Section {
@@ -297,16 +356,10 @@ struct ImportFormSections: View {
                 SectionHeader(Text(texts.thresholdsHeading))
             }
         }
-        if let gear = state.gear {
-            GearSection(gear: gear, enabled: enabled)
+        if let gear = state.gear, !gear.conflicts.elements(as: GearConflict.self).isEmpty {
+            Section { GearConflictRows(gear: gear) }
         }
         NewDevicesSections(fields: state.newDevices, enabled: enabled)
-        if !state.addsRecording {
-            ActivityPrivacySection(fields: state.visibility, enabled: enabled)
-        }
-        if state.saving {
-            FormProgressSection()
-        }
     }
 }
 
@@ -332,21 +385,13 @@ struct ImportTitleSection: View {
     }
 }
 
-/// The gear (for a batch, every activity's), with any sensors that matched more than one item of a type.
-struct GearSection: View {
+/// The sensors that matched more than one item of a type, a red footnote each (`ImportActivityTexts.gearConflict`).
+struct GearConflictRows: View {
     let gear: GearField
-    let enabled: Bool
-    var footer: (any AppText)?
 
     var body: some View {
-        let texts = ImportActivityTexts.shared
-        Section {
-            GearFieldRow(field: gear, enabled: enabled)
-            ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
-                Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.error)
-            }
-        } footer: {
-            if let footer { Text(footer) }
+        ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
+            ErrorMessage(ImportActivityTexts.shared.gearConflict(conflict: conflict), layout: .row, font: .footnote)
         }
     }
 }
@@ -382,10 +427,15 @@ struct DuplicateWarningView: View {
         let texts = ImportActivityTexts.shared
         let choices = texts.duplicateChoices(info: info)
         VStack(alignment: .leading, spacing: 8) {
-            Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
-                .font(.footnote)
-                .foregroundStyle(.error)
-                .fixedSize(horizontal: false, vertical: true)
+            // A status, not a failure (The Status Is Ink Rule): secondary after an icon.
+            Label {
+                Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
+            } icon: {
+                Image(.info)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             Picker(selection: Binding(get: { info.action }, set: onAction)) {
                 ForEach(choices, id: \.action) { choice in
                     Text(texts.action(action: choice.action)).tag(choice.action)
@@ -453,7 +503,7 @@ struct TimeZoneSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle(Text(texts.timeZone))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
             }
         }

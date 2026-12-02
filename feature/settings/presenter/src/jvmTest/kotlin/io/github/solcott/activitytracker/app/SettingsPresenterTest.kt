@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.settings.SegmentsAndGroupsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsEvent
 import io.github.solcott.activitytracker.app.settings.SettingsPresenter
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.settings.SettingsSources
 import io.github.solcott.activitytracker.app.settings.SettingsState
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -32,6 +33,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Settings' list (ui/settings-layout): units, the rows' summaries, opening pages and moderation. */
+/** The repositories Settings' search reads through. */
+internal fun SessionTestFixture.Repos.sources() = SettingsSources(units, defaults, privacy, segmentPrefs, leaderboardBrackets, groupPrefs)
+
 class SettingsPresenterTest {
     private val fixture = SessionTestFixture()
 
@@ -43,7 +47,7 @@ class SettingsPresenterTest {
         val repos = repos()
         val forModeration = moderation ?: moderation()
         presenterTestOf(
-            { SettingsPresenter(navigator, repos.clients, repos.units, repos.defaults, repos.privacy, forModeration, repos.segmentPrefs) },
+            { SettingsPresenter(navigator, repos.clients, repos.sources(), forModeration, repos.profiles) },
         ) {
             block()
         }

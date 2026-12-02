@@ -16,7 +16,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesScreen
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
@@ -230,12 +230,8 @@ fun ProfilePresenter(
                 navigator.goTo(FollowListScreen(did ?: screen.actor, FollowListKind.Following))
             }
 
-            ProfileEvent.OpenFollowRequests -> {
-                navigator.goTo(FollowRequestsScreen)
-            }
-
-            ProfileEvent.OpenActivityInvites -> {
-                navigator.goTo(ActivityInvitesScreen)
+            ProfileEvent.OpenInbox -> {
+                if (isSelf) navigator.goTo(InboxScreen)
             }
 
             ProfileEvent.OpenSettings -> {

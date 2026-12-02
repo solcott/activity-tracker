@@ -226,7 +226,8 @@ class PostPagePresenterTest : ActivityTestBase() {
             assertEquals(AppText.named("action_report"), card.menuItem())
             state.eventSink(PostPageEvent.Post(card.menuEvent()))
             val sheet = awaitPage { it.reporting.sheet != null }.reporting.sheet!!
-            assertEquals(ReportTarget.Post(AtUri(postUri), Cid("bafypost"), Did("did:plc:bob")), sheet.target)
+            // A Followers post: the sent sheet says moderators open it only under review.
+            assertEquals(ReportTarget.Post(AtUri(postUri), Cid("bafypost"), Did("did:plc:bob"), isPublic = false), sheet.target)
             assertEquals("Bob", sheet.authorName)
             cancelAndIgnoreRemainingEvents()
         }

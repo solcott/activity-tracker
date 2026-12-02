@@ -99,7 +99,7 @@ struct QuoteSheet: View {
             }
             .navigationTitle(Text(QuoteSheetTexts.shared.title))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         fields.eventSink(QuoteEvent.Cancel.shared)

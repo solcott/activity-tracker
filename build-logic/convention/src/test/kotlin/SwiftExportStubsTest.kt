@@ -8,7 +8,10 @@ import kotlin.test.assertFalse
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 
-/** The snippets are copied from `iosExport/build/SwiftExport`, as Kotlin 2.5.0-Beta2 generates it, except where a test says otherwise. */
+/**
+ * The snippets are copied from `iosExport/build/SwiftExport`, as Kotlin 2.5.0-Beta2 generates it, except where a test says otherwise. 2.5.0
+ * generates the same declarations; only its C bridge names are longer, which the stub finder doesn't read.
+ */
 class SwiftExportStubsTest {
     /** `IosShell.swift`: an exported object. Its private initialiser is never called. */
     private val exportedObject =

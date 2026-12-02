@@ -65,8 +65,9 @@ struct ProfileTextTests {
         #expect(state.actions == .Own)
         #expect(
             ProfileTexts.shared.ownEntries(state: state).map { read($0.label) } == [
-                "Edit profile", "Starred segments", "2 activity invites", "Follow requests (500+)",
+                "Edit profile", "Starred segments", "Inbox (502+)",
             ])
+        #expect(ProfileTexts.shared.ownEntries(state: state).last?.event is ProfileEvent.OpenInbox)
     }
 
     @Test func theAboutRowsInBothUnits() throws {

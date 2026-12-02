@@ -157,7 +157,7 @@ A leaderboard SHALL cover every bracket by default, or, when asked, only athlete
 - **THEN** the response has no viewer entry
 
 ### Requirement: Viewers see only the efforts they may see
-A leaderboard SHALL hold only efforts the viewer may see under `segments/segment-efforts`: at the narrowest of the activity's, its Map category's and its Pace/Speed category's visibility, never across a block, and never from an account or activity that isn't served. A viewer who isn't signed in SHALL see only fully public efforts. An athlete's best entry SHALL be their fastest effort that the viewer may see, so different viewers MAY see different times for the same athlete.
+A leaderboard SHALL hold only efforts the viewer may see under `segments/segment-efforts`: at the narrowest of the activity's, its Map category's and its Pace/Speed category's visibility, never across a block, never from an account or activity that isn't served, and, for viewers other than its athlete, never from an account or activity labelled `!hide`. A viewer who isn't signed in SHALL see only fully public efforts. An athlete's best entry SHALL be their fastest effort that the viewer may see, so different viewers MAY see different times for the same athlete.
 
 #### Scenario: Followers-only map
 - **WHEN** an athlete's fastest effort is on a Public run whose Map category is Followers, and a slower one on a fully Public run
@@ -170,6 +170,10 @@ A leaderboard SHALL hold only efforts the viewer may see under `segments/segment
 #### Scenario: Blocked
 - **WHEN** an athlete has blocked the viewer
 - **THEN** the viewer's board doesn't list the athlete, and the athlete's board doesn't list the viewer
+
+#### Scenario: Hidden by a label
+- **WHEN** an athlete's fastest effort is on a ride labelled `!hide`, and a slower one on an unlabelled ride
+- **THEN** other viewers see the slower one on the board, and the athlete still sees the fastest
 
 ### Requirement: Athletes can keep off every leaderboard
 An athlete SHALL be able to choose, in their `actor.segmentPrefs`, not to appear on leaderboards. Athletes appear by default. While the athlete has chosen this, no board SHALL list them, to anyone, themselves included, and they SHALL keep their efforts and PRs on their own activities. The AppView SHALL NOT serve the choice to anyone else, and segment statuses SHALL still count the athlete's efforts.

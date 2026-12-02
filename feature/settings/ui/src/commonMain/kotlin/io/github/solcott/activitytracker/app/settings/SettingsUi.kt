@@ -1,27 +1,44 @@
 package io.github.solcott.activitytracker.app.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
+import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.UnitSystemPicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListSection
+import io.github.solcott.activitytracker.app.ui.SearchField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -31,6 +48,8 @@ import io.github.solcott.activitytracker.composeApp.resources.settings_gear
 import io.github.solcott.activitytracker.composeApp.resources.settings_moderation
 import io.github.solcott.activitytracker.composeApp.resources.settings_muted_accounts
 import io.github.solcott.activitytracker.composeApp.resources.settings_privacy_zones
+import io.github.solcott.activitytracker.composeApp.resources.settings_search_clear
+import io.github.solcott.activitytracker.composeApp.resources.settings_search_hint
 import io.github.solcott.activitytracker.composeApp.resources.settings_section_account
 import io.github.solcott.activitytracker.composeApp.resources.settings_section_general
 import io.github.solcott.activitytracker.composeApp.resources.settings_section_privacy
@@ -41,19 +60,27 @@ import io.github.solcott.activitytracker.composeApp.resources.settings_title
 import io.github.solcott.activitytracker.composeApp.resources.settings_units_heading
 import io.github.solcott.activitytracker.composeApp.resources.settings_zones
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings' list (ui/settings-layout): units chosen in place, then a row per page, grouped, each summarizing its page where it can. On a
- * wide window the shell shows the chosen page beside it, and the list marks its row.
+ * Settings' list (ui/settings-layout): Search settings over cards of rows under plain headings. The account card first, the units chosen in
+ * place, then a row per page summarising it. While something is typed, the matches show in place of the list, each drawn as the setting
+ * itself and changed there (ui/settings-search). On a wide window the shell shows the chosen page beside it, and the list marks its row.
  */
 @CircuitInject(SettingsScreen::class, SessionScope::class)
 @Composable
 fun SettingsUi(state: SettingsState, modifier: Modifier = Modifier) {
-    val pane = LocalSettingsPane.current
-    fun row(page: SettingsPage) = pane.marks(page)
-    val open = { page: SettingsPage -> state.eventSink(SettingsEvent.Open(page)) }
     val scrollBehavior = rememberAppTopBarScrollBehavior()
+    // The index in the shown words, which the presenter matches what's typed against.
+    val words = SettingsIndex.searchTexts().map { it.string() }
+    val sink by rememberUpdatedState(state.eventSink)
+    DisposableEffect(words) {
+        sink(SettingsEvent.SearchWords(words))
+        onDispose {}
+    }
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -64,67 +91,160 @@ fun SettingsUi(state: SettingsState, modifier: Modifier = Modifier) {
             )
         },
     ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppListSection(stringResource(Res.string.settings_section_account)) {
-                AppListRow(
-                    state.handle,
-                    summary = SettingsTexts.accountSummary(state)?.string(),
-                    onClick = { open(AccountScreen) },
-                    selected = row(AccountScreen),
-                )
+        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SearchField(state.search, stringResource(Res.string.settings_search_hint), Modifier.fillMaxWidth())
+            val results = state.results
+            if (results == null) SettingsList(state) else SearchResults(state, results)
+            state.error?.let { ErrorText(it) }
+        }
+    }
+}
+
+/** The list as it shows with nothing typed: the sections in order, each a card of rows. */
+@Composable
+private fun SettingsList(state: SettingsState) {
+    val pane = LocalSettingsPane.current
+    val open = { page: SettingsPage -> state.eventSink(SettingsEvent.Open(page)) }
+    SettingsCard(stringResource(Res.string.settings_section_account)) {
+        AccountCard(state, pane.marks(AccountScreen)) { open(AccountScreen) }
+    }
+    SettingsCard(stringResource(Res.string.settings_section_general)) {
+        SegmentedSetting(
+            stringResource(Res.string.settings_units_heading),
+            SettingsTexts.unitsOptions.toImmutableList(),
+            state.units.name,
+            enabled = !state.saving,
+            onSelect = { key -> state.eventSink(SettingsEvent.UnitsChanged(enumValueOf<UnitSystem>(key))) },
+            note = SettingsTexts.unitsNote(state.units, state.saving).takeIf { state.saving },
+        )
+    }
+    SettingsCard(stringResource(Res.string.settings_section_privacy)) {
+        PageRow(
+            stringResource(Res.string.settings_activity_defaults),
+            SettingsTexts.defaultVisibility(state.defaultActivityVisibility)?.string(),
+            { open(ActivityDefaultsScreen) },
+            selected = pane.marks(ActivityDefaultsScreen),
+        )
+        AppStripDivider()
+        PageRow(
+            stringResource(Res.string.settings_privacy_zones),
+            SettingsTexts.privacyZones(state.privacyZoneCount, state.hidesRouteEnds)?.string(),
+            { open(PrivacyZonesScreen) },
+            selected = pane.marks(PrivacyZonesScreen),
+        )
+        AppStripDivider()
+        PageRow(
+            stringResource(Res.string.settings_segments_and_groups),
+            SettingsTexts.segmentMatching(state.segmentMatching)?.string(),
+            { open(SegmentsAndGroupsScreen) },
+            selected = pane.marks(SegmentsAndGroupsScreen),
+        )
+    }
+    SettingsCard(stringResource(Res.string.settings_section_training)) {
+        PageRow(stringResource(Res.string.settings_zones), null, { open(TrainingZonesScreen) }, selected = pane.marks(TrainingZonesScreen))
+        AppStripDivider()
+        PageRow(stringResource(Res.string.settings_gear), null, { open(GearListScreen) }, selected = pane.marks(GearListScreen))
+    }
+    SettingsCard(stringResource(Res.string.settings_section_safety)) {
+        val blocked = BlockListScreen(BlockListKind.Blocked)
+        val muted = BlockListScreen(BlockListKind.Muted)
+        PageRow(stringResource(Res.string.settings_blocked_accounts), null, { open(blocked) }, selected = pane.marks(blocked))
+        AppStripDivider()
+        PageRow(stringResource(Res.string.settings_muted_accounts), null, { open(muted) }, selected = pane.marks(muted))
+    }
+    // Moderators review on desktop and web, where the labeler's queue is; it opens full width.
+    if (state.canModerate && !LocalUiPlatform.current.isMobile) {
+        SettingsCard(null) {
+            PageRow(stringResource(Res.string.settings_moderation), null, { state.eventSink(SettingsEvent.OpenModeration) })
+        }
+    }
+}
+
+/** The account card's one row: the avatar, the display name (or handle) over the handle, and that the sign-in needs renewing. */
+@Composable
+private fun AccountCard(state: SettingsState, selected: Boolean, onClick: () -> Unit) {
+    val name = state.accountName
+    Row(
+        Modifier.fillMaxWidth()
+            .highlight(selected = selected, placement = HighlightPlacement.Fill)
+            .semantics(mergeDescendants = true) { this.selected = selected }
+            .clickable(onClick = onClick)
+            .highlightInset(placement = HighlightPlacement.Fill),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(state.avatar, name, 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            Text(handleLabel(state.handle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsTexts.accountSummary(state)?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            AppListSection(stringResource(Res.string.settings_section_general)) { Units(state) }
-            AppListSection(stringResource(Res.string.settings_section_privacy)) {
-                AppListRow(
-                    stringResource(Res.string.settings_activity_defaults),
-                    summary = SettingsTexts.defaultVisibility(state.defaultActivityVisibility)?.string(),
-                    onClick = { open(ActivityDefaultsScreen) },
-                    selected = row(ActivityDefaultsScreen),
-                )
-                AppListRow(
-                    stringResource(Res.string.settings_privacy_zones),
-                    summary = SettingsTexts.privacyZones(state.privacyZoneCount, state.hidesRouteEnds)?.string(),
-                    onClick = { open(PrivacyZonesScreen) },
-                    selected = row(PrivacyZonesScreen),
-                )
-                AppListRow(
-                    stringResource(Res.string.settings_segments_and_groups),
-                    summary = SettingsTexts.segmentMatching(state.segmentMatching)?.string(),
-                    onClick = { open(SegmentsAndGroupsScreen) },
-                    selected = row(SegmentsAndGroupsScreen),
-                )
+        }
+        PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** What a search found, grouped by page under its name, or that nothing matched, with a way back to the list. */
+@Composable
+private fun SearchResults(state: SettingsState, results: ImmutableList<SettingsResultGroup>) {
+    if (results.isEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(SettingsTexts.searchNone(state.search.text.toString()).string(), style = MaterialTheme.typography.bodyLarge)
+            AppSecondaryButton(onClick = { state.eventSink(SettingsEvent.ClearSearch) }) {
+                Text(stringResource(Res.string.settings_search_clear))
             }
-            AppListSection(stringResource(Res.string.settings_section_training)) {
-                AppListRow(
-                    stringResource(Res.string.settings_zones),
-                    onClick = { open(TrainingZonesScreen) },
-                    selected = row(TrainingZonesScreen),
-                )
-                AppListRow(stringResource(Res.string.settings_gear), onClick = { open(GearListScreen) }, selected = row(GearListScreen))
-            }
-            AppListSection(stringResource(Res.string.settings_section_safety)) {
-                val blocked = BlockListScreen(BlockListKind.Blocked)
-                val muted = BlockListScreen(BlockListKind.Muted)
-                AppListRow(stringResource(Res.string.settings_blocked_accounts), onClick = { open(blocked) }, selected = row(blocked))
-                AppListRow(stringResource(Res.string.settings_muted_accounts), onClick = { open(muted) }, selected = row(muted))
-            }
-            // Moderators review on desktop and web, where the labeler's queue is; it opens full width.
-            if (state.canModerate && !LocalUiPlatform.current.isMobile) {
-                AppListSection(null) {
-                    AppListRow(stringResource(Res.string.settings_moderation), onClick = { state.eventSink(SettingsEvent.OpenModeration) })
-                }
+        }
+        return
+    }
+    for (group in results) {
+        // One strip open per card, as on the pages.
+        var open by rememberSaveable(group.title.toString()) { mutableStateOf<String?>(null) }
+        SettingsCard(group.title.string()) {
+            group.matches.forEachIndexed { index, match ->
+                if (index > 0) AppStripDivider()
+                MatchRow(match, open == match.key, { open = if (open == match.key) null else match.key }, state.eventSink)
             }
         }
     }
 }
 
-/** The units choice, saved as soon as it changes, with what it means under it. */
+/** One match, drawn as the setting itself: a page's row, a switch, or a choice. */
 @Composable
-private fun Units(state: SettingsState, modifier: Modifier = Modifier) {
-    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.settings_units_heading), style = MaterialTheme.typography.bodyLarge)
-        UnitSystemPicker(state.units, { state.eventSink(SettingsEvent.UnitsChanged(it)) }, Modifier.fillMaxWidth(), enabled = !state.saving)
-        Text(SettingsTexts.unitsNote(state.units, state.saving).string(), style = MaterialTheme.typography.bodySmall)
-        state.error?.let { ErrorText(it) }
+private fun MatchRow(match: SettingsMatch, isOpen: Boolean, onToggle: () -> Unit, eventSink: (SettingsEvent) -> Unit) {
+    when (match) {
+        is SettingsMatch.Page -> PageRow(match.title.string(), match.summary?.string(), { eventSink(SettingsEvent.OpenMatch(match.key)) })
+        is SettingsMatch.Toggle ->
+            SettingSwitch(
+                match.title.string(),
+                match.checked,
+                match.enabled,
+                { eventSink(SettingsEvent.Toggle(match.key, it)) },
+                match.explanation,
+                match.note,
+            )
+        is SettingsMatch.Choice ->
+            if (match.segmented) {
+                SegmentedSetting(
+                    match.title.string(),
+                    match.options,
+                    match.selected,
+                    match.enabled,
+                    { eventSink(SettingsEvent.Choose(match.key, it)) },
+                    match.note,
+                )
+            } else {
+                ChoiceStrip(
+                    match.title.string(),
+                    match.summary.string(),
+                    match.options,
+                    match.selected,
+                    match.enabled,
+                    isOpen,
+                    onToggle,
+                    { eventSink(SettingsEvent.Choose(match.key, it)) },
+                    note = match.note,
+                )
+            }
     }
 }

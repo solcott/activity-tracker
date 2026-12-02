@@ -7,7 +7,10 @@ import SwiftUI
 struct ImportBatchSections: View {
     let state: ImportActivityState
     let batch: ImportBatch
+    /// Whether the grid stands in the side pane beside the list, from a regular width of 840 points; else it's in the list.
+    var gridInPane = false
 
+    @State private var beforeSaveOpen = false
     @Environment(\.stats) private var stats
 
     private var texts: ImportActivityTexts { ImportActivityTexts.shared }
@@ -15,55 +18,76 @@ struct ImportBatchSections: View {
     var body: some View {
         let enabled = !state.saving
         summary
-        ForEach(batch.clocks.elements(as: FileClock.self), id: \.key) { file in
+        if let banner = BatchCalendar.shared.duplicatesBanner(batch: batch) {
             Section {
-                TimeZoneRows(notice: texts.zoneNotice(clock: file.clock, fileName: file.fileName), clock: file.clock, enabled: enabled) {
-                    id in
-                    send(ImportActivityEvent.FileZoneChanged(key: file.key, id: id))
+                HStack {
+                    Text(banner).font(.body.weight(.medium))
+                    Spacer()
+                    AppTextButton(BatchCalendar.shared.review) { send(ImportActivityEvent.ReviewDuplicates.shared) }
+                        .disabled(!enabled)
                 }
             }
+            .listRowBackground(Color.secondaryContainer)
         }
-        DuplicateBannerSection(banner: texts.batchDuplicateBanner(state: state, batch: batch), check: state.duplicateCheck) {
+        DuplicateBannerSection(
+            banner: state.duplicateCheck == .Done ? nil : texts.batchDuplicateBanner(state: state, batch: batch),
+            check: state.duplicateCheck
+        ) {
             send(ImportActivityEvent.RetryDuplicateCheck.shared)
         }
+        beforeYouSave(enabled: enabled)
+        if !gridInPane {
+            Section { BatchGridView(state: state, batch: batch) }
+        }
         filters.disabled(!enabled)
-        ForEach(Array(texts.months(batch: batch).enumerated()), id: \.offset) { _, month in
-            Section {
-                ForEach(month.rows.elements(as: ImportRow.self), id: \.index) { row in
-                    ImportBatchRowView(row: row, batch: batch, enabled: enabled, send: send)
-                }
-            } header: {
-                SectionHeader(Text(month.heading))
+        if batch.filter == .Duplicates {
+            ForEach(batch.shown.elements(as: ImportRow.self), id: \.index) { row in
+                Section { DecisionCardView(row: row, batch: batch, enabled: enabled, send: send) }
             }
-        }
-        if let gear = state.gear {
-            GearSection(gear: gear, enabled: enabled, footer: texts.detailsHint)
         } else {
-            Section {
-            } footer: {
-                Text(texts.detailsHint)
+            ForEach(Array(texts.months(batch: batch).enumerated()), id: \.offset) { _, month in
+                Section {
+                    ForEach(month.rows.elements(as: ImportRow.self), id: \.index) { row in
+                        ImportBatchRowView(row: row, batch: batch, enabled: enabled, send: send)
+                    }
+                } header: {
+                    SectionHeader(Text(month.heading))
+                }
             }
         }
-        NewDevicesSections(fields: state.newDevices, enabled: enabled)
-        ActivityPrivacySection(fields: state.visibility, label: AppStrings.string(texts.batchVisibilityHeading), enabled: enabled)
+    }
+
+    /// Before you save, one strip for the whole batch: each file's time zone and the gear inside it, then while it's open the new devices
+    /// and who sees them.
+    @ViewBuilder private func beforeYouSave(enabled: Bool) -> some View {
         Section {
-            if let failure = texts.saveFailure(state: state, batch: batch) {
-                Text(failure).font(.subheadline).foregroundStyle(.error)
-            }
-            Button {
-                send(state.saveBatchEvent(source: CatalogText.shared))
-            } label: {
-                HStack(spacing: 8) {
-                    if state.saving { AppProgress(small: true) }
-                    Text(texts.saveBatch(state: state, batch: batch)).fontWeight(.semibold)
+            DisclosureGroup(isExpanded: $beforeSaveOpen) {
+                ForEach(batch.clocks.elements(as: FileClock.self), id: \.key) { file in
+                    TimeZoneRows(notice: texts.zoneNotice(clock: file.clock, fileName: file.fileName), clock: file.clock, enabled: enabled)
+                    {
+                        id in
+                        send(ImportActivityEvent.FileZoneChanged(key: file.key, id: id))
+                    }
                 }
-                .frame(maxWidth: .infinity)
+                if let gear = state.gear {
+                    GearFieldRow(field: gear, enabled: enabled)
+                    GearConflictRows(gear: gear)
+                }
+            } label: {
+                StripLabel(Text(texts.beforeSaveTitle), summary: Text(texts.beforeSaveSummary(state: state, batch: batch)))
             }
-            .disabled(!state.canSaveBatch)
         } footer: {
-            if let size = texts.originalsSize(batch: batch, mobile: true) {
-                Text(size)
+            if beforeSaveOpen {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(texts.detailsHint)
+                    if let size = texts.originalsSize(batch: batch, mobile: true) { Text(size) }
+                }
             }
+        }
+        .stripMotion(beforeSaveOpen)
+        if beforeSaveOpen {
+            NewDevicesSections(fields: state.newDevices, enabled: enabled)
+            ActivityPrivacySection(fields: state.visibility, label: AppStrings.string(texts.batchVisibilityHeading), enabled: enabled)
         }
     }
 
@@ -74,7 +98,7 @@ struct ImportBatchSections: View {
                 Text(texts.exportNote(export: export)).font(.subheadline)
             }
             if let skipped = texts.skipped(batch: batch) {
-                Text(skipped).font(.footnote).foregroundStyle(.error)
+                ErrorMessage(skipped, layout: .row, font: .footnote)
             }
             if let ignored = texts.ignored(batch: batch) {
                 Text(ignored).font(.footnote).foregroundStyle(.secondary)
@@ -99,6 +123,11 @@ struct ImportBatchSections: View {
             .listRowInsets(EdgeInsets())
         }
         Section {
+            if let range = batch.pick.range {
+                RangeChipRow(range: range, shown: BatchCalendar.shared.shownCount(batch: batch)) {
+                    send(ImportActivityEvent.RangeCleared.shared)
+                }
+            }
             HStack(spacing: 12) {
                 Text(texts.selected(batch: batch)).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
                 if let selectAll = texts.selectAll(batch: batch) {
@@ -129,6 +158,119 @@ struct ImportBatchSections: View {
 
     private func send(_ event: any ImportActivityEvent) {
         state.eventSink(event)
+    }
+}
+
+/// The batch's month grid (feed/batch-import): a dot on each new activity's day, a diamond on a duplicate's, two taps narrowing the list.
+struct BatchGridView: View {
+    let state: ImportActivityState
+    let batch: ImportBatch
+
+    var body: some View {
+        let calendar = BatchCalendar.shared
+        if let month = calendar.month(batch: batch) {
+            MonthGridView(
+                title: MonthGrid.shared.title(month: month),
+                cells: calendar.cells(batch: batch).elements(as: GridCell.self),
+                tapped: { state.eventSink(ImportActivityEvent.DayTapped(day: $0)) },
+                previous: calendar.step(batch: batch, forward: false).map { step in
+                    { state.eventSink(ImportActivityEvent.MonthShown(month: step)) }
+                },
+                next: calendar.step(batch: batch, forward: true).map { step in
+                    { state.eventSink(ImportActivityEvent.MonthShown(month: step)) }
+                },
+                showsDiamond: batch.duplicateCount > 0)
+        }
+    }
+}
+
+/// One duplicate as a decision (DESIGN.md "Decisions lead"): why it's a duplicate, this import beside what it repeats, and Ignore, Import
+/// anyway or Combine as a segmented picker, or a menu at accessibility sizes, where three segments don't fit.
+struct DecisionCardView: View {
+    let row: ImportRow
+    let batch: ImportBatch
+    let enabled: Bool
+    let send: (any ImportActivityEvent) -> Void
+
+    @Environment(\.stats) private var stats
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let duplicate = row.duplicate {
+            let texts = ImportActivityTexts.shared
+            let choices = texts.duplicateChoices(info: duplicate)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(BatchCalendar.shared.reason(info: duplicate)).font(.subheadline.weight(.semibold))
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(texts.compareThis).font(.caption).foregroundStyle(.secondary)
+                        Text(texts.rowTitle(row: row)).font(.subheadline)
+                        Text(texts.rowDetails(row: row, units: stats.units)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(BatchCalendar.shared.repeats(info: duplicate)).font(.caption).foregroundStyle(.secondary)
+                        Text(texts.duplicateWarning(info: duplicate, inFileNumber: texts.inFileNumber(batch: batch, row: row)))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                let selection = Binding(
+                    get: { duplicate.action },
+                    set: { send(ImportActivityEvent.DuplicateActionChanged(index: row.index, action: $0)) })
+                if typeSize.isAccessibilitySize {
+                    Menu {
+                        Picker(selection: selection) {
+                            ForEach(choices, id: \.action) { Text(texts.action(action: $0.action)).tag($0.action) }
+                        } label: {
+                            EmptyView()
+                        }
+                    } label: {
+                        Text(texts.action(action: duplicate.action))
+                    }
+                } else {
+                    Picker(selection: selection) {
+                        ForEach(choices, id: \.action) { Text(texts.action(action: $0.action)).tag($0.action) }
+                    } label: {
+                        EmptyView()
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+            .padding(.vertical, 4)
+            .disabled(!enabled)
+        }
+    }
+}
+
+/// The bar under the batch: what saving will do, "13 to save · 11 new · 2 combined · 1 ignored", a save that stopped short, and Save.
+struct BatchSaveBar: View {
+    let state: ImportActivityState
+    let batch: ImportBatch
+
+    var body: some View {
+        let texts = ImportActivityTexts.shared
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(BatchCalendar.shared.saveSummary(batch: batch)).font(.subheadline)
+                    if let failure = texts.saveFailure(state: state, batch: batch) {
+                        ErrorMessage(failure, layout: .row, font: .footnote)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                AppButton(texts.saveBatch(state: state, batch: batch)) {
+                    state.eventSink(state.saveBatchEvent(source: CatalogText.shared))
+                }
+                .lineLimit(1)
+                .fixedSize()
+                .disabled(!state.canSaveBatch)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+        .background(.bar)
     }
 }
 
@@ -231,7 +373,7 @@ struct ImportItemSheet: View {
             .listStyle(.insetGrouped)
             .navigationTitle(Text(texts.itemTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         state.eventSink(ImportActivityEvent.ItemClosed.shared)

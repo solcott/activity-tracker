@@ -5,64 +5,55 @@ import SwiftUI
 /// choice shows as chosen, the choices themselves and the notes under them are Kotlin's, shared with the Compose page.
 struct SegmentsAndGroupsView: View {
     let state: SegmentsAndGroupsState
+    @State private var groupsOpen = false
 
     var body: some View {
+        let texts = SettingsTexts.shared
+        let note = texts.segmentsStatus(state: state)
         Form {
             Section {
-                Toggle(isOn: binding(state.segmentMatching == true) { SegmentsAndGroupsEvent.SegmentMatchingChanged(on: $0) }) {
-                    Text(.settingsSegmentsMatching)
-                }
-                .disabled(!state.canChangeMatching)
+                SettingSwitchRow(
+                    title: Text(.settingsSegmentsMatching), isOn: state.segmentMatching == true, enabled: state.canChangeMatching,
+                    explanation: texts.matchingExplanation, note: note
+                ) { state.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(on: $0)) }
                 if state.offersLeaderboards {
-                    Toggle(isOn: binding(state.showOnLeaderboards == true) { SegmentsAndGroupsEvent.LeaderboardsChanged(shown: $0) }) {
-                        Text(.settingsSegmentsLeaderboards)
-                    }
-                    .disabled(!state.canChangeLeaderboards)
+                    SettingSwitchRow(
+                        title: Text(.settingsSegmentsLeaderboards), isOn: state.showOnLeaderboards == true,
+                        enabled: state.canChangeLeaderboards, explanation: texts.leaderboardsExplanation, note: nil
+                    ) { state.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(shown: $0)) }
                 }
                 if state.offersBracketBoards {
-                    Toggle(isOn: binding(state.bracketBoards == true) { SegmentsAndGroupsEvent.BracketBoardsChanged(on: $0) }) {
-                        Text(.settingsSegmentsBrackets)
-                        Text(.settingsSegmentsBracketsHelp)
-                    }
-                    .disabled(!state.canChangeBracketBoards)
+                    SettingSwitchRow(
+                        title: Text(.settingsSegmentsBrackets), isOn: state.bracketBoards == true, enabled: state.canChangeBracketBoards,
+                        explanation: texts.bracketsExplanation, note: nil
+                    ) { state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(on: $0)) }
                 }
             } header: {
                 SectionHeader(Text(.settingsSegmentsHeading))
-            } footer: {
-                Text(SettingsTexts.shared.segmentsNote(state: state))
             }
             Section {
                 groups
-            } header: {
-                SectionHeader(Text(.settingsGroupsHeading))
-            } footer: {
-                Text(SettingsTexts.shared.groupsNote(state: state))
+                SettingNote(explanation: texts.groupsExplanation, note: texts.groupsStatus(state: state))
             }
             FormErrorSection(state.error)
         }
         .pageTitle(Text(.settingsSegmentsAndGroups))
     }
 
-    /// Off, people the athlete follows or who follow them, or anyone: the options Kotlin offers, each holding its choice.
+    /// Off, people the athlete follows or who follow them, or anyone: a strip opening to Kotlin's options, each with what it means.
     private var groups: some View {
-        Picker(
-            selection: Binding(
-                get: { state.shownGroupChoice }, set: { state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(choice: $0)) })
-        ) {
-            ForEach(state.groupOptions.elements(as: GroupOption.self), id: \.choice) { option in
-                Text(option.label).tag(option.choice)
+        let options = SettingsTexts.shared.groupOptions(state: state)
+        let shown = state.groupOptions.elements(as: GroupOption.self).first { $0.choice == state.shownGroupChoice }
+        return ChoiceStripRow(
+            title: Text(.settingsGroupsHeading), summary: shown.map { Text($0.label) } ?? Text(verbatim: ""), options: options,
+            selected: state.shownGroupKey, enabled: state.canChangeGroups, isOpen: $groupsOpen
+        ) { key in
+            // Kotlin lists the choice options in the grouping options' order.
+            let groupOptions = state.groupOptions.elements(as: GroupOption.self)
+            if let index = options.firstIndex(where: { $0.key == key }), index < groupOptions.count {
+                state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(choice: groupOptions[index].choice))
             }
-        } label: {
-            Text(.settingsGroupsHeading)
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .disabled(!state.canChangeGroups)
-    }
-
-    /// A switch's value, which the presenter changes when told, and puts back if the save fails.
-    private func binding(_ value: Bool, event: @escaping (Bool) -> any SegmentsAndGroupsEvent) -> Binding<Bool> {
-        Binding(get: { value }, set: { state.eventSink(event($0)) })
     }
 }
 

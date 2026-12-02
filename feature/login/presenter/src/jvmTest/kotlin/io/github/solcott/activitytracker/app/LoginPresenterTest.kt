@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.app.login.CreateAccountEvent
 import io.github.solcott.activitytracker.app.login.Expiry
 import io.github.solcott.activitytracker.app.login.LoginEvent
 import io.github.solcott.activitytracker.app.login.LoginPresenter
@@ -18,8 +19,12 @@ import io.github.solcott.activitytracker.data.auth.AuthCoordinator
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.EndedSession
+import io.github.solcott.activitytracker.data.auth.HostCheck
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
+import io.github.solcott.activitytracker.data.auth.PrivateData
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
+import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
+import io.github.solcott.activitytracker.data.auth.SignUpMethod
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -49,11 +54,18 @@ import kotlinx.coroutines.test.runTest
 class LoginPresenterTest {
     private val opened = mutableListOf<String>()
     private val resolvedHandles = mutableListOf<String?>()
+    private val metadataRequests = mutableListOf<String>()
+
+    /** Sign-ups started: each asks the host's protected-resource metadata once; the host checks' requests are counted out. */
+    private var checkRequests = 0
+
+    private fun signUpStarts() = metadataRequests.size - checkRequests
 
     // Every network call fails: handle resolution can't succeed, and a refresh is refused.
     private val http =
         HttpClient(
             MockEngine { request ->
+                if (request.url.encodedPath == "/.well-known/oauth-protected-resource") metadataRequests += request.url.host
                 if (request.url.encodedPath.endsWith("/com.atproto.identity.resolveHandle")) {
                     resolvedHandles += request.url.parameters["handle"]
                 }
@@ -83,10 +95,12 @@ class LoginPresenterTest {
             )
         manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
         auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
+        val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
         return LoginPresenter(
             AuthCoordinator(auth, AuthBrowser { opened += it }, testClubSignIns(db, http, config), Logger),
             auth,
             recorder,
+            SignUpHostChecker(http, oauth),
         )
     }
 
@@ -273,6 +287,78 @@ class LoginPresenterTest {
             while (state.status !is Status.Failed) state = awaitItem()
             assertEquals(Status.Failed(Status.Stage.FindAccount), state.status)
             assertEquals(listOf<String?>("nobody.test"), resolvedHandles)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun createAnAccountOpensAndChecksEachListedHost() = runTest {
+        presenter().test {
+            awaitItem().eventSink(LoginEvent.CreateAccount)
+            var state = awaitItem()
+            while (state.createAccount?.hosts?.all { it.check != null } != true) state = awaitItem()
+            // Every request here fails, so each host couldn't be checked, and stays usable.
+            val row = state.createAccount!!.hosts.first()
+            assertEquals(HostCheck(PrivateData.Unchecked, SignUpMethod.Unchecked), row.check)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aBadAddressIsRefusedAndOpensNothing() = runTest {
+        presenter().test {
+            awaitItem().eventSink(LoginEvent.CreateAccount)
+            var state = awaitItem()
+            while (state.createAccount == null) state = awaitItem()
+            state.createAccount!!.address.setTextAndPlaceCursorAtEnd("hello")
+            state.createAccount!!.eventSink(CreateAccountEvent.CheckAddress)
+            while (state.createAccount?.addressRefused != true) state = awaitItem()
+            assertNull(state.createAccount!!.typed)
+            assertTrue(opened.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTypedHostIsCheckedLikeAListedOne() = runTest {
+        presenter().test {
+            awaitItem().eventSink(LoginEvent.CreateAccount)
+            var state = awaitItem()
+            while (state.createAccount == null) state = awaitItem()
+            state.createAccount!!.address.setTextAndPlaceCursorAtEnd("pds.example.com")
+            state.createAccount!!.eventSink(CreateAccountEvent.CheckAddress)
+            while (state.createAccount?.typed?.check == null) state = awaitItem()
+            assertEquals("https://pds.example.com", state.createAccount!!.typed!!.host.url)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aDoubleTapStartsOneSignUp() = runTest {
+        presenter().test {
+            awaitItem().eventSink(LoginEvent.CreateAccount)
+            var state = awaitItem()
+            while (state.createAccount?.hosts?.all { it.check != null } != true) state = awaitItem()
+            checkRequests = metadataRequests.size
+            val host = state.createAccount!!.hosts.first().host
+            state.createAccount!!.eventSink(CreateAccountEvent.SignUp(host))
+            state.createAccount!!.eventSink(CreateAccountEvent.SignUp(host))
+            while (state.status !is Status.SignUpPageOpened) state = awaitItem()
+            // The host's server can't be reached, so the one sign-up opens its page; a second would have asked again.
+            assertEquals(1, signUpStarts())
+            assertEquals(listOf(host.signUpPage), opened)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun closingTheSheetReturnsToSignIn() = runTest {
+        presenter().test {
+            awaitItem().eventSink(LoginEvent.CreateAccount)
+            var state = awaitItem()
+            while (state.createAccount == null) state = awaitItem()
+            state.createAccount!!.eventSink(CreateAccountEvent.Close)
+            while (state.createAccount != null) state = awaitItem()
             cancelAndIgnoreRemainingEvents()
         }
     }

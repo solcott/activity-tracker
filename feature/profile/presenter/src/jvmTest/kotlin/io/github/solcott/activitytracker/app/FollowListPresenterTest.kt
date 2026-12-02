@@ -8,6 +8,7 @@ import co.touchlab.kermit.Logger
 import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.people.PeopleSection
 import io.github.solcott.activitytracker.app.profile.FollowListEvent
 import io.github.solcott.activitytracker.app.profile.FollowListKind
 import io.github.solcott.activitytracker.app.profile.FollowListPresenter
@@ -89,6 +90,22 @@ class FollowListPresenterTest {
                                     """{"subject":{"did":"$alice","handle":"alice.test"},"followers":[$carol,$dave]}""",
                                     headers = json,
                                 )
+                            }
+
+                            request.url.parameters["actor"] == "related" -> {
+                                // Alice follows erin back (mutual); fay follows Alice; gus only Alice follows; hal is no one to her.
+                                val back = "at://did:plc:x/${Nsid.GRAPH_FOLLOW}/3k"
+                                val mine = "at://$alice/${Nsid.GRAPH_FOLLOW}/3k"
+                                val people =
+                                    listOf(
+                                        """{"did":"did:plc:hal","handle":"hal.test","viewer":{}}""",
+                                        """{"did":"did:plc:erin","handle":"erin.test",""" +
+                                            """"viewer":{"following":"$mine","followedBy":"$back"}}""",
+                                        """{"did":"did:plc:fay","handle":"fay.test","viewer":{"followedBy":"$back"}}""",
+                                        """{"did":"did:plc:gus","handle":"gus.test","viewer":{"following":"$mine"}}""",
+                                        """{"did":"$alice","handle":"alice.test"}""",
+                                    )
+                                respond("""{"subject":$bob,"followers":[${people.joinToString(",")}]}""", headers = json)
                             }
 
                             request.url.parameters["cursor"].also { requested += it } in failingCursors -> {
@@ -285,6 +302,37 @@ class FollowListPresenterTest {
         val answers = requests()
         presenterTestOf({ FollowListPresenter(screen, FakeNavigator(screen), repo, answers) }) {
             assertFalse(awaitLoaded().canRemove)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun accountsAreSectionedByTheirRelationshipToTheViewer() = runTest {
+        val related = FollowListScreen("related", FollowListKind.Followers)
+        val repo = profiles()
+        val answers = requests()
+        presenterTestOf({ FollowListPresenter(related, FakeNavigator(related), repo, answers) }) {
+            val loaded = awaitLoaded()
+            assertEquals(
+                listOf(PeopleSection.Mutual, PeopleSection.FollowsYou, PeopleSection.YouFollow, PeopleSection.Others),
+                loaded.sections.map { it.section },
+            )
+            assertEquals(listOf("erin.test"), loaded.sections[0].accounts.map { it.handle.value })
+            // Others holds the unrelated and the viewer's own row, which offers no follow.
+            assertEquals(listOf("hal.test", "alice.test"), loaded.sections.last().accounts.map { it.handle.value })
+            assertNull(loaded.follows.follow(loaded.sections.last().accounts.last()))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun ownFollowersWithNoneFollowedBackHaveNoMutualSection() = runTest {
+        val own = FollowListScreen(alice.value, FollowListKind.Followers)
+        val repo = profiles()
+        val answers = requests()
+        presenterTestOf({ FollowListPresenter(own, FakeNavigator(own), repo, answers) }) {
+            val loaded = awaitLoaded()
+            assertTrue(loaded.sections.none { it.section == PeopleSection.Mutual })
             cancelAndIgnoreRemainingEvents()
         }
     }

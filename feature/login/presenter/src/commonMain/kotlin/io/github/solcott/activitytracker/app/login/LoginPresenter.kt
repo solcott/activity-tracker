@@ -1,19 +1,32 @@
 package io.github.solcott.activitytracker.app.login
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.EndedSession
+import io.github.solcott.activitytracker.data.auth.HostCheck
+import io.github.solcott.activitytracker.data.auth.SignUpHost
+import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
+import io.github.solcott.activitytracker.data.auth.SignUpHosts
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 
 @CircuitInject(LoginScreen::class, AppScope::class)
 @Inject
@@ -21,6 +34,7 @@ class LoginPresenter(
     private val coordinator: AuthCoordinator,
     private val auth: AuthRepository,
     private val recorder: ActivityRecorder,
+    private val hostChecker: SignUpHostChecker,
 ) : Presenter<LoginState> {
     @Composable
     override fun present(): LoginState {
@@ -35,14 +49,72 @@ class LoginPresenter(
         val signingInAgain = lastEnd?.reason == EndedSession.Reason.SignInAgain
         val status by coordinator.status.collectAsState()
         val flights = rememberSingleFlight()
-        return LoginState(handle, status, expired, signingInAgain, left?.handle?.value) { event ->
+        var creatingAccount by rememberSaveable { mutableStateOf(false) }
+        val createAccount = if (creatingAccount) presentCreateAccount(status, flights) { creatingAccount = false } else null
+        return LoginState(handle, status, expired, signingInAgain, left?.handle?.value, createAccount) { event ->
             when (event) {
                 LoginEvent.Submit -> {
                     val typed = handle.text.trim()
                     if (typed.isNotEmpty()) flights.launch(LoginEvent.Submit) { coordinator.signIn(typed.toString().lowercase()) }
                 }
-                LoginEvent.Cancel -> coordinator.cancelled()
+
+                LoginEvent.Cancel -> {
+                    coordinator.cancelled()
+                }
+
+                LoginEvent.CreateAccount -> {
+                    if (status !is AuthCoordinator.Status.WaitingForBrowser && status !is AuthCoordinator.Status.Completing) {
+                        // A failure or an opened sign-up page from before isn't this page's to show.
+                        if (!status.inFlight) coordinator.cancelled()
+                        creatingAccount = true
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The Create an account page (auth/create-account): checks each listed host once it opens, checks a typed address the same way, and
+     * signs up through the coordinator, one sign-up at a time.
+     */
+    @Composable
+    private fun presentCreateAccount(status: AuthCoordinator.Status, flights: SingleFlight, onClose: () -> Unit): CreateAccountState {
+        val checks = remember { mutableStateMapOf<String, HostCheck>() }
+        LaunchedEffect(Unit) { SignUpHosts.listed.forEach { host -> launch { checks[host.url] = hostChecker.check(host) } } }
+        val address = rememberTextFieldState("")
+        // What Check last found, and the text it found it in: typing anything else drops it.
+        var checked by remember { mutableStateOf<Pair<String, SignUpHost?>?>(null) }
+        val shownAddress = address.text.toString()
+        val current = checked?.takeIf { it.first == shownAddress }
+        val typed = current?.second
+        // A typed host's check runs while it's the one typed.
+        typed?.let { host -> LaunchedEffect(host) { checks[host.url] = hostChecker.check(host) } }
+        val hosts = SignUpHosts.listed.map { HostRow(it, checks[it.url]) }.toImmutableList()
+        val refused = current != null && typed == null
+        return CreateAccountState(hosts, address, typed?.let { HostRow(it, checks[it.url]) }, refused, status) { event ->
+            when (event) {
+                is CreateAccountEvent.SignUp -> {
+                    flights.launch(LoginEvent.Submit) { coordinator.signUp(event.host.url, event.host.signUpPage) }
+                }
+
+                CreateAccountEvent.CheckAddress -> {
+                    val text = address.text.toString()
+                    checked = text to SignUpHosts.addressOf(text)
+                }
+
+                CreateAccountEvent.Close -> {
+                    // A sign-up on its way keeps its status: the sign-in page follows it from here.
+                    if (!status.inFlight) coordinator.cancelled()
+                    onClose()
+                }
             }
         }
     }
 }
+
+/** Whether a sign-in or sign-up is on its way, so its status isn't this page's to clear. */
+private val AuthCoordinator.Status.inFlight: Boolean
+    get() =
+        this is AuthCoordinator.Status.Starting ||
+            this is AuthCoordinator.Status.WaitingForBrowser ||
+            this is AuthCoordinator.Status.Completing

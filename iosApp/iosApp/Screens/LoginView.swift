@@ -1,87 +1,176 @@
 import SwiftUI
 
-/// Sign-in (auth/sign-in), drawn from the states `LoginPresenter` publishes: the app's first native screen (ui/ios-native-shell).
+/// Sign-in (auth/sign-in, DESIGN.md "Sign-in"), drawn from the states `LoginPresenter` publishes: the app's first native screen
+/// (ui/ios-native-shell). The wordmark in ink and the headline, then one card, the three numbered promises or the one notice that says
+/// why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
+/// Sign in (or the waiting line with Cancel, or progress) and "New to ATProto? Create an account". The card scrolls above the bottom part,
+/// so a notice never moves the field. Create an account opens as a sheet (`CreateAccountView`) while the state holds one.
 struct LoginView: View {
     let state: LoginState
     /// The handle as typed, held here so Sign in can follow it. It starts on the state's field and the field moves it when the
     /// presenter replaces that, as it does when a session ends.
     @State private var handle: TextFieldModel
+    /// The Create an account sheet's last state, which it keeps drawing while it slides away after the presenter cleared it.
+    @State private var createAccount: CreateAccountState?
 
     init(state: LoginState) {
         self.state = state
         _handle = State(initialValue: TextFieldModel(state.handle))
+        _createAccount = State(initialValue: state.createAccount)
     }
 
     var body: some View {
+        // The card scrolls over the bottom part, which the keyboard's safe area keeps above it.
+        VStack(spacing: 0) {
+            top
+            controls
+        }
+        .background(Color(.systemGroupedBackground))
+        .onChange(of: state.createAccount != nil, initial: true) {
+            if let shown = state.createAccount { createAccount = shown }
+        }
+        .sheet(isPresented: .shown(state.createAccount != nil) { send(createAccountEvent: CreateAccountEvent.Close.shared) }) {
+            if let shown = state.createAccount ?? createAccount {
+                CreateAccountView(state: shown)
+            }
+        }
+    }
+
+    /// The wordmark, the headline and the one card.
+    private var top: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text(.appName)
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.tint)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text(LoginTexts.shared.headline)
+                    .font(.title2.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(.loginIntro)
-                notices
-                AppTextField(
-                    label: .loginHandleLabel,
-                    model: handle,
-                    state: state.handle,
-                    options: TextFieldOptions(
-                        keyboard: .URL, capitalization: .never, autocorrection: false, contentType: .username, submitLabel: .go
-                    ),
-                    onSubmit: submit
-                )
-                .disabled(state.busy)
-                status
-                if state.busy {
-                    AppProgress()
+                    .padding(.top, 4)
+                if let notice = state.notice {
+                    NoticeCard(title: LoginTexts.shared.noticeTitle(notice: notice), line: LoginTexts.shared.noticeLine(notice: notice))
                 } else {
-                    AppButton(.loginSignIn, action: submit)
-                        .disabled(!state.canSubmit(typed: handle.text))
+                    promises
                 }
             }
-            .font(.subheadline)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: 420)
-            .padding(24)
-            .frame(maxWidth: .infinity)
+            .readableColumn()
+            .padding(.top, 16)
+            .padding(.bottom, 8)
         }
-        // A short form sits in the middle of the screen, and scrolls only when large text or the keyboard leaves it no room.
-        .defaultScrollAnchor(.center)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
     }
 
-    /// Why the athlete is here again, when it isn't a first sign-in.
-    @ViewBuilder private var notices: some View {
-        if let expired = state.expired {
-            Text(.loginSessionExpired)
-            if expired.recording {
-                Text(.loginSessionExpiredRecording)
+    /// The three numbered promises, one card of rows: a grey numeral disc, a semibold title and a muted line, with More where it has
+    /// more.
+    private var promises: some View {
+        AppCard {
+            VStack(alignment: .leading, spacing: 0) {
+                let rows = LoginTexts.shared.promises.elements(as: LoginPromise.self)
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, promise in
+                    if index > 0 {
+                        Divider().padding(.vertical, 12).padding(.leading, 40)
+                    }
+                    NumberedRow(index + 1) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(promise.title)
+                                .font(.subheadline.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Explanation(ExplanationText(line: promise.line, more: promise.more), font: .subheadline)
+                        }
+                    }
+                }
             }
         }
-        if let left = state.leftHandle {
-            Text(LoginTexts.shared.left(handle: left))
+    }
+
+    /// The bottom of sign-in, above the keyboard: the field, its failure, Sign in or the waiting line with Cancel, then Create an
+    /// account, which keeps its space while it's withdrawn so the field doesn't move.
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            AppTextField(
+                label: .loginHandleLabel,
+                model: handle,
+                state: state.handle,
+                options: TextFieldOptions(
+                    keyboard: .URL, capitalization: .never, autocorrection: false, contentType: .username, submitLabel: .go
+                ),
+                onSubmit: submit
+            )
+            .disabled(state.busy)
+            if let failed = state.status as? AuthStatus.Failed {
+                ErrorMessage(text: AppStrings.string(LoginTexts.shared.failure(status: failed)), layout: .row)
+                    .font(.subheadline)
+            }
+            action
+            createAccountLink
         }
-        if state.signingInAgain {
-            Text(.loginSignInAgain)
+        .readableColumn()
+        .padding(.top, 12)
+        .padding(.bottom, 16)
+    }
+
+    @ViewBuilder private var action: some View {
+        switch state.status.sealedType() {
+        case .waitingForBrowser:
+            HStack(spacing: 8) {
+                Text(.loginWaitingForBrowser)
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                AppTextButton(.actionCancel) { state.eventSink(LoginEvent.Cancel.shared) }
+            }
+            .frame(minHeight: 50)
+        case .starting, .completing:
+            AppProgress().frame(maxWidth: .infinity, minHeight: 50)
+        case .idle, .failed, .signUpPageOpened:
+            AppButton(LoginTexts.shared.signIn(state: state), wide: true, action: submit)
+                .disabled(!state.canSubmit(typed: handle.text))
         }
     }
 
-    @ViewBuilder private var status: some View {
-        switch state.status.sealedType() {
-        case .failed(let failed):
-            ErrorMessage(text: AppStrings.string(LoginTexts.shared.failure(status: failed.value)))
-        case .waitingForBrowser:
-            Text(.loginWaitingForBrowser)
-            AppTextButton(.actionCancel) { state.eventSink(LoginEvent.Cancel.shared) }
-        case .idle, .starting, .completing:
-            EmptyView()
+    private var createAccountLink: some View {
+        let offered = state.offersCreateAccount
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                newToAtproto
+                createAccountButton
+            }
+            VStack(spacing: 2) {
+                newToAtproto
+                createAccountButton
+            }
         }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity)
+        .opacity(offered ? 1 : 0)
+        .disabled(!offered)
+        .accessibilityHidden(!offered)
+    }
+
+    private var newToAtproto: some View {
+        Text(LoginTexts.shared.newToAtproto).foregroundStyle(.secondary).multilineTextAlignment(.center)
+    }
+
+    private var createAccountButton: some View {
+        AppTextButton(LoginTexts.shared.createAccount) { state.eventSink(LoginEvent.CreateAccount.shared) }
     }
 
     private func submit() {
         state.eventSink(LoginEvent.Submit.shared)
+    }
+
+    private func send(createAccountEvent event: any CreateAccountEvent) {
+        (state.createAccount ?? createAccount)?.eventSink(event)
+    }
+}
+
+extension View {
+    /// Sign-in's column: a phone's width at most, centred, inset from the screen's edges.
+    fileprivate func readableColumn() -> some View {
+        frame(maxWidth: 420, alignment: .leading)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity)
     }
 }
 

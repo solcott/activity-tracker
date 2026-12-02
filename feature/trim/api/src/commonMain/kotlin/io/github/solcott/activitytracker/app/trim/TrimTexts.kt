@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
 import io.github.solcott.activitytracker.data.activity.trim.TrimTotals
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.seconds
@@ -259,5 +260,4 @@ object TrimTexts {
     }
 
     private const val DISTANCE_STEP = 0.1
-    private const val MM_PER_M = 1000.0
 }

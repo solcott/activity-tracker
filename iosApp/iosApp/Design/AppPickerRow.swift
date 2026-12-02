@@ -40,7 +40,7 @@ struct AppPickerRow<Value: Hashable, Label: View>: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(verbatim: shown)
-                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium))
+                    Image(.dropDown).font(.footnote.weight(.medium))
                 }
             }
             .fixedSize()

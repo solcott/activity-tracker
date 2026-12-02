@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.settings
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -10,6 +12,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
  * What Settings' list and its native pages say that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text).
  * A row's summary is null until its page's setting has been read: it is left out, never guessed (ui/settings-layout).
  */
+@Suppress("TooManyFunctions") // One function per thing Settings and its pages say, shared by both UIs.
 object SettingsTexts {
     /** The account row's summary: that the session needs signing in again, else nothing. */
     fun accountSummary(state: SettingsState): AppText? = if (state.needsSignIn) AppText.named("settings_account_needs_sign_in") else null
@@ -64,4 +67,82 @@ object SettingsTexts {
                 else -> "settings_units_imperial_example"
             },
         )
+
+    /** Under Search settings when nothing matches [query]. */
+    fun searchNone(query: String): AppText = AppText.named("settings_search_none", AppText.written(query))
+
+    /** The units as two short choices (Metric, Imperial), each with what it measures in; keys are `UnitSystem` names. */
+    val unitsOptions: List<ChoiceOption>
+        get() =
+            listOf(
+                ChoiceOption(UnitSystem.Metric.name, AppText.named("units_metric"), AppText.named("settings_units_metric_example")),
+                ChoiceOption(UnitSystem.Imperial.name, AppText.named("units_imperial"), AppText.named("settings_units_imperial_example")),
+            )
+
+    /** Who new activities are shown to, as Activity defaults' first strip lists it: every audience with who that is. */
+    fun activityOptions(defaults: VisibilityFields): List<ChoiceOption> = VisibilityTexts.options(defaults.approvesFollowers)
+
+    /** Who a detail category is shown to: every audience, those wider than new activities unavailable and why. */
+    fun categoryOptions(defaults: VisibilityFields): List<ChoiceOption> =
+        VisibilityTexts.options(
+            defaults.approvesFollowers,
+            cap = defaults.activity,
+            cappedReason = AppText.named("settings_defaults_capped"),
+        )
+
+    /** Activity defaults' note under its strips: that each activity can differ, and under More what the tiers mean. */
+    val defaultsExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_defaults_help"), AppText.named("activity_visibility_help"))
+
+    /**
+     * What stands in for Activity defaults' explanation while it doesn't apply: that a change is saving, or why nothing can be chosen; null
+     * while the explanation shows.
+     */
+    fun defaultsStatus(defaults: VisibilityFields, saving: Boolean): AppText? =
+        when {
+            saving -> AppText.named("settings_saving")
+            !defaults.canChoose -> VisibilityTexts.lockedNote(defaults)
+            else -> null
+        }
+
+    /** What segment matching shares, as one line and the rest under More. */
+    val matchingExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_segments_matching_line"), AppText.named("settings_segments_matching_more"))
+
+    /** What showing on segment leaderboards means, in a line. */
+    val leaderboardsExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_segments_leaderboards_line"))
+
+    /** What the age, weight and gender boards share, as one line and the rest under More. */
+    val bracketsExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_segments_brackets_line"), AppText.named("settings_segments_brackets_more"))
+
+    /** What grouping does and shares, as one line and the rest under More. */
+    val groupsExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_groups_line"), AppText.named("settings_groups_more"))
+
+    /** What stands in for the segment switches' explanations while it applies: to sign in again, or that one is saving; else null. */
+    fun segmentsStatus(state: SegmentsAndGroupsState): AppText? =
+        when {
+            !state.canUseSegments -> AppText.named("settings_segments_sign_in_again")
+            state.savingSegments || state.savingLeaderboards || state.savingBracketBoards -> AppText.named("settings_saving")
+            else -> null
+        }
+
+    /** What stands in for grouping's explanation while it applies: to sign in again, or that it is saving; else null. */
+    fun groupsStatus(state: SegmentsAndGroupsState): AppText? =
+        when {
+            !state.canUseGroups -> AppText.named("settings_groups_sign_in_again")
+            state.savingGroups -> AppText.named("settings_saving")
+            else -> null
+        }
+
+    /** The grouping choices with what each means; keys are `GroupChoice` names. */
+    fun groupOptions(state: SegmentsAndGroupsState): List<ChoiceOption> =
+        state.groupOptions.map { ChoiceOption(it.choice.name, it.label, it.line) }
+
+    /** A radius or hidden distance choice list in [units]: each of [choices] (meters, 0 reading as Off); keys are the meters. */
+    fun distanceOptions(choices: List<Int>, units: UnitSystem): List<ChoiceOption> = choices.map {
+        ChoiceOption(it.toString(), PrivacyZonesTexts.distance(it, units))
+    }
 }

@@ -22,7 +22,7 @@ struct SettingsListsSnapshotTests {
     func gearList(sample: String) throws {
         let state = try #require(Samples.gearList[sample])
         assertAppSnapshot(
-            of: NavigationStack { GearListView(state: state) }, size: wholeList, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { GearListView(state: state) }, size: wholeList, named: sample)
     }
 
     @Test(arguments: blockSamples + blockVariants)

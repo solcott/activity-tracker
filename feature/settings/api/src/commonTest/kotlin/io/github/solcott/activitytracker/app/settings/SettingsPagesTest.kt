@@ -116,9 +116,13 @@ class SettingsPagesTest {
     fun threeGroupingChoicesInOrder() {
         assertEquals(
             listOf(
-                GroupOption(GroupChoice.OFF, AppText.named("settings_groups_off")),
-                GroupOption(GroupChoice.CONNECTED, AppText.named("settings_groups_connected")),
-                GroupOption(GroupChoice.ANYONE, AppText.named("settings_groups_anyone")),
+                GroupOption(GroupChoice.OFF, AppText.named("settings_groups_off"), AppText.named("settings_groups_off_line")),
+                GroupOption(
+                    GroupChoice.CONNECTED,
+                    AppText.named("settings_groups_connected"),
+                    AppText.named("settings_groups_connected_line"),
+                ),
+                GroupOption(GroupChoice.ANYONE, AppText.named("settings_groups_anyone"), AppText.named("settings_groups_anyone_line")),
             ),
             segments.groupOptions,
         )

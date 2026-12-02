@@ -135,7 +135,7 @@ Efforts SHALL be recomputed when an activity's segment track, the activity, or a
 - **THEN** once the AppView indexes the setting, it serves none of their efforts
 
 ### Requirement: An effort is visible at its narrowest tier
-An effort SHALL be visible at the narrowest of three visibilities: the activity's, its Map category's and its Pace/Speed category's. The AppView SHALL serve an effort only to viewers admitted to that tier. It SHALL serve nothing about an effort to anyone else, its existence included, and SHALL re-evaluate the tier when any of the three changes.
+An effort SHALL be visible at the narrowest of three visibilities: the activity's, its Map category's and its Pace/Speed category's. The AppView SHALL serve an effort only to viewers admitted to that tier. It SHALL serve nothing about an effort to anyone else, its existence included, and SHALL re-evaluate the tier when any of the three changes. Like a feed, it SHALL leave out, for viewers other than their athlete, efforts from an activity or account labelled `!hide` (`moderation/labels`), and efforts on a segment the viewer isn't served. Leaderboards, Mayors boards, an activity's and an athlete's effort lists and a dive site's visits (`dive-sites/site-regulars`) SHALL all apply this one rule.
 
 #### Scenario: Public activity, followers map
 - **WHEN** an athlete's Public run has its Map category at Followers
@@ -148,6 +148,10 @@ An effort SHALL be visible at the narrowest of three visibilities: the activity'
 #### Scenario: Activity narrowed
 - **WHEN** an athlete changes a Public run to Mutuals
 - **THEN** its efforts stop being shown to anyone who isn't a mutual
+
+#### Scenario: Hidden activity's efforts
+- **WHEN** an athlete's Public ride carries `!hide`
+- **THEN** its efforts are left out of every board and effort list for others, and the athlete still sees them
 
 ### Requirement: An activity's efforts are listed with it
 `feed.getActivitySegments` SHALL list the efforts on an activity that the viewer may see, in the order they began. Each SHALL have the segment's view, the elapsed time, when it began, and whether it is the athlete's fastest effort on that segment among those the viewer may see. An activity the viewer may not see SHALL be `NotFound`.

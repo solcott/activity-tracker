@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -32,9 +33,9 @@ class SegmentsAndGroupsUiTest {
     fun pickingAGroupChoiceSendsIt() = runComposeUiTest {
         val events = mutableListOf<SegmentsAndGroupsEvent>()
         setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default.copy(eventSink = { events += it })) } }
-        onNodeWithText("Group activities").performScrollTo().assertExists()
-        onNodeWithText("Links your activities with others'", substring = true).assertExists()
-        onNodeWithText("Anyone").performScrollTo().performClick()
+        onNodeWithText("Links your activities with others'", substring = true).performScrollTo().assertExists()
+        onNodeWithText("Group activities").performScrollTo().performClick()
+        onNodeWithText("With anyone who also chose to be grouped").performScrollTo().performClick()
         assertEquals(SegmentsAndGroupsEvent.GroupActivitiesChanged(GroupChoice.ANYONE), events.last())
     }
 
@@ -42,6 +43,27 @@ class SegmentsAndGroupsUiTest {
     fun anOldSignInIsToldToSignInAgain() = runComposeUiTest {
         setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default.copy(canUseGroups = false)) } }
         onNodeWithText("Sign in again to use group activities.").performScrollTo().assertExists()
-        onNodeWithText("Anyone").assertIsNotEnabled()
+        onNodeWithText("Group activities").performScrollTo().performClick()
+        onNodeWithText("With anyone who also chose to be grouped").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun moreOpensWhatMatchingSharesUnderItsLine() = runComposeUiTest {
+        setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default) } }
+        onNodeWithText("Turning this off deletes those copies.", substring = true).assertDoesNotExist()
+        onAllNodesWithText("More")[0].performClick()
+        onNodeWithText("Turning this off deletes those copies.", substring = true).assertExists()
+    }
+
+    @Test
+    fun aGroupingChoiceNeverMadeSummarisesOff() = runComposeUiTest {
+        setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default.copy(groupActivities = GroupChoice.NEVER_ASKED)) } }
+        onNodeWithText("Off").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun savingASwitchSaysSoInPlaceOfItsLine() = runComposeUiTest {
+        setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default.copy(savingBracketBoards = true)) } }
+        onNodeWithText("Saving…").assertExists()
     }
 }

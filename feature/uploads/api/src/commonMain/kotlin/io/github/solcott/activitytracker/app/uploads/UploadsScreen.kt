@@ -79,6 +79,19 @@ data class UploadsState(
     fun shownLive(group: UploadImport): List<UploadItem> =
         if (group.id in expandedImports) group.live.toList() else group.live.take(IMPORT_PREVIEW)
 
+    /**
+     * [group]'s live activities listed under it: [shownLive] without the refused ones, which [UploadImportTexts.needsYou] lists with Send
+     * again instead. A copy, for Swift.
+     */
+    fun listedLive(group: UploadImport): List<UploadItem> = shownLive(group).filter { it.state != UploadState.Refused }
+
+    /**
+     * Whether [group]'s activities get a heading of their own: under its months ([UploadImportTexts.showsByMonth]), so they don't read as
+     * the last month's, when it lists any.
+     */
+    fun showsActivitiesHeading(group: UploadImport): Boolean =
+        UploadImportTexts.showsByMonth(group) && (listedLive(group).isNotEmpty() || group.finished.isNotEmpty())
+
     /** Whether [group] offers Show all: it has more live activities than show before it, and isn't shown whole yet. */
     fun showsShowAll(group: UploadImport): Boolean = group.id !in expandedImports && group.live.size > IMPORT_PREVIEW
 

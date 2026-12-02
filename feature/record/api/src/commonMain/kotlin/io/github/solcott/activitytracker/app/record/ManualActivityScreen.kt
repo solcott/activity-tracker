@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -20,8 +21,8 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 data class ManualActivityState(
     val type: ActivityTypeField,
     val title: TextFieldState,
-    /** What the athlete writes about it; blank saves none. */
-    val description: TextFieldState,
+    /** What the athlete writes about it (blank saves none) and its photos, as the shared activity form takes them. */
+    val details: ActivityDetailsFields,
     /** In kilometers or miles, per [units]. */
     val distance: TextFieldState,
     val durationMinutes: TextFieldState,
@@ -44,7 +45,7 @@ data class ManualActivityState(
      * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).
      */
-    val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), description.text.toString()),
+    val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), details.description.text.toString()),
     val eventSink: (ManualActivityEvent) -> Unit,
 ) : CircuitUiState {
     val valid: Boolean
@@ -54,9 +55,9 @@ data class ManualActivityState(
     val canSave: Boolean
         get() = valid && !saving
 
-    /** [description] for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
+    /** The description, for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
     val about: TextFieldState
-        get() = description
+        get() = details.about
 }
 
 /** What manual entry says (dev/shared-display-text), chosen here for the shared and the native form. */

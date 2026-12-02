@@ -4,8 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
@@ -54,10 +58,10 @@ import io.github.solcott.activitytracker.app.gear.GearSamples
 import io.github.solcott.activitytracker.app.gear.GearUi
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsSamples
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsUi
+import io.github.solcott.activitytracker.app.inbox.InboxSamples
+import io.github.solcott.activitytracker.app.inbox.InboxUi
 import io.github.solcott.activitytracker.app.invites.AcceptInviteSamples
 import io.github.solcott.activitytracker.app.invites.AcceptInviteUi
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesSamples
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesUi
 import io.github.solcott.activitytracker.app.invites.AddPeopleSamples
 import io.github.solcott.activitytracker.app.invites.AddPeopleUi
 import io.github.solcott.activitytracker.app.map.RouteMapSamples
@@ -75,8 +79,6 @@ import io.github.solcott.activitytracker.app.profile.EditProfileSamples
 import io.github.solcott.activitytracker.app.profile.EditProfileUi
 import io.github.solcott.activitytracker.app.profile.FollowListSamples
 import io.github.solcott.activitytracker.app.profile.FollowListUi
-import io.github.solcott.activitytracker.app.profile.FollowRequestsSamples
-import io.github.solcott.activitytracker.app.profile.FollowRequestsUi
 import io.github.solcott.activitytracker.app.profile.ProfileSamples
 import io.github.solcott.activitytracker.app.profile.ProfileUi
 import io.github.solcott.activitytracker.app.search.AthleteSearchSamples
@@ -173,17 +175,16 @@ class ContentLoadingConformanceTest {
             entry({ RouteMapSamples.all }, null) { RouteMapUi(it) },
             entry({ MediaGallerySamples.all }, null) { MediaGalleryUi(it) },
             entry({ ProfileSamples.all }, "Trail runner and weekend rider.") { ProfileUi(it) },
-            entry({ FollowRequestsSamples.all }, "Carol") { FollowRequestsUi(it) },
-            entry({ ActivityInvitesSamples.all }, "Gravel loop") { ActivityInvitesUi(it) },
+            entry({ InboxSamples.all }, "Carol") { InboxUi(it) },
             entry({ ClubsHomeSamples.all }, "Lone Peak Riders") { ClubsHomeUi(it) },
             entry({ ClubSamples.all }, "No drop") { ClubUi(it) },
             entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
             entry({ ClubInvitesSamples.all }, "Alta Skinners") { ClubInvitesUi(it) },
             entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },
-            entry({ AcceptInviteSamples.all }, "none of their heart rate") { AcceptInviteUi(it) },
+            entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },
-            entry({ BlockListSamples.all }, "Carol") { BlockListUi(it) },
+            entry({ BlockListSamples.all }, "Fay") { BlockListUi(it) },
             entry({ AthleteSearchSamples.all }, "Carol") { AthleteSearchUi(it) },
             entry({ EditProfileSamples.all }, null) { EditProfileUi(it) },
             entry({ TrainingZonesSamples.all }, null) { TrainingZonesUi(it) },
@@ -259,15 +260,31 @@ class ContentLoadingConformanceTest {
                 tag(TestTags.LOAD_ERROR).assertDoesNotExist()
                 content()
             }
-            SampleKind.LOADING_MORE -> tag(TestTags.PAGE_LOADING).assertExists()
+            SampleKind.LOADING_MORE -> {
+                scrollToFooter(TestTags.PAGE_LOADING)
+                tag(TestTags.PAGE_LOADING).assertExists()
+            }
             SampleKind.PAGE_FAILED -> {
+                scrollToFooter(TestTags.PAGE_ERROR)
                 tag(TestTags.PAGE_ERROR).assertExists()
                 tag(TestTags.PAGE_RETRY).assertExists()
             }
             SampleKind.END -> {
+                scrollToFooter(TestTags.LIST_END)
                 tag(TestTags.LIST_END).assertExists()
                 tag(TestTags.PAGE_LOADING).assertDoesNotExist()
             }
+        }
+    }
+
+    /**
+     * Brings a list's footer ([tag]) into view where a screen leads with something tall (the feed's batch with its month grid): a lazy list
+     * composes only what's on screen.
+     */
+    private fun ComposeUiTest.scrollToFooter(tag: String) {
+        val lists = onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true).fetchSemanticsNodes()
+        if (lists.isNotEmpty()) {
+            runCatching { onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true).onFirst().performScrollToNode(hasTestTag(tag)) }
         }
     }
 
