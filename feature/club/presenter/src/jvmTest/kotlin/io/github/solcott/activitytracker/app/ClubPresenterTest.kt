@@ -7,8 +7,6 @@ import io.github.solcott.activitytracker.app.club.ClubEvent
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleEvent
 import io.github.solcott.activitytracker.app.club.ClubInvitePeoplePresenter
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
-import io.github.solcott.activitytracker.app.club.ClubInvitesPresenter
-import io.github.solcott.activitytracker.app.club.ClubInvitesScreen
 import io.github.solcott.activitytracker.app.club.ClubPresenter
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchEvent
@@ -25,6 +23,7 @@ import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
@@ -66,7 +65,6 @@ import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.uistate.errorOrNull
-import io.github.solcott.uistate.hasLoaded
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -298,7 +296,7 @@ class ClubPresenterTest {
             loaded.eventSink(ClubsHomeEvent.Create)
             assertEquals(CreateClubScreen, navigator.awaitNextScreen())
             loaded.eventSink(ClubsHomeEvent.OpenInvites)
-            assertEquals(ClubInvitesScreen, navigator.awaitNextScreen())
+            assertEquals(InboxScreen, navigator.awaitNextScreen())
         }
     }
 
@@ -319,15 +317,6 @@ class ClubPresenterTest {
             found.eventSink(ClubSearchEvent.Open(found.results.items.single().did.value))
             assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun anEmptyInboxHasNoInvites() = runTest {
-        val repository = clubs()
-        presenterTestOf({ ClubInvitesPresenter(FakeNavigator(ClubInvitesScreen), repository, auth) }) {
-            val loaded = awaitUntil { it.content.hasLoaded }
-            assertTrue(loaded.invites.isEmpty())
         }
     }
 

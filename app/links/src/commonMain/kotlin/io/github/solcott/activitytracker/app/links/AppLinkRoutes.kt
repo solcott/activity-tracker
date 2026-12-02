@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
-import io.github.solcott.activitytracker.app.club.ClubInvitesScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
@@ -156,11 +155,14 @@ object AppLinkRoutes {
         }
     }
 
-    /** The Clubs tab, or a page over it: the athlete's invites, club search or Create club (clubs/club-page). */
+    /**
+     * The Clubs tab, or a page over it: club search or Create club (clubs/club-page), or the Inbox, where club invites wait
+     * (`/clubs/invites`, the old club Invites page's address, opens it over the tab as the tab's Invites row does).
+     */
     private fun clubs(rest: List<String>): LinkPlan? =
         when (rest.singleOrNull()) {
             null -> LinkPlan(LinkTab.Clubs, emptyList()).takeIf { rest.isEmpty() }
-            CLUB_INVITES -> LinkPlan(LinkTab.Clubs, listOf(ClubInvitesScreen))
+            CLUB_INVITES -> LinkPlan(LinkTab.Clubs, listOf(InboxScreen))
             CLUB_SEARCH -> LinkPlan(LinkTab.Clubs, listOf(ClubSearchScreen))
             CLUB_NEW -> LinkPlan(LinkTab.Clubs, listOf(CreateClubScreen))
             else -> null
@@ -187,7 +189,6 @@ object AppLinkRoutes {
             FeedScreen -> AppLink.of()
             AthleteSearchScreen -> AppLink.of(SEARCH)
             ClubsHomeScreen -> AppLink.of(CLUBS)
-            ClubInvitesScreen -> AppLink.of(CLUBS, CLUB_INVITES)
             ClubSearchScreen -> AppLink.of(CLUBS, CLUB_SEARCH)
             CreateClubScreen -> AppLink.of(CLUBS, CLUB_NEW)
             is ClubScreen -> AppLink.of(CLUB, screen.club)

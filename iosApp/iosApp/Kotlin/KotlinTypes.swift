@@ -189,7 +189,7 @@ typealias RowFollows = PeoplePackage.RowFollows
 typealias RowFollow = PeoplePackage.RowFollow
 typealias RowFollowEvent = PeoplePackage.RowFollowEvent
 
-// The Inbox (graph/people-inbox): follow requests and activity invites, answered in one place.
+// The Inbox (graph/people-inbox): follow requests, activity invites and club invites, answered in one place.
 typealias InboxPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.inbox
 typealias InboxScreen = InboxPackage.InboxScreen
 typealias InboxState = InboxPackage.InboxState
@@ -208,9 +208,6 @@ typealias ClubSearchScreen = ClubPackage.ClubSearchScreen
 typealias ClubSearchState = ClubPackage.ClubSearchState
 typealias ClubSearchEvent = ClubPackage.ClubSearchEvent
 typealias ClubSearchTexts = ClubPackage.ClubSearchTexts
-typealias ClubInvitesScreen = ClubPackage.ClubInvitesScreen
-typealias ClubInvitesState = ClubPackage.ClubInvitesState
-typealias ClubInvitesEvent = ClubPackage.ClubInvitesEvent
 typealias ClubInvitesTexts = ClubPackage.ClubInvitesTexts
 typealias CreateClubScreen = ClubPackage.CreateClubScreen
 typealias CreateClubState = ClubPackage.CreateClubState

@@ -3,7 +3,7 @@ import Testing
 
 @testable import ActivityTracker
 
-/// The Clubs tab, a club's page, club search and invites in each of their sample states, against their references (clubs/club-page, dev/ios-snapshot-tests).
+/// The Clubs tab, a club's page, club search, creating, inviting and managing in each of their sample states, against their references (clubs/club-page, dev/ios-snapshot-tests).
 /// The samples hold no picture URLs, so avatars are their initials.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
@@ -23,7 +23,6 @@ struct ClubSnapshotTests {
     nonisolated private static let createSamples = [
         "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing",
     ]
-    nonisolated private static let inviteSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "answerFailed"]
 
     @Test(arguments: homeSamples)
     func clubsHome(sample: String) throws {
@@ -41,12 +40,6 @@ struct ClubSnapshotTests {
     func clubSearch(sample: String) throws {
         let state = try #require(Samples.clubSearch[sample] ?? Samples.clubSearchVariants[sample])
         assertAppSnapshot(of: NavigationStack { ClubSearchView(state: state) }, named: sample)
-    }
-
-    @Test(arguments: inviteSamples)
-    func clubInvites(sample: String) throws {
-        let state = try #require(Samples.clubInvites[sample])
-        assertAppSnapshot(of: NavigationStack { ClubInvitesView(state: state) }, named: sample)
     }
 
     @Test(arguments: createSamples)
@@ -73,7 +66,6 @@ struct ClubSnapshotTests {
         #expect(Set(Samples.clubVariants.keys) == Set(Self.clubVariants))
         #expect(Set(Samples.clubSearch.keys) == Set(Self.searchSamples))
         #expect(Set(Samples.clubSearchVariants.keys) == Set(Self.searchVariants))
-        #expect(Set(Samples.clubInvites.keys) == Set(Self.inviteSamples))
         #expect(Set(Samples.createClub.keys) == Set(Self.createSamples))
         #expect(Set(Samples.clubInvitePeople.keys) == Set(Self.invitePeopleSamples))
         #expect(Set(Samples.clubSettings.keys) == Set(Self.settingsSamples))

@@ -54,7 +54,6 @@ extension ScreenRegistry {
         registry.register(ClubsHomeScreen.self, ClubsHomeState.self) { state in ClubsHomeView(state: state) }
         registry.register(ClubScreen.self, ClubState.self) { state in ClubPage(state: state) }
         registry.register(ClubSearchScreen.self, ClubSearchState.self) { state in ClubSearchView(state: state) }
-        registry.register(ClubInvitesScreen.self, ClubInvitesState.self) { state in ClubInvitesView(state: state) }
         registry.register(CreateClubScreen.self, CreateClubState.self) { state in CreateClubView(state: state) }
         registry.register(EditClubProfileScreen.self, CreateClubState.self) { state in CreateClubView(state: state) }
         registry.register(ClubInvitePeopleScreen.self, ClubInvitePeopleState.self) { state in ClubInvitePeopleView(state: state) }

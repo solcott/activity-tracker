@@ -186,35 +186,6 @@ object ClubSearchSamples {
             )
 }
 
-object ClubInvitesSamples {
-    private val content =
-        ClubInvitesContent(
-            persistentListOf(
-                fakeClubInvite(ClubsHomeSamples.nearby[1]),
-                fakeClubInvite(
-                    fakeClub("did:plc:dirt", "Draper Dirt", roles = null, joinPolicy = JoinPolicy.INVITE),
-                    message = null,
-                    expires = false,
-                ),
-            ),
-        )
-
-    val all: Map<String, ClubInvitesState>
-        get() =
-            mapOf(
-                SampleKind.LOADING to ClubInvitesState(ContentStates.loading(ClubInvitesContent())),
-                SampleKind.FAILED to ClubInvitesState(ContentStates.failed(ClubInvitesContent())),
-                SampleKind.EMPTY to ClubInvitesState(ContentStates.loaded(ClubInvitesContent())),
-                SampleKind.LOADED to ClubInvitesState(ContentStates.loaded(content)),
-                SampleKind.REFRESHING to ClubInvitesState(ContentStates.refreshing(content)),
-                SampleKind.REFRESH_FAILED to ClubInvitesState(ContentStates.refreshFailed(content)),
-            )
-
-    /** An answer that failed, the invite still listed with the reason. */
-    val answerFailed: ClubInvitesState
-        get() = ClubInvitesState(ContentStates.loaded(content), error = UiError(UiError.Kind.AnswerClubInvite, DataError.Network))
-}
-
 object ClubSamples {
     private const val CLUB = "did:plc:lonepeak"
     private val club = fakeClubView()

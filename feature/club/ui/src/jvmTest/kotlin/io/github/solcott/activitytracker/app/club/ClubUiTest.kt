@@ -73,12 +73,6 @@ class ClubUiTest {
             onNodeWithText("Sign in again").performClick()
         }
         assertEquals(ClubsHomeEvent.SignInAgain, tab.last())
-
-        val invites = ClubInvitesSamples.all.getValue(SampleKind.LOADED).copy(needsSignIn = true)
-        show({ ClubInvitesUi(invites) }) {
-            onNodeWithText("Accept").assertDoesNotExist()
-            onAllNodesWithText("Decline")[0].assertExists()
-        }
     }
 
     @Test
@@ -91,18 +85,6 @@ class ClubUiTest {
             onNodeWithText("Ride").performClick()
         }
         assertEquals(ClubSearchEvent.SportChosen("ride"), events.last())
-    }
-
-    @Test
-    fun anInviteSaysItsMessageAndExpiryAndIsAnswered() {
-        val events = mutableListOf<ClubInvitesEvent>()
-        val state = ClubInvitesSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
-        show({ ClubInvitesUi(state) }) {
-            onNodeWithText("Come ride with us on Saturday.").assertExists()
-            onNodeWithText("Expires", substring = true).assertExists()
-            onAllNodesWithText("Accept")[0].performClick()
-        }
-        assertEquals(ClubInvitesEvent.Accept(ClubInvitesSamples.all.getValue(SampleKind.LOADED).invites.first().uri), events.last())
     }
 
     @Test

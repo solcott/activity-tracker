@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -46,7 +47,7 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRe
     return ClubsHomeState(content = loaded.mapContent { content }, needsSignIn = clubs.needsSignIn) { event ->
         when (event) {
             is ClubsHomeEvent.Open -> navigator.goTo(ClubScreen(event.club))
-            ClubsHomeEvent.OpenInvites -> navigator.goTo(ClubInvitesScreen)
+            ClubsHomeEvent.OpenInvites -> navigator.goTo(InboxScreen)
             ClubsHomeEvent.Search -> navigator.goTo(ClubSearchScreen)
             ClubsHomeEvent.Create -> if (!clubs.needsSignIn) navigator.goTo(CreateClubScreen)
             ClubsHomeEvent.SignInAgain -> flights.launch(ClubsHomeEvent.SignInAgain) { auth.signInAgain() }
