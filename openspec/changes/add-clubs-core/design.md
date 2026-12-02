@@ -226,6 +226,19 @@ Syncing a club it isn't granted gives one of two levels:
 
 **Copy:** "Club", never "group", in the UI.
 
+**What the host doesn't tell the app, kept on the device (tasks 6.1–6.5, 2026-12-01).**
+- *Requests.* `org.atgrp` gives a requester no read of their own request. So the account keeps the clubs it asked to join (`club_requests.<did>` in key_value) until it cancels, is admitted, leaves, or the AppView serves it as a member. The Clubs tab lists them as Pending through `getClubViews`. A denied request stays Requested until the athlete cancels it: `cancelJoinRequest` on a request the host no longer holds (404, or an error ending `NotFound`) counts as cancelled, and Request to join comes back.
+- *Sent invites.* The host lists none of a club's records across the inboxes it wrote to. So each account keeps the invites it sent as a club (`club_invites_sent.<did>.<club>`), and Invite people lists those with Revoke. Another admin's invites aren't listed on this device; they lapse or are revoked from the device that sent them.
+- *An invitee with no inbox.* Writing the invite fails with `SpaceNotFound`. The app says they need to open Clubs first, and remembers nothing.
+- *Confirmation after approval.* When the club page loads with `viewer.unconfirmed`, it writes the athlete's confirmation.
+
+**Manage club is one page (task 6.6).** Its sections are Profile, Access, Join requests, Members & roles, Rules, Activity Tracker access and Hand over the club. Each is gated by the viewer's roles (`ClubSettingsState`), and the role menu offers only what the viewer's `canAssign` reaches. It is a single page rather than the `ui/settings-layout` split, because that split belongs to the app's own Settings stack. Every write goes to the host at once. A refused change puts the earlier value back and says why. A hand-over writes the new owner first, then the caller's step-down to admin or out, then drops the caller's session. The cap of three owners and the last-owner refusal are checked before anything is written.
+
+**Signing in as a club elsewhere (task 6.9).** The group host is the OAuth authorization server for its groups' accounts. An owner, admin or moderator with no session as the club on this device gets "Sign in as the club" on Manage club and Invite people. It starts ordinary atproto OAuth for the club's DID with `OAuthClientConfig.CLUB_SCOPE`, and the host signs them in through their own PDS and grants what their roles allow. The browser comes back to the app's one redirect URI, so `AuthCoordinator.handleRedirect` first asks `ClubSignIns.owns(state)` and hands a club's redirect there, never to the account's sign-in. The pending sign-in is kept encrypted under its `state`, so a web reload or an Android process death finds it. A grant for any DID but the club's is refused, and the session lands in `GroupSessionStore` for the account that started it.
+
+**Deleting a club (task 6.10).** group-host 0.8.0 has a host-specific `org.atgrp.internal.deleteGroup` (`{group}`), which its console uses. It deletes the group's account, repo, spaces and the host's state, and tombstones its `did:plc` when no steward holds a recovery key. It needs `group.configure`, and it takes the caller's service auth like the other member calls: a non-member's call is refused with `Forbidden` (`docker/scripts/clubs-host-smoke.py`). Owners get Delete club at the foot of Manage club, behind a confirm naming the club. Afterwards the app drops its session as the club and what it kept about it. Members' records in the club's spaces stay on their own PDS. The AppView drops the club when the tombstone or deleted account reaches it on Jetstream.
+
+
 ### D10. Place search: through the AppView, Photon locally, a hosted provider after a written yes
 
 Create club's Home strip finds a place by name or by a pin on the map. Nothing in the app searched places before, and a search sends what the athlete types to whoever answers it, so:
@@ -259,4 +272,5 @@ Create club's Home strip finds a place by name or by a pin on the map. Nothing i
 - The default club handle format: `name.clubs.<host>`, or a random slug when a name is taken. This can be settled when deploying. Any club can later switch to its own domain handle, and add-trail-stewards builds organization identity on that.
 - The form of the invite URI `requestJoin` takes. The lexicon says `at-uri`, but an inbox record's URI is a space record URI (`at:space/…`), which the client sends as written. Confirm against the host on the local stack (7.1).
 - Whether Geoapify allows storing a searched place permanently on its free plan (D10). Until it says yes in writing, production place search runs Photon.
+- Deleting a club goes through a host-specific method (`org.atgrp.internal.deleteGroup`), not the `org.atgrp` spec. A club on another host may not offer it, and Delete club then says it failed. Ask upstream to standardise it.
 - The exact size cap for cover images: start with the spec's avatar limit (2 MB) and tune it later.
