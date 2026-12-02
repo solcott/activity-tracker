@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.data.auth.GrantFeature
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.data.auth.GrantStatus
  * (dev/shared-display-text). Lists are plain lists, read once per state: Swift export carries a function's `List` result, and can't carry
  * the set of features an outdated grant holds.
  */
+@Suppress("TooManyFunctions") // One function per thing the Account page says, shared by both UIs.
 object AccountTexts {
     /** What the Sign-in section says about the grant. */
     fun signIn(grant: GrantStatus): AppText =
@@ -28,7 +30,8 @@ object AccountTexts {
     /** The export's status, line by line, under the Your data heading. The web's "keep this tab open" is the shared UI's own. */
     fun exportLines(export: DataExportStatus): List<AppText> =
         when (export) {
-            DataExportStatus.None -> listOf(AppText.named("export_data_about"))
+            // Before an export, what it holds is its explanation (exportExplanation).
+            DataExportStatus.None -> emptyList()
             is DataExportStatus.Running -> listOf(running(export))
             is DataExportStatus.Ready ->
                 listOfNotNull(
@@ -125,4 +128,12 @@ object AccountTexts {
             }
 
     private const val BYTES_PER_MB = 1024L * 1024
+
+    /** Where the password and security live: one line naming [pdsHost], then under More what that covers and that the app never sees it. */
+    fun managedExplanation(pdsHost: String): ExplanationText =
+        ExplanationText(AppText.named("account_managed_line", AppText.written(pdsHost)), AppText.named("account_managed_more"))
+
+    /** What the data export holds before one starts, as one line and the rest under More; null once one is under way. */
+    fun exportExplanation(export: DataExportStatus): ExplanationText? =
+        if (export == DataExportStatus.None) ExplanationText(AppText.named("export_data_line"), AppText.named("export_data_more")) else null
 }

@@ -41,6 +41,7 @@ object AccountSamples {
                 did = "did:plc:4z5n2d7xkqvu3hy6wbjmlcfe",
                 pdsHost = "pds.example.com",
                 grant = GrantStatus.Current,
+                displayName = "Alice Rivera",
                 eventSink = {},
             )
 

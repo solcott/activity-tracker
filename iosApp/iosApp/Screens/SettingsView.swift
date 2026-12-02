@@ -9,56 +9,163 @@ import SwiftUI
 struct SettingsView: View {
     let state: SettingsState
     @Environment(\.settingsLayout) private var layout
+    @State private var query: TextFieldModel
+    /// The open strip among the results: a match's key, or none.
+    @State private var openMatch: String?
+
+    init(state: SettingsState) {
+        self.state = state
+        _query = State(initialValue: TextFieldModel(state.search))
+    }
 
     var body: some View {
         List {
-            Section {
-                AppListRow(
-                    Text(verbatim: state.handle),
-                    summary: SettingsTexts.shared.accountSummary(state: state).map { Text($0) },
-                    selected: layout.marks(SettingsRows.account),
-                    opens: { open(SettingsRows.account) })
-            } header: {
-                SectionHeader(Text(.settingsSectionAccount))
-            }
-            Section {
-                units
-            } header: {
-                SectionHeader(Text(.settingsSectionGeneral))
-            }
-            Section {
-                row(
-                    .settingsActivityDefaults,
-                    summary: SettingsTexts.shared.defaultVisibility(visibility: state.defaultActivityVisibility),
-                    opens: SettingsRows.activityDefaults)
-                row(
-                    .settingsPrivacyZones,
-                    summary: SettingsTexts.shared.privacyZones(count: state.privacyZoneCount, hidesRouteEnds: state.hidesRouteEnds),
-                    opens: SettingsRows.privacyZones)
-                row(
-                    .settingsSegmentsAndGroups,
-                    summary: SettingsTexts.shared.segmentMatching(on: state.segmentMatching),
-                    opens: SettingsRows.segmentsAndGroups)
-            } header: {
-                SectionHeader(Text(.settingsSectionPrivacy))
-            }
-            Section {
-                row(.settingsZones, opens: SettingsRows.trainingZones)
-                row(.settingsGear, opens: SettingsRows.gear)
-            } header: {
-                SectionHeader(Text(.settingsSectionTraining))
-            }
-            Section {
-                row(.settingsBlockedAccounts, opens: SettingsRows.blocked)
-                row(.settingsMutedAccounts, opens: SettingsRows.muted)
-            } header: {
-                SectionHeader(Text(.settingsSectionSafety))
+            if let results = state.results {
+                searchResults(results.elements(as: SettingsResultGroup.self))
+            } else {
+                settingsList
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(Text(.settingsTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if layout.pane.twoPane { titleOverList } }
+        .searchable(text: query.binding, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.settingsSearchHint))
+        .autocorrectionDisabled()
+        .follows(query, state: state.search)
+        // The index in the shown words, which the presenter matches what's typed against.
+        .task { state.eventSink(SettingsEvent.SearchWords(words: SettingsIndex.shared.searchTexts().map(AppStrings.string))) }
+    }
+
+    /// The list as it shows with nothing typed: the sections in order.
+    @ViewBuilder private var settingsList: some View {
+        Section {
+            accountCard
+        } header: {
+            SectionHeader(Text(.settingsSectionAccount))
+        }
+        Section {
+            units
+        } header: {
+            SectionHeader(Text(.settingsSectionGeneral))
+        }
+        Section {
+            row(
+                .settingsActivityDefaults,
+                summary: SettingsTexts.shared.defaultVisibility(visibility: state.defaultActivityVisibility),
+                opens: SettingsRows.activityDefaults)
+            row(
+                .settingsPrivacyZones,
+                summary: SettingsTexts.shared.privacyZones(count: state.privacyZoneCount, hidesRouteEnds: state.hidesRouteEnds),
+                opens: SettingsRows.privacyZones)
+            row(
+                .settingsSegmentsAndGroups,
+                summary: SettingsTexts.shared.segmentMatching(on: state.segmentMatching),
+                opens: SettingsRows.segmentsAndGroups)
+        } header: {
+            SectionHeader(Text(.settingsSectionPrivacy))
+        }
+        Section {
+            row(.settingsZones, opens: SettingsRows.trainingZones)
+            row(.settingsGear, opens: SettingsRows.gear)
+        } header: {
+            SectionHeader(Text(.settingsSectionTraining))
+        }
+        Section {
+            row(.settingsBlockedAccounts, opens: SettingsRows.blocked)
+            row(.settingsMutedAccounts, opens: SettingsRows.muted)
+        } header: {
+            SectionHeader(Text(.settingsSectionSafety))
+        }
+    }
+
+    /// The account card: the avatar, the display name (or handle) over the handle, and that the sign-in needs renewing.
+    private var accountCard: some View {
+        let selected = layout.marks(SettingsRows.account)
+        return Button {
+            open(SettingsRows.account)
+        } label: {
+            HStack(spacing: 12) {
+                Avatar(url: state.avatar, name: state.accountName, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: state.accountName).font(.headline)
+                    Text(LabelText.shared.handle(handle: state.handle)).font(.subheadline).foregroundStyle(.secondary)
+                    if let summary = SettingsTexts.shared.accountSummary(state: state) {
+                        Text(summary).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                DisclosureMark()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(selected ? Color.selectedRow : nil)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// What a search found, under each page's name, or that nothing matched, with a way back to the list.
+    @ViewBuilder private func searchResults(_ groups: [SettingsResultGroup]) -> some View {
+        if groups.isEmpty {
+            Section {
+                Text(SettingsTexts.shared.searchNone(query: query.text))
+                AppTextButton(.settingsSearchClear) { state.eventSink(SettingsEvent.ClearSearch.shared) }
+            }
+        } else {
+            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                Section {
+                    ForEach(group.matches.elements(as: (any SettingsMatch).self), id: \.key) { match in
+                        matchRow(match)
+                    }
+                } header: {
+                    SectionHeader(Text(group.title))
+                }
+            }
+        }
+    }
+
+    /// One match, drawn as the setting itself: a page's row, a switch, or a choice.
+    @ViewBuilder private func matchRow(_ match: any SettingsMatch) -> some View {
+        if let page = match as? SettingsMatch.Page {
+            AppListRow(
+                Text(page.title), summary: page.summary.map { Text($0) },
+                opens: {
+                    state.eventSink(SettingsEvent.OpenMatch(key: page.key))
+                })
+        } else if let toggle = match as? SettingsMatch.Toggle {
+            SettingSwitchRow(
+                title: Text(toggle.title), isOn: toggle.checked, enabled: toggle.enabled, explanation: toggle.explanation,
+                note: toggle.note
+            ) { state.eventSink(SettingsEvent.Toggle(key: toggle.key, on: $0)) }
+        } else if let choice = match as? SettingsMatch.Choice {
+            let options = choice.options.elements(as: ChoiceOption.self)
+            if choice.segmented {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(choice.title)
+                    Picker(selection: Binding(get: { choice.selected }, set: { send(choice, $0) })) {
+                        ForEach(options, id: \.key) { Text($0.title).tag($0.key) }
+                    } label: {
+                        Text(choice.title)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .disabled(!choice.enabled)
+                    if let line = choice.note ?? options.first(where: { $0.key == choice.selected })?.line {
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            } else {
+                ChoiceStripRow(
+                    title: Text(choice.title), summary: Text(choice.summary), options: options, selected: choice.selected,
+                    enabled: choice.enabled, isOpen: .strip(choice.key, of: $openMatch), note: choice.note
+                ) { send(choice, $0) }
+            }
+        }
+    }
+
+    private func send(_ choice: SettingsMatch.Choice, _ key: String) {
+        state.eventSink(SettingsEvent.Choose(key: choice.key, choice: key))
     }
 
     /// Beside a page the bar spans both columns, and its title, centred in the window, would sit over the page. So there the bar's

@@ -1,0 +1,233 @@
+package io.github.solcott.activitytracker.app
+
+import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.settings.ActivityDefaultsPresenter
+import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
+import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
+import io.github.solcott.activitytracker.app.settings.SettingsEvent
+import io.github.solcott.activitytracker.app.settings.SettingsIndex
+import io.github.solcott.activitytracker.app.settings.SettingsIndex.Keys
+import io.github.solcott.activitytracker.app.settings.SettingsMatch
+import io.github.solcott.activitytracker.app.settings.SettingsPresenter
+import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.settings.SettingsState
+import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.text.TextSource
+import io.github.solcott.activitytracker.app.text.resolve
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
+
+/** Settings' search (ui/settings-search): what it finds, how matches group, and changing a match in place as its page does. */
+class SettingsSearchPresenterTest {
+    private val fixture = SessionTestFixture()
+
+    private suspend fun SessionTestFixture.settings(
+        navigator: FakeNavigator = FakeNavigator(SettingsScreen),
+        block: suspend app.cash.turbine.ReceiveTurbine<SettingsState>.(SessionTestFixture.Repos) -> Unit,
+    ) {
+        val repos = repos()
+        val moderation = moderation()
+        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), moderation, repos.profiles) }) {
+            val first = awaitItem()
+            field = first.search
+            first.eventSink(SettingsEvent.SearchWords(englishWords))
+            block(repos)
+        }
+    }
+
+    /** Search settings, kept from the first state: the presenter owns one field for its life. */
+    private var field: io.github.solcott.activitytracker.textfield.TextFieldState? = null
+
+    private suspend fun app.cash.turbine.ReceiveTurbine<SettingsState>.search(query: String): SettingsState {
+        requireNotNull(field).setTextAndPlaceCursorAtEnd(query)
+        return awaitUntil { it.results != null && it.search.text.toString() == query }
+    }
+
+    private fun SettingsState.match(key: String): SettingsMatch? = results.orEmpty().flatMap { it.matches }.firstOrNull { it.key == key }
+
+    @Test
+    fun heartFindsHeartRateAndTheHeartRateZones() = runTest {
+        fixture.settings { _ ->
+            search("heart")
+            val found = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
+            val groups = found.results!!.map { it.title.toString() }
+            assertTrue(groups.first().contains("settings_activity_defaults"), "Activity defaults comes first: $groups")
+            assertTrue(groups.any { it.contains("settings_zones") }, "Training zones has its own group: $groups")
+            assertNotNull(found.match(Keys.HEART_RATE_ZONES))
+            assertNotNull(found.match(Keys.THRESHOLD_HISTORY), "found by the max heart rate it holds")
+            assertNull(found.match(Keys.category(DetailCategory.POWER)))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun zonesFindsBothZonePagesEachOpeningItsPage() = runTest {
+        val navigator = FakeNavigator(SettingsScreen)
+        fixture.settings(navigator) { _ ->
+            val found = search("zones")
+            val privacy = assertNotNull(found.match(Keys.PRIVACY_ZONES))
+            assertNotNull(found.match(Keys.TRAINING_ZONES))
+            found.eventSink(SettingsEvent.OpenMatch(privacy.key))
+            assertEquals(PrivacyZonesScreen, navigator.awaitNextScreen())
+            found.eventSink(SettingsEvent.OpenMatch(Keys.HEART_RATE_ZONES))
+            assertEquals(TrainingZonesScreen, navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun nothingTypedShowsTheListAndNothingMatchesIsEmpty() = runTest {
+        fixture.settings { _ ->
+            testScheduler.runCurrent()
+            assertNull(expectMostRecentItem().results, "the list shows")
+            val none = search("xyz")
+            assertTrue(none.results!!.isEmpty())
+            none.eventSink(SettingsEvent.ClearSearch)
+            assertNull(awaitUntil { it.search.text.isEmpty() }.results)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun heartRateChangedFromTheResultsIsSavedAsOnItsPage() = runTest {
+        fixture.settings { repos ->
+            search("heart")
+            val heart = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
+            heart.eventSink(SettingsEvent.Choose(Keys.category(DetailCategory.HEART_RATE), Visibility.SELF))
+            val saved = awaitUntil {
+                (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.selected == Visibility.SELF &&
+                    (it.match(Keys.category(DetailCategory.HEART_RATE)) as SettingsMatch.Choice).enabled
+            }
+            assertNull(saved.error)
+            cancelAndIgnoreRemainingEvents()
+            // Activity defaults shows it too.
+            presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+                val page = awaitUntil { it.defaults != null }
+                assertEquals(Visibility.SELF, page.defaults!!.categories.first { it.category == DetailCategory.HEART_RATE }.visibility)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun aCategoryInTheResultsIsCappedByNewActivities() = runTest {
+        fixture.activityDefaults = """{"visibility":"followers"}"""
+        fixture.settings { _ ->
+            search("start")
+            val start = awaitUntil { it.match(Keys.category(DetailCategory.START_TIME)) != null }
+            val choice = start.match(Keys.category(DetailCategory.START_TIME)) as SettingsMatch.Choice
+            val public = choice.options.first { it.key == Visibility.PUBLIC }
+            assertNotNull(public.unavailable, "Public is shown unavailable, with why")
+            assertTrue(choice.options.filter { it.key != Visibility.PUBLIC }.all { it.unavailable == null })
+            // Choosing it anyway changes nothing.
+            start.eventSink(SettingsEvent.Choose(choice.key, Visibility.PUBLIC))
+            testScheduler.runCurrent()
+            assertEquals(null, fixture.spacePuts.firstOrNull { (_, record) -> "details" in record })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedChangeFromTheResultsKeepsTheValueAndSaysWhy() = runTest {
+        fixture.failSpacePutsOf = setOf(Nsid.ACTOR_ACTIVITY_DEFAULTS)
+        fixture.settings { _ ->
+            search("heart")
+            val heart = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
+            heart.eventSink(SettingsEvent.Choose(Keys.category(DetailCategory.HEART_RATE), Visibility.SELF))
+            val failed = awaitUntil {
+                it.error != null && (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.enabled == true
+            }
+            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
+            assertEquals(Visibility.PUBLIC, (failed.match(Keys.category(DetailCategory.HEART_RATE)) as SettingsMatch.Choice).selected)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aChoiceCantChangeWhileItSaves() = runTest {
+        fixture.settings { _ ->
+            search("heart")
+            val heart = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
+            val save = CompletableDeferred<Unit>().also { fixture.gate = it }
+            heart.eventSink(SettingsEvent.Choose(Keys.category(DetailCategory.HEART_RATE), Visibility.SELF))
+            val saving = awaitUntil { (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.enabled == false }
+            assertNotNull((saving.match(Keys.category(DetailCategory.HEART_RATE)) as SettingsMatch.Choice).note, "Saving…")
+            save.complete(Unit)
+            awaitUntil { (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.enabled == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSessionThatCantChooseShowsItsNoteAndCantChange() = runTest {
+        fixture.scope = "atproto transition:generic"
+        fixture.settings { _ ->
+            search("heart")
+            val heart = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
+            val choice = heart.match(Keys.category(DetailCategory.HEART_RATE)) as SettingsMatch.Choice
+            assertFalse(choice.enabled)
+            assertNotNull(choice.note, "the sign-in-again note")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSwitchChangedFromTheResultsIsSaved() = runTest {
+        fixture.segmentPrefs = """{"matching":false,"updatedAt":"2026-10-15T12:00:00Z"}"""
+        fixture.settings { _ ->
+            search("segments")
+            val off = awaitUntil { it.match(Keys.MATCHING) != null }
+            assertEquals(false, (off.match(Keys.MATCHING) as SettingsMatch.Toggle).checked)
+            off.eventSink(SettingsEvent.Toggle(Keys.MATCHING, true))
+            awaitUntil { (it.match(Keys.MATCHING) as? SettingsMatch.Toggle)?.checked == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(fixture.segmentPrefs.orEmpty().contains("\"matching\":true"))
+    }
+
+    @Test
+    fun anEmptyQueryReadsNothingExtra() = runTest {
+        fixture.settings { repos ->
+            testScheduler.runCurrent()
+            assertNull(repos.groupPrefs.current.value, "grouping isn't read for the list")
+            search("group")
+            awaitUntil { it.match(Keys.GROUPS) != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private companion object {
+        /** The index's words as an English UI shows them. */
+        val englishWords: List<String> by lazy { SettingsIndex.searchTexts().map { it.resolve(EnglishStrings) } }
+    }
+}
+
+/** The shared strings as `strings.xml` holds them, standing in for a UI's resolver. */
+private object EnglishStrings : TextSource {
+    private val strings: Map<String, String> by lazy {
+        var dir: File? = File("").absoluteFile
+        while (dir != null && !File(dir, STRINGS).exists()) dir = dir.parentFile
+        val xml = File(requireNotNull(dir) { "no $STRINGS above the working directory" }, STRINGS).readText()
+        Regex("""<string name="([^"]+)">(.*?)</string>""").findAll(xml).associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
+    override fun string(name: String, args: List<String>): String? =
+        strings[name]?.let { format -> args.foldIndexed(format) { i, text, arg -> text.replace("%${i + 1}\$s", arg) } }
+
+    override fun plural(name: String, quantity: Int, args: List<String>): String? = null
+
+    override fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String = ""
+
+    private const val STRINGS = "ui/resources/src/commonMain/composeResources/values/strings.xml"
+}

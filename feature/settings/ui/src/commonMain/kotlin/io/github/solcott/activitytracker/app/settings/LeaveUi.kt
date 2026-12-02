@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListSection
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -67,7 +66,7 @@ fun LeaveUi(state: LeaveState, modifier: Modifier = Modifier) {
             )
         },
     ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (run != null) Progress(run, state.eventSink) else Summary(state)
         }
     }
@@ -76,26 +75,25 @@ fun LeaveUi(state: LeaveState, modifier: Modifier = Modifier) {
 @Composable
 private fun Summary(state: LeaveState) {
     val body = MaterialTheme.typography.bodyMedium
+    // What leaving deletes and keeps is listed in full: a destructive action's consequences are never folded (DESIGN.md "Explanations").
     Text(stringResource(Res.string.leave_intro, state.handle), Modifier.padding(horizontal = 16.dp), style = body)
-    AppListSection(stringResource(Res.string.leave_section_deleted)) {
-        Bullets(LeaveTexts.deletedLines().toImmutableList(), bulletsPadding)
-    }
-    AppListSection(stringResource(Res.string.leave_section_stays)) {
+    SettingsCard(stringResource(Res.string.leave_section_deleted)) { Bullets(LeaveTexts.deletedLines().toImmutableList(), bulletsPadding) }
+    SettingsCard(stringResource(Res.string.leave_section_stays)) {
         Bullets(LeaveTexts.staysLines(state.handle).toImmutableList(), bulletsPadding)
     }
-    AppListSection(stringResource(Res.string.leave_section_places)) { Places(state.places) }
+    SettingsCard(stringResource(Res.string.leave_section_places)) { Places(state.places) }
     DeviceWork(state)
-    AppListSection(stringResource(Res.string.leave_section_export)) { Export(state) }
-    AppListSection(stringResource(Res.string.leave_section_confirm)) { Confirm(state) }
+    SettingsCard(stringResource(Res.string.leave_section_export)) { Export(state) }
+    SettingsCard(stringResource(Res.string.leave_section_confirm)) { Confirm(state) }
 }
 
 /** Around a section's bullets. */
-private val bulletsPadding = Modifier.padding(16.dp)
+private val bulletsPadding = Modifier.padding(vertical = 12.dp)
 
 @Composable
 private fun Places(places: SharedPlacesSummary) {
     val body = MaterialTheme.typography.bodyMedium
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (places) {
             SharedPlacesSummary.Loading ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -114,7 +112,7 @@ private fun Places(places: SharedPlacesSummary) {
 @Composable
 private fun DeviceWork(state: LeaveState) {
     if (!state.showsDeviceWork) return
-    AppListSection(stringResource(Res.string.leave_section_device)) {
+    SettingsCard(stringResource(Res.string.leave_section_device)) {
         Bullets(LeaveTexts.deviceLines(state).toImmutableList(), bulletsPadding)
     }
 }
@@ -122,7 +120,7 @@ private fun DeviceWork(state: LeaveState) {
 @Composable
 private fun Export(state: LeaveState) {
     val body = MaterialTheme.typography.bodyMedium
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val line = LeaveTexts.exportLine(state.export).string()
         if (state.export == LeaveExport.Running) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +147,7 @@ private fun Export(state: LeaveState) {
 @Composable
 private fun Confirm(state: LeaveState) {
     val body = MaterialTheme.typography.bodyMedium
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.needsSignInAgain) {
             Text(stringResource(Res.string.leave_sign_in_again), style = body)
             AppButton(onClick = { state.eventSink(LeaveEvent.SignInAgain) }, enabled = !state.starting) {
