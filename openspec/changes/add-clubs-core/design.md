@@ -269,6 +269,7 @@ Create club's Home strip finds a place by name or by a pin on the map. Nothing i
 
 ## Open Questions
 
+- The web app can't call a group host. group-host 0.8.0 sends no CORS headers (its preflight answers 405), so a browser refuses every call the app makes to it directly: `describeServer`, `requestJoin`, `leaveGroup`, `provisionGroup` and writes as the club. Android, iOS and desktop are unaffected (found in 7.1). Upstream knows (a comment on bluesky-social/group-host#5, 2026-12-01, asks for CORS on its XRPC endpoints); we watch for it rather than file our own. Until it ships, our hosts sit behind a proxy that answers preflights and adds `Access-Control-Allow-Origin: *` (`group-host-cors` locally; the same Caddy block in a deployment), which is safe because every call is authorized by headers, never cookies. A club on someone else's host stays unreachable from the web app until that host does the same.
 - The default club handle format: `name.clubs.<host>`, or a random slug when a name is taken. This can be settled when deploying. Any club can later switch to its own domain handle, and add-trail-stewards builds organization identity on that.
 - The form of the invite URI `requestJoin` takes. The lexicon says `at-uri`, but an inbox record's URI is a space record URI (`at:space/…`), which the client sends as written. Confirm against the host on the local stack (7.1).
 - Whether Geoapify allows storing a searched place permanently on its free plan (D10). Until it says yes in writing, production place search runs Photon.
