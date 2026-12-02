@@ -7,6 +7,8 @@
     enum Samples {
         /// Sign-in in each state it shows, by the sample's name.
         static var login: [String: LoginState] { LoginPackage.LoginSamples.shared.all }
+        /// Create an account (auth/create-account): its hosts as their checks find them, and Another host.
+        static var createAccount: [String: CreateAccountState] { LoginPackage.CreateAccountSamples.shared.all }
 
         /// The feed's filter bar (ios-host-subcircuits): the shared samples, its picker open, and its longest words.
         static var feedFilter: [String: FeedFilterState] { FeedFilterPackage.FeedFilterSamples.shared.variants }

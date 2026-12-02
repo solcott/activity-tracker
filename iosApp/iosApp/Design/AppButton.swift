@@ -57,7 +57,26 @@ struct AppSecondaryButton: View {
     var body: some View { button }
 }
 
-/// What `AppButton` and `AppSecondaryButton` share: the app's colour filled, or tinted, at a screen's or a row's size, or with no `size`
+/// An action that removes or cuts off (Block): the system's bordered button with the destructive role, its label and tint in red,
+/// never filled, so it never takes the region's one filled action (DESIGN.md "Buttons").
+struct AppDestructiveButton: View {
+    private let button: AppStyledButton
+
+    init(_ title: LocalizedStringResource, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(
+            title: Text(title), filled: false, size: small ? .small : .large, wide: wide, role: .destructive, action: action)
+    }
+
+    /// A button whose label Kotlin chose ("Block Bob").
+    init(_ title: any AppText, small: Bool = false, wide: Bool = false, action: @escaping () -> Void) {
+        button = AppStyledButton(
+            title: Text(title), filled: false, size: small ? .small : .large, wide: wide, role: .destructive, action: action)
+    }
+
+    var body: some View { button }
+}
+
+/// What `AppButton`, `AppSecondaryButton` and `AppDestructiveButton` share: the app's colour filled, or tinted, at a screen's or a row's size, or with no `size`
 /// at the size of the controls around it.
 private struct AppStyledButton: View {
     let title: Text

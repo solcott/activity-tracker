@@ -525,6 +525,35 @@
 
         private static func written(_ text: String) -> any AppText { AppText.Companion.shared.written(text: text) }
 
+        /// Notices (DESIGN.md "Notices"): one alone, one with More and an action, numbered rows on their grey discs, and Done beside a
+        /// destructive Block, outlined in red.
+        static var notices: some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    NoticeCard(title: written("Your session expired"), line: written("Sign in again to carry on."))
+                    NoticeCard(
+                        title: Text(.noticePermissionsTitle), line: Text(.loginSignInAgain),
+                        more: Text(verbatim: "Sign in again to give the app the permissions it needs.")
+                    ) {
+                        AppSecondaryButton(.actionSignInAgain) {}
+                    }
+                    AppCard {
+                        VStack(alignment: .leading, spacing: 12) {
+                            NumberedRow(1) { Text(verbatim: "It went to the app's moderators, who review it.").font(.subheadline) }
+                            NumberedRow(2) { Text(verbatim: "Each time they open it, it's recorded.").font(.subheadline) }
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Spacer()
+                        AppSecondaryButton(.actionDone) {}
+                        AppDestructiveButton(written("Block Bob")) {}
+                    }
+                }
+                .padding(16)
+            }
+            .background(Color(.systemGroupedBackground))
+        }
+
         /// Strips: settings strips folded and open (a title over its summary, one with who may see it at the end, one with a summary
         /// too long for two lines), and a strip of figures closed with its glance and open with its chevron turned.
         static var strips: some View {
@@ -842,6 +871,7 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Notices") { DesignGallery.notices }
     #Preview("GPS status") { DesignGallery.gpsStatus }
     #Preview("Activity form") { DesignGallery.activityForm }
     #Preview("Choice buttons") { DesignGallery.choiceButtons }

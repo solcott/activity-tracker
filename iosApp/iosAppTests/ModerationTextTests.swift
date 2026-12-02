@@ -32,4 +32,14 @@ struct ModerationTextTests {
         #expect(texts.canOpen(state: try #require(Samples.moderation["loaded"])))
         #expect(!texts.canOpen(state: try #require(Samples.moderationVariants["opening"])))
     }
+
+    @Test func aNonPublicSubjectsNoticeSaysTheLookWasRecorded() throws {
+        let texts = ModerationSubjectTexts.shared
+        let followers = try #require(Samples.moderationVariants["followersActivity"]?.subject)
+        #expect(read(texts.badge(visibility: "followers")) == "Followers")
+        #expect(read(texts.noticeTitle(subject: followers)) == "Visible to: Followers")
+        #expect(read(texts.noticeLine(subject: followers)) == "It's open because it's under review, and this look was recorded.")
+        let notUnderReview = try #require(Samples.moderationVariants["notUnderReview"]?.subject)
+        #expect(read(texts.noticeTitle(subject: notUnderReview)) == "Not under review")
+    }
 }

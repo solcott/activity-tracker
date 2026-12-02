@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The report sheet drawn natively (moderation/reports), from the report sub-screen's states the presenter host runs: the reasons as rows
-/// with the chosen one checked, the note (required for Other, at most its limit), what moderators may see, and Cancel and Send in its own
-/// bar, with the failure under the note; once sent, the thanks, Block offered when the author isn't blocked already, and Done. Every word
-/// and condition is Kotlin's (`ReportTexts`, `ReportState`), shared with the Compose sheet.
+/// The report sheet drawn natively (moderation/reports), from the report sub-screen's states the presenter host runs: a failed Send's
+/// error first, then the reasons as a choice list, each with what it covers, the note (required for Other, at most its limit) and what
+/// moderators may see, kept in view, with Cancel and Send in its own bar; once sent, the thanks, what happens next (numbered when there's
+/// more than one step), then, when Block is offered, a card asking "Stop seeing Bob?" with what blocking does and Done beside the
+/// destructive Block, else Done. Every word and condition is Kotlin's (`ReportTexts`, `ReportState`), shared with the Compose sheet.
 ///
 /// A page shows it with `reporting(_:)`, which asks the host for the sub-screen.
 struct ReportSheet: View {
@@ -34,9 +35,15 @@ struct ReportSheet: View {
 
     private var form: some View {
         Form {
+            // A failed Send says so first, under the bar, where it's in view at any height and above the keyboard.
+            FormErrorSection(state.error)
             Section {
-                ForEach(ReportTexts.shared.reasons.elements(as: ReportReasonChoice.self), id: \.reason) { choice in
-                    reasonRow(choice)
+                ChoiceList(
+                    Text(ReportTexts.shared.reasonPrompt), options: reasonOptions, selected: chosenKey, enabled: !state.sending
+                ) { key in
+                    if let index = Int(key), reasons.indices.contains(index) {
+                        send(ReportEvent.PickReason(reason: reasons[index].reason))
+                    }
                 }
             } header: {
                 SectionHeader(Text(ReportTexts.shared.reasonPrompt))
@@ -45,25 +52,26 @@ struct ReportSheet: View {
                 AppTextField(label: ReportTexts.shared.note(state: state), model: note, state: state.note, layout: .multiline)
                     .disabled(state.sending)
             } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let error = state.error {
-                        ErrorMessage(error, layout: .row)
-                    }
-                    Text(ReportTexts.shared.privateNote)
-                }
+                // What moderators may see stays in view: a privacy fact the athlete decides with.
+                Text(ReportTexts.shared.privateNote)
             }
         }
     }
 
-    /// A reason, checked once chosen; a tap chooses it, as the shared sheet's chip does.
-    private func reasonRow(_ choice: ReportReasonChoice) -> some View {
-        let chosen = state.chose(choice: choice)
-        return AppCheckRow(checked: chosen) {
-            send(ReportEvent.PickReason(reason: choice.reason))
-        } label: {
-            Text(choice.label)
+    private var reasons: [ReportReasonChoice] { ReportTexts.shared.reasons.elements(as: ReportReasonChoice.self) }
+
+    /// Each reason as a choice keyed by its place in the list, with what it covers under its name.
+    private var reasonOptions: [ChoiceOption] {
+        reasons.enumerated().map { index, choice in
+            ChoiceOption(
+                key: String(index), title: choice.label, line: ReportTexts.shared.reasonDescription(reason: choice.reason),
+                unavailable: nil)
         }
-        .disabled(state.sending)
+    }
+
+    /// The chosen reason's key, or none before one is chosen.
+    private var chosenKey: String {
+        reasons.firstIndex { state.chose(choice: $0) }.map(String.init) ?? ""
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
@@ -82,18 +90,71 @@ struct ReportSheet: View {
     // MARK: Sent
 
     private var thanks: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(ReportTexts.shared.thanksTitle).font(.title2.weight(.semibold))
-            Text(ReportTexts.shared.thanksMessage).foregroundStyle(.secondary)
-            Spacer().frame(height: 8)
-            if state.offerBlock {
-                AppSecondaryButton(ReportTexts.shared.blockOffer(authorName: state.authorName)) { send(ReportEvent.Block.shared) }
-                    .frame(maxWidth: .infinity)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(ReportTexts.shared.thanksTitle)
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(Text(ReportTexts.shared.nextTitle))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    AppCard { steps }
+                }
+                if state.offerBlock {
+                    blockOffer
+                } else {
+                    AppButton(ReportTexts.shared.done, wide: true) { send(ReportEvent.Close.shared) }
+                }
             }
-            AppButton(.actionDone) { send(ReportEvent.Close.shared) }.frame(maxWidth: .infinity)
+            .padding(16)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    /// What happens next: one step as a plain sentence, two or more as numbered rows.
+    @ViewBuilder private var steps: some View {
+        let steps = ReportTexts.shared.nextSteps(state: state).elements(as: (any AppText).self)
+        if steps.count == 1, let step = steps.first {
+            Text(step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    NumberedRow(index + 1) {
+                        Text(step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The offer to block the author: "Stop seeing Bob?", what blocking does, and Done beside the destructive Block, which the host
+    /// confirms.
+    private var blockOffer: some View {
+        AppCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ReportTexts.shared.blockTitle(authorName: state.authorName))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(ReportTexts.shared.blockEffect).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        blockButtons
+                    }
+                    VStack(alignment: .trailing, spacing: 8) { blockButtons }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    @ViewBuilder private var blockButtons: some View {
+        AppSecondaryButton(ReportTexts.shared.done) { send(ReportEvent.Close.shared) }
+        AppDestructiveButton(ReportTexts.shared.blockOffer(authorName: state.authorName)) { send(ReportEvent.Block.shared) }
     }
 
     private func send(_ event: any ReportEvent) {

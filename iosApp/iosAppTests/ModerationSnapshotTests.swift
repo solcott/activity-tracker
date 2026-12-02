@@ -9,7 +9,9 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ModerationSnapshotTests {
     nonisolated private static let samples = ["loaded", "activity"]
-    nonisolated private static let variants = ["comment", "commentNoName", "notUnderReview", "opening", "invalidUri", "openFailed"]
+    nonisolated private static let variants = [
+        "followersActivity", "comment", "commentNoName", "notUnderReview", "opening", "invalidUri", "openFailed",
+    ]
 
     @Test(arguments: samples + variants)
     func moderation(sample: String) throws {

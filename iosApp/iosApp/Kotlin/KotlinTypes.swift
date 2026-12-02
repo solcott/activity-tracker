@@ -54,6 +54,14 @@ typealias LoginPackage = ExportedKotlinPackages.io.github.solcott.activitytracke
 typealias LoginScreen = LoginPackage.LoginScreen
 typealias LoginState = LoginPackage.LoginState
 typealias LoginEvent = LoginPackage.LoginEvent
+typealias LoginNotice = LoginPackage.LoginNotice
+typealias LoginPromise = LoginPackage.LoginPromise
+// Create an account (auth/create-account), the sheet over sign-in, and the hosts it lists.
+typealias CreateAccountState = LoginPackage.CreateAccountState
+typealias CreateAccountEvent = LoginPackage.CreateAccountEvent
+typealias CreateAccountTexts = LoginPackage.CreateAccountTexts
+typealias HostRow = LoginPackage.HostRow
+typealias SignUpHost = ExportedKotlinPackages.io.github.solcott.activitytracker.data.auth.SignUpHost
 typealias AuthStatus = ExportedKotlinPackages.io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 
 // Settings (ui/settings-layout): its list's contract, and the pages its rows open, which live in three contract modules.

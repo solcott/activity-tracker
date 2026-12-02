@@ -2729,6 +2729,171 @@
         }
       }
     },
+    "create_account_address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host address (e.g. pds.example.com)"
+          }
+        }
+      }
+    },
+    "create_account_address_refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't a host's address"
+          }
+        }
+      }
+    },
+    "create_account_another_host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another host"
+          }
+        }
+      }
+    },
+    "create_account_check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
+    "create_account_checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        }
+      }
+    },
+    "create_account_host_page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sign up on its site, then sign in here with your new handle."
+          }
+        }
+      }
+    },
+    "create_account_hosts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hosts"
+          }
+        }
+      }
+    },
+    "create_account_in_browser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sign up in your browser and come back signed in."
+          }
+        }
+      }
+    },
+    "create_account_intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too."
+          }
+        }
+      }
+    },
+    "create_account_page_opened" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once your account exists, come back and sign in with its handle."
+          }
+        }
+      }
+    },
+    "create_account_private_kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps private data"
+          }
+        }
+      }
+    },
+    "create_account_public_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public only"
+          }
+        }
+      }
+    },
+    "create_account_sign_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign up"
+          }
+        }
+      }
+    },
+    "create_account_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account"
+          }
+        }
+      }
+    },
+    "create_account_unchecked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check this host"
+          }
+        }
+      }
+    },
     "create_dive_site_at_site" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7521,6 +7686,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't start sign-in"
+          }
+        }
+      }
+    },
+    "error_sign_up_finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish signing up. Sign in with your new handle"
           }
         }
       }
@@ -14648,7 +14824,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leaving deletes everything Activity Tracker keeps in your atproto account and signs you out. Your %1$@ account itself stays, with its other apps. To delete the account, go to the server hosting it."
+            "value" : "Leaving deletes everything Activity Tracker keeps in your ATProto account and signs you out. Your %1$@ account itself stays, with its other apps. To delete the account, go to the server hosting it."
           }
         }
       }
@@ -14956,7 +15132,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your atproto account and its handle, %1$@"
+            "value" : "Your ATProto account and its handle, %1$@"
           }
         }
       }
@@ -15313,6 +15489,17 @@
         }
       }
     },
+    "login_create_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account"
+          }
+        }
+      }
+    },
     "login_handle_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15324,46 +15511,156 @@
         }
       }
     },
-    "login_intro" : {
+    "login_headline" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in with your ATProto account. Your activities are stored in your own repository."
+            "value" : "Track every sport. Keep your data."
           }
         }
       }
     },
-    "login_left" : {
+    "login_new_to_atproto" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You've left Activity Tracker. Your atproto account %1$@ and its other apps are unchanged."
+            "value" : "New to ATProto?"
           }
         }
       }
     },
-    "login_session_expired" : {
+    "login_notice_expired" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your session expired. Sign in again to carry on."
+            "value" : "Sign in again to carry on."
           }
         }
       }
     },
-    "login_session_expired_recording" : {
+    "login_notice_expired_recording" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your recording is still running."
+            "value" : "Sign in again to carry on. Your recording is still running."
+          }
+        }
+      }
+    },
+    "login_notice_expired_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session expired"
+          }
+        }
+      }
+    },
+    "login_notice_left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ATProto account %1$@ and its other apps are unchanged."
+          }
+        }
+      }
+    },
+    "login_notice_left_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've left Activity Tracker"
+          }
+        }
+      }
+    },
+    "login_promise_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it."
+          }
+        }
+      }
+    },
+    "login_promise_choose_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers without private data keep everything public. You'll see which kind yours is before you choose."
+          }
+        }
+      }
+    },
+    "login_promise_choose_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You choose who sees each part"
+          }
+        }
+      }
+    },
+    "login_promise_leave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ATProto account and its other apps stay as they are."
+          }
+        }
+      }
+    },
+    "login_promise_leave_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave any time"
+          }
+        }
+      }
+    },
+    "login_promise_own" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They're stored in your own ATProto account, not kept by Activity Tracker."
+          }
+        }
+      }
+    },
+    "login_promise_own_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your activities live in your account"
           }
         }
       }
@@ -15803,7 +16100,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open a reported activity or comment by its AT-URI from the labeler's queue. Content that isn't Public opens only while it's under review, and each time you open it, it's recorded."
+            "value" : "Open a reported activity or comment by its AT-URI from the labeler's queue."
+          }
+        }
+      }
+    },
+    "moderation_help_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content that isn't Public opens only while it's under review, and each time you open it, it's recorded."
           }
         }
       }
@@ -15814,7 +16122,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not under review: there's no open report on it or its author, or it doesn't exist."
+            "value" : "There's no open report on it or its author, or it doesn't exist."
+          }
+        }
+      }
+    },
+    "moderation_not_under_review_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not under review"
           }
         }
       }
@@ -15826,6 +16145,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open"
+          }
+        }
+      }
+    },
+    "moderation_public_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can see it."
+          }
+        }
+      }
+    },
+    "moderation_recorded_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's open because it's under review, and this look was recorded."
           }
         }
       }
@@ -16530,6 +16871,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New devices"
+          }
+        }
+      }
+    },
+    "notice_permissions_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New permissions needed"
           }
         }
       }
@@ -20065,6 +20417,17 @@
         }
       }
     },
+    "report_block_effect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You won't see each other anywhere in Activity Tracker."
+          }
+        }
+      }
+    },
     "report_block_offer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20076,6 +20439,17 @@
         }
       }
     },
+    "report_block_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop seeing %1$@?"
+          }
+        }
+      }
+    },
     "report_comment" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20083,6 +20457,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Report comment"
+          }
+        }
+      }
+    },
+    "report_next_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What happens next"
           }
         }
       }
@@ -20142,6 +20527,17 @@
         }
       }
     },
+    "report_reason_harassment_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bullying, insults or targeting someone"
+          }
+        }
+      }
+    },
     "report_reason_misleading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20153,6 +20549,17 @@
         }
       }
     },
+    "report_reason_misleading_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "False information, or pretending to be someone else"
+          }
+        }
+      }
+    },
     "report_reason_other" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20160,6 +20567,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other"
+          }
+        }
+      }
+    },
+    "report_reason_other_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something else: say what in the note"
           }
         }
       }
@@ -20186,6 +20604,17 @@
         }
       }
     },
+    "report_reason_sexual_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nudity or sexual content"
+          }
+        }
+      }
+    },
     "report_reason_spam" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20193,6 +20622,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spam"
+          }
+        }
+      }
+    },
+    "report_reason_spam_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ads, scams, or the same thing posted over and over"
           }
         }
       }
@@ -20208,6 +20648,17 @@
         }
       }
     },
+    "report_reason_violence_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threats, violence or gore"
+          }
+        }
+      }
+    },
     "report_send" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20215,6 +20666,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send"
+          }
+        }
+      }
+    },
+    "report_step_private" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn't public, so moderators open it only while it's under review, and each time they do it's recorded."
+          }
+        }
+      }
+    },
+    "report_step_sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It went to the app's moderators, who review it."
           }
         }
       }

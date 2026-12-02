@@ -11,6 +11,14 @@ struct DesignSnapshotTests {
 
     @Test func buttons() { assertAppSnapshot(of: DesignGallery.buttons, size: panel, named: "buttons") }
 
+    @Test func notices() { assertAppSnapshot(of: DesignGallery.notices, size: CGSize(width: 393, height: 560), named: "notices") }
+
+    @Test func noticesAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.notices.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_200),
+            named: "noticesAccessibility")
+    }
+
     @Test func choiceButtons() { assertAppSnapshot(of: DesignGallery.choiceButtons, size: panel, named: "choiceButtons") }
 
     @Test func fields() { assertAppSnapshot(of: DesignGallery.fields, size: panel, named: "fields") }

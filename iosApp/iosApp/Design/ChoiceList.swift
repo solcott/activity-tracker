@@ -48,21 +48,35 @@ struct ChoiceList: View {
 /// A setting's or consent's explanation (DESIGN.md "Explanations"), as the shared `AppExplanation`: its one line, then More, which opens
 /// the rest in place with the strips' motion and turns into Less. With no rest it is the line alone. Never for what a destructive action
 /// deletes or keeps. What it says is Kotlin's `ExplanationText`.
+///
+/// A footnote in the secondary colour by default, as under a setting; a notice's line (`NoticeCard`) and a promise's (sign-in) give
+/// their own `font` and `style`.
 struct Explanation: View {
-    let text: ExplanationText
+    private let line: Text
+    private let more: Text?
+    private let font: Font
+    private let style: HierarchicalShapeStyle
     @State private var open = false
 
-    init(_ text: ExplanationText) {
-        self.text = text
+    init(_ text: ExplanationText, font: Font = .footnote, style: HierarchicalShapeStyle = .secondary) {
+        self.init(line: Text(text.line), more: text.more.map { Text($0) }, font: font, style: style)
+    }
+
+    /// An explanation whose words are already text: the app's own (a notice's catalog strings) or Kotlin's.
+    init(line: Text, more: Text?, font: Font = .footnote, style: HierarchicalShapeStyle = .secondary) {
+        self.line = line
+        self.more = more
+        self.font = font
+        self.style = style
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             // Never cut: the line and the rest wrap to their whole height.
-            Text(text.line).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let more = text.more {
+            line.font(font).foregroundStyle(style).fixedSize(horizontal: false, vertical: true)
+            if let more {
                 if open {
-                    Text(more).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    more.font(font).foregroundStyle(style).fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 Button {
@@ -70,7 +84,7 @@ struct Explanation: View {
                 } label: {
                     Text(open ? .explanationLess : .explanationMore)
                 }
-                .font(.footnote.weight(.semibold))
+                .font(font.weight(.semibold))
                 .buttonStyle(.borderless)
                 .accessibilityHint(open ? Text(verbatim: "") : Text(.explanationMoreLabel))
             }

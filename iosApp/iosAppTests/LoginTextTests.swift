@@ -21,9 +21,26 @@ struct LoginTextTests {
         #expect(failure(.Complete, DataError.Serialization.shared) == "Sign-in failed. The app couldn't read the server's reply.")
     }
 
-    @Test func theLeftMessageNamesTheAccount() {
+    @Test func theLeftNoticeNamesTheAccount() {
+        let notice = LoginNotice.Left(handle: "alice.test")
+        #expect(AppStrings.string(LoginTexts.shared.noticeTitle(notice: notice)) == "You've left Activity Tracker")
         #expect(
-            AppStrings.string(LoginTexts.shared.left(handle: "alice.test"))
-                == "You've left Activity Tracker. Your atproto account alice.test and its other apps are unchanged.")
+            AppStrings.string(LoginTexts.shared.noticeLine(notice: notice))
+                == "Your ATProto account alice.test and its other apps are unchanged.")
+    }
+
+    @Test func anExpiryWithARecordingSaysItStillRuns() {
+        #expect(
+            AppStrings.string(LoginTexts.shared.noticeLine(notice: LoginNotice.Expired(recording: true)))
+                == "Sign in again to carry on. Your recording is still running.")
+    }
+
+    @Test func signInReadsSignInAgainAfterAnExpiry() throws {
+        #expect(AppStrings.string(LoginTexts.shared.signIn(state: try #require(Samples.login["expired"]))) == "Sign in again")
+        #expect(AppStrings.string(LoginTexts.shared.signIn(state: try #require(Samples.login["left"]))) == "Sign in")
+    }
+
+    @Test func aSignUpThatCouldntBeFinishedSaysToSignIn() {
+        #expect(failure(.FinishSignUp) == "Couldn't finish signing up. Sign in with your new handle")
     }
 }

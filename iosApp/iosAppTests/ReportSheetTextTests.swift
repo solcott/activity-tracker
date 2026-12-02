@@ -36,7 +36,15 @@ struct ReportSheetTextTests {
         let sent = try #require(Samples.report["sent"])
         #expect(sent.offerBlock)
         #expect(read(ReportTexts.shared.blockOffer(authorName: sent.authorName)) == "Block Bob")
+        #expect(read(ReportTexts.shared.blockTitle(authorName: sent.authorName)) == "Stop seeing Bob?")
         #expect(try #require(Samples.report["sentNoBlock"]).offerBlock == false)
+    }
+
+    @Test func whatHappensNextSaysMoreOnlyForANonPublicSubject() throws {
+        let steps = { (state: ReportState) in ReportTexts.shared.nextSteps(state: state).elements(as: (any AppText).self).map(self.read) }
+        #expect(try steps(#require(Samples.report["sent"])) == ["It went to the app's moderators, who review it."])
+        #expect(try steps(#require(Samples.report["sentPrivate"])).count == 2)
+        #expect(read(ReportTexts.shared.reasonDescription(reason: .SPAM)) == "Ads, scams, or the same thing posted over and over")
     }
 
     @Test func theNameSheetSaysWhatProposingOrEditingDoes() throws {
