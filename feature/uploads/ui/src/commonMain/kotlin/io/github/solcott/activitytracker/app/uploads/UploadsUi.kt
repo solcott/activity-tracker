@@ -1,21 +1,28 @@
 package io.github.solcott.activitytracker.app.uploads
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -31,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.uploads_by_month
 import io.github.solcott.activitytracker.composeApp.resources.uploads_cancel_confirm
 import io.github.solcott.activitytracker.composeApp.resources.uploads_cancel_message
 import io.github.solcott.activitytracker.composeApp.resources.uploads_cancel_rest
@@ -42,6 +50,7 @@ import io.github.solcott.activitytracker.composeApp.resources.uploads_empty
 import io.github.solcott.activitytracker.composeApp.resources.uploads_finished
 import io.github.solcott.activitytracker.composeApp.resources.uploads_imports_paused
 import io.github.solcott.activitytracker.composeApp.resources.uploads_keep
+import io.github.solcott.activitytracker.composeApp.resources.uploads_needs_you
 import io.github.solcott.activitytracker.composeApp.resources.uploads_open_only
 import io.github.solcott.activitytracker.composeApp.resources.uploads_pause_imports
 import io.github.solcott.activitytracker.composeApp.resources.uploads_refused_other
@@ -52,6 +61,7 @@ import io.github.solcott.activitytracker.composeApp.resources.uploads_yours
 import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.UploadImport
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
+import io.github.solcott.activitytracker.data.activity.UploadState
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
@@ -146,33 +156,56 @@ private fun LazyListScope.header(key: String, title: StringResource) {
     item(key = "header:$key") { AppListSectionTitle(stringResource(title)) }
 }
 
-/** An import's header, its live items (the first [UploadsState.IMPORT_PREVIEW] until Show all), then its finished ones. */
+/**
+ * An import (data/upload-queue, An import leads with its count): its name and when it was saved; how many are uploaded, larger than its
+ * label, with a bar; what needs the athlete (refused activities with Send again, skipped ones and why); its progress by month; its
+ * activities (the first [UploadsState.IMPORT_PREVIEW] until Show all, then its finished ones); and Cancel the rest last.
+ */
 private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) {
-    item(key = "import:${group.id}") { ImportHeader(group, state) }
-    items(state.shownLive(group), key = { "import:${group.id}:${it.id}" }) { ItemRow(it, state) }
+    item(key = "import:${group.id}") { ImportHeader(group) }
+    if (UploadImportTexts.showsNeedsYou(group)) {
+        item(key = "import:${group.id}:needs") {
+            Column(Modifier.padding(top = 12.dp)) {
+                Text(stringResource(Res.string.uploads_needs_you), style = MaterialTheme.typography.titleSmall)
+                UploadImportTexts.skipped(group)?.let { Detail(it.string()) }
+            }
+        }
+        items(UploadImportTexts.needsYou(group), key = { "import:${group.id}:needs:${it.id}" }) { ItemRow(it, state) }
+    }
+    val months = UploadImportTexts.months(group)
+    if (months.size > 1) {
+        item(key = "import:${group.id}:months") {
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.uploads_by_month), style = MaterialTheme.typography.titleSmall)
+                months.forEach { MonthRow(it) }
+            }
+        }
+    }
+    items(state.shownLive(group).filter { it.state != UploadState.Refused }, key = { "import:${group.id}:${it.id}" }) { ItemRow(it, state) }
     if (state.showsShowAll(group)) {
         item(key = "import:${group.id}:showAll") {
             AppTextButton(onClick = { state.eventSink(UploadsEvent.ShowAll(group.id)) }) { Text(UploadImportTexts.showAll(group).string()) }
         }
     }
     items(group.finished, key = { "import:${group.id}:finished:${it.id}" }) { ItemRow(it, state) }
+    if (state.offersCancelRest(group)) {
+        item(key = "import:${group.id}:cancelRest") {
+            val description = UploadImportTexts.cancelRest(group).string()
+            AppTextButton(
+                onClick = { state.eventSink(UploadsEvent.CancelRest(group.id)) },
+                Modifier.semantics { contentDescription = description },
+                enabled = !state.isBusy(group.id),
+            ) {
+                Text(stringResource(Res.string.uploads_cancel_rest), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
 }
 
 @Composable
-private fun ImportHeader(group: UploadImport, state: UploadsState) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        AppSectionHeader(UploadImportTexts.source(group.source).string(), inset = 0.dp) {
-            if (state.offersCancelRest(group)) {
-                val description = UploadImportTexts.cancelRest(group).string()
-                AppTextButton(
-                    onClick = { state.eventSink(UploadsEvent.CancelRest(group.id)) },
-                    Modifier.semantics { contentDescription = description },
-                    enabled = !state.isBusy(group.id),
-                ) {
-                    Text(stringResource(Res.string.uploads_cancel_rest))
-                }
-            }
-        }
+private fun ImportHeader(group: UploadImport) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AppSectionHeader(UploadImportTexts.source(group.source).string(), inset = 0.dp)
         Detail(saved(group))
         UploadImportTexts.saveStatus(group)?.let { save ->
             Text(
@@ -180,8 +213,50 @@ private fun ImportHeader(group: UploadImport, state: UploadsState) {
                 color = if (group.save is ImportSaveStatus.Stopped) MaterialTheme.colorScheme.error else Color.Unspecified,
             )
         }
-        Text(UploadImportTexts.progress(group).string())
-        UploadImportTexts.counts(group)?.let { Detail(it.string()) }
+        // The count leads, larger than its label (DESIGN.md "Decisions lead"; data/upload-queue).
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            Text(
+                UploadImportTexts.uploadedCount(group).string(),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                UploadImportTexts.uploadedOf(group).string(),
+                Modifier.padding(bottom = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ProgressBar(UploadImportTexts.fraction(group))
+    }
+}
+
+/** A month of an import: its name, how it stands, and a thin bar. */
+@Composable
+private fun MonthRow(month: UploadMonth) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row {
+            Text(UploadImportTexts.monthName(month).string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                UploadImportTexts.monthState(month).string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (month.refused > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ProgressBar(month.fraction, height = 4.dp)
+    }
+}
+
+/** A determinate bar in ink on the outline variant: a status, so never violet (DESIGN.md "The Status Is Ink Rule"). */
+@Composable
+private fun ProgressBar(fraction: Float, height: Dp = 6.dp) {
+    Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant)) {
+        Box(
+            Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(height)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface),
+        )
     }
 }
 

@@ -104,42 +104,72 @@ struct UploadsView: View {
         }
     }
 
-    /// An import's header, its live items (the first 20 until Show all), then its finished ones.
-    private func importSection(_ group: UploadImport) -> some View {
+    /// An import (data/upload-queue, An import leads with its count): its name and when it was saved, how many are uploaded with a bar,
+    /// what needs the athlete (refused rides with Send again, skipped ones and why), its progress by month, its activities (the first
+    /// 20 until Show all, then its finished ones), and Cancel the rest last.
+    @ViewBuilder private func importSection(_ group: UploadImport) -> some View {
+        let texts = UploadImportTexts.shared
         Section {
             importHeader(group)
-            ForEach(state.shownLive(group: group), id: \.id) { itemRow($0) }
+            if texts.showsNeedsYou(group: group) {
+                Text(.uploadsNeedsYou).font(.subheadline.weight(.semibold))
+                if let skipped = texts.skipped(group: group) {
+                    Text(skipped).font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(texts.needsYou(group: group), id: \.id) { itemRow($0) }
+            }
+            let months = texts.months(group: group)
+            if months.count > 1 {
+                Text(.uploadsByMonth).font(.subheadline.weight(.semibold))
+                ForEach(months, id: \.month) { month in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(texts.monthName(month: month)).font(.subheadline)
+                            Spacer()
+                            Text(texts.monthState(month: month)).font(.subheadline)
+                                .foregroundStyle(month.refused > 0 ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                        }
+                        ProgressView(value: Double(month.fraction)).tint(.primary)
+                    }
+                }
+            }
+            ForEach(state.shownLive(group: group).filter { $0.state != .Refused }, id: \.id) { itemRow($0) }
             if state.showsShowAll(group: group) {
                 Button {
                     send(UploadsEvent.ShowAll(batchId: group.id))
                 } label: {
-                    Text(UploadImportTexts.shared.showAll(group: group))
+                    Text(texts.showAll(group: group))
                 }
             }
             ForEach(group.finished, id: \.id) { itemRow($0) }
+            if state.offersCancelRest(group: group) {
+                Button(role: .destructive) {
+                    send(UploadsEvent.CancelRest(batchId: group.id))
+                } label: {
+                    Text(.uploadsCancelRest)
+                }
+                .disabled(state.isBusy(key: group.id))
+                .accessibilityLabel(Text(texts.cancelRest(group: group)))
+            }
         }
     }
 
     private func importHeader(_ group: UploadImport) -> some View {
         let texts = UploadImportTexts.shared
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(texts.source(source: group.source)).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                if state.offersCancelRest(group: group) {
-                    AppTextButton(.uploadsCancelRest) { send(UploadsEvent.CancelRest(batchId: group.id)) }
-                        .disabled(state.isBusy(key: group.id))
-                        .accessibilityLabel(Text(texts.cancelRest(group: group)))
-                }
-            }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(texts.source(source: group.source)).font(.headline)
             clock.text(texts.saved(group: group, now: clock.now, zone: clock.kotlinZone)).font(.subheadline).foregroundStyle(.secondary)
             if let save = texts.saveStatus(group: group) {
                 Text(save).font(.subheadline).foregroundStyle(
                     group.save is ImportSaveStopped ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
             }
-            Text(texts.progress(group: group)).font(.subheadline)
-            if let counts = texts.counts(group: group) {
-                Text(counts).font(.subheadline).foregroundStyle(.secondary)
+            // The count leads, larger than its label, over a bar in ink: a status, never the accent.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(texts.uploadedCount(group: group)).font(.title2.weight(.semibold)).monospacedDigit()
+                Text(texts.uploadedOf(group: group)).font(.subheadline).foregroundStyle(.secondary)
             }
+            .accessibilityElement(children: .combine)
+            ProgressView(value: Double(texts.fraction(group: group))).tint(.primary)
         }
     }
 
