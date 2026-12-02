@@ -54,12 +54,16 @@ dependencies {
     // The mapping files' status block and licence allow-list, checked as the AppView checks them (segments/official-trail-status).
     implementation(projects.serverTrailDatasets)
     // A trail's official description, its HTML turned into plain text (segments/path-media).
+    // The command line: its subcommands, flags and their checks.
+    implementation(libs.clikt)
     implementation(libs.jsoup)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.client.cio)
-    // A trail's official photo's EXIF orientation, applied before its metadata is stripped (segments/path-media).
-    implementation(libs.metadata.extractor)
     implementation(libs.osmpbf)
+    // Agency datasets' GeoJSON line geometries.
+    implementation(libs.spatialk.geojson)
+    // A trail's official photo turned upright by its EXIF orientation, scaled and re-encoded with no metadata (segments/path-media).
+    implementation(libs.thumbnailator)
     // Ktor's and core-atproto's logs go through SLF4J; warnings only, so a command prints just its own summary.
     runtimeOnly(libs.logback)
 

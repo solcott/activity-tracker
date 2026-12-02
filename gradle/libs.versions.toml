@@ -108,8 +108,11 @@ htmx = "2.0.11"
 osmpbf = "1.8.0"
 # A trail's official description from a mapped dataset, its HTML turned into plain text, for the segment importer (segments/path-media).
 jsoup = "1.24.1"
-# A trail's official photo's EXIF orientation, applied before the importer strips its metadata (segments/path-media).
-metadataExtractor = "2.22.0"
+# A trail's official photo turned upright by its EXIF orientation, scaled and re-encoded without metadata by the importer
+# (segments/path-media). MIT.
+thumbnailator = "0.4.21"
+# The segment importer's command line: its commands, flags and help. Apache-2.0.
+clikt = "5.2.1"
 # GeoClue over the system D-Bus, the desktop app's location on Linux (segments/segment-browse). MIT; JDK unix sockets, no native code.
 dbusJava = "5.2.2"
 
@@ -240,7 +243,9 @@ h2 = { module = "com.h2database:h2", version.ref = "h2" }
 htmx = { module = "org.webjars.npm:htmx.org", version.ref = "htmx" }
 osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
-metadata-extractor = { module = "com.drewnoakes:metadata-extractor", version.ref = "metadataExtractor" }
+thumbnailator = { module = "net.coobird:thumbnailator", version.ref = "thumbnailator" }
+clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+spatialk-geojson = { module = "org.maplibre.spatialk:geojson", version.ref = "spatialk" }
 
 molecule-runtime = { module = "app.cash.molecule:molecule-runtime", version.ref = "molecule" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
