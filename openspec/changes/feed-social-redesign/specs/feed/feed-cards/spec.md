@@ -1,0 +1,114 @@
+# Spec Delta
+
+## Purpose
+
+Says how an activity or a post is drawn as a card wherever the app lists one: an activity card opens with its picture (the mosaic of route and photos, or the sport's chart), then who, what, the figures and one action row; a post card is compact and nests what it carries; and the feed lists them in one column under day headings.
+
+## ADDED Requirements
+
+### Requirement: An activity card opens with its picture
+An activity card SHALL open with its picture, flush to the card's top and sides and clipped by its corners:
+- with a route or photos the viewer may see, the mosaic the activity's page opens with: the route the large tile and up to two photos stacked beside it, the last showing how many more there are, or the photos alone when there's no route;
+- with neither, and a chart the card previews (a run's splits, a dive's depth), that chart on a tonal tile with its title and summary at its top;
+- with none of these, no picture: the card opens with its author line.
+
+The mosaic SHALL be 200dp tall (200pt on iOS) in a Compact window and 280dp from Medium. Blurred photos, their reveal and a taken-down activity's placeholders SHALL work in the picture as they do on the activity's page.
+
+#### Scenario: Ride with photos
+- **WHEN** bob's feed shows alice's ride with a route and three photos
+- **THEN** her card opens with the route as the large tile, two photos stacked beside it and "+1" on the second, before her name
+
+#### Scenario: Dive with no route
+- **WHEN** bob's feed shows mia's dive with no route and no photos
+- **THEN** her card opens with the dive's depth chart and "Deepest 32.4 m" at its top
+
+#### Scenario: Strength session
+- **WHEN** a card shows a strength session with no route, photos or preview chart
+- **THEN** the card opens with the author line, with no empty picture
+
+#### Scenario: Wide window
+- **WHEN** the same ride's card is drawn in an Expanded window
+- **THEN** its mosaic is 280dp tall
+
+### Requirement: An activity card's words and figures follow its picture
+Under its picture an activity card SHALL show, in order:
+1. the author line: the avatar, the name, then muted, the start and whom it was done with ("Today at 7:12 AM · with Carol"), and the visibility badge when it isn't public;
+2. a moderation notice its labels call for;
+3. the sport icon and title;
+4. a dive's site;
+5. the description, cut to two lines;
+6. three figures, each value over its label, chosen per sport as `feed/activity-stats` says;
+7. the owner's locks;
+8. the card's preview below the figures when the picture didn't take it (a run's splits with a route, a ski day's first runs);
+9. the action row.
+
+A label that hides the activity SHALL still hide it as today, and a warning notice SHALL show before the picture is revealed.
+
+#### Scenario: Order on the card
+- **WHEN** bob's feed shows alice's titled public ride with a route, done with carol
+- **THEN** her card shows the mosaic, then "Alice Moreno · Today at 7:12 AM · with Carol", the ride icon and title, then distance, time and elevation, then the action row
+
+#### Scenario: Run with splits and a route
+- **WHEN** a card shows a run with a route and laps
+- **THEN** the route heads the card and its splits sparkline shows under the figures
+
+### Requirement: A card's actions are one quiet row
+A card SHALL end in one row of actions, each an icon and its count:
+- an activity card: Like (on others' activities only, filled in amber once the viewer gave one) with the like count, and the comment count;
+- a post card: Like, the comment count, Repost (filled in amber once the viewer reposted) and Quote, each with its count;
+- on either, the comment count opens the subject's Comments screen;
+- a trailing menu with what the card offers beyond these (Report on someone else's post, Delete on the viewer's own quote).
+
+A non-public activity SHALL show no like or comment counts on its card, as today. No action SHALL be a filled button.
+
+#### Scenario: Liked ride
+- **WHEN** bob's feed shows alice's ride with 5 likes, one of them his, and 2 comments
+- **THEN** its row shows a filled amber Like with 5 and the comment icon with 2
+
+#### Scenario: Comment count opens comments
+- **WHEN** bob taps the comment count on alice's ride card
+- **THEN** the ride's Comments screen opens
+
+#### Scenario: Own activity
+- **WHEN** alice's feed shows her own ride
+- **THEN** its row shows the like count without a Like button
+
+### Requirement: A post card nests what it carries
+A post card SHALL have no picture head. It SHALL show the author line, the post's text and what it embeds as an inset tonal tile:
+- a name proposal: the place's sport icon, "Name for segment Dog Hill", the proposed name, its status and totals, and the vote buttons;
+- a quote: the quoted post as an inset card with its own author line, or "Post unavailable" as `feed/quote-posts` says.
+
+A post in the timeline through a repost SHALL say "Reposted by" and the reposter in a muted line above its author line.
+
+#### Scenario: Proposal post
+- **WHEN** bob's feed shows his post proposing "Wiggly Woods" for Dog Hill, open with 4 up and 1 down
+- **THEN** its card shows his text over a tile reading "Name for segment Dog Hill", "Wiggly Woods" and "Open for votes · 4 up · 1 down", with the vote buttons
+
+#### Scenario: Repost
+- **WHEN** alice reposted sam's post and bob's feed shows it
+- **THEN** the card starts with "Reposted by Alice Moreno", then sam's author line and text
+
+### Requirement: Day headings name each day of the feed
+The feed SHALL put a heading over the first item of each day ("Today", "Yesterday" or the date), outside the cards and above them, in the order `feed/timeline-order` gives: an item from a later day than the heading above it stays under that heading.
+
+#### Scenario: Two days
+- **WHEN** bob's feed holds three items from today and two from yesterday
+- **THEN** "Today" heads the first three cards and "Yesterday" the next two
+
+#### Scenario: Late upload
+- **WHEN** a ride from three days ago was uploaded today and sits after yesterday's items by feed position
+- **THEN** it is listed under the heading above it, and no earlier day is opened for it
+
+### Requirement: The feed is one column at every width
+The feed, a profile's activities and posts, a post's quotes and an import batch SHALL list their cards in one column at every window width, centred at the readable list width (720dp) with the navigation beside it. A wider window SHALL NOT put cards side by side.
+
+#### Scenario: Desktop window
+- **WHEN** the athlete opens the feed in a 1440dp-wide desktop window
+- **THEN** the cards are one centred column no wider than 720dp, with the sidebar beside it
+
+### Requirement: Cards are native on iOS
+On iOS every card SHALL be drawn natively in the shared card's order and words: the picture flush to the card's top and sides, the author line, the title, the figures, the preview, and the action row, with the same taps.
+
+#### Scenario: Native ride card
+- **WHEN** alice's ride with a route and photos is listed on iOS
+- **THEN** its native card opens with the mosaic, then her author line, title, three figures and the action row

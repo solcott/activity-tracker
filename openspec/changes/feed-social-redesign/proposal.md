@@ -17,11 +17,17 @@ The feed is the most-seen screen, and it hasn't been redesigned. Its activity an
 ## Capabilities
 
 ### New Capabilities
-- None expected. The round decides whether the feed card needs its own capability.
+- `feed/feed-cards`: the feed card's anatomy (the picture first, then who, what, three figures and one action row), the post card's, the day headings and the one-column feed. The code already names this capability; until now it had no spec.
 
 ### Modified Capabilities
-- `feed/feed-filter`, `feed/post-page`, `feed/posts`, `feed/quote-posts`, `feed/comments`, `feed/reposts`, `feed/feed-route-map`: the presentation each one specifies.
-- `ui/card-pages`: if the card's anatomy becomes a shared rule.
+- `feed/posts`: the post card's actions.
+- `feed/post-page`: the post page as a page of cards.
+- `feed/comments`: the Comments screen draws each thread as a card.
+- `feed/feed-route-map`: the map is the large tile of the mosaic that heads the card.
+- `ui/ios-design-system`: the native activity card's order.
+- `ui/card-pages`: every list of activities draws the feed card.
+
+`feed/feed-filter`, `feed/quote-posts` and `feed/reposts` keep their behaviour. Their screens are restyled under `feed/feed-cards` and `ui/card-pages`.
 
 ## Impact
 
