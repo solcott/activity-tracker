@@ -162,11 +162,40 @@ object ChartsBuilder {
         )
     }
 
-    /** The left leg's line with the right's as its [LineSeries.right]; the right alone when the left is missing. */
+    /**
+     * The left leg's line with the right's as its [LineSeries.right]; the right alone when the left is missing. Its breaks are both legs',
+     * so a gap in either is banded.
+     */
     private fun pair(kind: StreamKind, time: List<Int>, left: List<Double?>?, right: List<Double?>?, pauses: List<TimeGap>): LineSeries? {
         val leftLine = line(kind, time, left, pauses)
         val rightLine = line(kind, time, right, pauses)
-        return leftLine?.copy(right = rightLine) ?: rightLine
+        if (leftLine == null || rightLine == null) return leftLine ?: rightLine
+        return leftLine.copy(right = rightLine, breaks = mergeBreaks(leftLine.breaks + rightLine.breaks).toImmutableList())
+    }
+
+    /**
+     * [breaks] in time order, overlapping ones joined into one: a pause if either was, paused for the longer of their pauses, since both
+     * legs' gaps over one pause cover it.
+     */
+    fun mergeBreaks(breaks: List<ChartBreak>): List<ChartBreak> {
+        val merged = ArrayList<ChartBreak>(breaks.size)
+        for (gap in breaks.sortedBy { it.from }) {
+            val last = merged.lastOrNull()
+            if (last == null || gap.from > last.to) {
+                merged += gap
+                continue
+            }
+            val paused = last.kind == ChartBreakKind.Paused || gap.kind == ChartBreakKind.Paused
+            val to = maxOf(last.to, gap.to)
+            merged[merged.lastIndex] =
+                if (paused) {
+                    val seconds = listOf(last, gap).filter { it.kind == ChartBreakKind.Paused }.maxOf { it.pausedSeconds }
+                    ChartBreak(last.from, to, ChartBreakKind.Paused, seconds)
+                } else {
+                    ChartBreak(last.from, to, ChartBreakKind.NoSignal)
+                }
+        }
+        return merged
     }
 
     /** The deco stop's depth, in meters, wherever it's set: a gap in the data is a gap in the line. */

@@ -53,6 +53,35 @@ class ChartsBuilderBreaksTest {
     }
 
     @Test
+    fun aPairsBreaksAreBothLegs() {
+        val time = (0 until 1200).toList()
+        val left = time.map { if (it in 300 until 500) null else 40 }
+        val right = time.map { if (it in 800 until 1000) null else 40 }
+        val charts =
+            ChartsBuilder.build(
+                GetActivityStreams.Output(
+                    uri = AtUri("at://did:plc:a/app.activitytracker.feed.activity/1"),
+                    visibility = Visibility.PUBLIC,
+                    channels = listOf("time", "pedalSmoothnessLeft", "pedalSmoothnessRight"),
+                    data = ActivityStreamData(time = time, pedalSmoothnessLeft = left, pedalSmoothnessRight = right),
+                ),
+            )
+        assertEquals(
+            listOf(ChartBreak(299, 500, ChartBreakKind.NoSignal), ChartBreak(799, 1000, ChartBreakKind.NoSignal)),
+            charts.lines.single { it.kind == StreamKind.PedalSmoothness }.breaks,
+        )
+    }
+
+    @Test
+    fun overlappingBreaksJoinAsAPause() {
+        val merged =
+            ChartsBuilder.mergeBreaks(
+                listOf(ChartBreak(100, 400, ChartBreakKind.Paused, 290), ChartBreak(90, 400, ChartBreakKind.Paused, 300)),
+            )
+        assertEquals(listOf(ChartBreak(90, 400, ChartBreakKind.Paused, 300)), merged)
+    }
+
+    @Test
     fun aGapMostlyOverAPauseCountsAsPaused() {
         val pause = listOf(TimeGap(1000, 1300))
         assertEquals(ChartBreakKind.Paused, ChartsBuilder.breakOf(TimeGap(950, 1300), pause).kind)

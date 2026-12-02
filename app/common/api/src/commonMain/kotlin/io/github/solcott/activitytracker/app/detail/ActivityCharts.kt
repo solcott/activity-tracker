@@ -150,9 +150,9 @@ enum class StreamKind {
 
 /**
  * [points] in [kind]'s unit; [average], [max] and [min] are over every sample, not just the thinned points. [breaks] are where its line
- * breaks (a point with [ChartSample.gapBefore] follows each), in time order, and why. A null [average] means the series has none worth
- * giving, like grade, whose time average reads a loop as uphill. For a left/right pair (torque effectiveness, pedal smoothness, platform
- * centre offset) this is the left leg and [right] the right, drawn on one chart.
+ * breaks (a point with [ChartSample.gapBefore] follows each; for a pair, either leg's), in time order, and why. A null [average] means the
+ * series has none worth giving, like grade, whose time average reads a loop as uphill. For a left/right pair (torque effectiveness, pedal
+ * smoothness, platform centre offset) this is the left leg and [right] the right, drawn on one chart.
  */
 @Immutable
 data class LineSeries(
