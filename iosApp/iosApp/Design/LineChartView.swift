@@ -114,7 +114,8 @@ struct LineChartView: View, Equatable {
                 }
             }
         }
-        .onChange(of: selected) { _, index in
+        // Inside a break there's no point to follow, so a page following the scrub hears nil there.
+        .onChange(of: inBreak == nil ? selected : nil) { _, index in
             onScrub?(index.flatMap { Int($0) < points.count ? points[Int($0)].x : nil })
         }
         .frame(height: height)
