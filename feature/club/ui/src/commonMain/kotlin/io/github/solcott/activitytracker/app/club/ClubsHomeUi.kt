@@ -59,13 +59,13 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubs, retry, Modifier.padding(horizontal = 16.dp)) }
         signInAgainItem(null, state.needsSignIn, UiError.Kind.ClubSignInAgain) { state.eventSink(ClubsHomeEvent.SignInAgain) }
         state.invitesText?.let { count ->
+            // A plain row with its count, as iOS draws it: not selected, which would tint it and tell a screen reader it is chosen.
             item(key = "invites") {
                 AppListRow(
                     stringResource(Res.string.clubs_invites_title),
                     summary = count.string(),
                     modifier = Modifier.padding(bottom = 8.dp),
                     onClick = { state.eventSink(ClubsHomeEvent.OpenInvites) },
-                    selected = true,
                     trailing = { PlatformIcon(AppIcon.Chevron, null) },
                 )
             }
