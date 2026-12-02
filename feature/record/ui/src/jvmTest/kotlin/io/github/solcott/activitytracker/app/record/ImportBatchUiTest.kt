@@ -1,14 +1,16 @@
 package io.github.solcott.activitytracker.app.record
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.activityfile.ExportKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -26,12 +28,16 @@ class ImportBatchUiTest {
         val state = ImportActivitySamples.all.getValue("batch").copy(eventSink = { events += it })
         setContent { AppPreview { ImportActivityUi(state) } }
         onNodeWithText("5 activities to import").assertExists()
-        // A zone-less file's notice says which file it's about.
+        // A zone-less file's notice, in Before you save, says which file it's about.
+        onNodeWithTag(ImportBatchTags.BEFORE_SAVE).performSemanticsAction(SemanticsActions.OnClick)
         onNodeWithText("dives.uddf logs local time", substring = true).assertExists()
-        onNodeWithText("Easy run").assertExists()
-        onNodeWithText("Duplicates").performClick()
-        onNodeWithText("Easy run").performClick()
-        onNodeWithText("Deselect all").assertExists()
+        onNodeWithTag(ImportBatchTags.BEFORE_SAVE).performSemanticsAction(SemanticsActions.OnClick)
+        scrollTo("Easy run")
+        scrollTo("Duplicates")
+        onNodeWithText("Duplicates").performSemanticsAction(SemanticsActions.OnClick)
+        scrollTo("Easy run")
+        onNodeWithText("Easy run").performSemanticsAction(SemanticsActions.OnClick)
+        scrollTo("Deselect all")
         assertEquals(
             listOf(ImportActivityEvent.FilterChanged(BatchFilter.Duplicates), ImportActivityEvent.ItemOpened(0)),
             events.filter { it is ImportActivityEvent.FilterChanged || it is ImportActivityEvent.ItemOpened },
@@ -43,7 +49,7 @@ class ImportBatchUiTest {
         setContent { AppPreview { ImportActivityUi(ImportActivitySamples.all.getValue("batchExport")) } }
         onNodeWithText("From a Strava export", substring = true).assertExists()
         onNodeWithText("4410.tcx.gz (damaged)", substring = true).assertExists()
-        onNodeWithText("Private in the export, so saved as Only me").assertExists()
+        scrollTo("Private in the export, so saved as Only me")
     }
 
     @Test
@@ -72,8 +78,9 @@ class ImportBatchUiTest {
     fun exactCopiesAreLabelledAndCounted() = runComposeUiTest {
         // Filtered to duplicates, so the copy's row is near the top of the lazy list.
         setContent { AppPreview { ImportActivityUi(ImportActivitySamples.all.getValue("batchDuplicates")) } }
-        onNodeWithText("1 is an exact copy of what it repeats.", substring = true).assertExists()
-        onNodeWithText("Exact copy of #2 in this import").assertExists()
+        scrollTo("Exact copy of #2 in this import")
+        onNodeWithTag(ImportBatchTags.decision(2)).assertExists()
+        onNodeWithText("An exact copy").assertExists()
     }
 
     @Test
@@ -81,9 +88,9 @@ class ImportBatchUiTest {
         val events = mutableListOf<ImportActivityEvent>()
         val state = ImportActivitySamples.all.getValue("batchDuplicates").copy(eventSink = { events += it })
         setContent { AppPreview { ImportActivityUi(state) } }
-        onNodeWithText("Set every duplicate shown to:").assertExists()
+        scrollTo("Set every duplicate shown to:")
         // The bulk buttons come before the rows' own choices.
-        onAllNodesWithText("Ignore").onFirst().performClick()
+        onAllNodesWithText("Ignore").onFirst().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(
             listOf(ImportActivityEvent.ShownDuplicatesAction(DuplicateAction.Ignore)),
             events.filterIsInstance<ImportActivityEvent.ShownDuplicatesAction>(),
@@ -106,7 +113,7 @@ class ImportBatchUiTest {
         setContent { AppPreview { ImportActivityUi(state) } }
         onNodeWithText("Title").assertExists()
         onNodeWithText("Description").assertDoesNotExist()
-        onNodeWithText("Done").performClick()
+        onNodeWithText("Done").performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(ImportActivityEvent.ItemClosed in events)
     }
 
@@ -120,8 +127,8 @@ class ImportBatchUiTest {
     @Test
     fun aSaveThatStoppedShortSaysWhatWasSavedBySave() = runComposeUiTest {
         setContent { AppPreview { ImportActivityUi(ImportActivitySamples.all.getValue("batchSaveFailed")) } }
-        // Save is the batch list's last item.
-        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Saved 3 of 5. The rest weren't saved:", substring = true))
+        // Said in the save bar, by Save.
+        onNodeWithTag(ImportBatchTags.SAVE_BAR).assertExists()
         onNodeWithText("Saved 3 of 5. The rest weren't saved:", substring = true).assertExists()
     }
 
@@ -131,7 +138,7 @@ class ImportBatchUiTest {
         val state = ImportActivitySamples.all.getValue("savingImport").copy(eventSink = { events += it })
         setContent { AppPreview { ImportActivityUi(state) } }
         onNodeWithText("412 of 1,362 saved", substring = true).assertExists()
-        onNodeWithText("View uploads").performClick()
+        onNodeWithText("View uploads").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf<ImportActivityEvent>(ImportActivityEvent.Saved.ViewUploads), events)
     }
 
@@ -141,7 +148,7 @@ class ImportBatchUiTest {
         val state = ImportActivitySamples.all.getValue("stoppedImport").copy(eventSink = { events += it })
         setContent { AppPreview { ImportActivityUi(state) } }
         onNodeWithText("stopped after saving 120 of 400", substring = true).assertExists()
-        onNodeWithText("Dismiss").performClick()
+        onNodeWithText("Dismiss").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf<ImportActivityEvent>(ImportActivityEvent.StoppedImportDismissed("3kbatch")), events)
     }
 
@@ -151,7 +158,36 @@ class ImportBatchUiTest {
         val state = ImportActivitySamples.all.getValue("duplicateCheckFailed").copy(eventSink = { events += it })
         setContent { AppPreview { ImportActivityUi(state) } }
         onNodeWithText("only activities on this device were checked", substring = true).performScrollTo().assertExists()
-        onNodeWithText("Retry").performScrollTo().performClick()
+        onNodeWithText("Retry").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf<ImportActivityEvent>(ImportActivityEvent.RetryDuplicateCheck), events)
+    }
+
+    /** feed/batch-import, Three duplicates and Changing one choice: the banner's Review, and the bar saying what saving does. */
+    @Test
+    fun duplicatesLeadAndTheBarSaysWhatSavingDoes() = runComposeUiTest {
+        val events = mutableListOf<ImportActivityEvent>()
+        val state = ImportActivitySamples.all.getValue("batch").copy(eventSink = { events += it })
+        setContent { AppPreview { ImportActivityUi(state) } }
+        onNodeWithText("2 duplicates need a look").assertExists()
+        onNodeWithText("Review").performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(ImportActivityEvent.ReviewDuplicates in events)
+        onNodeWithText("3 to save · 3 new · 2 ignored").assertExists()
+    }
+
+    /** feed/batch-import, One week: two taps on the grid, then the chip's clear. */
+    @Test
+    fun theGridTapsARangeAndTheChipClearsIt() = runComposeUiTest {
+        val events = mutableListOf<ImportActivityEvent>()
+        val state = ImportActivitySamples.all.getValue("batchRange").copy(eventSink = { events += it })
+        setContent { AppPreview { ImportActivityUi(state) } }
+        onNodeWithTag(io.github.solcott.activitytracker.app.ui.MonthGridTags.GRID).assertExists()
+        scrollTo("2 of 5 shown")
+        onNodeWithText("Show all").performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(ImportActivityEvent.RangeCleared in events)
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.scrollTo(text: String) {
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true))
+        onNodeWithText(text, substring = true).assertExists()
     }
 }

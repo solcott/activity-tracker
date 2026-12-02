@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,24 +22,28 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityVisibilityForm
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -46,27 +54,51 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.import_batch_visibility_heading
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
 
 /**
- * Several activities to import: what was read, then one row per activity grouped by month (a lazy list, for an account export's thousands),
- * then the choices for the whole batch and Save. Tapping a row opens it to look at and retitle.
+ * Several activities to import, on the calendar (feed/batch-import; DESIGN.md "Month grid", "Decisions lead"): what was read; a banner
+ * while duplicates need a look, whose Review shows them; one Before you save strip for the time zones, new devices and who sees them; the
+ * month grid, whose two taps narrow the list to a range; the filters with the range's chip; then every activity by month, or under
+ * Duplicates a decision card for each. Save is in the bar under it, saying what it will do. From [wide] the grid moves into the 400dp side
+ * pane.
  */
 @Composable
-internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, padding: PaddingValues, onPick: () -> Unit) {
+internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, padding: PaddingValues, onPick: () -> Unit, wide: Boolean) {
     val listState = rememberLazyListState()
     val enabled = !state.saving
     val months = remember(batch) { ImportActivityTexts.months(batch) }
-    ReadableList(listState, Modifier.fillMaxSize(), padding) { listPadding ->
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding) {
-            item(key = "pick") { PickSection(state, onPick, Modifier.padding(vertical = 16.dp)) }
-            item(key = "summary") { BatchSummary(state, batch, enabled) }
-            item(key = "filters") { BatchFilters(state, batch, enabled) }
-            months.forEach { month ->
-                item(key = "month-${month.month}") { AppListSectionTitle(month.heading.string()) }
-                items(month.rows, key = { it.index }) { row -> BatchRow(row, batch, enabled, state.eventSink) }
+    Row(Modifier.fillMaxSize()) {
+        ReadableList(listState, Modifier.weight(1f).fillMaxHeight(), padding) { listPadding ->
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding) {
+                item(key = "pick") { PickSection(state, onPick, Modifier.padding(vertical = 16.dp)) }
+                item(key = "summary") { BatchSummary(state, batch) }
+                BatchCalendar.duplicatesBanner(batch)?.let { banner ->
+                    item(key = "decisions") { DecisionsBanner(banner, enabled) { state.eventSink(ImportActivityEvent.ReviewDuplicates) } }
+                }
+                item(key = "beforeSave") { BeforeYouSave(state, batch, enabled, Modifier.padding(top = ITEM_GAP)) }
+                if (!wide) item(key = "grid") { BatchGrid(state, batch, enabled, Modifier.padding(top = ITEM_GAP)) }
+                item(key = "filters") { BatchFilters(state, batch, enabled) }
+                if (batch.filter == BatchFilter.Duplicates) {
+                    items(batch.shown, key = { it.index }) { row ->
+                        DecisionCard(row, batch, enabled, state.eventSink, Modifier.padding(vertical = 6.dp).animateItem())
+                    }
+                } else {
+                    months.forEach { month ->
+                        item(key = "month-${month.month}") { AppListSectionTitle(month.heading.string()) }
+                        items(month.rows, key = { it.index }) { row ->
+                            BatchRow(row, batch, enabled, state.eventSink, Modifier.animateItem())
+                        }
+                    }
+                }
+                item(key = "end") { Spacer(Modifier.height(16.dp)) }
             }
-            item(key = "settings") { BatchSettings(state, batch, enabled, Modifier.padding(vertical = 16.dp)) }
+        }
+        if (wide) {
+            Column(
+                Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
+            ) {
+                BatchGrid(state, batch, enabled)
+            }
         }
     }
     batch.preview?.let { ItemSheet(it, batch.rows.getOrNull(it.index), enabled, state.eventSink) }
@@ -74,26 +106,16 @@ internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, paddin
 
 /** How many were read, what they came in, and what wasn't read or kept. */
 @Composable
-private fun BatchSummary(state: ImportActivityState, batch: ImportBatch, enabled: Boolean, modifier: Modifier = Modifier) {
+private fun BatchSummary(state: ImportActivityState, batch: ImportBatch, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
         Text(ImportActivityTexts.found(batch).string(), style = MaterialTheme.typography.titleMedium)
         // One note per export, so a Strava and a Garmin export picked together each say what they bring.
         batch.exports.forEach { export ->
             Text(ImportActivityTexts.exportNote(export).string(), style = MaterialTheme.typography.bodyMedium)
         }
-        batch.clocks.forEach { file ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (batch.clocks.size > 1) Text(file.fileName, style = MaterialTheme.typography.labelLarge)
-                TimeZoneNotice(
-                    file.clock,
-                    { state.eventSink(ImportActivityEvent.FileZoneChanged(file.key, it)) },
-                    enabled = enabled,
-                    fileName = file.fileName,
-                )
-            }
-        }
+        // The search running or failed; once done, the decisions banner says how many need a look.
         DuplicatesBanner(
-            ImportActivityTexts.batchDuplicateBanner(state, batch),
+            ImportActivityTexts.batchDuplicateBanner(state, batch).takeIf { state.duplicateCheck != DuplicateCheck.Done },
             state.duplicateCheck,
             onRetry = { state.eventSink(ImportActivityEvent.RetryDuplicateCheck) },
         )
@@ -119,6 +141,25 @@ private fun BatchFilters(state: ImportActivityState, batch: ImportBatch, enabled
                     label = { Text(ImportActivityTexts.filter(filter).string()) },
                     enabled = enabled,
                 )
+            }
+        }
+        batch.pick.range?.let { range ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppFilterChip(
+                    selected = true,
+                    onClick = { state.eventSink(ImportActivityEvent.RangeCleared) },
+                    label = { Text(MonthGrid.rangeLabel(range).string()) },
+                    trailingIcon = { PlatformIcon(AppIcon.Close, MonthGrid.clearRange.string(), size = 18.dp) },
+                )
+                BatchCalendar.shownCount(batch)?.let {
+                    Text(
+                        it.string(),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AppTextButton(onClick = { state.eventSink(ImportActivityEvent.RangeCleared) }) { Text(MonthGrid.showAll.string()) }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -194,9 +235,9 @@ private fun BatchRow(
     }
 }
 
-/** The batch's gear, devices and visibility, then Save with its progress. */
+/** The batch's gear, devices and visibility, and how much the originals keep on the device. */
 @Composable
-private fun BatchSettings(state: ImportActivityState, batch: ImportBatch, enabled: Boolean, modifier: Modifier = Modifier) {
+internal fun BatchSettings(state: ImportActivityState, batch: ImportBatch, enabled: Boolean, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
         Text(
             ImportActivityTexts.detailsHint.string(),
@@ -212,19 +253,6 @@ private fun BatchSettings(state: ImportActivityState, batch: ImportBatch, enable
         ActivityVisibilityForm(state.visibility, enabled = enabled, label = Res.string.import_batch_visibility_heading)
         ImportActivityTexts.originalsSize(batch, LocalUiPlatform.current.isMobile)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        // Words for each untitled row's default title, worked out once per distinct title.
-        val labels = batch.rows.map { it.defaultTitle }.distinct().associateWith { defaultTitleLabel(it) }
-        val defaultTitles =
-            remember(batch.rows, labels) { ImportActivityTexts.defaultTitles(batch) { labels.getValue(it) }.toImmutableMap() }
-        // A save that stopped short, and anything else saving refused, by Save where the athlete is looking (feed/batch-import).
-        ImportActivityTexts.saveFailure(state, batch)?.let { Text(it.string(), color = MaterialTheme.colorScheme.error) }
-        AppButton(
-            onClick = { state.eventSink(ImportActivityEvent.SaveBatch(defaultTitles)) },
-            Modifier.fillMaxWidth(),
-            enabled = state.canSaveBatch,
-        ) {
-            Text(ImportActivityTexts.saveBatch(state, batch).string())
         }
     }
 }

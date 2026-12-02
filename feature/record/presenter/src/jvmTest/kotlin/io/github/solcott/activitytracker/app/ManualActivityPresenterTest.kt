@@ -105,16 +105,54 @@ class ManualActivityPresenterTest {
         ) {
             val initial = awaitItem()
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
-            initial.description.setTextAndPlaceCursorAtEnd("x".repeat(1_001))
+            initial.details.description.setTextAndPlaceCursorAtEnd("x".repeat(1_001))
             val tooLong = awaitUntil { it.durationEntered && !it.textsFit }
             assertFalse(tooLong.valid, "a new state follows typing past the limit, for a native Save")
             tooLong.eventSink(ManualActivityEvent.Save)
 
-            initial.description.setTextAndPlaceCursorAtEnd("x".repeat(1_000))
+            initial.details.description.setTextAndPlaceCursorAtEnd("x".repeat(1_000))
             assertTrue(awaitUntil { it.textsFit }.valid, "and another once it's back under")
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(fixture.putRecords.isEmpty(), "Save while too long saved nothing")
+    }
+
+    /** ui/card-pages, One activity form: a photo added to an activity entered by hand is saved with it. */
+    @Test
+    fun photosAddedAreSavedWithTheActivity() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf(
+            {
+                ManualActivityPresenter(
+                    navigator,
+                    repos.activities,
+                    repos.units,
+                    repos.typeChoices,
+                    repos.gearChoices,
+                    repos.defaults,
+                    Clock.System,
+                )
+            },
+        ) {
+            val initial = awaitItem()
+            val photo =
+                io.github.solcott.activitytracker.app.edit.PickedPhoto(
+                    kotlinx.io.bytestring.ByteString(byteArrayOf(1, 2, 3)),
+                    "image/webp",
+                    4,
+                    3,
+                )
+            initial.details.eventSink(
+                io.github.solcott.activitytracker.app.edit.DetailsEvent.PhotosPicked(kotlinx.collections.immutable.persistentListOf(photo)),
+            )
+            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            awaitUntil { it.details.media.size == 1 && it.canSave }.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = fixture.putRecords.single()
+        assertEquals(1, record.getValue("media").jsonArray.size)
     }
 
     /** Saves a 30-minute entry with [description] and returns the record put. */
@@ -135,7 +173,7 @@ class ManualActivityPresenterTest {
             },
         ) {
             val initial = awaitItem()
-            initial.description.setTextAndPlaceCursorAtEnd(description)
+            initial.details.description.setTextAndPlaceCursorAtEnd(description)
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
             initial.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()

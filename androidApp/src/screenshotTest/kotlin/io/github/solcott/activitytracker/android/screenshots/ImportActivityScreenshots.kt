@@ -22,4 +22,13 @@ private fun ImportActivityStates(@PreviewParameter(ImportActivityStates::class) 
     ScreenPreview { ImportActivityUi(state) }
 }
 
+/** The batch on the calendar at every size (the grid in the side pane from 900 wide) and large text. */
+@PreviewTest
+@PreviewScreenSizes
+@PreviewScreenVariants
+@Composable
+private fun ImportActivityBatch() {
+    ScreenPreview { ImportActivityUi(ImportActivitySamples.all.getValue("batch")) }
+}
+
 class ImportActivityStates : OtherSamples<ImportActivityState>(ImportActivitySamples.all)

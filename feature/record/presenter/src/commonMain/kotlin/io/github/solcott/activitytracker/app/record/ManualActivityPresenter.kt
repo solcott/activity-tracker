@@ -11,6 +11,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
+import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
@@ -44,7 +45,8 @@ fun ManualActivityPresenter(
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
     val title = rememberTextFieldState()
-    val description = rememberTextFieldState()
+    val form = rememberDetailsForm()
+    val description = form.description
     val distance = rememberTextFieldState()
     val duration = rememberTextFieldState()
     val temperature = rememberTextFieldState()
@@ -66,7 +68,7 @@ fun ManualActivityPresenter(
     return ManualActivityState(
         type.field,
         title,
-        description,
+        form.fields(isDive = false),
         distance,
         duration,
         temperature,
@@ -94,7 +96,11 @@ fun ManualActivityPresenter(
                     val saved =
                         activities.publish(
                             manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
-                                .copy(gear = gear.selected, description = description.text.toString().trim().ifEmpty { null })
+                                .copy(
+                                    gear = gear.selected,
+                                    description = description.text.toString().trim().ifEmpty { null },
+                                    photos = form.newPhotos(),
+                                )
                                 .withVisibility(visibility.current),
                         )
                     // The saved activity opens, asking whether to combine it with another of the athlete's.
