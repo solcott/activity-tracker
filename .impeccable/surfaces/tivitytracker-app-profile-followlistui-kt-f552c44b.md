@@ -26,3 +26,28 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: Follow on a row changes to Following in place and the row moves to its new section on the next load, never while the athlete is looking. Motion grammar: the platform's own list changes; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/ppl-compare.html`, `ppl-relationship.html`, `ppl-inbox.html`.
+
+## Finish review (2026-12-01)
+
+Verdict: ship with fixes. Judged by eye against `ppl-relationship.html` and `ppl-inbox.html` (read as HTML, not rendered) on Android layoutlib screenshots and iOS 26.0 snapshots. There was no build state file. The FORM seed was confirmed known with `--check-seed` from the worktree where the direction round ran.
+
+Kept: one person row everywhere; the count-headed relationship sections; the Inbox's one filled action per decision card, with Declined folded at the end under its privacy note.
+
+Accepted adaptations:
+- On iOS, Follow is a tonal capsule rather than an outlined pill.
+- The invite card shows the activity's title and figures rather than "Added you to their ride".
+- Avatars are neutral grey initials.
+- On Android, the cards keep the app-wide `AppCard` fill (`surfaceContainerLow`), as every other Android page does, rather than the comp's white; iOS draws white grouped cards.
+- On iOS, the Search snapshot's large title sits flush with the left edge, as it did before this change: an artifact of the snapshot harness, not of this redesign.
+
+Fixed after the review:
+1. Android's relationship badge is a neutral fill (`surfaceContainerHighest`, `onSurfaceVariant`), like iOS `MarkBadge`: never violet.
+2. iOS Following and Requested labels use the system secondary label colour; `.secondary` had taken the button's tint.
+3. The latest-activity line is brief ("42 km", "2.4 km"). Each number keeps its unit and each " ·" its part on one line, with no-break spaces (`PeopleTexts.distance`, `people_dot_pair`).
+4. The Inbox banner leads with its numeral at title size, then "waiting", read aloud as one phrase (`InboxTexts.waitingNumber`, `waitingLabel`). The tint is lower-chroma on both platforms, so Approve stays the loudest violet.
+5. Android's search field fills the readable column, in line with the mode buttons and the cards.
+6. Android's screenshots capture the own profile's Inbox entry (`ownApproving`).
+
+Left as they are:
+- Initial avatars could take a per-person tint.
+- On iOS the Inbox's decision cards are separate list sections, about 35pt apart rather than 12.
