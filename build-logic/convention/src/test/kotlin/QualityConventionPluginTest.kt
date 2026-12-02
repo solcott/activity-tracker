@@ -103,6 +103,22 @@ class QualityConventionPluginTest {
         assertContains(result.output, "the reason")
     }
 
+    @Test
+    fun `test JVMs run headless`() {
+        projectDir.resolve("build.gradle.kts").appendText("\ndependencies { testImplementation(kotlin(\"test\")) }\n")
+        projectDir
+            .resolve("src/test/kotlin/HeadlessTest.kt")
+            .apply { parentFile.mkdirs() }
+            .writeText(
+                "import java.awt.GraphicsEnvironment\n" +
+                    "class HeadlessTest {\n    @kotlin.test.Test fun headless() = kotlin.test.assertTrue(GraphicsEnvironment.isHeadless())\n}\n",
+            )
+
+        val result = runner("test").build()
+
+        assertEquals(TaskOutcome.SUCCESS, result.task(":test")?.outcome)
+    }
+
     private fun writeViolation(path: String) {
         val file = projectDir.resolve(path).apply { parentFile.mkdirs() }
         val name = file.nameWithoutExtension

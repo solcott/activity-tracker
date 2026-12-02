@@ -118,7 +118,10 @@ private fun ListRowLayout(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.highlightInset(clickable = clickable, placement = placement).heightIn(min = ROW_MIN_HEIGHT).alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier
+            .highlightInset(clickable = clickable, placement = placement)
+            .heightIn(min = ROW_MIN_HEIGHT)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

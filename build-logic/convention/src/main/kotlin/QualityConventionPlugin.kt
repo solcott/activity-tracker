@@ -7,6 +7,7 @@ import org.gradle.api.Project
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.testing.AbstractTestTask
+import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
@@ -14,7 +15,8 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 /**
  * Formatting and static analysis for every module: ktfmt, sort-dependencies, detekt with the Compose rules, the module-boundaries check,
- * (in modules that apply the Compose compiler) the Compose stability check, and every test failure's full message in the console.
+ * (in modules that apply the Compose compiler) the Compose stability check, every test failure's full message in the console, and headless
+ * test JVMs.
  */
 class QualityConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -76,6 +78,8 @@ class QualityConventionPlugin : Plugin<Project> {
 
             // CI keeps only the console: without the message, a Turbine timeout and a wrong value both read "AssertionError at Test.kt:N".
             tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat = TestExceptionFormat.FULL }
+            // On macOS a test JVM that loads AWT (Skiko, layoutlib) takes a Dock icon and the keyboard focus; headless, it never shows.
+            tasks.withType<Test>().configureEach { systemProperty("java.awt.headless", "true") }
 
             pluginManager.withPlugin("org.jetbrains.kotlin.plugin.compose") { configureComposeStability() }
             configureModuleBoundaries()
