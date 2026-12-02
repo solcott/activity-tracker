@@ -28,8 +28,4 @@ class LoginTextsTest {
             AppText.named("error_sign_in_complete"),
             LoginTexts.failure(Status.Failed(Status.Stage.Complete, DataError.Http(404))),
         )
-
-    @Test
-    fun theLeftMessageNamesTheAccount() =
-        assertEquals(AppText.named("login_left", AppText.written("alice.test")), LoginTexts.left("alice.test"))
 }

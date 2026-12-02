@@ -118,6 +118,7 @@
     <string name="error_sign_in_start">Couldn't start sign-in</string>
     <string name="error_sign_in_complete">Sign-in failed</string>
     <string name="error_sign_in_find_account">No account found for that handle</string>
+    <string name="error_sign_up_finish">Couldn't finish signing up. Sign in with your new handle</string>
     <string name="error_save_settings">Couldn't save settings</string>
     <string name="error_change_group">Couldn't change the group</string>
     <string name="error_save_profile">Couldn't save profile</string>
@@ -148,6 +149,7 @@
     <string name="error_spaces_unsupported">Your server doesn't support private activities and details yet, so only Public is available</string>
     <string name="error_sign_in_again">Sign in again to share activities or details with Followers, Mutuals or Only me, to like or comment on activities that aren't public, to decline follow requests or invites, to add people to activities, or to block or mute accounts</string>
     <string name="action_sign_in_again">Sign in again</string>
+    <string name="notice_permissions_title">New permissions needed</string>
     <string name="error_delete_activity">Couldn't delete activity</string>
     <string name="error_delete_comment">Couldn't delete comment</string>
     <string name="error_hide_comment">Couldn't hide comment</string>
@@ -412,14 +414,40 @@
     <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
-    <string name="login_intro">Sign in with your ATProto account. Your activities are stored in your own repository.</string>
     <string name="login_handle_label">Handle (e.g. alice.test)</string>
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
-    <string name="login_session_expired">Your session expired. Sign in again to carry on.</string>
-    <string name="login_session_expired_recording">Your recording is still running.</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>
-    <string name="login_left">You've left Activity Tracker. Your atproto account %1$s and its other apps are unchanged.</string>
+    <string name="login_headline">Track every sport. Keep your data.</string>
+    <string name="login_promise_own_title">Your activities live in your account</string>
+    <string name="login_promise_own">They're stored in your own ATProto account, not kept by Activity Tracker.</string>
+    <string name="login_promise_choose_title">You choose who sees each part</string>
+    <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it.</string>
+    <string name="login_promise_choose_more">Servers without private data keep everything public. You'll see which kind yours is before you choose.</string>
+    <string name="login_promise_leave_title">Leave any time</string>
+    <string name="login_promise_leave">Your ATProto account and its other apps stay as they are.</string>
+    <string name="login_notice_expired_title">Your session expired</string>
+    <string name="login_notice_expired">Sign in again to carry on.</string>
+    <string name="login_notice_expired_recording">Sign in again to carry on. Your recording is still running.</string>
+    <string name="login_notice_left_title">You've left Activity Tracker</string>
+    <string name="login_notice_left">Your ATProto account %1$s and its other apps are unchanged.</string>
+    <string name="login_new_to_atproto">New to ATProto?</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="create_account_title">Create an account</string>
+    <string name="create_account_intro">Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too.</string>
+    <string name="create_account_hosts">Hosts</string>
+    <string name="create_account_another_host">Another host</string>
+    <string name="create_account_address">Host address (e.g. pds.example.com)</string>
+    <string name="create_account_check">Check</string>
+    <string name="create_account_address_refused">That isn't a host's address</string>
+    <string name="create_account_sign_up">Sign up</string>
+    <string name="create_account_checking">Checking…</string>
+    <string name="create_account_private_kept">Keeps private data</string>
+    <string name="create_account_public_only">Public only</string>
+    <string name="create_account_unchecked">Couldn't check this host</string>
+    <string name="create_account_in_browser">You sign up in your browser and come back signed in.</string>
+    <string name="create_account_host_page">You sign up on its site, then sign in here with your new handle.</string>
+    <string name="create_account_page_opened">Once your account exists, come back and sign in with its handle.</string>
 
     <!-- Top-level navigation (tabs, rail, sidebar) -->
     <string name="nav_feed">Feed</string>
@@ -654,7 +682,7 @@
     <string name="account_section_leave">Leave</string>
     <string name="account_leave_summary">Deletes everything Activity Tracker keeps in your account. Your %1$s account itself stays.</string>
     <string name="leave_title">Leave Activity Tracker</string>
-    <string name="leave_intro">Leaving deletes everything Activity Tracker keeps in your atproto account and signs you out. Your %1$s account itself stays, with its other apps. To delete the account, go to the server hosting it.</string>
+    <string name="leave_intro">Leaving deletes everything Activity Tracker keeps in your ATProto account and signs you out. Your %1$s account itself stays, with its other apps. To delete the account, go to the server hosting it.</string>
     <string name="leave_section_deleted">What's deleted</string>
     <string name="leave_deleted_activities">Every activity, of every visibility, with its details, streams and photos</string>
     <string name="leave_deleted_profile">Your profile and its private details, and your privacy zones</string>
@@ -664,7 +692,7 @@
     <string name="leave_deleted_segments">Segment name proposals and votes, stars and segment tracks</string>
     <string name="leave_deleted_settings">Your Activity Tracker settings</string>
     <string name="leave_section_stays">What stays</string>
-    <string name="leave_stays_account">Your atproto account and its handle, %1$s</string>
+    <string name="leave_stays_account">Your ATProto account and its handle, %1$s</string>
     <string name="leave_stays_other_apps">Your data from other apps, such as Bluesky posts and Bluesky blocks</string>
     <string name="leave_section_places">Segments and dive sites</string>
     <string name="leave_places_loading">Counting your segments and dive sites…</string>
@@ -1757,11 +1785,15 @@
     <!-- Moderation (moderators only, desktop and web) -->
     <string name="settings_moderation">Moderation</string>
     <string name="moderation_title">Moderation</string>
-    <string name="moderation_help">Open a reported activity or comment by its AT-URI from the labeler's queue. Content that isn't Public opens only while it's under review, and each time you open it, it's recorded.</string>
+    <string name="moderation_help">Open a reported activity or comment by its AT-URI from the labeler's queue.</string>
+    <string name="moderation_help_more">Content that isn't Public opens only while it's under review, and each time you open it, it's recorded.</string>
     <string name="moderation_uri">Subject</string>
     <string name="moderation_uri_placeholder">at://did:plc:…/app.activitytracker.feed.activity/…</string>
     <string name="moderation_open">Open</string>
-    <string name="moderation_not_under_review">Not under review: there's no open report on it or its author, or it doesn't exist.</string>
+    <string name="moderation_not_under_review_title">Not under review</string>
+    <string name="moderation_not_under_review">There's no open report on it or its author, or it doesn't exist.</string>
+    <string name="moderation_public_line">Anyone can see it.</string>
+    <string name="moderation_recorded_line">It's open because it's under review, and this look was recorded.</string>
     <string name="moderation_visibility">Visible to: %1$s</string>
     <string name="error_open_subject">Couldn't open the subject</string>
     <string name="error_invalid_subject_uri">That isn't a valid record address</string>
@@ -1786,6 +1818,17 @@
     <string name="report_thanks_title">Thanks for reporting</string>
     <string name="report_thanks_message">The app's moderators will review it.</string>
     <string name="report_block_offer">Block %1$s</string>
+    <string name="report_reason_spam_description">Ads, scams, or the same thing posted over and over</string>
+    <string name="report_reason_sexual_description">Nudity or sexual content</string>
+    <string name="report_reason_violence_description">Threats, violence or gore</string>
+    <string name="report_reason_harassment_description">Bullying, insults or targeting someone</string>
+    <string name="report_reason_misleading_description">False information, or pretending to be someone else</string>
+    <string name="report_reason_other_description">Something else: say what in the note</string>
+    <string name="report_next_title">What happens next</string>
+    <string name="report_step_sent">It went to the app's moderators, who review it.</string>
+    <string name="report_step_private">This isn't public, so moderators open it only while it's under review, and each time they do it's recorded.</string>
+    <string name="report_block_title">Stop seeing %1$s?</string>
+    <string name="report_block_effect">You won't see each other anywhere in Activity Tracker.</string>
     <string name="block_confirm_title">Block %1$s?</string>
     <string name="block_confirm_message">They won't be told. Neither of you will see the other's activities, likes or comments in this app, and follows between you stop counting until you unblock. Your Public activities can still be seen outside the app.</string>
     <string name="settings_blocked_accounts">Blocked accounts</string>

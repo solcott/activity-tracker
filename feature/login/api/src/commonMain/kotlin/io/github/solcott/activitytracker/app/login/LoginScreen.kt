@@ -22,10 +22,20 @@ data class LoginState(
      * The handle of the account that just left Activity Tracker (auth/leaving): the screen says so, and its atproto account is unchanged.
      */
     val leftHandle: String? = null,
+    /** The Create an account sheet, while it's open (auth/create-account). */
+    val createAccount: CreateAccountState? = null,
     val eventSink: (LoginEvent) -> Unit,
 ) : CircuitUiState {
     val busy: Boolean
         get() = status is Status.Starting || status is Status.Completing
+
+    /** The one notice in the promises' place, or null for the promises (auth/oauth-session, auth/leaving). */
+    val notice: LoginNotice?
+        get() = LoginNotice.of(this)
+
+    /** Create an account is offered: not while sign-in runs or waits for the browser (auth/create-account). */
+    val offersCreateAccount: Boolean
+        get() = !busy && status !is Status.WaitingForBrowser
 
     /** Whether Sign in is offered with the handle field as it is. */
     val canSubmit: Boolean
@@ -38,6 +48,29 @@ data class LoginState(
     fun canSubmit(typed: String): Boolean = typed.isNotBlank()
 }
 
+/**
+ * Why the athlete is on the login screen, shown as one notice in the promises' place: the most specific wins, having left first, then a
+ * chosen Sign in again, then an expiry (auth/oauth-session, auth/leaving).
+ */
+@Immutable
+sealed interface LoginNotice {
+    data class Left(val handle: String) : LoginNotice
+
+    data object SignInAgain : LoginNotice
+
+    data class Expired(val recording: Boolean) : LoginNotice
+
+    companion object {
+        fun of(state: LoginState): LoginNotice? =
+            when {
+                state.leftHandle != null -> Left(state.leftHandle)
+                state.signingInAgain -> SignInAgain
+                state.expired != null -> Expired(state.expired.recording)
+                else -> null
+            }
+    }
+}
+
 /** The last session expired; [recording] while that account's recording is still going. */
 @Immutable data class Expiry(val recording: Boolean)
 
@@ -45,4 +78,7 @@ sealed interface LoginEvent {
     data object Submit : LoginEvent
 
     data object Cancel : LoginEvent
+
+    /** Opens the Create an account page (auth/create-account). */
+    data object CreateAccount : LoginEvent
 }

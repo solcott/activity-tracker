@@ -14,9 +14,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
+import io.github.solcott.activitytracker.composeApp.resources.login_sign_in_again
+import io.github.solcott.activitytracker.composeApp.resources.notice_permissions_title
 import org.jetbrains.compose.resources.stringResource
 
 /** A small explanatory line in a list, inset like its rows. */
@@ -44,16 +47,34 @@ fun LazyListScope.errorItem(error: UiError?, key: String = "error") {
 
 /**
  * Why a list's action failed, or that the session must sign in again ([needsSignIn]) when there's no [error], with Sign in again
- * ([onSignInAgain]) where [SignInAgainNotice] offers it. Nothing when there's neither.
+ * ([onSignInAgain]) where [SignInAgainNotice] offers it. Nothing when there's neither. Signing in again is a notice (DESIGN.md "Notices"):
+ * ink, its reasons under More; a failure stays in the error colour.
  */
 fun LazyListScope.signInAgainItem(error: UiError?, needsSignIn: Boolean, onSignInAgain: () -> Unit) {
     val notice = SignInAgainNotice.of(error, needsSignIn) ?: return
     item(key = "error") {
-        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            ErrorText(notice.error)
-            if (notice.offersSignInAgain) {
-                AppSecondaryButton(onClick = onSignInAgain) { Text(stringResource(Res.string.action_sign_in_again)) }
+        if (notice.error.kind == UiError.Kind.SignInAgain) {
+            SignInAgainCard(notice.error, onSignInAgain, Modifier.padding(16.dp))
+        } else {
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                ErrorText(notice.error)
+                if (notice.offersSignInAgain) {
+                    AppSecondaryButton(onClick = onSignInAgain) { Text(stringResource(Res.string.action_sign_in_again)) }
+                }
             }
         }
+    }
+}
+
+/** That the session must sign in again for what [error] says, as a notice with Sign in again ([onSignInAgain]). */
+@Composable
+fun SignInAgainCard(error: UiError, onSignInAgain: () -> Unit, modifier: Modifier = Modifier) {
+    AppNotice(
+        title = stringResource(Res.string.notice_permissions_title),
+        line = stringResource(Res.string.login_sign_in_again),
+        more = errorText(error),
+        modifier = modifier,
+    ) {
+        AppSecondaryButton(onClick = onSignInAgain) { Text(stringResource(Res.string.action_sign_in_again)) }
     }
 }
