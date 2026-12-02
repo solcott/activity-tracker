@@ -67,9 +67,11 @@ class ActivityRecorder(
 
     /**
      * Listens for positions until cancelled, only to show the signal ([lastFix]) before recording starts: nothing is recorded. The record
-     * screen runs it while idle, so Start can wait for a fix.
+     * screen runs it while idle, so Start can wait for a fix. A fix from before it began (an earlier visit) is dropped, so the signal reads
+     * Searching until a fresh one comes in.
      */
     suspend fun watch() {
+        lastFix.value = null
         tracker.updates().collect { lastFix.value = it }
     }
 
@@ -234,6 +236,7 @@ class ActivityRecorder(
         samples.clear()
         track.value = emptyList()
         photos.value = emptyList()
+        lastFix.value = null
         setState(RecordingState())
     }
 

@@ -98,6 +98,23 @@ class RecordingRedesignTest {
         assertNotNull(recorder.lastFix.value)
     }
 
+    @Test
+    fun aFixFromAnEarlierVisitIsDroppedSoTheSignalSearchesAgain() = runTest {
+        val recorder = recorder()
+        recorder.start()
+        advance(0.seconds)
+        recorder.onSample(at(0.0, 1.seconds))
+        recorder.discard()
+        assertNull(recorder.lastFix.value, "a discarded recording leaves no fix behind")
+
+        recorder.onSample(at(0.0, 2.seconds))
+        val watching = launch { recorder.watch() }
+        testScheduler.advanceUntilIdle()
+        assertNull(recorder.lastFix.value, "watching again starts from no fix")
+        assertEquals(GpsSignal.Searching, GpsSignal.of(recorder.lastFix.value, start + 10.minutes))
+        watching.cancel()
+    }
+
     // Starting without GPS
 
     @Test
