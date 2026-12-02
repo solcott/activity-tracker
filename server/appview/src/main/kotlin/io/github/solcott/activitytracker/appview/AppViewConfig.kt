@@ -29,6 +29,11 @@ data class AppViewConfig(
     val jetstreamUrl: String?,
     val plcUrl: String,
     val handleResolverUrl: String?,
+    /**
+     * Handle suffixes resolved at the service that issues them (`HANDLE_RESOLVERS`, `.clubs.test=http://localhost:2600,…`): the local
+     * stack's club handles, which only its group host knows. Empty in production.
+     */
+    val handleResolvers: Map<String, String> = emptyMap(),
     /** Custom URL scheme native apps use for the OAuth redirect (reverse-domain of [publicUrl]'s host). */
     val oauthRedirectScheme: String,
     /**
@@ -237,6 +242,7 @@ data class AppViewConfig(
                     env["JETSTREAM_URL"]?.takeIf { it.isNotBlank() } ?: "ws://localhost:6008/xrpc/network.bsky.jetstream.subscribeEvents",
                 plcUrl = env["PLC_URL"] ?: "http://localhost:2582",
                 handleResolverUrl = env["HANDLE_RESOLVER_URL"] ?: "http://localhost:2583",
+                handleResolvers = handleResolvers(env),
                 oauthRedirectScheme = env["OAUTH_REDIRECT_SCHEME"] ?: host.substringBefore(':').split('.').reversed().joinToString("."),
                 signingKey = env["APPVIEW_SIGNING_KEY"]?.trim()?.takeIf { it.isNotEmpty() },
                 labeler = labeler(env, "LABELER"),
@@ -266,6 +272,17 @@ data class AppViewConfig(
                 spaceNotFoundGrace = spaceNotFoundGrace(env),
             )
         }
+
+        /** `HANDLE_RESOLVERS`: comma-separated `suffix=url` pairs, each suffix starting with a dot; malformed pairs are left out. */
+        internal fun handleResolvers(env: Map<String, String>): Map<String, String> =
+            env["HANDLE_RESOLVERS"]
+                .orEmpty()
+                .split(',')
+                .mapNotNull { pair ->
+                    val (suffix, url) = pair.split('=', limit = 2).map { it.trim() }.takeIf { it.size == 2 } ?: return@mapNotNull null
+                    (suffix.lowercase() to url.trimEnd('/')).takeIf { suffix.startsWith('.') && url.startsWith("http") }
+                }
+                .toMap()
 
         /** `SPACE_NOT_FOUND_GRACE`, a positive Kotlin duration, else [DEFAULT_SPACE_NOT_FOUND_GRACE]. */
         private fun spaceNotFoundGrace(env: Map<String, String>): Duration =

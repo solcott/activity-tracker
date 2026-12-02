@@ -26,16 +26,17 @@ import kotlinx.coroutines.future.future
  * dropped early by [invalidate] when an `#identity` event names the account. [refreshDid] fetches past the cache and keeps what it got.
  * Every `did:plc` fetch also goes through [pacing]: once the directory answers 429, none is sent until its pause ends.
  */
-@Suppress("LongParameterList") // The resolver's own four, then the cache's: pacing, TTL and a test clock.
+@Suppress("LongParameterList") // The resolver's own five, then the cache's: pacing, TTL and a test clock.
 class CachingIdentityResolver(
     http: HttpClient,
     plcUrl: String,
     handleResolverUrl: String?,
     untrusted: HttpClient = http,
+    suffixResolvers: Map<String, String> = emptyMap(),
     private val pacing: PlcPacing = PlcPacing(),
     ttl: Duration = DEFAULT_TTL,
     clock: Clock = Clock.System,
-) : IdentityResolver(http, plcUrl, handleResolverUrl, untrusted) {
+) : IdentityResolver(http, plcUrl, handleResolverUrl, untrusted, suffixResolvers) {
     /**
      * Bounded, since any DID can be asked about: every service-auth issuer, every photo's athlete. It holds each document's fetch, so
      * readers asking about an account at once share one request, and [invalidate] dropping a fetch under way keeps the document it read

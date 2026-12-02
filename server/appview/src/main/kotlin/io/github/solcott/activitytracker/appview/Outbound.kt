@@ -41,8 +41,21 @@ class Outbound(
                 http,
                 guarded,
                 pacing,
-                CachingIdentityResolver(http, config.plcUrl, config.handleResolverUrl, untrusted = guarded, pacing = pacing),
-                CachingIdentityResolver(http, config.plcUrl, config.handleResolverUrl, pacing = pacing),
+                CachingIdentityResolver(
+                    http,
+                    config.plcUrl,
+                    config.handleResolverUrl,
+                    untrusted = guarded,
+                    suffixResolvers = config.handleResolvers,
+                    pacing = pacing,
+                ),
+                CachingIdentityResolver(
+                    http,
+                    config.plcUrl,
+                    config.handleResolverUrl,
+                    suffixResolvers = config.handleResolvers,
+                    pacing = pacing,
+                ),
             )
         }
     }
