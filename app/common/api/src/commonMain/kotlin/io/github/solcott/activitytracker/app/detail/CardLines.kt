@@ -221,8 +221,10 @@ object CardLines {
     fun breakMarks(series: LineSeries): List<ChartBreakMark> =
         series.breaks.map { gap ->
             val paused = gap.kind == ChartBreakKind.Paused
-            val label = if (paused) ChartTexts.paused(gap.to - gap.from) else ChartTexts.noSignal(channelOf(series.kind))
-            ChartBreakMark(gap.from.toDouble(), gap.to.toDouble(), label, ChartTexts.breakReadout(label, gap.from, gap.to), paused)
+            val seconds = if (paused) gap.pausedSeconds else gap.to - gap.from
+            val label = if (paused) ChartTexts.paused(seconds) else ChartTexts.noSignal(channelOf(series.kind))
+            val readout = ChartTexts.breakReadout(label, gap.from, gap.to)
+            ChartBreakMark(gap.from.toDouble(), gap.to.toDouble(), label, readout, paused, seconds)
         }
 
     /** The name a channel's "No …" label goes by: a cadence read as steps or strokes is still the cadence sensor's. */

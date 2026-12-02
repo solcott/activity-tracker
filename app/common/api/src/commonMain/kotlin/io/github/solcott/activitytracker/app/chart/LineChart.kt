@@ -41,9 +41,18 @@ import kotlinx.collections.immutable.toImmutableList
 /**
  * A stretch of a [LineChart]'s x, from [from] to [to], where its line breaks: drawn as a faint hatched band with its [label] at its top
  * ("Paused 4:12", "No heart rate"), or one label for a cluster of bands too close to label apart ([LineChart.breakCluster]), and [readout]
- * read out while the scrub is inside it ("Paused 4:12 · 56:20–1:00:32"). [paused] when the recorder was paused, not a channel missing.
+ * read out while the scrub is inside it ("Paused 4:12 · 56:20–1:00:32"). [paused] when the recorder was paused, not a channel missing, and
+ * [seconds] how long it lasted: a pause's own length, which a cluster's label adds up.
  */
-@Immutable data class ChartBreakMark(val from: Double, val to: Double, val label: AppText, val readout: AppText, val paused: Boolean)
+@Immutable
+data class ChartBreakMark(
+    val from: Double,
+    val to: Double,
+    val label: AppText,
+    val readout: AppText,
+    val paused: Boolean,
+    val seconds: Int = (to - from).toInt(),
+)
 
 /** A labelled place on a [LineChart]'s axis: [value] on the axis and its [label]. */
 @Immutable data class ChartTick(val value: Double, val label: AppText)

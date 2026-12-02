@@ -220,12 +220,16 @@ object ChartsBuilder {
     /**
      * Why a line breaks across [gap]: [ChartBreakKind.Paused] when [pauses] (stretches with no time samples) cover at least half of it, as
      * a channel's gap around a pause starts at its last sample and may begin a little before the recorder stopped; otherwise the recorder
-     * went on while the channel had no signal.
+     * went on while the channel had no signal. A pause is labelled by how long the recorder was paused within [gap], so every channel's
+     * line reads the same length for it.
      */
     fun breakOf(gap: TimeGap, pauses: List<TimeGap>): ChartBreak {
         val paused = pauses.sumOf { (minOf(it.to, gap.to) - maxOf(it.from, gap.from)).coerceAtLeast(0) }
-        val kind = if (paused * 2 >= gap.seconds) ChartBreakKind.Paused else ChartBreakKind.NoSignal
-        return ChartBreak(gap.from, gap.to, kind)
+        return if (paused * 2 >= gap.seconds) {
+            ChartBreak(gap.from, gap.to, ChartBreakKind.Paused, pausedSeconds = paused)
+        } else {
+            ChartBreak(gap.from, gap.to, ChartBreakKind.NoSignal)
+        }
     }
 
     /**

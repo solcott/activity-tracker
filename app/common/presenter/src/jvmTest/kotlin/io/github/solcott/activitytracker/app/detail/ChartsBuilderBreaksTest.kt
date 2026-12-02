@@ -46,6 +46,13 @@ class ChartsBuilderBreaksTest {
     }
 
     @Test
+    fun aPauseIsLabelledByItsOwnLengthWhenTheChannelStoppedFirst() {
+        // Heart rate drops out 100 s before the 301 s pause and comes back with it.
+        val gap = ChartsBuilder.breakOf(TimeGap(1099, 1500), listOf(TimeGap(1199, 1500)))
+        assertEquals(ChartBreak(1099, 1500, ChartBreakKind.Paused, pausedSeconds = 301), gap)
+    }
+
+    @Test
     fun aGapMostlyOverAPauseCountsAsPaused() {
         val pause = listOf(TimeGap(1000, 1300))
         assertEquals(ChartBreakKind.Paused, ChartsBuilder.breakOf(TimeGap(950, 1300), pause).kind)
