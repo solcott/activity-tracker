@@ -1,12 +1,16 @@
 package io.github.solcott.activitytracker.app.feed
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.calendar.DateRange
+import io.github.solcott.activitytracker.app.calendar.GridCell
+import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -33,4 +37,44 @@ object ImportBatchTexts {
                     activities = inMonth.toImmutableList(),
                 )
             }
+
+    /** The day [activity] started on its own clock (its UTC offset, else UTC): where the grid marks it. */
+    fun day(activity: ActivityView): LocalDate {
+        val record = activity.effectiveRecord()
+        return MonthGrid.dayOf(record.startedAt.epochSeconds, record.utcOffset ?: 0)
+    }
+
+    /** [activities] whose day is in [range]; all of them with none. */
+    fun inRange(activities: List<ActivityView>, range: DateRange?): List<ActivityView> =
+        if (range == null) activities else activities.filter { day(it) in range }
+
+    /** The months the loaded activities started in, oldest first: the grid's steps. */
+    fun gridMonths(state: ImportBatchState): ImmutableList<LocalDate> = MonthGrid.months(state.activities.items.map(::day))
+
+    /** The month the grid shows: the one chosen, else the newest loaded. */
+    fun gridMonth(state: ImportBatchState): LocalDate? = state.month ?: gridMonths(state).lastOrNull()
+
+    /** The grid's cells for the month shown, a dot on each day with a loaded activity, the range marked. */
+    fun cells(state: ImportBatchState): ImmutableList<GridCell> {
+        val month = gridMonth(state) ?: return MonthGrid.noCells
+        return MonthGrid.cells(month, MonthGrid.marks(state.activities.items.map(::day), emptyList()), state.pick.range)
+    }
+
+    /** The month before or after the one shown among the loaded ones; null at either end. */
+    fun step(state: ImportBatchState, forward: Boolean): LocalDate? =
+        gridMonth(state)?.let { MonthGrid.step(gridMonths(state), it, forward) }
+
+    /** "4 of 14 shown" while a range narrows the list; null otherwise. */
+    fun shownCount(state: ImportBatchState): AppText? =
+        state.pick.range?.let { MonthGrid.shown(state.shown.size, state.activities.items.size) }
+
+    /**
+     * Whether another page should load for the range: it starts before the oldest activity loaded (newest come first) and more are left to
+     * load.
+     */
+    fun needsMoreFor(state: ImportBatchState): Boolean {
+        val range = state.pick.range
+        val oldest = state.activities.items.lastOrNull()?.let(::day)
+        return range != null && oldest != null && range.start < oldest && state.activities.canLoadMore
+    }
 }

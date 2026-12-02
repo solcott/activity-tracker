@@ -4,8 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
@@ -244,15 +248,31 @@ class ContentLoadingConformanceTest {
                 tag(TestTags.LOAD_ERROR).assertDoesNotExist()
                 content()
             }
-            SampleKind.LOADING_MORE -> tag(TestTags.PAGE_LOADING).assertExists()
+            SampleKind.LOADING_MORE -> {
+                scrollToFooter(TestTags.PAGE_LOADING)
+                tag(TestTags.PAGE_LOADING).assertExists()
+            }
             SampleKind.PAGE_FAILED -> {
+                scrollToFooter(TestTags.PAGE_ERROR)
                 tag(TestTags.PAGE_ERROR).assertExists()
                 tag(TestTags.PAGE_RETRY).assertExists()
             }
             SampleKind.END -> {
+                scrollToFooter(TestTags.LIST_END)
                 tag(TestTags.LIST_END).assertExists()
                 tag(TestTags.PAGE_LOADING).assertDoesNotExist()
             }
+        }
+    }
+
+    /**
+     * Brings a list's footer ([tag]) into view where a screen leads with something tall (the feed's batch with its month grid): a lazy list
+     * composes only what's on screen.
+     */
+    private fun ComposeUiTest.scrollToFooter(tag: String) {
+        val lists = onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true).fetchSemanticsNodes()
+        if (lists.isNotEmpty()) {
+            runCatching { onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true).onFirst().performScrollToNode(hasTestTag(tag)) }
         }
     }
 
