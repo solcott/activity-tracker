@@ -160,10 +160,10 @@ localhost mode (below).
    `*.dev.example.com`:
 
    ```properties
-   activitytracker.deviceHost=dev.example.com   # PDS; PLC on plc-dev.example.com, AppView on appview-dev.example.com
+   activitytracker.deviceHost=dev.example.com   # PDS; PLC on plc-dev.example.com, AppView on appview-dev.example.com, group host console on groups-dev.example.com
    ```
 
-2. Set it up once. This logs `cloudflared` in, creates the `activitytracker-dev` tunnel, adds the three DNS
+2. Set it up once. This logs `cloudflared` in, creates the `activitytracker-dev` tunnel, adds the four DNS
    records and writes `~/.cloudflared/activitytracker-dev.yml`:
 
    ```bash

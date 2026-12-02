@@ -18,8 +18,9 @@
 #
 # Device mode, the normal setup: set activitytracker.deviceHost in ~/.gradle/gradle.properties (every checkout and worktree)
 # or in local.properties (this one) to a subdomain of a zone you have on Cloudflare (e.g. dev.example.com), and run
-# device-setup once. The PDS then runs as https://dev.example.com, with PLC on plc-dev.example.com and the AppView on
-# appview-dev.example.com, through a named tunnel instead of a quick one, and every client (web and desktop too) uses them.
+# device-setup once. The PDS then runs as https://dev.example.com, with PLC on plc-dev.example.com, the AppView on
+# appview-dev.example.com and the group host's console on groups-dev.example.com, through a named tunnel instead of a quick
+# one, and every client (web and desktop too) uses them.
 # Without a host anywhere the stack runs in localhost mode.
 set -euo pipefail
 
@@ -28,6 +29,8 @@ cd "$ROOT"
 
 STATE_DIR="$ROOT/.dev"
 COMPOSE=(docker compose -f docker/compose.yaml)
+# The group host's console (docker/scripts/group-host-console.sh), which device mode's tunnel serves as groups-<host>.
+GROUP_CONSOLE_PORT=2601
 PROPS="$ROOT/local.properties"
 PROP_KEY="activitytracker.appviewPublicUrl"
 LABELER_PROP_KEY="activitytracker.labelerDid"
@@ -151,12 +154,15 @@ ensure_mode() {
     set_env RELAY_CRAWL_HOST "$want"
     set_env PDS_INVITE_REQUIRED true
     set_env GROUP_HOST_DID_WEB_SCHEME https
+    # Members' PDSes fetch the console's client metadata when someone signs in as a club, so it needs the public name too.
+    set_env GROUP_HOST_CONSOLE_URL "https://$(sibling groups "$want")"
     ok "device mode: PDS https://$want, PLC https://$(sibling plc "$want"), AppView https://$(sibling appview "$want") (from $(device_host_source))"
   else
     set_env PDS_HOSTNAME ""
     set_env RELAY_CRAWL_HOST ""
     set_env PDS_INVITE_REQUIRED ""
     set_env GROUP_HOST_DID_WEB_SCHEME ""
+    set_env GROUP_HOST_CONSOLE_URL ""
     ok "localhost mode"
     warn "physical phones need device mode: set $DEVICE_HOST_KEY in ${USER_PROPS/#$HOME/~} and run scripts/dev.sh device-setup (README)"
   fi
@@ -426,7 +432,7 @@ ensure_tunnel() {
   TUNNEL_URL="https://$host"
 }
 
-# Device mode's named tunnel: three stable hostnames, from the ingress file device-setup writes.
+# Device mode's named tunnel: four stable hostnames, from the ingress file device-setup writes.
 named_tunnel_pids() { pgrep -f "cloudflared tunnel --config $DEVICE_CONFIG" || true; }
 
 # Stops the cloudflared processes matching a pattern and waits until they exit. cloudflared drains its connections for up to
@@ -467,6 +473,9 @@ ensure_named_tunnel() {
   if ! [[ -f $DEVICE_CONFIG ]] || ! grep -q "hostname: $host\$" "$DEVICE_CONFIG"; then
     die "no tunnel config for $host; run: scripts/dev.sh device-setup"
   fi
+  # Ingress files from before clubs have no console hostname; signing in as a club needs it.
+  grep -q "hostname: $(sibling groups "$host")\$" "$DEVICE_CONFIG" ||
+    warn "no $(sibling groups "$host") in $DEVICE_CONFIG, which signing in as a club needs; run: scripts/dev.sh device-setup"
   if [[ -n $(tunnel_pids) ]]; then
     pkill -f "cloudflared tunnel --url http://localhost:$APPVIEW_PORT" || true
     ok "stopped the quick tunnel (device mode doesn't use it)"
@@ -507,17 +516,18 @@ stop_named_tunnel() {
 
 # ---------------------------------------------------------------- device-setup
 
-# One-time: log in to Cloudflare, create the named tunnel, point the three hostnames at it and write the ingress file.
+# One-time: log in to Cloudflare, create the named tunnel, point the four hostnames at it and write the ingress file.
 # Safe to rerun; it only does what's missing.
 cmd_device_setup() {
   command -v cloudflared >/dev/null || die "cloudflared not installed: brew install cloudflared"
-  local host zone plc appview id creds name config
+  local host zone plc appview groups id creds name config
   host=$(device_host)
   [[ -n $host ]] || die "set $DEVICE_HOST_KEY in ${USER_PROPS/#$HOME/~} (every checkout) or local.properties (this one) to a subdomain of your Cloudflare zone, e.g. dev.example.com"
   [[ $host =~ ^[a-z0-9-]+(\.[a-z0-9-]+){2,}$ ]] || die "$host should be one label below a zone, e.g. dev.example.com"
   zone=${host#*.}
   plc=$(sibling plc "$host")
   appview=$(sibling appview "$host")
+  groups=$(sibling groups "$host")
   step "Zone $zone"
   # Exactly one level: Cloudflare's free certificate covers *.zone, not *.dev.zone, so the host's parent must be the zone.
   [[ -n $(dig +noall +answer SOA "$zone" @1.1.1.1 | awk -v z="$zone." '$1 == z && $4 == "SOA"') ]] ||
@@ -542,7 +552,7 @@ cmd_device_setup() {
   creds="$HOME/.cloudflared/$id.json"
   [[ -f $creds ]] || die "$creds is missing (the tunnel was created elsewhere); remove it with: cloudflared tunnel delete $DEVICE_TUNNEL"
   step "DNS"
-  for name in "$host" "$plc" "$appview"; do
+  for name in "$host" "$plc" "$appview" "$groups"; do
     cloudflared tunnel route dns --overwrite-dns "$DEVICE_TUNNEL" "$name" 2>&1 | grep -v '^$' | tail -1 | sed 's/^/    /'
   done
   step "Ingress"
@@ -559,6 +569,8 @@ ingress:
     service: http://localhost:2582
   - hostname: $appview
     service: http://localhost:$APPVIEW_PORT
+  - hostname: $groups
+    service: http://localhost:$GROUP_CONSOLE_PORT
   - service: http_status:404"
   if [[ -f $DEVICE_CONFIG && $(cat "$DEVICE_CONFIG") == "$config" ]]; then
     ok "$DEVICE_CONFIG is current"
@@ -833,7 +845,7 @@ cmd_status() {
   host=$(running_tunnel_host)
   if [[ -n $device ]]; then
     if [[ -n $(named_tunnel_pids) ]] && tunnel_registered "$DEVICE_METRICS_PORT"; then
-      ok "named tunnel $DEVICE_TUNNEL: https://$device, https://$(sibling plc "$device"), https://$(sibling appview "$device")"
+      ok "named tunnel $DEVICE_TUNNEL: https://$device, https://$(sibling plc "$device"), https://$(sibling appview "$device"), https://$(sibling groups "$device")"
     else
       warn "device mode ($device), but the named tunnel isn't running (scripts/dev.sh starts it)"
     fi

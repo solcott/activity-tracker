@@ -208,6 +208,9 @@ services:
     environment:
       PORT: "2600"
       PUBLIC_URL: http://localhost:2600
+      # Where the console (the host's pages: sign-in as a group, consent) answers. It isn't run in compose; for a club sign-in, run
+      # the image's console build on the Docker host (docker/scripts/group-host-console.sh).
+      CONSOLE_URL: ${GROUP_HOST_CONSOLE_URL:-http://127.0.0.1:2601}
       HANDLE_DOMAIN: .clubs.test
       DATA_DIR: /data
       PLC_URL: http://plc:2582
