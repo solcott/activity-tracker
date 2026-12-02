@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -24,7 +25,7 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @CircuitInject(ClubInvitesScreen::class, SessionScope::class)
 @Composable
-fun ClubInvitesPresenter(navigator: Navigator, clubs: ClubRepository): ClubInvitesState {
+fun ClubInvitesPresenter(navigator: Navigator, clubs: ClubRepository, auth: AuthRepository): ClubInvitesState {
     val reload = rememberReload()
     val loaded = produceRetainedContentState<List<ClubInvite>?>(null, reload.key) { clubs.invitesOutcome() }
     var answered by rememberRetained { mutableStateOf(emptySet<String>()) }
@@ -34,7 +35,7 @@ fun ClubInvitesPresenter(navigator: Navigator, clubs: ClubRepository): ClubInvit
     val invites = loaded.data.orEmpty().filter { it.uri !in answered }
 
     fun answer(uri: String, accept: Boolean) {
-        if (flights.isRunning(ANSWER)) return
+        if (flights.isRunning(ANSWER) || accept && clubs.needsSignIn) return
         val invite = invites.firstOrNull { it.uri == uri } ?: return
         answering = uri
         error = null
@@ -57,6 +58,7 @@ fun ClubInvitesPresenter(navigator: Navigator, clubs: ClubRepository): ClubInvit
         content = loaded.mapContent { ClubInvitesContent(invites.toImmutableList()) },
         answering = answering.takeIf { flights.isRunning(ANSWER) },
         error = error,
+        needsSignIn = clubs.needsSignIn,
     ) { event ->
         when (event) {
             ClubInvitesEvent.Back -> navigator.pop()
@@ -65,6 +67,7 @@ fun ClubInvitesPresenter(navigator: Navigator, clubs: ClubRepository): ClubInvit
             is ClubInvitesEvent.Accept -> answer(event.uri, accept = true)
             is ClubInvitesEvent.Decline -> answer(event.uri, accept = false)
             ClubInvitesEvent.DismissError -> error = null
+            ClubInvitesEvent.SignInAgain -> flights.launch(ClubInvitesEvent.SignInAgain) { auth.signInAgain() }
         }
     }
 }

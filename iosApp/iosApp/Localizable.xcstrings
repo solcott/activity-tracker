@@ -2245,6 +2245,39 @@
         }
       }
     },
+    "club_app_access_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop showing"
+          }
+        }
+      }
+    },
+    "club_app_access_off_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its members, rules and private details stop showing in the app within a day, for everyone. No one is removed from the club, and you can turn it back on."
+          }
+        }
+      }
+    },
+    "club_app_access_off_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop showing this club in Activity Tracker?"
+          }
+        }
+      }
+    },
     "club_cancel_request" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2296,6 +2329,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete %1$@?"
+          }
+        }
+      }
+    },
+    "club_edit_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit profile"
+          }
+        }
+      }
+    },
+    "club_edit_profile_summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports, home and photos"
           }
         }
       }
@@ -2916,6 +2971,17 @@
         }
       }
     },
+    "club_settings_edit_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "club_settings_hand_over" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3077,6 +3143,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        }
+      }
+    },
+    "club_settings_save_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save rule"
+          }
+        }
+      }
+    },
+    "club_settings_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who can see the club"
           }
         }
       }
@@ -7807,6 +7895,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in as the club to manage it on this device"
+          }
+        }
+      }
+    },
+    "error_club_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to join, create or answer invites to clubs"
           }
         }
       }

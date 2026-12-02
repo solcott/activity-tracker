@@ -23,6 +23,12 @@ import kotlinx.io.bytestring.ByteString
 /** Create club (clubs/club-hosting, clubs/club-page): a new club on the app's group host, its creator its owner. */
 @CircuitSerializable(SessionScope::class) data object CreateClubScreen : Screen
 
+/**
+ * Edit profile (clubs/club-page "Managing a club"): [club]'s (its DID) name, description, sports, home and photos, on Create club's strips
+ * with no handle or Access strip; the access choices stay in Manage club.
+ */
+@CircuitSerializable(SessionScope::class) data class EditClubProfileScreen(val club: String) : Screen
+
 /** How the Home strip finds the club's place (design D10): by name through the AppView, or a pin on the map with a typed name. */
 enum class HomeMode {
     Search,
@@ -74,6 +80,13 @@ data class CreateClubState(
     val creating: Boolean = false,
     /** Why the last create failed; everything entered stays. */
     val error: UiError? = null,
+    /** Edit profile ([EditClubProfileScreen]): no handle or Access strip, and Save in Create's place. */
+    val editing: Boolean = false,
+    /** Whether Edit profile has read the club's profile; its fields wait until it has. */
+    val loaded: Boolean = true,
+    /** The club's avatar and cover as saved, kept until removed or replaced, in Edit profile. */
+    val keptAvatar: Boolean = false,
+    val keptCover: Boolean = false,
     val eventSink: (CreateClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** Every sport group a club may ride, in the app's order. */
@@ -96,6 +109,22 @@ data class CreateClubState(
     /** Create is offered once there is a name, a sport and a valid handle no one has on a host that answered, and isn't already running. */
     val canCreate: Boolean
         get() = nameValid && handleValid && !handleTaken && sports.isNotEmpty() && domain != null && !creating
+
+    /** Edit profile saves once it has loaded, with a name and a sport, and isn't already saving. */
+    val canSave: Boolean
+        get() = loaded && nameValid && sports.isNotEmpty() && !creating
+
+    /** The form's one primary button is enabled: Create club, or Save in Edit profile. */
+    val canSubmit: Boolean
+        get() = if (editing) canSave else canCreate
+
+    /** Whether the club has an avatar: one picked, or the saved one kept. */
+    val hasAvatar: Boolean
+        get() = avatar != null || keptAvatar
+
+    /** Whether the club has a cover: one picked, or the saved one kept. */
+    val hasCover: Boolean
+        get() = cover != null || keptCover
 
     /** The pin can become the home once the map has placed it and the place is named. */
     val canUsePin: Boolean
@@ -199,9 +228,9 @@ object CreateClubTexts {
     fun photos(state: CreateClubState): AppText =
         AppText.named(
             when {
-                state.avatar != null && state.cover != null -> "create_club_photos_both"
-                state.avatar != null -> "create_club_photos_avatar"
-                state.cover != null -> "create_club_photos_cover"
+                state.hasAvatar && state.hasCover -> "create_club_photos_both"
+                state.hasAvatar -> "create_club_photos_avatar"
+                state.hasCover -> "create_club_photos_cover"
                 else -> "create_club_photos_none"
             },
         )

@@ -57,6 +57,24 @@ struct ClubSettingsView: View {
         } message: {
             Text(.clubDeleteBody)
         }
+        .alert(Text(.clubAppAccessOffTitle), isPresented: turningAppAccessOff) {
+            Button(role: .destructive) {
+                send(ClubSettingsEvent.ConfirmAppAccessOff.shared)
+            } label: {
+                Text(.clubAppAccessOff)
+            }
+            Button(role: .cancel) {
+                send(ClubSettingsEvent.CancelAppAccessOff.shared)
+            } label: {
+                Text(.actionCancel)
+            }
+        } message: {
+            Text(.clubAppAccessOffBody)
+        }
+    }
+
+    private var turningAppAccessOff: Binding<Bool> {
+        Binding(get: { state.confirmingAppAccessOff }, set: { if !$0 { send(ClubSettingsEvent.CancelAppAccessOff.shared) } })
     }
 
     private var deleting: Binding<Bool> {
@@ -98,10 +116,23 @@ struct ClubSettingsView: View {
                     AppTextField(label: .clubSettingsAbout, model: about, state: state.about, layout: .multiline)
                     AppButton(.clubSettingsSave, small: true) { send(ClubSettingsEvent.SaveProfile.shared) }
                         .disabled(!state.canSaveProfile || !state.canAct)
+                    // Sports, home and photos, on Create club's strips.
+                    AppListRow(Text(.clubEditProfile), summary: Text(.clubEditProfileSummary)) {
+                        send(ClubSettingsEvent.EditProfile.shared)
+                    }
+                    .disabled(!state.canAct)
                 } header: {
                     SectionHeader(.clubSettingsProfile)
                 }
+            }
+            if state.canEditAccess {
                 Section {
+                    AppPickerRow(
+                        String(localized: .clubSettingsVisibility),
+                        selection: Binding(get: { state.visibility }, set: { send(ClubSettingsEvent.VisibilityChanged(visibility: $0)) }),
+                        options: state.visibilities.elements(as: String.self)
+                    ) { AppStrings.string(CreateClubTexts.shared.visibility(visibility: $0)) }
+                    .disabled(busy)
                     AppPickerRow(
                         String(localized: .clubSettingsJoin),
                         selection: Binding(get: { state.joinPolicy }, set: { send(ClubSettingsEvent.JoinPolicyChanged(policy: $0)) }),
@@ -122,6 +153,8 @@ struct ClubSettingsView: View {
             members
             if state.canEditClub {
                 rules(busy: busy)
+            }
+            if state.canEditAccess {
                 Section {
                     Toggle(isOn: Binding(get: { state.appAccess }, set: { send(ClubSettingsEvent.AppAccessChanged(on: $0)) })) {
                         Text(.clubSettingsAppAccess)
@@ -210,6 +243,11 @@ struct ClubSettingsView: View {
                     }
                     Spacer()
                     Menu {
+                        Button {
+                            send(ClubSettingsEvent.EditRule(uri: rule.uri))
+                        } label: {
+                            Text(.clubSettingsEditRule)
+                        }
                         if index > 0 {
                             Button {
                                 send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: true))
@@ -237,8 +275,15 @@ struct ClubSettingsView: View {
             }
             AppTextField(label: .clubSettingsRuleTitle, model: ruleTitle, state: state.ruleTitle, layout: .row)
             AppTextField(label: .clubSettingsRuleText, model: ruleText, state: state.ruleText, layout: .multiline)
-            AppButton(.clubSettingsAddRule, small: true) { send(ClubSettingsEvent.AddRule.shared) }
+            HStack(spacing: 8) {
+                if state.editingRule != nil {
+                    AppTextButton(.actionCancel) { send(ClubSettingsEvent.CancelRuleEdit.shared) }
+                }
+                AppButton(state.editingRule != nil ? LocalizedStringResource.clubSettingsSaveRule : .clubSettingsAddRule, small: true) {
+                    send(ClubSettingsEvent.AddRule.shared)
+                }
                 .disabled(!state.canAddRule || !state.canAct)
+            }
         } header: {
             SectionHeader(.clubSettingsRules)
         }

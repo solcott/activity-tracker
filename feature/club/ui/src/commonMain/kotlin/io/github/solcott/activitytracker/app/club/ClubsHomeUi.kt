@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_pending
@@ -56,6 +57,7 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
         edgeToEdge = true,
     ) { _ ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubs, retry, Modifier.padding(horizontal = 16.dp)) }
+        signInAgainItem(null, state.needsSignIn, UiError.Kind.ClubSignInAgain) { state.eventSink(ClubsHomeEvent.SignInAgain) }
         state.invitesText?.let { count ->
             item(key = "invites") {
                 AppListRow(
@@ -96,6 +98,7 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
 
 /** Create club, the tab's one primary button. */
 private fun LazyListScope.create(state: ClubsHomeState) {
+    if (!state.canCreate) return
     item(key = "create") {
         AppButton(onClick = { state.eventSink(ClubsHomeEvent.Create) }, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(stringResource(Res.string.clubs_create))

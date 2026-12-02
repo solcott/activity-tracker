@@ -189,6 +189,7 @@ typealias ClubInvitesEvent = ClubPackage.ClubInvitesEvent
 typealias ClubInvitesTexts = ClubPackage.ClubInvitesTexts
 typealias CreateClubScreen = ClubPackage.CreateClubScreen
 typealias CreateClubState = ClubPackage.CreateClubState
+typealias EditClubProfileScreen = ClubPackage.EditClubProfileScreen
 typealias CreateClubEvent = ClubPackage.CreateClubEvent
 typealias CreateClubTexts = ClubPackage.CreateClubTexts
 typealias HomeMode = ClubPackage.HomeMode

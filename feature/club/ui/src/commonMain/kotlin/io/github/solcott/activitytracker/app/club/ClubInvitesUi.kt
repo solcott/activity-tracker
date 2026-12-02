@@ -16,12 +16,12 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_invite_accept
@@ -49,16 +49,18 @@ fun ClubInvitesUi(state: ClubInvitesState, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) { _ ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubInvites, retry, Modifier.padding(horizontal = 16.dp)) }
-        state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
+        signInAgainItem(state.error, state.needsSignIn, UiError.Kind.ClubSignInAgain) { state.eventSink(ClubInvitesEvent.SignInAgain) }
         if (state.invites.isEmpty()) {
             item(key = "empty") { EmptyListText(stringResource(Res.string.clubs_invites_empty)) }
         }
-        items(state.invites, key = { it.uri }) { invite -> InviteRow(invite, busy = state.answering != null, state.eventSink) }
+        items(state.invites, key = { it.uri }) { invite ->
+            InviteRow(invite, busy = state.answering != null, canAccept = state.canAccept, state.eventSink)
+        }
     }
 }
 
 @Composable
-private fun InviteRow(invite: ClubInvite, busy: Boolean, eventSink: (ClubInvitesEvent) -> Unit) {
+private fun InviteRow(invite: ClubInvite, busy: Boolean, canAccept: Boolean, eventSink: (ClubInvitesEvent) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         ClubRow(invite.club, onClick = { eventSink(ClubInvitesEvent.Open(invite.club.did.value)) }, trailing = {})
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -70,8 +72,10 @@ private fun InviteRow(invite: ClubInvite, busy: Boolean, eventSink: (ClubInvites
                 AppTextButton(onClick = { eventSink(ClubInvitesEvent.Decline(invite.uri)) }, enabled = !busy) {
                     Text(stringResource(Res.string.club_invite_decline))
                 }
-                AppButton(onClick = { eventSink(ClubInvitesEvent.Accept(invite.uri)) }, enabled = !busy) {
-                    Text(stringResource(Res.string.club_invite_accept))
+                if (canAccept) {
+                    AppButton(onClick = { eventSink(ClubInvitesEvent.Accept(invite.uri)) }, enabled = !busy) {
+                        Text(stringResource(Res.string.club_invite_accept))
+                    }
                 }
             }
         }

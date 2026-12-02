@@ -179,7 +179,7 @@ class ContentLoadingConformanceTest {
             entry({ ClubSamples.all }, "No drop") { ClubUi(it) },
             entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
             entry({ ClubInvitesSamples.all }, "Alta Skinners") { ClubInvitesUi(it) },
-            entry({ ClubSettingsSamples.all }, "Join requests") { ClubSettingsUi(it) },
+            entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },
             entry({ AcceptInviteSamples.all }, "none of their heart rate") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },

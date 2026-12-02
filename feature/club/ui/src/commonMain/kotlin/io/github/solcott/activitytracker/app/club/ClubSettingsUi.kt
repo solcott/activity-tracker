@@ -27,39 +27,33 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_delete
-import io.github.solcott.activitytracker.composeApp.resources.club_delete_body
 import io.github.solcott.activitytracker.composeApp.resources.club_delete_help
-import io.github.solcott.activitytracker.composeApp.resources.club_hand_over_body
-import io.github.solcott.activitytracker.composeApp.resources.club_hand_over_leave
-import io.github.solcott.activitytracker.composeApp.resources.club_hand_over_stay
+import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile
+import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile_summary
 import io.github.solcott.activitytracker.composeApp.resources.club_manage
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_about
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_access
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_add_rule
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access_help
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_approve
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_delete_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_deny
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_edit_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over_help
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_join
@@ -74,10 +68,11 @@ import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_title
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_save
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_save_rule
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_visibility
 import io.github.solcott.activitytracker.composeApp.resources.create_club_members
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -104,64 +99,16 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         }
         state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
         state.oneOwnerNote?.let { note -> item(key = "oneOwner") { ListNote(note.string()) } }
-        if (state.canEditClub) {
-            profile(state)
-            access(state)
-        }
+        if (state.canEditClub) profile(state)
+        if (state.canEditAccess) access(state)
         requests(state)
         members(state)
-        if (state.canEditClub) {
-            rules(state)
-            item(key = "appAccess") {
-                // A Fill row needs the card padded 16dp at its sides, as AppStripCard is; Section's unpadded card put it on the edges.
-                AppStripCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    AppSwitchRow(
-                        stringResource(Res.string.club_settings_app_access),
-                        summary = stringResource(Res.string.club_settings_app_access_help),
-                        checked = state.appAccess,
-                        onCheckedChange = { state.eventSink(ClubSettingsEvent.AppAccessChanged(it)) },
-                        enabled = state.canAct && !state.saving,
-                        placement = HighlightPlacement.Fill,
-                    )
-                }
-            }
-        }
+        if (state.canEditClub) rules(state)
+        if (state.canEditAccess) appAccess(state)
         if (state.isOwner) handOver(state)
         if (state.canDelete) deleteClub(state)
     }
-    val to = state.handOverTo
-    val club = state.view?.basic?.displayName
-    if (state.confirmingDelete && club != null) {
-        AppAlertDialog(
-            title = ClubSettingsTexts.deleteTitle(club).string(),
-            message = stringResource(Res.string.club_delete_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.club_delete), destructive = true) {
-                        state.eventSink(ClubSettingsEvent.ConfirmDelete)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
-            onDismiss = { state.eventSink(ClubSettingsEvent.CancelDelete) },
-        )
-    }
-    if (to != null && club != null) {
-        AppAlertDialog(
-            title = ClubSettingsTexts.handOverTitle(club, to).string(),
-            message = stringResource(Res.string.club_hand_over_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.club_hand_over_stay)) {
-                        state.eventSink(ClubSettingsEvent.ConfirmHandOver(stayAdmin = true))
-                    },
-                    AppDialogAction(stringResource(Res.string.club_hand_over_leave), destructive = true) {
-                        state.eventSink(ClubSettingsEvent.ConfirmHandOver(stayAdmin = false))
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
-            onDismiss = { state.eventSink(ClubSettingsEvent.CancelHandOver) },
-        )
-    }
+    ClubSettingsDialogs(state)
 }
 
 private fun LazyListScope.profile(state: ClubSettingsState) {
@@ -188,6 +135,13 @@ private fun LazyListScope.profile(state: ClubSettingsState) {
                     Text(stringResource(Res.string.club_settings_save))
                 }
             }
+            AppListRow(
+                stringResource(Res.string.club_edit_profile),
+                summary = stringResource(Res.string.club_edit_profile_summary),
+                onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
+                enabled = state.canAct,
+                trailing = { PlatformIcon(AppIcon.Chevron, null) },
+            )
         }
     }
 }
@@ -196,6 +150,20 @@ private fun LazyListScope.access(state: ClubSettingsState) {
     item(key = "access") {
         Section(stringResource(Res.string.club_settings_access)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MenuField(
+                    shown = CreateClubTexts.visibility(state.visibility).string(),
+                    label = stringResource(Res.string.club_settings_visibility),
+                    items =
+                        state.visibilities
+                            .map { visibility ->
+                                AppMenuItem(CreateClubTexts.visibility(visibility).string(), checked = visibility == state.visibility) {
+                                    state.eventSink(ClubSettingsEvent.VisibilityChanged(visibility))
+                                }
+                            }
+                            .toImmutableList(),
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = state.canAct && !state.saving,
+                )
                 MenuField(
                     shown = ClubSettingsTexts.joinPolicy(state.joinPolicy).string(),
                     label = stringResource(Res.string.club_settings_join),
@@ -314,12 +282,19 @@ private fun LazyListScope.rules(state: ClubSettingsState) {
                 }
                 AppTextField(state.ruleTitle, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_title))
                 AppTextField(state.ruleText, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_text))
-                AppButton(
-                    onClick = { state.eventSink(ClubSettingsEvent.AddRule) },
-                    Modifier.align(Alignment.End),
-                    enabled = state.canAct && state.canAddRule,
-                ) {
-                    Text(stringResource(Res.string.club_settings_add_rule))
+                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.editingRule != null) {
+                        AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.CancelRuleEdit) }) {
+                            Text(stringResource(Res.string.action_cancel))
+                        }
+                    }
+                    AppButton(onClick = { state.eventSink(ClubSettingsEvent.AddRule) }, enabled = state.canAct && state.canAddRule) {
+                        Text(
+                            stringResource(
+                                if (state.editingRule != null) Res.string.club_settings_save_rule else Res.string.club_settings_add_rule,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -332,12 +307,14 @@ private fun RuleMenu(state: ClubSettingsState, uri: String, first: Boolean, last
     val up = stringResource(Res.string.club_settings_move_up)
     val down = stringResource(Res.string.club_settings_move_down)
     val delete = stringResource(Res.string.club_settings_delete_rule)
+    val edit = stringResource(Res.string.club_settings_edit_rule)
     Box {
         AppIconButton(AppIcon.More, null, onClick = { open = true }, enabled = state.canAct && !state.saving)
         AppMenu(
             expanded = open,
             onDismiss = { open = false },
             items = buildList {
+                    add(AppMenuItem(edit) { state.eventSink(ClubSettingsEvent.EditRule(uri)) })
                     if (!first) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = true)) })
                     if (!last) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = false)) })
                     add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(uri)) })

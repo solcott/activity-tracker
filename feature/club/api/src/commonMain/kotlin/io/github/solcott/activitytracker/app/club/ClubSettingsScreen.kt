@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
@@ -51,6 +52,8 @@ data class ClubSettingsState(
     val about: TextFieldState,
     /** The join policy shown: the saved one, or the one being saved. */
     val joinPolicy: String = JoinPolicy.APPROVAL,
+    /** A [ClubVisibility] value, as shown: the saved one, or the one being saved. */
+    val visibility: String = ClubVisibility.PUBLIC,
     /** Whether anyone may see the members, as shown. */
     val membersPublic: Boolean = false,
     /** Whether the AppView may read the club ("Show this club in Activity Tracker"), as shown. */
@@ -75,8 +78,12 @@ data class ClubSettingsState(
     val viewer: String = "",
     /** The member picked to hand the club to, while the confirm sheet is up. */
     val handOverTo: ClubMemberView? = null,
+    /** The rule being changed in the rule fields, by URI; null while they add a new one. */
+    val editingRule: String? = null,
     /** Whether Delete club's confirm is up. */
     val confirmingDelete: Boolean = false,
+    /** Whether the warning before turning "Show this club in Activity Tracker" off is up (clubs/club-hosting). */
+    val confirmingAppAccessOff: Boolean = false,
     val eventSink: (ClubSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -90,9 +97,16 @@ data class ClubSettingsState(
     val isOwner: Boolean
         get() = ClubRole.OWNER in roles
 
-    /** An owner or admin: profile, access, rules and app access. */
+    /** An owner or admin: profile and rules, which an admin's `authManageBasic` covers. */
     val canEditClub: Boolean
         get() = isOwner || ClubRole.ADMIN in roles
+
+    /**
+     * An owner: the join policy, the member list's visibility and app access. They write `org.atgrp.config` and the spaces' policies, which
+     * only the owner role may (clubs/club-hosting); the host refuses an admin.
+     */
+    val canEditAccess: Boolean
+        get() = isOwner
 
     /** The owners, counted for the one-owner note, the cap and the last-owner refusal. */
     val ownerCount: Int
@@ -119,9 +133,13 @@ data class ClubSettingsState(
     /** What [request] says to the club, or null. Naming the type here also exports it to Swift, which reads [requests] erased. */
     fun message(request: ClubJoinRequest): String? = request.message?.takeIf { it.isNotBlank() }
 
-    /** Whether a new rule can be added: a title and its text. */
+    /** Whether a new rule can be added, or the one being edited saved: a title and its text. */
     val canAddRule: Boolean
         get() = !saving && ruleTitle.text.isNotBlank() && ruleText.text.isNotBlank()
+
+    /** The visibilities, in the order the picker offers them. */
+    val visibilities: ImmutableList<String>
+        get() = CreateClubTexts.visibilities
 
     /** What the viewer's role menu offers for [member]: nothing for themselves, the AppView or anyone above what they may assign. */
     fun roleChanges(member: ClubMemberView): ImmutableList<ClubRoleChange> {
@@ -189,9 +207,21 @@ sealed interface ClubSettingsEvent {
 
     data class JoinPolicyChanged(val policy: String) : ClubSettingsEvent
 
+    /** Takes a [ClubVisibility] value, for owners. */
+    data class VisibilityChanged(val visibility: String) : ClubSettingsEvent
+
+    /** Opens Edit profile: sports, home and photos, with the name and description. */
+    data object EditProfile : ClubSettingsEvent
+
     data class MembersPublicChanged(val public: Boolean) : ClubSettingsEvent
 
+    /** Turns app access on at once; turning it off first asks, with the warning. */
     data class AppAccessChanged(val on: Boolean) : ClubSettingsEvent
+
+    /** Turns app access off, once the owner read the warning. */
+    data object ConfirmAppAccessOff : ClubSettingsEvent
+
+    data object CancelAppAccessOff : ClubSettingsEvent
 
     data class Approve(val did: String) : ClubSettingsEvent
 
@@ -199,7 +229,14 @@ sealed interface ClubSettingsEvent {
 
     data class ChangeRole(val did: String, val change: ClubRoleChange) : ClubSettingsEvent
 
+    /** Adds the rule typed in, or saves the one being edited ([ClubSettingsState.editingRule]) in its place. */
     data object AddRule : ClubSettingsEvent
+
+    /** Puts the rule [uri]'s title and text in the rule fields, to change it in place. */
+    data class EditRule(val uri: String) : ClubSettingsEvent
+
+    /** Stops editing a rule, clearing the fields. */
+    data object CancelRuleEdit : ClubSettingsEvent
 
     data class DeleteRule(val uri: String) : ClubSettingsEvent
 

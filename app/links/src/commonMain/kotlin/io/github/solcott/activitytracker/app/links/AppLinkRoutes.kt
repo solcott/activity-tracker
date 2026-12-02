@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
+import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -163,7 +164,7 @@ object AppLinkRoutes {
             else -> null
         }
 
-    /** A club's page, or a page over it: Invite people or Manage club (clubs/club-page). */
+    /** A club's page, or a page over it: Invite people, Manage club, or Edit profile over Manage club (clubs/club-page). */
     private fun club(rest: List<String>): LinkPlan? {
         val club = rest.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
         val stack =
@@ -171,6 +172,7 @@ object AppLinkRoutes {
                 emptyList<String>() -> listOf(ClubScreen(club))
                 listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
                 listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
+                listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
                 else -> null
             }
         return stack?.let { LinkPlan(LinkTab.Clubs, it) }
@@ -189,6 +191,7 @@ object AppLinkRoutes {
             is ClubScreen -> AppLink.of(CLUB, screen.club)
             is ClubInvitePeopleScreen -> AppLink.of(CLUB, screen.club, CLUB_INVITE)
             is ClubSettingsScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS)
+            is EditClubProfileScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_PROFILE)
             is ProfileScreen -> AppLink.of(PROFILE, screen.actor)
             is FollowListScreen -> AppLink.of(PROFILE, screen.actor, screen.kind.segment)
             is ActivityDetailScreen -> activity(screen.uri)
@@ -496,6 +499,7 @@ object AppLinkRoutes {
     private const val CLUB_NEW = "new"
     private const val CLUB_INVITE = "invite"
     private const val CLUB_SETTINGS = "settings"
+    private const val CLUB_PROFILE = "profile"
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"

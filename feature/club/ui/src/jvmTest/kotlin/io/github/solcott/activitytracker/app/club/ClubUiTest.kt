@@ -58,6 +58,30 @@ class ClubUiTest {
     }
 
     @Test
+    fun aSessionFromBeforeClubsIsOfferedSignInAgainInsteadOfJoinCreateOrAccept() {
+        val page = mutableListOf<ClubEvent>()
+        show({ ClubUi(ClubSamples.variants.getValue("signInAgain").copy(eventSink = { page += it })) }) {
+            onNodeWithText("Join").assertDoesNotExist()
+            onNodeWithText("Sign in again").performClick()
+        }
+        assertEquals(ClubEvent.SignInAgain, page.last())
+
+        val tab = mutableListOf<ClubsHomeEvent>()
+        val home = ClubsHomeSamples.all.getValue(SampleKind.LOADED).copy(needsSignIn = true, eventSink = { tab += it })
+        show({ ClubsHomeUi(home) }) {
+            onNodeWithText("Create club").assertDoesNotExist()
+            onNodeWithText("Sign in again").performClick()
+        }
+        assertEquals(ClubsHomeEvent.SignInAgain, tab.last())
+
+        val invites = ClubInvitesSamples.all.getValue(SampleKind.LOADED).copy(needsSignIn = true)
+        show({ ClubInvitesUi(invites) }) {
+            onNodeWithText("Accept").assertDoesNotExist()
+            onAllNodesWithText("Decline")[0].assertExists()
+        }
+    }
+
+    @Test
     fun searchOffersSportsAndNearMeAndSaysHowFar() {
         val events = mutableListOf<ClubSearchEvent>()
         val state = ClubSearchSamples.variants.getValue("nearMe").copy(eventSink = { events += it })
@@ -144,7 +168,7 @@ class ClubUiTest {
     @Test
     fun manageClubGatesEachSectionByRole() {
         val owner = ClubSettingsSamples.all.getValue(SampleKind.LOADED)
-        assertTrue(owner.isOwner && owner.canEditClub)
+        assertTrue(owner.isOwner && owner.canEditClub && owner.canEditAccess)
         val bob = owner.members.single { it.actor.displayName == "Bob" }
         assertEquals(
             listOf(ClubRoleChange.MakeOwner, ClubRoleChange.MakeAdmin, ClubRoleChange.MakeMember, ClubRoleChange.Remove),
@@ -156,6 +180,7 @@ class ClubUiTest {
         val admin = ClubSettingsSamples.variants.getValue("admin")
         assertFalse(admin.isOwner)
         assertTrue(admin.canEditClub)
+        assertFalse(admin.canEditAccess, "the join policy, member list and app access are an owner's")
         assertEquals(listOf(ClubRoleChange.MakeMember, ClubRoleChange.Remove), admin.roleChanges(bob), "no Make admin or owner")
         assertTrue(admin.roleChanges(admin.members.first()).isEmpty(), "an owner is out of an admin's reach")
 

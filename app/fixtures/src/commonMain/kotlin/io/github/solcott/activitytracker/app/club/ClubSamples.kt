@@ -242,8 +242,8 @@ object ClubSamples {
     private fun outsider(joinPolicy: String) = fakeClubView(fakeClub(joinPolicy = joinPolicy, roles = null))
 
     /**
-     * What [all]'s content-loading states don't show: the main action in each membership state (clubs/club-page), a failed join, a club
-     * whose members aren't shared, and a private one the viewer isn't in.
+     * What [all]'s content-loading states don't show: the main action in each membership state (clubs/club-page), Sign in again for a
+     * session from before clubs, a failed join, a club whose members aren't shared, and a private one the viewer isn't in.
      */
     val variants: Map<String, ClubState>
         get() =
@@ -259,6 +259,8 @@ object ClubSamples {
                         invite = fakeClubInvite(fakeClub(joinPolicy = JoinPolicy.INVITE, roles = null)),
                     ),
                 "member" to ClubState(CLUB, ContentStates.loaded(fakeClubView(fakeClub(roles = listOf(ClubRole.MEMBER)))), members),
+                // A session from before clubs, on an open club: Sign in again in Join's place.
+                "signInAgain" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.OPEN)), members, needsSignIn = true),
                 "joinFailed" to
                     ClubState(
                         CLUB,
@@ -366,6 +368,8 @@ object CreateClubSamples {
                 "blank" to form(),
                 "filled" to filled,
                 "badHandle" to form("Lone Peak Riders", "Lone Peak!"),
+                // Edit profile: no handle or Access strip, both saved photos kept, Save in Create's place.
+                "editing" to filled.copy(editing = true, keptAvatar = true, keptCover = true),
                 "pin" to
                     filled.copy(
                         homeMode = HomeMode.Pin,

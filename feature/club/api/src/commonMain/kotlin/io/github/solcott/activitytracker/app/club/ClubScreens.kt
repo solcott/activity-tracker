@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
@@ -41,8 +42,18 @@ data class ClubsHomeState(
      * The athlete's own clubs, loaded (ui/content-loading); invites and nearby clubs fill in beside them, and a failure there hides them.
      */
     val content: ContentState<ClubsHomeContent> = ContentState(ClubsHomeContent()),
+    /** Whether the session predates clubs (spaces/client-protocol): Create is hidden and the tab offers to sign in again. */
+    val needsSignIn: Boolean = false,
     val eventSink: (ClubsHomeEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** Sign in again, over the tab's lists, for a session that predates clubs; null for one that doesn't. */
+    val signInNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(null, needsSignIn, UiError.Kind.ClubSignInAgain)
+
+    /** Whether Create club is offered: not to a session that must sign in again first. */
+    val canCreate: Boolean
+        get() = !needsSignIn
+
     /** The listed clubs, typed for Swift (a `ContentState`'s data reaches it erased). */
     val clubs: ImmutableList<ClubViewBasic>
         get() = content.data.clubs
@@ -75,6 +86,8 @@ sealed interface ClubsHomeEvent {
     data object Create : ClubsHomeEvent
 
     data object Retry : ClubsHomeEvent
+
+    data object SignInAgain : ClubsHomeEvent
 }
 
 /** A club's page. [club] is its DID or handle. */
@@ -97,6 +110,12 @@ enum class ClubAction {
     /** Holding the club's invite: Accept invite and Decline. */
     Invited,
 
+    /**
+     * Join, Request or Accept invite, in a session that predates clubs (spaces/client-protocol): why it can't, with Sign in again, in their
+     * place.
+     */
+    SignInAgain,
+
     /** A member: the Member menu with Leave, and Manage club for owners, admins and moderators. */
     Member,
 }
@@ -118,6 +137,8 @@ data class ClubState(
     val acting: Boolean = false,
     /** Why the last of those failed, until dismissed. */
     val error: UiError? = null,
+    /** Whether the session predates clubs (spaces/client-protocol), so joining, accepting and inviting wait for signing in again. */
+    val needsSignIn: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -150,6 +171,8 @@ data class ClubState(
             val club = content.data?.basic ?: return null
             return when {
                 isMember -> ClubAction.Member
+                needsSignIn && (invite != null || club.joinPolicy == JoinPolicy.OPEN || club.joinPolicy == JoinPolicy.APPROVAL) ->
+                    ClubAction.SignInAgain
                 invite != null -> ClubAction.Invited
                 requested -> ClubAction.Requested
                 club.joinPolicy == JoinPolicy.OPEN -> ClubAction.Join
@@ -183,6 +206,14 @@ data class ClubState(
     val canManage: Boolean
         get() = isMember && content.data?.basic?.viewer?.roles.orEmpty().any { it in ClubRole.MANAGERS }
 
+    /** Whether the Member menu offers Invite people: to managers, in a session that doesn't predate clubs. */
+    val canInvite: Boolean
+        get() = canManage && !needsSignIn
+
+    /** What [ClubAction.SignInAgain] shows in place of the action; null for any other action. */
+    val signInNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(null, action == ClubAction.SignInAgain, UiError.Kind.ClubSignInAgain)
+
     /** Each listed member's role label (Owner, Admin, Moderator), or null for a plain member, in [members]' order. */
     fun memberRole(member: ClubMemberView): AppText? = ClubTexts.role(member.roles)
 }
@@ -214,4 +245,6 @@ sealed interface ClubEvent {
     data class OpenMember(val did: String) : ClubEvent
 
     data object DismissError : ClubEvent
+
+    data object SignInAgain : ClubEvent
 }

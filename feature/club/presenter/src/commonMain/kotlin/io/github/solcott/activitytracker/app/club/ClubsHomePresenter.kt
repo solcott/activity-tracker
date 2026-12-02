@@ -5,6 +5,8 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -21,8 +23,9 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @CircuitInject(ClubsHomeScreen::class, SessionScope::class)
 @Composable
-fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRepository): ClubsHomeState {
+fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRepository, auth: AuthRepository): ClubsHomeState {
     val reload = rememberReload()
+    val flights = rememberSingleFlight()
     // Retained, so coming back from a club shows the tab at once; a retry reloads under it.
     val loaded = produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) { clubs.myClubsOutcome() }
     val invites = produceRetainedContentState<List<ClubInvite>?>(null, reload.key) { clubs.invitesOutcome() }
@@ -40,12 +43,13 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRe
             requested = requested.data.orEmpty().filter { it.did !in own }.toImmutableList(),
             nearby = near.data.orEmpty().filter { it.did !in own }.toImmutableList(),
         )
-    return ClubsHomeState(content = loaded.mapContent { content }) { event ->
+    return ClubsHomeState(content = loaded.mapContent { content }, needsSignIn = clubs.needsSignIn) { event ->
         when (event) {
             is ClubsHomeEvent.Open -> navigator.goTo(ClubScreen(event.club))
             ClubsHomeEvent.OpenInvites -> navigator.goTo(ClubInvitesScreen)
             ClubsHomeEvent.Search -> navigator.goTo(ClubSearchScreen)
-            ClubsHomeEvent.Create -> navigator.goTo(CreateClubScreen)
+            ClubsHomeEvent.Create -> if (!clubs.needsSignIn) navigator.goTo(CreateClubScreen)
+            ClubsHomeEvent.SignInAgain -> flights.launch(ClubsHomeEvent.SignInAgain) { auth.signInAgain() }
             ClubsHomeEvent.Retry -> reload.retry()
         }
     }

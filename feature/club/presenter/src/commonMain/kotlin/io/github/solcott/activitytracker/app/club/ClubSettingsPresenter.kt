@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -57,6 +58,8 @@ fun ClubSettingsPresenter(
     val ruleTitle = rememberTextFieldState()
     val ruleText = rememberTextFieldState()
     var joinPolicy by rememberRetained { mutableStateOf<String?>(null) }
+    var visibility by rememberRetained { mutableStateOf<String?>(null) }
+    var editingRule by rememberRetained { mutableStateOf<String?>(null) }
     var membersPublic by rememberRetained { mutableStateOf<Boolean?>(null) }
     var appAccess by rememberRetained { mutableStateOf<Boolean?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
@@ -65,6 +68,7 @@ fun ClubSettingsPresenter(
     var canAct by rememberRetained { mutableStateOf(true) }
     var handOverTo by rememberRetained { mutableStateOf<ClubMemberView?>(null) }
     var confirmingDelete by rememberRetained { mutableStateOf(false) }
+    var confirmingAppAccessOff by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val clubSignIn =
@@ -95,6 +99,7 @@ fun ClubSettingsPresenter(
     }
 
     val shownPolicy = joinPolicy ?: club?.basic?.joinPolicy.orEmpty()
+    val shownVisibility = visibility ?: club?.basic?.visibility ?: ClubVisibility.PUBLIC
     val shownMembersPublic = membersPublic ?: (club?.memberListVisibility == ClubMemberListVisibility.ANYONE)
     val shownAppAccess = appAccess ?: (club?.basic?.access != ClubAccess.UNAVAILABLE)
     val shownRules = rules ?: club?.rules.orEmpty()
@@ -139,6 +144,7 @@ fun ClubSettingsPresenter(
         name = name,
         about = about,
         joinPolicy = shownPolicy,
+        visibility = shownVisibility,
         membersPublic = shownMembersPublic,
         appAccess = shownAppAccess,
         requests = requests.toImmutableList(),
@@ -153,6 +159,8 @@ fun ClubSettingsPresenter(
         viewer = clubs.athlete.value,
         handOverTo = handOverTo,
         confirmingDelete = confirmingDelete,
+        confirmingAppAccessOff = confirmingAppAccessOff,
+        editingRule = editingRule,
     ) { event ->
         when (event) {
             ClubSettingsEvent.Back -> navigator.pop()
@@ -166,16 +174,32 @@ fun ClubSettingsPresenter(
                 joinPolicy = event.policy
                 save(SAVE, UiError.Kind.SaveClub, { joinPolicy = before }) { did -> clubs.saveJoinPolicy(did, event.policy) }
             }
+            is ClubSettingsEvent.VisibilityChanged -> {
+                val before = visibility
+                visibility = event.visibility
+                save(SAVE, UiError.Kind.SaveClub, { visibility = before }) { did -> clubs.saveVisibility(did, event.visibility) }
+            }
+            ClubSettingsEvent.EditProfile -> club?.let { navigator.goTo(EditClubProfileScreen(it.basic.did.value)) }
             is ClubSettingsEvent.MembersPublicChanged -> {
                 val before = membersPublic
                 membersPublic = event.public
                 save(SAVE, UiError.Kind.SaveClub, { membersPublic = before }) { did -> clubs.saveMembersPublic(did, event.public) }
             }
-            is ClubSettingsEvent.AppAccessChanged -> {
+            is ClubSettingsEvent.AppAccessChanged ->
+                if (event.on) {
+                    val before = appAccess
+                    appAccess = true
+                    save(SAVE, UiError.Kind.SaveClub, { appAccess = before }) { did -> clubs.saveAppAccess(did, true, shownPolicy) }
+                } else {
+                    confirmingAppAccessOff = true
+                }
+            ClubSettingsEvent.ConfirmAppAccessOff -> {
+                confirmingAppAccessOff = false
                 val before = appAccess
-                appAccess = event.on
-                save(SAVE, UiError.Kind.SaveClub, { appAccess = before }) { did -> clubs.saveAppAccess(did, event.on, shownPolicy) }
+                appAccess = false
+                save(SAVE, UiError.Kind.SaveClub, { appAccess = before }) { did -> clubs.saveAppAccess(did, false, shownPolicy) }
             }
+            ClubSettingsEvent.CancelAppAccessOff -> confirmingAppAccessOff = false
             is ClubSettingsEvent.Approve -> {
                 val request = requests.firstOrNull { it.requester.did.value == event.did } ?: return@ClubSettingsState
                 save(event.did, UiError.Kind.AnswerJoinRequest) { did ->
@@ -205,10 +229,24 @@ fun ClubSettingsPresenter(
                 }
             }
             ClubSettingsEvent.AddRule -> {
-                val added = ClubRuleView("", ruleTitle.text.toString().trim(), ruleText.text.toString().trim())
+                val typed = ClubRuleView(editingRule.orEmpty(), ruleTitle.text.toString().trim(), ruleText.text.toString().trim())
+                val editing = editingRule?.let { uri -> shownRules.indexOfFirst { it.uri == uri } }?.takeIf { it >= 0 }
                 ruleTitle.setTextAndPlaceCursorAtEnd("")
                 ruleText.setTextAndPlaceCursorAtEnd("")
-                saveRules(shownRules + added)
+                editingRule = null
+                // An edited rule keeps its place and rkey; a new one goes last.
+                saveRules(if (editing != null) shownRules.toMutableList().apply { set(editing, typed) } else shownRules + typed)
+            }
+            is ClubSettingsEvent.EditRule -> {
+                val rule = shownRules.firstOrNull { it.uri == event.uri } ?: return@ClubSettingsState
+                editingRule = rule.uri
+                ruleTitle.setTextAndPlaceCursorAtEnd(rule.title)
+                ruleText.setTextAndPlaceCursorAtEnd(rule.text)
+            }
+            ClubSettingsEvent.CancelRuleEdit -> {
+                editingRule = null
+                ruleTitle.setTextAndPlaceCursorAtEnd("")
+                ruleText.setTextAndPlaceCursorAtEnd("")
             }
             is ClubSettingsEvent.DeleteRule -> {
                 val rule = shownRules.firstOrNull { it.uri == event.uri } ?: return@ClubSettingsState

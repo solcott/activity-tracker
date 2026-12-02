@@ -153,14 +153,21 @@ struct ClubPage: View {
                 AppTextButton(.clubInviteDecline) { send(ClubEvent.DeclineInvite.shared) }
             }
             .disabled(busy)
+        case .SignInAgain:
+            // A session from before clubs: why it can't join, with Sign in again in the action's place.
+            if let notice = state.signInNotice {
+                SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ClubEvent.SignInAgain.shared) }.disabled(busy)
+            }
         case .Member:
             Menu {
-                if state.canManage {
+                if state.canInvite {
                     Button {
                         send(ClubEvent.InvitePeople.shared)
                     } label: {
                         Text(.clubInvitePeople)
                     }
+                }
+                if state.canManage {
                     Button {
                         send(ClubEvent.Manage.shared)
                     } label: {

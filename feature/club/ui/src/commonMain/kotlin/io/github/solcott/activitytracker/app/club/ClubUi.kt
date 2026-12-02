@@ -57,6 +57,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.club_about
 import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
 import io.github.solcott.activitytracker.composeApp.resources.club_cancel_request
@@ -237,6 +238,13 @@ private fun MainAction(state: ClubState, leave: () -> Unit) {
                     }
                 }
             ClubAction.Member -> MemberMenu(state, enabled, leave)
+            ClubAction.SignInAgain ->
+                state.signInNotice?.let { notice ->
+                    ErrorText(notice.error)
+                    AppSecondaryButton(onClick = { send(ClubEvent.SignInAgain) }, enabled = enabled) {
+                        Text(stringResource(Res.string.action_sign_in_again))
+                    }
+                }
             null -> {}
         }
     }
@@ -255,10 +263,10 @@ private fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
             expanded = open,
             onDismiss = { open = false },
             items = buildList {
-                    if (state.canManage) {
+                    if (state.canInvite) {
                         add(AppMenuItem(stringResource(Res.string.club_invite_people)) { state.eventSink(ClubEvent.InvitePeople) })
-                        add(AppMenuItem(stringResource(Res.string.club_manage)) { state.eventSink(ClubEvent.Manage) })
                     }
+                    if (state.canManage) add(AppMenuItem(stringResource(Res.string.club_manage)) { state.eventSink(ClubEvent.Manage) })
                     add(AppMenuItem(stringResource(Res.string.club_leave), destructive = true, onClick = leave))
                 }
                     .toImmutableList(),

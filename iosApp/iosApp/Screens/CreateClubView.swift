@@ -6,7 +6,8 @@ import SwiftUI
 /// Create club (clubs/club-page, design D9), a grouped form over the states `CreateClubPresenter` publishes: the name and its handle, the
 /// sports, a home found by name or pinned on the native map (design D10), a description and the three access choices, with Create in the
 /// bar, as iOS places a form's main action. A host that doesn't answer and a failed create show at the top, and nothing entered is lost.
-/// What it says is Kotlin's (`CreateClubTexts`), shared with the Compose form.
+/// What it says is Kotlin's (`CreateClubTexts`), shared with the Compose form. Edit profile (`EditClubProfilePresenter`) draws the same
+/// form without the handle or the access choices, with Save in Create's place.
 struct CreateClubView: View {
     let state: CreateClubState
     @State private var name: TextFieldModel
@@ -43,10 +44,16 @@ struct CreateClubView: View {
                 AppTextField(label: .createClubDescription, model: about, state: state.about, layout: .multiline)
             }
             photos
-            access
+            if !state.editing {
+                access
+            }
         }
-        .pageTitle(Text(.createClubTitle)) {
-            AppBarAction(.createClubCreateShort, busy: state.creating, enabled: state.canCreate) { send(CreateClubEvent.Create.shared) }
+        .pageTitle(Text(state.editing ? LocalizedStringResource.clubEditProfile : .createClubTitle)) {
+            AppBarAction(
+                state.editing ? LocalizedStringResource.actionSave : .createClubCreateShort, busy: state.creating, enabled: state.canSubmit
+            ) {
+                send(CreateClubEvent.Create.shared)
+            }
         }
     }
 
@@ -60,9 +67,12 @@ struct CreateClubView: View {
             }
         return Section {
             AppTextField(label: .createClubName, model: name, state: state.name, layout: .row)
-            AppTextField(
-                label: .createClubHandle, model: handle, state: state.handle, layout: .row,
-                options: TextFieldOptions(capitalization: .never, autocorrection: false), supportingText: help, isError: wrong)
+            // A club's handle is its account's, which Edit profile doesn't change.
+            if !state.editing {
+                AppTextField(
+                    label: .createClubHandle, model: handle, state: state.handle, layout: .row,
+                    options: TextFieldOptions(capitalization: .never, autocorrection: false), supportingText: help, isError: wrong)
+            }
         }
     }
 
@@ -139,8 +149,12 @@ struct CreateClubView: View {
     /// The avatar and the cover, each picked from the library and made small by Kotlin (`IosApp.compressClubPhoto`).
     private var photos: some View {
         Section {
-            photoRow(.createClubAvatar, photo: state.avatar, item: $avatarItem) { send(CreateClubEvent.RemoveAvatar.shared) }
-            photoRow(.createClubCover, photo: state.cover, item: $coverItem) { send(CreateClubEvent.RemoveCover.shared) }
+            photoRow(.createClubAvatar, photo: state.avatar, kept: state.keptAvatar, item: $avatarItem) {
+                send(CreateClubEvent.RemoveAvatar.shared)
+            }
+            photoRow(.createClubCover, photo: state.cover, kept: state.keptCover, item: $coverItem) {
+                send(CreateClubEvent.RemoveCover.shared)
+            }
         } header: {
             SectionHeader(.createClubPhotos)
         }
@@ -149,7 +163,8 @@ struct CreateClubView: View {
     }
 
     private func photoRow(
-        _ label: LocalizedStringResource, photo: KotlinByteString?, item: Binding<PhotosPickerItem?>, remove: @escaping () -> Void
+        _ label: LocalizedStringResource, photo: KotlinByteString?, kept: Bool, item: Binding<PhotosPickerItem?>,
+        remove: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 12) {
             Group {
@@ -163,7 +178,7 @@ struct CreateClubView: View {
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             Text(label)
             Spacer()
-            if photo != nil {
+            if photo != nil || kept {
                 AppTextButton(.createClubPhotoRemove, action: remove)
             }
             PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .compatible) {

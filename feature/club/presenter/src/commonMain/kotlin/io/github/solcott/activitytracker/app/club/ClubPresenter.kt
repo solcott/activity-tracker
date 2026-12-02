@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -34,7 +35,7 @@ import kotlinx.collections.immutable.toImmutableList
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
 @Suppress("CyclomaticComplexMethod") // One event per membership action, each with what it changes on the page.
-fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepository): ClubState {
+fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepository, auth: AuthRepository): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
     val club = content.data
@@ -50,6 +51,8 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
         val basic = club?.basic ?: return@LaunchedEffect
         val viewer = basic.viewer
         if (viewer?.member == false && viewer.unconfirmed == true) runSuspendCatching { clubs.confirm(basic.did) }
+        // Holding no role that acts as the club any more (changed elsewhere), this device forgets its session as it.
+        runSuspendCatching { clubs.dropSessionIfSteppedDown(basic.did, viewer?.roles.orEmpty()) }
         runSuspendCatching { clubs.members(basic.did, MEMBERS_SHOWN) }.onSuccess { members = it }
         if (viewer?.member != true && viewer?.unconfirmed != true) {
             requested = runSuspendCatching { clubs.hasRequested(basic.did) }.getOrDefault(false)
@@ -72,6 +75,7 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
         joined = joined,
         acting = flights.isRunning(ACT),
         error = error,
+        needsSignIn = clubs.needsSignIn,
     ) { event ->
         when (event) {
             ClubEvent.Back -> navigator.pop()
@@ -88,9 +92,13 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
                 }
             ClubEvent.AcceptInvite ->
                 act(UiError.Kind.AnswerClubInvite) {
-                    invite?.let { pending -> clubs.acceptInvite(pending) }
-                    invite = null
-                    joined = true
+                    val status = invite?.let { pending -> clubs.acceptInvite(pending) }
+                    if (status == RequestJoin.Status.ADMITTED) {
+                        invite = null
+                        joined = true
+                    } else {
+                        requested = status == RequestJoin.Status.PENDING
+                    }
                 }
             ClubEvent.DeclineInvite ->
                 act(UiError.Kind.AnswerClubInvite) {
@@ -105,10 +113,12 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
                     joined = false
                     members = members.filterNot { it.actor.did == clubs.athlete }
                 }
-            ClubEvent.InvitePeople -> club?.let { navigator.goTo(ClubInvitePeopleScreen(it.basic.did.value)) }
+            ClubEvent.InvitePeople ->
+                club?.takeUnless { clubs.needsSignIn }?.let { navigator.goTo(ClubInvitePeopleScreen(it.basic.did.value)) }
             ClubEvent.Manage -> club?.let { navigator.goTo(ClubSettingsScreen(it.basic.did.value)) }
             is ClubEvent.OpenMember -> navigator.goTo(ProfileScreen(event.did))
             ClubEvent.DismissError -> error = null
+            ClubEvent.SignInAgain -> flights.launch(ClubEvent.SignInAgain) { auth.signInAgain() }
         }
     }
 }

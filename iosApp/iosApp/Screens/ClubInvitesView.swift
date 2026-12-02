@@ -19,8 +19,8 @@ struct ClubInvitesView: View {
         List {
             RefreshStatusView(state: state.content, errorKind: .LoadClubInvites) { send(ClubInvitesEvent.Retry.shared) }
                 .listStatusRow()
-            if let error = state.error {
-                ErrorMessage(error).listStatusRow()
+            if let notice = state.notice {
+                SignInAgainNoticeRow(notice: notice) { send(ClubInvitesEvent.SignInAgain.shared) }.listStatusRow()
             }
             if invites.isEmpty {
                 EmptyMessage(.clubsInvitesEmpty).listStatusRow()
@@ -47,8 +47,10 @@ struct ClubInvitesView: View {
                 Spacer()
                 AppSecondaryButton(.clubInviteDecline, small: true) { send(ClubInvitesEvent.Decline(uri: invite.uri)) }
                     .disabled(busy)
-                AppButton(.clubInviteAccept, small: true) { send(ClubInvitesEvent.Accept(uri: invite.uri)) }
-                    .disabled(busy)
+                if state.canAccept {
+                    AppButton(.clubInviteAccept, small: true) { send(ClubInvitesEvent.Accept(uri: invite.uri)) }
+                        .disabled(busy)
+                }
             }
         }
     }

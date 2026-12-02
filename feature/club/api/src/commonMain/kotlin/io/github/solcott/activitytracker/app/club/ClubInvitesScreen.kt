@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
@@ -28,8 +29,18 @@ data class ClubInvitesState(
     val answering: String? = null,
     /** Why the last answer failed; the invite stays listed. */
     val error: UiError? = null,
+    /** Whether the session predates clubs (spaces/client-protocol): Accept is hidden and the list offers to sign in again. */
+    val needsSignIn: Boolean = false,
     val eventSink: (ClubInvitesEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** The list's notice: why the last answer failed, or that the session must sign in again; null for neither. */
+    val notice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(error, needsSignIn, UiError.Kind.ClubSignInAgain)
+
+    /** Whether each invite offers Accept: not in a session that must sign in again first. */
+    val canAccept: Boolean
+        get() = !needsSignIn
+
     /** The invites, typed for Swift. */
     val invites: ImmutableList<ClubInvite>
         get() = content.data.invites
@@ -49,6 +60,8 @@ sealed interface ClubInvitesEvent {
     data class Decline(val uri: String) : ClubInvitesEvent
 
     data object DismissError : ClubInvitesEvent
+
+    data object SignInAgain : ClubInvitesEvent
 }
 
 /** What an invite says (dev/shared-display-text). */

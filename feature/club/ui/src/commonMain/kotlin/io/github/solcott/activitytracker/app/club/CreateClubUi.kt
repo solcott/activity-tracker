@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,8 @@ import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_save
+import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile
 import io.github.solcott.activitytracker.composeApp.resources.create_club_access
 import io.github.solcott.activitytracker.composeApp.resources.create_club_avatar
 import io.github.solcott.activitytracker.composeApp.resources.create_club_cover
@@ -101,7 +104,17 @@ import org.jetbrains.compose.resources.stringResource
  */
 @CircuitInject(CreateClubScreen::class, SessionScope::class)
 @Composable
-fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) {
+@NonRestartableComposable
+fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) = ClubForm(state, modifier)
+
+/** Edit profile (clubs/club-page "Managing a club"): Create club's strips with no handle or Access strip, and Save. */
+@CircuitInject(EditClubProfileScreen::class, SessionScope::class)
+@Composable
+@NonRestartableComposable
+fun EditClubProfileUi(state: CreateClubState, modifier: Modifier = Modifier) = ClubForm(state, modifier)
+
+@Composable
+private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf<String?>(NAME) }
     // A wrong handle opens its strip, so Create never waits on something hidden.
     val handleWrong = state.handleWrong
@@ -113,7 +126,7 @@ fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) {
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AppTopBar(
-                title = stringResource(Res.string.create_club_title),
+                title = stringResource(if (state.editing) Res.string.club_edit_profile else Res.string.create_club_title),
                 onBack = { state.eventSink(CreateClubEvent.Back) },
                 scrollBehavior = scrollBehavior,
             )
@@ -171,22 +184,25 @@ fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) {
                 ) {
                     PhotoFields(state)
                 }
-                AppStripDivider()
-                AppSummaryStrip(
-                    stringResource(Res.string.create_club_access),
-                    CreateClubTexts.access(state).string(),
-                    open == ACCESS,
-                    { toggle(ACCESS) },
-                ) {
-                    AccessFields(state)
+                // Edit profile leaves the access choices to Manage club.
+                if (!state.editing) {
+                    AppStripDivider()
+                    AppSummaryStrip(
+                        stringResource(Res.string.create_club_access),
+                        CreateClubTexts.access(state).string(),
+                        open == ACCESS,
+                        { toggle(ACCESS) },
+                    ) {
+                        AccessFields(state)
+                    }
                 }
             }
             AppButton(
                 onClick = { state.eventSink(CreateClubEvent.Create) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = state.canCreate,
+                enabled = state.canSubmit,
             ) {
-                Text(stringResource(Res.string.create_club_create))
+                Text(stringResource(if (state.editing) Res.string.action_save else Res.string.create_club_create))
             }
         }
     }
@@ -200,6 +216,8 @@ private fun ColumnScope.NameFields(state: CreateClubState, handleWrong: Boolean)
         label = stringResource(Res.string.create_club_name),
         lineLimits = TextFieldLineLimits.SingleLine,
     )
+    // A club's handle is its account's, which Edit profile doesn't change.
+    if (state.editing) return
     AppTextField(
         state.handle,
         Modifier.fillMaxWidth(),
@@ -349,6 +367,7 @@ private fun PhotoFields(state: CreateClubState) {
         PhotoField(
             stringResource(Res.string.create_club_avatar),
             state.avatar,
+            state.keptAvatar,
             CreateClubLimits.avatarPixels,
             onPick = { state.eventSink(CreateClubEvent.AvatarPicked(it)) },
             onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
@@ -356,6 +375,7 @@ private fun PhotoFields(state: CreateClubState) {
         PhotoField(
             stringResource(Res.string.create_club_cover),
             state.cover,
+            state.keptCover,
             CreateClubLimits.coverPixels,
             onPick = { state.eventSink(CreateClubEvent.CoverPicked(it)) },
             onRemove = { state.eventSink(CreateClubEvent.RemoveCover) },
@@ -364,7 +384,8 @@ private fun PhotoFields(state: CreateClubState) {
 }
 
 @Composable
-private fun PhotoField(label: String, photo: ByteString?, pixels: Int, onPick: (ByteString) -> Unit, onRemove: () -> Unit) {
+@Suppress("LongParameterList") // A photo's label, the picked and the kept one, its size, and picking or removing it.
+private fun PhotoField(label: String, photo: ByteString?, kept: Boolean, pixels: Int, onPick: (ByteString) -> Unit, onRemove: () -> Unit) {
     val scope = rememberCoroutineScope()
     val pick =
         rememberFilePickerLauncher(type = FileKitType.Image) { file ->
@@ -382,7 +403,7 @@ private fun PhotoField(label: String, photo: ByteString?, pixels: Int, onPick: (
             }
         }
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        if (photo != null) {
+        if (photo != null || kept) {
             AppTextButton(onClick = onRemove) { Text(stringResource(Res.string.create_club_photo_remove)) }
         }
         AppSecondaryButton(onClick = { pick.launch() }) { Text(stringResource(Res.string.create_club_photo_pick)) }

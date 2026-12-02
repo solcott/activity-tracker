@@ -14,8 +14,10 @@ struct ClubsHomeView: View {
         // Reloads the clubs, invites and requests: an invite or an approval arrives from someone else.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClubs)) { send(ClubsHomeEvent.Retry.shared) }
         .pageTitle(Text(.clubsTitle)) {
-            // Create club, the tab's one primary action, in the toolbar as iOS places it (design D9).
-            AppIconButton(.add, label: .clubsCreate) { send(ClubsHomeEvent.Create.shared) }
+            // Create club, the tab's one primary action, in the toolbar as iOS places it (design D9); not before signing in again.
+            if state.canCreate {
+                AppIconButton(.add, label: .clubsCreate) { send(ClubsHomeEvent.Create.shared) }
+            }
         }
     }
 
@@ -24,6 +26,9 @@ struct ClubsHomeView: View {
         return List {
             RefreshStatusView(state: state.content, errorKind: .LoadClubs) { send(ClubsHomeEvent.Retry.shared) }
                 .listStatusRow()
+            if let notice = state.signInNotice {
+                SignInAgainNoticeRow(notice: notice) { send(ClubsHomeEvent.SignInAgain.shared) }.listStatusRow()
+            }
             if let invites = state.invitesText {
                 Section {
                     // The tab's one accent row, while any invite waits.

@@ -18,8 +18,10 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.clubs.ClubDraft
 import io.github.solcott.activitytracker.data.clubs.ClubHandleTakenException
+import io.github.solcott.activitytracker.data.clubs.ClubProfileEdit
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
@@ -51,8 +53,21 @@ internal val HANDLE_CHECK_DEBOUNCE = 400.milliseconds
  */
 @CircuitInject(CreateClubScreen::class, SessionScope::class)
 @Composable
+fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClubState = clubForm(navigator, clubs, editing = null)
+
+/**
+ * Edit profile (clubs/club-page "Managing a club"): Create club's form over the club's about and profile as the club holds them, read
+ * through its session; Save writes them back, a new photo uploaded in place of the one kept, and goes back to Manage club.
+ */
+@CircuitInject(EditClubProfileScreen::class, SessionScope::class)
+@Composable
+fun EditClubProfilePresenter(screen: EditClubProfileScreen, navigator: Navigator, clubs: ClubRepository): CreateClubState =
+    clubForm(navigator, clubs, editing = Did(screen.club))
+
+/** Create club's form, or, for [editing], Edit profile's. */
+@Composable
 @Suppress("CyclomaticComplexMethod", "LongMethod") // One form's fields and events.
-fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClubState {
+private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?): CreateClubState {
     val name = rememberTextFieldState()
     val handle = rememberTextFieldState()
     val about = rememberTextFieldState()
@@ -62,13 +77,14 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
     var autoHandle by rememberSaveable { mutableStateOf("") }
     @Suppress("UnnecessaryLaunchedEffect") // Once per new name, not per composition: a SideEffect would refill a handle being edited.
     LaunchedEffect(name.text) {
-        if (handle.text.toString() == autoHandle) {
+        if (editing == null && handle.text.toString() == autoHandle) {
             val slug = handleOf(name.text.toString())
             handle.setTextAndPlaceCursorAtEnd(slug)
             autoHandle = slug
         }
     }
-    val host by produceRetainedState<HostAnswer?>(null) { value = HostAnswer(clubs.clubHandleDomain()) }
+    // Edit profile changes no handle, so it asks the host nothing.
+    val host by produceRetainedState<HostAnswer?>(null) { if (editing == null) value = HostAnswer(clubs.clubHandleDomain()) }
     // The full handle the host last said another account has, from checking as it's typed or from a create it refused.
     var takenHandle by rememberRetained { mutableStateOf<String?>(null) }
     val typedHandle = host?.domain?.let { "${handle.text}$it" }?.takeIf { CreateClubLimits.isHandle(handle.text) }
@@ -122,6 +138,24 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
 
     var avatar by rememberRetained { mutableStateOf<ByteString?>(null) }
     var cover by rememberRetained { mutableStateOf<ByteString?>(null) }
+    // Edit profile: the club's records as read, and whether their photos are kept.
+    var edited by rememberRetained { mutableStateOf<ClubProfileEdit?>(null) }
+    var keptAvatar by rememberRetained { mutableStateOf(false) }
+    var keptCover by rememberRetained { mutableStateOf(false) }
+    LaunchedEffect(editing) {
+        if (editing == null || edited != null) return@LaunchedEffect
+        runSuspendCatching { clubs.editableProfile(editing) }
+            .onSuccess { read ->
+                name.setTextAndPlaceCursorAtEnd(read.about.displayName)
+                about.setTextAndPlaceCursorAtEnd(read.about.description.orEmpty())
+                sports = read.profile?.sports.orEmpty()
+                home = read.profile?.let { profile -> profile.homeLocation?.let { PlaceView(it.name, it.lat, it.lng, profile.homeArea) } }
+                keptAvatar = read.about.avatar != null
+                keptCover = read.profile?.cover != null
+                edited = read
+            }
+            .onFailure { error = uiErrorOf(UiError.Kind.LoadClub, it) }
+    }
     val flights = rememberSingleFlight()
     val state =
         CreateClubState(
@@ -149,6 +183,10 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
             membersPublic = membersPublic,
             creating = flights.isRunning(CREATE),
             error = error,
+            editing = editing != null,
+            loaded = editing == null || edited != null,
+            keptAvatar = keptAvatar,
+            keptCover = keptCover,
         )
     return state.copy { event ->
         when (event) {
@@ -169,10 +207,26 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
             is CreateClubEvent.MembersPublicChanged -> membersPublic = event.public
             CreateClubEvent.DismissError -> error = null
             is CreateClubEvent.AvatarPicked -> avatar = event.jpeg
-            CreateClubEvent.RemoveAvatar -> avatar = null
+            CreateClubEvent.RemoveAvatar -> {
+                avatar = null
+                keptAvatar = false
+            }
             is CreateClubEvent.CoverPicked -> cover = event.jpeg
-            CreateClubEvent.RemoveCover -> cover = null
+            CreateClubEvent.RemoveCover -> {
+                cover = null
+                keptCover = false
+            }
             CreateClubEvent.Create -> {
+                if (editing != null) {
+                    val read = edited?.takeIf { state.canSave } ?: return@copy
+                    error = null
+                    flights.launchAction(CREATE, UiError.Kind.SaveClub, { error = it }) {
+                        val (about, profile) = editedRecords(state, read)
+                        clubs.saveProfile(editing, about, profile, avatar?.toByteArray(), cover?.toByteArray())
+                        navigator.pop()
+                    }
+                    return@copy
+                }
                 val draft = state.takeIf { it.canCreate }?.let(::draftOf) ?: return@copy
                 error = null
                 flights.launchAction(CREATE, UiError.Kind.CreateClub, { error = it }) {
@@ -197,6 +251,29 @@ private class HostAnswer(val domain: String?)
 /** The one create in flight. */
 private object CREATE
 
+/** [read] with what Edit profile's [state] changed: a photo removed is dropped, one kept stays named, a new one is uploaded later. */
+private fun editedRecords(state: CreateClubState, read: ClubProfileEdit): Pair<AboutRecord, ClubProfileRecord> {
+    val about =
+        read.about.copy(
+            displayName = state.name.text.trim().toString(),
+            description = state.about.text.trim().toString().ifEmpty { null },
+            avatar = read.about.avatar.takeIf { state.keptAvatar },
+        )
+    val profile =
+        (read.profile ?: ClubProfileRecord(state.sports, Clock.System.now(), kind = ClubKind.CLUB)).copy(
+            sports = state.sports,
+            homeLocation = placeOf(state.home),
+            homeArea = state.home?.area,
+            cover = read.profile?.cover.takeIf { state.keptCover },
+        )
+    return about to profile
+}
+
+/** [home] as a club's profile keeps it, rounded to 0.01 degrees. */
+private fun placeOf(home: PlaceView?): ClubPlace? = home?.let {
+    ClubPlace(it.lat.rounded(), it.lng.rounded(), it.name.take(ClubProfileRecord.MAX_PLACE_NAME))
+}
+
 /** What [state] makes, its home rounded to 0.01 degrees as a club's profile keeps it. */
 private fun draftOf(state: CreateClubState): ClubDraft {
     val home = state.home
@@ -210,7 +287,7 @@ private fun draftOf(state: CreateClubState): ClubDraft {
             ClubProfileRecord(
                 sports = state.sports,
                 createdAt = Clock.System.now(),
-                homeLocation = home?.let { ClubPlace(it.lat.rounded(), it.lng.rounded(), it.name.take(ClubProfileRecord.MAX_PLACE_NAME)) },
+                homeLocation = placeOf(home),
                 homeArea = home?.area,
                 kind = ClubKind.CLUB,
                 unlisted = (state.visibility == ClubVisibility.UNLISTED).takeIf { it },
