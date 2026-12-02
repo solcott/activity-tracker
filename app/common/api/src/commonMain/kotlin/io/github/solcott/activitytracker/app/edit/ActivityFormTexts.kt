@@ -13,6 +13,9 @@ object ActivityFormTexts {
     /** The strips' titles, in the form's order. */
     val sportTitle: AppText = AppText.named("activity_form_sport")
     val titleTitle: AppText = AppText.named("activity_form_title")
+
+    /** The title strip's name on a form with a title alone (Join activity's copy). */
+    val titleOnlyTitle: AppText = AppText.named("field_title")
     val gearTitle: AppText = AppText.named("activity_form_gear")
     val visibilityTitle: AppText = AppText.named("activity_form_visibility")
     val photosTitle: AppText = AppText.named("details_photos_heading")
@@ -28,6 +31,10 @@ object ActivityFormTexts {
         val aboutText = about?.let(AppText::written) ?: AppText.named("activity_form_no_description")
         return AppText.named("activity_form_line", shownTitle, aboutText)
     }
+
+    /** The title strip's line for a form with a title alone (Join activity's copy): the [title] typed so far, or [placeholder]. */
+    fun titleSummary(title: String, placeholder: AppText?): AppText =
+        title.trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: placeholder ?: AppText.named("activity_form_untitled")
 
     /** The title strip's line for [fields], with the [title] typed so far. */
     fun titleSummary(title: String, placeholder: AppText?, fields: ActivityDetailsFields): AppText =
