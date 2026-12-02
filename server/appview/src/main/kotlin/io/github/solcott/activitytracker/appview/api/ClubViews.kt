@@ -47,6 +47,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -84,7 +85,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     suspend fun named(viewer: Did, params: GetClubViews.Params): GetClubViews.Output = db.tx {
         val dids = params.clubs.take(GetClubViews.MAX_CLUBS).map { it.value }
-        GetClubViews.Output(rowsOf(dids).map { basic(it, viewer) })
+        // Invites are shown through these views, so a club in a block with the viewer (clubs/club-invites) is left out.
+        val rows = rowsOf(dids).let { rows -> rows.filterNot { it[Clubs.did] in clubsInBlockWith(viewer, rows) } }
+        GetClubViews.Output(rows.map { basic(it, viewer) })
     }
 
     /** Public clubs only: matched by folded name, filtered by sport, ranked by distance when a point is given, else by size. */
@@ -93,7 +96,11 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val limit = Paging.clamp(params.limit)
         val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_QUERY_LENGTH)?.takeIf { it.isNotEmpty() }
         val sports = params.sports.orEmpty().take(MAX_SPORT_FILTERS)
-        var condition = (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL)
+        var condition =
+            (Clubs.metaPublic eq true) and
+                (Clubs.unlisted eq false) and
+                (Clubs.access eq ClubAccess.FULL) and
+                not(labelled(Clubs.did, LabelValues.TAKEDOWN))
         if (query != null) condition = condition and (Clubs.searchName like "%${likeLiteral(ClubSearchText.fold(query))}%")
         val candidates =
             Clubs.selectAll()
@@ -101,7 +108,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .limit(SEARCH_CANDIDATES)
                 .toList()
                 .filter { sports.isEmpty() || it[Clubs.did] in clubsPlaying(sports) }
-                .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsWithOwnersBlocking(viewer, rows) } }
+                .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsHiddenFromSearch(viewer, rows) } }
         val lat = params.lat
         val lng = params.lng
         val point = if (lat != null && lng != null) lat to lng else null
@@ -259,14 +266,31 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .groupingBy { it.first }
                 .eachCount()
 
-    /** Those of [rows] with an owner in a block with [viewer] (clubs/club-search): a block hides the club they run. */
-    private fun JdbcTransaction.clubsWithOwnersBlocking(viewer: Did, rows: List<ResultRow>): Set<String> {
+    /** Those of [rows] search leaves out for [viewer]: [clubsInBlockWith] it, and its own clubs, which My clubs lists instead. */
+    private fun JdbcTransaction.clubsHiddenFromSearch(viewer: Did, rows: List<ResultRow>): Set<String> {
+        val own =
+            ClubMembers.select(ClubMembers.clubDid)
+                .where {
+                    (ClubMembers.clubDid inList rows.map { it[Clubs.did] }) and
+                        (ClubMembers.memberDid eq viewer.value) and
+                        confirmedMember()
+                }
+                .map { it[ClubMembers.clubDid] }
+        return clubsInBlockWith(viewer, rows) + own
+    }
+
+    /**
+     * Those of [rows] in a block with [viewer], either way (clubs/club-search, clubs/club-invites): a block with the club's own account, or
+     * with an owner, hides the club.
+     */
+    private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>): Set<String> {
+        if (rows.isEmpty()) return emptySet()
+        val clubs = rows.map { it[Clubs.did] }
         val owners =
             ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid, ClubMembers.roles)
-                .where { (ClubMembers.clubDid inList rows.map { it[Clubs.did] }) and (ClubMembers.hasMembership eq true) }
+                .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) }
                 .filter { ClubRole.OWNER in rolesOf(it) }
-                .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] }
-        if (owners.isEmpty()) return emptySet()
+                .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] } + clubs.map { it to it }
         val ownerDids = owners.map { it.second }.distinct()
         val blocking =
             Blocks.select(Blocks.authorDid, Blocks.subjectDid)

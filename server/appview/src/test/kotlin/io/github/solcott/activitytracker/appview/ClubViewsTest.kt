@@ -1,15 +1,18 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.index.ensureClub
 import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
+import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
@@ -23,10 +26,12 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -244,7 +249,63 @@ class ClubViewsTest : SpaceSyncFixture() {
         assertEquals(listOf(CLUB), search("q=lone%20peak", viewer = carol).map { it.did.value })
     }
 
+    @Test
+    fun searchLeavesOutTakenDownClubsAndTheViewersOwn() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Lone Peak Rollers")
+        suspend fun search(viewer: String) =
+            decode(client.query(Nsid.CLUB_SEARCH_CLUBS, "q=lone%20peak", viewer).bodyAsText(), SearchClubs.Output.serializer()).clubs.map {
+                it.did.value
+            }
+
+        assertEquals(listOf(OTHER), search(alice), "her own club is in My clubs instead")
+        assertEquals(setOf(CLUB, OTHER), search(bob).toSet())
+        label(OTHER, "!takedown")
+        assertEquals(listOf(CLUB), search(bob))
+    }
+
+    @Test
+    fun clubViewsLeaveOutClubsInABlockWithTheViewer() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Draper Dirt")
+        suspend fun views(viewer: String) =
+            decode(
+                    client.query(Nsid.CLUB_GET_CLUB_VIEWS, "clubs=$CLUB&clubs=$OTHER", viewer).bodyAsText(),
+                    GetClubViews.Output.serializer(),
+                )
+                .clubs
+                .map { it.did.value }
+
+        assertEquals(setOf(CLUB, OTHER), views(bob).toSet())
+        // Bob blocks Lone Peak's owner; Carol blocks Draper Dirt's own account.
+        commit(
+            bob,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb1",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$alice","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+        commit(
+            carol,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb2",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$OTHER","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+        assertEquals(listOf(OTHER), views(bob))
+        assertEquals(listOf(CLUB), views(carol))
+    }
+
+    private fun label(uri: String, value: String) = runBlocking {
+        LabelSources.trusted = listOf(LABELER)
+        LabelStore(db, LABELER, null).apply(LABELER, 1, listOf(testLabel(LABELER, uri, value)))
+    }
+
+    @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
+
     private companion object {
+        const val LABELER = "did:plc:labeler"
         const val CLUB = "did:plc:club"
         const val OTHER = "did:plc:other"
         const val POLICY = "com.atproto.space.policy"
