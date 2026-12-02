@@ -98,7 +98,9 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
                             .onDisappear { onScreen.remove(identified.id) }
                     }
                 } header: {
-                    if let header = group.header {
+                    if let title = group.title {
+                        SectionHeader(title)
+                    } else if let header = group.header {
                         Text(verbatim: header)
                     }
                 }
@@ -138,11 +140,20 @@ extension PagedList where After == EmptyView {
     }
 }
 
-/// Some of a paged list's items under an optional heading, in the order the screen gives them.
+/// Some of a paged list's items under an optional heading, in the order the screen gives them. A `title` is a group's heading
+/// (`SectionHeader`, mixed case: a list of people's relationship and count); a `header` is the system's own (a batch's month).
 struct PagedSection<Item> {
     let id: String
     var header: String?
+    var title: Text?
     let items: [Item]
+
+    init(id: String, header: String? = nil, title: Text? = nil, items: [Item]) {
+        self.id = id
+        self.header = header
+        self.title = title
+        self.items = items
+    }
 }
 
 extension View {

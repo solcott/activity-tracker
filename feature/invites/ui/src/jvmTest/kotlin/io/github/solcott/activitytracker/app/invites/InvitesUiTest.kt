@@ -3,16 +3,17 @@ package io.github.solcott.activitytracker.app.invites
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.ui.ActivityFormTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The invites list, accepting an invite and adding people (feed/activity-invites). */
+/** Accepting an invite and adding people (feed/activity-invites). */
 @OptIn(ExperimentalTestApi::class)
 class InvitesUiTest {
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit, checks: ComposeUiTest.() -> Unit) = runComposeUiTest {
@@ -21,30 +22,21 @@ class InvitesUiTest {
     }
 
     @Test
-    fun theListShowsWhoAddedTheAthleteAndOpensAnInvite() {
-        val events = mutableListOf<ActivityInvitesEvent>()
-        val state = ActivityInvitesSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
-        show({ ActivityInvitesUi(state) }) {
-            onNodeWithText("Bob added you", substring = true).assertExists()
-            onNodeWithText("Gravel loop").assertExists()
-            onAllNodesWithText("View")[0].performClick()
-        }
-        assertEquals(
-            ActivityInvitesEvent.Open(ActivityInvitesSamples.all.getValue(SampleKind.LOADED).content.data.pending[0].uri),
-            events.last(),
-        )
-    }
-
-    @Test
-    fun anEmptyListSaysSo() =
-        show({ ActivityInvitesUi(ActivityInvitesSamples.all.getValue(SampleKind.EMPTY)) }) { onNodeWithText("No invites").assertExists() }
-
-    @Test
-    fun acceptingExplainsWhatIsCopiedAndWarnsOfAnOverlap() =
+    fun joiningShowsTheInviterTheNarrowedFormAndExplainsUnderMore() =
         show({ AcceptInviteUi(AcceptInviteSamples.overlapping) }) {
+            onNodeWithText("Added you to this activity").assertExists()
+            onNodeWithText("Joining adds your own copy", substring = true).assertExists()
+            onNodeWithText("none of their heart rate", substring = true).assertDoesNotExist()
+            onNodeWithText("More").performClick()
             onNodeWithText("none of their heart rate", substring = true).assertExists()
             onNodeWithText("You may already have this activity", substring = true).assertExists()
-            onNodeWithText("Accept").assertExists()
+            onNodeWithText("Gravel loop").assertExists()
+            onNodeWithTag(ActivityFormTags.TITLE).assertExists()
+            onNodeWithTag(ActivityFormTags.VISIBILITY).assertExists()
+            onNodeWithTag(ActivityFormTags.PHOTOS).assertDoesNotExist()
+            onNodeWithTag(ActivityFormTags.SPORT).assertDoesNotExist()
+            onNodeWithTag(ActivityFormTags.GEAR).assertDoesNotExist()
+            onNodeWithText("Join").assertExists()
             onNodeWithText("Decline").assertExists()
         }
 

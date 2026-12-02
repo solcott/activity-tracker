@@ -12,9 +12,9 @@ import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteEvent
-import io.github.solcott.activitytracker.app.profile.FollowRequestsScreen
 import io.github.solcott.activitytracker.app.profile.ProfileEvent
 import io.github.solcott.activitytracker.app.profile.ProfilePresenter
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
@@ -508,13 +508,15 @@ class ProfilePresenterTest {
     }
 
     @Test
-    fun ownProfileCountsFollowRequestsAndOpensThem() = runTest {
+    fun ownProfileCountsTheInboxAndOpensIt() = runTest {
         presenterTestOf(presenter(actor = alice.value)) {
             val loaded = awaitUntil { it.followRequestCount != null }
             assertEquals(2, loaded.followRequestCount)
+            assertEquals(2, loaded.inboxCount, "the requests and no invites")
+            assertEquals(true, loaded.showsInbox)
             assertEquals(false, loaded.moreFollowRequests)
-            loaded.eventSink(ProfileEvent.OpenFollowRequests)
-            assertEquals(FollowRequestsScreen, navigator.awaitNextScreen())
+            loaded.eventSink(ProfileEvent.OpenInbox)
+            assertEquals(InboxScreen, navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -522,7 +524,9 @@ class ProfilePresenterTest {
     @Test
     fun anotherAthletesProfileHasNoRequests() = runTest {
         presenterTestOf(presenter()) {
-            assertNull(awaitUntil { it.profile != null }.followRequestCount)
+            val other = awaitUntil { it.profile != null }
+            assertNull(other.followRequestCount)
+            assertEquals(false, other.showsInbox)
             cancelAndIgnoreRemainingEvents()
         }
     }

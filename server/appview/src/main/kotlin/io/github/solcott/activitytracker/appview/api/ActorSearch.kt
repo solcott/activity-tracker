@@ -49,7 +49,7 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
                     .limit(pageSize)
                     .offset(offset.toLong())
                     .map { it[Actors.did] }
-            val profiles = basicProfiles(rows, avatars)
+            val profiles = listedProfiles(rows, viewer, avatars)
             SearchActors.Output(rows.mapNotNull { profiles[it] }, nextOffset(offset, pageSize, rows.size))
         }
     }

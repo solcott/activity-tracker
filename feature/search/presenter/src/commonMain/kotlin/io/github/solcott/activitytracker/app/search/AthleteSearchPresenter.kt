@@ -1,29 +1,49 @@
 package io.github.solcott.activitytracker.app.search
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.profile.rememberRowFollows
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.RecentSearches
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.OnKeyChange
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+
+/** A recent search's write, keyed by account. */
+private data class RecordKey(val did: Did)
 
 /** How long typing must pause before a search runs, so each keystroke isn't a request. */
 internal val SEARCH_DEBOUNCE = 300.milliseconds
 
 @CircuitInject(AthleteSearchScreen::class, SessionScope::class)
 @Composable
-fun AthleteSearchPresenter(navigator: Navigator, athletes: AthleteSearchRepository): AthleteSearchState {
+fun AthleteSearchPresenter(
+    navigator: Navigator,
+    athletes: AthleteSearchRepository,
+    profiles: ProfileRepository,
+    recentSearches: RecentSearches,
+): AthleteSearchState {
     // Saveable, so the query (and with it the results) is still there on coming back from an athlete's profile.
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
@@ -42,7 +62,25 @@ fun AthleteSearchPresenter(navigator: Navigator, athletes: AthleteSearchReposito
     var modeIndex by rememberSaveable { mutableIntStateOf(SearchMode.Athletes.ordinal) }
     val mode = SearchMode.entries[modeIndex]
 
-    return AthleteSearchState(query = query, results = results.state, mode = mode) { event ->
+    val recent by remember { recentSearches.recent }.collectAsState(emptyList())
+    var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
+    val follows = rememberRowFollows(profiles) { actionError = it }
+    val flights = rememberSingleFlight()
+
+    return AthleteSearchState(
+        query = query,
+        results = results.state,
+        mode = mode,
+        recent = recent.toImmutableList(),
+        follows =
+            follows.copy(
+                eventSink = { event ->
+                    actionError = null
+                    follows.eventSink(event)
+                },
+            ),
+        actionError = actionError,
+    ) { event ->
         when (event) {
             AthleteSearchEvent.Back -> {
                 navigator.pop()
@@ -57,7 +95,18 @@ fun AthleteSearchPresenter(navigator: Navigator, athletes: AthleteSearchReposito
             }
 
             is AthleteSearchEvent.Open -> {
+                // Recorded as it was found: from the results while typing, else from Recent, which moves it to the top.
+                val opened = results.state.items.firstOrNull { it.did == event.did } ?: recent.firstOrNull { it.did == event.did }
+                if (opened != null) flights.launch(RecordKey(opened.did)) { runSuspendCatching { recentSearches.record(opened) } }
                 navigator.goTo(ProfileScreen(event.did.value))
+            }
+
+            is AthleteSearchEvent.RemoveRecent -> {
+                flights.launch(RecordKey(event.did)) { runSuspendCatching { recentSearches.remove(event.did) } }
+            }
+
+            AthleteSearchEvent.ClearRecent -> {
+                flights.launch(AthleteSearchEvent.ClearRecent) { runSuspendCatching { recentSearches.clear() } }
             }
 
             is AthleteSearchEvent.ModeChanged -> {

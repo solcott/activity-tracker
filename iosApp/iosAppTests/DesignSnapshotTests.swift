@@ -37,6 +37,16 @@ struct DesignSnapshotTests {
 
     @Test func itemRows() { assertAppSnapshot(of: DesignGallery.itemRows, size: panel, named: "itemRows") }
 
+    @Test func personRows() {
+        assertAppSnapshot(of: DesignGallery.personRows, size: CGSize(width: 393, height: 560), named: "personRows")
+    }
+
+    @Test func personRowsAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.personRows.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_100),
+            named: "personRowsAccessibility")
+    }
+
     @Test func menuChips() {
         assertAppSnapshot(of: DesignGallery.menuChips, size: CGSize(width: 393, height: 160), named: "menuChips")
     }

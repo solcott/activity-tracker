@@ -42,6 +42,8 @@ kotlin {
             implementation(projects.featureFeedfilterUi)
             implementation(projects.featureGearPresenter)
             implementation(projects.featureGearUi)
+            implementation(projects.featureInboxPresenter)
+            implementation(projects.featureInboxUi)
             implementation(projects.featureInvitesPresenter)
             implementation(projects.featureInvitesUi)
             implementation(projects.featureLoginPresenter)

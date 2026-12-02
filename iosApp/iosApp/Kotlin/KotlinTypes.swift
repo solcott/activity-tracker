@@ -12,6 +12,7 @@ import FeatureEditApi
 import FeatureFeedApi
 import FeatureFeedfilterApi
 import FeatureGearApi
+import FeatureInboxApi
 import FeatureInvitesApi
 import FeatureLoginApi
 import FeatureMapApi
@@ -167,20 +168,28 @@ typealias FollowListState = ProfilePackage.FollowListState
 typealias FollowListEvent = ProfilePackage.FollowListEvent
 typealias FollowListKind = ProfilePackage.FollowListKind
 typealias FollowListTexts = ProfilePackage.FollowListTexts
-typealias FollowRequestsScreen = ProfilePackage.FollowRequestsScreen
-typealias FollowRequestsState = ProfilePackage.FollowRequestsState
-typealias FollowRequestsEvent = ProfilePackage.FollowRequestsEvent
-typealias FollowRequestsTab = ProfilePackage.FollowRequestsTab
-typealias FollowRequestsTexts = ProfilePackage.FollowRequestsTexts
 typealias ProfileViewBasic = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 typealias Did = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.Did
 
-// Activity invites (feed/activity-invites): the invitee's list and the owner's Add people, and the lexicon views they list.
+// The people rules every list of accounts shares (graph/people-lists): relationships, sections, the row's texts and follow action.
+typealias PeoplePackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.people
+typealias PeopleTexts = PeoplePackage.PeopleTexts
+typealias PeopleGroup = PeoplePackage.PeopleGroup
+typealias PeopleSection = PeoplePackage.PeopleSection
+typealias Relationship = PeoplePackage.Relationship
+typealias RowFollows = PeoplePackage.RowFollows
+typealias RowFollow = PeoplePackage.RowFollow
+typealias RowFollowEvent = PeoplePackage.RowFollowEvent
+
+// The Inbox (graph/people-inbox): follow requests and activity invites, answered in one place.
+typealias InboxPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.inbox
+typealias InboxScreen = InboxPackage.InboxScreen
+typealias InboxState = InboxPackage.InboxState
+typealias InboxEvent = InboxPackage.InboxEvent
+typealias InboxTexts = InboxPackage.InboxTexts
+
+// Activity invites (feed/activity-invites): accepting one and the owner's Add people, and the lexicon views they list.
 typealias InvitesPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.invites
-typealias ActivityInvitesScreen = InvitesPackage.ActivityInvitesScreen
-typealias ActivityInvitesState = InvitesPackage.ActivityInvitesState
-typealias ActivityInvitesEvent = InvitesPackage.ActivityInvitesEvent
-typealias ActivityInvitesTab = InvitesPackage.ActivityInvitesTab
 typealias ActivityInvitesTexts = InvitesPackage.ActivityInvitesTexts
 typealias AddPeopleScreen = InvitesPackage.AddPeopleScreen
 typealias AddPeopleState = InvitesPackage.AddPeopleState

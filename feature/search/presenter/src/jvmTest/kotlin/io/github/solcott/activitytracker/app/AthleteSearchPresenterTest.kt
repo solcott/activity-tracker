@@ -2,7 +2,11 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
+import co.touchlab.kermit.Logger
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.people.PeopleSection
+import io.github.solcott.activitytracker.app.people.RowFollow
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchEvent
 import io.github.solcott.activitytracker.app.search.AthleteSearchPresenter
@@ -10,9 +14,16 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchState
 import io.github.solcott.activitytracker.app.search.SearchMode
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.RecentSearches
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.hasAnswer
@@ -26,7 +37,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 
@@ -35,6 +50,9 @@ class AthleteSearchPresenterTest {
     private val carol = """{"did":"did:plc:carol","handle":"carol.test","displayName":"Carol"}"""
     private val dave = """{"did":"did:plc:dave","handle":"dave.test"}"""
     private val erin = """{"did":"did:plc:erin","handle":"erin.test"}"""
+    private val ann =
+        """{"did":"did:plc:ann","handle":"ann.test","viewer":{"following":"at://did:plc:alice/app.activitytracker.graph.follow/3k"}}"""
+    private val andy = """{"did":"did:plc:andy","handle":"andy.test","viewer":{}}"""
     private var failAppView = false
 
     /** Each search asked for, as `q` or `q@cursor`, in order. */
@@ -73,6 +91,7 @@ class AthleteSearchPresenterTest {
                             q == "ann" && cursor == null -> respond("""{"actors":[$carol],"cursor":"1"}""", headers = json)
                             q == "ann" -> respond("""{"actors":[$erin]}""", headers = json)
                             q == "anna" -> respond("""{"actors":[$dave]}""", headers = json)
+                            q == "an" -> respond("""{"actors":[$andy,$ann]}""", headers = json)
                             else -> respond("""{"actors":[]}""", headers = json)
                         }
                     }
@@ -86,8 +105,28 @@ class AthleteSearchPresenterTest {
             expectSuccess = false
         }
 
-    private suspend fun athletes(): AthleteSearchRepository =
-        AthleteSearchRepository(signedInTestSession(http, did = Did("did:plc:alice")).clients)
+    /** What the presenter reads, over one signed-in session for Alice. */
+    private class Deps(
+        val athletes: AthleteSearchRepository,
+        val profiles: ProfileRepository,
+        val recent: RecentSearches,
+        val feed: FeedRepository,
+    )
+
+    private suspend fun athletes(): Deps {
+        val (db, _, clients) = signedInTestSession(http, did = Did("did:plc:alice"))
+        val feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        return Deps(
+            AthleteSearchRepository(clients),
+            ProfileRepository(clients, Clock.System, Logger, TestZones(db, clients).store),
+            RecentSearches(db, clients, feed, TickingClock()),
+            feed,
+        )
+    }
+
+    @Composable
+    private fun present(navigator: FakeNavigator, deps: Deps): AthleteSearchState =
+        AthleteSearchPresenter(navigator, deps.athletes, deps.profiles, deps.recent)
 
     private val AthleteSearchState.handles
         get() = results.items.map { it.handle.value }
@@ -100,7 +139,7 @@ class AthleteSearchPresenterTest {
     fun searchesAsTheAthleteTypesPagesAndOpensProfiles() = runTest {
         val navigator = FakeNavigator(AthleteSearchScreen)
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(navigator, repo) }) {
+        presenterTestOf({ present(navigator, repo) }) {
             // Nothing loads, and nothing shows as loading, before anything is typed.
             val blank = awaitUntil { it.results.refresh is LoadStatus.Idle }
             assertEquals("", blank.query.text.toString())
@@ -136,7 +175,7 @@ class AthleteSearchPresenterTest {
     @Test
     fun typingFastSearchesOnce() = runTest {
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(FakeNavigator(AthleteSearchScreen), repo) }) {
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             val blank = awaitItem()
             blank.query.setTextAndPlaceCursorAtEnd("a")
             blank.query.setTextAndPlaceCursorAtEnd("an")
@@ -150,7 +189,7 @@ class AthleteSearchPresenterTest {
     @Test
     fun refiningAQueryKeepsTheLastResultsUntilTheNewOnesAnswer() = runTest {
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(FakeNavigator(AthleteSearchScreen), repo) }) {
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             awaitItem().query.setTextAndPlaceCursorAtEnd("ann")
             val ann = awaitUntil { it.searched }
             assertEquals(listOf("carol.test"), ann.handles)
@@ -179,7 +218,7 @@ class AthleteSearchPresenterTest {
     @Test
     fun aBlankQuerySearchesForNothing() = runTest {
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(FakeNavigator(AthleteSearchScreen), repo) }) {
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             awaitItem().query.setTextAndPlaceCursorAtEnd("   ")
             val blank = awaitUntil { it.query.text.toString() == "   " && it.results.refresh is LoadStatus.Idle }
             assertFalse(blank.results.hasLoaded)
@@ -192,7 +231,7 @@ class AthleteSearchPresenterTest {
     fun offlineSaysWhyAndRetryRecovers() = runTest {
         failOnce += "c"
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(FakeNavigator(AthleteSearchScreen), repo) }) {
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             awaitItem().query.setTextAndPlaceCursorAtEnd("c")
             val failed = awaitUntil { it.results.refresh is LoadStatus.Failed }
             assertEquals(DataError.Network, assertIs<LoadStatus.Failed>(failed.results.refresh).error)
@@ -209,7 +248,7 @@ class AthleteSearchPresenterTest {
     fun aServerErrorSaysWhy() = runTest {
         failAppView = true
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(FakeNavigator(AthleteSearchScreen), repo) }) {
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             awaitItem().query.setTextAndPlaceCursorAtEnd("c")
             val failed = awaitUntil { it.results.refresh is LoadStatus.Failed }
             assertIs<DataError.Api>(assertIs<LoadStatus.Failed>(failed.results.refresh).error)
@@ -221,7 +260,7 @@ class AthleteSearchPresenterTest {
     fun aFailedPageKeepsTheFirstAndRetriesOnlyItself() = runTest {
         failOnce += "c@1"
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(FakeNavigator(AthleteSearchScreen), repo) }) {
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             awaitItem().query.setTextAndPlaceCursorAtEnd("c")
             awaitUntil { it.searched }.eventSink(AthleteSearchEvent.LoadMore)
             val failed = awaitUntil { it.results.append is LoadStatus.Failed }
@@ -238,7 +277,7 @@ class AthleteSearchPresenterTest {
     fun segmentsModeOpensWhatSegmentBrowseOpensOnTheTab() = runTest {
         val navigator = FakeNavigator(AthleteSearchScreen)
         val repo = athletes()
-        presenterTestOf({ AthleteSearchPresenter(navigator, repo) }) {
+        presenterTestOf({ present(navigator, repo) }) {
             val athletes = awaitUntil { it.results.refresh is LoadStatus.Idle }
             assertEquals(SearchMode.Athletes, athletes.mode, "athletes first")
 
@@ -249,4 +288,84 @@ class AthleteSearchPresenterTest {
             assertEquals(emptyList(), queries, "no athlete search was made")
         }
     }
+
+    @Test
+    fun openingAResultRecordsItAsRecentAndRecentOpensToo() = runTest {
+        val navigator = FakeNavigator(AthleteSearchScreen)
+        val repo = athletes()
+        presenterTestOf({ present(navigator, repo) }) {
+            val blank = awaitUntil { it.results.refresh is LoadStatus.Idle }
+            assertEquals(false, blank.showsRecent, "no recent searches yet: the prompt shows")
+            blank.query.setTextAndPlaceCursorAtEnd("c")
+            val found = awaitUntil { it.searched }
+            found.eventSink(AthleteSearchEvent.Open(found.results.items.single().did))
+            assertEquals(ProfileScreen("did:plc:carol"), navigator.awaitNextScreen())
+            navigator.pop()
+            navigator.awaitPop()
+
+            found.query.clearText()
+            val recent = awaitUntil { it.showsRecent }
+            assertEquals(listOf("carol.test"), recent.recent.map { it.handle.value })
+            assertEquals(null, recent.recent.single().latestActivity, "no activity is kept")
+
+            recent.eventSink(AthleteSearchEvent.Open(recent.recent.single().did))
+            assertEquals(ProfileScreen("did:plc:carol"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun removeAndClearEmptyRecent() = runTest {
+        val repo = athletes()
+        repo.recent.record(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")))
+        repo.recent.record(ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test")))
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
+            val both = awaitUntil { it.recent.size == 2 }
+            assertEquals(listOf("carol.test", "bob.test"), both.recent.map { it.handle.value })
+            both.eventSink(AthleteSearchEvent.RemoveRecent(Did("did:plc:carol")))
+            val one = awaitUntil { it.recent.size == 1 }
+            assertEquals("bob.test", one.recent.single().handle.value)
+            one.eventSink(AthleteSearchEvent.ClearRecent)
+            val none = awaitUntil { it.recent.isEmpty() }
+            assertEquals(false, none.showsRecent)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun resultsAreSectionedByWhomTheAthleteFollows() = runTest {
+        val repo = athletes()
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
+            val blank = awaitUntil { it.results.refresh is LoadStatus.Idle }
+            blank.query.setTextAndPlaceCursorAtEnd("an")
+            val found = awaitUntil { it.searched }
+            assertEquals(listOf(PeopleSection.YouFollow, PeopleSection.Others), found.sections.map { it.section })
+            assertEquals(listOf("ann.test"), found.sections.first().accounts.map { it.handle.value })
+            assertEquals(RowFollow.Following, found.follows.follow(found.sections.first().accounts.single()))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aBlockedAccountLeavesRecent() = runTest {
+        val repo = athletes()
+        val dave = Did("did:plc:dave")
+        repo.recent.record(ProfileViewBasic(dave, Handle("dave.test")))
+        repo.recent.record(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")))
+        presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
+            awaitUntil { it.recent.size == 2 }
+            repo.feed.localBlocks.block(dave, AtUri("at://did:plc:alice/${Nsid.GRAPH_BLOCK}/${dave.value}"))
+            assertEquals(listOf("bob.test"), awaitUntil { it.recent.size == 1 }.recent.map { it.handle.value })
+            cancelAndIgnoreRemainingEvents()
+        }
+        // Dropped from the table too, so it stays out once the session's blocks are forgotten.
+        assertEquals(listOf("bob.test"), repo.recent.recent.first().map { it.handle.value })
+    }
+}
+
+/** A clock a millisecond later on every read, so searches recorded back to back keep their order (two in one millisecond would tie). */
+private class TickingClock : Clock {
+    private var now = Clock.System.now()
+
+    override fun now(): Instant = now.also { now += 1.milliseconds }
 }

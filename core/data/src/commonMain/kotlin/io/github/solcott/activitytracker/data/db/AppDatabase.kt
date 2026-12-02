@@ -38,6 +38,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_10_11,
         MIGRATION_11_12,
         MIGRATION_12_13,
+        MIGRATION_13_14,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -191,6 +192,16 @@ private val MIGRATION_12_13 =
         )
     }
 
+/** 13 → 14: recent athlete searches, per account, on this device only (graph/recent-searches). */
+private val MIGRATION_13_14 =
+    Migration(13, 14) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `recent_searches` (`account` TEXT NOT NULL, `did` TEXT NOT NULL, `handle` TEXT NOT NULL, " +
+                "`displayName` TEXT, `avatar` TEXT, `searchedAt` INTEGER NOT NULL, PRIMARY KEY(`account`, `did`))",
+        )
+        it.runSql("CREATE INDEX IF NOT EXISTS `index_recent_searches_account_searchedAt` ON `recent_searches` (`account`, `searchedAt`)")
+    }
+
 @Database(
     entities =
         [
@@ -211,8 +222,9 @@ private val MIGRATION_12_13 =
             DataExportEntity::class,
             DataExportListEntity::class,
             DataExportItemEntity::class,
+            RecentSearchEntity::class,
         ],
-    version = 13,
+    version = 14,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -233,6 +245,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun importSaves(): ImportSaveDao
 
     abstract fun dataExports(): DataExportDao
+
+    abstract fun recentSearches(): RecentSearchDao
 }
 
 @Suppress("KotlinNoActualForExpect")

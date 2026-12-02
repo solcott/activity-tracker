@@ -20,7 +20,6 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.roundToLong
 import kotlin.time.Instant
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -272,24 +271,22 @@ object ProfileTexts {
         )
 
     /**
-     * The athlete's own entries, in order: Edit profile, Starred segments, their pending activity invites when they have some, and their
-     * follow requests when they approve followers ("Follow requests (500+)" when there are more than were counted). None on anyone else's.
+     * The athlete's own entries, in order: Edit profile, Starred segments, and Inbox (graph/people-inbox) with what's waiting ("Inbox (3)",
+     * "Inbox (500+)" when there were more requests than were counted), shown while something waits or they approve followers, and with no
+     * number while nothing does. None on anyone else's.
      */
     fun ownEntries(state: ProfileState): List<ProfileEntry> {
         if (!state.isSelf) return emptyList()
-        val invites = state.activityInviteCount
+        val count = state.inboxCount
+        val inbox =
+            when {
+                count > 0 -> AppText.named("profile_inbox_count", AppText.written(if (state.moreFollowRequests) "$count+" else "$count"))
+                else -> AppText.named("profile_inbox")
+            }
         return listOfNotNull(
             ProfileEntry(AppText.named("profile_edit"), ProfileEvent.EditProfile),
             ProfileEntry(AppText.named("starred_segments_title"), ProfileEvent.OpenStarredSegments),
-            ProfileEntry(
-                    AppText.Plural("activity_invites_entry", invites, persistentListOf(AppText.written("$invites"))),
-                    ProfileEvent.OpenActivityInvites,
-                )
-                .takeIf { invites > 0 },
-            state.followRequestCount?.let { count ->
-                val shown = if (state.moreFollowRequests) "$count+" else "$count"
-                ProfileEntry(AppText.named("profile_follow_requests", AppText.written(shown)), ProfileEvent.OpenFollowRequests)
-            },
+            ProfileEntry(inbox, ProfileEvent.OpenInbox).takeIf { state.showsInbox },
         )
     }
 

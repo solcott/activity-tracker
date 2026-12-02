@@ -40,6 +40,7 @@ fun FollowListPresenter(
     var actionError by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val canRemove = rememberCanRemove(screen.kind, accounts.state.meta, profiles)
+    val follows = rememberRowFollows(profiles) { actionError = it }
 
     return FollowListState(
         kind = screen.kind,
@@ -47,6 +48,13 @@ fun FollowListPresenter(
         canRemove = canRemove,
         removing = flights.runningAmong(accounts.state.items.map { it.did }),
         actionError = actionError,
+        follows =
+            follows.copy(
+                eventSink = { event ->
+                    actionError = null
+                    follows.eventSink(event)
+                },
+            ),
     ) { event ->
         when (event) {
             FollowListEvent.Back -> {

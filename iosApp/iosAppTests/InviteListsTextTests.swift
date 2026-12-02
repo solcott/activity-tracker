@@ -2,70 +2,62 @@ import Testing
 
 @testable import ActivityTracker
 
-/// What the invites list and Add people say and offer, read from Swift (feed/activity-invites, dev/shared-display-text,
+/// What the Inbox and Add people say and offer, read from Swift (graph/people-inbox, feed/activity-invites, dev/shared-display-text,
 /// dev/ios-swift-interop).
 @MainActor
 struct InviteListsTextTests {
     private func read(_ text: (any AppText)?) -> String? { text.map { AppStrings.string($0) } }
 
-    private func invites(_ state: ActivityInvitesState) -> [InviteView] { state.invites.elements(as: InviteView.self) }
-
-    private func titles(_ state: ActivityInvitesState) -> [String?] {
-        invites(state).map { read(ActivityInvitesTexts.shared.title(invite: $0)) }
-    }
-
     private func error(_ notice: SignInAgainNotice?) -> String? { notice.map { AppStrings.string(ErrorTexts.shared.of(error: $0.error)) } }
 
-    @Test func twoInvites() throws {
-        let state = try #require(Samples.activityInvites["loaded"])
-        #expect(state.tab == .Pending)
-        #expect(read(ActivityInvitesTexts.shared.tab(tab: .Pending)) == "Invites")
-        #expect(titles(state) == ["Gravel loop", "Ride"])
-        #expect(invites(state).map { read(ActivityInvitesTexts.shared.from(invite: $0)) } == ["Bob added you", "Carol added you"])
-        #expect(read(ActivityInvitesTexts.shared.summary(invite: invites(state)[0], units: .Metric)) == "32.40 km · 1:05:00")
-        #expect(read(ActivityInvitesTexts.shared.summary(invite: invites(state)[0], units: .Imperial)) == "20.13 mi · 1:05:00")
-        #expect(state.offersDecline)
-        #expect(invites(state).allSatisfy { state.canAnswer(invite: $0) })
-        #expect(!state.showsDeclinedNote)
-        #expect(state.notice == nil)
+    // MARK: The Inbox (graph/people-inbox), which holds the invites list and the follow requests
+
+    @Test func theInboxLeadsWithWhatsWaiting() throws {
+        let state = try #require(Samples.inbox["loaded"])
+        #expect(state.waiting == 3)
+        #expect(read(InboxTexts.shared.waiting(count: state.waiting)) == "3 waiting")
+        #expect(read(InboxTexts.shared.title) == "Inbox")
+        #expect(read(InboxTexts.shared.subtitle) == "Requests and invites")
+        #expect(state.showsRequests && state.showsInvites && state.showsDeclined)
+        #expect(state.pendingRequests.elements(as: ProfileViewBasic.self).map { AppPackage.getShownName($0) } == ["Carol", "Fay"])
+        let invite = try #require(state.pendingInvites.elements(as: InviteView.self).first)
+        #expect(read(InboxTexts.shared.inviteTitle(invite: invite)) == "Gravel loop")
+        #expect(read(InboxTexts.shared.inviteSummary(invite: invite, units: .Metric)) == "32.40 km · 1:05:00")
+        #expect(read(ActivityInvitesTexts.shared.from(invite: invite)) == "Bob added you")
+        #expect(state.declinedCount == 2)
+        #expect(read(InboxTexts.shared.declined(count: Int32(state.declinedCount))) == "Declined (2)")
+        #expect(state.offersDecline && state.notice == nil)
     }
 
-    @Test func noInvites() throws {
-        let state = try #require(Samples.activityInvites["empty"])
-        #expect(invites(state).isEmpty)
-        #expect(read(ActivityInvitesTexts.shared.empty(tab: .Pending)) == "No invites")
-        #expect(read(ActivityInvitesTexts.shared.empty(tab: .Declined)) == "No declined invites")
-        #expect(try #require(Samples.activityInvites["loading"]).invites.elements(as: InviteView.self).isEmpty)
+    @Test func nothingWaitingAndInvitesOnly() throws {
+        let none = try #require(Samples.inboxVariants["nothingWaiting"])
+        #expect(read(InboxTexts.shared.waiting(count: none.waiting)) == "Nothing waiting")
+        #expect(!none.showsRequests && !none.showsInvites && !none.showsDeclined)
+        let invitesOnly = try #require(Samples.inboxVariants["invitesOnly"])
+        #expect(!invitesOnly.showsRequests && invitesOnly.showsInvites)
     }
 
-    @Test func theDeclinedTab() throws {
-        let state = try #require(Samples.activityInvitesVariants["declined"])
-        #expect(read(ActivityInvitesTexts.shared.tab(tab: state.tab)) == "Declined")
-        #expect(titles(state) == ["Gravel loop"])
-        #expect(!state.offersDecline)
-        #expect(state.showsDeclinedNote)
-        let empty = try #require(Samples.activityInvitesVariants["declinedEmpty"])
-        #expect(invites(empty).isEmpty && !empty.showsDeclinedNote)
+    @Test func aFailedSectionStillShowsAndTheOtherLoads() throws {
+        let state = try #require(Samples.inboxVariants["invitesFailed"])
+        #expect(state.showsInvites && state.showsRequests)
+        #expect(state.pendingRequests.elements(as: ProfileViewBasic.self).count == 2)
     }
 
-    @Test func aDeclineInFlightAndAFailedOne() throws {
-        let state = try #require(Samples.activityInvitesVariants["answering"])
-        #expect(invites(state).map { state.canAnswer(invite: $0) } == [false, true])
-        #expect(error(state.notice)?.contains("reach the server") == true)
-        #expect(state.notice?.offersSignInAgain == false)
-    }
-
-    @Test func signInAgainToDecline() throws {
-        let state = try #require(Samples.activityInvitesVariants["needsSignIn"])
+    @Test func signingInAgainOfferedOnceAndNoDecline() throws {
+        let state = try #require(Samples.inboxVariants["needsSignIn"])
         #expect(!state.offersDecline)
         #expect(state.notice?.offersSignInAgain == true)
         #expect(error(state.notice)?.hasPrefix("Sign in again") == true)
     }
 
-    @Test func anInviteWithoutADistanceShowsItsTimeAlone() throws {
-        let state = try #require(Samples.activityInvitesVariants["noDistance"])
-        #expect(titles(state) == ["Trainer ride"])
-        #expect(read(ActivityInvitesTexts.shared.summary(invite: invites(state)[0], units: .Metric)) == "1:05:00")
+    @Test func anAnswerInFlightHoldsItsCardAlone() throws {
+        let state = try #require(Samples.inboxVariants["answering"])
+        let accounts = state.pendingRequests.elements(as: ProfileViewBasic.self)
+        #expect(accounts.map { state.canAnswer(account: $0) } == [false, true])
+        #expect(error(state.notice)?.contains("answer the follow request") == true)
+        #expect(read(InboxTexts.shared.wantsToFollow) == "Wants to follow you")
+        #expect(read(InboxTexts.shared.approve) == "Approve")
+        #expect(read(InboxTexts.shared.view) == "View")
     }
 
     private func invitees(_ state: AddPeopleState) -> [InviteeView] { state.invitees.elements(as: InviteeView.self) }
@@ -111,8 +103,9 @@ struct InviteListsTextTests {
     }
 
     @Test func theEventsCarryWhatSwiftHolds() throws {
-        let invite = invites(try #require(Samples.activityInvites["loaded"]))[0]
-        #expect(ActivityInvitesEvent.Open(invite: invite.uri).invite.value == invite.uri.value)
+        let inbox = try #require(Samples.inbox["loaded"])
+        let invite = try #require(inbox.pendingInvites.elements(as: InviteView.self).first)
+        #expect(InboxEvent.View(invite: invite.uri).invite.value == invite.uri.value)
         let invitee = invitees(try #require(Samples.addPeople["loaded"]))[0]
         #expect(AddPeopleEvent.Remove(invitee: invitee).invitee.invitee.did.value == "did:plc:bob")
     }

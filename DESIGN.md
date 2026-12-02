@@ -374,7 +374,9 @@ One form for every way an activity comes in: the Save step after a recording, Ma
 2. Photos, with Add up to the activity's limit.
 3. Strips for Sport, Title and description, Gear, and Who sees it, each summarising its value on one line.
 
-A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Built once in `:app-common-ui` (`ActivityForm`) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
+A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
+
+Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it.
@@ -382,21 +384,22 @@ A detail is in the same place in every one of them. Anything that only one entry
 - **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
 
 ### Person row
-Every list of people (search, followers, following, requests, invites, blocks) draws a person one way (`PersonRow`; iOS `PersonRowView`):
-- **Identity:** a 44px avatar, then the name in semibold with a small badge for the relationship (Mutual, Follows you, You follow) when the list isn't already sectioned by it, and the handle under it.
-- **What they do:** a line of their sports as icons, then their latest activity the viewer may see ("Ride yesterday, 42 km"), in ink muted. The line is left out when there's nothing the viewer may see.
-- **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following (quiet), Requested, or Unblock / Unmute on the block lists. Never a filled pill on every row.
+Every list of people (search, recent searches, followers, following, the Inbox's requests and invites, Join activity's inviter, blocks and mutes) draws a person one way (`PersonRow` in `:app-common-ui`; `PersonRow` in `iosApp/iosApp/Design`), over the rules in `:app-common-api`'s `app.people` (`Relationship`, `PeopleSections`, `PeopleTexts`):
+- **Identity:** a 44px avatar, then the name in semibold (up to two lines) and the handle under it. A small badge for the relationship (Mutual, Follows you, You follow) sits beside the name where the list doesn't already say it: in search results (whose You follow and Others don't tell a mutual or a follower apart), on the Inbox's cards and on Join activity's inviter. Follow lists, sectioned by it, and recent searches and the block lists show none. It goes under a long name rather than squeezing it.
+- **What they do:** a line of their sports as icons (at most four), then their latest activity the viewer may see ("Ride · 2 days ago · 42 km", in the viewer's units, whole from 10 km or mi and to one decimal below; without how long ago when the start isn't served), in ink muted. A number keeps its unit and each " ·" its part on one line, so the line wraps only between parts. The line is left out when there's nothing the viewer may see. Recent searches and the block lists show the sports without the latest activity; a block made on Bluesky says so there ("Blocked on Bluesky") in its place.
+- **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following and Requested (the same outline, the label in ink muted), with progress while it's written; Remove (a close icon) beside it on the athlete's own removable followers; Unblock / Unmute on the block lists (none on a block made on Bluesky); a recent search's remove (a close icon); none on Join activity's inviter, whose row opens nothing and whose line says "Added you to this activity". Never a filled pill on every row.
+- **In a card:** rows share a card, split by hairlines, each filling it to its edges (Card rows).
 
 ### Relationship sections
-A list of people the athlete is connected to is sectioned by how: Mutual, Follows you, You follow, then Others in search. Each section has a heading with its count, and an empty section is left out. A person moves sections on the next load, never while the athlete is looking.
+A list of people the athlete is connected to is sectioned by how: Followers and Following by Mutual, Follows you, You follow, then Others (no relation, and the athlete's own row); search results by You follow (mutuals too), then Others. Each section has a heading with its count of what's loaded ("Mutual (2)"), and an empty section is left out; the list's own total stays under the title. A person moves sections on the next load, never while the athlete is looking: following from a row changes its button only.
 
 ### Inbox
-Everything someone asks of the athlete (follow requests, activity invites, and any later kind) waits in one Inbox. It is reached from one entry on their own profile showing the combined count. The page follows Decisions lead:
-- a count of what's waiting;
-- a heading per kind over its decision cards: the person row, what they ask, then Decline (outlined) and the one filled action (Approve, View);
-- each kind's declined ones folded at the end.
+Everything someone asks of the athlete (follow requests, activity invites, and any later kind) waits in one Inbox (`InboxScreen`, `feature/inbox`). It is reached from one entry on their own profile showing the combined count ("Inbox (3)", or no number while nothing waits and they approve followers). The page follows Decisions lead:
+- a quiet lilac banner (a low-chroma primary tint, so a card's filled action stays the loudest violet) leading with what's waiting: the numeral at title size, then "waiting" in body, read aloud as one phrase ("3 waiting"), or "Nothing waiting";
+- a heading per kind over its decision cards: the person row, what they ask ("Wants to follow you", or the activity's title over its distance and time), then Decline (outlined) and the one filled action (Approve, View); each kind loads and fails on its own;
+- one Declined fold at the end, a strip with its count, holding both kinds' declined ones under their notes.
 
-A new kind of request joins the Inbox rather than getting its own page.
+A session that can't decline says so once at the top, with Sign in again, and its cards offer the filled action alone. A new kind of request joins the Inbox rather than getting its own page.
 
 ### Notices
 When the athlete is on a page for a reason (their session expired, the app needs new permissions, they just left, they must sign in again for something), the page says so in a notice: a card with a semibold title and one line in ink, with More for anything longer.

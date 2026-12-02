@@ -12,10 +12,12 @@ import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
+import io.github.solcott.activitytracker.lexicon.app.LatestActivity
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Instant
@@ -25,7 +27,11 @@ fun fakeProfileBasic(
     handle: String = handleOf(did),
     displayName: String? = displayNameOf(did),
     avatar: String? = null,
-): ProfileViewBasic = ProfileViewBasic(did, Handle(handle), displayName, avatar)
+    sports: List<String>? = null,
+    viewer: ProfileViewerState? = null,
+    latestActivity: LatestActivity? = null,
+): ProfileViewBasic =
+    ProfileViewBasic(did, Handle(handle), displayName, avatar, sports = sports, viewer = viewer, latestActivity = latestActivity)
 
 fun fakeProfile(
     did: Did = Fixed.ALICE,

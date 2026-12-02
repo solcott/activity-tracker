@@ -12,13 +12,15 @@ struct SearchSnapshotTests {
     nonisolated private static let searchSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let searchVariants = ["blank", "noMatch", "segments"]
+    nonisolated private static let searchVariants = ["blank", "recent", "noMatch", "segments"]
     nonisolated private static let leftElsewhereSamples = ["loaded", "checking", "everything", "rejoining", "rejoinFailed"]
 
     @Test(arguments: searchSamples + searchVariants)
     func athleteSearch(sample: String) throws {
         let state = try #require(Samples.athleteSearch[sample] ?? Samples.athleteSearchVariants[sample])
-        assertAppSnapshot(of: NavigationStack { AthleteSearchView(state: state).environment(\.tabRoot, true) }, named: sample)
+        assertAppSnapshot(
+            of: NavigationStack { AthleteSearchView(state: state).environment(\.tabRoot, true) }.environment(\.clock, Samples.clock),
+            named: sample)
     }
 
     @Test(arguments: leftElsewhereSamples)

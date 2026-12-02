@@ -75,6 +75,9 @@ object ActivityFormTags {
  * 3. strips for the [sport], the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]),
  *    each summarising its value on one line and opening in place.
  *
+ * A form whose activity takes no photos or description (Join activity's copy, feed/activity-invites) passes no [details]: it has no Photos
+ * card, and its title strip holds the title alone.
+ *
  * Anything only one entry needs (a file's From card, a duplicate notice) goes above the form, never inside it. An entry whose figures the
  * athlete types (Manual's distance, time and temperature) passes them as [figureFields], drawn in the figures card in their place. Every
  * change goes to the fields' own sinks.
@@ -83,7 +86,7 @@ object ActivityFormTags {
 fun ActivityForm(
     title: TextFieldState,
     titlePlaceholder: AppText?,
-    details: ActivityDetailsFields,
+    details: ActivityDetailsFields?,
     sport: ActivityFormSport?,
     modifier: Modifier = Modifier,
     figures: ImmutableList<LabeledText> = persistentListOf(),
@@ -95,7 +98,7 @@ fun ActivityForm(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
         if (map != null || figures.isNotEmpty() || figureFields != null) FiguresCard(figures, map, figureFields)
-        PhotosCard(details, enabled)
+        details?.let { PhotosCard(it, enabled) }
         var open by rememberSaveable { mutableStateOf<String?>(null) }
         fun toggle(strip: String) {
             open = if (open == strip) null else strip
@@ -124,11 +127,14 @@ private fun FiguresCard(
     fields: (@Composable ColumnScope.() -> Unit)?,
 ) {
     AppCard(Modifier.fillMaxWidth().testTag(ActivityFormTags.FIGURES)) {
-        map?.invoke()
-        fields?.let { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = it) }
-        if (figures.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+        // A column, so the map sits over the figures rather than under them (a card's surface stacks what it holds).
+        Column {
+            map?.invoke()
+            fields?.let { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = it) }
+            if (figures.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -184,20 +190,24 @@ private fun SportStrip(sport: ActivityFormSport, isOpen: Boolean, onToggle: () -
 private fun TitleStrip(
     title: TextFieldState,
     placeholder: AppText?,
-    fields: ActivityDetailsFields,
+    fields: ActivityDetailsFields?,
     isOpen: Boolean,
     enabled: Boolean,
     onToggle: () -> Unit,
 ) {
     val placeholderText = placeholder?.string()
+    val summary =
+        if (fields == null) ActivityFormTexts.titleSummary(title.text.toString(), placeholder)
+        else ActivityFormTexts.titleSummary(title.text.toString(), placeholder, fields)
     AppSummaryStrip(
-        ActivityFormTexts.titleTitle.string(),
-        ActivityFormTexts.titleSummary(title.text.toString(), placeholder, fields).string(),
+        (if (fields == null) ActivityFormTexts.titleOnlyTitle else ActivityFormTexts.titleTitle).string(),
+        summary.string(),
         isOpen = isOpen,
         onToggle = onToggle,
         rowModifier = Modifier.testTag(ActivityFormTags.TITLE),
     ) {
         ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = placeholderText, enabled = enabled)
+        if (fields == null) return@AppSummaryStrip
         ActivityDescriptionField(fields.description, enabled = enabled)
         fields.diveSite?.let { site ->
             AppTextField(

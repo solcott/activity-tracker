@@ -2,8 +2,9 @@ import IosShell
 import SwiftUI
 
 /// The Search tab's root (segments/segment-browse), drawn from the states `AthleteSearchPresenter` publishes: Athletes, Segments and Dive
-/// sites as a segmented choice, the list's first row; in Athletes mode the system's search field over the matching accounts, a page at a time, the prompt
-/// while nothing is typed and the message when nothing matched; in Segments mode the native segment browse (`SegmentBrowseView`), and in
+/// sites as a segmented choice, the list's first row; in Athletes mode the system's search field over the matching accounts, a page at a time,
+/// under You follow and Others with their counts, each a `PersonRow` with its follow action (graph/people-lists), the recent searches
+/// (graph/recent-searches) or else the prompt while nothing is typed, and the message when nothing matched; in Segments mode the native segment browse (`SegmentBrowseView`), and in
 /// Dive sites mode the native dive site browse (`DiveSiteBrowseView`), each of which the host runs as a screen this page's record embeds, so what it opens goes on the Search tab. What it says that follows a rule is Kotlin's (`AthleteSearchTexts`), shared with the Compose page. The query, the mode
 /// and the results are the presenter's, so they are kept while the athlete visits other tabs.
 struct AthleteSearchView: View {
@@ -16,6 +17,8 @@ struct AthleteSearchView: View {
     /// Where dive site browse's map was left, kept the same way (dive-sites/site-browse).
     @State private var sitesMap = SegmentsMapMemory()
     @Environment(\.hostRecord) private var record
+    @Environment(\.clock) private var clock
+    @Environment(\.stats) private var stats
 
     init(state: AthleteSearchState) {
         self.state = state
@@ -74,17 +77,30 @@ struct AthleteSearchView: View {
     private var athletes: some View {
         PagedList(
             state.results, of: ProfileViewBasic.self, errorKind: .SearchAthletes, id: { $0.did.value }, keepsTop: true,
-            retry: { send(AthleteSearchEvent.Retry.shared) }, loadMore: { send(AthleteSearchEvent.LoadMore.shared) }
+            sections: { _ in sections }, retry: { send(AthleteSearchEvent.Retry.shared) },
+            loadMore: { send(AthleteSearchEvent.LoadMore.shared) }
         ) {
             // The choice is the list's first row, scrolling under the large title as the feed's filters do.
             modes.listStatusRow()
-            // What to type, before anything is: a search that hasn't run has nothing else to show.
+            if let error = state.actionError {
+                ErrorMessage(error, layout: .row).listStatusRow()
+            }
+            if state.showsRecent {
+                recent
+            }
+            // What to type, before anything is and with no recent searches: a search that hasn't run has nothing else to show.
             if let prompt = AthleteSearchTexts.shared.prompt(state: state) {
                 EmptyMessage(prompt)
                     .padding(.vertical, 24).listStatusRow()
             }
         } row: { account in
-            AccountRow(account, opens: { send(AthleteSearchEvent.Open(did: account.did)) })
+            PersonRow(
+                account, badge: PeopleTexts.shared.searchBadge(account: account, viewer: state.follows.viewer),
+                activity: PeopleTexts.shared.latestActivity(account: account, now: clock.now, units: stats.units),
+                opens: { send(AthleteSearchEvent.Open(did: account.did)) }
+            ) {
+                PersonFollowButton(account: account, follows: state.follows)
+            }
         } empty: {
             if let empty = AthleteSearchTexts.shared.empty(state: state) {
                 EmptyMessage(empty)
@@ -96,6 +112,38 @@ struct AthleteSearchView: View {
         .follows(query, state: state.query)
     }
 
+    /// The results under You follow and Others, each in the search's order, as Kotlin sections them.
+    private var sections: [PagedSection<ProfileViewBasic>] {
+        state.sections.elements(as: PeopleGroup.self).map { group in
+            PagedSection(id: group.section.description, title: Text(group.title), items: group.accounts.elements(as: ProfileViewBasic.self))
+        }
+    }
+
+    /// The accounts opened from Search lately (graph/recent-searches), before typing: person rows without an activity line under Recent
+    /// with Clear, each with its remove.
+    private var recent: some View {
+        Section {
+            ForEach(state.recent.elements(as: ProfileViewBasic.self), id: \.did.value) { account in
+                PersonRow(account, opens: { send(AthleteSearchEvent.Open(did: account.did)) }) {
+                    AppIconButton(.close, label: AthleteSearchTexts.shared.removeRecent(account: account)) {
+                        send(AthleteSearchEvent.RemoveRecent(did: account.did))
+                    }
+                }
+            }
+        } header: {
+            HStack {
+                SectionHeader(Text(AthleteSearchTexts.shared.recent))
+                Spacer()
+                Button {
+                    send(AthleteSearchEvent.ClearRecent.shared)
+                } label: {
+                    Text(AthleteSearchTexts.shared.clearRecent).textCase(nil)
+                }
+                .font(.subheadline)
+            }
+        }
+    }
+
     private func send(_ event: any AthleteSearchEvent) {
         state.eventSink(event)
     }
@@ -104,13 +152,13 @@ struct AthleteSearchView: View {
 #if DEBUG
     #Preview("Search") {
         SamplePages(Samples.athleteSearch) { state in
-            NavigationStack { AthleteSearchView(state: state).environment(\.tabRoot, true) }
+            NavigationStack { AthleteSearchView(state: state).environment(\.tabRoot, true) }.environment(\.clock, Samples.clock)
         }
     }
 
     #Preview("Search, blank, no match and Segments") {
         SamplePages(Samples.athleteSearchVariants) { state in
-            NavigationStack { AthleteSearchView(state: state).environment(\.tabRoot, true) }
+            NavigationStack { AthleteSearchView(state: state).environment(\.tabRoot, true) }.environment(\.clock, Samples.clock)
         }
     }
 #endif

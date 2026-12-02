@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
@@ -38,7 +39,7 @@ internal fun JdbcTransaction.resolveShownActor(viewer: Did?, actor: String): Str
 internal fun JdbcTransaction.requireShownActor(viewer: Did?, actor: String): String =
     resolveShownActor(viewer, actor) ?: throw XrpcError(HttpStatusCode.BadRequest.value, "ActorNotFound", "Unknown actor $actor")
 
-/** Basic views of [dids], with each account's labels, in two queries. */
+/** Basic views of [dids], with each account's labels and listed sports, in two queries. */
 internal fun JdbcTransaction.basicProfiles(dids: Collection<String>, avatars: AvatarUrls): Map<String, ProfileViewBasic> {
     val distinct = dids.distinct()
     val labels = labelViews(distinct.associateWith { null })
@@ -52,6 +53,7 @@ internal fun JdbcTransaction.basicProfiles(dids: Collection<String>, avatars: Av
                     it[Actors.displayName],
                     avatars.url(it[Actors.did], it[Actors.avatarCid]),
                     labels[it[Actors.did]],
+                    sports = ProfileSportRules.decodeSports(it[Actors.sports]),
                 )
         }
 }

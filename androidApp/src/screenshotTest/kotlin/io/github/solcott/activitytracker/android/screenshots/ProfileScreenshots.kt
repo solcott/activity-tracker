@@ -33,4 +33,4 @@ private fun ProfileDetails(@PreviewParameter(ProfileDetailVariants::class) state
 }
 
 class ProfileDetailVariants :
-    OtherSamples<ProfileState>(ProfileSamples.variants.filterKeys { it in setOf("details", "followsYou", "ownDetails") })
+    OtherSamples<ProfileState>(ProfileSamples.variants.filterKeys { it in setOf("details", "followsYou", "ownDetails", "ownApproving") })
