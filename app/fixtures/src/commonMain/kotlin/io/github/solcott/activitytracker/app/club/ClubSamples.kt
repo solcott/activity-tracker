@@ -401,6 +401,8 @@ object ClubSettingsSamples {
         get() =
             persistentListOf(
                 ClubJoinRequest(fakeProfileBasic(Did("did:plc:dana")), "I ride Corner Canyon most mornings.", Fixed.NOW),
+                // No message: the card says "Wants to join".
+                ClubJoinRequest(fakeProfileBasic(Did("did:plc:erin")), null, Fixed.NOW),
             )
 
     private fun state(roles: List<String>, content: (ClubView) -> ContentState<ClubView?>) =

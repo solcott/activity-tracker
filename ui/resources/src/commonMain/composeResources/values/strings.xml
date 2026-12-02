@@ -3012,6 +3012,11 @@
     <string name="club_join_open">Anyone can join</string>
     <string name="club_join_approval">Approve requests</string>
     <string name="club_join_invite">Invite only</string>
+    <string name="club_join_open_line">People join at once, with no one to let them in.</string>
+    <string name="club_join_approval_line">People ask to join, and an owner, admin or moderator lets them in.</string>
+    <string name="club_join_invite_line">People join only when the club invites them.</string>
+    <string name="club_members_anyone_line">Anyone who can see the club sees who's in it.</string>
+    <string name="club_members_only_line">Only members see who's in it.</string>
     <string name="club_visibility_unlisted">Unlisted</string>
     <string name="club_visibility_private">Private</string>
     <string name="club_about">About</string>
@@ -3041,11 +3046,13 @@
     <string name="club_invite_people">Invite people</string>
     <string name="club_settings_profile">Profile</string>
     <string name="club_settings_name">Name</string>
+    <string name="club_settings_name_description">Name and description</string>
     <string name="club_settings_about">Description</string>
     <string name="club_settings_save">Save</string>
     <string name="club_settings_access">Access</string>
     <string name="club_settings_join">Who can join</string>
     <string name="club_settings_requests">Join requests</string>
+    <string name="club_settings_wants_to_join">Wants to join</string>
     <string name="club_settings_requests_none">No one is waiting to join.</string>
     <string name="club_settings_approve">Approve</string>
     <string name="club_settings_deny">Deny</string>
@@ -3067,7 +3074,8 @@
     <string name="club_app_access_off_title">Stop showing this club in Activity Tracker?</string>
     <string name="club_app_access_off_body">Its members, rules and private details stop showing in the app within a day, for everyone. No one is removed from the club, and you can turn it back on.</string>
     <string name="club_app_access_off">Stop showing</string>
-    <string name="club_settings_one_owner">You're the club's only owner. Hand it over before you leave.</string>
+    <string name="club_settings_one_owner">You're the only owner</string>
+    <string name="club_settings_one_owner_line">Hand the club over before you leave it.</string>
     <string name="club_settings_hand_over">Hand over the club</string>
     <string name="club_settings_hand_over_help">Make another member an owner, then stay on as an admin or leave.</string>
     <string name="club_hand_over_title">Hand %1$s to %2$s?</string>

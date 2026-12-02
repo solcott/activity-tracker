@@ -3,10 +3,12 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,24 +21,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.EmptyListText
+import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -49,9 +55,7 @@ import io.github.solcott.activitytracker.composeApp.resources.club_manage
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_about
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_access
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_add_rule
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_approve
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_delete_rule
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_deny
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_edit_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over_help
@@ -78,12 +82,15 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Manage club (clubs/club-page, design D9): Profile, Access, Join requests, Members & roles, Rules, Activity Tracker access and, for
  * owners, Hand over the club, each under its heading and shown only to the roles that can change it. A moderator sees only requests and
- * members.
+ * members. Profile and Access are cards of strips, one open at a time on the page; each request is a decision card, as the Inbox's.
  */
 @CircuitInject(ClubSettingsScreen::class, SessionScope::class)
 @Composable
 fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubSettingsEvent.Retry) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val toggle = { strip: String -> open = if (open == strip) null else strip }
+    // Edge to edge: every item pads itself to the 16dp gutter, as the club page's do, so a card isn't inset twice.
     ListScreen(
         title = stringResource(Res.string.club_manage),
         onBack = { state.eventSink(ClubSettingsEvent.Back) },
@@ -91,15 +98,24 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         errorKind = UiError.Kind.LoadClub,
         onRetry = retry,
         modifier = modifier,
+        edgeToEdge = true,
     ) { _ ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
         if (!state.canAct) {
             item(key = "session") { ClubSignInNote(state.signingIn, { state.eventSink(ClubSettingsEvent.SignInAsClub) }) }
         }
         state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
-        state.oneOwnerNote?.let { note -> item(key = "oneOwner") { ListNote(note.string()) } }
-        if (state.canEditClub) profile(state)
-        if (state.canEditAccess) access(state)
+        if (state.onlyOwner) {
+            item(key = "oneOwner") {
+                AppNotice(
+                    ClubSettingsTexts.oneOwnerTitle.string(),
+                    ClubSettingsTexts.oneOwnerLine.string(),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+        }
+        if (state.canEditClub) profile(state, open, toggle)
+        if (state.canEditAccess) access(state, open, toggle)
         requests(state)
         members(state)
         if (state.canEditClub) rules(state)
@@ -110,116 +126,128 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
     ClubSettingsDialogs(state)
 }
 
-private fun LazyListScope.profile(state: ClubSettingsState) {
+private const val PROFILE = "profile"
+private const val VISIBILITY = "visibility"
+private const val JOIN = "join"
+private const val MEMBERS = "members"
+
+/** Name and description as a strip opening to their fields and Save, then Edit profile for sports, home and photos. */
+private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "profile") {
         Section(stringResource(Res.string.club_settings_profile)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField(
-                    state.name,
-                    Modifier.fillMaxWidth(),
-                    label = stringResource(Res.string.club_settings_name),
-                    enabled = state.canAct,
-                )
-                AppTextField(
-                    state.about,
-                    Modifier.fillMaxWidth(),
-                    label = stringResource(Res.string.club_settings_about),
-                    enabled = state.canAct,
-                )
-                AppButton(
-                    onClick = { state.eventSink(ClubSettingsEvent.SaveProfile) },
-                    Modifier.align(Alignment.End),
-                    enabled = state.canAct && state.canSaveProfile,
+            AppStripCard {
+                AppSummaryStrip(
+                    ClubSettingsTexts.nameAndDescription.string(),
+                    state.name.text.toString(),
+                    open == PROFILE,
+                    { toggle(PROFILE) },
                 ) {
-                    Text(stringResource(Res.string.club_settings_save))
+                    AppTextField(
+                        state.name,
+                        Modifier.fillMaxWidth(),
+                        label = stringResource(Res.string.club_settings_name),
+                        enabled = state.canAct,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                    )
+                    AppTextField(
+                        state.about,
+                        Modifier.fillMaxWidth(),
+                        label = stringResource(Res.string.club_settings_about),
+                        enabled = state.canAct,
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
+                    )
+                    AppButton(
+                        onClick = { state.eventSink(ClubSettingsEvent.SaveProfile) },
+                        Modifier.align(Alignment.End),
+                        enabled = state.canAct && state.canSaveProfile,
+                    ) {
+                        Text(stringResource(Res.string.club_settings_save))
+                    }
                 }
+                AppStripDivider()
+                AppListRow(
+                    stringResource(Res.string.club_edit_profile),
+                    summary = stringResource(Res.string.club_edit_profile_summary),
+                    onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
+                    enabled = state.canAct,
+                    placement = HighlightPlacement.Fill,
+                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
+                )
             }
-            AppListRow(
-                stringResource(Res.string.club_edit_profile),
-                summary = stringResource(Res.string.club_edit_profile_summary),
-                onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
-                enabled = state.canAct,
-                trailing = { PlatformIcon(AppIcon.Chevron, null) },
-            )
         }
     }
 }
 
-private fun LazyListScope.access(state: ClubSettingsState) {
+/** Who can see the club, who can join and who can see members: each a strip naming the choice, opening to every choice and its meaning. */
+private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "access") {
+        val enabled = state.canAct && !state.saving
         Section(stringResource(Res.string.club_settings_access)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuField(
-                    shown = CreateClubTexts.visibility(state.visibility).string(),
-                    label = stringResource(Res.string.club_settings_visibility),
-                    items =
-                        state.visibilities
-                            .map { visibility ->
-                                AppMenuItem(CreateClubTexts.visibility(visibility).string(), checked = visibility == state.visibility) {
-                                    state.eventSink(ClubSettingsEvent.VisibilityChanged(visibility))
-                                }
-                            }
-                            .toImmutableList(),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.canAct && !state.saving,
-                )
-                MenuField(
-                    shown = ClubSettingsTexts.joinPolicy(state.joinPolicy).string(),
-                    label = stringResource(Res.string.club_settings_join),
-                    items =
-                        state.joinPolicies
-                            .map { policy ->
-                                AppMenuItem(ClubSettingsTexts.joinPolicy(policy).string(), checked = policy == state.joinPolicy) {
-                                    state.eventSink(ClubSettingsEvent.JoinPolicyChanged(policy))
-                                }
-                            }
-                            .toImmutableList(),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.canAct && !state.saving,
-                )
-                MenuField(
-                    shown = ClubSettingsTexts.membersVisibility(state.membersPublic).string(),
-                    label = stringResource(Res.string.create_club_members),
-                    items =
-                        listOf(true, false)
-                            .map { public ->
-                                AppMenuItem(ClubSettingsTexts.membersVisibility(public).string(), checked = public == state.membersPublic) {
-                                    state.eventSink(ClubSettingsEvent.MembersPublicChanged(public))
-                                }
-                            }
-                            .toImmutableList(),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.canAct && !state.saving,
-                )
+            AppStripCard {
+                AppSummaryStrip(
+                    stringResource(Res.string.club_settings_visibility),
+                    CreateClubTexts.visibility(state.visibility).string(),
+                    open == VISIBILITY,
+                    { toggle(VISIBILITY) },
+                ) {
+                    ChoiceOptions(
+                        ClubSettingsTexts.visibilityOptions,
+                        state.visibility,
+                        enabled = enabled,
+                        onSelect = { state.eventSink(ClubSettingsEvent.VisibilityChanged(it)) },
+                    )
+                }
+                AppStripDivider()
+                AppSummaryStrip(
+                    stringResource(Res.string.club_settings_join),
+                    ClubSettingsTexts.joinPolicy(state.joinPolicy).string(),
+                    open == JOIN,
+                    { toggle(JOIN) },
+                ) {
+                    ChoiceOptions(
+                        ClubSettingsTexts.joinOptions,
+                        state.joinPolicy,
+                        enabled = enabled,
+                        onSelect = { state.eventSink(ClubSettingsEvent.JoinPolicyChanged(it)) },
+                    )
+                }
+                AppStripDivider()
+                AppSummaryStrip(
+                    stringResource(Res.string.create_club_members),
+                    ClubSettingsTexts.membersVisibility(state.membersPublic).string(),
+                    open == MEMBERS,
+                    { toggle(MEMBERS) },
+                ) {
+                    ChoiceOptions(
+                        ClubSettingsTexts.membersOptions,
+                        state.membersPublicValue,
+                        enabled = enabled,
+                        onSelect = { state.eventSink(state.membersChosen(it)) },
+                    )
+                }
             }
         }
     }
 }
 
+/** The heading, then each request as its own decision card, 12dp apart. */
 private fun LazyListScope.requests(state: ClubSettingsState) {
-    item(key = "requests") {
-        Section(stringResource(Res.string.club_settings_requests), padded = false) {
+    item(key = "requestsHeader") {
+        Section(stringResource(Res.string.club_settings_requests)) {
             if (state.requests.isEmpty()) {
-                EmptyListText(stringResource(Res.string.club_settings_requests_none))
-            }
-            state.requests.forEach { request ->
-                val did = request.requester.did.value
-                PersonRow(request.requester, onClick = null)
-                request.message?.let { message ->
-                    Text(message, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.Deny(did)) }, enabled = state.canAct) {
-                        Text(stringResource(Res.string.club_settings_deny))
-                    }
-                    AppButton(onClick = { state.eventSink(ClubSettingsEvent.Approve(did)) }, enabled = state.canAct) {
-                        Text(stringResource(Res.string.club_settings_approve))
-                    }
+                AppCard(Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(Res.string.club_settings_requests_none),
+                        Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
+        }
+    }
+    state.requests.forEach { request ->
+        item(key = "request:${request.requester.did.value}") {
+            JoinRequestCard(state, request, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
         }
     }
 }
@@ -227,8 +255,14 @@ private fun LazyListScope.requests(state: ClubSettingsState) {
 private fun LazyListScope.members(state: ClubSettingsState) {
     if (state.members.isEmpty()) return
     item(key = "members") {
-        Section(stringResource(Res.string.club_settings_members), padded = false) {
-            state.members.forEach { member -> MemberRow(state, member) }
+        Section(stringResource(Res.string.club_settings_members)) {
+            // Person rows fill a strip card's width, split by hairlines (DESIGN.md "Person row").
+            AppStripCard(Modifier.fillMaxWidth()) {
+                state.members.forEachIndexed { index, member ->
+                    if (index > 0) AppStripDivider()
+                    MemberRow(state, member)
+                }
+            }
         }
     }
 }
@@ -262,30 +296,37 @@ private fun MemberRow(state: ClubSettingsState, member: ClubMemberView) {
 private fun LazyListScope.rules(state: ClubSettingsState) {
     item(key = "rules") {
         Section(stringResource(Res.string.club_settings_rules)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.rules.forEachIndexed { index, rule ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("${index + 1}. ${rule.title}", style = MaterialTheme.typography.titleSmall)
-                            Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        RuleMenu(state, rule.uri, first = index == 0, last = index == state.rules.lastIndex)
-                    }
-                }
-                AppTextField(state.ruleTitle, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_title))
-                AppTextField(state.ruleText, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_text))
-                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.editingRule != null) {
-                        AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.CancelRuleEdit) }) {
-                            Text(stringResource(Res.string.action_cancel))
+            AppCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    state.rules.forEachIndexed { index, rule ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("${index + 1}. ${rule.title}", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    rule.text,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            RuleMenu(state, rule.uri, first = index == 0, last = index == state.rules.lastIndex)
                         }
                     }
-                    AppButton(onClick = { state.eventSink(ClubSettingsEvent.AddRule) }, enabled = state.canAct && state.canAddRule) {
-                        Text(
-                            stringResource(
-                                if (state.editingRule != null) Res.string.club_settings_save_rule else Res.string.club_settings_add_rule,
-                            ),
-                        )
+                    AppTextField(state.ruleTitle, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_title))
+                    AppTextField(state.ruleText, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_text))
+                    Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.editingRule != null) {
+                            AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.CancelRuleEdit) }) {
+                                Text(stringResource(Res.string.action_cancel))
+                            }
+                        }
+                        AppButton(onClick = { state.eventSink(ClubSettingsEvent.AddRule) }, enabled = state.canAct && state.canAddRule) {
+                            Text(
+                                stringResource(
+                                    if (state.editingRule != null) Res.string.club_settings_save_rule
+                                    else Res.string.club_settings_add_rule,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -320,32 +361,35 @@ private fun LazyListScope.handOver(state: ClubSettingsState) {
     val candidates = state.handOverCandidates
     if (candidates.isEmpty()) return
     item(key = "handOver") {
-        Section(stringResource(Res.string.club_settings_hand_over), padded = false) {
-            candidates.forEach { member ->
-                PersonRow(member.actor, onClick = { state.eventSink(ClubSettingsEvent.HandOverTo(member.actor.did.value)) })
+        Section(stringResource(Res.string.club_settings_hand_over)) {
+            AppStripCard(Modifier.fillMaxWidth()) {
+                candidates.forEachIndexed { index, member ->
+                    if (index > 0) AppStripDivider()
+                    PersonRow(member.actor, onClick = { state.eventSink(ClubSettingsEvent.HandOverTo(member.actor.did.value)) })
+                }
             }
+            AppSectionFooter(stringResource(Res.string.club_settings_hand_over_help))
         }
-        AppSectionFooter(stringResource(Res.string.club_settings_hand_over_help))
     }
 }
 
-/** Delete club, for owners, at the foot of the page: a red action whose confirm names the club. */
+/** Delete club, for owners, at the foot of the page: the destructive outlined pill, what it deletes under it in full. */
 private fun LazyListScope.deleteClub(state: ClubSettingsState) {
     item(key = "delete") {
         Section(null) {
-            AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.AskDelete) }, enabled = !state.saving) {
-                Text(stringResource(Res.string.club_delete), color = MaterialTheme.colorScheme.error)
+            AppDestructiveButton(onClick = { state.eventSink(ClubSettingsEvent.AskDelete) }, enabled = !state.saving) {
+                Text(stringResource(Res.string.club_delete))
             }
+            AppSectionFooter(stringResource(Res.string.club_delete_help))
         }
-        AppSectionFooter(stringResource(Res.string.club_delete_help))
     }
 }
 
-/** A titled card, its heading 8dp above it; [padded] false lets a card of rows span it. */
+/** A group under its heading, at the page's 16dp gutter and 12dp from the next. */
 @Composable
-private fun Section(title: String?, padded: Boolean = false, content: @Composable () -> Unit) {
+private fun Section(title: String?, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         title?.let { AppSectionHeader(it) }
-        AppCard { Column(if (padded) Modifier.padding(16.dp) else Modifier) { content() } }
+        content()
     }
 }
