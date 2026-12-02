@@ -63,7 +63,7 @@ struct LineChartView: View, Equatable {
         // Each layer is its own typed builder: one builder holding them all took the type checker seconds, past CI's limit.
         Chart {
             backdropMarks()
-            breakMarks()
+            if interactive { breakMarks() }
             shadeMarks()
             lineMarks(points)
             otherLineMarks()
@@ -90,10 +90,13 @@ struct LineChartView: View, Equatable {
             }
         }
         .chartOverlay { proxy in
-            GeometryReader { geometry in
-                ChartBreakLabelsView(chart: chart, proxy: proxy, geometry: geometry)
+            // A sparkline draws no bands, as the shared chart draws none on one.
+            if interactive {
+                GeometryReader { geometry in
+                    ChartBreakLabelsView(chart: chart, proxy: proxy, geometry: geometry)
+                }
+                .allowsHitTesting(false)
             }
-            .allowsHitTesting(false)
         }
         .chartOverlay { proxy in
             if interactive {
