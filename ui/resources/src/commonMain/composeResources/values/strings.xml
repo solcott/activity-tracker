@@ -1475,6 +1475,8 @@
     <string name="record_save_step_title">Save activity</string>
     <string name="record_waiting_for_gps">Waiting for GPS. Start once it has a fix, or start without it.</string>
     <string name="record_start_without_gps">Start without GPS</string>
+    <string name="record_more_sports">More sports</string>
+    <string name="record_paused">Paused</string>
     <string name="record_save_ride">Save ride</string>
     <string name="record_save_run">Save run</string>
     <string name="record_save_activity">Save activity</string>
@@ -1557,8 +1559,8 @@
     <string name="import_select_all">Select all</string>
     <string name="import_deselect_all">Deselect all</string>
     <plurals name="import_batch_save">
-        <item quantity="one">Import %1$s activity</item>
-        <item quantity="other">Import %1$s activities</item>
+        <item quantity="one">Save %1$s</item>
+        <item quantity="other">Save %1$s</item>
     </plurals>
     <string name="import_dives_none">Import</string>
     <string name="import_batch_saving">Saving %1$s of %2$s…</string>
@@ -1747,6 +1749,7 @@
     <string name="uploads_import_of">of %1$s uploaded</string>
     <string name="uploads_needs_you">Needs you</string>
     <string name="uploads_by_month">By month</string>
+    <string name="uploads_import_activities">Activities</string>
     <string name="uploads_month_done">Uploaded</string>
     <string name="uploads_month_uploading">%1$s of %2$s uploaded</string>
     <string name="uploads_month_waiting">Waiting</string>

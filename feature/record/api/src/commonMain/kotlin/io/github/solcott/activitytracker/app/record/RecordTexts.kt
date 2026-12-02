@@ -24,15 +24,12 @@ enum class RecordAction {
     Save,
 }
 
-/** One control as the screen offers it: what it does and its label. An object, since a list of enums can't reach Swift. */
-@Immutable
-data class RecordControl(val action: RecordAction, val label: AppText) {
-    /** The main control is filled, the rest outlined (DESIGN.md "Live capture"). */
-    val filled: Boolean
-        get() = action in FILLED
-}
-
-private val FILLED = setOf(RecordAction.Start, RecordAction.Finish, RecordAction.Resume, RecordAction.SaveRide, RecordAction.Save)
+/**
+ * One control as the screen offers it: what it does, its label, and its weight. The main control is [filled], the rest outlined, and a
+ * [quiet] one (Discard) a text button in the error colour on its own line under the others (DESIGN.md "Live capture"). An object, since a
+ * list of enums can't reach Swift.
+ */
+@Immutable data class RecordControl(val action: RecordAction, val label: AppText, val filled: Boolean = false, val quiet: Boolean = false)
 
 /**
  * What the recording screen says and offers (record/gps-recording, record/record-screen-layout, dev/shared-display-text): its figures in
@@ -68,6 +65,12 @@ object RecordTexts {
 
     /** Said while Start waits for a fix. */
     val waitingForGps: AppText = AppText.named("record_waiting_for_gps")
+
+    /** The chip after Ready's recent sports that opens the full type picker. */
+    val moreSports: AppText = AppText.named("record_more_sports")
+
+    /** Said in the sheet while the recording is paused, with the time drawn muted; null otherwise. */
+    fun pausedNotice(state: RecordState): AppText? = AppText.named("record_paused").takeIf { state.phase == RecordPhase.Paused }
 
     val lapLabel: AppText = AppText.named("record_lap")
     val lapsTitle: AppText = AppText.named("record_laps")
@@ -192,7 +195,10 @@ object RecordTexts {
             RecordPhase.Paused -> listOf(RecordAction.Resume, RecordAction.Finish)
             RecordPhase.Finishing -> listOf(RecordAction.SaveRide, RecordAction.KeepGoing, RecordAction.Discard)
             RecordPhase.Save -> listOf(RecordAction.Save)
-        }.map { RecordControl(it, label(it, state.type.selected.sport)) }
+        }.mapIndexed { index, action ->
+            // The first is the main control; paused, Resume leads and Finish waits outlined beside it.
+            RecordControl(action, label(action, state.type.selected.sport), filled = index == 0, quiet = action == RecordAction.Discard)
+        }
 
     /** The one control the sheet keeps when pulled down: the first of [controls]. */
     fun mainControl(state: RecordState): RecordControl? = controls(state).firstOrNull()

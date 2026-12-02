@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,8 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -33,19 +37,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGpsStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.location.GpsSignal
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
@@ -74,30 +82,64 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
             RecordPhase.Finishing -> FinishSheet(state)
             else -> {
                 Timer(state)
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    RecordTexts.stats(state, units).forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-                }
+                // Pulled up, the tiles carry these figures.
                 if (detent == MapSheetDetent.Full) {
                     Tiles(state)
                     Laps(state)
+                } else {
+                    Figures(RecordTexts.stats(state, units).toImmutableList())
                 }
             }
         }
     }
 }
 
-/** Said in words in the sheet: the signal turning weak or lost, a recording offered back, a save that failed, a photo just taken. */
+/**
+ * The sheet's figures, three to a row, or two at large text sizes so a value keeps its unit. Each is the value over its label (DESIGN.md
+ * "Stat Block").
+ */
+@Composable
+internal fun Figures(figures: ImmutableList<LabeledText>, modifier: Modifier = Modifier) {
+    val perRow = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else figures.size.coerceAtLeast(1)
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = perRow,
+    ) {
+        figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+        // Keeps the last row's figures the width of the ones above.
+        repeat((perRow - figures.size % perRow) % perRow) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/**
+ * Said in words in the sheet: paused, the signal turning weak or lost (lost in an error banner with the slashed glyph), a recording offered
+ * back, a save that failed, a photo just taken.
+ */
 @Composable
 internal fun Notices(state: RecordState, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        RecordTexts.signalNotice(state)?.let {
-            val lost = state.signal == GpsSignal.Lost
+        RecordTexts.pausedNotice(state)?.let {
             Text(
                 it.string(),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (lost) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
+        }
+        RecordTexts.signalNotice(state)?.let {
+            if (state.signal == GpsSignal.Lost) {
+                LostBanner(it.string())
+            } else {
+                Text(
+                    it.string(),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (state.recovered) Text(RecordTexts.recovered.string(), style = MaterialTheme.typography.bodyMedium)
         if (state.saveFailed) Text(RecordTexts.saveFailed.string(), color = MaterialTheme.colorScheme.error)
@@ -117,7 +159,25 @@ internal fun Notices(state: RecordState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The 60sp time over its label. */
+/** The lost fix said in an error banner, the slashed glyph leading. */
+@Composable
+private fun LostBanner(text: String) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+            },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The words say it; the pill names the glyph already.
+            AppGpsStatus(GpsGlyph.Lost, Modifier.clearAndSetSemantics {})
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+        }
+    }
+}
+
+/** The 60sp time over its label, muted while paused. */
 @Composable
 internal fun Timer(state: RecordState) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -126,6 +186,7 @@ internal fun Timer(state: RecordState) {
             style = MaterialTheme.typography.displayLarge.copy(fontSize = 60.sp),
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
+            color = if (state.phase == RecordPhase.Paused) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
         )
         Text(
             RecordTexts.timeLabel.string(),
@@ -135,21 +196,23 @@ internal fun Timer(state: RecordState) {
     }
 }
 
-/** Before Start: the sport as chips with the full picker one tap away, and while there's no fix, that Start waits for one. */
+/**
+ * Before Start: while there's no fix, that Start waits for one, said first so it shows over the controls; then the athlete's recent sports
+ * as a few chips, with More sports opening the full picker.
+ */
 @Composable
 internal fun ReadySheet(state: RecordState, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ActivityTypePicker(state.type, enabled = RecordTexts.typeChangeable(state), outdoorOnly = true)
-        if (state.signal.searching) {
+        if (!state.hasPermission) {
+            Text(RecordTexts.locationOff.string(), style = MaterialTheme.typography.bodyMedium)
+        } else if (state.signal.searching) {
             Text(
                 RecordTexts.waitingForGps.string(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (!state.hasPermission) {
-            Text(RecordTexts.locationOff.string(), style = MaterialTheme.typography.bodyMedium)
-        }
+        RecentSportChips(state.type, RecordTexts.moreSports.string(), enabled = RecordTexts.typeChangeable(state))
     }
 }
 
@@ -163,9 +226,7 @@ internal fun FinishSheet(state: RecordState, modifier: Modifier = Modifier) {
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            RecordTexts.finishSummary(state, units).forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-        }
+        Figures(RecordTexts.finishSummary(state, units).toImmutableList())
         RecordTexts.photosTaken(state)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
         state.trim?.let { TrimOfferRow(it, onClick = { state.eventSink(RecordEvent.Trim) }, enabled = !state.saving) }
         state.error?.let { ErrorText(it) }
@@ -238,28 +299,35 @@ internal fun Laps(state: RecordState) {
 @Composable
 internal fun Controls(state: RecordState, detent: MapSheetDetent, send: (RecordAction) -> Unit) {
     val units = LocalUnitSystem.current
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (detent == MapSheetDetent.Peek) {
-                Text(
-                    RecordTexts.brief(state, units).string(),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                RecordTexts.mainControl(state)?.let { Control(it, state, send, Modifier.height(DOWN_CONTROL)) }
-                return@Row
-            }
-            if (detent == MapSheetDetent.Full && state.phase == RecordPhase.Recording) {
-                AppSecondaryButton(onClick = { state.eventSink(RecordEvent.Lap) }, modifier = Modifier.height(CONTROL).weight(1f)) {
-                    Text(RecordTexts.lapLabel.string())
+    // The sheet's own colour, so the controls read as part of it.
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        val controls = RecordTexts.controls(state)
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (detent == MapSheetDetent.Peek) {
+                    Text(
+                        RecordTexts.brief(state, units).string(),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    RecordTexts.mainControl(state)?.let { Control(it, state, send, Modifier.height(DOWN_CONTROL)) }
+                    return@Row
                 }
+                if (detent == MapSheetDetent.Full && state.phase == RecordPhase.Recording) {
+                    AppSecondaryButton(onClick = { state.eventSink(RecordEvent.Lap) }, modifier = Modifier.height(CONTROL).weight(1f)) {
+                        Text(RecordTexts.lapLabel.string())
+                    }
+                }
+                controls.filterNot { it.quiet }.forEach { Control(it, state, send, Modifier.height(CONTROL).weight(1f)) }
             }
-            RecordTexts.controls(state).forEach { Control(it, state, send, Modifier.height(CONTROL).weight(1f)) }
+            if (detent != MapSheetDetent.Peek) {
+                controls.filter { it.quiet }.forEach { Control(it, state, send, Modifier.fillMaxWidth().padding(top = 8.dp)) }
+            }
         }
     }
 }
@@ -267,7 +335,11 @@ internal fun Controls(state: RecordState, detent: MapSheetDetent, send: (RecordA
 @Composable
 internal fun Control(control: RecordControl, state: RecordState, send: (RecordAction) -> Unit, modifier: Modifier = Modifier) {
     val enabled = state.enabled(control.action)
-    if (control.filled) {
+    if (control.quiet) {
+        AppTextButton(onClick = { send(control.action) }, enabled = enabled, modifier = modifier) {
+            Text(control.label.string(), color = if (enabled) MaterialTheme.colorScheme.error else Color.Unspecified)
+        }
+    } else if (control.filled) {
         AppButton(onClick = { send(control.action) }, enabled = enabled, modifier = modifier) { Text(control.label.string()) }
     } else {
         AppSecondaryButton(onClick = { send(control.action) }, enabled = enabled, modifier = modifier) { Text(control.label.string()) }

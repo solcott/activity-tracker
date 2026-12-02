@@ -238,10 +238,12 @@ private struct RecordSheet: View {
                         case .Finishing: finishing
                         default:
                             timer
-                            CardStats(stats: texts.stats(state: state, units: stats.units))
+                            // Pulled up, the tiles carry these figures.
                             if height == .up {
                                 RecordTiles(state: state)
                                 RecordLaps(state: state)
+                            } else {
+                                RecordFigures(figures: texts.stats(state: state, units: stats.units))
                             }
                         }
                     }
@@ -253,13 +255,27 @@ private struct RecordSheet: View {
         }
     }
 
-    /// Said in words: the signal turning weak or lost, a recording offered back, a save that failed, a photo just taken.
+    /// Said in words: paused, the signal turning weak or lost (lost in an error banner with the slashed glyph), a recording offered
+    /// back, a save that failed, a photo just taken.
     @ViewBuilder private var notices: some View {
         let texts = RecordTexts.shared
+        if let paused = texts.pausedNotice(state: state) {
+            Text(paused).font(.headline).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+        }
         if let notice = texts.signalNotice(state: state) {
-            Text(notice)
-                .font(.subheadline)
-                .foregroundStyle(state.signal == .Lost ? Color.error : .secondary)
+            if state.signal == .Lost {
+                HStack(spacing: 12) {
+                    GpsStatus(.lost)
+                    Text(notice).font(.subheadline)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Color.error.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
+            } else {
+                Text(notice).font(.subheadline).foregroundStyle(.secondary)
+            }
         }
         if state.recovered { Text(texts.recovered).font(.subheadline) }
         if state.saveFailed { ErrorMessage(texts.saveFailed) }
@@ -280,6 +296,7 @@ private struct RecordSheet: View {
         VStack(spacing: 2) {
             Text(RecordTexts.shared.elapsed(state: state))
                 .font(.system(size: 60, weight: .semibold, design: .rounded))
+                .foregroundStyle(state.phase == .Paused ? .secondary : .primary)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -289,14 +306,15 @@ private struct RecordSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// While there's no fix, that Start waits for one, said first; then the recent sports as a few chips, More sports opening the full
+    /// picker.
     @ViewBuilder private var ready: some View {
-        ActivityTypeRow(field: state.type, enabled: RecordTexts.shared.typeChangeable(state: state), outdoorOnly: true)
-        if state.signal.searching {
-            Text(RecordTexts.shared.waitingForGps).font(.subheadline).foregroundStyle(.secondary)
-        }
         if !state.hasPermission {
             Text(RecordTexts.shared.locationOff).font(.subheadline)
+        } else if state.signal.searching {
+            Text(RecordTexts.shared.waitingForGps).font(.subheadline).foregroundStyle(.secondary)
         }
+        RecentSportChips(field: state.type, enabled: RecordTexts.shared.typeChangeable(state: state))
     }
 
     @ViewBuilder private var finishing: some View {
@@ -322,15 +340,15 @@ private struct RecordSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let main = texts.mainControl(state: state) { button(main) }
             } else if state.phase == .Finishing {
-                // Three answers don't fit a row: Save ride on its own, the other two under it.
+                // Save ride and Keep going side by side, Discard quiet under them.
                 let controls = texts.controls(state: state)
-                VStack(spacing: 12) {
-                    if let first = controls.first { button(first) }
-                    HStack(spacing: 12) { ForEach(controls.dropFirst(), id: \.action) { button($0) } }
+                VStack(spacing: 8) {
+                    HStack(spacing: 12) { ForEach(controls.filter { !$0.quiet }, id: \.action) { button($0) } }
+                    ForEach(controls.filter(\.quiet), id: \.action) { button($0) }
                 }
             } else {
                 if height == .up && state.phase == .Recording {
-                    AppSecondaryButton(texts.lapLabel, wide: true) { state.eventSink(RecordEvent.Lap.shared) }
+                    AppSecondaryButton(texts.lapLabel, wide: true) { state.eventSink(RecordEvent.Lap.shared) }.tint(.primary)
                 }
                 ForEach(texts.controls(state: state), id: \.action) { button($0) }
             }
@@ -342,13 +360,92 @@ private struct RecordSheet: View {
 
     @ViewBuilder private func button(_ control: RecordControl) -> some View {
         Group {
-            if control.filled {
+            if control.quiet {
+                Button(role: .destructive) {
+                    perform(control.action)
+                } label: {
+                    Text(control.label)
+                }
+                .buttonStyle(.borderless)
+                .padding(.top, 4)
+            } else if control.filled {
                 AppButton(control.label, wide: true) { perform(control.action) }
             } else {
-                AppSecondaryButton(control.label, wide: true) { perform(control.action) }
+                // Violet is for the main control only (DESIGN.md "Live capture"): the others in ink.
+                AppSecondaryButton(control.label, wide: true) { perform(control.action) }.tint(.primary)
             }
         }
         .disabled(!state.enabled(action: control.action))
+    }
+}
+
+/// The sheet's figures in a row, or two to a row at accessibility sizes so a value keeps its unit.
+private struct RecordFigures: View {
+    let figures: [LabeledText]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 12) {
+                ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
+                    StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
+                }
+            }
+        } else {
+            CardStats(stats: figures)
+        }
+    }
+}
+
+/// Record's Ready step: the athlete's few recent outdoor sports as chips, the chosen one filled, then More sports opening the full
+/// picker (`ActivityTypeField.recentChoices`).
+private struct RecentSportChips: View {
+    let field: ActivityTypeField
+    let enabled: Bool
+    @State private var choosing = false
+
+    var body: some View {
+        FlowRow {
+            ForEach(field.recentChoices(outdoorOnly: true, count: 4), id: \.key) { type in
+                let chosen = type.key == field.selected.key
+                AppChip(filled: chosen) {
+                    field.eventSink(ActivityTypeEvent.Select(type: type))
+                } label: {
+                    Label {
+                        Text(LabelText.shared.activityType(type: type))
+                    } icon: {
+                        SportIcon(type, size: 16)
+                    }
+                }
+                .tint(chosen ? .accentColor : .primary)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+            AppChip(filled: false) {
+                choosing = true
+            } label: {
+                Label {
+                    Text(RecordTexts.shared.moreSports)
+                } icon: {
+                    Image(systemName: "chevron.down")
+                }
+                .labelStyle(TrailingIconLabelStyle())
+            }
+            .tint(.primary)
+        }
+        .disabled(!enabled)
+        .sheet(isPresented: $choosing) {
+            ActivityTypeSheet(field: field, outdoorOnly: true)
+        }
+    }
+}
+
+/// A label with its icon after the title, as a chip that opens something shows its chevron.
+private struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.title
+            configuration.icon.font(.caption.weight(.semibold))
+        }
     }
 }
 

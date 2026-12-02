@@ -26,6 +26,15 @@ data class ActivityTypeField(
     /** The quick row as the picker offers it: [outdoorOnly] leaves out types that can't use GPS, for recording. */
     fun offeredQuickTypes(outdoorOnly: Boolean): List<ActivityType> = quickTypes.filter { !(outdoorOnly && SportCatalog.isIndoor(it)) }
 
+    /**
+     * The few chips Record's Ready step offers ([count], most recent first, [outdoorOnly] as for [offeredQuickTypes]), with the full picker
+     * one tap away. The chosen type is always among them: a type picked from the full picker takes the last chip, so the others don't move.
+     */
+    fun recentChoices(outdoorOnly: Boolean, count: Int = RECENT_CHOICES): List<ActivityType> {
+        val recent = offeredQuickTypes(outdoorOnly).take(count)
+        return if (selected in recent) recent else recent.take(count - 1) + selected
+    }
+
     /** The categories the picker lists, the athlete's most tracked first, with the types [matches] keeps ([SportTypeGroups.matching]). */
     fun groups(outdoorOnly: Boolean, matches: (ActivityType) -> Boolean): ImmutableList<SportTypeGroup> =
         SportTypeGroups.matching(outdoorOnly, usage, matches)
@@ -34,6 +43,8 @@ data class ActivityTypeField(
     fun groups(query: String, source: TextSource, outdoorOnly: Boolean): ImmutableList<SportTypeGroup> =
         SportTypeGroups.matching(query, source, outdoorOnly, usage)
 }
+
+private const val RECENT_CHOICES = 4
 
 sealed interface ActivityTypeEvent {
     data class Select(val type: ActivityType) : ActivityTypeEvent
