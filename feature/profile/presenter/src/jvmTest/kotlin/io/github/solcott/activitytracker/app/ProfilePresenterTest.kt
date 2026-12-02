@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
@@ -211,7 +212,8 @@ class ProfilePresenterTest {
     private lateinit var activities: ActivityRepository
 
     private suspend fun presenter(actor: String = "did:plc:bob"): @Composable () -> ProfileState {
-        val (db, _, clients) = signedInTestSession(http, did = alice, labelerDid = Did("did:plc:labeler"))
+        val session = signedInTestSession(http, did = alice, labelerDid = Did("did:plc:labeler"))
+        val (db, _, clients) = session
         val localLikes = LocalLikes()
         val feed = FeedRepository(db, clients, localLikes, Logger)
         val zones = TestZones(db, clients)
@@ -244,8 +246,22 @@ class ProfilePresenterTest {
         val invites = ActivityInvitesRepository(clients, activities, feed, Clock.System, Logger)
         val names = SegmentNames(clients, zones.writer, zones.outbox, Clock.System, feed.localPosts)
         val quotes = QuotePosts(clients, zones.writer, zones.outbox, Clock.System, feed)
+        val clubs = testClubRepository(session, http)
         return {
-            ProfilePresenter(ProfileScreen(actor), navigator, profiles, feed, activities, requests, invites, blocks, reports, names, quotes)
+            ProfilePresenter(
+                ProfileScreen(actor),
+                navigator,
+                profiles,
+                feed,
+                activities,
+                requests,
+                invites,
+                blocks,
+                reports,
+                names,
+                quotes,
+                clubs,
+            )
         }
     }
 
