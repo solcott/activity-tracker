@@ -125,10 +125,9 @@ struct ClubSettingsView: View {
                 Section {
                     Toggle(isOn: Binding(get: { state.appAccess }, set: { send(ClubSettingsEvent.AppAccessChanged(on: $0)) })) {
                         Text(.clubSettingsAppAccess)
+                        Text(.clubSettingsAppAccessHelp)
                     }
                     .disabled(busy)
-                } footer: {
-                    Text(.clubSettingsAppAccessHelp)
                 }
             }
             if state.isOwner {

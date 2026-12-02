@@ -14,6 +14,8 @@ struct ClubPage: View {
                 page(club)
             }
         }
+        // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
+        .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
         .navigationTitle(state.view?.basic.displayName ?? String(localized: .clubTitle))
         .navigationBarTitleDisplayMode(.inline)
         .alert(Text(.clubLeaveTitle(state.view?.basic.displayName ?? "")), isPresented: $confirmingLeave) {
@@ -124,7 +126,8 @@ struct ClubPage: View {
     }
 
     /// The one way in or out, by membership (design D9): Join or Request to join as the primary; Requested with Cancel; a muted note
-    /// for an invite-only club; Accept invite and Decline; or a member's quiet Member menu holding Leave.
+    /// for an invite-only club; Accept invite and Decline; or a member's quiet Member menu holding Leave, after Invite people and
+    /// Manage club for owners, admins and moderators.
     @ViewBuilder
     private var mainAction: some View {
         let busy = state.acting
@@ -152,6 +155,18 @@ struct ClubPage: View {
             .disabled(busy)
         case .Member:
             Menu {
+                if state.canManage {
+                    Button {
+                        send(ClubEvent.InvitePeople.shared)
+                    } label: {
+                        Text(.clubInvitePeople)
+                    }
+                    Button {
+                        send(ClubEvent.Manage.shared)
+                    } label: {
+                        Text(.clubManage)
+                    }
+                }
                 Button(role: .destructive) {
                     confirmingLeave = true
                 } label: {
@@ -197,9 +212,11 @@ struct ClubPage: View {
                         if let summary = texts.summary(club: club) {
                             Text(summary).foregroundStyle(.secondary)
                         }
-                        Text(texts.members(club: club))
+                        if let members = state.membersText {
+                            Text(members)
+                        }
                         FlowRow(spacing: 6) {
-                            if let role = texts.role(club: club) { MarkBadge(text: role) }
+                            if let role = state.viewerRole { MarkBadge(text: role) }
                             MarkBadge(text: texts.joinPolicy(club: club))
                             if let visibility = texts.visibility(club: club) { MarkBadge(text: visibility) }
                         }

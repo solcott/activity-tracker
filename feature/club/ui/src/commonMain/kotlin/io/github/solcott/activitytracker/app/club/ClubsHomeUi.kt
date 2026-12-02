@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ClubRow
-import io.github.solcott.activitytracker.app.ui.EmptyListText
+import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -69,7 +69,8 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
             }
         }
         if (state.isNew) {
-            item(key = "empty") { EmptyListText(stringResource(Res.string.clubs_empty)) }
+            // Left-aligned and inset like the sections under it, which a centred EmptyListText isn't.
+            item(key = "empty") { ListNote(stringResource(Res.string.clubs_empty)) }
         } else {
             clubs("yours", Res.string.clubs_yours, state.clubs, open)
             if (state.clubs.isEmpty() && state.requested.isNotEmpty())

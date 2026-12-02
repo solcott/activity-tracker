@@ -2878,7 +2878,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turned off, the club's page, members and rules stop showing in the app within a day. Members stay members."
+            "value" : "When off, the club disappears from Activity Tracker within a day. No one is removed from the club."
           }
         }
       }

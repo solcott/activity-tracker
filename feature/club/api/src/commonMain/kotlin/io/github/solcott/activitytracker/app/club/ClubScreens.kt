@@ -158,6 +158,27 @@ data class ClubState(
             }
         }
 
+    /**
+     * The viewer's role badge in the header (Owner, Admin, Moderator), or null: none once they've left here, though the AppView may still
+     * list them until it catches up.
+     */
+    val viewerRole: AppText?
+        get() = content.data?.basic?.takeIf { joined != false }?.let { ClubTexts.role(it) }
+
+    /** "37 members", counting the viewer's own join or leave from this page, which the AppView's count shows only once it catches up. */
+    val membersText: AppText?
+        get() {
+            val club = content.data?.basic ?: return null
+            val served = club.viewer?.let { it.member || it.unconfirmed == true } ?: false
+            val count =
+                when {
+                    joined == true && !served -> club.memberCount + 1
+                    joined == false && served -> (club.memberCount - 1).coerceAtLeast(0)
+                    else -> club.memberCount
+                }
+            return AppText.count("club_members", count)
+        }
+
     /** Whether the Member menu offers Invite people and Manage club: to owners, admins and moderators. */
     val canManage: Boolean
         get() = isMember && content.data?.basic?.viewer?.roles.orEmpty().any { it in ClubRole.MANAGERS }

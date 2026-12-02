@@ -11,6 +11,8 @@ struct ClubsHomeView: View {
         ContentStateView(state.content, errorKind: .LoadClubs, retry: { send(ClubsHomeEvent.Retry.shared) }) {
             list(state.clubs.elements(as: ClubViewBasic.self), nearby: state.nearby.elements(as: ClubViewBasic.self))
         }
+        // Reloads the clubs, invites and requests: an invite or an approval arrives from someone else.
+        .pullToRefresh(refreshing: refreshing(state.content, .LoadClubs)) { send(ClubsHomeEvent.Retry.shared) }
         .pageTitle(Text(.clubsTitle)) {
             // Create club, the tab's one primary action, in the toolbar as iOS places it (design D9).
             AppIconButton(.add, label: .clubsCreate) { send(ClubsHomeEvent.Create.shared) }
@@ -18,7 +20,8 @@ struct ClubsHomeView: View {
     }
 
     private func list(_ clubs: [ClubViewBasic], nearby: [ClubViewBasic]) -> some View {
-        List {
+        let requested = state.requested.elements(as: ClubViewBasic.self)
+        return List {
             RefreshStatusView(state: state.content, errorKind: .LoadClubs) { send(ClubsHomeEvent.Retry.shared) }
                 .listStatusRow()
             if let invites = state.invitesText {
@@ -31,11 +34,12 @@ struct ClubsHomeView: View {
             }
             if state.isNew {
                 EmptyMessage(.clubsEmpty).listStatusRow()
-            } else {
+            } else if !clubs.isEmpty || !requested.isEmpty {
+                // Only with something under it: with just invites waiting, no empty "Your clubs" heading (as the shared page does).
                 Section {
                     ForEach(clubs, id: \.did.value) { club in ClubRow(club: club) { send(ClubsHomeEvent.Open(club: club.did.value)) } }
                     // Clubs asked to join, marked Pending until the club answers.
-                    ForEach(state.requested.elements(as: ClubViewBasic.self), id: \.did.value) { club in
+                    ForEach(requested, id: \.did.value) { club in
                         ClubRow(club: club) {
                             send(ClubsHomeEvent.Open(club: club.did.value))
                         } trailing: {

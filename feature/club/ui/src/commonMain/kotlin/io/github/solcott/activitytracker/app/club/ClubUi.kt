@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AccountRow
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
@@ -146,7 +147,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
 private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) {
     item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-    item(key = "header") { Header(club, state.mosaic) }
+    item(key = "header") { Header(club, state.mosaic, state.membersText, state.viewerRole) }
     item(key = "action") { MainAction(state, leave) }
     state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
     state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
@@ -275,7 +276,7 @@ private fun Muted(text: String) {
  * to join and, for a non-public club, its visibility. Without a mosaic the avatar sits beside the name in a plain card.
  */
 @Composable
-private fun Header(club: ClubView, mosaic: ClubMosaic?) {
+private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, role: AppText?) {
     val basic = club.basic
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         if (mosaic != null) {
@@ -303,9 +304,9 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?) {
                     ClubTexts.summary(basic)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(ClubTexts.members(basic).string(), style = MaterialTheme.typography.bodyMedium)
+                    members?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ClubTexts.role(basic)?.let { MarkBadge(it.string()) }
+                        role?.let { MarkBadge(it.string()) }
                         MarkBadge(ClubTexts.joinPolicy(basic).string())
                         ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
                     }

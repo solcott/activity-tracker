@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -112,16 +113,17 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         if (state.canEditClub) {
             rules(state)
             item(key = "appAccess") {
-                Section(null) {
+                // A Fill row needs the card padded 16dp at its sides, as AppStripCard is; Section's unpadded card put it on the edges.
+                AppStripCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                     AppSwitchRow(
                         stringResource(Res.string.club_settings_app_access),
+                        summary = stringResource(Res.string.club_settings_app_access_help),
                         checked = state.appAccess,
                         onCheckedChange = { state.eventSink(ClubSettingsEvent.AppAccessChanged(it)) },
                         enabled = state.canAct && !state.saving,
                         placement = HighlightPlacement.Fill,
                     )
                 }
-                AppSectionFooter(stringResource(Res.string.club_settings_app_access_help))
             }
         }
         if (state.isOwner) handOver(state)
