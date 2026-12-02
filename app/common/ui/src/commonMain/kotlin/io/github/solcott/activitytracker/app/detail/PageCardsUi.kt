@@ -202,11 +202,12 @@ private val SPARK_WIDTH = 104.dp
 private val SPARK_HEIGHT = 28.dp
 
 /**
- * [rows], a gear item's opening its page with [onOpenGear] when given, for a card padded only at its sides: a gear row's highlight fills
- * the card (DESIGN.md "Card rows"), and the first and last plain rows keep the same space from the card's edges as its inset gives it.
+ * [rows], a gear item's opening its page with [onOpenGear] when given: a gear row's highlight fills the card (DESIGN.md "Card rows"). In a
+ * card of rows padded only at its sides ([edges]), the first and last plain rows keep the same space from the card's edges as a gear row's
+ * inset gives it; in a padded card body they take none.
  */
 @Composable
-private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = null) {
+private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = null, edges: Boolean = false) {
     Column {
         rows.forEachIndexed { i, figure ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -219,7 +220,7 @@ private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = 
                         .highlightInset(compact = true, placement = HighlightPlacement.Fill),
                 )
             } else {
-                val edge = AppHighlight.CompactVertical
+                val edge = if (edges) AppHighlight.CompactVertical else 0.dp
                 FigureRow(figure, Modifier.padding(top = if (i == 0) edge else 0.dp, bottom = if (i == rows.lastIndex) edge else 0.dp))
             }
         }
@@ -232,7 +233,7 @@ fun TrainingLoadCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifi
     if (figures.isEmpty()) return
     Column(modifier) {
         AppSectionHeader(stringResource(Res.string.page_training_load))
-        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING)) { Rows(figures) } }
+        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING)) { Rows(figures, edges = true) } }
     }
 }
 
@@ -260,7 +261,7 @@ fun StatsList(
 private fun StatsGroupCard(group: StatsGroup, modifier: Modifier = Modifier, onOpenGear: ((String) -> Unit)? = null) {
     Column(modifier) {
         AppSectionHeader(groupTitle(group.kind))
-        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING)) { Rows(group.rows, onOpenGear) } }
+        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING)) { Rows(group.rows, onOpenGear, edges = true) } }
     }
 }
 
