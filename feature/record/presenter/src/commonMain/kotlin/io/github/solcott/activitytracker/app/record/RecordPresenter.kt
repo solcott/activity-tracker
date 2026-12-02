@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.record
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,9 +143,10 @@ fun RecordPresenter(
 
     val signal = GpsSignal.of(lastFix, now)
 
-    // A Start that asked for access starts once the first fix comes in.
-    LaunchedEffect(startOnFix, signal.searching, recording.status) {
-        if (!startOnFix) return@LaunchedEffect
+    // A Start that asked for access starts once the first fix comes in (after the composition that sees it, and only once: it clears
+    // startOnFix first).
+    SideEffect {
+        if (!startOnFix) return@SideEffect
         if (recording.status != RecordingState.Status.Idle) {
             startOnFix = false
         } else if (!signal.searching) {
