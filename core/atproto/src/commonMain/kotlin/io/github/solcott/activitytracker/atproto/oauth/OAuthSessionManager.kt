@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
  * ([pdsAuthenticator]). Every write of the session (a refresh, a nonce, signing in and signing out) runs under one lock, so none undoes
  * another.
  */
+@Suppress("TooManyFunctions") // One owner of the session, so every write of it runs under the one lock.
 class OAuthSessionManager(
     private val client: OAuthClient,
     private val store: OAuthStore,
@@ -55,12 +56,25 @@ class OAuthSessionManager(
         return request.authorizeUrl
     }
 
-    /** Completes sign-in from the redirect URI's query parameters. */
+    /**
+     * Returns the URL to open in a browser to create an account at [host] (auth/create-account). Throws [SignUpUnsupportedException] when
+     * the host can't sign someone up through OAuth.
+     */
+    suspend fun beginSignUp(host: String): String {
+        val request = client.startSignUp(host)
+        store.savePending(request.pending)
+        return request.authorizeUrl
+    }
+
+    /**
+     * Completes sign-in from the redirect URI's query parameters. A sign-up that fails to complete throws [SignUpNotFinishedException], so
+     * the athlete is told to sign in with their new handle.
+     */
     suspend fun completeSignIn(callback: Map<String, String>): OAuthSession {
         val state = callback["state"] ?: throw OAuthException("Missing state")
         val pending = store.loadPending(state) ?: throw OAuthException("No sign-in in progress for this state")
         try {
-            val session = client.completeAuthorization(pending, callback)
+            val session = authorized(pending, callback)
             mutex.withLock {
                 store.saveSession(session)
                 expired.value = null
@@ -71,6 +85,14 @@ class OAuthSessionManager(
             store.clearPending(state)
         }
     }
+
+    /** [pending]'s tokens, or for a sign-up whose account couldn't be kept, [SignUpNotFinishedException]. */
+    private suspend fun authorized(pending: PendingAuthorization, callback: Map<String, String>): OAuthSession =
+        try {
+            client.completeAuthorization(pending, callback)
+        } catch (e: OAuthException) {
+            throw if (pending.signUp) SignUpNotFinishedException(e) else e
+        }
 
     /**
      * Forgets the session, revoking its newest refresh token unless [revoke] is false (an [expired] session's is already dead). Waits for a
