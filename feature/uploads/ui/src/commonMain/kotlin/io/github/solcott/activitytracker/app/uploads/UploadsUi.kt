@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.composeApp.resources.uploads_clear
 import io.github.solcott.activitytracker.composeApp.resources.uploads_clear_description
 import io.github.solcott.activitytracker.composeApp.resources.uploads_empty
 import io.github.solcott.activitytracker.composeApp.resources.uploads_finished
+import io.github.solcott.activitytracker.composeApp.resources.uploads_import_activities
 import io.github.solcott.activitytracker.composeApp.resources.uploads_imports_paused
 import io.github.solcott.activitytracker.composeApp.resources.uploads_keep
 import io.github.solcott.activitytracker.composeApp.resources.uploads_needs_you
@@ -181,7 +182,18 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
             }
         }
     }
-    items(state.shownLive(group).filter { it.state != UploadState.Refused }, key = { "import:${group.id}:${it.id}" }) { ItemRow(it, state) }
+    val live = state.shownLive(group).filter { it.state != UploadState.Refused }
+    // Under the months, the activities get a heading of their own, so they don't read as the last month's.
+    if (months.size > 1 && (live.isNotEmpty() || group.finished.isNotEmpty())) {
+        item(key = "import:${group.id}:activities") {
+            Text(
+                stringResource(Res.string.uploads_import_activities),
+                Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+    }
+    items(live, key = { "import:${group.id}:${it.id}" }) { ItemRow(it, state) }
     if (state.showsShowAll(group)) {
         item(key = "import:${group.id}:showAll") {
             AppTextButton(onClick = { state.eventSink(UploadsEvent.ShowAll(group.id)) }) { Text(UploadImportTexts.showAll(group).string()) }

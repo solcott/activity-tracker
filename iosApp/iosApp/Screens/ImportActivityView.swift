@@ -439,10 +439,15 @@ struct DuplicateWarningView: View {
         let texts = ImportActivityTexts.shared
         let choices = texts.duplicateChoices(info: info)
         VStack(alignment: .leading, spacing: 8) {
-            Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
-                .font(.footnote)
-                .foregroundStyle(.error)
-                .fixedSize(horizontal: false, vertical: true)
+            // A status, not a failure (The Status Is Ink Rule): secondary after an icon.
+            Label {
+                Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
+            } icon: {
+                Image(.info)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             Picker(selection: Binding(get: { info.action }, set: onAction)) {
                 ForEach(choices, id: \.action) { choice in
                     Text(texts.action(action: choice.action)).tag(choice.action)

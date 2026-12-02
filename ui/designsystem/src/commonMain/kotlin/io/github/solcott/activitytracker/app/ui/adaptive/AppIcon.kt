@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,6 +75,8 @@ enum class AppIcon(
     Closed(MaterialIcons.Dangerous, "xmark.octagon.fill"),
     AddPhoto(Icons.Filled.Add, "photo.badge.plus"),
     Camera(MaterialIcons.PhotoCamera, "camera.fill"),
+    /** A note that informs, such as why an import looks like a duplicate, in ink muted beside its words. */
+    Info(Icons.Outlined.Info, "info.circle"),
     DropDown(Icons.Filled.ArrowDropDown, "chevron.up.chevron.down"),
     ExpandAll(MaterialIcons.UnfoldMore, "rectangle.expand.vertical"),
     Sort(MaterialIcons.SwapVert, "arrow.up.arrow.down"),

@@ -248,11 +248,11 @@ class UploadsTextsTest {
         val import = group(live = listOf(refused, uploadingOctober, waitingOctober), finished = listOf(doneSeptember), refused = 1)
 
         val months = UploadImportTexts.months(import)
-        assertEquals(listOf(9, 10), months.map { it.month.month.ordinal + 1 })
-        assertEquals(AppText.count("uploads_import_refused", 1), UploadImportTexts.monthState(months[0]))
+        assertEquals(listOf(10, 9), months.map { it.month.month.ordinal + 1 }, "newest first")
+        assertEquals(AppText.count("uploads_import_refused", 1), UploadImportTexts.monthState(months[1]))
         assertEquals(
             AppText.named("uploads_month_uploading", AppText.whole(0), AppText.whole(2)),
-            UploadImportTexts.monthState(months[1]),
+            UploadImportTexts.monthState(months[0]),
         )
         assertEquals(listOf(refused), UploadImportTexts.needsYou(import))
         assertTrue(UploadImportTexts.showsNeedsYou(import))

@@ -155,13 +155,13 @@ object UploadImportTexts {
     /** The line for activities skipped because their files couldn't be read again; null for none. */
     fun skipped(group: UploadImport): AppText? = count("uploads_import_skipped_reason", group.skipped)
 
-    /** The import's activities by the month they started (UTC), oldest first, with how far each month is. */
+    /** The import's activities by the month they started (UTC), newest first, with how far each month is. */
     fun months(group: UploadImport): List<UploadMonth> =
         (group.live + group.finished)
             .mapNotNull { item -> item.startedAt?.let { monthOf(it) to item } }
             .groupBy({ it.first }, { it.second })
             .entries
-            .sortedBy { it.key }
+            .sortedByDescending { it.key }
             .map { (month, items) ->
                 UploadMonth(
                     month = month,

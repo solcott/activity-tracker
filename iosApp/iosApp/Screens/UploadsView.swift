@@ -133,7 +133,12 @@ struct UploadsView: View {
                     }
                 }
             }
-            ForEach(state.shownLive(group: group).filter { $0.state != .Refused }, id: \.id) { itemRow($0) }
+            let live = state.shownLive(group: group).filter { $0.state != .Refused }
+            // Under the months, the activities get a heading of their own, so they don't read as the last month's.
+            if months.count > 1 && (!live.isEmpty || !group.finished.isEmpty) {
+                Text(.uploadsImportActivities).font(.subheadline.weight(.semibold))
+            }
+            ForEach(live, id: \.id) { itemRow($0) }
             if state.showsShowAll(group: group) {
                 Button {
                     send(UploadsEvent.ShowAll(batchId: group.id))

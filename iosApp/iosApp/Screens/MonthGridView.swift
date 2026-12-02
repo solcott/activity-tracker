@@ -90,7 +90,7 @@ private struct DayCell: View {
                 if end {
                     Capsule().fill(Color("AccentColor"))
                 } else if cell.inRange {
-                    Capsule().fill(Color(.secondarySystemFill))
+                    Capsule().fill(Color.secondaryContainer)
                 }
             }
             if marks != nil {

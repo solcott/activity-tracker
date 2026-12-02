@@ -33,6 +33,7 @@ enum AppIcon: CaseIterable {
     case closed
     case addPhoto
     case camera
+    case info
     case dropDown
     case expandAll
     case sort
@@ -83,6 +84,7 @@ enum AppIcon: CaseIterable {
         case .closed: "xmark.octagon.fill"
         case .addPhoto: "photo.badge.plus"
         case .camera: "camera.fill"
+        case .info: "info.circle"
         case .dropDown: "chevron.up.chevron.down"
         case .expandAll: "rectangle.expand.vertical"
         case .sort: "arrow.up.arrow.down"

@@ -359,7 +359,7 @@ object ImportActivityTexts {
         )
     }
 
-    /** "Save 3 activities", its progress while saving, or Import with nothing selected. */
+    /** "Save 3", its progress while saving, or Import with nothing selected. */
     fun saveBatch(state: ImportActivityState, batch: ImportBatch): AppText {
         val progress = batch.progress
         return when {

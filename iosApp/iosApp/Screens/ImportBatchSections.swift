@@ -27,7 +27,7 @@ struct ImportBatchSections: View {
                         .disabled(!enabled)
                 }
             }
-            .listRowBackground(Color(.secondarySystemFill))
+            .listRowBackground(Color.secondaryContainer)
         }
         DuplicateBannerSection(
             banner: state.duplicateCheck == .Done ? nil : texts.batchDuplicateBanner(state: state, batch: batch),
@@ -265,6 +265,8 @@ struct BatchSaveBar: View {
                 AppButton(texts.saveBatch(state: state, batch: batch)) {
                     state.eventSink(state.saveBatchEvent(source: CatalogText.shared))
                 }
+                .lineLimit(1)
+                .fixedSize()
                 .disabled(!state.canSaveBatch)
             }
             .padding(.horizontal, 16)
