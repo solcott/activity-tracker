@@ -204,9 +204,11 @@ Syncing a club it isn't granted gives one of two levels:
     5. Description
     6. Access (who can find it, who can join, who can see members)
   - Each strip's summary is its current choice, for example "Public · Approve requests · Members only".
-  - The Access choices are radio rows with one-line help.
+  - The Access choices are the app's pickers (a menu field on Android, desktop and web, `AppPickerRow` on iOS), with one line of help under who can find it.
   - "Create club" is primary and disabled until there is a name and a sport. A strip with an error opens itself, and on failure the form stays filled and shows a `UiError`.
 - **Invites.** Rows: club avatar and name, sports and place, an optional message and the expiry. An invite record does not name who sent it, so the row names the club only. Each row has Accept (primary) and Decline (text). Accepting opens the club page as a member.
+  - *Reading them:* the client lists its inbox's writers (`listWriters`, on its own PDS), then each club's `org.atgrp.invite`s with a member's credential, and names the clubs with `getClubViews`. Clubs the AppView doesn't serve the athlete (blocked, gone) are left out.
+  - *Declining* hides the invite on this account (`club_invites_hidden.<did>`). The participation scope can't delete a club's record from the inbox, so the invite stays there until it lapses or an admin revokes it.
 - **Club settings (owners and admins).**
   - A settings list in the `ui/settings-layout` split on wide windows. Each page shows only what the viewer's roles can change.
   - **Read and edit:** the Profile and Access pages reuse Create club's strips, and the club page's About card shows those strips' titles and summaries without the fold.
@@ -223,6 +225,19 @@ Syncing a club it isn't granted gives one of two levels:
 - **States everywhere:** content-loading (`ui/content-loading`), "Unavailable in Activity Tracker" (D4), limited clubs whose members aren't shared, and offline writes refused with a message. Club writes go straight to the host, not through the outbox.
 
 **Copy:** "Club", never "group", in the UI.
+
+### D10. Place search: through the AppView, Photon locally, a hosted provider after a written yes
+
+Create club's Home strip finds a place by name or by a pin on the map. Nothing in the app searched places before, and a search sends what the athlete types to whoever answers it, so:
+
+- **The client never calls a provider.** It calls `app.activitytracker.place.searchPlaces` on the AppView (service auth), which asks the configured provider and answers with up to ten places: a name ("Draper, Utah"), a point and, when the provider has one, a box. The provider sees the AppView's address and the typed text, never the athlete's IP or account. The AppView limits each athlete's searches, caches answers by query for a day, and logs no query text.
+- **US only for now** (`countrycode=us`), a setting rather than code.
+- **Providers sit behind one interface** (`PlaceSearch`), chosen by `PLACE_SEARCH_PROVIDER`:
+  - `photon`: a self-hosted [Photon](https://github.com/komoot/photon) (Apache-2.0, OSM data under ODbL) at `PHOTON_URL`. The local stack runs it as an opt-in compose profile (`places`) over GraphHopper's US dump (about 10.5 GB), fetched by `docker/scripts/fetch-photon.sh`; without it, search answers `PlaceSearchUnavailable`.
+  - `geoapify`: Geoapify's free plan (3,000 requests a day; production use allowed with "Powered by Geoapify" and OSM attribution; request bodies and IPs kept 24 hours). Its pages don't say whether results may be stored permanently, which a club's public profile does, so this adapter is switched on only after Geoapify confirms that in writing. Until then production runs Photon.
+  - Checked 2026-12-01 and ruled out at no cost: OpenCage (free trial is "testing only"; $50/month for production, permanent storage allowed), Stadia (free tier non-commercial; storing results needs the $80/month Standard plan), LocationIQ (storage terms contradict each other: stored "forever" but cached 48 hours on free accounts).
+- **The pin needs no provider.** The Home strip also offers "Pin on the map": a map with a fixed centre mark the athlete pans under, and the place's name typed by hand. When search is unavailable, the pin is the only way.
+- **What's stored** is the club's choice, rounded as `ClubPlace` requires (0.01°), and the name as chosen or typed. The page credits "© OpenStreetMap contributors" wherever a searched name shows.
 
 ## Risks / Trade-offs
 
@@ -242,4 +257,6 @@ Syncing a club it isn't granted gives one of two levels:
 ## Open Questions
 
 - The default club handle format: `name.clubs.<host>`, or a random slug when a name is taken. This can be settled when deploying. Any club can later switch to its own domain handle, and add-trail-stewards builds organization identity on that.
+- The form of the invite URI `requestJoin` takes. The lexicon says `at-uri`, but an inbox record's URI is a space record URI (`at:space/…`), which the client sends as written. Confirm against the host on the local stack (7.1).
+- Whether Geoapify allows storing a searched place permanently on its free plan (D10). Until it says yes in writing, production place search runs Photon.
 - The exact size cap for cover images: start with the spec's avatar limit (2 MB) and tune it later.

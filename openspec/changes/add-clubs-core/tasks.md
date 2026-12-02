@@ -30,15 +30,16 @@
 ## 5. Shared UI pieces and the Clubs tab
 
 - [x] 5.1 Run `impeccable shape`/`craft` for the club screens against the merged DESIGN.md, and record the surface brief in `.impeccable/surfaces/`. Verify that the brief exists and matches design.md D9.
-- [ ] 5.2 Add the club row and the header mosaic (cover plus home-area map) to `ui/adaptive` / `:app-common-ui` and `iosApp/iosApp/Design`, with design-gallery entries. Verify with screenshot tests in light and dark.
+- [x] 5.2 Add the club row and the header mosaic (cover plus home-area map) to `ui/adaptive` / `:app-common-ui` and `iosApp/iosApp/Design`, with design-gallery entries. Verify with screenshot tests in light and dark.
 - [x] 5.3 Scaffold `feature/club/{api,presenter,ui}` with the `new-screen` skill, add `TopLevelDestination.Clubs` and the routes `/club/{id}` and `/clubs/invites` in `AppLinkRoutes`. Verify with `checkModuleBoundaries`, `checkSwiftExportSources` and the deep-link tests.
 
 ## 6. Screens
 
 - [ ] 6.1 Clubs tab (invites row, My clubs, search entry, near you, Create, empty state). Verify with presenter tests, `:app-fixtures` samples, a screenshot test and `ContentLoadingConformanceTest`.
 - [ ] 6.2 Club page with the state-dependent main action, About, Rules, Members, limited and unavailable states, and the wide side pane. Verify with presenter tests for each membership state and screenshot tests at Compact and Expanded.
+- [x] 6.3a Place search (design D10): the `app.activitytracker.place.searchPlaces` lexicon, the AppView route with per-athlete limits and a day's cache behind `PlaceSearch` (a Photon adapter; Geoapify once it confirms storage), Photon as the `places` compose profile with `docker/scripts/fetch-photon.sh`, and the client read. Verify with AppView tests against a fake Photon and a repository test.
 - [ ] 6.3 Create club as summary strips, with the error-opens-strip behaviour and retry-safe create. Verify with presenter tests (disabled without name or sport, failure keeps input).
-- [ ] 6.4 Club search with the sport and Near me chips. Verify with presenter tests and a screenshot test.
+- [x] 6.4 Club search with the sport and Near me chips. Verify with presenter tests and a screenshot test.
 - [ ] 6.5 Invites list with accept and decline, and revocation by admins. Verify with presenter tests against a fake repository.
 - [ ] 6.6 Club settings in the settings split (profile, access, join requests, members & roles within `canAssign`, rules, the app-access switch with its warning), gated by role: owners also get admin and owner management, the one-owner note and Delete club, and moderators get only requests and members. Verify with presenter tests for the owner, admin and moderator views.
 - [ ] 6.7 Hand over the club: a member picker, a confirm sheet (stay admin or leave), the owner written before the caller's is removed, and the caller's group session dropped afterwards. Verify with presenter and repository tests for success, a failed promotion (caller stays owner), the last-owner refusal and the three-owner cap.
