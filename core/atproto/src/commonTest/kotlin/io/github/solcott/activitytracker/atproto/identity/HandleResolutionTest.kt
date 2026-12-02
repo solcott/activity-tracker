@@ -89,4 +89,21 @@ class HandleResolutionTest {
         dnsAnswers("v=spf1 -all", "did=did:plc:alice", "did=not-a-did")
         assertEquals(Did("did:plc:alice"), resolver.resolveHandle(handle))
     }
+
+    @Test
+    fun aHandleUnderAConfiguredSuffixIsAskedOfItsOwnResolver() = runTest {
+        // The local stack's club handles resolve only at the group host; everyone else's still at the usual resolver.
+        val clubs =
+            IdentityResolver(
+                network.client,
+                "https://plc.test",
+                "https://pds.test",
+                suffixResolvers = mapOf(".clubs.test" to "http://host.test"),
+            )
+        network.on("host.test/xrpc/com.atproto.identity.resolveHandle") { respondJson("""{"did":"did:plc:lonepeak"}""") }
+        resolverAnswers(HttpStatusCode.OK, """{"did":"did:plc:alice"}""")
+        assertEquals(Did("did:plc:lonepeak"), clubs.resolveHandle(Handle("lonepeak.clubs.test")))
+        assertEquals(Did("did:plc:alice"), clubs.resolveHandle(handle))
+        assertTrue(network.requests.none { it.url.host == "pds.test" && "clubs.test" in it.url.encodedQuery }, "the PDS isn't asked")
+    }
 }
