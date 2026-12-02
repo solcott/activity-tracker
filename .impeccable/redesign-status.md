@@ -33,7 +33,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | 5 | Gear | `GearListScreen`, `GearScreen`, `EditGearScreen`, `GearCollectionScreen`, `EditGearCollectionScreen`, `IgnoredSensorsScreen` | `gear-redesign` | not started | |
 | 6 | Map browse | `SegmentBrowseScreen`, `SegmentMapScreen`, `StarredSegmentsScreen`, `DiveSiteBrowseScreen`, `RouteMapScreen` | `map-browse-redesign` | not started | |
 | 7 | Places | `DiveSiteScreen`, `CreateDiveSiteScreen`, `CreateSegmentScreen`, `TrailReportsScreen`, `TrailPhotosScreen` | `places-redesign` | not started | |
-| 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `people-redesign` | direction chosen; design, specs and tasks not yet written | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`) |
+| 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `people-redesign` | direction chosen | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`) |
 | 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `signin-safety-redesign` | not started | |
 
 Split from group 1, building on its layouts (new behaviour, not layout):
