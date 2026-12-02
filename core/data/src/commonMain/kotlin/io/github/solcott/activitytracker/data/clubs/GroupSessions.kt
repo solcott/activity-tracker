@@ -98,6 +98,7 @@ class GroupSessions(
     private val clock: Clock,
     private val logger: Logger,
 ) {
+    private val log = logger.withTag("GroupSessions")
     private val mutex = Mutex()
     private val managers = mutableMapOf<Did, OAuthSessionManager>()
 
@@ -121,10 +122,17 @@ class GroupSessions(
         val (manager, session) = held(club)
         return try {
             block(XrpcClient(http, session.pdsUrl, manager.pdsAuthenticator))
-        } catch (e: OAuthException) {
-            throw refusedOr(club, e)
-        } catch (e: XrpcException) {
-            throw refusedOr(club, e)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            throw when (e) {
+                is CancellationException -> e
+                is OAuthException,
+                is XrpcException -> refusedOr(club, e)
+                else -> {
+                    // It never reached the host as an answer; say what, since the page only says the action failed.
+                    log.w(e) { "A call as $club failed before the host answered" }
+                    e
+                }
+            }
         }
     }
 
@@ -152,7 +160,7 @@ class GroupSessions(
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                logger.withTag("GroupSessions").w(e) { "Revoking the club session failed; dropping it anyway" }
+                log.w(e) { "Revoking the club session failed; dropping it anyway" }
             }
         }
         store.delete(account.did, club)
