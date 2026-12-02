@@ -1,11 +1,14 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /*
@@ -41,6 +45,28 @@ fun AppSecondaryButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     OutlinedButton(onClick, modifier, enabled = enabled, content = content)
+}
+
+/**
+ * An action that deletes or cuts someone off (Block, Leave, Discard; DESIGN.md "Destructive"): an outlined pill with its label and outline
+ * in the error colour, never filled, so it never takes the region's one filled action.
+ */
+@Composable
+fun AppDestructiveButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val error = MaterialTheme.colorScheme.error
+    OutlinedButton(
+        onClick,
+        modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = error),
+        border = BorderStroke(1.dp, if (enabled) error else error.copy(alpha = DISABLED_OUTLINE_ALPHA)),
+        content = content,
+    )
 }
 
 /** A low-emphasis action in running content: Retry, Cancel, Show likes. */
@@ -109,3 +135,6 @@ fun AppRepeatIconButton(
 
 private const val REPEAT_AFTER_MS = 350L
 private const val REPEAT_EVERY_MS = 90L
+
+/** A disabled destructive button's outline, as Material dims an outlined button's. */
+private const val DISABLED_OUTLINE_ALPHA = 0.12f
