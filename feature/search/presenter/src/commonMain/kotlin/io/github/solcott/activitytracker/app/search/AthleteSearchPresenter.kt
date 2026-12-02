@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.flow
 /** A recent search's write, keyed by account. */
 private data class RecordKey(val did: Did)
 
+/** A recent search's removal, keyed by account apart from its write, so a remove isn't dropped while the write runs. */
+private data class RemoveKey(val did: Did)
+
 /** How long typing must pause before a search runs, so each keystroke isn't a request. */
 internal val SEARCH_DEBOUNCE = 300.milliseconds
 
@@ -102,7 +105,7 @@ fun AthleteSearchPresenter(
             }
 
             is AthleteSearchEvent.RemoveRecent -> {
-                flights.launch(RecordKey(event.did)) { runSuspendCatching { recentSearches.remove(event.did) } }
+                flights.launch(RemoveKey(event.did)) { runSuspendCatching { recentSearches.remove(event.did) } }
             }
 
             AthleteSearchEvent.ClearRecent -> {
