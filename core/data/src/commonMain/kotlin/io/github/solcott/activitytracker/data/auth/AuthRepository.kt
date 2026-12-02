@@ -65,6 +65,9 @@ class AuthRepository(
     /** Returns the authorization URL to open in a browser. */
     suspend fun beginSignIn(handleOrDid: String): String = sessionManager.beginSignIn(handleOrDid)
 
+    /** Returns the authorization URL that creates an account at [host] (auth/create-account). */
+    suspend fun beginSignUp(host: String): String = sessionManager.beginSignUp(host)
+
     /** [callback] are the query parameters of the OAuth redirect. */
     suspend fun completeSignIn(callback: Map<String, String>): OAuthSession =
         sessionManager.completeSignIn(callback).also { lastEnd.value = null }

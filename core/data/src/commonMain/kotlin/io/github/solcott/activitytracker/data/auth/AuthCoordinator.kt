@@ -6,6 +6,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.identity.HandleNotFoundException
+import io.github.solcott.activitytracker.atproto.oauth.SignUpNotFinishedException
+import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.dataresult.DataError
@@ -39,6 +41,12 @@ class AuthCoordinator(
 
         data object Completing : Status
 
+        /**
+         * The host can't sign someone up through OAuth, so its own sign-up page was opened instead (auth/create-account): the athlete comes
+         * back and signs in with their new handle.
+         */
+        data object SignUpPageOpened : Status
+
         /** Sign-in failed at [stage], and why when the failure was classified ([reason]); the UI never shows the failure's own text. */
         data class Failed(val stage: Stage, val reason: DataError? = null) : Status
 
@@ -51,6 +59,9 @@ class AuthCoordinator(
 
             /** No account was found for the handle: a lookup answered that it points at no DID. */
             FindAccount,
+
+            /** A sign-up came back but its account couldn't be kept; the athlete signs in with their new handle (auth/create-account). */
+            FinishSignUp,
         }
     }
 
@@ -73,6 +84,27 @@ class AuthCoordinator(
             }
     }
 
+    /**
+     * Creates an account at [host], a PDS's URL, through OAuth `prompt=create`, with the same statuses as [signIn]. A host that can't do
+     * that gets [signUpPage] opened instead ([Status.SignUpPageOpened]).
+     */
+    suspend fun signUp(host: String, signUpPage: String) {
+        status.value = Status.Starting
+        runSuspendCatching {
+            try {
+                browser.open(auth.beginSignUp(host))
+                status.value = Status.WaitingForBrowser
+            } catch (_: SignUpUnsupportedException) {
+                browser.open(signUpPage)
+                status.value = Status.SignUpPageOpened
+            }
+        }
+            .onFailure {
+                log.w(it) { "Could not start sign-up" }
+                status.value = Status.Failed(Status.Stage.Start, it.toDataError())
+            }
+    }
+
     suspend fun handleRedirect(params: Map<String, String>) {
         status.value = Status.Completing
         runSuspendCatching {
@@ -81,7 +113,9 @@ class AuthCoordinator(
         }
             .onFailure {
                 log.w(it) { "Sign-in failed" }
-                status.value = Status.Failed(Status.Stage.Complete, it.toDataError())
+                status.value =
+                    if (it is SignUpNotFinishedException) Status.Failed(Status.Stage.FinishSignUp)
+                    else Status.Failed(Status.Stage.Complete, it.toDataError())
             }
     }
 
