@@ -93,8 +93,7 @@ object FeedTexts {
  */
 object FeedUploadTexts {
     /** "2 changes couldn't be published", while the server refused any; null otherwise. */
-    fun refused(uploads: UploadSummary): AppText? =
-        if (uploads.refused > 0) AppText.count("feed_rejected_changes", uploads.refused) else null
+    fun refused(uploads: UploadSummary): AppText? = AppText.countOrNull("feed_rejected_changes", uploads.refused)
 
     /**
      * What is uploading, by activity, while anything is: "Uploading 1 activity and 950 imported · 3 other changes". Imports the athlete

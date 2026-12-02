@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +18,6 @@ import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MonthGridCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
@@ -42,8 +40,6 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(ImportBatchScreen::class, SessionScope::class)
 @Composable
 fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.activities.canLoadMore) { state.eventSink(ImportBatchEvent.LoadMore) }
     val zone = LocalTimeZone.current
     val shown = state.shown
     val months = remember(shown, zone) { ImportBatchTexts.months(shown, zone) }
@@ -53,7 +49,8 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
         ListScreen(
             title = ImportBatchTexts.title(state).string(),
             onBack = { state.eventSink(ImportBatchEvent.Back) },
-            listState = listState,
+            canLoadMore = state.activities.canLoadMore,
+            onLoadMore = { state.eventSink(ImportBatchEvent.LoadMore) },
             sidePane = if (wide) ({ BatchGrid(state) }) else null,
         ) {
             errorItem(state.error)

@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_credit
 import kotlinx.collections.immutable.ImmutableList
@@ -36,7 +36,7 @@ actual fun RouteMapTile(polyline: String, height: Dp, gaps: ImmutableList<Int>?,
         RoutePreview(polyline, modifier, height, gaps)
         return
     }
-    val dark = isSystemInDarkTheme()
+    val dark = LocalDarkTheme.current
     val color = MaterialTheme.colorScheme.primary.toArgb()
     val density = LocalDensity.current.density
     val snapshot = remember(polyline, gaps, dark, color, density) { RouteSnapshot(polyline, gaps, dark, color, density) }

@@ -1,14 +1,11 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,19 +26,14 @@ import io.github.solcott.activitytracker.app.record.GearSheet
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.details_add_photos
-import io.github.solcott.activitytracker.composeApp.resources.details_dive_site_label
 import io.github.solcott.activitytracker.composeApp.resources.details_preparing_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_title_label
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -68,8 +60,8 @@ object ActivityFormTags {
 @Immutable class ActivityFormSport(val summary: AppText, val locked: Boolean = false, val content: @Composable ColumnScope.() -> Unit = {})
 
 /**
- * One activity form for every way an activity comes in (DESIGN.md "Activity form"; ui/card-pages): the Save step after a recording, Manual
- * activity, a single-file import, and Edit. In order:
+ * One activity form for the ways an activity comes in (DESIGN.md "Activity form"; ui/card-pages): the Save step after a recording, Manual
+ * activity and a single-file import. Edit activity still lays out [ActivityDetailsForm] until it is redesigned onto this one. In order:
  * 1. a card of the activity's [map] over its [figures] (figures only when it has no route);
  * 2. Photos, from [details], with Add up to the activity's limit;
  * 3. strips for the [sport], the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]),
@@ -155,20 +147,7 @@ private fun PhotosCard(fields: ActivityDetailsFields, enabled: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fields.media.forEachIndexed { index, media ->
-                    PhotoTile(media, onRemove = { fields.eventSink(DetailsEvent.RemoveMedia(index)) }, enabled = enabled)
-                }
-                if (fields.canAddMedia) {
-                    AddPhotosTile(
-                        stringResource(Res.string.details_add_photos),
-                        onClick = { picks.choose() },
-                        modifier = Modifier.testTag(ActivityFormTags.ADD_PHOTOS),
-                        enabled = enabled && !picks.preparing,
-                        preparing = picks.preparing,
-                    )
-                }
-            }
+            PhotoTilesRow(fields, picks, enabled, addModifier = Modifier.testTag(ActivityFormTags.ADD_PHOTOS))
             if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -209,16 +188,7 @@ private fun TitleStrip(
         ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = placeholderText, enabled = enabled)
         if (fields == null) return@AppSummaryStrip
         ActivityDescriptionField(fields.description, enabled = enabled)
-        fields.diveSite?.let { site ->
-            AppTextField(
-                site,
-                label = stringResource(Res.string.details_dive_site_label),
-                enabled = enabled,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                leadingIcon = { PlatformIcon(AppIcon.Location, contentDescription = null, size = 20.dp) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        fields.diveSite?.let { DiveSiteField(it, enabled = enabled) }
         fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
     }
 }

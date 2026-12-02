@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -200,21 +202,10 @@ private val PREVIEW_MAX_WIDTH = 900.dp
 /** The thresholds saving updates from the device's settings: "FTP: 231 → 240 W", or "Run · FTP: …" for a sport's override. */
 @Composable
 private fun ThresholdChanges(changes: ImmutableList<ThresholdChange>, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            ImportActivityTexts.thresholdsHeading.string(),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        changes.forEach { change ->
-            Text(
-                ImportActivityTexts.thresholdChange(change).string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+    AppBanner(AppBannerTone.Info, modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(ImportActivityTexts.thresholdsHeading.string(), style = MaterialTheme.typography.titleSmall)
+            changes.forEach { change -> Text(ImportActivityTexts.thresholdChange(change).string()) }
         }
     }
 }

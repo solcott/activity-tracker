@@ -304,6 +304,7 @@ Every background that changes on hover, press or selection, other than buttons, 
 - **Style** (`AppTextField`): Material's outlined text field, with the label floating in the stroke and supporting text below. On iOS, `AppTextField` shows a label, the field and explanatory text.
 - **Focus:** the stroke thickens and turns Ridgeline Violet.
 - **Error:** the stroke and supporting text turn Error. The text says what's wrong ("Enter a number").
+- **Searchable choice** (`SearchableMenuField`): a choice among many (a country, a time zone) is a field showing the chosen name; typing part of a name opens a menu of what matches, and closing it puts the chosen name back.
 
 ### Lists
 - **Style** (`AppListSection`, `AppListRow`): a titled group of rows under a section heading (below). A row has a title, an optional summary of its value, and a chevron when it opens something or a trailing control. On iOS, form rows keep the picker or toggle on one line at the trailing edge while the label wraps.
@@ -386,7 +387,7 @@ The list's main action then says what it will do in counts ("13 to save · 11 ne
 A read view and its edit form use the same anatomy, so a detail is in the same place in both. The read view's rows are the edit strips' title and summary without the fold: About on the profile mirrors Edit profile's strips, and Training zones mirrors the zone pages. On their own page, an owner whose detail or sports are empty sees an "Add…" row that opens the edit form; other viewers see nothing there. A read view's value wraps to the same two lines as the strip's summary.
 
 ### Activity form
-One form for every way an activity comes in: the Save step after a recording, Manual activity, a single-file import, and Edit activity. In order:
+One form for every way an activity comes in: the Save step after a recording, Manual activity, a single-file import, and, once it is redesigned, Edit activity, which still lays out the older `ActivityDetailsForm` (sharing its dive-site field and photo tiles, `DiveSiteField` and `PhotoTilesRow`). In order:
 1. A card of the map and figures (figures only when there's no route).
 2. Photos, with Add up to the activity's limit.
 3. Strips for Sport, Title and description, Gear, and Who sees it, each summarising its value on one line.
@@ -428,6 +429,12 @@ When the athlete is on a page for a reason (their session expired, the app needs
 **The Notice Is Ink Rule.** A notice (why the athlete is here, what a page's subject is) is a card in ink with at most one outlined action. Only a failure takes the error colour, and it shows under what failed. A notice replaces the page's intro and never moves the field or the main action.
 
 Built once per platform: `AppNotice` (`ui/adaptive`) and `NoticeCard` (`iosApp/iosApp/Design`; `framed: false` in a grouped form's row, which is the card already). Signing in again is the shared one (`SignInAgainCard`, which a list places with `signInAgainItem`; iOS `SignInAgainNoticeRow`): "New permissions needed", its line, the error's own words under More, and Sign in again. A list's other failures stay `ErrorText` / `ErrorMessage`.
+
+### Banners
+A tonal banner (`AppBanner`, `ui/adaptive`) says something about the work right under or around it that the athlete should know or decide while they're there: a file's time zone to choose, duplicates found, thresholds a save will update, a save that stopped, a lost GPS fix.
+- **Style:** full width, the theme's medium corners, 16px by 12px padding, the text in body size. Info is the secondary container with its ink; Error is the error container with its ink. No border, no shadow.
+- **Parts:** an optional leading glyph (the lost fix's), the text (and a field, when the banner asks for a choice), and at most one text button at the trailing edge (Review, Retry, Dismiss).
+- A banner is about the work in front of the athlete; why they're on the page at all is a notice (Notices), and a failure of one field shows under that field.
 
 ### Sign-in
 The first screen says what's different in three numbered promises (your activities live in your account, you choose who sees each part, leave any time), then the handle field and the filled Sign in, then "New to ATProto? Create an account" as a text link. A notice replaces the promises, and under an expiry or a sign-in-again notice the filled button reads "Sign in again". Every promise, like everything a sent report says happens next, states only what the specs guarantee.

@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.activityfile.ImportedDevices
 import io.github.solcott.activitytracker.activityfile.ImportedDive
 import io.github.solcott.activitytracker.activityfile.StreamBuilder
 import io.github.solcott.activitytracker.activityfile.TimeZones
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
@@ -270,14 +272,12 @@ data class ActivityDraft(
 
     companion object {
         /** Lexicon speeds are integer mm/s. */
-        private const val MM_PER_M = 1000
 
         /** Lexicon temperatures are integer tenths of a degree Celsius. */
         private const val TENTHS_PER_DEGREE = 10
         private const val TENTHS = 10
         private const val HUNDREDTHS = 100
         private const val J_PER_KJ = 1000.0
-        private const val SECONDS_PER_MINUTE = 60
         private const val MILLIS_PER_SECOND = 1000L
 
         /** The categories a GPS recording ([fromRecording]) has data in, offered before it has any: its start, its map and its speed. */

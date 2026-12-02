@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.text
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.units.DiveConversions
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_CM
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import kotlin.math.roundToLong
@@ -118,7 +119,7 @@ object StreamUnits {
     /** [value], in the unit [LineSeries] keeps [kind] in, in the viewer's units. */
     fun convert(kind: StreamKind, value: Double, units: UnitSystem): Double =
         when (kind) {
-            StreamKind.Speed -> value / MM_PER_M * SECONDS_PER_HOUR / UnitConversions.metersPerDistanceUnit(units)
+            StreamKind.Speed -> UnitConversions.toSpeedUnit(value, units)
             StreamKind.Temperature,
             StreamKind.CoreTemperature -> UnitConversions.toTemperatureUnit(value.roundToLong(), units)
             StreamKind.Elevation,
@@ -158,8 +159,5 @@ object StreamUnits {
     /** A pace axis label: [seconds] as a time, without its unit. */
     fun paceAxis(seconds: Double): AppText = AppText.written(StatText.duration(seconds.roundToLong()))
 
-    private const val MM_PER_M = 1000.0
-    private const val MM_PER_CM = 10.0
     private const val MM_PER_INCH = 25.4
-    private const val SECONDS_PER_HOUR = 3600.0
 }

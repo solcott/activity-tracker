@@ -13,6 +13,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.GrantFeature
@@ -128,7 +129,7 @@ fun LeavePresenter(
                             places = job.sharedPlaces().summary()
                             job.begin()
                         }
-                            .onFailure { error = UiError.of(UiError.Kind.StartLeave, it) }
+                            .onFailure { error = uiErrorOf(UiError.Kind.StartLeave, it) }
                     }
                 }
             LeaveEvent.Retry -> if (progress?.error != null) job.resume()

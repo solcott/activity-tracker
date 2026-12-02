@@ -41,6 +41,8 @@ import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGpsStatus
@@ -162,18 +164,13 @@ internal fun Notices(state: RecordState, modifier: Modifier = Modifier) {
 /** The lost fix said in an error banner, the slashed glyph leading. */
 @Composable
 private fun LostBanner(text: String) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-            },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // The words say it; the pill names the glyph already.
-            AppGpsStatus(GpsGlyph.Lost, Modifier.clearAndSetSemantics {})
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-        }
+    AppBanner(
+        AppBannerTone.Error,
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        // The words say it; the pill names the glyph already.
+        leading = { AppGpsStatus(GpsGlyph.Lost, Modifier.clearAndSetSemantics {}) },
+    ) {
+        Text(text)
     }
 }
 

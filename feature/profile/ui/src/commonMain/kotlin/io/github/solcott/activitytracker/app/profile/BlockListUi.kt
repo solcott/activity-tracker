@@ -1,13 +1,11 @@
 package io.github.solcott.activitytracker.app.profile
 
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.PeopleCard
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -21,14 +19,12 @@ import kotlinx.collections.immutable.toImmutableList
 @CircuitInject(BlockListScreen::class, SessionScope::class)
 @Composable
 fun BlockListUi(state: BlockListState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.accounts.canLoadMore) { state.eventSink(BlockListEvent.LoadMore) }
-
     ListScreen(
         title = BlockListTexts.title(state.kind).string(),
         onBack = { state.eventSink(BlockListEvent.Back) },
         modifier = modifier,
-        listState = listState,
+        canLoadMore = state.accounts.canLoadMore,
+        onLoadMore = { state.eventSink(BlockListEvent.LoadMore) },
         edgeToEdge = true,
     ) {
         errorItem(state.actionError, key = "action-error")

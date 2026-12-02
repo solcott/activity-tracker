@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.posts.PostCard
 import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
+import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
@@ -50,10 +51,8 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
@@ -75,10 +74,8 @@ import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -412,17 +409,12 @@ private fun BlockMuteMenu(
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
     }
     if (confirming) {
-        AppAlertDialog(
-            title = ProfileTexts.blockConfirmTitle(AppText.written(name)).string(),
-            message = ProfileTexts.blockConfirmMessage.string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(block, destructive = true) {
-                        confirming = false
-                        eventSink(ProfileEvent.ToggleBlock)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+        BlockConfirmDialog(
+            title = ProfileTexts.blockConfirmTitle(AppText.written(name)),
+            onBlock = {
+                confirming = false
+                eventSink(ProfileEvent.ToggleBlock)
+            },
             onDismiss = { confirming = false },
         )
     }

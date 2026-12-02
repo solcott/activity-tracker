@@ -50,7 +50,7 @@ object ImportActivityTexts {
         val parts =
             listOfNotNull(
                 AppText.named("import_before_save_zone").takeIf { batch.clocks.isNotEmpty() },
-                state.newDevices.cards.size.takeIf { it > 0 }?.let { AppText.count("import_before_save_devices", it) },
+                AppText.countOrNull("import_before_save_devices", state.newDevices.cards.size),
                 LabelText.visibility(state.visibility.activity),
             )
         return parts.reduce { line, next -> AppText.named("activity_form_line", line, next) }

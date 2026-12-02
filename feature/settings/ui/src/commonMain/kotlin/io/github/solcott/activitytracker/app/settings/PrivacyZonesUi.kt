@@ -22,9 +22,9 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.ui.CirclesMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
-import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -76,8 +76,7 @@ fun PrivacyZonesUi(state: PrivacyZonesState, modifier: Modifier = Modifier) {
             contentPadding = padding,
         ) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.needsSignIn) ErrorText(UiError(UiError.Kind.SignInAgain))
-                state.error?.let { ErrorText(it) }
+                state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(PrivacyZonesEvent.SignInAgain) }) }
                 if (state.zones == null) return@ReadableScrollColumn
                 // The open strip: a zone's index, HIDE_ENDS, or none.
                 var open by rememberSaveable { mutableStateOf<String?>(null) }

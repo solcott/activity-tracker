@@ -1,11 +1,9 @@
 package io.github.solcott.activitytracker.app.record
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -78,11 +78,13 @@ internal fun PreviewDuplicate(state: ImportActivityState, preview: ImportPreview
 @Composable
 internal fun DuplicatesBanner(banner: AppText?, check: DuplicateCheck, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     if (banner == null) return
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium).padding(12.dp)) {
-        Text(banner.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-        if (ImportActivityTexts.offersRetry(check) && onRetry != null) {
-            AppTextButton(onClick = onRetry) { Text(ImportActivityTexts.retry.string()) }
-        }
+    val retry = onRetry?.takeIf { ImportActivityTexts.offersRetry(check) }
+    AppBanner(
+        AppBannerTone.Error,
+        modifier,
+        action = retry?.let { { AppTextButton(onClick = it) { Text(ImportActivityTexts.retry.string()) } } },
+    ) {
+        Text(banner.string())
     }
 }
 

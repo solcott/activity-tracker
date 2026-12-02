@@ -37,8 +37,7 @@ object BatchCalendar {
         batch.shown.size.takeIf { it < batch.rows.size }?.let { MonthGrid.shown(it, batch.rows.size) }
 
     /** The banner over the grid while duplicates need a look: "3 duplicates need a look". */
-    fun duplicatesBanner(batch: ImportBatch): AppText? =
-        batch.duplicateCount.takeIf { it > 0 }?.let { AppText.count("import_duplicates_need_look", it) }
+    fun duplicatesBanner(batch: ImportBatch): AppText? = AppText.countOrNull("import_duplicates_need_look", batch.duplicateCount)
 
     val review: AppText = AppText.named("import_review")
 

@@ -119,11 +119,7 @@ internal fun PreviewPage(preview: ImportPreview, page: ActivityPageContent?, med
         HeroRow(page.hero)
         // A trim chosen before saving shows as the trim screen shows it: the cut dashed, the kept part over it (feed/activity-trim).
         preview.polyline?.let { ActivityMap(it, gaps = preview.polylineGaps, highlight = kept, cut = kept != null) }
-        page.mapMark?.let { CategoryLock(DetailCategory.MAP, it) }
-        if (medium) AvgMaxTable(page.avgMax)
-        TrainingLoadCard(page.trainingLoad)
-        page.charts?.let { charts -> PreviewCards(page.cards, charts, columns = if (medium) 2 else 1) }
-        StatsList(page.stats, columns = if (medium) 2 else 1)
+        PreviewRest(page, medium)
     }
 }
 

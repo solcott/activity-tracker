@@ -17,8 +17,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.SignInAgainNotice
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -30,7 +34,6 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_retry
-import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.leave_confirm
 import io.github.solcott.activitytracker.composeApp.resources.leave_confirm_label
 import io.github.solcott.activitytracker.composeApp.resources.leave_intro
@@ -149,10 +152,11 @@ private fun Confirm(state: LeaveState) {
     val body = MaterialTheme.typography.bodyMedium
     Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.needsSignInAgain) {
-            Text(stringResource(Res.string.leave_sign_in_again), style = body)
-            AppButton(onClick = { state.eventSink(LeaveEvent.SignInAgain) }, enabled = !state.starting) {
-                Text(stringResource(Res.string.action_sign_in_again))
-            }
+            SignInAgainNoticeUi(
+                SignInAgainNotice(UiError(UiError.Kind.SignInAgain), offersSignInAgain = true),
+                { state.eventSink(LeaveEvent.SignInAgain) },
+                more = stringResource(Res.string.leave_sign_in_again),
+            )
         } else {
             AppTextField(
                 state = state.confirmHandle,
@@ -172,7 +176,7 @@ private fun Confirm(state: LeaveState) {
         if (state.starting) {
             AppProgressIndicator(small = true)
         } else if (!state.needsSignInAgain) {
-            AppButton(onClick = { state.eventSink(LeaveEvent.Leave) }, enabled = state.canLeave) {
+            AppDestructiveButton(onClick = { state.eventSink(LeaveEvent.Leave) }, enabled = state.canLeave) {
                 Text(stringResource(Res.string.leave_confirm))
             }
         }

@@ -27,6 +27,8 @@ import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MonthGridCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
@@ -61,20 +63,12 @@ internal fun BatchGrid(state: ImportActivityState, batch: ImportBatch, enabled: 
 /** "3 duplicates need a look", with Review, which shows them. */
 @Composable
 internal fun DecisionsBanner(text: AppText, enabled: Boolean, onReview: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .padding(top = ITEM_GAP)
-            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
-            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    AppBanner(
+        AppBannerTone.Info,
+        Modifier.padding(top = ITEM_GAP),
+        action = { AppTextButton(onClick = onReview, enabled = enabled) { Text(BatchCalendar.review.string()) } },
     ) {
-        Text(
-            text.string(),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        AppTextButton(onClick = onReview, enabled = enabled) { Text(BatchCalendar.review.string()) }
+        Text(text.string())
     }
 }
 

@@ -185,7 +185,7 @@ object RecordTexts {
         )
 
     /** How many photos were taken on the way, for the Finish question; null for none. */
-    fun photosTaken(state: RecordState): AppText? = state.photoCount.takeIf { it > 0 }?.let { AppText.count("record_photos_count", it) }
+    fun photosTaken(state: RecordState): AppText? = AppText.countOrNull("record_photos_count", state.photoCount)
 
     /** The controls for the recording's phase, in order. Every one is held while the recording is being saved ([RecordState.saving]). */
     fun controls(state: RecordState): List<RecordControl> =

@@ -1,17 +1,18 @@
 package io.github.solcott.activitytracker.data.units
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import kotlin.math.roundToLong
 
 /** Conversions between the SI integers stored in records and display or input units. */
+@Suppress("TooManyFunctions") // A conversion per unit and direction, and a speed both as a record stores it and as a stream sample.
 object UnitConversions {
     const val METERS_PER_KM = 1000.0
     const val METERS_PER_MILE = 1609.344
     const val METERS_PER_FOOT = 0.3048
     const val METERS_PER_YARD = 0.9144
 
-    /** Record speeds are mm/s; record temperatures are tenths of °C. */
-    private const val MM_PER_M = 1000.0
-    private const val SECONDS_PER_HOUR = 3600.0
+    /** Record temperatures are tenths of °C. */
     private const val TENTHS_PER_DEGREE = 10.0
     private const val FAHRENHEIT_PER_CELSIUS = 1.8
     private const val FAHRENHEIT_OFFSET = 32.0
@@ -47,7 +48,11 @@ object UnitConversions {
         if (meters != null && seconds != null && seconds > 0) (meters * MM_PER_M / seconds).roundToLong() else null
 
     /** km/h, or mph for imperial. */
-    fun toSpeedUnit(mmPerSecond: Long, units: UnitSystem): Double = mmPerSecond / MM_PER_M * SECONDS_PER_HOUR / metersPerDistanceUnit(units)
+    fun toSpeedUnit(mmPerSecond: Long, units: UnitSystem): Double = toSpeedUnit(mmPerSecond.toDouble(), units)
+
+    /** km/h, or mph for imperial, from a speed in mm/s that need not be whole (a stream's sample). */
+    fun toSpeedUnit(mmPerSecond: Double, units: UnitSystem): Double =
+        mmPerSecond / MM_PER_M * SECONDS_PER_HOUR / metersPerDistanceUnit(units)
 
     fun celsiusToFahrenheit(celsius: Double): Double = celsius * FAHRENHEIT_PER_CELSIUS + FAHRENHEIT_OFFSET
 

@@ -9,4 +9,10 @@ class BlockTextsTest {
     fun theConfirmationNamesWhoIsBlocked() {
         assertEquals(AppText.named("block_confirm_title", AppText.written("Bob")), BlockTexts.confirmTitle(AppText.written("Bob")))
     }
+
+    @Test
+    fun theConfirmationSaysWhatBlockingDoesAndOffersBlock() {
+        assertEquals(AppText.named("block_confirm_message"), BlockTexts.confirmMessage)
+        assertEquals(AppText.named("action_block"), BlockTexts.confirmAction)
+    }
 }

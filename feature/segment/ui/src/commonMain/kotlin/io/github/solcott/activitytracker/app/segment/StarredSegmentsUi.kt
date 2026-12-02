@@ -4,29 +4,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
-import io.github.solcott.activitytracker.app.ui.errorItem
-import io.github.solcott.activitytracker.app.ui.errorText
 import io.github.solcott.activitytracker.app.ui.pagedRows
+import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.segment_unstar
@@ -40,22 +35,15 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(StarredSegmentsScreen::class, SessionScope::class)
 @Composable
 fun StarredSegmentsUi(state: StarredSegmentsState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.segments.canLoadMore) { state.eventSink(StarredSegmentsEvent.LoadMore) }
-
     ListScreen(
         title = stringResource(Res.string.starred_segments_title),
         onBack = { state.eventSink(StarredSegmentsEvent.Back) },
         modifier = modifier,
-        listState = listState,
+        canLoadMore = state.segments.canLoadMore,
+        onLoadMore = { state.eventSink(StarredSegmentsEvent.LoadMore) },
         edgeToEdge = true,
     ) {
-        state.signInError?.let { error ->
-            item(key = "sign-in") {
-                Text(errorText(error), Modifier.fillMaxWidth().padding(16.dp), color = MaterialTheme.colorScheme.error)
-            }
-        }
-        errorItem(state.actionError, key = "action-error")
+        signInAgainItem(state.actionError, state.needsSignIn) { state.eventSink(StarredSegmentsEvent.SignInAgain) }
         pagedRows(
             state.segments,
             UiError.Kind.LoadStarredSegments,

@@ -25,6 +25,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 class PrivacyZonesPresenterTest {
@@ -45,7 +46,7 @@ class PrivacyZonesPresenterTest {
         block: suspend ReceiveTurbine<PrivacyZonesState>.() -> Unit,
     ) {
         val repos = fixture.repos()
-        presenterTestOf({ PrivacyZonesPresenter(FakeNavigator(PrivacyZonesScreen), repos.privacy, tracker) }, block = block)
+        presenterTestOf({ PrivacyZonesPresenter(FakeNavigator(PrivacyZonesScreen), repos.privacy, tracker, repos.auth) }, block = block)
     }
 
     @Test
@@ -136,6 +137,18 @@ class PrivacyZonesPresenterTest {
             assertNull(loaded.zones, "unknown, not empty")
             assertNull(loaded.error)
             assertFalse(loaded.canEdit)
+            assertEquals(true, loaded.signInAgainNotice?.offersSignInAgain)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun signInAgainSignsOut() = runTest {
+        fixture.scope = "atproto transition:generic"
+        val repos = fixture.repos()
+        presenterTestOf({ PrivacyZonesPresenter(FakeNavigator(PrivacyZonesScreen), repos.privacy, FakeLocationTracker(), repos.auth) }) {
+            awaitUntil { it.needsSignIn }.eventSink(PrivacyZonesEvent.SignInAgain)
+            repos.auth.session.first { it == null }
             cancelAndIgnoreRemainingEvents()
         }
     }

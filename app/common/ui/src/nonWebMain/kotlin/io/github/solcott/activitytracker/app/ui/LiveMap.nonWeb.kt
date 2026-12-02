@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.style.BaseStyle
 
 @Composable
 actual fun LiveMap(
@@ -42,7 +40,7 @@ actual fun LiveMap(
         return
     }
     val color = MaterialTheme.colorScheme.primary
-    val style = BaseStyle.Uri(if (isSystemInDarkTheme()) MapStyles.DARK else MapStyles.LIGHT)
+    val style = rememberAppMapStyle()
     val markers = remember(route) { route?.let { RouteMarkers.of(it) } }
     val mapState =
         rememberMapState(baseStyle = style) {
@@ -82,6 +80,8 @@ actual fun LiveMap(
                     pitch { enabled = false }
                 }
             },
+        // The attribution collapses on its own and sits above what the sheet covers.
+        overlay = { RouteMapOverlay(mapState, bottom = coveredBottom) },
     )
 }
 

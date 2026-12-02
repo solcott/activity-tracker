@@ -52,27 +52,35 @@ fun LazyListScope.errorItem(error: UiError?, key: String = "error") {
  */
 fun LazyListScope.signInAgainItem(error: UiError?, needsSignIn: Boolean, onSignInAgain: () -> Unit) {
     val notice = SignInAgainNotice.of(error, needsSignIn) ?: return
-    item(key = "error") {
-        if (notice.error.kind == UiError.Kind.SignInAgain) {
-            SignInAgainCard(notice.error, onSignInAgain, Modifier.padding(16.dp))
-        } else {
-            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ErrorText(notice.error)
-                if (notice.offersSignInAgain) {
-                    AppSecondaryButton(onClick = onSignInAgain) { Text(stringResource(Res.string.action_sign_in_again)) }
-                }
+    item(key = "error") { SignInAgainNoticeUi(notice, onSignInAgain, Modifier.padding(16.dp)) }
+}
+
+/**
+ * [notice] outside a list (a form's top, a page's column), as [signInAgainItem] draws it in one: signing in again as a notice card with
+ * Sign in again ([onSignInAgain]) and [more] (by default the error's own words) under More, any other failure in the error colour, with
+ * Sign in again under it when [notice] offers it.
+ */
+@Composable
+fun SignInAgainNoticeUi(notice: SignInAgainNotice, onSignInAgain: () -> Unit, modifier: Modifier = Modifier, more: String? = null) {
+    if (notice.error.kind == UiError.Kind.SignInAgain) {
+        SignInAgainCard(notice.error, onSignInAgain, modifier, more ?: errorText(notice.error))
+    } else {
+        Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ErrorText(notice.error)
+            if (notice.offersSignInAgain) {
+                AppSecondaryButton(onClick = onSignInAgain) { Text(stringResource(Res.string.action_sign_in_again)) }
             }
         }
     }
 }
 
-/** That the session must sign in again for what [error] says, as a notice with Sign in again ([onSignInAgain]). */
+/** That the session must sign in again for what [error] says ([more]), as a notice with Sign in again ([onSignInAgain]). */
 @Composable
-fun SignInAgainCard(error: UiError, onSignInAgain: () -> Unit, modifier: Modifier = Modifier) {
+fun SignInAgainCard(error: UiError, onSignInAgain: () -> Unit, modifier: Modifier = Modifier, more: String = errorText(error)) {
     AppNotice(
         title = stringResource(Res.string.notice_permissions_title),
         line = stringResource(Res.string.login_sign_in_again),
-        more = errorText(error),
+        more = more,
         modifier = modifier,
     ) {
         AppSecondaryButton(onClick = onSignInAgain) { Text(stringResource(Res.string.action_sign_in_again)) }

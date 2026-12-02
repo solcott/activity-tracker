@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.matchSpan
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.ownActivitiesAround
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -127,5 +128,3 @@ internal fun ScannedBatch.spans(placed: List<ImportedActivity>): List<MatchSpan>
 /** [at] as an import's start, on [zone]'s clock at that moment. */
 internal fun importStart(at: Instant, zone: TimeZone): ImportStart =
     ImportStart(at.epochSeconds, zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE)
-
-private const val SECONDS_PER_MINUTE = 60

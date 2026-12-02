@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.activitytracker.textfield.clearText
@@ -30,7 +31,12 @@ private val LOCATION_TIMEOUT = 30.seconds
  */
 @CircuitInject(PrivacyZonesScreen::class, SessionScope::class)
 @Composable
-fun PrivacyZonesPresenter(navigator: Navigator, privacy: PrivacyZones, tracker: LocationTracker): PrivacyZonesState {
+fun PrivacyZonesPresenter(
+    navigator: Navigator,
+    privacy: PrivacyZones,
+    tracker: LocationTracker,
+    auth: AuthRepository,
+): PrivacyZonesState {
     // Why a change failed; never a loading failure, which is the holder's content.
     var error by remember { mutableStateOf<UiError?>(null) }
     var hasPermission by remember { mutableStateOf(tracker.hasPermission()) }
@@ -83,6 +89,8 @@ fun PrivacyZonesPresenter(navigator: Navigator, privacy: PrivacyZones, tracker: 
                 hasPermission = event.granted
                 if (event.granted) addHere()
             }
+
+            PrivacyZonesEvent.SignInAgain -> flights.launch(PrivacyZonesEvent.SignInAgain) { auth.signInAgain() }
         }
     }
 }

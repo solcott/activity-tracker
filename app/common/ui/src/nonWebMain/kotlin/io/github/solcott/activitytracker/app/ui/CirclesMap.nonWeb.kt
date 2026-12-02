@@ -1,26 +1,19 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import io.github.solcott.activitytracker.app.MapBounds
 import io.github.solcott.activitytracker.app.MapCircle
 import io.github.solcott.activitytracker.app.MapFrame
@@ -33,7 +26,6 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.rememberGeoJsonSource
-import org.maplibre.compose.style.BaseStyle
 
 @Composable
 actual fun CirclesMap(circles: ImmutableList<MapCircle>, bounds: MapBounds, description: String, modifier: Modifier, height: Dp) {
@@ -44,7 +36,7 @@ actual fun CirclesMap(circles: ImmutableList<MapCircle>, bounds: MapBounds, desc
     }
     val ink = MaterialTheme.colorScheme.onSurface
     val rings = remember(circles) { lineGeoJson(circles.map { it.ring() }) }
-    val style = BaseStyle.Uri(if (isSystemInDarkTheme()) MapStyles.DARK else MapStyles.LIGHT)
+    val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
             val source = rememberGeoJsonSource(rings)
@@ -59,19 +51,17 @@ actual fun CirclesMap(circles: ImmutableList<MapCircle>, bounds: MapBounds, desc
                 join = const(LineJoin.Round),
             )
         }
-    val density = LocalDensity.current
-    var size by remember { mutableStateOf<DpSize?>(null) }
+    val measured = rememberMapSize()
+    val size = measured.value
     val frame = size?.let { MapFrame.fit(bounds, it.width.value.toDouble(), it.height.value.toDouble()) }
-    DisposableEffect(mapState, frame) {
-        frame?.let { mapState.setCameraPosition(it.toCameraPosition()) }
-        onDispose {}
-    }
+    FrameCamera(mapState, size, key1 = frame) { frame }
     Box(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
-        // Static: a drag scrolls the page.
+        // Static: a drag scrolls the page. With no gesture to move the camera, the attribution collapses on its own (RouteMapOverlay).
         MaplibreMap(
-            Modifier.fillMaxWidth().height(height).onSizeChanged { size = with(density) { it.toSize().toDpSize() } },
+            Modifier.fillMaxWidth().height(height).mapSize(measured),
             state = mapState,
             interactions = MapInteractions.None,
+            overlay = { RouteMapOverlay(mapState) },
         )
         val shown = size
         if (frame != null && shown != null) {

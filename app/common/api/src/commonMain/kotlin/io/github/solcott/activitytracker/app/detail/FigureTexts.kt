@@ -7,6 +7,9 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import kotlin.math.roundToLong
@@ -250,12 +253,13 @@ object FigureTexts {
     private fun pace(value: FigureValue.Pace, units: UnitSystem): AppText {
         if (value.mmPerSecond <= 0) return StatText.missing
         // The distance covered in an hour at that speed, so the pace is rounded once, per the athlete's unit, as a pace chart rounds it.
-        val meters = value.mmPerSecond / MM_PER_M * SECONDS_PER_HOUR
-        return if (value.swim) StatText.swimPace(meters, SECONDS_PER_HOUR, units) else StatText.pace(meters, SECONDS_PER_HOUR, units)
+        val meters = value.mmPerSecond.toDouble() / MM_PER_M * SECONDS_PER_HOUR
+        val hour = SECONDS_PER_HOUR.toLong()
+        return if (value.swim) StatText.swimPace(meters, hour, units) else StatText.pace(meters, hour, units)
     }
 
     private fun verticalRate(mmPerSecond: Long, units: UnitSystem): AppText {
-        val perMinute = UnitConversions.toElevationUnit(mmPerSecond / MM_PER_M * SECONDS_PER_MINUTE, units)
+        val perMinute = UnitConversions.toElevationUnit(mmPerSecond.toDouble() / MM_PER_M * SECONDS_PER_MINUTE, units)
         return AppText.named(
             if (units == UnitSystem.Metric) "unit_rate_m_min" else "unit_rate_ft_min",
             AppText.written(formatDecimal(perMinute, 0)),
@@ -302,9 +306,6 @@ object FigureTexts {
     private const val FEW_HERO_FIGURES = 3
     private const val FOUR_HERO_FIGURES = 4
     private const val THREE_COLUMNS = 3
-    private const val SECONDS_PER_HOUR = 3600L
-    private const val MM_PER_M = 1000.0
-    private const val SECONDS_PER_MINUTE = 60
     private const val FLUID_OUNCE_DECIMALS = 1
 }
 

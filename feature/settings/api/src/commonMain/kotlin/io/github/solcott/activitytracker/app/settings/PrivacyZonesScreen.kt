@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
@@ -48,6 +49,10 @@ data class PrivacyZonesState(
     val canAddHere: Boolean
         get() = enabled && !locating
 
+    /** The notice at the top of the page: why the last change failed, or that the session must sign in again; null for neither. */
+    val signInAgainNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(error, needsSignIn)
+
     /** The map of the zones as stored, each a labelled circle; null while unread and with none, when the page leaves it out. */
     val map: ZonesMap?
         get() = zones?.let(ZonesMap::of)
@@ -74,4 +79,7 @@ sealed interface PrivacyZonesEvent {
     data object AddAtCurrentLocation : PrivacyZonesEvent
 
     data class PermissionResult(val granted: Boolean) : PrivacyZonesEvent
+
+    /** Signs out, so the athlete can sign in again with access to their zones ([PrivacyZonesState.needsSignIn]). */
+    data object SignInAgain : PrivacyZonesEvent
 }

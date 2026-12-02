@@ -65,5 +65,5 @@ fun <T> SingleFlight.checkThenPublish(
         val checked = runSuspendCatching { check() }.onFailure { checks.failed(UiError.of(checkError, it)) }.getOrNull() ?: return@launch
         checks.checked(checked)
         if (checks.duplicates.isNotEmpty() || checks.limitReached) return@launch
-        runSuspendCatching { publish() }.onSuccess { onPublished() }.onFailure { checks.failed(UiError.of(publishError, it)) }
+        runSuspendCatching { publish() }.onSuccess { onPublished() }.onFailure { checks.failed(uiErrorOf(publishError, it)) }
     }

@@ -6,14 +6,12 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.lexicon.AtJson
-import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
+import io.github.solcott.activitytracker.data.di.SpacesSupport
+import io.github.solcott.activitytracker.data.di.describedSpacesSupport
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
-import io.ktor.http.isSuccess
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
@@ -89,13 +87,13 @@ class SignUpHostChecker(private val http: HttpClient, private val oauth: OAuthCl
         HostCheck(privateData.await(), signUp.await())
     }
 
-    private suspend fun privateData(url: String): PrivateData = runSuspendCatching {
-        val response = http.get("$url/xrpc/${DescribeServer.method.nsid}")
-        if (!response.status.isSuccess()) return@runSuspendCatching PrivateData.Unchecked
-        val described = AtJson.decodeFromString(DescribeServer.Output.serializer(), response.bodyAsText())
-        if (described.spacesAlpha == true) PrivateData.Kept else PrivateData.PublicOnly
-    }
-        .getOrDefault(PrivateData.Unchecked)
+    /** Asked unauthenticated, as a session's start asks its own PDS ([describedSpacesSupport]). */
+    private suspend fun privateData(url: String): PrivateData =
+        when (XrpcClient(http, url).describedSpacesSupport()) {
+            SpacesSupport.Supported -> PrivateData.Kept
+            SpacesSupport.Unsupported -> PrivateData.PublicOnly
+            SpacesSupport.Unknown -> PrivateData.Unchecked
+        }
 }
 
 /** A DNS name with at least one dot, whose last label starts with a letter, so an IP address (a LAN host) isn't taken for one. */

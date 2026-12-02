@@ -3,6 +3,7 @@
 
 package io.github.solcott.activitytracker.app.fixtures
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -137,8 +138,6 @@ fun fakeGearItem(
 private fun handleOf(did: Did): String = "${did.value.substringAfterLast(':')}.test"
 
 private fun displayNameOf(did: Did): String = did.value.substringAfterLast(':').replaceFirstChar { it.uppercase() }
-
-private const val MM_PER_M = 1000
 
 /** Mountain Daylight Time, where the sample route is. */
 private const val MDT_OFFSET_MINUTES = -6 * 60

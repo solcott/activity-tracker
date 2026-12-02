@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,22 +9,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import io.github.solcott.activitytracker.app.MapFrame
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
@@ -52,7 +46,6 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.rememberGeoJsonSource
-import org.maplibre.compose.style.BaseStyle
 
 @Composable
 @Suppress("CyclomaticComplexMethod") // The route, its markers, a highlight or a trim's cut, and how it moves.
@@ -88,7 +81,7 @@ actual fun ActivityMap(
         remember(highlight) {
             highlight?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }?.let { lineGeoJson(listOf(RouteCurve.smooth(it))) }
         }
-    val style = BaseStyle.Uri(if (isSystemInDarkTheme()) MapStyles.DARK else MapStyles.LIGHT)
+    val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
             RouteLayers(route, markers, color, dashed = cut) {
@@ -108,20 +101,15 @@ actual fun ActivityMap(
             }
         }
     // Framed by RouteMap for the map's own size (dev/shared-display-text), as the feed's map images and the iOS map are, so a very short
-    // route is drawn no closer than MapFrame.MAX_ZOOM. The camera is set as soon as the map is measured: MapLibre applies it when its
-    // surface attaches, so the map never waits for a viewport to land on the route.
-    val density = LocalDensity.current
-    var size by remember { mutableStateOf<DpSize?>(null) }
+    // route is drawn no closer than MapFrame.MAX_ZOOM.
+    val measured = rememberMapSize()
+    val size = measured.value
     val frame: (DpSize) -> MapFrame = { dp ->
         map.frame(dp.width.value.toDouble(), dp.height.value.toDouble(), overlayTop.value.toDouble())
     }
     // An interactive map frames again only for a new route, so resizing the window keeps the viewer's pan, as on iOS; a static one follows
     // its size.
-    val sizeKey: Any? = if (interactive) size != null else size
-    DisposableEffect(mapState, map.key, overlayTop, sizeKey) {
-        size?.let { mapState.setCameraPosition(frame(it).toCameraPosition()) }
-        onDispose {}
-    }
+    FrameCamera(mapState, size, key1 = map.key, key2 = overlayTop, followSize = !interactive, frame = frame)
     val currentOnExpand by rememberUpdatedState(onExpand)
     val interactions =
         remember(interactive, onExpand != null) {
@@ -151,7 +139,7 @@ actual fun ActivityMap(
         }
     val scope = rememberCoroutineScope()
     MaplibreMap(
-        modifier.fillMaxWidth().height(height).onSizeChanged { size = with(density) { it.toSize().toDpSize() } },
+        modifier.fillMaxWidth().height(height).mapSize(measured),
         state = mapState,
         interactions = interactions,
         overlay = {

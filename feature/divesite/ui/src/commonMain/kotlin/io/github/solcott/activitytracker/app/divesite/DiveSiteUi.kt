@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -48,8 +46,6 @@ import kotlinx.collections.immutable.toImmutableList
 @CircuitInject(DiveSiteScreen::class, SessionScope::class)
 @Composable
 fun DiveSiteUi(state: DiveSiteState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.dives.canLoadMore) { state.eventSink(DiveSiteEvent.LoadMoreDives) }
     val retry = { state.eventSink(DiveSiteEvent.Retry) }
     ListScreen(
         title = state.site?.currentName.orEmpty(),
@@ -58,7 +54,8 @@ fun DiveSiteUi(state: DiveSiteState, modifier: Modifier = Modifier) {
         errorKind = UiError.Kind.LoadDiveSite,
         onRetry = retry,
         modifier = modifier,
-        listState = listState,
+        canLoadMore = state.dives.canLoadMore,
+        onLoadMore = { state.eventSink(DiveSiteEvent.LoadMoreDives) },
         verticalPadding = 12.dp,
     ) { site ->
         siteItems(state, site, retry)

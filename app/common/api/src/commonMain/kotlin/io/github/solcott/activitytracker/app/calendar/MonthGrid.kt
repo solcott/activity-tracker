@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.calendar
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -152,5 +153,4 @@ object MonthGrid {
     val noCells: ImmutableList<GridCell> = persistentListOf()
 
     private const val DAYS_PER_WEEK = 7
-    private const val SECONDS_PER_MINUTE = 60
 }

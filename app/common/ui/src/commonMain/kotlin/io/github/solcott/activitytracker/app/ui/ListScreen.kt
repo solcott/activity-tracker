@@ -35,9 +35,10 @@ import io.github.solcott.uistate.ContentState
 /**
  * A screen that is one list: an [AppTopBar] with [title], [subtitle], a back button ([onBack]) and [actions], which follows [listState]'s
  * list as it scrolls under it, over [items] in a [ReadableList] column padded [verticalPadding] above and below. [edgeToEdge] rows (people,
- * gear) reach the window's sides on a phone; others keep a 16dp margin. Pass [listState] to page the list with [LoadMoreAtEnd]. A A
- * [sidePane] (a month grid on a wide window) stands 400dp beside the list. [bottomBar] stays fixed under the list, which leaves room for
- * it, and a [header] (a board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them.
+ * gear) reach the window's sides on a phone; others keep a 16dp margin. A [sidePane] (a month grid on a wide window) stands 400dp beside
+ * the list. [bottomBar] stays fixed under the list, which leaves room for it, and a [header] (a board's choices) stays fixed under the bar,
+ * taking the bar's colour while the list is scrolled under them. A paged list asks [onLoadMore] once its end is on screen while
+ * [canLoadMore] ([LoadMoreAtEnd]).
  */
 @Composable
 fun ListScreen(
@@ -52,8 +53,11 @@ fun ListScreen(
     bottomBar: @Composable () -> Unit = {},
     header: (@Composable () -> Unit)? = null,
     sidePane: (@Composable () -> Unit)? = null,
+    canLoadMore: Boolean = false,
+    onLoadMore: () -> Unit = {},
     items: LazyListScope.() -> Unit,
 ) {
+    LoadMoreAtEnd(listState, canLoadMore, onLoadMore)
     ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier) { padding ->
         if (sidePane == null) {
             ListBody(listState, padding, edgeToEdge, verticalPadding, items)
@@ -74,7 +78,8 @@ private val SIDE_PANE = 400.dp
 /**
  * A [ListScreen] whose items come from [content] (ui/content-loading): until it first loads, a spinner or why it failed ([errorKind]) with
  * [onRetry], in [ContentStateLayout]; once it has, [items] of what it holds. Show its refreshes with a [RefreshStatus] item. A page whose
- * placeholder before the first load is null shows no list for it. [notFound], when set, says what the screen opened isn't there instead.
+ * placeholder before the first load is null shows no list for it. [notFound], when set, says what the screen opened isn't there instead. A
+ * paged list asks [onLoadMore] at its end while [canLoadMore], as the plain [ListScreen] does.
  */
 @Composable
 fun <T> ListScreen(
@@ -92,8 +97,11 @@ fun <T> ListScreen(
     notFound: String? = null,
     bottomBar: @Composable () -> Unit = {},
     header: (@Composable () -> Unit)? = null,
+    canLoadMore: Boolean = false,
+    onLoadMore: () -> Unit = {},
     items: LazyListScope.(T & Any) -> Unit,
 ) {
+    LoadMoreAtEnd(listState, canLoadMore && notFound == null, onLoadMore)
     ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier) { padding ->
         if (notFound != null) {
             Text(

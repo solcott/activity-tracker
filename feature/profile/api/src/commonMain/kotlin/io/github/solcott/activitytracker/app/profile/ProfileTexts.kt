@@ -301,7 +301,7 @@ object ProfileTexts {
 
     /** What the block confirmation says: they won't be told, and Public activities stay visible outside the app. */
     val blockConfirmMessage: AppText
-        get() = AppText.named("block_confirm_message")
+        get() = BlockTexts.confirmMessage
 
     /** The note where only Bluesky can remove the viewer's block. */
     val blockedOnBluesky: AppText

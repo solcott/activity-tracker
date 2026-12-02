@@ -36,8 +36,8 @@ object AccountTexts {
             is DataExportStatus.Ready ->
                 listOfNotNull(
                     AppText.named("export_data_ready"),
-                    count("export_data_problems", export.problems),
-                    count("export_data_unsent", export.unsentChanges),
+                    AppText.countOrNull("export_data_problems", export.problems),
+                    AppText.countOrNull("export_data_unsent", export.unsentChanges),
                     if (export.spacesIncluded) null else AppText.named("export_data_no_spaces"),
                 )
             is DataExportStatus.Paused ->
@@ -79,7 +79,8 @@ object AccountTexts {
     /** The running export's one line, by the step it's on. */
     fun running(export: DataExportStatus.Running): AppText =
         when (export.phase) {
-            DataExportStatus.Running.Phase.Records -> count("export_data_records", export.records) ?: AppText.named("export_data_listing")
+            DataExportStatus.Running.Phase.Records ->
+                AppText.countOrNull("export_data_records", export.records) ?: AppText.named("export_data_listing")
             DataExportStatus.Running.Phase.Files ->
                 AppText.named(
                     "export_data_files",
@@ -102,7 +103,7 @@ object AccountTexts {
     fun endMessage(ending: EndingSession): AppText =
         AppText.paragraphs(
             listOfNotNull(
-                count("account_end_changes", ending.pending.changes),
+                AppText.countOrNull("account_end_changes", ending.pending.changes),
                 if (ending.pending.importSaving) AppText.named("account_end_import") else null,
                 if (ending.pending.exportPending) AppText.named("account_end_export") else null,
             ),
@@ -111,8 +112,6 @@ object AccountTexts {
     /** The question's destructive answer. */
     fun endAction(ending: EndingSession): AppText =
         AppText.named(if (ending.signInAgain) "account_end_sign_in_again_anyway" else "account_end_sign_out_anyway")
-
-    private fun count(name: String, quantity: Int): AppText? = if (quantity > 0) AppText.count(name, quantity) else null
 
     private val GrantFeature.textName: String
         get() =

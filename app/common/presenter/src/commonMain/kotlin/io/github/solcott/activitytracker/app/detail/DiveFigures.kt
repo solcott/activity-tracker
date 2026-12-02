@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.app.detail
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import kotlinx.collections.immutable.toImmutableList
 
@@ -49,7 +51,7 @@ internal object DiveFigures {
             dive.maxAscentRate?.let { Figure(FigureKey.MaxAscentRate, FigureValue.VerticalRate(it)) },
             dive.descentTime?.let { Figure(FigureKey.DescentTime, FigureValue.Duration(it)) },
             dive.waterType?.let { Figure(FigureKey.WaterType, FigureValue.Token(it)) },
-            dive.visibility?.let { Figure(FigureKey.Visibility, FigureValue.Length(it / CM_PER_M)) },
+            dive.visibility?.let { Figure(FigureKey.Visibility, FigureValue.Length(it.toDouble() / CM_PER_M)) },
             dive.airTemperature?.let { Figure(FigureKey.AirTemperature, FigureValue.Temperature(it)) },
             dive.altitude?.let { Figure(FigureKey.Altitude, FigureValue.Elevation(it.toDouble())) },
             dive.noFlyTime?.let { Figure(FigureKey.NoFlyTime, minutes(it)) },
@@ -73,8 +75,6 @@ internal object DiveFigures {
 
     private fun minutes(seconds: Long) = FigureValue.Minutes((seconds / SECONDS_PER_MINUTE).toInt())
 
-    private const val CM_PER_M = 100.0
     private const val ML_PER_L = 1000.0
     private const val MBAR_PER_BAR = 1000.0
-    private const val SECONDS_PER_MINUTE = 60
 }
