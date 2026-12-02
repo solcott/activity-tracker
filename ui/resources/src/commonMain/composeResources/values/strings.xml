@@ -2938,6 +2938,7 @@
     <string name="error_load_ignored_sensors">Couldn't load your ignored devices</string>
     <string name="error_save_gear_links">Couldn't save the sensor links</string>
     <string name="error_apply_gear_to_past">Couldn't add the gear to every earlier activity</string>
+    <string name="error_club_sign_in_again">Sign in again to join, create or answer invites to clubs</string>
     <string name="error_gear_sign_in_again">Sign in again to save gear that isn't Public, what your activities start with, or your collections</string>
     <string name="gear_type_bike">Bike</string>
     <string name="gear_type_component">Component</string>

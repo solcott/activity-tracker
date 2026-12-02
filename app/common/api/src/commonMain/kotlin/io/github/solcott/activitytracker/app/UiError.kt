@@ -208,6 +208,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         /** The session predates gear in the athlete's spaces, so it can save Public gear only until they sign in again. */
         GearSignInAgain,
 
+        /** The session predates clubs, so it can't join, create or answer invites to clubs until the athlete signs in again. */
+        ClubSignInAgain,
+
         /** An athlete already has the most privacy zones they can keep. */
         TooManyZones,
 

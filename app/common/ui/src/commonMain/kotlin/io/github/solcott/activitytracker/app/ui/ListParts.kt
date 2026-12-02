@@ -46,8 +46,13 @@ fun LazyListScope.errorItem(error: UiError?, key: String = "error") {
  * Why a list's action failed, or that the session must sign in again ([needsSignIn]) when there's no [error], with Sign in again
  * ([onSignInAgain]) where [SignInAgainNotice] offers it. Nothing when there's neither.
  */
-fun LazyListScope.signInAgainItem(error: UiError?, needsSignIn: Boolean, onSignInAgain: () -> Unit) {
-    val notice = SignInAgainNotice.of(error, needsSignIn) ?: return
+fun LazyListScope.signInAgainItem(
+    error: UiError?,
+    needsSignIn: Boolean,
+    kind: UiError.Kind = UiError.Kind.SignInAgain,
+    onSignInAgain: () -> Unit,
+) {
+    val notice = SignInAgainNotice.of(error, needsSignIn, kind) ?: return
     item(key = "error") {
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ErrorText(notice.error)
