@@ -81,15 +81,15 @@ An invite SHALL lapse, and no longer be served to anyone as pending, when the in
 - **THEN** Bob's invites no longer list it
 
 ### Requirement: Invitees see their pending invites
-The AppView SHALL serve a signed-in athlete the invites naming them that are pending and not lapsed, newest first, with paging, each with the inviter and a summary of the activity. The invitee's own profile SHALL show an Activity invites entry with the number of those they haven't declined, and no entry when there are none.
+The AppView SHALL serve a signed-in athlete the invites naming them that are pending and not lapsed, newest first, with paging, each with the inviter and a summary of the activity. The invitee's Inbox (`graph/people-inbox`) SHALL list those they haven't declined under Activity invites, and its entry on their own profile SHALL count them among what's waiting.
 
 #### Scenario: Inbox
-- **WHEN** Alice and Dan each invite Bob to a ride
-- **THEN** Bob's profile shows Activity invites with 2, and the list shows both rides, newest first
+- **WHEN** Alice and Dan each invite Bob to a ride, and Bob's policy is `open`
+- **THEN** Bob's profile shows Inbox with 2, and its Activity invites lists both rides, newest first
 
 #### Scenario: Nothing pending
-- **WHEN** Bob has no pending invites
-- **THEN** his profile shows no Activity invites entry
+- **WHEN** Bob has no pending invites and his policy is `open`
+- **THEN** his profile shows no Inbox entry
 
 ### Requirement: An invite grants the invitee what they copy
 For a pending invite, the AppView SHALL serve the invitee the activity's core data, its Start time, Map and Pace/Speed data and the charts in those categories, from every tier, even ones the invitee isn't admitted to. It SHALL serve the trimmed polyline only, never a full track. It SHALL serve nothing in any other category, and SHALL grant nothing outside the invite query.
@@ -107,11 +107,11 @@ For a pending invite, the AppView SHALL serve the invitee the activity's core da
 - **THEN** Bob is served none of the granted data
 
 ### Requirement: Declining is private
-Declining SHALL write an `feed.activityInviteDecline` naming the invite to the invitee's `self` space and nowhere else, and the AppView SHALL NOT store it. A declined invite SHALL leave the invitee's pending list and count. The invitee SHALL be able to accept a declined invite later from a Declined list while it hasn't lapsed.
+Declining SHALL write an `feed.activityInviteDecline` naming the invite to the invitee's `self` space and nowhere else, and the AppView SHALL NOT store it. A declined invite SHALL leave the invitee's pending list and count. The invitee SHALL be able to accept a declined invite later from the Inbox's Declined section while it hasn't lapsed.
 
 #### Scenario: Decline
 - **WHEN** Bob declines Alice's invite
-- **THEN** his Activity invites count drops by one, the invite shows under Declined, and nothing Alice is served says he declined
+- **THEN** his Inbox count drops by one, the invite shows under Declined, and nothing Alice is served says he declined
 
 #### Scenario: Accept after declining
 - **WHEN** Bob opens Declined and accepts Alice's invite
@@ -177,36 +177,6 @@ The AppView SHALL treat a `copyOf` link as an invite pair only when the copy's a
 - **WHEN** Carol, who was never invited, writes an activity whose `copyOf` names Alice's ride
 - **THEN** Carol's activity isn't paired with Alice's, and nothing about Alice's ride is served to Carol beyond what she may see
 
-### Requirement: The invites list is native on iOS
-On iOS the Activity invites page SHALL be drawn with the system's own list, segmented control and navigation bar, and SHALL show what the shared page shows, in the same words: a choice of Invites and Declined, each invite with the activity's title (its type when untitled), who added the athlete and the activity's distance and time, the Declined note and each tab's empty message. Its loading SHALL follow `ui/content-loading`.
-
-#### Scenario: Two invites
-- **WHEN** bob invited alice to his "Gravel loop" and carol to an untitled ride
-- **THEN** Invites lists "Gravel loop" with "Bob added you", and the ride's type with "Carol added you", each with its distance and time
-
-#### Scenario: The Declined tab
-- **WHEN** alice chooses Declined and she declined bob's invite
-- **THEN** the page reads "Only you know you declined these. You can still accept them." and lists bob's invite
-
-#### Scenario: No invites
-- **WHEN** alice has no invites
-- **THEN** Invites reads "No invites" and Declined reads "No declined invites"
-
-### Requirement: Answering invites on iOS
-On iOS each pending invite SHALL offer View and, while the session can decline, Decline, and each declined invite View alone, as the shared page does. An invite's buttons SHALL be unavailable while its decline is written. View SHALL open the invite's accept page. A failed decline, or that the session must sign in again before it can decline, SHALL show above the invites, with Sign in again where the shared page offers it.
-
-#### Scenario: A decline in flight
-- **WHEN** alice has tapped Decline on bob's invite and the decline is being written
-- **THEN** neither of its buttons can be tapped, and the other invite's can
-
-#### Scenario: Sign in again to decline
-- **WHEN** the session can't read or write declines
-- **THEN** the page says to sign in again, with Sign in again, and offers View alone on every invite
-
-#### Scenario: Viewing an invite
-- **WHEN** alice taps View on bob's invite
-- **THEN** its accept page opens, as from the shared page
-
 ### Requirement: Add people is native on iOS
 On iOS the Add people page SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared page shows, in the same words: the note on what people added can see, the people added with their pictures, names, handles and Pending or Joined, the athlete's followers not yet added, and the notes that the activity is full or that only followers can be added. Its loading SHALL follow `ui/content-loading`.
 
@@ -230,14 +200,29 @@ On iOS a pending invitee SHALL offer Cancel and a joined one Remove, and each fo
 - **THEN** the page says to sign in again, with Sign in again, and none of its buttons can be tapped
 
 ### Requirement: Accept invite is native on iOS
-On iOS accepting an invite SHALL be a native page under the system's navigation bar: the invite's summary, its route as the line
-preview, the intro and overlap warning, the copy's title, the native visibility choices, and Decline (when the session can) and Accept,
-held while either runs. An invite that is gone SHALL say so.
+On iOS Join activity SHALL be a native page under the system's navigation bar drawing the native activity form as the shared page does: the inviter's person row, the map-and-figures card with the route as the line preview, the intro as an explanation, the overlap warning, the copy's title, the native visibility choices, and Join and, when the session can, Decline, held while either runs. An invite that is gone SHALL say so.
 
 #### Scenario: Accepting
-- **WHEN** alice opens Bob's invite to his ride on iOS, keeps the title and taps Accept
+- **WHEN** alice opens Bob's invite to his ride on iOS, keeps the title and taps Join
 - **THEN** her copy is published with the visibility she chose, and the page goes back
 
 #### Scenario: A gone invite
 - **WHEN** alice opens an invite Bob cancelled
 - **THEN** the native page says the invite is no longer available
+
+### Requirement: Join activity uses the shared activity form
+Join activity SHALL be drawn as the shared activity form (`record/record-screen-layout`'s Save step form), narrowed to what a copy may hold:
+- who added the athlete, as their person row;
+- the map-and-figures card from the invite's route and figures;
+- Title, prefilled from the original's;
+- Who sees it, with the copy's category visibilities prefilled from the athlete's defaults.
+
+It SHALL offer no Photos, Gear, Sport or description. The intro on what's copied and left out SHALL be one line with More. The overlap warning SHALL stay visible. Join SHALL be the page's one filled action, and Decline a quiet text action shown only when the session can decline.
+
+#### Scenario: Opening an invite
+- **WHEN** alice opens Bob's invite to "Gravel loop"
+- **THEN** the page shows Bob's row, the route and figures, Title reading "Gravel loop", Who sees it, the intro's one line with More, Join and Decline
+
+#### Scenario: No extra strips
+- **WHEN** alice opens any invite
+- **THEN** the form has no Photos, Gear, Sport or description
