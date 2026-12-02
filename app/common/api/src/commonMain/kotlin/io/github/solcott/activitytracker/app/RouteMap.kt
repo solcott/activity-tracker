@@ -54,6 +54,17 @@ data class MapBounds(val west: Double, val south: Double, val east: Double, val 
  */
 @Immutable
 data class MapFrame(val latitude: Double, val longitude: Double, val zoom: Double) {
+    /**
+     * Where [point] falls on a map [width] by [height] framed by this camera: Web Mercator at [zoom], centred on the frame, as MapLibre,
+     * MapKit and a drawn stand-in lay a static map out, so labels drawn over a map sit where its circles are.
+     */
+    fun project(point: GeoPoint, width: Double, height: Double): MapOffset {
+        val scale = WORLD * pow2(zoom)
+        val x = (mercatorX(point.lng) - mercatorX(longitude)) * scale + width / 2
+        val y = (mercatorY(point.lat) - mercatorY(latitude)) * scale + height / 2
+        return MapOffset(x, y)
+    }
+
     companion object {
         /** The world's width in a map's units (points, dp) at zoom 0. */
         const val WORLD = 512.0

@@ -473,6 +473,7 @@ typealias MapLine = AppPackage.MapLine
 typealias MapBreak = AppPackage.MapBreak
 typealias MapBounds = AppPackage.MapBounds
 typealias MapFrame = AppPackage.MapFrame
+typealias KotlinMapCircle = AppPackage.MapCircle
 typealias RouteEnds = AppPackage.RouteEnds
 typealias ShownRoute = AppPackage.ShownRoute
 typealias GeoPoint = ExportedKotlinPackages.io.github.solcott.activitytracker.location.GeoPoint
