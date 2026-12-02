@@ -102,7 +102,7 @@ val MOSAIC_HEIGHT = 300.dp
 
 /** An activity card's mosaic height (feed/feed-cards), lower than the page's so a card stays a summary. */
 val CARD_MOSAIC_HEIGHT = 200.dp
-private val MOSAIC_GAP = 8.dp
-private val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
-private const val LARGE_SHARE = 2f
+internal val MOSAIC_GAP = 8.dp
+internal val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
+internal const val LARGE_SHARE = 2f
 private val MORE_SCRIM = Color.Black.copy(alpha = 0.45f)

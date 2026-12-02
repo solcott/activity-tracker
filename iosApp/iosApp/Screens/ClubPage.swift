@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A club's page (clubs/club-page), drawn from the states `ClubPresenter` publishes: its avatar, name, sports and place, member count
+/// A club's page (clubs/club-page), drawn from the states `ClubPresenter` publishes: its cover and home-area mosaic, its avatar, name, sports and place, member count
 /// and how to join, then About and Rules as cards, as the shared page lays them out (design D9). A club the AppView reads only in part
 /// says so. What it says is Kotlin's (`ClubTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
@@ -49,27 +49,46 @@ struct ClubPage: View {
         .background(Color(.systemGroupedBackground))
     }
 
+    /// The cover and home-area mosaic with the avatar over its lower edge, then the name and the rest in a card; without a mosaic the
+    /// avatar sits beside the name, as the shared header lays it out.
     private func header(_ club: ClubViewBasic) -> some View {
         let texts = ClubTexts.shared
-        return AppCard {
-            HStack(alignment: .top, spacing: 16) {
-                Avatar(url: club.avatar, name: club.displayName, size: 64)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(club.displayName).font(.title2.weight(.semibold))
-                    if let summary = texts.summary(club: club) {
-                        Text(summary).foregroundStyle(.secondary)
+        let mosaic = state.mosaic
+        return VStack(alignment: .leading, spacing: 8) {
+            if let mosaic {
+                ClubHeaderMosaic(mosaic: mosaic)
+                    .padding(.bottom, Self.avatarOverlap)
+                    .overlay(alignment: .bottomLeading) {
+                        Avatar(url: club.avatar, name: club.displayName, size: Self.avatarSize)
+                            .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 3))
+                            .padding(.leading, 16)
                     }
-                    Text(texts.members(club: club))
-                    FlowRow(spacing: 6) {
-                        if let role = texts.role(club: club) { MarkBadge(text: role) }
-                        MarkBadge(text: texts.joinPolicy(club: club))
-                        if let visibility = texts.visibility(club: club) { MarkBadge(text: visibility) }
+            }
+            AppCard {
+                HStack(alignment: .top, spacing: 16) {
+                    if mosaic == nil {
+                        Avatar(url: club.avatar, name: club.displayName, size: Self.avatarSize)
                     }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(club.displayName).font(.title2.weight(.semibold))
+                        if let summary = texts.summary(club: club) {
+                            Text(summary).foregroundStyle(.secondary)
+                        }
+                        Text(texts.members(club: club))
+                        FlowRow(spacing: 6) {
+                            if let role = texts.role(club: club) { MarkBadge(text: role) }
+                            MarkBadge(text: texts.joinPolicy(club: club))
+                            if let visibility = texts.visibility(club: club) { MarkBadge(text: visibility) }
+                        }
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
             }
         }
     }
+
+    private static let avatarSize: CGFloat = 64
+    private static let avatarOverlap: CGFloat = 32
 
     private func send(_ event: any ClubEvent) {
         state.eventSink(event)

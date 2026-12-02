@@ -1,11 +1,14 @@
 package io.github.solcott.activitytracker.app.club
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.MarkBadge
@@ -47,7 +51,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) { club ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-        item(key = "header") { Header(club) }
+        item(key = "header") { Header(club, state.mosaic) }
         state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
         club.description
             ?.takeIf { it.isNotBlank() }
@@ -77,28 +81,53 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The club's avatar, name, sports and place, member count, how to join and, for a non-public club, its visibility. */
+/**
+ * The club's header: its cover and home-area mosaic with the avatar over its lower edge, then the name, sports and place, member count, how
+ * to join and, for a non-public club, its visibility. Without a mosaic the avatar sits beside the name in a plain card.
+ */
 @Composable
-private fun Header(club: ClubView) {
+private fun Header(club: ClubView, mosaic: ClubMosaic?) {
     val basic = club.basic
-    AppCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(basic.avatar, basic.displayName, 64.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(basic.displayName, style = MaterialTheme.typography.headlineSmall)
-                ClubTexts.summary(basic)?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(ClubTexts.members(basic).string(), style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ClubTexts.role(basic)?.let { MarkBadge(it.string()) }
-                    MarkBadge(ClubTexts.joinPolicy(basic).string())
-                    ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        if (mosaic != null) {
+            Box {
+                ClubHeaderMosaic(mosaic, Modifier.padding(bottom = AVATAR_OVERLAP))
+                Avatar(
+                    basic.avatar,
+                    basic.displayName,
+                    AVATAR_SIZE,
+                    Modifier.align(Alignment.BottomStart)
+                        .padding(start = 16.dp)
+                        .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                )
+            }
+        }
+        AppCard(Modifier.padding(top = if (mosaic != null) 8.dp else 0.dp)) {
+            Row(
+                Modifier.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (mosaic == null) Avatar(basic.avatar, basic.displayName, AVATAR_SIZE)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(basic.displayName, style = MaterialTheme.typography.headlineSmall)
+                    ClubTexts.summary(basic)?.let {
+                        Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(ClubTexts.members(basic).string(), style = MaterialTheme.typography.bodyMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ClubTexts.role(basic)?.let { MarkBadge(it.string()) }
+                        MarkBadge(ClubTexts.joinPolicy(basic).string())
+                        ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
+                    }
                 }
             }
         }
     }
 }
+
+private val AVATAR_SIZE = 64.dp
+private val AVATAR_OVERLAP = 32.dp
 
 /** A titled card: the heading 8dp above it, as DESIGN.md's card pages lay groups out. */
 @Composable
