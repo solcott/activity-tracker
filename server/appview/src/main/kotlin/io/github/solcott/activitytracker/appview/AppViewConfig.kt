@@ -113,6 +113,11 @@ data class AppViewConfig(
     val reindex: ReindexLimits = ReindexLimits(),
     /** How far back an operator may rewind Jetstream (`JETSTREAM_REWIND_MAX`, a Kotlin duration; admin/ingest-health). */
     val jetstreamRewindMax: Duration = DEFAULT_JETSTREAM_REWIND_MAX,
+    /**
+     * How long a synced space may answer `SpaceNotFound` before it's dropped (`SPACE_NOT_FOUND_GRACE`, a Kotlin duration; a day,
+     * clubs/club-records). Shortened only to check the drop on the local stack.
+     */
+    val spaceNotFoundGrace: Duration = DEFAULT_SPACE_NOT_FOUND_GRACE,
 ) {
     /**
      * How much a reindex reads and how many run: the largest repo it fetches ([maxCarBytes], `REINDEX_MAX_CAR_BYTES`) and its most blocks
@@ -210,6 +215,9 @@ data class AppViewConfig(
         /** A day: past it, a Jetstream instance may no longer hold the events, and reindexing the account is the tool. */
         val DEFAULT_JETSTREAM_REWIND_MAX = 24.hours
 
+        /** A day of `SpaceNotFound` before a synced space is dropped (clubs/club-records). */
+        val DEFAULT_SPACE_NOT_FOUND_GRACE = 24.hours
+
         /** Terrarium tiles' deepest zoom. */
         const val MAX_TERRAIN_ZOOM = TerrainTiles.MAX_ZOOM
 
@@ -255,8 +263,13 @@ data class AppViewConfig(
                 metricsHost = metricsHost(env),
                 reindex = ReindexLimits.fromEnv(env),
                 jetstreamRewindMax = jetstreamRewindMax(env),
+                spaceNotFoundGrace = spaceNotFoundGrace(env),
             )
         }
+
+        /** `SPACE_NOT_FOUND_GRACE`, a positive Kotlin duration, else [DEFAULT_SPACE_NOT_FOUND_GRACE]. */
+        private fun spaceNotFoundGrace(env: Map<String, String>): Duration =
+            env["SPACE_NOT_FOUND_GRACE"]?.trim()?.let(Duration::parseOrNull)?.takeIf { it.isPositive() } ?: DEFAULT_SPACE_NOT_FOUND_GRACE
 
         /** `JETSTREAM_REWIND_MAX`, a positive Kotlin duration, else [DEFAULT_JETSTREAM_REWIND_MAX]. */
         private fun jetstreamRewindMax(env: Map<String, String>): Duration =

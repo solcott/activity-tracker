@@ -111,6 +111,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
 
+@Suppress("LongMethod") // Builds and wires every service the AppView runs, in the order they depend on each other.
 fun main() {
     // Shared KMP modules (core-atproto) log through Kermit; send that to Logback with everything else.
     Logger.setLogWriters(Slf4jLogWriter())
@@ -134,7 +135,14 @@ fun main() {
     val credentials = signingKey?.let { spaceCredentials(config, it, checkNotNull(registrations), guarded, identity) }
     val member = credentials?.let { SpaceMember(it, guarded) }
     val syncer = member?.let {
-        SpaceSyncer(db, indexer, it, outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None, clubs = ClubSpaces(db, it))
+        SpaceSyncer(
+            db,
+            indexer,
+            it,
+            notFoundGrace = config.spaceNotFoundGrace,
+            outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None,
+            clubs = ClubSpaces(db, it),
+        )
     }
     // An operator's reindex of one account (admin/repo-reindex): its DID document resolved afresh, its repo fetched through [guarded].
     val reindexer = RepoReindexer(db, indexer, guarded, identity::refreshDid, syncer?.let { it::resyncAccount }, config.reindex)
