@@ -12,14 +12,14 @@ import io.github.solcott.activitytracker.app.club.ClubsHomeUi
 @PreviewScreenVariants
 @Composable
 private fun ClubsHomeLoaded() {
-    ScreenPreview { ClubsHomeUi(ClubsHomeSamples.all.loaded()) }
+    ScreenPreview(isNavRoot = true) { ClubsHomeUi(ClubsHomeSamples.all.loaded()) }
 }
 
 @PreviewTest
 @PreviewPhoneSize
 @Composable
 private fun ClubsHomeStates(@PreviewParameter(ClubsHomeStates::class) state: ClubsHomeState) {
-    ScreenPreview { ClubsHomeUi(state) }
+    ScreenPreview(isNavRoot = true) { ClubsHomeUi(state) }
 }
 
 class ClubsHomeStates : OtherSamples<ClubsHomeState>(ClubsHomeSamples.all)

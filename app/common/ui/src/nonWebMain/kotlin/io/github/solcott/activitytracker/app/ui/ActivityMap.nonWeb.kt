@@ -60,10 +60,11 @@ actual fun ActivityMap(
     highlight: String?,
     overlayTop: Dp,
     cut: Boolean,
+    area: Boolean,
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut)
+        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area)
         return
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
@@ -75,7 +76,12 @@ actual fun ActivityMap(
         remember(map, highlight, cut) {
             highlight?.takeIf { cut }?.let { RouteMap.of(it) }?.let { RouteMarkers.of(it) } ?: RouteMarkers.of(map)
         }
-    val color = if (cut) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+    val color =
+        when {
+            area -> MaterialTheme.colorScheme.onSurface
+            cut -> MaterialTheme.colorScheme.outline
+            else -> MaterialTheme.colorScheme.primary
+        }
     val highlightColor = if (cut) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     val highlightData =
         remember(highlight) {
@@ -84,7 +90,7 @@ actual fun ActivityMap(
     val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
-            RouteLayers(route, markers, color, dashed = cut) {
+            RouteLayers(route, markers, color, dashed = cut || area) {
                 // MapLibre Compose can't replace a source's data, so a new stretch makes a new source and layer, in this place in the
                 // order.
                 key(highlightData) {

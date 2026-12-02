@@ -16,19 +16,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
@@ -77,7 +83,9 @@ import io.github.solcott.activitytracker.composeApp.resources.club_requested_not
 import io.github.solcott.activitytracker.composeApp.resources.club_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -92,10 +100,20 @@ import org.jetbrains.compose.resources.stringResource
 fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubEvent.Retry) }
     var confirmingLeave by rememberSaveable { mutableStateOf(false) }
+    // The list that holds the header: the whole page, or the side pane from 840dp.
+    val identityList = rememberLazyListState()
+    val headerGone by remember(identityList) { derivedStateOf { identityList.headerScrolledAway() } }
     AppScaffold(
         topBar = {
+            // The name is the header card's; the bar takes it only once that card has scrolled away.
+            val name = state.view?.basic?.displayName
             AppTopBar(
-                title = state.view?.basic?.displayName ?: stringResource(Res.string.club_title),
+                title =
+                    when {
+                        name == null -> stringResource(Res.string.club_title)
+                        headerGone -> name
+                        else -> ""
+                    },
                 onBack = { state.eventSink(ClubEvent.Back) },
             )
         },
@@ -107,7 +125,11 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                     val leave = { confirmingLeave = true }
                     if (width == WindowWidth.Expanded) {
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                            LazyColumn(Modifier.width(SidePaneWidth).fillMaxHeight(), contentPadding = padding + PAGE_PADDING) {
+                            LazyColumn(
+                                Modifier.width(SidePaneWidth).fillMaxHeight(),
+                                state = identityList,
+                                contentPadding = padding + PAGE_PADDING,
+                            ) {
                                 identity(state, club, retry, leave)
                             }
                             LazyColumn(
@@ -118,7 +140,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                             }
                         }
                     } else {
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding + PAGE_PADDING) {
+                        LazyColumn(Modifier.fillMaxSize(), state = identityList, contentPadding = padding + PAGE_PADDING) {
                             identity(state, club, retry, leave)
                             details(state, club)
                         }
@@ -148,7 +170,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
 private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) {
     item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-    item(key = "header") { Header(club, state.mosaic, state.membersText, state.viewerRole) }
+    item(key = HEADER_KEY) { Header(club, state.mosaic, state.membersText, state.members, state.viewerRole) }
     item(key = "action") { MainAction(state, leave) }
     state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
     state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
@@ -277,39 +299,23 @@ private fun Muted(text: String) {
 }
 
 /**
- * The club's header: its cover and home-area mosaic with the avatar over its lower edge, then the name, sports and place, member count, how
- * to join and, for a non-public club, its visibility. Without a mosaic the avatar sits beside the name in a plain card.
+ * The club's header: its cover and home-area mosaic, then a card with the avatar beside the name, sports and place, member count with up to
+ * five members' faces, how to join and, for a non-public club, its visibility. Without a mosaic, the card alone.
  */
 @Composable
-private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, role: AppText?) {
+private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, faces: ImmutableList<ClubMemberView>, role: AppText?) {
     val basic = club.basic
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        if (mosaic != null) {
-            Box {
-                ClubHeaderMosaic(mosaic, Modifier.padding(bottom = AVATAR_OVERLAP))
-                Avatar(
-                    basic.avatar,
-                    basic.displayName,
-                    AVATAR_SIZE,
-                    Modifier.align(Alignment.BottomStart)
-                        .padding(start = 16.dp)
-                        .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape),
-                )
-            }
-        }
-        AppCard(Modifier.padding(top = if (mosaic != null) 8.dp else 0.dp)) {
-            Row(
-                Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (mosaic == null) Avatar(basic.avatar, basic.displayName, AVATAR_SIZE)
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        mosaic?.let { ClubHeaderMosaic(it) }
+        AppCard {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Avatar(basic.avatar, basic.displayName, AVATAR_SIZE)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(basic.displayName, style = MaterialTheme.typography.headlineSmall)
                     ClubTexts.summary(basic)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    members?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+                    members?.let { MemberCount(it.string(), faces) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         role?.let { MarkBadge(it.string()) }
                         MarkBadge(ClubTexts.joinPolicy(basic).string())
@@ -321,8 +327,43 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, role:
     }
 }
 
+/** The member count with the first [faces], up to five, overlapping beside it. The faces are decorative: the count says it. */
+@Composable
+private fun MemberCount(count: String, faces: ImmutableList<ClubMemberView>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (faces.isNotEmpty()) {
+            Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(-FACE_TUCK)) {
+                faces.take(MAX_FACES).forEach { member ->
+                    Avatar(
+                        member.actor.avatar,
+                        member.actor.shownName,
+                        FACE_SIZE,
+                        // Ringed in the card's colour, so each face reads apart from the one it overlaps.
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.surfaceContainerLow, CircleShape),
+                    )
+                }
+            }
+        }
+        Text(count, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Whether the header has scrolled up out of view, under the top bar: past it, or its bottom edge above the list's content start. */
+private fun LazyListState.headerScrolledAway(): Boolean {
+    val items = layoutInfo.visibleItemsInfo
+    val header = items.firstOrNull { it.key == HEADER_KEY } ?: return items.isNotEmpty() && firstVisibleItemIndex > 0
+    return header.offset + header.size <= 0
+}
+
+private const val HEADER_KEY = "header"
+private const val MAX_FACES = 5
+private val FACE_SIZE = 28.dp
+private val FACE_TUCK = 6.dp
 private val AVATAR_SIZE = 64.dp
-private val AVATAR_OVERLAP = 32.dp
 private val DETAILS_MAX_WIDTH = 640.dp
 private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 

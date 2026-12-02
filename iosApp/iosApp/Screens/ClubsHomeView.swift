@@ -31,8 +31,8 @@ struct ClubsHomeView: View {
             }
             if let invites = state.invitesText {
                 Section {
-                    // The tab's one accent row, while any invite waits.
-                    AppListRow(Text(.clubsInvitesTitle), summary: Text(invites), selected: true) {
+                    // While any invite waits: a plain row with its count and a disclosure mark, as the shared tab draws it.
+                    AppListRow(Text(.clubsInvitesTitle), summary: Text(invites)) {
                         send(ClubsHomeEvent.OpenInvites.shared)
                     }
                 }

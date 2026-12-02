@@ -24,24 +24,40 @@ struct ClubRow<Trailing: View>: View {
         self.trailing = { EmptyView() }
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        // The badge or action sits beside the text, which wraps before it; at accessibility sizes it goes under the club, as a person
+        // row's action does, so neither squeezes the other.
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                row { EmptyView() }
+                end
+            }
+        } else {
+            row { end.fixedSize() }
+        }
+    }
+
+    private func row<End: View>(@ViewBuilder end: () -> End) -> some View {
         let texts = ClubTexts.shared
-        AppItemRow(
+        return AppItemRow(
             Text(club.displayName),
             lines: [texts.summary(club: club).map { Text($0) }, Text(texts.members(club: club))].compactMap { $0 },
             opens: open
         ) {
             Avatar(url: club.avatar, name: club.displayName, size: 44)
+        } trailing: {
+            end()
         }
-        .overlay(alignment: .trailing) {
-            Group {
-                if replacesRole {
-                    trailing()
-                } else if let role = texts.role(club: club) {
-                    MarkBadge(text: role)
-                }
-            }
-            .padding(.trailing, 20)
+    }
+
+    /// The trailing badge or action: `trailing`, or the viewer's role.
+    @ViewBuilder private var end: some View {
+        if replacesRole {
+            trailing()
+        } else if let role = ClubTexts.shared.role(club: club) {
+            MarkBadge(text: role)
         }
     }
 }
