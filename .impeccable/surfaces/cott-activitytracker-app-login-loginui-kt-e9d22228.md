@@ -26,3 +26,21 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: a notice replaces the promise card in place, so the field and Sign in never move. Motion grammar: the platform's own sheet and keyboard; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/si-ownership.html`, `si-account.html`, `si-split.html`.
+
+## Finish review (2026-12-02)
+
+Verdict: ship after fixes, on Android and iOS captures against this contract and DESIGN.md. Kept: the three-promise card with grey numeral discs; a notice taking exactly the promises' slot while the field and Sign in stay put; Block outlined in the error colour, never filled; report reasons as a choice list, each with its line.
+
+Fixed:
+- A failed Send shows at the top of the report sheet.
+- A single next step has no numeral.
+- The Block card is titled "Stop seeing <name>?".
+- "ATProto" is capitalised in the left notice and the leave page.
+- The Create an account link wraps as one sentence at large text.
+- Wider windows centre the sign-in column instead of pinning it.
+- The report sheet has one left edge.
+- The button reads "Sign in again" under an expiry or sign-in-again notice.
+- iOS Moderation's Open sits with its field.
+- FORM's raw seed key was replaced, since the reference couldn't be recovered.
+
+Not taken: the Block card's person row (the report state carries only the author's name), and on Compose the activity's badge stays above its card, since the activity card has no header slot.

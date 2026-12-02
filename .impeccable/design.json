@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T02:45:57.399601+00:00",
+  "generatedAt": "2026-12-02T08:20:32.137638+00:00",
   "title": "Design System: Activity Tracker",
   "extensions": {
     "colorMeta": {
@@ -161,6 +161,20 @@
       "surface-container": {
         "role": "neutral",
         "displayName": "Surface Container",
+        "tonalRamp": [
+          "#1C1C1C",
+          "#303030",
+          "#474747",
+          "#757575",
+          "#C6C6C6",
+          "#E2E2E2",
+          "#EEEEEE",
+          "#FAFAFA"
+        ]
+      },
+      "surface-container-highest": {
+        "role": "neutral",
+        "displayName": "Surface Container Highest",
         "tonalRamp": [
           "#1C1C1C",
           "#303030",
@@ -433,6 +447,14 @@
       "css": ".ds-btn-text { font-family: Inter, system-ui, sans-serif; background: transparent; color: #5B3FC4; height: 40px; padding: 0 12px; border: none; border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; } .ds-btn-text:hover { background: rgba(91,63,196,0.08); } .ds-btn-text:focus-visible { outline: 2px solid #5B3FC4; outline-offset: 2px; }"
     },
     {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "An action that deletes or cuts someone off (AppDestructiveButton; iOS AppDestructiveButton, .bordered with the destructive role): an outlined pill with its label and 1px outline in the error colour, never filled, so it never takes the region's one filled action; disabled, the outline fades to 12%. Beside it the way out (Done) is outlined.",
+      "html": "<div class=\"ds-destr-row\"><button class=\"ds-btn-secondary-n\">Done</button><button class=\"ds-btn-destr\">Block bob</button><button class=\"ds-btn-destr\" disabled>Block</button></div>",
+      "css": ".ds-destr-row { font-family: Inter, system-ui, sans-serif; display: flex; gap: 8px; } .ds-btn-secondary-n { font-family: Inter, system-ui, sans-serif; background: transparent; color: #5B3FC4; height: 40px; padding: 0 24px; border: 1px solid #757575; border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; } .ds-btn-destr { font-family: Inter, system-ui, sans-serif; background: transparent; color: #BA1A1A; height: 40px; padding: 0 24px; border: 1px solid #BA1A1A; border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; } .ds-btn-destr:hover { background: rgba(186,26,26,0.08); } .ds-btn-destr:focus-visible { outline: 2px solid #BA1A1A; outline-offset: 2px; } .ds-btn-destr:disabled { color: rgba(28,28,28,0.38); border-color: rgba(186,26,26,0.12); cursor: default; background: transparent; }"
+    },
+    {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "text-field",
@@ -455,6 +477,22 @@
       "description": "Outlined surface for a group of content: 16px corners, 1px Outline Variant hairline, no shadow, 16px padding, 12px between cards. Beside an Expanded page's 400px side pane, cards cap at 1040px and sit two up from 640px (SidePaneWidth, CardsMaxWidth, TwoUpCardsMinWidth in ui/adaptive/PaneWidths.kt); a list caps at 720px.",
       "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Morning ride</div><div class=\"ds-stats\"><div><div class=\"ds-stat-v\">42.3<span> km</span></div><div class=\"ds-stat-l\">Distance</div></div><div><div class=\"ds-stat-v\">1:38<span> h</span></div><div class=\"ds-stat-l\">Time</div></div><div><div class=\"ds-stat-v\">612<span> m</span></div><div class=\"ds-stat-l\">Elevation</div></div></div></div>",
       "css": ".ds-card { font-family: Inter, system-ui, sans-serif; width: 320px; padding: 16px; background: #FAFAFA; border: 1px solid #C6C6C6; border-radius: 16px; color: #1C1C1C; } .ds-card-title { font-size: 15px; font-weight: 600; line-height: 22px; margin-bottom: 12px; } .ds-stats { display: flex; gap: 24px; } .ds-stat-v { font-size: 20px; font-weight: 600; line-height: 28px; letter-spacing: -0.1px; } .ds-stat-v span { font-size: 12px; font-weight: 500; color: #474747; } .ds-stat-l { font-size: 12px; font-weight: 500; line-height: 16px; color: #474747; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "notice",
+      "description": "Why the athlete is on this page (AppNotice in ui/adaptive; iOS NoticeCard, framed: false in a grouped form's row): a card, 16px padding and 8px between parts, a semibold titleMedium heading and one line in ink at body size, More for the rest (AppExplanation with style), and at most one outlined action (Sign in again). It replaces the page's intro so the field and main action never move; one at a time, never in the error colour. SignInAgainCard (signInAgainItem; iOS SignInAgainNoticeRow) is the shared sign-in-again notice; Moderation's notice under the subject says who may see it and that the look was recorded.",
+      "html": "<div class=\"ds-notice-card\"><div class=\"ds-notice-t\" role=\"heading\">New permissions needed</div><p class=\"ds-notice-l\">Sign in again to give Activity Tracker the permissions it now needs.</p><button class=\"ds-notice-more\">More</button><button class=\"ds-notice-act\">Sign in again</button></div>",
+      "css": ".ds-notice-card { font-family: Inter, system-ui, sans-serif; width: 340px; padding: 16px; background: #FAFAFA; border: 1px solid #C6C6C6; border-radius: 16px; color: #1C1C1C; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .ds-notice-t { font-size: 16px; line-height: 24px; font-weight: 600; } .ds-notice-l { margin: 0; font-size: 14px; line-height: 20px; color: #1C1C1C; } .ds-notice-more { margin: 0 -8px; padding: 4px 8px; background: none; border: none; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 500; color: #5B3FC4; cursor: pointer; } .ds-notice-act { font-family: Inter, system-ui, sans-serif; background: transparent; color: #5B3FC4; height: 40px; padding: 0 24px; border: 1px solid #757575; border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; }"
+    },
+    {
+      "name": "Numeral",
+      "kind": "custom",
+      "refersTo": "numeral",
+      "description": "A numbered row's disc (AppNumeral; iOS NumeralDisc in NumberedRow): 28px, the surface's highest tone (iOS tertiary system fill, scaling with the text), the number semibold in ink, never the brand colour, 12px before the row's content. Sign-in's promises and a sent report's next steps; a list of one is a sentence with no numeral.",
+      "html": "<div class=\"ds-num-row\"><span class=\"ds-num\">1</span><div><div class=\"ds-num-t\">Your activities live in your account</div><div class=\"ds-num-l\">They're stored in your own ATProto account, not kept by Activity Tracker.</div></div></div>",
+      "css": ".ds-num-row { font-family: Inter, system-ui, sans-serif; width: 340px; display: flex; gap: 12px; align-items: flex-start; color: #1C1C1C; } .ds-num { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #E2E2E2; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-num-t { font-size: 14px; line-height: 20px; font-weight: 600; } .ds-num-l { margin-top: 4px; font-size: 14px; line-height: 20px; color: #474747; }"
     },
     {
       "name": "Navigation Sidebar",
@@ -508,7 +546,7 @@
       "name": "Badges and Audience",
       "kind": "chip",
       "refersTo": "",
-      "description": "Quiet marks, never amber or violet: VisibilityBadge (a 4px tonal pill viewers see on non-public content; iOS MarkBadge, 6pt continuous on the system fill), AudienceMark (icon and word only the owner sees), SportCapsule (a sport in a hairline capsule; Compose SportPill) and NoticeChip (a moderation notice, error-tinted for a takedown).",
+      "description": "Quiet marks, never amber or violet: VisibilityBadge (a 4px tonal pill viewers see on non-public content, naming Public too on a moderator's subject with includePublic; iOS MarkBadge, 6pt continuous on the system fill), AudienceMark (icon and word only the owner sees), SportCapsule (a sport in a hairline capsule; Compose SportPill) and NoticeChip (a moderation notice, error-tinted for a takedown).",
       "html": "<div class=\"ds-badges\"><span class=\"ds-badge\">Followers</span><span class=\"ds-badge\">Follows you</span><span class=\"ds-aud\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z\"/></svg>Only me</span><span class=\"ds-sport\">Ride</span><span class=\"ds-notice ds-notice-err\">Removed by the moderators</span></div>",
       "css": ".ds-badges { font-family: Inter, system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 360px; color: #1C1C1C; } .ds-badge { padding: 2px 6px; border-radius: 4px; background: #E6DFF9; color: #1C192B; font-size: 11px; font-weight: 500; line-height: 16px; } .ds-aud { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 16px; color: #474747; } .ds-sport { padding: 6px 12px 6px 10px; border: 1px solid #C6C6C6; border-radius: 9999px; font-size: 14px; line-height: 20px; } .ds-notice { padding: 4px 8px; border-radius: 8px; background: #EEEEEE; font-size: 12px; line-height: 16px; } .ds-notice-err { color: #BA1A1A; background: rgba(186,26,26,0.15); }"
     },
@@ -623,6 +661,14 @@
       "description": "Everything someone asks of the athlete, on one page (InboxUi; iOS InboxView), following Decisions lead: a Ridgeline Violet Container banner at 16dp corners with the count in titleMedium On Primary Container ('3 waiting', 'Nothing waiting'), no action; then a section heading per kind (Follow requests, Activity invites), each loading and failing on its own, over decision cards 12dp apart: the person row, what they ask in bodyLarge ('Wants to follow you', or the activity's title over a muted bodyMedium distance and time), then Decline outlined and the card's one filled action (Approve, View) at the trailing edge, 8dp apart. Last, one Declined fold: a summary strip card with its count and the private note, opening onto declined rows with an outlined Approve or View.",
       "html": "<div class=\"ds-ib\"><div class=\"ds-ib-ban\">3 waiting</div><h3 class=\"ds-pc-h\">Follow requests</h3><div class=\"ds-ib-card\"><div class=\"ds-pr\" tabindex=\"0\"><span class=\"ds-pr-av\">C</span><span class=\"ds-pr-text\"><span class=\"ds-pr-n\">Carol</span><span class=\"ds-pr-h\">@carol.test</span><span class=\"ds-pr-a\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-label=\"Run\"><path d=\"M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9 1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z\"/></svg></span></span></div><div class=\"ds-ib-ask\">Wants to follow you</div><div class=\"ds-ib-acts\"><button class=\"ds-ib-dec\">Decline</button><button class=\"ds-ib-pri\">Approve</button></div></div><h3 class=\"ds-pc-h\">Activity invites</h3><div class=\"ds-ib-card\"><div class=\"ds-pr\" tabindex=\"0\"><span class=\"ds-pr-av\">B</span><span class=\"ds-pr-text\"><span class=\"ds-pr-n\">Bob</span><span class=\"ds-pr-h\">@bob.test</span><span class=\"ds-pr-a\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-label=\"Run\"><path d=\"M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9 1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z\"/></svg></span></span></div><div class=\"ds-ib-ask\">Gravel loop</div><div class=\"ds-ib-det\">32.40 km · 1:05:00</div><div class=\"ds-ib-acts\"><button class=\"ds-ib-dec\">Decline</button><button class=\"ds-ib-pri\">View</button></div></div><div class=\"ds-ib-fold\"><button class=\"ds-ib-strip\" aria-expanded=\"false\"><span><span class=\"ds-ib-ft\">Declined (2)</span><span class=\"ds-ib-fs\">Only you can see who you declined.</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></button></div></div>",
       "css": ".ds-ib { font-family: Inter, system-ui, sans-serif; width: 360px; color: #1C1C1C; display: flex; flex-direction: column; } .ds-pc { width: 360px; color: #1C1C1C; } .ds-pc-h { margin: 0; padding: 16px 16px 8px; font-size: 14px; font-weight: 500; line-height: 20px; } .ds-pc-card { background: #F3F3F3; border: 1px solid #C6C6C6; border-radius: 16px; overflow: hidden; } .ds-pc-div { height: 1px; margin: 0 16px; background: #C6C6C6; } .ds-pr { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; transition: background 0.15s; } .ds-pr:hover { background: rgba(28,28,28,0.08); } .ds-pr:focus-visible { outline: 2px solid #5B3FC4; outline-offset: -2px; } .ds-pr-av { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #E2E2E2; color: #474747; display: grid; place-items: center; font-size: 15px; font-weight: 500; } .ds-pr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ds-pr-n { font-size: 15px; font-weight: 600; line-height: 22px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .ds-pr-h, .ds-pr-a { font-size: 12px; line-height: 16px; color: #474747; } .ds-pr-a { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; } .ds-pr-btn { flex: none; height: 40px; padding: 0 20px; border: 1px solid #757575; border-radius: 9999px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: #5B3FC4; cursor: pointer; transition: background 0.15s; } .ds-pr-btn:hover { background: rgba(91,63,196,0.08); } .ds-pr-btn:focus-visible { outline: 2px solid #5B3FC4; outline-offset: 2px; } .ds-pr-btn.ds-quiet { color: #474747; } .ds-pr-x { flex: none; width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; color: #474747; display: grid; place-items: center; cursor: pointer; } .ds-pr-x:hover { background: rgba(28,28,28,0.08); } .ds-pr-x:focus-visible { outline: 2px solid #5B3FC4; } .ds-ib-ban { padding: 14px 16px; border-radius: 16px; background: #E6DEFF; color: #1D0061; font-size: 16px; font-weight: 500; line-height: 24px; } .ds-ib-card { background: #F3F3F3; border: 1px solid #C6C6C6; border-radius: 16px; padding: 0 0 16px; margin-bottom: 12px; } .ds-ib-ask { padding: 0 16px; font-size: 16px; line-height: 24px; } .ds-ib-det { padding: 0 16px; font-size: 14px; line-height: 20px; color: #474747; } .ds-ib-acts { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px 0; } .ds-ib-dec, .ds-ib-pri { height: 40px; padding: 0 24px; border-radius: 9999px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; } .ds-ib-dec { border: 1px solid #757575; background: transparent; color: #474747; } .ds-ib-dec:hover { background: rgba(28,28,28,0.08); } .ds-ib-pri { border: none; background: #5B3FC4; color: #FFFFFF; } .ds-ib-pri:hover { background: #4929B2; } .ds-ib-dec:focus-visible, .ds-ib-pri:focus-visible { outline: 2px solid #5B3FC4; outline-offset: 2px; } .ds-ib-fold { margin-top: 4px; background: #F3F3F3; border: 1px solid #C6C6C6; border-radius: 16px; } .ds-ib-strip { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: none; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ds-ib-strip:hover { background: rgba(28,28,28,0.08); } .ds-ib-strip:focus-visible { outline: 2px solid #5B3FC4; outline-offset: -2px; } .ds-ib-strip > span { flex: 1; display: flex; flex-direction: column; } .ds-ib-ft { font-size: 15px; line-height: 22px; } .ds-ib-fs { font-size: 14px; line-height: 20px; color: #474747; }"
+    },
+    {
+      "name": "Sign-in Page",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Pattern (LoginUi; iOS LoginView): a column at most 420px wide, 24px sides: the wordmark in ink, a semibold headline, then one card of three numbered promises, or the one notice that replaces them; then the handle field, a failure under it, the filled Sign in (\"Sign in again\" under an expiry or sign-in-again notice) or the waiting line with Cancel, and \"New to ATProto? Create an account\" as a text link that keeps its space while withdrawn. In a Compact window (always on iOS) the card scrolls above the controls pinned over the keyboard; a wider window centres the whole column. Create an account is a sheet: intro, status, the hosts as one card of rows with Sign up outlined, then Another host with Check.",
+      "html": "<div class=\"ds-si\"><div class=\"ds-si-mark\">Activity Tracker</div><div class=\"ds-si-h\">Track every sport. Keep your data.</div><div class=\"ds-si-card\"><div class=\"ds-si-row\"><span class=\"ds-si-num\">1</span><div><b>Your activities live in your account</b><p>They're stored in your own ATProto account.</p></div></div><div class=\"ds-si-row\"><span class=\"ds-si-num\">2</span><div><b>You choose who sees each part</b><p>Public, Followers, Mutuals or Only me.</p></div></div><div class=\"ds-si-row\"><span class=\"ds-si-num\">3</span><div><b>Leave any time</b><p>Your ATProto account stays as it is.</p></div></div></div><input class=\"ds-si-field\" placeholder=\"Handle (e.g. alice.test)\"><button class=\"ds-si-btn\">Sign in</button><div class=\"ds-si-link\">New to ATProto? <a href=\"#\">Create an account</a></div></div>",
+      "css": ".ds-si { font-family: Inter, system-ui, sans-serif; width: 360px; display: flex; flex-direction: column; gap: 12px; color: #1C1C1C; background: #FAFAFA; padding: 16px 24px; } .ds-si-mark { font-size: 16px; font-weight: 600; } .ds-si-h { font-size: 24px; line-height: 32px; font-weight: 600; margin-top: 4px; } .ds-si-card { border: 1px solid #C6C6C6; border-radius: 16px; background: #FAFAFA; } .ds-si-row { display: flex; gap: 12px; padding: 16px; } .ds-si-row + .ds-si-row { border-top: 1px solid #C6C6C6; } .ds-si-row b { font-size: 14px; font-weight: 600; } .ds-si-row p { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #474747; } .ds-si-num { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #E2E2E2; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; } .ds-si-field { font-family: Inter, system-ui, sans-serif; height: 56px; padding: 0 16px; border: 1px solid #757575; border-radius: 4px; background: #FAFAFA; font-size: 16px; } .ds-si-field:focus { outline: none; border: 2px solid #5B3FC4; } .ds-si-btn { font-family: Inter, system-ui, sans-serif; height: 40px; border: none; border-radius: 9999px; background: #5B3FC4; color: #FFFFFF; font-size: 14px; font-weight: 500; cursor: pointer; } .ds-si-link { text-align: center; font-size: 14px; color: #474747; } .ds-si-link a { color: #5B3FC4; font-weight: 500; text-decoration: none; margin-left: 8px; }"
     }
   ],
   "narrative": {
@@ -686,6 +732,11 @@
         "name": "The Unfolded Consequences Rule",
         "body": "What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.",
         "section": "components"
+      },
+      {
+        "name": "The Notice Is Ink Rule",
+        "body": "A notice (why the athlete is here, what a page's subject is) is a card in ink with at most one outlined action. Only a failure takes the error colour, and it shows under what failed. A notice replaces the page's intro and never moves the field or the main action.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -709,7 +760,8 @@
       "Do draw every listed person with the person row, and section lists of connections by relationship.",
       "Do send anything someone asks of the athlete to the Inbox.",
       "Do replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.",
-      "Do state on sign-in, and after a report, only what the app guarantees."
+      "Do state on sign-in, and after a report, only what the app guarantees.",
+      "Do number steps with the grey numeral disc only when there are two or more."
     ],
     "donts": [
       "Don't colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.",

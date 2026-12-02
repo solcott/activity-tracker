@@ -14,6 +14,7 @@ colors:
   paper-grey: "#FAFAFA"
   card-white: "#FFFFFF"
   surface-container: "#EEEEEE"
+  surface-container-highest: "#E2E2E2"
   ink: "#1C1C1C"
   ink-muted: "#474747"
   outline: "#757575"
@@ -93,6 +94,12 @@ components:
     textColor: "{colors.ridgeline-violet}"
     rounded: "{rounded.full}"
     padding: "10px 12px"
+  button-destructive:
+    backgroundColor: "{colors.paper-grey}"
+    textColor: "{colors.error}"
+    rounded: "{rounded.full}"
+    padding: "10px 24px"
+    height: "40px"
   card:
     backgroundColor: "{colors.paper-grey}"
     rounded: "{rounded.xl}"
@@ -101,6 +108,16 @@ components:
     backgroundColor: "{colors.card-white}"
     rounded: "{rounded.lg}"
     padding: "16px"
+  notice:
+    backgroundColor: "{colors.paper-grey}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
+    padding: "16px"
+  numeral:
+    backgroundColor: "{colors.surface-container-highest}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.full}"
+    size: "28px"
   chip-filter:
     backgroundColor: "{colors.paper-grey}"
     textColor: "{colors.ink-muted}"
@@ -165,7 +182,7 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 ### Neutral
 - **Paper Grey** (`paper-grey`): the light background and surface. Plain grey, deliberately not violet-tinted.
 - **Card White** (`card-white`): the lowest surface container, and iOS grouped cards on light.
-- **Surface Container** (`surface-container`): the middle of the tonal ladder for sheets, bars and wells (`#F4F4F4` low to `#E2E2E2` highest).
+- **Surface Container** (`surface-container`): the middle of the tonal ladder for sheets, bars and wells (`#F4F4F4` low to `#E2E2E2` highest, `surface-container-highest`, which a numeral disc takes).
 - **Ink** (`ink`) and **Ink Muted** (`ink-muted`): primary and secondary text.
 - **Outline** (`outline`) and **Outline Variant** (`outline-variant`): field strokes and the hairline on cards and dividers.
 - **Night Ground** (`night-ground`), **Night Container** (`night-container`), **Night Ink** (`night-ink`), **Night Outline Variant** (`night-outline-variant`): the dark scheme's ground, cards, text and hairlines. Dark neutrals keep a faint violet cast, unlike the plain light greys.
@@ -259,7 +276,7 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Primary** (`AppButton`): a filled Ridgeline Violet pill with white label, 40px tall, 24px side padding. On iOS it's `.borderedProminent`. One per screen region: it's the main action.
 - **Secondary** (`AppSecondaryButton`): an outlined pill with a violet label. On iOS it's `.bordered`.
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
-- **Destructive** (Block, Leave, Discard): an outlined pill with its label and outline in the error colour, never filled. On iOS it's `.bordered` with the destructive role. It never takes the region's one filled action.
+- **Destructive** (`AppDestructiveButton`: Block, Leave, Discard): an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
 - **Disabled:** dimmed, and does nothing when tapped.
 
@@ -316,7 +333,7 @@ The redesigns' main move: a card shows what it holds on one line and opens in pl
 - The strip's summary names the current choice. Used on Activity defaults (every audience), Segments & groups (grouping) and Privacy zones (a zone's radius, Hide start and end).
 
 ### Explanations
-A setting or consent says what it does in one line under its title (`AppExplanation` over Kotlin's `ExplanationText`; iOS `Explanation`). The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, a violet text action that opens it in place with the strip motion and turns into Less. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. While a note applies (Saving…, sign in again), it stands in for the line. A page's intro is a footer-style note under a heading, not a paragraph above the cards.
+A setting or consent says what it does in one line under its title (`AppExplanation` over Kotlin's `ExplanationText`; iOS `Explanation`). The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, a violet text action that opens it in place with the strip motion and turns into Less. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. While a note applies (Saving…, sign in again), it stands in for the line. A page's intro is a footer-style note under a heading, not a paragraph above the cards. The line is small and muted by default; inside a notice or a numbered row it reads at body size (`style`), and a notice keeps it in ink.
 
 **The Unfolded Consequences Rule.** What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.
 
@@ -379,7 +396,7 @@ A detail is in the same place in every one of them. Anything that only one entry
 Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
 ### Badges and audience
-- **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it.
+- **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
 - **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
 - **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
 
@@ -402,15 +419,23 @@ Everything someone asks of the athlete (follow requests, activity invites, and a
 A session that can't decline says so once at the top, with Sign in again, and its cards offer the filled action alone. A new kind of request joins the Inbox rather than getting its own page.
 
 ### Notices
-When the athlete is on a page for a reason (their session expired, the app needs new permissions, they just left, they must sign in again for something), the page says so in a notice: a card with a semibold title and one line in ink, with More for anything longer.
-- It takes the place of the page's intro, so the field and the main action never move.
+When the athlete is on a page for a reason (their session expired, the app needs new permissions, they just left, they must sign in again for something), the page says so in a notice: a card (16px padding, 8px between its parts) with a semibold title (titleMedium; iOS headline) and one line in ink at body size (iOS subheadline), with More for anything longer, and at most one action under it, outlined (Sign in again).
+- It takes the place of the page's intro, so the field and the main action never move. Where the page's own filled action already does what the notice asks (sign-in's Sign in again), the notice carries no action.
 - One notice at a time; the most specific wins.
 - A notice is ink. Only a failure takes the error colour, and a failure shows under what failed.
+- A fact about what's on the page is a notice under it too: Moderation's says who may see the subject and, for one that isn't public, that this look was recorded, or that the subject isn't under review.
 
-Built once in `:app-common-ui` and once in `iosApp/iosApp/Design` (the iOS `SignInAgainNoticeRow` grows into it).
+**The Notice Is Ink Rule.** A notice (why the athlete is here, what a page's subject is) is a card in ink with at most one outlined action. Only a failure takes the error colour, and it shows under what failed. A notice replaces the page's intro and never moves the field or the main action.
+
+Built once per platform: `AppNotice` (`ui/adaptive`) and `NoticeCard` (`iosApp/iosApp/Design`; `framed: false` in a grouped form's row, which is the card already). Signing in again is the shared one (`SignInAgainCard`, which a list places with `signInAgainItem`; iOS `SignInAgainNoticeRow`): "New permissions needed", its line, the error's own words under More, and Sign in again. A list's other failures stay `ErrorText` / `ErrorMessage`.
 
 ### Sign-in
-The first screen says what's different in three numbered promises (your activities live in your account, you choose who sees each part, leave any time), then the handle field and the filled Sign in at thumb height, then a text link to create an account at an ATProto host. A notice replaces the promises. Every promise, like everything a sent report says happens next, states only what the specs guarantee.
+The first screen says what's different in three numbered promises (your activities live in your account, you choose who sees each part, leave any time), then the handle field and the filled Sign in, then "New to ATProto? Create an account" as a text link. A notice replaces the promises, and under an expiry or a sign-in-again notice the filled button reads "Sign in again". Every promise, like everything a sent report says happens next, states only what the specs guarantee.
+- **The page:** a column at most 420px wide with 24px sides: the wordmark in ink (titleMedium semibold), a semibold headline (headlineSmall; iOS title2), then one card of numbered rows split by hairlines: a numeral disc, a semibold title (titleSmall) and a muted line at body size, More where one line can't say it all.
+- **Numerals** (`AppNumeral`; iOS `NumeralDisc` and `NumberedRow`): a 28px disc on the surface's highest tone (iOS tertiary system fill, growing with the text), the number semibold in ink, never the brand colour, 12px before its row's content. A list of one is a sentence, with no numeral.
+- **At thumb height only where there's a thumb:** in a Compact window (and always on iOS) the card scrolls above a bottom part pinned over the keyboard: the field, a failure under it in the error colour, Sign in (or the waiting line with Cancel, or progress) and the link. A wider window has no thumb, so the whole column is centred, the controls under the card. Either way the link keeps its space while it's withdrawn, so waiting for the browser doesn't move the field.
+- **Create an account** opens as a sheet over sign-in: a semibold title with Cancel, an intro saying the account is made at a host, the sign-up's status under it (in the error colour only when it failed), then a section heading over the hosts as one card of rows (name, what its live check found, how sign-up works there, Sign up outlined), then Another host by address with Check outlined.
+- **A sent report** says thanks (titleLarge semibold), then under a section heading what happens next as numbered rows in a card. When blocking is offered, a card titled "Stop seeing <name>?" says what blocking does, with Done outlined beside the destructive "Block <name>" at its trailing edge; with no offer, Done is the filled, full-width action.
 
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
@@ -448,6 +473,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** send anything someone asks of the athlete to the Inbox.
 - **Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.
 - **Do** state on sign-in, and after a report, only what the app guarantees.
+- **Do** number steps with the grey numeral disc only when there are two or more.
 
 ### Don't:
 - **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
