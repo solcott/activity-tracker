@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
@@ -198,6 +199,14 @@ class SessionClients(
     }
 
     private val athleteSpaceScopes: List<String> = session.scope.split(' ').filter { it.startsWith("space:${Nsid.SPACE_ATHLETE}") }
+
+    /**
+     * Whether the grant covers clubs (spaces/client-protocol): Atmosphere Groups' participation set, as asked for, or the `org.atgrp.*`
+     * scopes a PDS grants in its place. A session from before clubs has neither, and Clubs offers to sign in again instead of joining.
+     */
+    val hasClubScopes: Boolean
+        get() =
+            (sessionManager.session.value?.scope ?: session.scope).split(' ').any { it == AtgrpScopes.PARTICIPATE || "org.atgrp." in it }
 
     /** Whether the grant lets the athlete delete their own spaces (the scope's `manage=delete`), which leaving needs (auth/leaving). */
     val canDeleteSpaces: Boolean

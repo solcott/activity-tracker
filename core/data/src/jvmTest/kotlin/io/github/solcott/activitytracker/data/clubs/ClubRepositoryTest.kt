@@ -11,14 +11,20 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
+import io.github.solcott.dataresult.Outcome
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -35,10 +41,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -65,6 +73,13 @@ class ClubRepositoryTest {
         """{"status":"admitted","membership":{"uri":"at:space/did:plc:club/org.atgrp.members/self/did:plc:club/org.atgrp.membership/did:plc:alice","cid":"bafy"}}"""
     private var joinRequests = """{"requests":[{"member":"$appView","createdAt":"2026-12-01T10:00:00Z"}]}"""
 
+    /** Whether the AppView has indexed the club; [notifyIndexes] is what `notifyClub` sets it to. */
+    private var clubIndexed = false
+
+    /** Whether the host refuses the club session `listJoinRequests`, as it does someone who no longer acts as the club. */
+    private var joinRequestsForbidden = false
+    private var notifyIndexes = true
+
     /** The athlete's inbox's `listWriters` answer; null while the inbox doesn't exist. */
     private var inboxWriters: String? = null
 
@@ -77,6 +92,11 @@ class ClubRepositoryTest {
             """"createdAt":"2026-01-01T10:00:00Z","expiresAt":"2026-01-02T00:00:00Z"}},""" +
             """{"collection":"org.atgrp.invite","rkey":"open","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
             """"createdAt":"2026-11-01T10:00:00Z"}}]}"""
+
+    private val clubView =
+        """{"club":{"basic":{"did":"${club.value}","handle":"lonepeak.clubs.test","displayName":"Lone Peak Riders",""" +
+            """"sports":[],"kind":"club","joinPolicy":"invite","visibility":"public","memberCount":3,"access":"full"},""" +
+            """"memberListVisibility":"members","rules":[]}}"""
 
     private val clubWrote =
         """{"repos":[{"${'$'}type":"com.atproto.space.defs#repoWrite","repo":"${club.value}","repoRev":"r","spaceRev":"s"}]}"""
@@ -145,12 +165,35 @@ class ClubRepositoryTest {
                         """"members":"at:space/${club.value}/org.atgrp.members/self","session":{"access_token":"club-at",""" +
                         """"token_type":"DPoP","refresh_token":"club-rt","expires_in":3600,"scope":"atproto","sub":"${club.value}"}}""",
                 )
+            method == "com.atproto.space.getSpace" ->
+                json(
+                    """{"space":"${request.url.parameters["space"]}","policy":{"${'$'}type":"org.atgrp.policy",""" +
+                        """"grants":[{"role":"member","read":true}],"publicRead":true}}""",
+                )
+            method == "com.atproto.space.getRecord" && request.url.parameters["collection"] == Nsid.CLUB_PROFILE ->
+                json(
+                    """{"uri":"x","cid":"bafy","value":{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],""" +
+                        """"createdAt":"2026-12-01T10:00:00Z","cover":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreicover"},""" +
+                        """"mimeType":"image/jpeg","size":3}}}""",
+                )
+            method == "com.atproto.space.getRecord" ->
+                json(
+                    """{"uri":"x","cid":"bafy","value":{"${'$'}type":"org.atgrp.about","displayName":"Lone Peak Riders",""" +
+                        """"avatar":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiavatar"},"mimeType":"image/jpeg","size":3}}}""",
+                )
             method == "com.atproto.space.createSpace" -> json("""{"space":"at:space/${club.value}/${Nsid.SPACE_CLUB}/self"}""")
             method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafy"}""")
             method == "com.atproto.repo.uploadBlob" ->
                 json("""{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiclubphoto"},"mimeType":"image/jpeg","size":3}}""")
+            method == "org.atgrp.listJoinRequests" && joinRequestsForbidden -> json("""{"error":"Forbidden"}""", HttpStatusCode.Forbidden)
             method == "org.atgrp.listJoinRequests" -> json(joinRequests)
             method == "org.atgrp.requestJoin" -> json(joinAnswer)
+            method == Nsid.CLUB_GET_CLUB ->
+                if (clubIndexed && request.url.parameters["club"] == club.value) json(clubView) else refused(GetClub.NOT_FOUND)
+            method == Nsid.CLUB_NOTIFY_CLUB -> {
+                clubIndexed = notifyIndexes
+                json("{}")
+            }
             method in inboxMethods -> inbox(method)
             else -> json("{}")
         }
@@ -201,8 +244,8 @@ class ClubRepositoryTest {
             ".c2ln"
     }
 
-    private suspend fun repository(): ClubRepository {
-        val test = signedInTestSession(http, did = alice)
+    private suspend fun repository(scope: String = OAuthClientConfig.DEFAULT_SCOPE): ClubRepository {
+        val test = signedInTestSession(http, did = alice, scope = scope)
         val config =
             AtprotoConfig(
                 "http://plc.test",
@@ -251,6 +294,16 @@ class ClubRepositoryTest {
 
         val roles = puts("host.test").filter { it.first == Nsid.ATGRP_ROLE }.map { it.second }
         assertEquals(listOf(ClubRole.OWNER, ClubRole.MODERATOR, ClubRole.APP, ClubRole.ADMIN), roles, "admin narrowed last")
+        val moderator =
+            calls
+                .filter { it.second == "com.atproto.space.putRecord" }
+                .map { AtJson.parseToJsonElement(it.third).jsonObject }
+                .single { it.str("collection") == Nsid.ATGRP_ROLE && it.str("rkey") == ClubRole.MODERATOR }
+        assertEquals(
+            listOf(AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
+            moderator.getValue("record").jsonObject.getValue("permissions").jsonArray.map { it.jsonPrimitive.content },
+            "moderators approve, deny and invite as well as moderate",
+        )
         val memberships = puts("host.test").filter { it.first == Nsid.ATGRP_MEMBERSHIP }.map { it.second }
         assertEquals(listOf(alice.value, appView), memberships, "the creator as owner, then the AppView admitted")
         val appMembership =
@@ -510,12 +563,102 @@ class ClubRepositoryTest {
     }
 
     @Test
+    fun anInviteTakenOnlyAsARequestNeitherConfirmsNorHides() = runTest {
+        inboxWriters = clubWrote
+        joinAnswer = """{"status":"pending","request":{"member":"${alice.value}","createdAt":"2026-12-01T10:00:00Z"}}"""
+        val repository = repository()
+        val invite = repository.invites().first()
+        assertEquals(RequestJoin.Status.PENDING, repository.acceptInvite(invite))
+        assertTrue(calls.none { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_CONFIRMATION in it.third }, "no lone confirmation")
+        assertTrue(repository.hasRequested(club))
+        assertEquals(invite.rkey, repository.invites().first().rkey, "the invite stays listed")
+    }
+
+    @Test
     fun decliningHidesTheInviteOnlyHere() = runTest {
         inboxWriters = clubWrote
         val repository = repository()
         repository.declineInvite(repository.invites().first())
         assertEquals(listOf("open"), repository.invites().map { it.rkey })
         assertTrue(calls.none { it.second == "org.atgrp.requestJoin" || it.second == "com.atproto.space.deleteRecord" })
+    }
+
+    @Test
+    fun aClubTheAppViewDoesNotKnowIsNotifiedThenLoaded() = runTest {
+        val loaded = repository().clubOutcome(club.value).first { it !is Outcome.Loading }
+        assertEquals("Lone Peak Riders", assertIs<Outcome.Data<ClubView>>(loaded).data.basic.displayName)
+        assertTrue(calls.any { it.first == "appview.test" && it.second == Nsid.CLUB_NOTIFY_CLUB && club.value in it.third })
+    }
+
+    @Test
+    fun aClubTheAppViewStillCannotReadLoadsAsUnavailable() = runTest {
+        notifyIndexes = false
+        val loaded = repository().clubOutcome(club.value).first { it !is Outcome.Loading }
+        val basic = assertIs<Outcome.Data<ClubView>>(loaded).data.basic
+        assertEquals(ClubAccess.UNAVAILABLE, basic.access)
+        assertEquals(club, basic.did)
+    }
+
+    @Test
+    fun aNameThatIsNoAccountStaysNotFound() = runTest {
+        val loaded = repository().clubOutcome("nobody.example").first { it !is Outcome.Loading }
+        assertIs<Outcome.Error>(loaded)
+        assertTrue(calls.none { it.second == Nsid.CLUB_NOTIFY_CLUB })
+    }
+
+    @Test
+    fun goingPrivateClosesBothSpacesAndKeepsTheirGrants() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        repository.saveVisibility(club, ClubVisibility.PRIVATE)
+        val updates = calls.filter { it.second == "com.atproto.space.updateSpace" }.map { AtJson.parseToJsonElement(it.third).jsonObject }
+        assertEquals(2, updates.size, "meta and the club space")
+        updates.forEach { update ->
+            val policy = update.getValue("policy").jsonObject
+            assertNull(policy["publicRead"], "no longer read by anyone")
+            assertEquals(1, policy.getValue("grants").jsonArray.size, "the host's grants kept")
+        }
+        val profile = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertFalse("\"unlisted\":true" in profile)
+        assertTrue(calls.any { it.second == Nsid.CLUB_NOTIFY_CLUB })
+    }
+
+    @Test
+    fun anEditedProfileKeepsItsPhotosUnlessReplaced() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        val read = repository.editableProfile(club)
+        assertEquals("bafkreiavatar", read.about.avatar?.ref?.link)
+        calls.clear()
+        repository.saveProfile(club, read.about, read.profile!!.copy(sports = listOf("run")), avatar = null, cover = byteArrayOf(1))
+        val profile = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertTrue("bafkreiclubphoto" in profile, "the new cover")
+        assertTrue("\"run\"" in profile)
+        val about = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_ABOUT in it.third }.third
+        assertTrue("bafkreiavatar" in about, "the avatar kept")
+    }
+
+    @Test
+    fun aClubSessionGoesOnlyOnceTheHostRefusesIt() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        assertTrue(repository.canActAs(club))
+        // The AppView may not list a new role yet: the host still takes the session, so it stays.
+        repository.dropSessionIfSteppedDown(club, listOf(ClubRole.MEMBER))
+        assertTrue(repository.canActAs(club))
+        // Made a plain member elsewhere: the host refuses it, and this device forgets it.
+        joinRequestsForbidden = true
+        repository.dropSessionIfSteppedDown(club, listOf(ClubRole.MEMBER))
+        assertFalse(repository.canActAs(club))
+    }
+
+    @Test
+    fun aSessionFromBeforeClubsMustSignInAgain() = runTest {
+        assertFalse(repository().needsSignIn)
+        assertTrue(repository(scope = "atproto transition:generic").needsSignIn)
+        // A PDS may grant the participation set's own scopes in its place.
+        assertFalse(repository(scope = "atproto rpc:org.atgrp.requestJoin?aud=*").needsSignIn)
     }
 
     @Test fun newClubsTakeTheHostsHandleDomain() = runTest { assertEquals(".clubs.test", repository().clubHandleDomain()) }

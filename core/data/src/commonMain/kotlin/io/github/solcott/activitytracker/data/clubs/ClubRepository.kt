@@ -26,11 +26,15 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
@@ -103,6 +107,9 @@ data class ClubDraft(
     val cover: ByteArray? = null,
 )
 
+/** A club's about and profile as the club holds them, for editing; [profile] is null for a club with none. */
+data class ClubProfileEdit(val about: AboutRecord, val profile: ClubProfileRecord?)
+
 /** The host refused [handle] for a new club: another account has it, or a group kept it as its address. Nothing was made. */
 class ClubHandleTakenException(val handle: String) : Exception("$handle is taken")
 
@@ -132,15 +139,41 @@ class ClubRepository(
     val athlete: Did
         get() = clients.did
 
+    /** Whether this session predates clubs and must sign in again to join, accept, invite or create (spaces/client-protocol). */
+    val needsSignIn: Boolean
+        get() = !clients.hasClubScopes
+
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
     fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow {
         clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
     }
 
     /** [club] (a DID or handle) as the athlete may see it. A club the AppView can't read loads as unavailable, not as a failure. */
-    fun clubOutcome(club: String): Flow<Outcome<ClubView>> = outcomeFlow {
-        clients.appView.query(GetClub.method, GetClub.Params(club)).club
+    fun clubOutcome(club: String): Flow<Outcome<ClubView>> = outcomeFlow { club(club) }
+
+    /**
+     * [club] (a DID or handle) as the athlete may see it, once. A club the AppView has never heard of (one on another host, opened by a
+     * link) is named to it with `notifyClub` and asked for once more (design D4); one it still can't read comes back unavailable. A name
+     * that isn't an account stays `ClubNotFound`.
+     */
+    suspend fun club(club: String): ClubView = getClubOrNull(club) ?: introduce(club)
+
+    /** Names [club] to the AppView and asks again; a name that isn't an account keeps the AppView's `ClubNotFound`. */
+    private suspend fun introduce(club: String): ClubView {
+        val named = runSuspendCatching { identity.resolve(club) }.getOrNull() ?: return getClub(club)
+        runSuspendCatching { notifyAppView(named.did) }
+        return getClubOrNull(named.did.value) ?: unavailableClub(named.did, named.handle)
     }
+
+    private suspend fun getClub(club: String): ClubView = clients.appView.query(GetClub.method, GetClub.Params(club)).club
+
+    private suspend fun getClubOrNull(club: String): ClubView? =
+        try {
+            getClub(club)
+        } catch (e: XrpcException) {
+            if (e.error != GetClub.NOT_FOUND) throw e
+            null
+        }
 
     /**
      * The first [limit] of [club]'s confirmed members, owners and admins first; none when the club doesn't show its members to the athlete
@@ -180,9 +213,6 @@ class ClubRepository(
         if (kept != asked) saveRequests(kept)
         return waiting.sortedBy { asked.indexOf(it.did.value) }
     }
-
-    /** [club] (a DID or handle) as the athlete may see it, once. */
-    suspend fun club(club: String): ClubView = clients.appView.query(GetClub.method, GetClub.Params(club)).club
 
     /** Up to [NEARBY] public clubs nearest [point] (clubs/club-search), for the Clubs tab's Near you. */
     suspend fun nearby(point: GeoPoint): List<ClubViewBasic> {
@@ -259,13 +289,14 @@ class ClubRepository(
     private class Pending(val club: Did, val rkey: String, val uri: String, val invite: InviteRecord)
 
     /**
-     * Accepts [invite] (clubs/club-invites): joins with it, which admits under any join policy, writes the confirmation, and hides it from
-     * the invites list. Throws when the club refuses it (revoked, lapsed), leaving it listed.
+     * Accepts [invite] (clubs/club-invites): joins with it, which admits under any join policy ([requestJoin] writes the confirmation), and
+     * hides it from the invites list once admitted. A host that only takes it as a request leaves the athlete requested and the invite
+     * listed. Throws when the club refuses it (revoked, lapsed), leaving it listed. Returns the host's answer.
      */
-    suspend fun acceptInvite(invite: ClubInvite) {
-        val answer = requestJoin(invite.club.did, invite = invite.uri)
-        if (answer.status != RequestJoin.Status.ADMITTED) confirm(invite.club.did)
-        hide(invite.uri)
+    suspend fun acceptInvite(invite: ClubInvite): String {
+        val status = requestJoin(invite.club.did, invite = invite.uri).status
+        if (status == RequestJoin.Status.ADMITTED) hide(invite.uri)
+        return status
     }
 
     /**
@@ -516,6 +547,21 @@ class ClubRepository(
     /** Whether this account holds a session as [club], so it can write as the club (invite, manage). */
     suspend fun canActAs(club: Did): Boolean = sessions.has(club)
 
+    /**
+     * Drops this device's session as [club] once the athlete no longer holds a role that acts as it (clubs/club-hosting "Stepping down ends
+     * acting as the club"): another owner's change, or stepping down elsewhere. The host already limits the session to their roles and ends
+     * their app passwords and group tokens. [roles], as the AppView serves them, only says when to ask: it may lag a new role, so the
+     * session goes only when the host itself refuses it what every role acting as the club may do, and is revoked there too.
+     */
+    suspend fun dropSessionIfSteppedDown(club: Did, roles: List<String>) {
+        if (roles.any { it in ClubRole.MANAGERS } || !sessions.has(club)) return
+        try {
+            sessions.call(club) { it.query(ListJoinRequests.method, ListJoinRequests.Params(1, null)) }
+        } catch (e: XrpcException) {
+            if (e.status == FORBIDDEN) sessions.drop(club)
+        }
+    }
+
     // Managing a club (clubs/club-page "Managing a club").
 
     /** [club]'s pending join requests ([joinRequests]), oldest first, each with who asked; one the AppView can't name shows their DID. */
@@ -548,6 +594,41 @@ class ClubRepository(
                 website = current.website,
             )
         setAbout(club, about)
+        notifyAppView(club)
+    }
+
+    /**
+     * The club's about and profile as the club holds them (clubs/club-page "Managing a club"), read through its session, for editing in
+     * place: what a view serves leaves out the photos' blobs and the exact home. A club with no profile record comes back without one.
+     */
+    suspend fun editableProfile(club: Did): ClubProfileEdit {
+        val about = getAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, AboutRecord.serializer())
+        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        return ClubProfileEdit(about ?: AboutRecord(club.value), profile)
+    }
+
+    /**
+     * Saves an edited [about] and [profile] (clubs/club-page "Managing a club"). A new [avatar] or [cover] (JPEG) is uploaded as the club
+     * and replaces the one the record names; null keeps what [about] and [profile] already name.
+     */
+    suspend fun saveProfile(club: Did, about: AboutRecord, profile: ClubProfileRecord, avatar: ByteArray?, cover: ByteArray?) {
+        val avatarBlob = avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        val coverBlob = cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        setAbout(club, if (avatarBlob != null) about.copy(avatar = avatarBlob) else about)
+        setProfile(club, if (coverBlob != null) profile.copy(cover = coverBlob) else profile)
+        notifyAppView(club)
+    }
+
+    /**
+     * Takes [visibility] (a [ClubVisibility] value; design D7): Public and Unlisted have `meta` and the club space read by anyone, Private
+     * by the club's roles only, and the profile's `unlisted` tells Public from Unlisted. Each space keeps its other grants.
+     */
+    suspend fun saveVisibility(club: Did, visibility: String) {
+        val public = visibility != ClubVisibility.PRIVATE
+        setPublicRead(club, spaceOf(club, Nsid.ATGRP_META), public)
+        setPublicRead(club, spaceOf(club, Nsid.SPACE_CLUB), public)
+        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        if (profile != null) setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }))
         notifyAppView(club)
     }
 
@@ -667,7 +748,13 @@ class ClubRepository(
         setRole(
             club,
             ClubRole.MODERATOR,
-            RoleRecord(displayName = "Moderator", permissions = listOf(AtgrpScopes.MODERATE), canAssign = listOf(ClubRole.MEMBER)),
+            // authModerate alone lets a moderator only read and delete memberships; authManageMembers adds approving, denying and
+            // inviting, which clubs/club-hosting gives moderators.
+            RoleRecord(
+                displayName = "Moderator",
+                permissions = listOf(AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
+                canAssign = listOf(ClubRole.MEMBER),
+            ),
         )
         setRole(club, ClubRole.APP, RoleRecord(displayName = "Activity Tracker"))
         setRole(
@@ -721,12 +808,56 @@ class ClubRepository(
         clients.appView.procedure(NotifyClub.method, NotifyClub.Input(club))
     }
 
+    /** What the page shows of a club the AppView can't read (clubs/club-page): its handle, and nothing it would have to read. */
+    private fun unavailableClub(did: Did, handle: Handle): ClubView =
+        ClubView(
+            basic =
+                ClubViewBasic(
+                    did = did,
+                    handle = handle,
+                    displayName = handle.value,
+                    sports = emptyList(),
+                    kind = ClubKind.CLUB,
+                    joinPolicy = JoinPolicy.INVITE,
+                    visibility = ClubVisibility.PRIVATE,
+                    memberCount = 0,
+                    access = ClubAccess.UNAVAILABLE,
+                ),
+            memberListVisibility = ClubMemberListVisibility.MEMBERS,
+            rules = emptyList(),
+        )
+
     // Calls.
 
     @Suppress("LongParameterList") // A space record's address, and its value with how to write it.
     private suspend fun <T> putAsClub(club: Did, space: SpaceUri, collection: String, rkey: String, serializer: KSerializer<T>, value: T) {
         val record = AtJson.encodeToJsonElement(serializer, value)
         sessions.call(club) { it.procedure(Space.PutRecord.method, Space.PutRecord.Input(space, club, collection, rkey, record)) }
+    }
+
+    /** [club]'s own `self` record in [collection] of [space], read through its session; null when there is none. */
+    private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
+        val record =
+            try {
+                sessions.call(club) { it.query(Space.GetRecord.method, Space.GetRecord.Params(space, club, collection, SELF)) }
+            } catch (e: XrpcException) {
+                if (e.error != SpaceErrors.RECORD_NOT_FOUND) throw e
+                return null
+            }
+        return AtJson.decodeFromJsonElement(serializer, record.value)
+    }
+
+    /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
+    private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) {
+        sessions.call(club) { xrpc ->
+            val current = xrpc.query(Space.GetSpace.method, Space.GetSpace.Params(space)).policy
+            val json = (current as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
+            val updated = buildJsonObject {
+                json.forEach { (key, value) -> if (key != PUBLIC_READ) put(key, value) }
+                if (public) put(PUBLIC_READ, true)
+            }
+            xrpc.procedure(Space.UpdateSpace.method, Space.UpdateSpace.Input(space, SpacePolicy.Unknown(updated)))
+        }
     }
 
     private suspend fun deleteAsClub(club: Did, space: SpaceUri, collection: String, rkey: String) {
@@ -773,6 +904,9 @@ class ClubRepository(
             )
 
         fun spaceOf(authority: Did, type: String) = SpaceUri.of(authority, type, SELF)
+
+        private const val PUBLIC_READ = "publicRead"
+        private const val FORBIDDEN = 403
 
         /** An `org.atgrp.policy`, carried as a space policy of a type this app doesn't model. */
         fun policyOf(policy: GroupPolicy): SpacePolicy =

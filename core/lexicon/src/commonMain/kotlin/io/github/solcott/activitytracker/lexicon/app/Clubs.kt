@@ -191,6 +191,9 @@ object GetClub {
     @Serializable data class Output(val club: ClubView)
 
     val method = XrpcQuery(Nsid.CLUB_GET_CLUB, Params.serializer(), Output.serializer())
+
+    /** The error for a club the AppView has never heard of. */
+    const val NOT_FOUND = "ClubNotFound"
 }
 
 /** The viewer's own clubs, most recently joined first. */
