@@ -309,18 +309,25 @@ The redesigns' main move: a card shows what it holds on one line and opens in pl
 - **Not a strip:** a tree of sections on a map sheet stays a list; a page link stays a row.
 
 ### Choices in a strip
-- **Two short choices** (Metric / Imperial): a segmented control, in the row or in the open strip.
-- **Three or more, or any label that won't fit a phone at large text:** the open strip lists the choices as rows, one per choice, each with a radio and a one-line description of what it means (Followers: "People who follow you"). The whole row is the tap target, and labels and lines wrap freely.
+- **Two short choices** (Metric / Imperial): a segmented control, in the row or in the open strip, with the chosen one's line under it.
+- **Three or more, or any label that won't fit a phone at large text:** the open strip lists the choices as rows (`AppChoiceList` over Kotlin's `ChoiceOption`s; iOS `ChoiceList`, an inline `Picker` in the strip's `DisclosureGroup`), one per choice, each with a radio (iOS: the picker's check) and a one-line description of what it means (Followers: "People who follow you"). The whole row is the tap target, and labels and lines wrap freely.
+- **Unavailable choices** stay in the list, dimmed, with why under their line (a detail wider than new activities: "Wider than who sees new activities"), so the list always shows every choice.
 - **Never** a segmented control that truncates or wraps, and never the meaning of the choices in a paragraph under them.
-- The strip's summary names the current choice.
+- The strip's summary names the current choice. Used on Activity defaults (every audience), Segments & groups (grouping) and Privacy zones (a zone's radius, Hide start and end).
 
 ### Explanations
-A setting or consent says what it does in one line under its title. The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, which opens it in place. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. A page's intro is a footer-style note under a heading, not a paragraph above the cards.
+A setting or consent says what it does in one line under its title (`AppExplanation` over Kotlin's `ExplanationText`; iOS `Explanation`). The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, a violet text action that opens it in place with the strip motion and turns into Less. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. While a note applies (Saving…, sign in again), it stands in for the line. A page's intro is a footer-style note under a heading, not a paragraph above the cards.
+
+**The Unfolded Consequences Rule.** What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.
 
 ### Settings search
-Settings opens with a search field over its cards.
-- **What it finds:** a match is any setting on any page, found by its name or by what it controls ("heart" finds Heart rate in Activity defaults and the heart rate zones).
-- **How matches show:** grouped under their page's name, each drawn as the setting itself (its strip, toggle or row), so it can be changed in the results without opening the page. A match that is a page opens it.
+Settings opens with a search field over its cards (Compose `SearchField`; iOS the system `searchable` in the bar's drawer).
+- **What it finds:** a match is any setting on any page, found by its name or by what it controls ("heart" finds Heart rate in Activity defaults and the heart rate zones). The index is Kotlin's `SettingsIndex`; each UI hands it the index in the shown words, so a search finds what the athlete reads, ignoring case and accents, by the start of each word.
+- **How matches show:** grouped under their page's name in the list's order, each drawn as the setting itself (its strip, switch or row) from the same parts the pages use, so it can be changed in the results without opening the page, and saves, waits and fails as there. A match that is a page opens it.
+- **Nothing matches:** one line saying so, and Clear search.
+
+### Privacy zones map
+The zones as stored, on a map card: each a dashed ink circle (2px, never violet) at its stored, offset centre with its radius, its name on a surface chip at the centre, fitted to every circle whole (`ZonesMap`). Static, so a drag scrolls the page. Where no tiles load (previews, screenshots, the web) the same circles are drawn on a plain tonal ground. No zones, no map.
 
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
@@ -433,7 +440,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** put items that need a decision first, with a count and a filter to them.
 - **Do** draw a status as an ink icon, and say it in words when it changes.
 - **Do** list three or more choices as rows in their strip, each with a line saying what it means.
-- **Do** fold a long explanation under More, after one line of its own.
+- **Do** fold a long explanation under More, after one line of its own, and never a destructive action's consequences.
 - **Do** draw every listed person with the person row, and section lists of connections by relationship.
 - **Do** send anything someone asks of the athlete to the Inbox.
 - **Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.
@@ -452,5 +459,6 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** put form fields on a live capture screen; they wait for the Save step.
 - **Don't** let a filter hide items by default; list everything until the athlete narrows it.
 - **Don't** squeeze long or many choices into a segmented control.
+- **Don't** draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.
 - **Don't** put a filled button on every row of a list; one filled action per card or region.
 - **Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.

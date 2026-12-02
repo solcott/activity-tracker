@@ -67,6 +67,10 @@ data class SegmentsAndGroupsState(
     val shownGroupChoice: GroupChoice
         get() = groupActivities.takeUnless { it == GroupChoice.NEVER_ASKED } ?: GroupChoice.OFF
 
+    /** [shownGroupChoice] as the key of its `ChoiceOption` (`SettingsTexts.groupOptions`), which Swift reads as text. */
+    val shownGroupKey: String
+        get() = shownGroupChoice.name
+
     val canChangeGroups: Boolean
         get() = canUseGroups && groupActivities != null && !savingGroups
 
@@ -79,13 +83,13 @@ data class SegmentsAndGroupsState(
  * One grouping choice a control offers, with its label. A list of an enum's values can't reach Swift, so a choice among them is a list of
  * these, each holding its value as a property, which Swift reads as its own enum (dev/ios-swift-interop).
  */
-@Immutable data class GroupOption(val choice: GroupChoice, val label: AppText)
+@Immutable data class GroupOption(val choice: GroupChoice, val label: AppText, val line: AppText)
 
 private val GROUP_OPTIONS: ImmutableList<GroupOption> =
     persistentListOf(
-        GroupOption(GroupChoice.OFF, AppText.named("settings_groups_off")),
-        GroupOption(GroupChoice.CONNECTED, AppText.named("settings_groups_connected")),
-        GroupOption(GroupChoice.ANYONE, AppText.named("settings_groups_anyone")),
+        GroupOption(GroupChoice.OFF, AppText.named("settings_groups_off"), AppText.named("settings_groups_off_line")),
+        GroupOption(GroupChoice.CONNECTED, AppText.named("settings_groups_connected"), AppText.named("settings_groups_connected_line")),
+        GroupOption(GroupChoice.ANYONE, AppText.named("settings_groups_anyone"), AppText.named("settings_groups_anyone_line")),
     )
 
 sealed interface SegmentsAndGroupsEvent {

@@ -535,6 +535,40 @@
             }
         }
 
+        /// Choices in a strip: one open, its options each with what it means and one unavailable with why, a closed strip under it,
+        /// and an explanation folded to its line with More.
+        static var choices: some View {
+            List {
+                Section {
+                    DisclosureGroup(isExpanded: .constant(true)) {
+                        ChoiceList(Text(verbatim: "Heart rate"), options: choiceOptions, selected: "followers") { _ in }
+                    } label: {
+                        StripLabel(Text(verbatim: "Heart rate"), summary: Text(verbatim: "Followers"))
+                    }
+                    DisclosureGroup(isExpanded: .constant(false)) {
+                        EmptyView()
+                    } label: {
+                        StripLabel(Text(verbatim: "Power"), summary: Text(verbatim: "Only me"))
+                    }
+                } footer: {
+                    Explanation(
+                        ExplanationText(
+                            line: written("Shares a copy of your routes with the app's server to find your segments."),
+                            more: written("No one else sees it. Turning this off deletes those copies.")))
+                }
+            }
+        }
+
+        private static let choiceOptions = [
+            ChoiceOption(
+                key: "public", title: written("Public"), line: written("Anyone, signed in or not"),
+                unavailable: written("Wider than who sees new activities")),
+            ChoiceOption(key: "followers", title: written("Followers"), line: written("People who follow you"), unavailable: nil),
+            ChoiceOption(
+                key: "mutuals", title: written("Mutuals"), line: written("People you follow who follow you back"), unavailable: nil),
+            ChoiceOption(key: "self", title: written("Only me"), line: written("No one else"), unavailable: nil),
+        ]
+
         private static func figureStrip(open: Bool) -> some View {
             FigureStripHeader(open: open, toggle: {}, spoken: Text(verbatim: "Heart rate"), hint: Text(verbatim: "")) {
                 HStack(spacing: 8) {
@@ -823,6 +857,8 @@
     #Preview("Step charts") { DesignGallery.stepCharts }
     #Preview("Layered charts") { DesignGallery.layeredCharts }
     #Preview("Strips") { DesignGallery.strips }
+    #Preview("Choices") { DesignGallery.choices }
+    #Preview("Choices at a large size") { DesignGallery.choices.dynamicTypeSize(.accessibility2) }
     #Preview("Stats") { DesignGallery.stats }
     #Preview("Marks") { DesignGallery.marks }
     #Preview("Zone bar") { DesignGallery.zoneBar }

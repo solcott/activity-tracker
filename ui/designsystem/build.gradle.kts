@@ -17,3 +17,6 @@ kotlin {
         }
     }
 }
+
+// The shared parts' behaviour (an explanation opening, a choice list's rows) renders in jvmTest.
+composeUiTests { jvm = true }

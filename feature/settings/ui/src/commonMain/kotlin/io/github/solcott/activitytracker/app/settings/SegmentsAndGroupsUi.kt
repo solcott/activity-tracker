@@ -1,46 +1,39 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.settings_groups_heading
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_and_groups
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_brackets
-import io.github.solcott.activitytracker.composeApp.resources.settings_segments_brackets_help
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_heading
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_leaderboards
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_matching
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.segments.GroupChoice
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-/** Segment matching and its leaderboard choices, then activity grouping, each with what it shares and why. */
+/**
+ * Segment matching and its leaderboard choices, then activity grouping (ui/settings-layout): each switch says what it does in one line with
+ * More, and grouping is a strip opening to its three choices, each with what it means. Sign-in-again and saving notes stand in for the
+ * lines while they apply.
+ */
 @CircuitInject(SegmentsAndGroupsScreen::class, SessionScope::class)
 @Composable
 fun SegmentsAndGroupsUi(state: SegmentsAndGroupsState, modifier: Modifier = Modifier) {
@@ -57,7 +50,6 @@ fun SegmentsAndGroupsUi(state: SegmentsAndGroupsState, modifier: Modifier = Modi
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SegmentMatching(state)
-            HorizontalDivider()
             GroupActivities(state)
             state.error?.let { ErrorText(it) }
         }
@@ -70,80 +62,59 @@ fun SegmentsAndGroupsUi(state: SegmentsAndGroupsState, modifier: Modifier = Modi
  */
 @Composable
 private fun SegmentMatching(state: SegmentsAndGroupsState, modifier: Modifier = Modifier) {
-    val enabled = state.canChangeMatching
-    val checked = state.segmentMatching == true
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.settings_segments_heading), inset = 0.dp)
-        Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .toggleable(checked, enabled = enabled, role = Role.Switch) {
-                    state.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(it))
-                }
-                .highlightInset(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(Res.string.settings_segments_matching), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            AppSwitch(checked, onCheckedChange = null, enabled = enabled)
-        }
+    val note = SettingsTexts.segmentsStatus(state)
+    SettingsCard(stringResource(Res.string.settings_segments_heading), modifier) {
+        SettingSwitch(
+            stringResource(Res.string.settings_segments_matching),
+            state.segmentMatching == true,
+            state.canChangeMatching,
+            { state.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(it)) },
+            SettingsTexts.matchingExplanation,
+            note,
+        )
         val shown = state.showOnLeaderboards
         if (state.offersLeaderboards && shown != null) {
-            val leaderboardsEnabled = state.canChangeLeaderboards
-            Row(
-                Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Bleed)
-                    .toggleable(shown, enabled = leaderboardsEnabled, role = Role.Switch) {
-                        state.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(it))
-                    }
-                    .highlightInset(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(Res.string.settings_segments_leaderboards),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                AppSwitch(shown, onCheckedChange = null, enabled = leaderboardsEnabled)
-            }
+            AppStripDivider()
+            SettingSwitch(
+                stringResource(Res.string.settings_segments_leaderboards),
+                shown,
+                state.canChangeLeaderboards,
+                { state.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(it)) },
+                SettingsTexts.leaderboardsExplanation,
+                note = null,
+            )
         }
         val brackets = state.bracketBoards
         if (state.offersBracketBoards && brackets != null) {
-            val bracketsEnabled = state.canChangeBracketBoards
-            Row(
-                Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Bleed)
-                    .toggleable(brackets, enabled = bracketsEnabled, role = Role.Switch) {
-                        state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(it))
-                    }
-                    .highlightInset(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.settings_segments_brackets), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(Res.string.settings_segments_brackets_help), style = MaterialTheme.typography.bodySmall)
-                }
-                AppSwitch(brackets, onCheckedChange = null, enabled = bracketsEnabled)
-            }
+            AppStripDivider()
+            SettingSwitch(
+                stringResource(Res.string.settings_segments_brackets),
+                brackets,
+                state.canChangeBracketBoards,
+                { state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(it)) },
+                SettingsTexts.bracketsExplanation,
+                note = null,
+            )
         }
-        Text(SettingsTexts.segmentsNote(state).string(), style = MaterialTheme.typography.bodySmall)
     }
 }
 
-/** Whose activities the athlete's may be grouped with (feed/group-activities): off, people they follow or who follow them, or anyone. */
+/** Whose activities the athlete's may be grouped with (feed/group-activities): a strip opening to off, people they follow, or anyone. */
 @Composable
 private fun GroupActivities(state: SegmentsAndGroupsState, modifier: Modifier = Modifier) {
-    val options = state.groupOptions
-    val selected = options.indexOfFirst { it.choice == state.shownGroupChoice }
-    val labels = options.map { it.label.string() }.toImmutableList()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.settings_groups_heading), inset = 0.dp)
-        AppSegmentedControl(
-            labels,
-            selected,
-            onSelect = { state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(options[it].choice)) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.canChangeGroups,
+    var open by rememberSaveable { mutableStateOf(false) }
+    val shown = state.groupOptions.first { it.choice == state.shownGroupChoice }
+    SettingsCard(null, modifier) {
+        ChoiceStrip(
+            stringResource(Res.string.settings_groups_heading),
+            shown.label.string(),
+            SettingsTexts.groupOptions(state).toImmutableList(),
+            state.shownGroupChoice.name,
+            state.canChangeGroups,
+            isOpen = open,
+            onToggle = { open = !open },
+            onSelect = { key -> state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(GroupChoice.valueOf(key))) },
         )
-        Text(SettingsTexts.groupsNote(state).string(), style = MaterialTheme.typography.bodySmall)
+        SettingNote(SettingsTexts.groupsExplanation, SettingsTexts.groupsStatus(state))
     }
 }

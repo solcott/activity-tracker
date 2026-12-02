@@ -23,3 +23,13 @@ private fun PrivacyZonesStates(@PreviewParameter(PrivacyZonesStates::class) stat
 }
 
 class PrivacyZonesStates : OtherSamples<PrivacyZonesState>(PrivacyZonesSamples.all)
+
+/** Several zones on the map, none, a session that can't change them, and a failed change, on a tall phone so the whole page shows. */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun PrivacyZonesVariants(@PreviewParameter(PrivacyZonesVariants::class) state: PrivacyZonesState) {
+    ScreenPreview { PrivacyZonesUi(state) }
+}
+
+class PrivacyZonesVariants : OtherSamples<PrivacyZonesState>(PrivacyZonesSamples.variants)

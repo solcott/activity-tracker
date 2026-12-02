@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -8,6 +9,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,5 +32,31 @@ class ActivityDefaultsUiTest {
     fun aFailedSaveIsReportedOnThePage() = runComposeUiTest {
         setContent { AppPreview { ActivityDefaultsUi(ActivityDefaultsSamples.all.getValue("saveFailed")) } }
         onNodeWithText("Couldn't save settings", substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun aCategoryOpensToTheAudiencesWithThoseWiderThanNewActivitiesUnavailable() = runComposeUiTest {
+        val sent = mutableListOf<VisibilityEvent>()
+        val sample = ActivityDefaultsSamples.default
+        setContent { AppPreview { ActivityDefaultsUi(sample.copy(defaults = sample.defaults!!.copy(eventSink = { sent += it }))) } }
+        onNodeWithText("Power").performScrollTo().performClick()
+        onNodeWithText("Wider than who sees new activities").performScrollTo().assertIsNotEnabled()
+        onNodeWithText("People you follow who follow you back").performScrollTo().performClick()
+        assertEquals(VisibilityEvent.CategoryChanged(DetailCategory.POWER, Visibility.MUTUALS), sent.last())
+    }
+
+    @Test
+    fun aSessionThatCantChooseDimsTheChoicesAndSaysWhy() = runComposeUiTest {
+        setContent { AppPreview { ActivityDefaultsUi(ActivityDefaultsSamples.all.getValue("locked")) } }
+        onNodeWithText("Sign in again", substring = true).performScrollTo().assertExists()
+        onNodeWithText("Who can see new activities").performClick()
+        onNodeWithText("People who follow you").assertIsNotEnabled()
+    }
+
+    @Test
+    fun followersWithoutApprovalIsExplainedInALineWithMore() = runComposeUiTest {
+        setContent { AppPreview { ActivityDefaultsUi(ActivityDefaultsSamples.default) } }
+        onNodeWithText("Anyone who follows you can see what you share with Followers.").performScrollTo().assertExists()
+        onNodeWithText("Turn on Approve followers", substring = true).assertDoesNotExist()
     }
 }

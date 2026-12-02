@@ -48,6 +48,10 @@ data class PrivacyZonesState(
     val canAddHere: Boolean
         get() = enabled && !locating
 
+    /** The map of the zones as stored, each a labelled circle; null while unread and with none, when the page leaves it out. */
+    val map: ZonesMap?
+        get() = zones?.let(ZonesMap::of)
+
     /** The distances hidden from every route's start and end to choose from: none (Off), then [choices]. */
     val hideEndsChoices: ImmutableList<Int>
         get() = (listOf(0) + choices).toImmutableList()

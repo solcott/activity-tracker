@@ -71,7 +71,8 @@ class AccountTextsTest {
 
     @Test
     fun theOtherExportStatuses() {
-        assertEquals(listOf(AppText.named("export_data_about")), AccountTexts.exportLines(DataExportStatus.None))
+        assertEquals(emptyList(), AccountTexts.exportLines(DataExportStatus.None))
+        assertEquals(AppText.named("export_data_line"), AccountTexts.exportExplanation(DataExportStatus.None)?.line)
         assertEquals(listOf(AppText.named("export_data_failed")), AccountTexts.exportLines(DataExportStatus.Failed))
     }
 

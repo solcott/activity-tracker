@@ -2,32 +2,34 @@ package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.rememberLocationPermissionRequest
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ExplanationText
+import io.github.solcott.activitytracker.app.ui.CirclesMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MenuField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -36,21 +38,22 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_empty
 import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_from_activity
-import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_help
+import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_heading_add
+import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_heading_zones
 import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_hide_ends
-import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_hide_ends_help
 import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_label
-import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_others_note
-import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_radius
+import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_map_description
 import io.github.solcott.activitytracker.composeApp.resources.privacy_zones_remove
 import io.github.solcott.activitytracker.composeApp.resources.settings_privacy_zones
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The places the athlete hides from their routes (profile/privacy-zones): a map of the zones as stored, each a dashed circle at its stored,
+ * offset centre; a strip per zone opening to its radius choices and Remove; Hide start and end; then adding a zone. Notes are one line with
+ * More.
+ */
 @CircuitInject(PrivacyZonesScreen::class, SessionScope::class)
 @Composable
 fun PrivacyZonesUi(state: PrivacyZonesState, modifier: Modifier = Modifier) {
@@ -73,103 +76,117 @@ fun PrivacyZonesUi(state: PrivacyZonesState, modifier: Modifier = Modifier) {
             contentPadding = padding,
         ) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(Res.string.privacy_zones_help), style = MaterialTheme.typography.bodyMedium)
                 if (state.needsSignIn) ErrorText(UiError(UiError.Kind.SignInAgain))
                 state.error?.let { ErrorText(it) }
-                val zones = state.zones ?: return@ReadableScrollColumn
-                val enabled = state.enabled
-                if (zones.isEmpty()) Text(stringResource(Res.string.privacy_zones_empty), style = MaterialTheme.typography.bodyMedium)
-                zones.forEachIndexed { index, zone -> ZoneRow(index, zone, state.choices, enabled, state.eventSink) }
-                Text(stringResource(Res.string.privacy_zones_from_activity), style = MaterialTheme.typography.bodySmall)
-                if (state.canUseLocation) {
-                    AppTextField(
-                        state.label,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.privacy_zones_label),
-                        enabled = state.canAddHere,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                    )
-                    AppSecondaryButton(
-                        onClick = {
-                            if (state.hasLocationPermission) state.eventSink(PrivacyZonesEvent.AddAtCurrentLocation)
-                            else requestPermission()
-                        },
-                        enabled = state.canAddHere,
-                    ) {
-                        Text(PrivacyZonesTexts.addHere(state.locating).string())
+                if (state.zones == null) return@ReadableScrollColumn
+                // The open strip: a zone's index, HIDE_ENDS, or none.
+                var open by rememberSaveable { mutableStateOf<String?>(null) }
+                val toggle = { key: String -> open = if (open == key) null else key }
+                // What zones do is a note under the map (or the zones, without one), never a paragraph over the cards.
+                Column {
+                    state.map?.let { map ->
+                        AppCard { CirclesMap(map.circles, map.bounds, stringResource(Res.string.privacy_zones_map_description)) }
                     }
+                    Explanation(PrivacyZonesTexts.helpExplanation, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
                 }
-                HorizontalDivider()
-                AppSectionHeader(
-                    stringResource(Res.string.privacy_zones_hide_ends),
-                    help = stringResource(Res.string.privacy_zones_hide_ends_help),
-                    inset = 0.dp,
-                )
-                DistanceField(
-                    selected = state.hideEndsMeters,
-                    choices = state.hideEndsChoices,
-                    label = stringResource(Res.string.privacy_zones_hide_ends),
-                    enabled = enabled,
-                    onSelect = { state.eventSink(PrivacyZonesEvent.HideEndsChanged(it)) },
-                )
-                HorizontalDivider()
-                Text(
-                    stringResource(Res.string.privacy_zones_others_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                ZoneStrips(state, open, toggle)
+                HideEnds(state, open == HIDE_ENDS) { toggle(HIDE_ENDS) }
+                AddZone(state, requestPermission)
+                Explanation(PrivacyZonesTexts.othersExplanation, Modifier.padding(horizontal = 16.dp))
             }
         }
     }
 }
 
-/** One zone: its label and a radius picker, with a remove button. Its center isn't shown: there's no map yet. */
+/** A strip per zone, by its name with its radius, opening to the radii and Remove; or that there are none yet. */
 @Composable
-private fun ZoneRow(
-    index: Int,
-    zone: PrivacyZone,
-    choices: ImmutableList<Int>,
-    enabled: Boolean,
-    eventSink: (PrivacyZonesEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(ZoneTexts.privacyZoneName(zone, index).string(), style = MaterialTheme.typography.titleSmall)
-            DistanceField(
-                selected = zone.radiusMeters,
-                choices = choices,
-                label = stringResource(Res.string.privacy_zones_radius),
-                enabled = enabled,
-                onSelect = { eventSink(PrivacyZonesEvent.RadiusChanged(index, it)) },
-            )
-        }
-        AppIconButton(
-            AppIcon.Delete,
-            contentDescription = stringResource(Res.string.privacy_zones_remove),
-            onClick = { eventSink(PrivacyZonesEvent.Remove(index)) },
-            enabled = enabled,
+private fun ZoneStrips(state: PrivacyZonesState, open: String?, toggle: (String) -> Unit) {
+    val zones = state.zones ?: return
+    val units = LocalUnitSystem.current
+    if (zones.isEmpty()) {
+        Text(
+            stringResource(Res.string.privacy_zones_empty),
+            Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodyLarge,
         )
+        return
+    }
+    val options = SettingsTexts.distanceOptions(state.choices, units).toImmutableList()
+    SettingsCard(stringResource(Res.string.privacy_zones_heading_zones)) {
+        zones.forEachIndexed { index, zone ->
+            if (index > 0) AppStripDivider()
+            val key = index.toString()
+            ChoiceStrip(
+                ZoneTexts.privacyZoneName(zone, index).string(),
+                PrivacyZonesTexts.distance(zone.radiusMeters, units).string(),
+                options,
+                zone.radiusMeters.toString(),
+                state.enabled,
+                isOpen = open == key,
+                onToggle = { toggle(key) },
+                onSelect = { state.eventSink(PrivacyZonesEvent.RadiusChanged(index, it.toInt())) },
+            )
+            if (open == key) {
+                AppTextButton(
+                    onClick = { state.eventSink(PrivacyZonesEvent.Remove(index)) },
+                    Modifier.padding(bottom = 8.dp),
+                    enabled = state.enabled,
+                ) {
+                    Text(stringResource(Res.string.privacy_zones_remove), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
     }
 }
 
-/** A dropdown of distances in meters, shown in the athlete's units; 0 reads as Off. */
+/** Hide start and end: a strip opening to Off and the distances, with what it does in a line. */
 @Composable
-private fun DistanceField(
-    selected: Int,
-    choices: ImmutableList<Int>,
-    label: String,
-    enabled: Boolean,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun HideEnds(state: PrivacyZonesState, isOpen: Boolean, onToggle: () -> Unit) {
     val units = LocalUnitSystem.current
-    val labels = choices.map { meters -> meters to PrivacyZonesTexts.distance(meters, units).string() }
-    MenuField(
-        shown = labels.firstOrNull { it.first == selected }?.second.orEmpty(),
-        label = label,
-        items = labels.map { (meters, text) -> AppMenuItem(text, checked = meters == selected) { onSelect(meters) } }.toImmutableList(),
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-    )
+    SettingsCard(null) {
+        ChoiceStrip(
+            stringResource(Res.string.privacy_zones_hide_ends),
+            PrivacyZonesTexts.distance(state.hideEndsMeters, units).string(),
+            SettingsTexts.distanceOptions(state.hideEndsChoices, units).toImmutableList(),
+            state.hideEndsMeters.toString(),
+            state.enabled,
+            isOpen = isOpen,
+            onToggle = onToggle,
+            onSelect = { state.eventSink(PrivacyZonesEvent.HideEndsChanged(it.toInt())) },
+        )
+        SettingNote(ExplanationText(AppText.named("privacy_zones_hide_ends_help")), null)
+    }
 }
+
+/** Adding a zone: at the current location on a phone, named by its label; from an activity everywhere. */
+@Composable
+private fun AddZone(state: PrivacyZonesState, requestPermission: () -> Unit) {
+    SettingsCard(stringResource(Res.string.privacy_zones_heading_add)) {
+        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.canUseLocation) {
+                AppTextField(
+                    state.label,
+                    Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.privacy_zones_label),
+                    enabled = state.canAddHere,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                )
+                AppSecondaryButton(
+                    onClick = {
+                        if (state.hasLocationPermission) state.eventSink(PrivacyZonesEvent.AddAtCurrentLocation) else requestPermission()
+                    },
+                    enabled = state.canAddHere,
+                ) {
+                    Text(PrivacyZonesTexts.addHere(state.locating).string())
+                }
+            }
+            Text(
+                stringResource(Res.string.privacy_zones_from_activity),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private const val HIDE_ENDS = "hideEnds"

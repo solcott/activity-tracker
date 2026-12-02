@@ -57,6 +57,13 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.activityForm, size: CGSize(width: 393, height: 720), named: "activityForm")
     }
 
+    @Test func choices() { assertAppSnapshot(of: DesignGallery.choices, size: CGSize(width: 393, height: 560), named: "choices") }
+
+    @Test func choicesAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.choices.dynamicTypeSize(.accessibility2), size: CGSize(width: 393, height: 1100), named: "choicesLarge")
+    }
+
     @Test func formSections() { assertAppSnapshot(of: DesignGallery.formSections, size: panel, named: "formSections") }
 
     @Test(arguments: DesignGallery.pagedNames)
