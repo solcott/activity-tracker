@@ -93,9 +93,9 @@
 
 ## 10. Design system record and checks
 
-- [ ] 10.1 DESIGN.md already holds this change's rules (Status Is Ink, Activity form, Live capture, GPS status, Month grid, Decisions lead; approved 2026-12-01). Reconcile them with what shipped, add the new parts to `.agents/rules/adaptive-ui.md`'s wrapper list, and refresh `.impeccable/design.json` with the impeccable documenter. Verify: DESIGN.md matches the built screens, and the sidecar lists the new components.
-- [ ] 10.2 Run the impeccable finish review for both surface briefs (Record; import, batch, uploads) on Android and iOS captures, and fix what it finds. Verify: the reviewer's verdict recorded in the surface briefs.
-- [ ] 10.3 Mark group 1 done in `.impeccable/redesign-status.md`. Verify: `./gradlew check` passes and `scripts/check-public-safety.sh` passes.
+- [x] 10.1 DESIGN.md already holds this change's rules (Status Is Ink, Activity form, Live capture, GPS status, Month grid, Decisions lead; approved 2026-12-01). Reconcile them with what shipped, add the new parts to `.agents/rules/adaptive-ui.md`'s wrapper list, and refresh `.impeccable/design.json` with the impeccable documenter. Verify: DESIGN.md matches the built screens, and the sidecar lists the new components.
+- [x] 10.2 Run the impeccable finish review for both surface briefs (Record; import, batch, uploads) on Android and iOS captures, and fix what it finds. Verify: the reviewer's verdict recorded in the surface briefs.
+- [x] 10.3 Mark group 1 done in `.impeccable/redesign-status.md`. Verify: `./gradlew check` passes and `scripts/check-public-safety.sh` passes.
 
 ## Workflow follow-up
 

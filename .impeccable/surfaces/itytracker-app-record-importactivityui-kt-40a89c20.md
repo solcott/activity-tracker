@@ -26,3 +26,20 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: tapping two days on the grid narrows the list to that range in place, and the chip's x restores every row. Motion grammar: the platform's own list changes (animateItem / SwiftUI list animation); nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/imp-calendar-v2.html`, `imp-dupes.html` (phone 4).
+
+## Finish review (2026-12-01)
+
+Verdict: ship with fixes, judged by eye against `imp-calendar-v2.html` and `imp-dupes.html` on Android layoutlib screenshots and iOS 26.0 snapshots (Android's batch states are 400x500 crops, so its Duplicates filter and range chip were judged from the wide capture and iOS).
+
+Kept: the month grid's dots, diamonds and legend; the in-place range filter with its chip and Show all; iOS's paired decision cards under Duplicates; the single-file form with the From card above it; the grid in the side pane on wide windows.
+
+Fixed after the review:
+1. Why an activity looks like a duplicate is a status, not a failure: ink muted after an info icon on both platforms (`DuplicateWarning`, `ImportActivityView`), no longer red.
+2. The batch's Save pill says "Save 3" and keeps to one line on iOS phones.
+3. iOS: the decisions banner and the days between a range's ends are Dusk Slate Container (`Color.secondaryContainer`, `SecondaryContainerColor`), as on Android.
+4. Uploads: an import's months read newest first, and its activities get their own heading under them. Within the group the count and bar already lead, then Needs you, then the months, as `data/upload-queue` asks; the plain queue's sections sit above import groups on purpose.
+
+Not taken:
+- A count card in place of the heading: the save bar already says the counts ("13 to save · 11 new · 2 combined · 1 ignored", DESIGN.md "Decisions lead"), so a second copy at the top would repeat it.
+- The comp's row anatomy (sport icon, date, two figures, a Ready / In your log / Combined mark, the file in the opened row): the batch rows keep their selection checkbox from `feed/batch-import`, and reworking every row on both platforms is a follow-up of its own.
+- Android's tonal card fill and the batch screenshots' short preview: a design-system question and a test-harness one, outside this change.
