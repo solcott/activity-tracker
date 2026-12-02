@@ -103,6 +103,25 @@
 - **Under the card,** a notice: who may see it, that it's open because it's under review, and that this look was recorded. That last part is shown only for a non-public subject, matching `moderation/private-subjects`' audit rule.
 - **Not under review** is a notice, not a bare line.
 
+**10. Create an account is a sheet over sign-in, run by the login presenter (decided while implementing).**
+- **Why:** a signed-out app has no back stack. Compose shows `LoginScreen` alone on the app Circuit, and the iOS presenter host runs it with a no-op navigator. Sub-circuits are wired only for signed-in screens. A `CreateAccountScreen` (`AppScope`) would need signed-out navigation on both shells for one page.
+- **What instead:** `LoginState.createAccount: CreateAccountState?` is a sub-state with its own sink, like `Reporting`. The login presenter opens it on `LoginEvent.CreateAccount`, checks the hosts in it, and signs up through `AuthCoordinator.signUp` under the same single flight as Sign in. Compose draws it as `CreateAccountSheet` (`AppBottomSheet`), iOS as a native sheet with a system `List`.
+- **No link route:** sign-up starts from sign-in only, so there's nothing for `LinkCoverageTest` to cover. Task 3.3's presenter tests run against `LoginPresenter`.
+
+**8. `bsky.social`, checked by hand on 2026-12-01.**
+- **`describeServer`** answers without `spacesAlpha`, so its row says Public only.
+- **Its authorization server** (`https://bsky.social/.well-known/oauth-authorization-server`) lists `none`, `login`, `consent`, `select_account` and `create` in `prompt_values_supported`, and sets `authorization_response_iss_parameter_supported`. So sign-up runs through OAuth with `prompt=create`.
+- **It serves no `/.well-known/oauth-protected-resource`,** because it's an entryway, not a PDS. So `startSignUp` falls back to the host's own authorization-server metadata when the protected-resource document is missing, and requires that metadata's `issuer` to be the host. Binding is unchanged: completion still keeps the account only when the new DID's PDS names that same issuer.
+- **Result:** listed as Bluesky (`https://bsky.social`, sign-up page `https://bsky.app`). The page says live that it's public only, and the second promise's "where your server supports it" covers it.
+
+**9. Security review of the sign-up flow (2026-12-01): nothing exploitable.**
+- **A host minting a token for someone else's DID** is refused: `verifiedAccount` still requires the `sub`'s PDS to name the issuing server, which is the profile's rule when no DID is known ahead.
+- **The entryway fallback** only applies when no protected-resource document exists, and it requires the server metadata's issuer to be the https-checked host. It doesn't change that binding.
+- **State, PKCE, DPoP and `iss`** are shared with sign-in through one `authorize`. A mix-up through another server fails on `iss`.
+- **A typed host** is rebuilt as `https://host[:port]` from a checked name. So `javascript:`, `file:`, paths, queries and userinfo never reach the browser. Taken from the review: a host whose last label isn't a name, such as an IP address, is refused too, so the page can't be pointed at a LAN address.
+- **Logs:** no token, verifier or key is logged.
+- **Left as is:** tokens issued for a refused sign-up aren't revoked. They're never stored or used.
+
 ## Risks / Trade-offs
 
 - **[`prompt=create` handling differs by host]** → It's checked per host from its metadata, with the sign-up page as the fallback. `startSignUp` gets tests against a fake authorization server for both paths and for a token whose `sub` resolves to another server.
