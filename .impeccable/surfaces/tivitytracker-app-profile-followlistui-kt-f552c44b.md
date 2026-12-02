@@ -1,0 +1,28 @@
+---
+version: 1
+slug: "tivitytracker-app-profile-followlistui-kt-f552c44b"
+primary_target: "feature/profile/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/profile/FollowListUi.kt"
+related_targets: ["feature/search/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/search/AthleteSearchUi.kt","feature/profile/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/profile/FollowRequestsUi.kt","iosApp/iosApp/Screens/FollowListView.swift","iosApp/iosApp/Screens/AthleteSearchView.swift"]
+---
+
+# People
+
+Mode: Operate. Audience: an athlete finding people to follow, reading who follows them, and answering what others ask of them (follow requests, activity invites); mostly on a phone. Job: tell at a glance who someone is to you and what they do, follow without leaving the list, and clear what's waiting. Constraints: Compose (Android, desktop, web) and SwiftUI each in their idiom; every rule of `graph/follow-requests`, `graph/blocks`, `graph/mutes` and `feed/activity-invites` stays (declines private, effective follows, at most what the viewer may see); OpenSpec change `people-redesign`.
+
+## Direction contract
+
+THESIS: A person is one row everywhere (who they are, how you're connected, what they do, what they did last, and Follow), lists are sectioned by that connection, and everything someone asks of you waits in one Inbox that leads with its count; it refuses the category's bare name lists and the per-row wall of violet buttons.
+
+OWN-WORLD: The Trailhead Board: white hairline cards at 16px, 44px avatars, a semibold name with a small quiet badge (never amber or violet), handle and a line of sport icons and the latest activity in ink muted, an outlined Follow pill with a violet label and a quiet Following; in the Inbox, decision cards with Decline outlined and the one filled violet action per card.
+
+STORY: The athlete opens Search and sees recent searches, types and finds people under You follow and Others, follows Bea from the row; opens Followers and reads Mutual and Follows you; opens Inbox from their profile, sees "3 waiting", approves Mia, views Bob's ride invite and joins it through the shared activity form.
+
+FIRST VIEWPORT: Phone, Followers: bar with back, Followers over the handle; Mutual (count) heading over a card of person rows; Follows you (count) heading over its card; each row: avatar, name, handle, sport icons and latest activity, Follow or Following at the trailing edge. Inbox: bar Inbox with "Requests and invites"; a lilac count banner; Follow requests and Activity invites headings over decision cards; Declined folded at the end.
+
+FORM: By relationship, the roll's lead, combined with the dealt People inbox (cards 1 and 2 of 3; Peek was the third), steered 2026-12-01 after a side-by-side: sectioned lists from the first, the Inbox from the second. seed:a5a3fc29f180ace4
+
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+Signature interaction: Follow on a row changes to Following in place and the row moves to its new section on the next load, never while the athlete is looking. Motion grammar: the platform's own list changes; nothing decorative.
+
+Mockups (working material, not committed): `.impeccable/mocks/decision/ppl-compare.html`, `ppl-relationship.html`, `ppl-inbox.html`.
