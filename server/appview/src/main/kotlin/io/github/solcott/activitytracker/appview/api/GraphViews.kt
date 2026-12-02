@@ -50,7 +50,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
     suspend fun followRequests(viewer: Did, params: GetFollowRequests.Params): GetFollowRequests.Output = db.tx {
         // A follow a block makes ineffective isn't a request: the requester is blocked, not waiting.
         val pending = (Follows.subjectDid eq viewer.value) and not(effectiveFollow()) and accountShownTo(viewer, Follows.authorDid)
-        val (accounts, cursor) = followProfiles(pending, Follows.authorDid, params.limit, params.cursor)
+        val (accounts, cursor) = followProfiles(viewer, pending, Follows.authorDid, params.limit, params.cursor)
         GetFollowRequests.Output(accounts, cursor)
     }
 
@@ -75,7 +75,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
                 }
                 .sortedWith(compareByDescending<Triple<String, List<String>, Long>> { it.third }.thenBy { it.first })
         val (page, next) = offsetPage(bySubject, params.limit, params.cursor)
-        val profiles = basicProfiles(page.map { it.first }, avatars)
+        val profiles = listedProfiles(page.map { it.first }, viewer, avatars, withActivity = false)
         val views = page.mapNotNull { (did, sources, at) ->
             profiles[did]?.let { GetBlocks.BlockView(it, sources, Instant.fromEpochMilliseconds(at)) }
         }
@@ -91,7 +91,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
                 .map { it[Mutes.subjectDid] }
                 .distinct()
         val (page, next) = offsetPage(subjects, params.limit, params.cursor)
-        val profiles = basicProfiles(page, avatars)
+        val profiles = listedProfiles(page, viewer, avatars, withActivity = false)
         GetMutes.Output(page.mapNotNull { profiles[it] }, next)
     }
 
@@ -105,13 +105,14 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
         other: Column<String>,
         limit: Int?,
         cursor: String?,
-    ): Pair<List<ProfileViewBasic>, String?> = followProfiles(match and followShownTo(viewer, other), other, limit, cursor)
+    ): Pair<List<ProfileViewBasic>, String?> = followProfiles(viewer, match and followShownTo(viewer, other), other, limit, cursor)
 
     /**
      * Follows [where] admits, newest indexed first, as profiles of the [other] side: the page [followPage] and [followRequests] share,
      * keyed on (indexed_at, uri) descending.
      */
     private fun JdbcTransaction.followProfiles(
+        viewer: Did?,
         where: Op<Boolean>,
         other: Column<String>,
         limit: Int?,
@@ -125,7 +126,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
                 .limit(pageSize)
                 .toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[Follows.indexedAt], it[Follows.uri]) }
-        val profiles = basicProfiles(rows.map { it[other] }, avatars)
+        val profiles = listedProfiles(rows.map { it[other] }, viewer, avatars)
         // An account can be followed more than once (duplicate records); list it once.
         return rows.mapNotNull { profiles[it[other]] }.distinctBy { it.did } to next
     }

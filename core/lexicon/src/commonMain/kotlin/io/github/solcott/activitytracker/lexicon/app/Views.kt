@@ -21,6 +21,25 @@ data class ProfileViewBasic(
     val avatar: String? = null,
     /** Labels on the athlete's account; null when there are none. */
     val labels: List<LabelView>? = null,
+    /** The sports the athlete lists, as `Sport` tokens; null when none. Public. */
+    val sports: List<String>? = null,
+    /** The signed-in caller's relationship to the athlete; null signed out, and in views that don't list people. */
+    val viewer: ProfileViewerState? = null,
+    /** The athlete's newest activity the caller may see; served only in lists of people, never on block or mute lists. */
+    val latestActivity: LatestActivity? = null,
+)
+
+/** `app.activitytracker.actor.defs#latestActivity`: a listed athlete's newest activity the caller may see, in brief. */
+@Immutable
+@Serializable
+data class LatestActivity(
+    val uri: AtUri,
+    /** A `Sport` token. */
+    val sport: String,
+    /** Meters; null when the activity has none. */
+    val distance: Long? = null,
+    /** When it started, only when the caller may see the activity's Start time category. */
+    val startedAt: Instant? = null,
 )
 
 /** `app.activitytracker.actor.defs#profileView` */
