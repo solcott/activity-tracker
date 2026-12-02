@@ -197,12 +197,18 @@ object RequestJoin {
         val status: String,
         /** Present when pending. */
         val request: JoinRequest? = null,
-        /** Present when admitted. */
-        val membership: StrongRef? = null,
+        /**
+         * Present when admitted. The lexicon says `com.atproto.repo.strongRef`, but the membership lives in the members space, so its URI
+         * is a space record URI (`at:space/…`), which [StrongRef]'s `AtUri` refuses: it's carried as written.
+         */
+        val membership: SpaceRecordRef? = null,
     )
 
     val method = XrpcProcedure(Nsid.ATGRP_REQUEST_JOIN, Input.serializer(), Output.serializer())
 }
+
+/** A `com.atproto.repo.strongRef` to a record in a space: its `at:space/…` URI as written, and its CID. */
+@Serializable data class SpaceRecordRef(val uri: String, val cid: String)
 
 /** `org.atgrp.cancelJoinRequest`, with the caller's service auth. */
 object CancelJoinRequest {

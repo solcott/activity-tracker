@@ -89,4 +89,17 @@ class AtgrpSerializationTest {
         assertEquals(RequestJoin.Status.PENDING, output.status)
         assertEquals(Did("did:plc:bob"), output.request?.member)
     }
+
+    @Test
+    fun anAdmittedJoinNamesTheMembershipByItsSpaceUri() {
+        // What group-host 0.8.0 answers an open club's join: the membership's URI is a space record URI, not an at:// one.
+        val uri = "at:space/did:plc:club/org.atgrp.members/self/did:plc:club/org.atgrp.membership/did:plc:bob"
+        val output =
+            AtJson.decodeFromString(
+                RequestJoin.Output.serializer(),
+                """{"status":"admitted","membership":{"uri":"$uri","cid":"bafyreih4dbthqvcq"}}""",
+            )
+        assertEquals(RequestJoin.Status.ADMITTED, output.status)
+        assertEquals(uri, output.membership?.uri)
+    }
 }
