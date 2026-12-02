@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T00:24:02.403014+00:00",
+  "generatedAt": "2026-12-02T02:16:51.196451+00:00",
   "title": "Design System: Activity Tracker",
   "extensions": {
     "colorMeta": {
@@ -575,6 +575,30 @@
       "description": "Under the decisions filter, each item that needs a choice is a card (DecisionCard; iOS ImportBatchSections): 16dp padding, 8dp gaps; a titleSmall reason, then the item beside what it repeats (in the log, or earlier in the same import), each with a labelMedium muted label, a bodyMedium title and a bodySmall muted line; then its choices as a segmented control with the default chosen, which becomes a menu at the largest text sizes.",
       "html": "<div class=\"ds-dc\"><div class=\"ds-dc-r\">Same start time as an activity in your log</div><div class=\"ds-dc-pair\"><div><div class=\"ds-dc-k\">This file</div><div class=\"ds-dc-t\">Morning ride</div><div class=\"ds-dc-s\">Apr 9 · 15.3 km</div></div><div><div class=\"ds-dc-k\">In your log</div><div class=\"ds-dc-t\">Morning ride</div><div class=\"ds-dc-s\">Apr 9 · 15.2 km</div></div></div><div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\">Ignore</button><button role=\"radio\" aria-checked=\"false\">Import anyway</button><button role=\"radio\" aria-checked=\"false\">Combine</button></div></div>",
       "css": ".ds-dc { font-family: Inter, system-ui, sans-serif; width: 336px; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #F3F3F3; border: 1px solid #C6C6C6; border-radius: 16px; color: #1C1C1C; } .ds-dc-r { font-size: 14px; font-weight: 600; line-height: 20px; } .ds-dc-pair { display: flex; gap: 16px; } .ds-dc-pair > div { flex: 1; } .ds-dc-k { font-size: 12px; font-weight: 500; line-height: 16px; color: #474747; } .ds-dc-t { font-size: 14px; line-height: 20px; } .ds-dc-s { font-size: 12px; line-height: 16px; color: #474747; } .ds-seg { display: flex; margin-top: 4px; border: 1px solid #757575; border-radius: 9999px; overflow: hidden; } .ds-seg button { flex: 1; height: 40px; border: none; border-left: 1px solid #757575; background: transparent; font: inherit; font-size: 13px; font-weight: 500; color: #1C1C1C; cursor: pointer; } .ds-seg button:first-child { border-left: none; } .ds-seg button[aria-checked=\"true\"] { background: #E6DFF9; } .ds-seg button:focus-visible { outline: 2px solid #5B3FC4; outline-offset: -2px; }"
+    },
+    {
+      "name": "Choice List",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Three or more choices in an open summary strip (AppChoiceList via ChoiceOptions over Kotlin's ChoiceOption, in SettingsParts' ChoiceStrip; iOS ChoiceList, an inline Picker in the strip's DisclosureGroup). One row per choice, the whole row one radio target: radio, title bodyLarge, its meaning bodyMedium muted, an unavailable reason bodySmall muted; an unavailable row stays listed at 38% opacity. Used for every audience on Activity defaults, grouping on Segments & groups, a zone's radius and Hide start and end.",
+      "html": "<div class=\"ds-cl-card\"><button class=\"ds-cl-head\" aria-expanded=\"true\"><span class=\"ds-cl-text\"><span class=\"ds-cl-t\">Heart rate</span><span class=\"ds-cl-s\">Followers</span></span><svg class=\"ds-chev\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></button><div class=\"ds-cl-list\" role=\"radiogroup\"><label class=\"ds-cl-row ds-cl-off\"><input type=\"radio\" name=\"hr\" disabled><span class=\"ds-cl-text\"><span class=\"ds-cl-t\">Public</span><span class=\"ds-cl-line\">Anyone, signed in or not</span><span class=\"ds-cl-why\">Wider than who sees new activities</span></span></label><label class=\"ds-cl-row\"><input type=\"radio\" name=\"hr\" checked><span class=\"ds-cl-text\"><span class=\"ds-cl-t\">Followers</span><span class=\"ds-cl-line\">People who follow you</span></span></label><label class=\"ds-cl-row\"><input type=\"radio\" name=\"hr\"><span class=\"ds-cl-text\"><span class=\"ds-cl-t\">Mutuals</span><span class=\"ds-cl-line\">People you follow who follow you back</span></span></label><label class=\"ds-cl-row\"><input type=\"radio\" name=\"hr\"><span class=\"ds-cl-text\"><span class=\"ds-cl-t\">Only me</span><span class=\"ds-cl-line\">No one else</span></span></label></div></div>",
+      "css": ".ds-cl-card { font-family: Inter, system-ui, sans-serif; width: 360px; color: #1C1C1C; background: #FAFAFA; border: 1px solid #C6C6C6; border-radius: 16px; padding: 4px 16px 8px; } .ds-cl-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 0; background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ds-cl-head .ds-chev { color: #474747; transform: rotate(180deg); transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1); } .ds-cl-text { flex: 1; display: flex; flex-direction: column; gap: 2px; } .ds-cl-t { font-size: 16px; line-height: 24px; } .ds-cl-s, .ds-cl-line { font-size: 14px; line-height: 20px; color: #474747; } .ds-cl-why { font-size: 12px; line-height: 16px; color: #474747; } .ds-cl-row { display: flex; align-items: flex-start; gap: 12px; margin: 0 -12px; padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: background 0.15s; } .ds-cl-row:hover { background: rgba(28,28,28,0.08); } .ds-cl-row:focus-within { outline: 2px solid #5B3FC4; outline-offset: -2px; } .ds-cl-row input { accent-color: #5B3FC4; width: 20px; height: 20px; margin: 2px 0 0; } .ds-cl-off { opacity: 0.38; cursor: default; } .ds-cl-off:hover { background: none; }"
+    },
+    {
+      "name": "Explanation",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "A setting's or consent's one line, then More (AppExplanation via Explanation over Kotlin's ExplanationText; iOS Explanation): the line bodySmall muted (iOS footnote, secondary), More a violet labelLarge text action (iOS footnote semibold, borderless) that opens the rest in place on the strip motion and turns into Less. A note (Saving..., sign in again) stands in for the line while it applies. Never holds what a destructive action deletes or keeps.",
+      "html": "<div class=\"ds-ex\"><p class=\"ds-ex-line\">Others never see the parts of your routes inside these zones.</p><p class=\"ds-ex-more\" hidden>That holds whoever you share an activity with, and you still see your whole route. Each circle is placed a little off the spot you chose, which isn't kept.</p><button class=\"ds-ex-btn\" onclick=\"var m=this.previousElementSibling;m.hidden=!m.hidden;this.textContent=m.hidden?'More':'Less'\">More</button></div>",
+      "css": ".ds-ex { font-family: Inter, system-ui, sans-serif; width: 340px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; } .ds-ex-line, .ds-ex-more { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.4px; color: #474747; } .ds-ex-btn { margin: 0 -8px; padding: 4px 8px; background: none; border: none; border-radius: 8px; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; color: #5B3FC4; cursor: pointer; transition: background 0.15s; } .ds-ex-btn:hover { background: rgba(91,63,196,0.08); } .ds-ex-btn:focus-visible { outline: 2px solid #5B3FC4; outline-offset: -2px; }"
+    },
+    {
+      "name": "Privacy Zones Map",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The zones as stored on a static map card (Compose CirclesMap over the api's ZonesMap, in an AppCard, 200dp tall; iOS ZonesMapView, MapKit with no interaction): each zone a 2px ink ring dashed 6/4 at its stored, offset centre, its name labelMedium medium on an 85% surface chip at the centre, framed to fit every circle whole. Where no tiles load (previews, screenshots, the web) CirclesPreview and ZonesSketch draw the same rings on a plain tonal ground. Never violet; no zones, no map.",
+      "html": "<div class=\"ds-zm\" role=\"img\" aria-label=\"Map of your privacy zones\"><svg viewBox=\"0 0 360 200\" width=\"360\" height=\"200\" aria-hidden=\"true\"><circle cx=\"180\" cy=\"100\" r=\"76\" fill=\"none\" stroke=\"#1C1C1C\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/></svg><span class=\"ds-zm-label\">Home</span></div>",
+      "css": ".ds-zm { position: relative; width: 360px; height: 200px; background: #E8E8E8; border: 1px solid #C6C6C6; border-radius: 16px; overflow: hidden; font-family: Inter, system-ui, sans-serif; } .ds-zm svg { position: absolute; inset: 0; } .ds-zm-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 4px; border-radius: 4px; background: rgba(250,250,250,0.85); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: #1C1C1C; }"
     }
   ],
   "narrative": {
@@ -633,6 +657,11 @@
         "name": "The Hairline Not Shadow Rule",
         "body": "A container separates from its background with a 1px Outline Variant stroke or one tonal step. Don't add a custom shadow; platform overlays keep their own.",
         "section": "elevation"
+      },
+      {
+        "name": "The Unfolded Consequences Rule",
+        "body": "What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -650,7 +679,13 @@
       "Do add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.",
       "Do build Save, Manual activity, a single import and Edit activity from the one activity form.",
       "Do put items that need a decision first, with a count and a filter to them.",
-      "Do draw a status as an ink icon, and say it in words when it changes."
+      "Do draw a status as an ink icon, and say it in words when it changes.",
+      "Do list three or more choices as rows in their strip, each with a line saying what it means.",
+      "Do fold a long explanation under More, after one line of its own, and never a destructive action's consequences.",
+      "Do draw every listed person with the person row, and section lists of connections by relationship.",
+      "Do send anything someone asks of the athlete to the Inbox.",
+      "Do replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.",
+      "Do state on sign-in, and after a report, only what the app guarantees."
     ],
     "donts": [
       "Don't colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.",
@@ -661,7 +696,13 @@
       "Don't add custom drop shadows to cards or rows.",
       "Don't make iOS look like Material, or Android look like iOS. Each platform keeps its own controls.",
       "Don't let the violet drift toward blue, or use a purple for a chart's other lines: either would read as the brand or as a trail rating.",
-      "Don't tint the light neutrals violet; they're plain grey by design."
+      "Don't tint the light neutrals violet; they're plain grey by design.",
+      "Don't put form fields on a live capture screen; they wait for the Save step.",
+      "Don't let a filter hide items by default; list everything until the athlete narrows it.",
+      "Don't squeeze long or many choices into a segmented control.",
+      "Don't draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.",
+      "Don't put a filled button on every row of a list; one filled action per card or region.",
+      "Don't fill a destructive action, or colour a notice that isn't a failure in the error colour."
     ]
   }
 }

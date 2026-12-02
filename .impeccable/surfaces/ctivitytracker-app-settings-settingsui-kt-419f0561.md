@@ -26,3 +26,17 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: a search match opens in place in the results and is changed there, with no trip to its page. Motion grammar: the shared strip motion (`StripMotion`; iOS `stripMotion`) and nothing else.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/set-strips-v2.html`, `set-strips.html`.
+
+## Finish review (2026-12-01)
+
+Verdict: **ship with fixes**, judged against this brief and DESIGN.md (the mockup isn't in the repository) on the Android screenshot references and the iOS 26.0 snapshots. Kept as the review asked: one shared strip and choice list per platform, search matches drawn as the settings themselves, Leave's consequences in full.
+
+Fixes:
+1. iOS explanations cut off ("gende…"): fixed, the line, the rest and a switch's title wrap to their whole height.
+2. Activity defaults' capped sample showed details wider than new activities, a state that can't happen: fixed, the sample caps them as the presenter saves them.
+3. Privacy zones' intro sat over the cards: fixed, it is the map's footer on both platforms (the zones' when there's no map), and iOS's closing notes on Privacy zones and Activity defaults are section footers.
+4. iOS Settings rows put their summary trailing: kept. The design system's `AppListRow` and the iOS form-row rule keep a row's value at the trailing edge with the label wrapping beside it; the search results' strips put it under the title because they are strips, not page rows.
+5. Android: extra space under More in a card of rows: fixed, the row's bottom inset counts More's own touch inset.
+6. iOS switches were system green: fixed, tinted with the brand's violet, as the own-world names toggles.
+
+Fixes 1, 2, 3, 5 and 6 applied and their captures re-recorded; the review wasn't run a second time.
