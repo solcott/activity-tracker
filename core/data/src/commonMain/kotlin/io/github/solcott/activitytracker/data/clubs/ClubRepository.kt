@@ -443,16 +443,21 @@ class ClubRepository(
         sessions.call(club) { it.procedure(DenyJoinRequest.method, DenyJoinRequest.Input(member)) }
     }
 
-    /** Invites [invitee] into [club]: an `org.atgrp.invite` written as the club into their inbox. Returns its URI for revoking. */
+    /**
+     * Invites [invitee] into [club]: an `org.atgrp.invite` written as the club into their inbox. Returns its URI for revoking. Their inbox
+     * is looked for first: the club's host stores the invite and answers 200 even when the invitee's PDS has no inbox to take it, so
+     * without the check an invite to someone who never opened Clubs would look sent and never arrive.
+     */
     suspend fun invite(club: Did, invitee: Did, message: String? = null): String {
         val rkey = Tid.next(clock)
         val inbox = spaceOf(invitee, Nsid.ATGRP_INBOX)
+        if (clients.spaces.exists(inbox) is SpaceRead.NotFound) throw ClubInboxMissingException(invitee)
         val record = InviteRecord(clock.now(), message = message?.trim()?.ifEmpty { null })
         try {
             putAsClub(club, inbox, Nsid.ATGRP_INVITE, rkey, InviteRecord.serializer(), record)
         } catch (e: XrpcException) {
-            if (e.error == SpaceErrors.SPACE_NOT_FOUND) throw ClubInboxMissingException(invitee)
-            throw e
+            // A host that does check the inbox says so here.
+            throw if (e.error == SpaceErrors.SPACE_NOT_FOUND) ClubInboxMissingException(invitee) else e
         }
         return inbox.record(club, Nsid.ATGRP_INVITE, rkey).value
     }

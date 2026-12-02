@@ -94,22 +94,28 @@ class SpaceClient(
     }
 
     /**
-     * The repos that wrote to [space], every page: from the athlete's own PDS for one of their spaces (an inbox others write to), else from
-     * the space's authority with a member's credential. A refusal or a missing space answers as [listAllRecords] does.
+     * The repos that wrote to [space], every page, from the space's authority with a space credential, even for one of the athlete's own
+     * spaces (an inbox others write to): `listWriters` is a sync method, and the PDS answers the owner's session `MissingJwt`. A refusal or
+     * a missing space answers as [listAllRecords] does.
      */
     suspend fun listWriters(space: SpaceUri, pageSize: Int = Space.ListWriters.MAX_LIMIT): SpaceRead<List<SpaceUpdate>> = outcome {
         val writers = mutableListOf<SpaceUpdate>()
         var cursor: String? = null
         do {
             val params = Space.ListWriters.Params(space, pageSize, cursor)
-            val page =
-                if (space.authority == did) pds.query(Space.ListWriters.method, params)
-                else member.call(space, space.authority) { it.query(Space.ListWriters.method, params) }
+            val page = member.call(space, space.authority) { it.query(Space.ListWriters.method, params) }
             writers += page.repos
             cursor = page.cursor?.takeIf { page.repos.isNotEmpty() }
         } while (cursor != null)
         writers
     }
+
+    /**
+     * Whether [space] exists, asked of its authority by exchanging a credential for it: [SpaceRead.NotFound] when it doesn't,
+     * [SpaceRead.NoAccess] when it does but refuses this account, else found. For a space others write to whose answer to a write doesn't
+     * say (a group host stores an invite and answers 200 even when the invitee's PDS has no inbox for it).
+     */
+    suspend fun exists(space: SpaceUri): SpaceRead<Unit> = outcome { member.call(space, space.authority) {} }
 
     suspend fun getBlob(space: SpaceUri, repo: Did, cid: Cid): SpaceRead<XrpcBytes> =
         read(space, repo) { it.queryBytes(Space.GetBlob.method, Space.GetBlob.Params(space, repo, cid)) }

@@ -60,7 +60,8 @@ class ClubRepositoryTest {
     private val failingWith = mutableMapOf<Pair<String, String>, String>()
 
     private val bob = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), "Bob")
-    private var joinAnswer = """{"status":"admitted","membership":{"uri":"at://did:plc:club/org.atgrp.membership/x","cid":"bafy"}}"""
+    private var joinAnswer =
+        """{"status":"admitted","membership":{"uri":"at:space/did:plc:club/org.atgrp.members/self/did:plc:club/org.atgrp.membership/did:plc:alice","cid":"bafy"}}"""
     private var joinRequests = """{"requests":[{"member":"$appView","createdAt":"2026-12-01T10:00:00Z"}]}"""
 
     /** The athlete's inbox's `listWriters` answer; null while the inbox doesn't exist. */
@@ -100,6 +101,11 @@ class ClubRepositoryTest {
             host == "plc.test" && request.url.encodedPath.contains(alice.value) ->
                 json(
                     """{"id":"${alice.value}","alsoKnownAs":["at://alice.test"],"verificationMethod":[],""" +
+                        """"service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"http://pds.test"}]}""",
+                )
+            host == "plc.test" && request.url.encodedPath.contains(bob.did.value) ->
+                json(
+                    """{"id":"${bob.did.value}","alsoKnownAs":["at://bob.test"],"verificationMethod":[],""" +
                         """"service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"http://pds.test"}]}""",
                 )
             host == "plc.test" ->
@@ -348,8 +354,10 @@ class ClubRepositoryTest {
     fun anInviteeWithNoInboxIsToldToOpenClubsFirst() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)
-        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_INVITE] = "SpaceNotFound"
+        // Their PDS has no inbox to give a credential for; the host would have taken the invite anyway and answered 200.
+        failingWith["com.atproto.space.authorizeSpaceSync" to ""] = "SpaceNotFound"
         assertFailsWith<ClubInboxMissingException> { repository.invite(club, bob, "Come ride") }
+        assertFalse(calls.any { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_INVITE in it.third }, "nothing written")
         assertEquals(emptyList(), repository.sentInvites(club), "nothing remembered for an invite never written")
     }
 

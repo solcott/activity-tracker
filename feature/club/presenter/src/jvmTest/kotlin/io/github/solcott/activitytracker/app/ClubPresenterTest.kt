@@ -113,6 +113,11 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    // A space credential, for reading the athlete's own inbox and checking an invitee's exists.
+                    path.endsWith("com.atproto.space.getDelegationToken") -> respond("""{"token":"delegation"}""", HttpStatusCode.OK, json)
+                    path.endsWith("com.atproto.space.authorizeSpaceSync") ->
+                        respond("""{"credential":"${credential()}"}""", HttpStatusCode.OK, json)
+                    path.endsWith("com.atproto.space.listWriters") -> respond("""{"repos":[]}""", HttpStatusCode.OK, json)
                     failing -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetClubs.method.nsid) ->
                         respond(
@@ -195,7 +200,6 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
-                    path.endsWith("com.atproto.space.listWriters") -> respond("""{"repos":[]}""", HttpStatusCode.OK, json)
                     path.endsWith("getServiceAuth") -> respond("""{"token":"a.b.c"}""", HttpStatusCode.OK, json)
                     else -> respond("{}", HttpStatusCode.OK, json)
                 }
@@ -563,6 +567,16 @@ class ClubPresenterTest {
 
     private companion object {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
+
+        /** A space credential the client can read the expiry of; nothing checks its signature here. */
+        fun credential(): String {
+            val b64 = java.util.Base64.getUrlEncoder().withoutPadding()
+            val now = Clock.System.now().epochSeconds
+            return b64.encodeToString("""{"alg":"ES256K"}""".toByteArray()) +
+                "." +
+                b64.encodeToString("""{"iat":$now,"exp":${now + 60}}""".toByteArray()) +
+                ".c2ln"
+        }
 
         fun fakeClub() =
             ClubViewBasic(
