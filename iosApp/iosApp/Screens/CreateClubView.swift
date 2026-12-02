@@ -1,3 +1,6 @@
+import IosShell
+import OrgJetbrainsKotlinxKotlinxIoBytestring
+import PhotosUI
 import SwiftUI
 
 /// Create club (clubs/club-page, design D9), a grouped form over the states `CreateClubPresenter` publishes: the name and its handle, the
@@ -11,6 +14,8 @@ struct CreateClubView: View {
     @State private var about: TextFieldModel
     @State private var placeQuery: TextFieldModel
     @State private var pinName: TextFieldModel
+    @State private var avatarItem: PhotosPickerItem?
+    @State private var coverItem: PhotosPickerItem?
     /// Where the pin's map was left, so switching Search and Pin reopens it there.
     @State private var pinMap = SegmentsMapMemory()
     /// The camera the pin's map opened on, asked once, so a home chosen meanwhile doesn't move the map under the pin.
@@ -37,6 +42,7 @@ struct CreateClubView: View {
             Section {
                 AppTextField(label: .createClubDescription, model: about, state: state.about, layout: .multiline)
             }
+            photos
             access
         }
         .pageTitle(Text(.createClubTitle)) {
@@ -126,6 +132,53 @@ struct CreateClubView: View {
         AppTextField(label: .createClubHomePinName, model: pinName, state: state.pinName, layout: .row)
         AppSecondaryButton(.createClubHomeUsePin) { send(CreateClubEvent.UsePin.shared) }
             .disabled(!state.canUsePin)
+    }
+
+    /// The avatar and the cover, each picked from the library and made small by Kotlin (`IosApp.compressClubPhoto`).
+    private var photos: some View {
+        Section {
+            photoRow(.createClubAvatar, photo: state.avatar, item: $avatarItem) { send(CreateClubEvent.RemoveAvatar.shared) }
+            photoRow(.createClubCover, photo: state.cover, item: $coverItem) { send(CreateClubEvent.RemoveCover.shared) }
+        } header: {
+            SectionHeader(.createClubPhotos)
+        }
+        .onChange(of: avatarItem) { _, item in pickPhoto(item, cover: false) }
+        .onChange(of: coverItem) { _, item in pickPhoto(item, cover: true) }
+    }
+
+    private func photoRow(
+        _ label: LocalizedStringResource, photo: KotlinByteString?, item: Binding<PhotosPickerItem?>, remove: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 12) {
+            Group {
+                if let photo {
+                    PickedPhotoThumbnail(bytes: photo, size: 44) { Color(.secondarySystemFill) }
+                } else {
+                    Color(.secondarySystemFill)
+                }
+            }
+            .frame(width: 44, height: 44)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Text(label)
+            Spacer()
+            if photo != nil {
+                AppTextButton(.createClubPhotoRemove, action: remove)
+            }
+            PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .compatible) {
+                Text(.createClubPhotoPick)
+            }
+        }
+    }
+
+    private func pickPhoto(_ item: PhotosPickerItem?, cover: Bool) {
+        guard let item else { return }
+        if cover { coverItem = nil } else { avatarItem = nil }
+        Task {
+            guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+            nonisolated(unsafe) let bytes = data.kotlinByteString
+            guard let jpeg = try? await IosApp.shared.compressClubPhoto(image: bytes, cover: cover) else { return }
+            send(cover ? CreateClubEvent.CoverPicked(jpeg: jpeg) : CreateClubEvent.AvatarPicked(jpeg: jpeg))
+        }
     }
 
     private var access: some View {

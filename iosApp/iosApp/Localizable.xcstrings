@@ -2212,6 +2212,17 @@
         }
       }
     },
+    "club_accept_invite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept invite"
+          }
+        }
+      }
+    },
     "club_access_limited" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2230,6 +2241,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This club is unavailable in Activity Tracker."
+          }
+        }
+      }
+    },
+    "club_cancel_request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel request"
+          }
+        }
+      }
+    },
+    "club_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete club"
+          }
+        }
+      }
+    },
+    "club_delete_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone loses the club, and you can't undo this"
+          }
+        }
+      }
+    },
+    "club_delete_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes the club on its host for everyone: its profile, rules, roles and members list. Members keep their own activities"
+          }
+        }
+      }
+    },
+    "club_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %1$@?"
+          }
+        }
+      }
+    },
+    "club_hand_over_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They become an owner first. Then you step down."
+          }
+        }
+      }
+    },
+    "club_hand_over_leave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand over and leave"
+          }
+        }
+      }
+    },
+    "club_hand_over_stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand over and stay admin"
+          }
+        }
+      }
+    },
+    "club_hand_over_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand %1$@ to %2$@?"
           }
         }
       }
@@ -2267,6 +2377,127 @@
         }
       }
     },
+    "club_invite_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message (optional)"
+          }
+        }
+      }
+    },
+    "club_invite_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one to invite matches. Members and people already invited aren't listed."
+          }
+        }
+      }
+    },
+    "club_invite_only_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This club joins by invite only."
+          }
+        }
+      }
+    },
+    "club_invite_people" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite people"
+          }
+        }
+      }
+    },
+    "club_invite_revoke" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke"
+          }
+        }
+      }
+    },
+    "club_invite_search_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search athletes by name or handle"
+          }
+        }
+      }
+    },
+    "club_invite_send" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite"
+          }
+        }
+      }
+    },
+    "club_invites_sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ invite sent"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ invites sent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "club_join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join"
+          }
+        }
+      }
+    },
     "club_join_approval" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2300,6 +2531,105 @@
         }
       }
     },
+    "club_leave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave club"
+          }
+        }
+      }
+    },
+    "club_leave_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can join again later if the club lets you."
+          }
+        }
+      }
+    },
+    "club_leave_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave %1$@?"
+          }
+        }
+      }
+    },
+    "club_make_admin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make admin"
+          }
+        }
+      }
+    },
+    "club_make_member" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make member"
+          }
+        }
+      }
+    },
+    "club_make_moderator" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make moderator"
+          }
+        }
+      }
+    },
+    "club_make_owner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make owner"
+          }
+        }
+      }
+    },
+    "club_manage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage club"
+          }
+        }
+      }
+    },
+    "club_member" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Member"
+          }
+        }
+      }
+    },
     "club_members" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2329,6 +2659,72 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "club_members_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members"
+          }
+        }
+      }
+    },
+    "club_pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        }
+      }
+    },
+    "club_remove_member" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from club"
+          }
+        }
+      }
+    },
+    "club_request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request to join"
+          }
+        }
+      }
+    },
+    "club_requested" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requested"
+          }
+        }
+      }
+    },
+    "club_requested_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The club's admins will see your request."
           }
         }
       }
@@ -2428,6 +2824,281 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search public clubs by name, or pick a sport."
+          }
+        }
+      }
+    },
+    "club_settings_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        }
+      }
+    },
+    "club_settings_access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access"
+          }
+        }
+      }
+    },
+    "club_settings_add_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add rule"
+          }
+        }
+      }
+    },
+    "club_settings_app_access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show this club in Activity Tracker"
+          }
+        }
+      }
+    },
+    "club_settings_app_access_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turned off, the club's page, members and rules stop showing in the app within a day. Members stay members."
+          }
+        }
+      }
+    },
+    "club_settings_approve" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
+          }
+        }
+      }
+    },
+    "club_settings_delete_rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "club_settings_deny" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        }
+      }
+    },
+    "club_settings_hand_over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand over the club"
+          }
+        }
+      }
+    },
+    "club_settings_hand_over_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make another member an owner, then stay on as an admin or leave."
+          }
+        }
+      }
+    },
+    "club_settings_join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who can join"
+          }
+        }
+      }
+    },
+    "club_settings_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members & roles"
+          }
+        }
+      }
+    },
+    "club_settings_move_down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move down"
+          }
+        }
+      }
+    },
+    "club_settings_move_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move up"
+          }
+        }
+      }
+    },
+    "club_settings_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "club_settings_one_owner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're the club's only owner. Hand it over before you leave."
+          }
+        }
+      }
+    },
+    "club_settings_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile"
+          }
+        }
+      }
+    },
+    "club_settings_requests" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join requests"
+          }
+        }
+      }
+    },
+    "club_settings_requests_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one is waiting to join."
+          }
+        }
+      }
+    },
+    "club_settings_rule_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it means"
+          }
+        }
+      }
+    },
+    "club_settings_rule_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rule"
+          }
+        }
+      }
+    },
+    "club_settings_rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules"
+          }
+        }
+      }
+    },
+    "club_settings_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "club_sign_in_as" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in as the club"
+          }
+        }
+      }
+    },
+    "club_signing_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the browser…"
           }
         }
       }
@@ -2971,6 +3642,28 @@
         }
       }
     },
+    "create_club_avatar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avatar"
+          }
+        }
+      }
+    },
+    "create_club_cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover photo"
+          }
+        }
+      }
+    },
     "create_club_create" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3209,6 +3902,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name"
+          }
+        }
+      }
+    },
+    "create_club_photo_pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
+          }
+        }
+      }
+    },
+    "create_club_photo_remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "create_club_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "create_club_photos_avatar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avatar"
+          }
+        }
+      }
+    },
+    "create_club_photos_both" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avatar and cover"
+          }
+        }
+      }
+    },
+    "create_club_photos_cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover"
+          }
+        }
+      }
+    },
+    "create_club_photos_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
           }
         }
       }
@@ -6898,6 +7668,17 @@
         }
       }
     },
+    "error_answer_join_request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't answer the request"
+          }
+        }
+      }
+    },
     "error_apply_gear_to_past" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6909,6 +7690,17 @@
         }
       }
     },
+    "error_cancel_join_request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't cancel the request"
+          }
+        }
+      }
+    },
     "error_cancel_upload" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6916,6 +7708,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't cancel: it has started uploading"
+          }
+        }
+      }
+    },
+    "error_change_club_role" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't change the member's role"
           }
         }
       }
@@ -6964,6 +7767,39 @@
         }
       }
     },
+    "error_club_inbox_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They need to open Clubs in the app before a club can invite them"
+          }
+        }
+      }
+    },
+    "error_club_last_owner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A club keeps one to three owners. Hand it over before you leave, or make someone else owner first"
+          }
+        }
+      }
+    },
+    "error_club_session_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in as the club to manage it on this device"
+          }
+        }
+      }
+    },
     "error_combine_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6993,6 +7829,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't delete activity"
+          }
+        }
+      }
+    },
+    "error_delete_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the club"
           }
         }
       }
@@ -7129,6 +7976,17 @@
         }
       }
     },
+    "error_hand_over_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't hand over the club"
+          }
+        }
+      }
+    },
     "error_hide_comment" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7151,6 +8009,28 @@
         }
       }
     },
+    "error_invite_to_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the invite"
+          }
+        }
+      }
+    },
+    "error_join_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't join the club"
+          }
+        }
+      }
+    },
     "error_leave" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7158,6 +8038,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leaving stopped"
+          }
+        }
+      }
+    },
+    "error_leave_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't leave the club"
           }
         }
       }
@@ -7466,6 +8357,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load who you added"
+          }
+        }
+      }
+    },
+    "error_load_join_requests" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load join requests"
           }
         }
       }
@@ -7921,6 +8823,17 @@
         }
       }
     },
+    "error_revoke_club_invite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't revoke the invite"
+          }
+        }
+      }
+    },
     "error_save_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7928,6 +8841,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save activity"
+          }
+        }
+      }
+    },
+    "error_save_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the club"
           }
         }
       }
@@ -8148,6 +9072,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in again to share activities or details with Followers, Mutuals or Only me, to like or comment on activities that aren't public, to decline follow requests or invites, to add people to activities, or to block or mute accounts"
+          }
+        }
+      }
+    },
+    "error_sign_in_as_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't sign in as the club. Only its owners, admins and moderators can"
           }
         }
       }

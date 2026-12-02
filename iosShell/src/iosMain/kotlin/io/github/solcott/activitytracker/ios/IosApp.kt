@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.OpenAppLink
 import io.github.solcott.activitytracker.app.background.IosBackgroundUploads
 import io.github.solcott.activitytracker.app.background.IosDataExports
 import io.github.solcott.activitytracker.app.background.IosImportSaves
+import io.github.solcott.activitytracker.app.club.CreateClubLimits
 import io.github.solcott.activitytracker.app.host.AppHost
 import io.github.solcott.activitytracker.app.profile.EditProfileLimits
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -85,6 +86,24 @@ object IosApp {
                 image.toByteArray(),
                 imageFormat = ImageFormat.JPEG,
                 quality = EditProfileLimits.avatarQuality,
+                maxWidth = pixels,
+                maxHeight = pixels,
+            ),
+        )
+    }
+        .getOrNull()
+
+    /**
+     * A club avatar ([cover] false) or cover photo the native Create club picked, as a JPEG at [CreateClubLimits]' size and quality, the
+     * call the shared UI's `compressAvatar` makes on Android and desktop. Null when [image] can't be read as a picture.
+     */
+    suspend fun compressClubPhoto(image: ByteString, cover: Boolean): ByteString? = runSuspendCatching {
+        val pixels = if (cover) CreateClubLimits.coverPixels else CreateClubLimits.avatarPixels
+        ByteString(
+            FileKit.compressImage(
+                image.toByteArray(),
+                imageFormat = ImageFormat.JPEG,
+                quality = CreateClubLimits.quality,
                 maxWidth = pixels,
                 maxHeight = pixels,
             ),

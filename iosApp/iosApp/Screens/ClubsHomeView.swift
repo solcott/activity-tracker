@@ -32,7 +32,19 @@ struct ClubsHomeView: View {
             if state.isNew {
                 EmptyMessage(.clubsEmpty).listStatusRow()
             } else {
-                rows(clubs, header: .clubsYours)
+                Section {
+                    ForEach(clubs, id: \.did.value) { club in ClubRow(club: club) { send(ClubsHomeEvent.Open(club: club.did.value)) } }
+                    // Clubs asked to join, marked Pending until the club answers.
+                    ForEach(state.requested.elements(as: ClubViewBasic.self), id: \.did.value) { club in
+                        ClubRow(club: club) {
+                            send(ClubsHomeEvent.Open(club: club.did.value))
+                        } trailing: {
+                            MarkBadge(.clubPending)
+                        }
+                    }
+                } header: {
+                    Text(.clubsYours)
+                }
             }
             Section {
                 AppListRow(Text(.clubsSearchHint), icon: .search) { send(ClubsHomeEvent.Search.shared) }
