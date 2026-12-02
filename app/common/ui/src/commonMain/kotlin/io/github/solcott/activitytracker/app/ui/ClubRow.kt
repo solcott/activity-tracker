@@ -20,18 +20,20 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 /**
  * A club in a list (Your clubs, search, invites; clubs/club-page): its avatar, name, sports and place in muted ink, the member count, and
  * the viewer's role as a small badge, or [trailing] in its place (a search row's distance, an invite's actions). Sports and places are
- * never violet: only what acts is.
+ * never violet: only what acts is. [placement] is the list's ([HighlightPlacement.Gutter]) or, inside a card, the card's
+ * ([HighlightPlacement.Fill], lining up with a person row's).
  */
 @Composable
 fun ClubRow(
     club: ClubViewBasic,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    placement: HighlightPlacement = HighlightPlacement.Gutter,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val name = club.displayName
     Row(
-        modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Gutter).clickable(onClick = onClick).highlightInset(),
+        modifier.fillMaxWidth().highlight(placement = placement).clickable(onClick = onClick).highlightInset(placement = placement),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

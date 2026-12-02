@@ -64,7 +64,9 @@ class InboxPresenterTest {
 
     private suspend fun inbox(block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
         val repos = fixture.repos()
-        presenterTestOf({ InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.auth) }) { block() }
+        presenterTestOf({ InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth) }) {
+            block()
+        }
     }
 
     private suspend fun ReceiveTurbine<InboxState>.awaitLoaded() = awaitUntil {
@@ -230,7 +232,8 @@ class InboxPresenterTest {
             {
                 withCompositionLocals(LocalRetainedStateRegistry provides registry) {
                     // A stand-in for the profile it opened while it's on the back stack.
-                    if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.auth) else InboxState()
+                    if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth)
+                    else InboxState()
                 }
             },
         ) {

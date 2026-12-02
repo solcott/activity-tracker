@@ -7,10 +7,12 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubInvitesTexts
 import io.github.solcott.activitytracker.app.invites.ActivityInvitesTexts
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -24,9 +26,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.datetime.TimeZone
 
-// The Inbox (graph/people-inbox): everything someone asks of the athlete, follow requests and activity invites, in one place reached from
-// one entry on their own profile, answered as decision cards. It replaces the separate Follow requests and Activity invites pages.
+// The Inbox (graph/people-inbox): everything someone asks of the athlete, follow requests, activity invites and club invites, in one place
+// reached from one entry on their own profile (and, for club invites, from the Clubs tab), answered as decision cards. It replaces the
+// separate Follow requests, Activity invites and club Invites pages.
 
 /** The signed-in athlete's Inbox. */
 @CircuitSerializable(SessionScope::class) data object InboxScreen : Screen
@@ -47,12 +51,24 @@ data class InboxInvites(
     val declined: ImmutableList<InviteView> = persistentListOf(),
 )
 
+/**
+ * The athlete's club invites (clubs/club-invites): pending ones they haven't answered, and declined ones still in their inbox, which they
+ * can still accept.
+ */
+@Immutable
+data class InboxClubInvites(
+    val pending: ImmutableList<ClubInvite> = persistentListOf(),
+    val declined: ImmutableList<ClubInvite> = persistentListOf(),
+)
+
 @Immutable
 data class InboxState(
     /** The follow requests, loaded on their own (ui/content-loading), with the answers given here laid over them. */
     val requests: ContentState<InboxRequests> = ContentState(InboxRequests()),
     /** The activity invites, loaded on their own, with the answers given anywhere laid over them. */
     val invites: ContentState<InboxInvites> = ContentState(InboxInvites()),
+    /** The club invites, loaded on their own, with the answers given here laid over them. */
+    val clubInvites: ContentState<InboxClubInvites> = ContentState(InboxClubInvites()),
     /** Whether the athlete approves followers, so Follow requests shows even with none waiting. */
     val approvesFollowers: Boolean = false,
     /** The session can't read or write declines, so everything shows as pending and nothing can be declined until signing in again. */
@@ -63,6 +79,10 @@ data class InboxState(
     val unanswerable: ImmutableSet<Did> = persistentSetOf(),
     /** Invites whose decline is being written. */
     val answeringInvites: ImmutableSet<AtUri> = persistentSetOf(),
+    /** The session predates clubs (spaces/client-protocol): club invites can be declined but not accepted until signing in again. */
+    val clubNeedsSignIn: Boolean = false,
+    /** Club invites whose answer is being written, by URI. */
+    val answeringClubInvites: ImmutableSet<String> = persistentSetOf(),
     /** Why the last answer failed; loading failures are each section's own. */
     val error: UiError? = null,
     /** The signed-in athlete, whose relationship each card's badge names. */
@@ -82,13 +102,19 @@ data class InboxState(
     val declinedInvites: ImmutableList<InviteView>
         get() = invites.data.declined
 
+    val pendingClubInvites: ImmutableList<ClubInvite>
+        get() = clubInvites.data.pending
+
+    val declinedClubInvites: ImmutableList<ClubInvite>
+        get() = clubInvites.data.declined
+
     /** How many requests and invites wait for an answer, among those loaded. */
     val waiting: Int
-        get() = pendingRequests.size + pendingInvites.size
+        get() = pendingRequests.size + pendingInvites.size + pendingClubInvites.size
 
     /** How many the Declined fold holds. */
     val declinedCount: Int
-        get() = declinedRequests.size + declinedInvites.size
+        get() = declinedRequests.size + declinedInvites.size + declinedClubInvites.size
 
     /** Whether Follow requests shows: while the athlete approves followers, or while there are requests (or they failed to load). */
     val showsRequests: Boolean
@@ -98,6 +124,10 @@ data class InboxState(
     val showsInvites: Boolean
         get() = pendingInvites.isNotEmpty() || !invites.isLoadedOrLoading
 
+    /** Whether Club invites shows: while there are club invites, or they failed to load. */
+    val showsClubInvites: Boolean
+        get() = pendingClubInvites.isNotEmpty() || !clubInvites.isLoadedOrLoading
+
     /** Whether the Declined fold shows: while it holds anything. */
     val showsDeclined: Boolean
         get() = declinedCount > 0
@@ -106,9 +136,18 @@ data class InboxState(
     val offersDecline: Boolean
         get() = !needsSignIn
 
-    /** Why an answer failed, or that the session must sign in again to decline, once over the sections; null for neither. */
+    /** Whether a club invite offers Accept: not while the session predates clubs. */
+    val offersClubAccept: Boolean
+        get() = !clubNeedsSignIn
+
+    /**
+     * Why an answer failed, or that the session must sign in again, once over the sections; null for neither. Signing in again for the
+     * account's declines comes first; for clubs alone it says why clubs need it (DESIGN.md, Notices: the most specific wins).
+     */
     val notice: SignInAgainNotice?
-        get() = SignInAgainNotice.of(error, needsSignIn)
+        get() =
+            if (needsSignIn || !clubNeedsSignIn) SignInAgainNotice.of(error, needsSignIn)
+            else SignInAgainNotice.of(error, needsSignIn = true, kind = UiError.Kind.ClubSignInAgain)
 
     /** What the requests section shows (ui/content-loading), on its own. */
     val requestsShown: ContentShown
@@ -118,27 +157,32 @@ data class InboxState(
     val invitesShown: ContentShown
         get() = ContentShown.of(invites, UiError.Kind.LoadActivityInvites)
 
+    /** What the club invites section shows, on its own. */
+    val clubInvitesShown: ContentShown
+        get() = ContentShown.of(clubInvites, UiError.Kind.LoadClubInvites)
+
+    private val sectionsShown: List<ContentShown>
+        get() = listOf(requestsShown, invitesShown, clubInvitesShown)
+
     /**
-     * What the whole page shows in place of its banner and sections while neither section has answered (progress) or both failed to load
-     * (the requests' failure, whose Try again retries both); null once either has loaded, when each section shows its own.
+     * What the whole page shows in place of its banner and sections while no section has answered (progress) or all failed to load (the
+     * requests' failure, whose Try again retries them all); null once any has loaded, when each section shows its own.
      */
     val pageShown: ContentShown?
         get() {
-            val requests = requestsShown
-            val invites = invitesShown
+            val shown = sectionsShown
             return when {
-                requests is ContentShown.Progress && invites is ContentShown.Progress -> ContentShown.Progress
-                requests is ContentShown.Failure && invites is ContentShown.Failure -> requests
+                shown.all { it is ContentShown.Progress } -> ContentShown.Progress
+                shown.all { it is ContentShown.Failure } -> shown.first()
                 else -> null
             }
         }
 
-    /** A refresh that failed for both sections, said once over them; each section says its own otherwise ([sectionRefreshError]). */
+    /** A refresh that failed for every section, said once over them; each section says its own otherwise ([sectionRefreshError]). */
     val pageRefreshError: UiError?
         get() {
-            val requests = (requestsShown as? ContentShown.Content)?.refreshError
-            val invites = (invitesShown as? ContentShown.Content)?.refreshError
-            return requests.takeIf { invites != null }
+            val errors = sectionsShown.map { (it as? ContentShown.Content)?.refreshError }
+            return errors.first().takeIf { errors.all { error -> error != null } }
         }
 
     /** [shown]'s refresh failure, when it's that section's alone. */
@@ -153,6 +197,9 @@ data class InboxState(
 
     /** Whether [invite]'s answers can be used now: not while its decline is written. */
     fun canAnswer(invite: InviteView): Boolean = invite.uri !in answeringInvites
+
+    /** Whether [invite]'s answers can be used now: not while one is written. */
+    fun canAnswer(invite: ClubInvite): Boolean = invite.uri !in answeringClubInvites
 }
 
 /** Whether a section has loaded, or is still loading for the first time, rather than failed with nothing loaded (which it shows). */
@@ -185,6 +232,18 @@ object InboxTexts {
 
     /** What a request asks. */
     val wantsToFollow: AppText = AppText.named("inbox_wants_to_follow")
+
+    val clubInvitesTitle: AppText = AppText.named("inbox_club_invites")
+
+    /** What a club invite asks: the club's message, or that it invites the athlete to join. */
+    fun clubInviteAsks(invite: ClubInvite): AppText = ClubInvitesTexts.message(invite) ?: AppText.named("inbox_club_invites_you")
+
+    /** When [invite] lapses, in [zone]; null for one that doesn't. */
+    fun clubInviteExpiry(invite: ClubInvite, zone: TimeZone): AppText? = ClubInvitesTexts.expiry(invite, zone)
+
+    val accept: AppText = AppText.named("club_invite_accept")
+
+    val declinedClubInvitesNote: AppText = AppText.named("inbox_club_invites_declined_help")
 
     /** Follow requests' empty line, while the athlete approves followers and none wait. */
     val noRequests: AppText = AppText.named("follow_requests_none")
@@ -228,7 +287,19 @@ sealed interface InboxEvent {
     /** Opens [did]'s profile. */
     data class OpenProfile(val did: Did) : InboxEvent
 
-    /** Loads both sections again after both failed. */
+    /** Joins [uri]'s club with the invite, waiting or declined, then opens the club. */
+    data class AcceptClubInvite(val uri: String) : InboxEvent
+
+    /** Declines the club invite [uri], on this account. */
+    data class DeclineClubInvite(val uri: String) : InboxEvent
+
+    /** Opens [did]'s club page, to read it before answering. */
+    data class OpenClub(val did: Did) : InboxEvent
+
+    /** Loads the club invites again after they failed. */
+    data object RetryClubInvites : InboxEvent
+
+    /** Loads every section again after all failed. */
     data object Retry : InboxEvent
 
     /** Loads the requests again after they failed. */

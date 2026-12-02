@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.app.inbox
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
+import io.github.solcott.activitytracker.app.club.fakeClub
+import io.github.solcott.activitytracker.app.club.fakeClubInvite
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.People
@@ -8,11 +11,13 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.invites.fakeInvite
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
-// The Inbox (graph/people-inbox): Alice, who approves followers, with two requests and one invite waiting.
+// The Inbox (graph/people-inbox): Alice, who approves followers, with two requests, one invite and one club invite waiting.
 
 private fun ProfileViewBasic.asRequester() = copy(viewer = ProfileViewerState(following = viewer?.following))
 
@@ -32,22 +37,72 @@ object InboxSamples {
             declined = persistentListOf(fakeInvite(Fixed.CAROL, "3kcride000001", title = null)),
         )
 
+    /** Lone Peak invited Alice with a message; she declined Draper Dirt's invite, which said nothing and doesn't expire. */
+    val clubInvites =
+        InboxClubInvites(
+            pending = persistentListOf(fakeClubInvite(ClubsHomeSamples.nearby[1])),
+            declined =
+                persistentListOf(
+                    fakeClubInvite(
+                        fakeClub("did:plc:dirt", "Draper Dirt", roles = null, joinPolicy = JoinPolicy.INVITE),
+                        message = null,
+                        expires = false,
+                    ),
+                ),
+        )
+
     private val loaded =
-        InboxState(ContentStates.loaded(requests), ContentStates.loaded(invites), approvesFollowers = true, viewer = Fixed.ALICE)
+        InboxState(
+            ContentStates.loaded(requests),
+            ContentStates.loaded(invites),
+            ContentStates.loaded(clubInvites),
+            approvesFollowers = true,
+            viewer = Fixed.ALICE,
+        )
+
+    private fun sections(
+        requests: ContentState<InboxRequests>,
+        invites: ContentState<InboxInvites>,
+        clubs: ContentState<InboxClubInvites>,
+        approvesFollowers: Boolean = false,
+    ) = InboxState(requests, invites, clubs, approvesFollowers = approvesFollowers)
 
     /** The content-loading states, both sections loading, failing and loading again together. */
     val all: Map<String, InboxState>
         get() =
             mapOf(
-                SampleKind.LOADING to InboxState(ContentStates.loading(InboxRequests()), ContentStates.loading(InboxInvites())),
-                SampleKind.FAILED to InboxState(ContentStates.failed(InboxRequests()), ContentStates.failed(InboxInvites())),
+                SampleKind.LOADING to
+                    sections(
+                        ContentStates.loading(InboxRequests()),
+                        ContentStates.loading(InboxInvites()),
+                        ContentStates.loading(InboxClubInvites()),
+                    ),
+                SampleKind.FAILED to
+                    sections(
+                        ContentStates.failed(InboxRequests()),
+                        ContentStates.failed(InboxInvites()),
+                        ContentStates.failed(InboxClubInvites()),
+                    ),
                 SampleKind.EMPTY to
-                    InboxState(ContentStates.loaded(InboxRequests()), ContentStates.loaded(InboxInvites()), approvesFollowers = true),
+                    sections(
+                        ContentStates.loaded(InboxRequests()),
+                        ContentStates.loaded(InboxInvites()),
+                        ContentStates.loaded(InboxClubInvites()),
+                        approvesFollowers = true,
+                    ),
                 SampleKind.LOADED to loaded,
                 SampleKind.REFRESHING to
-                    loaded.copy(requests = ContentStates.refreshing(requests), invites = ContentStates.refreshing(invites)),
+                    loaded.copy(
+                        requests = ContentStates.refreshing(requests),
+                        invites = ContentStates.refreshing(invites),
+                        clubInvites = ContentStates.refreshing(clubInvites),
+                    ),
                 SampleKind.REFRESH_FAILED to
-                    loaded.copy(requests = ContentStates.refreshFailed(requests), invites = ContentStates.refreshFailed(invites)),
+                    loaded.copy(
+                        requests = ContentStates.refreshFailed(requests),
+                        invites = ContentStates.refreshFailed(invites),
+                        clubInvites = ContentStates.refreshFailed(clubInvites),
+                    ),
             )
 
     /**
@@ -62,15 +117,23 @@ object InboxSamples {
                     InboxState(
                         ContentStates.loaded(InboxRequests()),
                         ContentStates.loaded(invites.copy(declined = persistentListOf())),
+                        ContentStates.loaded(InboxClubInvites()),
                         viewer = Fixed.ALICE,
                     ),
-                "nothingWaiting" to InboxState(ContentStates.loaded(InboxRequests()), ContentStates.loaded(InboxInvites())),
+                "nothingWaiting" to
+                    sections(
+                        ContentStates.loaded(InboxRequests()),
+                        ContentStates.loaded(InboxInvites()),
+                        ContentStates.loaded(InboxClubInvites()),
+                    ),
                 "invitesFailed" to loaded.copy(invites = ContentStates.failed(InboxInvites())),
                 "needsSignIn" to loaded.copy(needsSignIn = true),
+                "clubNeedsSignIn" to loaded.copy(clubNeedsSignIn = true),
                 "answering" to
                     loaded.copy(
                         answeringRequests = persistentSetOf(People.follower.did),
                         error = UiError(UiError.Kind.AnswerFollowRequest, DataError.Network),
                     ),
+                "clubAnswerFailed" to loaded.copy(error = UiError(UiError.Kind.AnswerClubInvite, DataError.Network)),
             )
 }

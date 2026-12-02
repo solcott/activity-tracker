@@ -3488,17 +3488,6 @@
         }
       }
     },
-    "clubs_invites_empty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No invites. When a club invites you, it shows here."
-          }
-        }
-      }
-    },
     "clubs_invites_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15738,6 +15727,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activity invites"
+          }
+        }
+      }
+    },
+    "inbox_club_invites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club invites"
+          }
+        }
+      }
+    },
+    "inbox_club_invites_declined_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club invites you declined. You can still accept one until the club withdraws it or it expires."
+          }
+        }
+      }
+    },
+    "inbox_club_invites_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invites you to join"
           }
         }
       }
