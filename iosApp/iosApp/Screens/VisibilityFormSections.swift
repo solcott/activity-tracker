@@ -120,7 +120,7 @@ private struct DetailsSummaryText: View {
 }
 
 /// The rows both layouts draw from the same fields.
-private struct VisibilityRows {
+struct VisibilityRows {
     let fields: VisibilityFields
 
     var categories: [CategoryVisibility] { fields.categories.elements(as: CategoryVisibility.self) }

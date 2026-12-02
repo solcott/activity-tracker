@@ -4,15 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +35,9 @@ import io.github.solcott.uistate.ContentState
 /**
  * A screen that is one list: an [AppTopBar] with [title], [subtitle], a back button ([onBack]) and [actions], which follows [listState]'s
  * list as it scrolls under it, over [items] in a [ReadableList] column padded [verticalPadding] above and below. [edgeToEdge] rows (people,
- * gear) reach the window's sides on a phone; others keep a 16dp margin. Pass [listState] to page the list with [LoadMoreAtEnd]. A
- * [bottomBar] stays fixed under the list, which leaves room for it, and a [header] (a board's choices) stays fixed under the bar, taking
- * the bar's colour while the list is scrolled under them.
+ * gear) reach the window's sides on a phone; others keep a 16dp margin. Pass [listState] to page the list with [LoadMoreAtEnd]. A A
+ * [sidePane] (a month grid on a wide window) stands 400dp beside the list. [bottomBar] stays fixed under the list, which leaves room for
+ * it, and a [header] (a board's choices) stays fixed under the bar, taking the bar's colour while the list is scrolled under them.
  */
 @Composable
 fun ListScreen(
@@ -46,12 +51,25 @@ fun ListScreen(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     header: (@Composable () -> Unit)? = null,
+    sidePane: (@Composable () -> Unit)? = null,
     items: LazyListScope.() -> Unit,
 ) {
     ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier) { padding ->
-        ListBody(listState, padding, edgeToEdge, verticalPadding, items)
+        if (sidePane == null) {
+            ListBody(listState, padding, edgeToEdge, verticalPadding, items)
+        } else {
+            // A wide window's side pane (DESIGN.md "Wide windows"): 400dp beside the list, scrolling on its own.
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { ListBody(listState, padding, edgeToEdge, verticalPadding, items) }
+                Column(Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
+                    sidePane()
+                }
+            }
+        }
     }
 }
+
+private val SIDE_PANE = 400.dp
 
 /**
  * A [ListScreen] whose items come from [content] (ui/content-loading): until it first loads, a spinner or why it failed ([errorKind]) with

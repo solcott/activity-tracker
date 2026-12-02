@@ -73,6 +73,7 @@ enum class AppIcon(
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */
     Closed(MaterialIcons.Dangerous, "xmark.octagon.fill"),
     AddPhoto(Icons.Filled.Add, "photo.badge.plus"),
+    Camera(MaterialIcons.PhotoCamera, "camera.fill"),
     DropDown(Icons.Filled.ArrowDropDown, "chevron.up.chevron.down"),
     ExpandAll(MaterialIcons.UnfoldMore, "rectangle.expand.vertical"),
     Sort(MaterialIcons.SwapVert, "arrow.up.arrow.down"),

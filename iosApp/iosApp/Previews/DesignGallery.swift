@@ -351,6 +351,18 @@
             }
         }
 
+        /// The shared activity form (DESIGN.md "Activity form"): the figures card, Photos with one picked, then the sport, title and
+        /// description, gear and who sees it strips, folded.
+        static var activityForm: some View {
+            let forms = RecordPackage.FormSamples.shared
+            return Form {
+                ActivityFormSections(
+                    title: forms.title, titleHint: nil, details: forms.details,
+                    sport: ActivityFormSport(summary: written("Road Ride")),
+                    figures: forms.figures.elements(as: LabeledText.self), gear: forms.gear, visibility: forms.visibility)
+            }
+        }
+
         /// A paged list in the state the block list's sample `name` is in (`PagedStates`: loading, failed, empty, loaded, refreshing,
         /// refreshFailed, loadingMore, pageFailed, end), with plain rows.
         @ViewBuilder static func paged(_ name: String) -> some View {
@@ -538,6 +550,24 @@
                 LineChartView(chart: Samples.sparklineChart, height: 28, interactive: false)
                 ZoneStripBar(rows: zoneRows)
             }
+        }
+
+        /// The GPS glyph in each of its four states, larger so the bars read, then in the status pill as it floats over a live map.
+        static var gpsStatus: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 24) {
+                    ForEach(GpsGlyph.allCases, id: \.self) { GpsStatus($0, height: 32) }
+                }
+                ForEach(GpsGlyph.allCases, id: \.self) { state in
+                    StatusPill {
+                        GpsStatus(state)
+                        Text(state.name).font(.subheadline)
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemBackground))
         }
 
         /// Stats: three counts in equal columns, and one led from the leading edge.
@@ -752,6 +782,8 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("GPS status") { DesignGallery.gpsStatus }
+    #Preview("Activity form") { DesignGallery.activityForm }
     #Preview("Choice buttons") { DesignGallery.choiceButtons }
     #Preview("Fields") { DesignGallery.fields }
     #Preview("Form rows") { DesignGallery.formRows }

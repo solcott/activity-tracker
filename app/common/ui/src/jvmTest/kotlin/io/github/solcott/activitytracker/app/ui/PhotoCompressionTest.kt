@@ -42,4 +42,23 @@ class PhotoCompressionTest {
         val photo = encodePhoto(small, maxPixels = 2048, quality = 80)
         assertEquals(300 to 400, photo.width to photo.height)
     }
+
+    /**
+     * record/record-screen-layout, Photo at the summit: a photo taken while recording is kept as compressed here, so whatever the camera
+     * wrote about where it was taken (EXIF, its GPS tags) is gone; only the device's map knows where.
+     */
+    @Test
+    fun aCompressedPhotoCarriesNoLocation() = runTest {
+        val jpeg = requireNotNull(Surface.makeRasterN32Premul(64, 48).makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)).bytes
+        val exif = "Exif\u0000\u0000GPSLatitude 45.5 GPSLongitude 7.2".encodeToByteArray()
+        val length = exif.size + 2
+        val app1 = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte()) + exif
+        val tagged = jpeg.copyOfRange(0, 2) + app1 + jpeg.copyOfRange(2, jpeg.size)
+        assertTrue(tagged.decodeToString().contains("GPSLatitude"), "the camera's photo says where it was taken")
+
+        val photo = compressPhoto(tagged)
+
+        val text = photo.bytes.decodeToString()
+        assertTrue("Exif" !in text && "GPS" !in text, "the kept photo says nothing of where")
+    }
 }

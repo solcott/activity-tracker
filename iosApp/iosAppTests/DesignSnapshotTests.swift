@@ -51,6 +51,12 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.selectionMarks, size: CGSize(width: 393, height: 200), named: "selectionMarks")
     }
 
+    @Test func gpsStatus() { assertAppSnapshot(of: DesignGallery.gpsStatus, size: CGSize(width: 393, height: 360), named: "gpsStatus") }
+
+    @Test func activityForm() {
+        assertAppSnapshot(of: DesignGallery.activityForm, size: CGSize(width: 393, height: 720), named: "activityForm")
+    }
+
     @Test func formSections() { assertAppSnapshot(of: DesignGallery.formSections, size: panel, named: "formSections") }
 
     @Test(arguments: DesignGallery.pagedNames)
