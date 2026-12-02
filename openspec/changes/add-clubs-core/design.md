@@ -270,8 +270,8 @@ Create club's Home strip finds a place by name or by a pin on the map. Nothing i
 ## Open Questions
 
 - The web app and hosts without CORS. group-host 0.8.0 sent no CORS headers, so the web app couldn't call it (found in 7.1) and our local host sat behind a proxy; 0.9.0 answers any origin and its preflights on every route, so the proxy is gone. A club on someone else's host that runs an older release, or sends no CORS, stays unreachable from the web app; Android, iOS and desktop are unaffected.
-- The default club handle format: `name.clubs.<host>`, or a random slug when a name is taken. This can be settled when deploying. Any club can later switch to its own domain handle, and add-trail-stewards builds organization identity on that.
+- The clubs' handle domain (`name.clubs.<domain>`), settled when deploying (BACKLOG.md, Before deploying). A taken handle isn't replaced by a random slug: Create club asks the host's `checkAddress` as the handle is typed and says it's taken, and a `HandleNotAvailable` from `provisionGroup` says the same. Any club can later switch to its own domain handle, and add-trail-stewards builds organization identity on that.
 - The form of the invite URI `requestJoin` takes. The lexicon says `at-uri`, but an inbox record's URI is a space record URI (`at:space/…`), which the client sends as written. Confirm against the host on the local stack (7.1).
 - Whether Geoapify allows storing a searched place permanently on its free plan (D10). Until it says yes in writing, production place search runs Photon.
 - Deleting a club goes through a host-specific method (`org.atgrp.internal.deleteGroup`), not the `org.atgrp` spec. A club on another host may not offer it, and Delete club then says it failed. Ask upstream to standardise it.
-- The exact size cap for cover images: start with the spec's avatar limit (2 MB) and tune it later.
+- The exact size cap for cover images: start with the spec's avatar limit (2 MB) and tune it once real covers are up (BACKLOG.md, Before deploying).
