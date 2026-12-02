@@ -15,9 +15,9 @@ import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * The Clubs tab (clubs/club-page): the athlete's clubs, with their pending invites (opening the inbox the first time) and up to five public
- * clubs near where their latest mapped activity started, so the tab never asks for the device's location. Invites and nearby clubs load
- * beside the athlete's own and never hold them up: a failure there leaves them out.
+ * The Clubs tab (clubs/club-page): the athlete's clubs and those they asked to join, with their pending invites (opening the inbox the
+ * first time) and up to five public clubs near where their latest mapped activity started, so the tab never asks for the device's location.
+ * Invites and nearby clubs load beside the athlete's own and never hold them up: a failure there leaves them out.
  */
 @CircuitInject(ClubsHomeScreen::class, SessionScope::class)
 @Composable
@@ -26,6 +26,7 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRe
     // Retained, so coming back from a club shows the tab at once; a retry reloads under it.
     val loaded = produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) { clubs.myClubsOutcome() }
     val invites = produceRetainedContentState<List<ClubInvite>?>(null, reload.key) { clubs.invitesOutcome() }
+    val requested = produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) { outcomeFlow { clubs.requestedClubs() } }
     val near =
         produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) {
             outcomeFlow { feed.latestOwnStart()?.let { clubs.nearby(it) }.orEmpty() }
@@ -36,6 +37,7 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRe
         ClubsHomeContent(
             clubs = mine.toImmutableList(),
             invites = invites.data.orEmpty().toImmutableList(),
+            requested = requested.data.orEmpty().filter { it.did !in own }.toImmutableList(),
             nearby = near.data.orEmpty().filter { it.did !in own }.toImmutableList(),
         )
     return ClubsHomeState(content = loaded.mapContent { content }) { event ->

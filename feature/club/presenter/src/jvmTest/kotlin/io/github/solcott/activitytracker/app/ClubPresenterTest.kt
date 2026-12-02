@@ -2,7 +2,11 @@ package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.club.ClubAction
 import io.github.solcott.activitytracker.app.club.ClubEvent
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleEvent
+import io.github.solcott.activitytracker.app.club.ClubInvitePeoplePresenter
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubInvitesPresenter
 import io.github.solcott.activitytracker.app.club.ClubInvitesScreen
 import io.github.solcott.activitytracker.app.club.ClubPresenter
@@ -10,6 +14,9 @@ import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchEvent
 import io.github.solcott.activitytracker.app.club.ClubSearchPresenter
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
+import io.github.solcott.activitytracker.app.club.ClubSettingsEvent
+import io.github.solcott.activitytracker.app.club.ClubSettingsPresenter
+import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeEvent
 import io.github.solcott.activitytracker.app.club.ClubsHomePresenter
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
@@ -21,24 +28,34 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.GroupSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.uistate.errorOrNull
@@ -64,8 +81,23 @@ import kotlinx.coroutines.test.runTest
 class ClubPresenterTest {
     private var failing = false
 
+    /** Whether the club's host fails every call but `describeServer`. */
+    private var failingHost = false
+
+    /** What `getClubViews` serves. */
+    private var clubViews = emptyList<ClubViewBasic>()
+
     /** Whether the AppView has a geocoder; without one `searchPlaces` answers `PlaceSearchUnavailable`. */
     private var geocoder = true
+
+    /** The club `getClub` serves. */
+    private var club = fakeClubView()
+
+    /** What the club's host answers a join: `pending` or `admitted`. */
+    private var joinAnswer = "pending"
+
+    /** Calls reaching the club's host, by method. */
+    private val hostCalls = CopyOnWriteArrayList<String>()
     private val http =
         HttpClient(
             MockEngine { request ->
@@ -73,6 +105,14 @@ class ClubPresenterTest {
                 if (request.url.host == "appview.test") queries += "$path?${request.url.encodedQuery}"
                 if ("sports=run" in request.url.encodedQuery) searchedRun.complete(Unit)
                 when {
+                    failingHost && request.url.host == "host.test" && !path.endsWith("describeServer") ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                    path.endsWith(GetClubViews.method.nsid) ->
+                        respond(
+                            AtJson.encodeToString(GetClubViews.Output.serializer(), GetClubViews.Output(clubViews)),
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     failing -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetClubs.method.nsid) ->
                         respond(
@@ -81,13 +121,61 @@ class ClubPresenterTest {
                             json,
                         )
                     path.endsWith(GetClub.method.nsid) ->
-                        respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(fakeClubView())), HttpStatusCode.OK, json)
+                        respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
+                    path.endsWith(SearchActors.method.nsid) ->
+                        respond(
+                            AtJson.encodeToString(
+                                SearchActors.Output.serializer(),
+                                SearchActors.Output(
+                                    listOf(members.single().actor, ProfileViewBasic(Did("did:plc:dana"), Handle("dana.test"), "Dana")),
+                                ),
+                            ),
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    path.endsWith(GetMembers.method.nsid) ->
+                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(members)), HttpStatusCode.OK, json)
+                    request.url.host == "plc.test" ->
+                        respond(
+                            """{"id":"${path.removePrefix("/")}","service":[{"id":"#atproto_pds",""" +
+                                """"type":"AtprotoPersonalDataServer","serviceEndpoint":"http://host.test"}]}""",
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    request.url.host == "host.test" && path.endsWith("org.atgrp.requestJoin") -> {
+                        hostCalls += "requestJoin"
+                        respond("""{"status":"$joinAnswer"}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith("org.atgrp.internal.deleteGroup") -> {
+                        hostCalls += "deleteGroup"
+                        respond("""{"tombstoned":true}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && (path.endsWith("cancelJoinRequest") || path.endsWith("leaveGroup")) -> {
+                        hostCalls += path.substringAfterLast('.')
+                        respond("{}", HttpStatusCode.OK, json)
+                    }
                     path.endsWith(SearchClubs.method.nsid) ->
                         respond(
                             AtJson.encodeToString(SearchClubs.Output.serializer(), SearchClubs.Output(listOf(fakeClub()))),
                             HttpStatusCode.OK,
                             json,
                         )
+                    request.url.host == "host.test" && path == "/.well-known/oauth-protected-resource" ->
+                        respond(
+                            """{"resource":"http://host.test","authorization_servers":["https://auth.test"]}""",
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    request.url.host == "auth.test" && path == "/.well-known/oauth-authorization-server" ->
+                        respond(
+                            """{"issuer":"https://auth.test","authorization_endpoint":"https://auth.test/oauth/authorize",""" +
+                                """"token_endpoint":"https://auth.test/oauth/token",""" +
+                                """"pushed_authorization_request_endpoint":"https://auth.test/oauth/par"}""",
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    request.url.host == "auth.test" && path == "/oauth/par" ->
+                        respond("""{"request_uri":"urn:req:1","expires_in":60}""", HttpStatusCode.Created, json)
                     request.url.host == "host.test" && path.endsWith("describeServer") ->
                         respond("""{"did":"did:web:host.test","availableUserDomains":[".clubs.test"]}""", HttpStatusCode.OK, json)
                     request.url.host == "host.test" ->
@@ -101,6 +189,12 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    path.endsWith("com.atproto.space.putRecord") ->
+                        respond(
+                            """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     path.endsWith("com.atproto.space.listWriters") -> respond("""{"repos":[]}""", HttpStatusCode.OK, json)
                     path.endsWith("getServiceAuth") -> respond("""{"token":"a.b.c"}""", HttpStatusCode.OK, json)
                     else -> respond("{}", HttpStatusCode.OK, json)
@@ -111,6 +205,11 @@ class ClubPresenterTest {
         }
 
     private lateinit var feed: FeedRepository
+
+    private lateinit var signIn: ClubSignIn
+
+    /** URLs the app opened in the browser. */
+    private val opened = CopyOnWriteArrayList<String>()
 
     /** Every AppView query's path and query string, in order. */
     private val queries = CopyOnWriteArrayList<String>()
@@ -132,7 +231,9 @@ class ClubPresenterTest {
             )
         val identity = IdentityResolver(http, config)
         val oauth = OAuthClient(http, identity, config.oauth)
-        val sessions = GroupSessions(test.manager.restore()!!, testClubSessions(test.db), oauth, http, Clock.System, Logger)
+        val store = testClubSessions(test.db)
+        val sessions = GroupSessions(test.manager.restore()!!, store, oauth, http, Clock.System, Logger)
+        signIn = ClubSignIn(test.manager.restore()!!, testClubSignIns(test.db, http, config, store), AuthBrowser { opened += it })
         return ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System, config)
     }
 
@@ -283,6 +384,175 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun anOpenClubJoinsAtOnce() = runTest {
+        club = fakeClubView(policy = "open")
+        joinAnswer = "admitted"
+        val repository = clubs()
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            val loaded = awaitUntil { it.view != null }
+            assertEquals(ClubAction.Join, loaded.action)
+            loaded.eventSink(ClubEvent.Join)
+            val joined = awaitUntil { it.action == ClubAction.Member }
+            assertNull(joined.error)
+            assertEquals(listOf("requestJoin"), hostCalls)
+            assertFalse(repository.hasRequested(Did("did:plc:lonepeak")))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anApprovalClubIsRequestedUntilCancelled() = runTest {
+        val repository = clubs()
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
+            assertEquals(ClubAction.Request, loaded.action)
+            assertEquals(listOf("Bob"), loaded.members.map { it.actor.displayName })
+            loaded.eventSink(ClubEvent.Join)
+            val requested = awaitUntil { it.action == ClubAction.Requested }
+            assertTrue(repository.hasRequested(Did("did:plc:lonepeak")), "remembered for the Clubs tab")
+            requested.eventSink(ClubEvent.CancelRequest)
+            awaitUntil { it.action == ClubAction.Request }
+            assertFalse(repository.hasRequested(Did("did:plc:lonepeak")))
+            assertEquals(listOf("requestJoin", "cancelJoinRequest"), hostCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRequestOutlivesThePage() = runTest {
+        val repository = clubs()
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
+            awaitUntil { it.action == ClubAction.Requested }
+            cancelAndIgnoreRemainingEvents()
+        }
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anInviteOnlyClubOffersNothingWithoutAnInvite() = runTest {
+        club = fakeClubView(policy = "invite")
+        val repository = clubs()
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMemberLeaves() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        val repository = clubs()
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            val loaded = awaitUntil { it.view != null }
+            assertEquals(ClubAction.Member, loaded.action)
+            assertTrue(loaded.canManage, "a moderator manages")
+            loaded.eventSink(ClubEvent.Leave)
+            val left = awaitUntil { it.joined == false }
+            assertEquals(ClubAction.Request, left.action)
+            assertFalse(left.canManage)
+            assertEquals(listOf("leaveGroup"), hostCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedJoinSaysSoAndKeepsTheAction() = runTest {
+        club = fakeClubView(policy = "open")
+        failingHost = true
+        val repository = clubs()
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository) }) {
+            val loaded = awaitUntil { it.view != null }
+            loaded.eventSink(ClubEvent.Join)
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.JoinClub, failed.error?.kind)
+            assertEquals(ClubAction.Join, failed.action)
+            failed.eventSink(ClubEvent.DismissError)
+            assertNull(awaitUntil { it.error == null }.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRequestedClubIsListedAsPending() = runTest {
+        val repository = clubs()
+        // Not one of the athlete's own clubs, which `getClubs` lists.
+        repository.requestJoin(Did("did:plc:dirt"))
+        clubViews = listOf(fakeClub().copy(did = Did("did:plc:dirt"), displayName = "Draper Dirt"))
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, feed) }) {
+            assertEquals(listOf("Draper Dirt"), awaitUntil { it.requested.isNotEmpty() }.requested.map { it.displayName })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun invitePeopleLeavesOutMembersAndNeedsASessionAsTheClub() = runTest {
+        val repository = clubs()
+        val athletes = AthleteSearchRepository(signedInTestSession(http).clients)
+        val screen = ClubInvitePeopleScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubInvitePeoplePresenter(screen, FakeNavigator(screen), repository, athletes, signIn) }) {
+            val blank = awaitUntil { !it.canInvite }
+            blank.query.edit { append("da") }
+            val found = awaitUntil { it.results.isNotEmpty() }
+            assertEquals(listOf("Dana"), found.results.map { it.displayName }, "Bob is already a member")
+            found.eventSink(ClubInvitePeopleEvent.Invite("did:plc:dana"))
+            assertEquals(UiError.Kind.ClubSessionMissing, awaitUntil { it.error != null }.error?.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRefusedSaveShowsTheEarlierPolicyAndSaysWhy() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            val loaded = awaitUntil { it.view != null }
+            assertEquals("approval", loaded.joinPolicy)
+            loaded.eventSink(ClubSettingsEvent.JoinPolicyChanged("open"))
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.ClubSessionMissing, failed.error?.kind, "no session as the club on this device")
+            assertEquals("approval", failed.joinPolicy, "the earlier policy stays shown")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withoutASessionAsTheClubManageClubOffersSigningInAsIt() = runTest {
+        club = fakeClubView(roles = listOf("admin", "member"))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            val loaded = awaitUntil { it.view != null && !it.canAct }
+            loaded.eventSink(ClubSettingsEvent.SignInAsClub)
+            assertTrue(awaitUntil { it.signingIn && opened.isNotEmpty() }.signingIn, "waits on the browser")
+            assertTrue(opened.single().startsWith("https://auth.test/oauth/authorize?"), "the club's host's sign-in opens")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOwnerDeletesTheClubAfterConfirmingAndGoesBackToClubs() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        val navigator = FakeNavigator(ClubsHomeScreen, ClubScreen("did:plc:lonepeak"), screen)
+        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, signIn) }) {
+            val loaded = awaitUntil { it.view != null }
+            assertTrue(loaded.canDelete, "an owner may delete without a session as the club")
+            loaded.eventSink(ClubSettingsEvent.AskDelete)
+            awaitUntil { it.confirmingDelete }.eventSink(ClubSettingsEvent.ConfirmDelete)
+            assertEquals(screen, navigator.awaitPop().poppedScreen)
+            assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitPop().poppedScreen, "the club's page is gone too")
+            assertEquals(listOf("deleteGroup"), hostCalls.filter { it == "deleteGroup" })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aFailedLoadSaysSo() = runTest {
         failing = true
         val repository = clubs()
@@ -307,9 +577,11 @@ class ClubPresenterTest {
                 access = ClubAccess.FULL,
             )
 
-        fun fakeClubView() =
+        val members = listOf(ClubMemberView(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), "Bob"), listOf("member")))
+
+        fun fakeClubView(policy: String = "approval", roles: List<String>? = null) =
             ClubView(
-                fakeClub(),
+                fakeClub().copy(joinPolicy = policy, viewer = roles?.let { ClubViewerState(member = true, roles = it) }),
                 ClubMemberListVisibility.MEMBERS,
                 listOf(ClubRuleView("r1", "No drop", "We regroup."), ClubRuleView("r2", "Lights after dusk", "Front and rear.")),
             )

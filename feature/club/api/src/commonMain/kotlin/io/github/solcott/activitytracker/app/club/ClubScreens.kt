@@ -4,12 +4,16 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -25,6 +29,8 @@ import kotlinx.collections.immutable.toImmutableList
 data class ClubsHomeContent(
     val clubs: ImmutableList<ClubViewBasic> = persistentListOf(),
     val invites: ImmutableList<ClubInvite> = persistentListOf(),
+    /** Clubs the athlete asked to join and isn't in yet, listed under their own, marked Pending. */
+    val requested: ImmutableList<ClubViewBasic> = persistentListOf(),
     /** Up to five, none of them the athlete's own; empty when the app doesn't know where they go. */
     val nearby: ImmutableList<ClubViewBasic> = persistentListOf(),
 )
@@ -41,6 +47,10 @@ data class ClubsHomeState(
     val clubs: ImmutableList<ClubViewBasic>
         get() = content.data.clubs
 
+    /** The clubs asked to join, typed for Swift. */
+    val requested: ImmutableList<ClubViewBasic>
+        get() = content.data.requested
+
     /** The clubs near the athlete, typed for Swift. */
     val nearby: ImmutableList<ClubViewBasic>
         get() = content.data.nearby
@@ -51,7 +61,7 @@ data class ClubsHomeState(
 
     /** With no clubs and no invites, search and Create lead, under one line on what clubs are. */
     val isNew: Boolean
-        get() = content.data.clubs.isEmpty() && content.data.invites.isEmpty()
+        get() = content.data.clubs.isEmpty() && content.data.invites.isEmpty() && content.data.requested.isEmpty()
 }
 
 sealed interface ClubsHomeEvent {
@@ -70,11 +80,44 @@ sealed interface ClubsHomeEvent {
 /** A club's page. [club] is its DID or handle. */
 @CircuitSerializable(SessionScope::class) data class ClubScreen(val club: String) : Screen
 
+/** The club page's one main action, set by the viewer's membership (clubs/club-page, design D9). */
+enum class ClubAction {
+    /** An `open` club: Join. */
+    Join,
+
+    /** An `approval` club: Request to join. */
+    Request,
+
+    /** Asked to join, unanswered: Requested, with Cancel. */
+    Requested,
+
+    /** An `invite` club (or a policy the app doesn't know) and no invite: a muted "Invite only" note, no button. */
+    InviteOnly,
+
+    /** Holding the club's invite: Accept invite and Decline. */
+    Invited,
+
+    /** A member: the Member menu with Leave, and Manage club for owners, admins and moderators. */
+    Member,
+}
+
 @Immutable
 data class ClubState(
     val club: String,
     /** The club as the viewer may see it, loaded (ui/content-loading); null until it is. */
     val content: ContentState<ClubView?> = ContentState(null),
+    /** The first members, owners and admins first; empty while loading, or when the club doesn't show them to the viewer. */
+    val members: ImmutableList<ClubMemberView> = persistentListOf(),
+    /** Whether this account asked to join and hasn't heard back. */
+    val requested: Boolean = false,
+    /** The viewer's invite from this club, when they hold one. */
+    val invite: ClubInvite? = null,
+    /** Whether the viewer is in the club since joining or leaving here, or null to go by what the AppView says. */
+    val joined: Boolean? = null,
+    /** Whether a join, request, cancel, answer or leave is on its way. */
+    val acting: Boolean = false,
+    /** Why the last of those failed, until dismissed. */
+    val error: UiError? = null,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -96,10 +139,58 @@ data class ClubState(
     /** What the page says instead of a club the AppView can't read in full, or null for a club it can. */
     val accessNote: AppText?
         get() = content.data?.let { ClubTexts.accessNote(it.basic) }
+
+    /** Whether the viewer is a member: admitted by the club, whether or not their confirmation is written yet. */
+    val isMember: Boolean
+        get() = joined ?: content.data?.basic?.viewer?.let { it.member || it.unconfirmed == true } ?: false
+
+    /** The page's main action, or null until the club loads. */
+    val action: ClubAction?
+        get() {
+            val club = content.data?.basic ?: return null
+            return when {
+                isMember -> ClubAction.Member
+                invite != null -> ClubAction.Invited
+                requested -> ClubAction.Requested
+                club.joinPolicy == JoinPolicy.OPEN -> ClubAction.Join
+                club.joinPolicy == JoinPolicy.APPROVAL -> ClubAction.Request
+                else -> ClubAction.InviteOnly
+            }
+        }
+
+    /** Whether the Member menu offers Invite people and Manage club: to owners, admins and moderators. */
+    val canManage: Boolean
+        get() = isMember && content.data?.basic?.viewer?.roles.orEmpty().any { it in ClubRole.MANAGERS }
+
+    /** Each listed member's role label (Owner, Admin, Moderator), or null for a plain member, in [members]' order. */
+    fun memberRole(member: ClubMemberView): AppText? = ClubTexts.role(member.roles)
 }
 
 sealed interface ClubEvent {
     data object Back : ClubEvent
 
     data object Retry : ClubEvent
+
+    /** Joins an open club, or asks to join an approval one. */
+    data object Join : ClubEvent
+
+    data object CancelRequest : ClubEvent
+
+    data object AcceptInvite : ClubEvent
+
+    data object DeclineInvite : ClubEvent
+
+    /** Leaves the club, once the viewer confirmed it. */
+    data object Leave : ClubEvent
+
+    /** Opens Invite people, for owners, admins and moderators. */
+    data object InvitePeople : ClubEvent
+
+    /** Opens Manage club, for owners, admins and moderators. */
+    data object Manage : ClubEvent
+
+    /** Opens a member's profile. */
+    data class OpenMember(val did: String) : ClubEvent
+
+    data object DismissError : ClubEvent
 }

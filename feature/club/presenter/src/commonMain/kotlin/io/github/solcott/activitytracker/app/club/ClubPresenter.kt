@@ -1,23 +1,120 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import kotlinx.collections.immutable.toImmutableList
 
+/**
+ * A club's page (clubs/club-page, clubs/club-membership): the club, its first members, and the one main action the viewer's membership
+ * gives. Joining, requests, invites and leaving go straight to the club's host, one at a time; the page shows their outcome at once, ahead
+ * of the AppView. A viewer the club admitted whose confirmation is missing has it written when the page loads.
+ */
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
+@Suppress("CyclomaticComplexMethod") // One event per membership action, each with what it changes on the page.
 fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepository): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
-    return ClubState(screen.club, content) { event ->
+    val club = content.data
+    var members by rememberRetained { mutableStateOf<List<ClubMemberView>>(emptyList()) }
+    var requested by rememberRetained { mutableStateOf(false) }
+    var invite by rememberRetained { mutableStateOf<ClubInvite?>(null) }
+    var joined by rememberRetained { mutableStateOf<Boolean?>(null) }
+    var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    val flights = rememberSingleFlight()
+
+    // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
+    LaunchedEffect(club?.basic?.did, reload.key) {
+        val basic = club?.basic ?: return@LaunchedEffect
+        val viewer = basic.viewer
+        if (viewer?.member == false && viewer.unconfirmed == true) runSuspendCatching { clubs.confirm(basic.did) }
+        runSuspendCatching { clubs.members(basic.did, MEMBERS_SHOWN) }.onSuccess { members = it }
+        if (viewer?.member != true && viewer?.unconfirmed != true) {
+            requested = runSuspendCatching { clubs.hasRequested(basic.did) }.getOrDefault(false)
+            if (basic.joinPolicy != JoinPolicy.OPEN) invite = runSuspendCatching { clubs.inviteFrom(basic.did) }.getOrNull()
+        }
+    }
+
+    fun act(kind: UiError.Kind, block: suspend (Did) -> Unit) {
+        val did = club?.basic?.did ?: return
+        error = null
+        flights.launchAction(ACT, kind, { error = it }) { block(did) }
+    }
+
+    return ClubState(
+        club = screen.club,
+        content = content,
+        members = members.toImmutableList(),
+        requested = requested,
+        invite = invite,
+        joined = joined,
+        acting = flights.isRunning(ACT),
+        error = error,
+    ) { event ->
         when (event) {
             ClubEvent.Back -> navigator.pop()
             ClubEvent.Retry -> reload.retry()
+            ClubEvent.Join ->
+                act(UiError.Kind.JoinClub) { did ->
+                    val answer = clubs.requestJoin(did)
+                    if (answer.status == RequestJoin.Status.ADMITTED) joined = true else requested = true
+                }
+            ClubEvent.CancelRequest ->
+                act(UiError.Kind.CancelJoinRequest) { did ->
+                    clubs.cancelJoinRequest(did)
+                    requested = false
+                }
+            ClubEvent.AcceptInvite ->
+                act(UiError.Kind.AnswerClubInvite) {
+                    invite?.let { pending -> clubs.acceptInvite(pending) }
+                    invite = null
+                    joined = true
+                }
+            ClubEvent.DeclineInvite ->
+                act(UiError.Kind.AnswerClubInvite) {
+                    invite?.let { pending -> clubs.declineInvite(pending) }
+                    invite = null
+                }
+            ClubEvent.Leave ->
+                act(UiError.Kind.LeaveClub) { did ->
+                    val owner = ClubRole.OWNER in club?.basic?.viewer?.roles.orEmpty()
+                    clubs.refuseLastOwnerLeaving(members.count { ClubRole.OWNER in it.roles }, owner)
+                    clubs.leave(did)
+                    joined = false
+                    members = members.filterNot { it.actor.did == clubs.athlete }
+                }
+            ClubEvent.InvitePeople -> club?.let { navigator.goTo(ClubInvitePeopleScreen(it.basic.did.value)) }
+            ClubEvent.Manage -> club?.let { navigator.goTo(ClubSettingsScreen(it.basic.did.value)) }
+            is ClubEvent.OpenMember -> navigator.goTo(ProfileScreen(event.did))
+            ClubEvent.DismissError -> error = null
         }
     }
 }
+
+/** How many members the page lists. */
+private const val MEMBERS_SHOWN = 8
+
+/** The one membership action in flight. */
+private object ACT

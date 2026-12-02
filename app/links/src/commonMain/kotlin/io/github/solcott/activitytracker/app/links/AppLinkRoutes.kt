@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubInvitesScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
+import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
@@ -129,7 +131,7 @@ object AppLinkRoutes {
             SEARCH -> LinkPlan(LinkTab.Search, emptyList()).takeIf { rest.isEmpty() }
             CLUBS -> clubs(rest)
             // A club by DID or handle, opened on the Clubs tab (clubs/club-page).
-            CLUB -> rest.singleOrNull()?.takeIf { it.isNotBlank() }?.let { LinkPlan(LinkTab.Clubs, listOf(ClubScreen(it))) }
+            CLUB -> club(rest)
             PROFILE -> profile(rest, viewer, resolve)
             SEGMENT -> place(rest, Nsid.FEED_SEGMENT, resolve) { uri, tail -> segment(uri, tail, query) }
             TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> trail(uri, tail, query) }
@@ -161,6 +163,19 @@ object AppLinkRoutes {
             else -> null
         }
 
+    /** A club's page, or a page over it: Invite people or Manage club (clubs/club-page). */
+    private fun club(rest: List<String>): LinkPlan? {
+        val club = rest.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val stack =
+            when (rest.drop(1)) {
+                emptyList<String>() -> listOf(ClubScreen(club))
+                listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
+                listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
+                else -> null
+            }
+        return stack?.let { LinkPlan(LinkTab.Clubs, it) }
+    }
+
     /** [screen]'s canonical link, or null for a screen no link opens ([excluded]) or one holding a URI of another collection. */
     @Suppress("CyclomaticComplexMethod")
     fun linkOf(screen: Screen): AppLink? =
@@ -172,6 +187,8 @@ object AppLinkRoutes {
             ClubSearchScreen -> AppLink.of(CLUBS, CLUB_SEARCH)
             CreateClubScreen -> AppLink.of(CLUBS, CLUB_NEW)
             is ClubScreen -> AppLink.of(CLUB, screen.club)
+            is ClubInvitePeopleScreen -> AppLink.of(CLUB, screen.club, CLUB_INVITE)
+            is ClubSettingsScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS)
             is ProfileScreen -> AppLink.of(PROFILE, screen.actor)
             is FollowListScreen -> AppLink.of(PROFILE, screen.actor, screen.kind.segment)
             is ActivityDetailScreen -> activity(screen.uri)
@@ -477,6 +494,8 @@ object AppLinkRoutes {
     private const val CLUB_INVITES = "invites"
     private const val CLUB_SEARCH = "search"
     private const val CLUB_NEW = "new"
+    private const val CLUB_INVITE = "invite"
+    private const val CLUB_SETTINGS = "settings"
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"

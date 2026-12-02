@@ -5,80 +5,269 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.AccountRow
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
+import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
-import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_about
+import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
+import io.github.solcott.activitytracker.composeApp.resources.club_cancel_request
+import io.github.solcott.activitytracker.composeApp.resources.club_invite_decline
+import io.github.solcott.activitytracker.composeApp.resources.club_invite_only_note
+import io.github.solcott.activitytracker.composeApp.resources.club_invite_people
+import io.github.solcott.activitytracker.composeApp.resources.club_join
+import io.github.solcott.activitytracker.composeApp.resources.club_leave
+import io.github.solcott.activitytracker.composeApp.resources.club_leave_body
+import io.github.solcott.activitytracker.composeApp.resources.club_leave_title
+import io.github.solcott.activitytracker.composeApp.resources.club_manage
+import io.github.solcott.activitytracker.composeApp.resources.club_member
+import io.github.solcott.activitytracker.composeApp.resources.club_members_title
+import io.github.solcott.activitytracker.composeApp.resources.club_request
+import io.github.solcott.activitytracker.composeApp.resources.club_requested
+import io.github.solcott.activitytracker.composeApp.resources.club_requested_note
 import io.github.solcott.activitytracker.composeApp.resources.club_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A club's page (clubs/club-page): who it is, how to join, then About and Rules, as cards 12dp apart (design D9). Laid out as the page's
- * Overview, so later tabs go above it without moving it.
+ * A club's page (clubs/club-page, design D9): who it is and its one main action, then About, Rules and Members, as cards 12dp apart. From
+ * 840dp the identity and the action stay in a 400dp side pane beside the rest, as on the activity page. Laid out as the page's Overview, so
+ * later tabs go above it without moving it.
  */
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
 fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubEvent.Retry) }
-    ListScreen(
-        title = state.view?.basic?.displayName ?: stringResource(Res.string.club_title),
-        onBack = { state.eventSink(ClubEvent.Back) },
-        content = state.content,
-        errorKind = UiError.Kind.LoadClub,
-        onRetry = retry,
+    var confirmingLeave by rememberSaveable { mutableStateOf(false) }
+    AppScaffold(
+        topBar = {
+            AppTopBar(
+                title = state.view?.basic?.displayName ?: stringResource(Res.string.club_title),
+                onBack = { state.eventSink(ClubEvent.Back) },
+            )
+        },
         modifier = modifier,
-    ) { club ->
-        item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-        item(key = "header") { Header(club, state.mosaic) }
-        state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
-        club.description
-            ?.takeIf { it.isNotBlank() }
-            ?.let { about ->
-                item(key = "about") {
-                    Section(stringResource(Res.string.club_about)) { Text(about, style = MaterialTheme.typography.bodyMedium) }
-                }
-            }
-        if (state.rules.isNotEmpty()) {
-            item(key = "rules") {
-                Section(stringResource(Res.string.club_rules)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        state.rules.forEachIndexed { index, rule ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("${index + 1}. ${rule.title}", style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    rule.text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+    ) { padding ->
+        ContentStateLayout(state.content, UiError.Kind.LoadClub, retry, contentPadding = padding) { club ->
+            if (club != null) {
+                WithWindowWidth(Modifier.fillMaxSize()) { width ->
+                    val leave = { confirmingLeave = true }
+                    if (width == WindowWidth.Expanded) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            LazyColumn(Modifier.width(SidePaneWidth).fillMaxHeight(), contentPadding = padding + PAGE_PADDING) {
+                                identity(state, club, retry, leave)
                             }
+                            LazyColumn(
+                                Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
+                                contentPadding = padding + PAGE_PADDING,
+                            ) {
+                                details(state, club)
+                            }
+                        }
+                    } else {
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding + PAGE_PADDING) {
+                            identity(state, club, retry, leave)
+                            details(state, club)
                         }
                     }
                 }
             }
         }
     }
+    val name = state.view?.basic?.displayName
+    if (confirmingLeave && name != null) {
+        AppAlertDialog(
+            title = stringResource(Res.string.club_leave_title, name),
+            message = stringResource(Res.string.club_leave_body),
+            actions =
+                persistentListOf(
+                    AppDialogAction(stringResource(Res.string.club_leave), destructive = true) {
+                        confirmingLeave = false
+                        state.eventSink(ClubEvent.Leave)
+                    },
+                ),
+            cancelLabel = stringResource(Res.string.action_cancel),
+            onDismiss = { confirmingLeave = false },
+        )
+    }
+}
+
+/** The header, the main action and what the page says of a club the AppView reads only in part. */
+private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) {
+    item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
+    item(key = "header") { Header(club, state.mosaic) }
+    item(key = "action") { MainAction(state, leave) }
+    state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
+    state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
+}
+
+/** About, Rules and the first members. */
+private fun LazyListScope.details(state: ClubState, club: ClubView) {
+    club.description
+        ?.takeIf { it.isNotBlank() }
+        ?.let { about ->
+            item(key = "about") {
+                Section(stringResource(Res.string.club_about)) { Text(about, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+    if (state.rules.isNotEmpty()) {
+        item(key = "rules") {
+            Section(stringResource(Res.string.club_rules)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    state.rules.forEachIndexed { index, rule ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${index + 1}. ${rule.title}", style = MaterialTheme.typography.titleSmall)
+                            Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (state.members.isNotEmpty()) {
+        item(key = "members") {
+            Section(stringResource(Res.string.club_members_title), padded = false) {
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    state.members.forEach { member ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AccountRow(
+                                member.actor,
+                                onClick = { state.eventSink(ClubEvent.OpenMember(member.actor.did.value)) },
+                                Modifier.weight(1f),
+                            )
+                            state.memberRole(member)?.let { MarkBadge(it.string(), Modifier.padding(end = 16.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The one way in, or out, by membership (design D9): Join or Request to join as the primary; Requested with Cancel; a muted note for an
+ * invite-only club; Accept invite and Decline; or, for a member, a quiet Member menu holding Leave.
+ */
+@Composable
+private fun MainAction(state: ClubState, leave: () -> Unit) {
+    val send = state.eventSink
+    val enabled = !state.acting
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        when (state.action) {
+            ClubAction.Join ->
+                AppButton(onClick = { send(ClubEvent.Join) }, Modifier.fillMaxWidth(), enabled = enabled) {
+                    Text(stringResource(Res.string.club_join))
+                }
+            ClubAction.Request ->
+                AppButton(onClick = { send(ClubEvent.Join) }, Modifier.fillMaxWidth(), enabled = enabled) {
+                    Text(stringResource(Res.string.club_request))
+                }
+            ClubAction.Requested -> {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.club_requested), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    AppSecondaryButton(onClick = { send(ClubEvent.CancelRequest) }, enabled = enabled) {
+                        Text(stringResource(Res.string.club_cancel_request))
+                    }
+                }
+                Muted(stringResource(Res.string.club_requested_note))
+            }
+            ClubAction.InviteOnly -> Muted(stringResource(Res.string.club_invite_only_note))
+            ClubAction.Invited ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = { send(ClubEvent.AcceptInvite) }, Modifier.weight(1f), enabled = enabled) {
+                        Text(stringResource(Res.string.club_accept_invite))
+                    }
+                    AppTextButton(onClick = { send(ClubEvent.DeclineInvite) }, enabled = enabled) {
+                        Text(stringResource(Res.string.club_invite_decline))
+                    }
+                }
+            ClubAction.Member -> MemberMenu(state, enabled, leave)
+            null -> {}
+        }
+    }
+}
+
+/** The quiet "Member ▾" menu a member's page leads with. */
+@Composable
+private fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box {
+        AppSecondaryButton(onClick = { open = true }, enabled = enabled) {
+            Text(stringResource(Res.string.club_member))
+            PlatformIcon(AppIcon.ChevronDown, null, Modifier.padding(start = 4.dp))
+        }
+        AppMenu(
+            expanded = open,
+            onDismiss = { open = false },
+            items = buildList {
+                    if (state.canManage) {
+                        add(AppMenuItem(stringResource(Res.string.club_invite_people)) { state.eventSink(ClubEvent.InvitePeople) })
+                        add(AppMenuItem(stringResource(Res.string.club_manage)) { state.eventSink(ClubEvent.Manage) })
+                    }
+                    add(AppMenuItem(stringResource(Res.string.club_leave), destructive = true, onClick = leave))
+                }
+                    .toImmutableList(),
+        )
+    }
+}
+
+@Composable
+private fun Muted(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /**
@@ -128,12 +317,14 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?) {
 
 private val AVATAR_SIZE = 64.dp
 private val AVATAR_OVERLAP = 32.dp
+private val DETAILS_MAX_WIDTH = 640.dp
+private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 
-/** A titled card: the heading 8dp above it, as DESIGN.md's card pages lay groups out. */
+/** A titled card: the heading 8dp above it, as DESIGN.md's card pages lay groups out. A card of rows lets its rows span it. */
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, padded: Boolean = true, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         AppSectionHeader(title)
-        AppCard { Column(Modifier.padding(16.dp)) { content() } }
+        AppCard { Column(if (padded) Modifier.padding(16.dp) else Modifier) { content() } }
     }
 }

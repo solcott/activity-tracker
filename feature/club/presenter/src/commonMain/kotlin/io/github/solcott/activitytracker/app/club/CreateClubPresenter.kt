@@ -34,6 +34,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.io.bytestring.ByteString
 
 /** How long typing in the place search must pause before it runs. */
 internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
@@ -55,6 +56,7 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
     val pinName = rememberTextFieldState()
     // The handle the name last filled in: while the handle still reads that, a new name fills it again.
     var autoHandle by rememberSaveable { mutableStateOf("") }
+    @Suppress("UnnecessaryLaunchedEffect") // Once per new name, not per composition: a SideEffect would refill a handle being edited.
     LaunchedEffect(name.text) {
         if (handle.text.toString() == autoHandle) {
             val slug = handleOf(name.text.toString())
@@ -102,6 +104,8 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
         searchingPlaces = false
     }
 
+    var avatar by rememberRetained { mutableStateOf<ByteString?>(null) }
+    var cover by rememberRetained { mutableStateOf<ByteString?>(null) }
     val flights = rememberSingleFlight()
     val state =
         CreateClubState(
@@ -111,6 +115,8 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
             hostUnavailable = host != null && host?.domain == null,
             sports = sports.toImmutableList(),
             about = about,
+            avatar = avatar,
+            cover = cover,
             home = home,
             homeMode = homeMode,
             placeQuery = placeQuery,
@@ -145,6 +151,10 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
             is CreateClubEvent.JoinPolicyChanged -> joinPolicy = event.joinPolicy
             is CreateClubEvent.MembersPublicChanged -> membersPublic = event.public
             CreateClubEvent.DismissError -> error = null
+            is CreateClubEvent.AvatarPicked -> avatar = event.jpeg
+            CreateClubEvent.RemoveAvatar -> avatar = null
+            is CreateClubEvent.CoverPicked -> cover = event.jpeg
+            CreateClubEvent.RemoveCover -> cover = null
             CreateClubEvent.Create -> {
                 val draft = state.takeIf { it.canCreate }?.let(::draftOf) ?: return@copy
                 error = null
@@ -182,6 +192,8 @@ private fun draftOf(state: CreateClubState): ClubDraft {
                 kind = ClubKind.CLUB,
                 unlisted = (state.visibility == ClubVisibility.UNLISTED).takeIf { it },
             ),
+        avatar = state.avatar?.toByteArray(),
+        cover = state.cover?.toByteArray(),
     )
 }
 

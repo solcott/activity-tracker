@@ -1,11 +1,14 @@
 package io.github.solcott.activitytracker.app.club
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,13 +23,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
@@ -48,9 +54,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.create_club_access
+import io.github.solcott.activitytracker.composeApp.resources.create_club_avatar
+import io.github.solcott.activitytracker.composeApp.resources.create_club_cover
 import io.github.solcott.activitytracker.composeApp.resources.create_club_create
 import io.github.solcott.activitytracker.composeApp.resources.create_club_description
 import io.github.solcott.activitytracker.composeApp.resources.create_club_find
@@ -69,11 +79,19 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_host_u
 import io.github.solcott.activitytracker.composeApp.resources.create_club_join
 import io.github.solcott.activitytracker.composeApp.resources.create_club_members
 import io.github.solcott.activitytracker.composeApp.resources.create_club_name
+import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_pick
+import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_remove
+import io.github.solcott.activitytracker.composeApp.resources.create_club_photos
 import io.github.solcott.activitytracker.composeApp.resources.create_club_sports
 import io.github.solcott.activitytracker.composeApp.resources.create_club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.readBytes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
+import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -86,6 +104,7 @@ fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf<String?>(NAME) }
     // A wrong handle opens its strip, so Create never waits on something hidden.
     val handleWrong = state.handleWrong
+    @Suppress("UnnecessaryLaunchedEffect") // Opens it once when it turns wrong; a SideEffect would keep it from closing.
     LaunchedEffect(handleWrong) { if (handleWrong) open = NAME }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     val scrollBehavior = rememberAppTopBarScrollBehavior()
@@ -141,6 +160,15 @@ fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) {
                     { toggle(DESCRIPTION) },
                 ) {
                     AppTextField(state.about, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3))
+                }
+                AppStripDivider()
+                AppSummaryStrip(
+                    stringResource(Res.string.create_club_photos),
+                    CreateClubTexts.photos(state).string(),
+                    open == PHOTOS,
+                    { toggle(PHOTOS) },
+                ) {
+                    PhotoFields(state)
                 }
                 AppStripDivider()
                 AppSummaryStrip(
@@ -304,5 +332,55 @@ private const val SPORTS = "sports"
 private const val HOME = "home"
 private const val DESCRIPTION = "description"
 private const val ACCESS = "access"
+private const val PHOTOS = "photos"
 
 private val PIN_MAP_HEIGHT = 240.dp
+
+/** The avatar and the cover, each picked from the device, made small here, and shown before the club is created. */
+@Composable
+private fun PhotoFields(state: CreateClubState) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PhotoField(
+            stringResource(Res.string.create_club_avatar),
+            state.avatar,
+            CreateClubLimits.avatarPixels,
+            onPick = { state.eventSink(CreateClubEvent.AvatarPicked(it)) },
+            onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
+        )
+        PhotoField(
+            stringResource(Res.string.create_club_cover),
+            state.cover,
+            CreateClubLimits.coverPixels,
+            onPick = { state.eventSink(CreateClubEvent.CoverPicked(it)) },
+            onRemove = { state.eventSink(CreateClubEvent.RemoveCover) },
+        )
+    }
+}
+
+@Composable
+private fun PhotoField(label: String, photo: ByteString?, pixels: Int, onPick: (ByteString) -> Unit, onRemove: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val pick =
+        rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+            file ?: return@rememberFilePickerLauncher
+            scope.launch {
+                runSuspendCatching { compressAvatar(file.readBytes(), pixels, CreateClubLimits.quality) }
+                    .onSuccess { onPick(ByteString(it)) }
+            }
+        }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(PHOTO_SIZE).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            if (photo != null) {
+                val bytes = remember(photo) { photo.toByteArray() }
+                AsyncImage(bytes, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (photo != null) {
+            AppTextButton(onClick = onRemove) { Text(stringResource(Res.string.create_club_photo_remove)) }
+        }
+        AppSecondaryButton(onClick = { pick.launch() }) { Text(stringResource(Res.string.create_club_photo_pick)) }
+    }
+}
+
+private val PHOTO_SIZE = 56.dp

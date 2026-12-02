@@ -113,6 +113,29 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SearchPlaces,
         LoadClubInvites,
         AnswerClubInvite,
+        JoinClub,
+        CancelJoinRequest,
+        LeaveClub,
+        InviteToClub,
+        RevokeClubInvite,
+        SaveClub,
+        LoadJoinRequests,
+        AnswerJoinRequest,
+        ChangeClubRole,
+        HandOverClub,
+        DeleteClub,
+
+        /** The invitee has no club inbox yet: they need to open Clubs in the app first. */
+        ClubInboxMissing,
+
+        /** The club's last owner tried to leave, or a fourth owner was asked for: hand the club over first. */
+        ClubLastOwner,
+
+        /** This account holds no session as the club, so it can't write as it here. */
+        ClubSessionMissing,
+
+        /** Signing in as the club at its host didn't start or didn't finish. */
+        SignInAsClub,
         LoadActivityInvite,
         AnswerActivityInvite,
         LoadInvitees,

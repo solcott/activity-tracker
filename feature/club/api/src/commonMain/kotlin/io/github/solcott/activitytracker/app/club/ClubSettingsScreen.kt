@@ -1,0 +1,262 @@
+package io.github.solcott.activitytracker.app.club
+
+import androidx.compose.runtime.Immutable
+import com.slack.circuit.runtime.CircuitUiState
+import com.slack.circuit.runtime.screen.Screen
+import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
+import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.uistate.ContentState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+
+/**
+ * Manage club (clubs/club-page "Managing a club"), for its owners, admins and moderators: each section shows only what the viewer's roles
+ * can change. Every change is saved to the club's host at once; a failure leaves the earlier value shown and says what failed. [club] is
+ * its DID or handle.
+ */
+@CircuitSerializable(SessionScope::class) data class ClubSettingsScreen(val club: String) : Screen
+
+/** What a member's role menu offers, within the viewer's `canAssign` (design D2). */
+enum class ClubRoleChange {
+    MakeOwner,
+    MakeAdmin,
+    MakeModerator,
+
+    /** Back to a plain member. */
+    MakeMember,
+    Remove,
+}
+
+/** One of a member's role menu choices, as Swift reads them (`ClubSettingsState.roleOptions`). */
+@Immutable data class ClubRoleOption(val change: ClubRoleChange)
+
+@Immutable
+data class ClubSettingsState(
+    /** The club as the AppView serves it to the viewer, loaded (ui/content-loading). */
+    val content: ContentState<ClubView?> = ContentState(null),
+    /** The club's name, for Profile. */
+    val name: TextFieldState,
+    /** What the club says about itself, for Profile. */
+    val about: TextFieldState,
+    /** The join policy shown: the saved one, or the one being saved. */
+    val joinPolicy: String = JoinPolicy.APPROVAL,
+    /** Whether anyone may see the members, as shown. */
+    val membersPublic: Boolean = false,
+    /** Whether the AppView may read the club ("Show this club in Activity Tracker"), as shown. */
+    val appAccess: Boolean = true,
+    /** Pending join requests, read live from the host; empty until loaded. */
+    val requests: ImmutableList<ClubJoinRequest> = persistentListOf(),
+    /** The members, owners and admins first. */
+    val members: ImmutableList<ClubMemberView> = persistentListOf(),
+    /** The rules, in order, as shown. */
+    val rules: ImmutableList<ClubRuleView> = persistentListOf(),
+    /** A new rule's title and text. */
+    val ruleTitle: TextFieldState,
+    val ruleText: TextFieldState,
+    /** Whether this account can write as the club here; without it the page says where it can. */
+    val canAct: Boolean = true,
+    /** Whether a sign-in as the club is waiting on the browser. */
+    val signingIn: Boolean = false,
+    /** Whether any save is on its way. */
+    val saving: Boolean = false,
+    val error: UiError? = null,
+    /** The signed-in athlete's DID: their own row offers no role menu. */
+    val viewer: String = "",
+    /** The member picked to hand the club to, while the confirm sheet is up. */
+    val handOverTo: ClubMemberView? = null,
+    /** Whether Delete club's confirm is up. */
+    val confirmingDelete: Boolean = false,
+    val eventSink: (ClubSettingsEvent) -> Unit = {},
+) : CircuitUiState {
+    /** The loaded club, typed for Swift. */
+    val view: ClubView?
+        get() = content.data
+
+    private val roles: List<String>
+        get() = content.data?.basic?.viewer?.roles.orEmpty()
+
+    /** An owner: everything, plus admins, owners and handing over. */
+    val isOwner: Boolean
+        get() = ClubRole.OWNER in roles
+
+    /** An owner or admin: profile, access, rules and app access. */
+    val canEditClub: Boolean
+        get() = isOwner || ClubRole.ADMIN in roles
+
+    /** The owners, counted for the one-owner note, the cap and the last-owner refusal. */
+    val ownerCount: Int
+        get() = members.count { ClubRole.OWNER in it.roles }
+
+    /** "You're the only owner" while the viewer is, so they hand over before leaving. */
+    val oneOwnerNote: AppText?
+        get() = if (isOwner && ownerCount <= 1) AppText.named("club_settings_one_owner") else null
+
+    /** The join policies, in the order the picker offers them. */
+    val joinPolicies: ImmutableList<String>
+        get() = persistentListOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL, JoinPolicy.INVITE)
+
+    /** Whether Profile can save: a name, and something changed. */
+    val canSaveProfile: Boolean
+        get() {
+            val club = content.data ?: return false
+            val nameNow = name.text.toString().trim()
+            return !saving &&
+                nameNow.isNotEmpty() &&
+                (nameNow != club.basic.displayName || about.text.toString().trim() != club.description.orEmpty())
+        }
+
+    /** What [request] says to the club, or null. Naming the type here also exports it to Swift, which reads [requests] erased. */
+    fun message(request: ClubJoinRequest): String? = request.message?.takeIf { it.isNotBlank() }
+
+    /** Whether a new rule can be added: a title and its text. */
+    val canAddRule: Boolean
+        get() = !saving && ruleTitle.text.isNotBlank() && ruleText.text.isNotBlank()
+
+    /** What the viewer's role menu offers for [member]: nothing for themselves, the AppView or anyone above what they may assign. */
+    fun roleChanges(member: ClubMemberView): ImmutableList<ClubRoleChange> {
+        val assignable = assignable()
+        // A member holding any role the viewer can't assign is out of their reach (clubs/club-membership), as is the viewer's own row.
+        val held = member.roles.filter { it != ClubRole.APP }
+        val reachable = member.actor.did.value != viewer && canAct && assignable.containsAll(held)
+        if (!reachable) return persistentListOf()
+        return buildList {
+            for ((role, change) in PROMOTIONS) {
+                val roomFor = role != ClubRole.OWNER || ownerCount < MAX_OWNERS
+                if (role in assignable && role !in held && roomFor) add(change)
+            }
+            // Back to member, though never the club's last owner.
+            if (held.any { it != ClubRole.MEMBER } && (ClubRole.OWNER !in held || ownerCount > 1)) add(ClubRoleChange.MakeMember)
+            if (ClubRole.OWNER !in held) add(ClubRoleChange.Remove)
+        }
+            .toImmutableList()
+    }
+
+    /** [roleChanges] for Swift, which can't read a list of enums: each change in a class holding it. */
+    fun roleOptions(member: ClubMemberView): ImmutableList<ClubRoleOption> = roleChanges(member).map(::ClubRoleOption).toImmutableList()
+
+    /** The roles the viewer may give or take: an owner's every role, an admin's moderator and member, a moderator's member. */
+    private fun assignable(): Set<String> =
+        when {
+            isOwner -> setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR, ClubRole.MEMBER)
+            ClubRole.ADMIN in roles -> setOf(ClubRole.MODERATOR, ClubRole.MEMBER)
+            ClubRole.MODERATOR in roles -> setOf(ClubRole.MEMBER)
+            else -> emptySet()
+        }
+
+    /** Delete club, for owners (task 6.10): the host checks `group.configure` with their own service auth, so no session as the club. */
+    val canDelete: Boolean
+        get() = isOwner
+
+    /** The members an owner can hand the club to: everyone but themselves. */
+    val handOverCandidates: ImmutableList<ClubMemberView>
+        get() = members.filter { it.actor.did.value != viewer && ClubRole.OWNER !in it.roles }.toImmutableList()
+
+    /** Whether the members list is shown to anyone, as its picker names it. */
+    val membersPublicValue: String
+        get() = if (membersPublic) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS
+
+    companion object {
+        /** At most three owners (design D2), so a club never has more than a handful who can delete it. */
+        const val MAX_OWNERS = 3
+
+        /** Each role a member can be raised to, highest first, and the change that raises them. */
+        private val PROMOTIONS =
+            listOf(
+                ClubRole.OWNER to ClubRoleChange.MakeOwner,
+                ClubRole.ADMIN to ClubRoleChange.MakeAdmin,
+                ClubRole.MODERATOR to ClubRoleChange.MakeModerator,
+            )
+    }
+}
+
+sealed interface ClubSettingsEvent {
+    data object Back : ClubSettingsEvent
+
+    data object Retry : ClubSettingsEvent
+
+    data object SaveProfile : ClubSettingsEvent
+
+    data class JoinPolicyChanged(val policy: String) : ClubSettingsEvent
+
+    data class MembersPublicChanged(val public: Boolean) : ClubSettingsEvent
+
+    data class AppAccessChanged(val on: Boolean) : ClubSettingsEvent
+
+    data class Approve(val did: String) : ClubSettingsEvent
+
+    data class Deny(val did: String) : ClubSettingsEvent
+
+    data class ChangeRole(val did: String, val change: ClubRoleChange) : ClubSettingsEvent
+
+    data object AddRule : ClubSettingsEvent
+
+    data class DeleteRule(val uri: String) : ClubSettingsEvent
+
+    /** Moves a rule one place up (or down, when [up] is false). */
+    data class MoveRule(val uri: String, val up: Boolean) : ClubSettingsEvent
+
+    /** Picks [did] to hand the club to, which opens the confirm sheet. */
+    data class HandOverTo(val did: String) : ClubSettingsEvent
+
+    /** Hands the club over to the picked member; the viewer stays an admin when [stayAdmin], else leaves. */
+    data class ConfirmHandOver(val stayAdmin: Boolean) : ClubSettingsEvent
+
+    data object CancelHandOver : ClubSettingsEvent
+
+    /** Opens Delete club's confirm. */
+    data object AskDelete : ClubSettingsEvent
+
+    data object CancelDelete : ClubSettingsEvent
+
+    /** Deletes the club at its host for everyone, then leaves for Clubs. */
+    data object ConfirmDelete : ClubSettingsEvent
+
+    /** Signs in as the club at its host, for an owner, admin or moderator with no session as it here. */
+    data object SignInAsClub : ClubSettingsEvent
+
+    data object DismissError : ClubSettingsEvent
+}
+
+/** What Manage club says (dev/shared-display-text). */
+object ClubSettingsTexts {
+    fun joinPolicy(policy: String): AppText =
+        AppText.named(
+            when (policy) {
+                JoinPolicy.OPEN -> "club_join_open"
+                JoinPolicy.APPROVAL -> "club_join_approval"
+                else -> "club_join_invite"
+            },
+        )
+
+    fun membersVisibility(public: Boolean): AppText =
+        AppText.named(if (public) "create_club_members_anyone" else "create_club_members_only")
+
+    fun roleChange(change: ClubRoleChange): AppText =
+        AppText.named(
+            when (change) {
+                ClubRoleChange.MakeOwner -> "club_make_owner"
+                ClubRoleChange.MakeAdmin -> "club_make_admin"
+                ClubRoleChange.MakeModerator -> "club_make_moderator"
+                ClubRoleChange.MakeMember -> "club_make_member"
+                ClubRoleChange.Remove -> "club_remove_member"
+            },
+        )
+
+    /** "Delete Lone Peak Riders?" */
+    fun deleteTitle(club: String): AppText = AppText.named("club_delete_title", AppText.written(club))
+
+    /** "Hand Lone Peak Riders to Bob?" */
+    fun handOverTitle(club: String, member: ClubMemberView): AppText =
+        AppText.named("club_hand_over_title", AppText.written(club), AppText.written(member.actor.displayName ?: member.actor.handle.value))
+}

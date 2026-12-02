@@ -17,6 +17,10 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.collections.immutable.toImmutableList
 
 /** The Clubs tab and a club's page (clubs/club-page). */
 @OptIn(ExperimentalTestApi::class)
@@ -115,5 +119,73 @@ class ClubUiTest {
     fun aLimitedClubSaysItsMembersArentShared() =
         show({ ClubUi(ClubSamples.variants.getValue("limited")) }) {
             onNodeWithText("doesn't share its members", substring = true).assertExists()
+        }
+
+    @Test
+    fun theMainActionFollowsMembership() {
+        show({ ClubUi(ClubSamples.variants.getValue("request")) }) { onNodeWithText("Request to join").assertExists() }
+        show({ ClubUi(ClubSamples.variants.getValue("requested")) }) { onNodeWithText("Cancel request").assertExists() }
+        show({ ClubUi(ClubSamples.variants.getValue("inviteOnly")) }) { onNodeWithText("This club joins by invite only.").assertExists() }
+        show({ ClubUi(ClubSamples.variants.getValue("invited")) }) { onNodeWithText("Accept invite").assertExists() }
+        show({ ClubUi(ClubSamples.variants.getValue("member")) }) { onNodeWithText("Member").assertExists() }
+    }
+
+    @Test
+    fun aClubPageListsItsFirstMembersWithTheirRoles() =
+        show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("Members").assertExists()
+            onNodeWithText("Moderator").assertExists()
+        }
+
+    @Test
+    fun aRequestedClubIsPendingOnTheTab() =
+        show({ ClubsHomeUi(ClubsHomeSamples.all.getValue(SampleKind.LOADED)) }) { onNodeWithText("Pending").assertExists() }
+
+    @Test
+    fun manageClubGatesEachSectionByRole() {
+        val owner = ClubSettingsSamples.all.getValue(SampleKind.LOADED)
+        assertTrue(owner.isOwner && owner.canEditClub)
+        val bob = owner.members.single { it.actor.displayName == "Bob" }
+        assertEquals(
+            listOf(ClubRoleChange.MakeOwner, ClubRoleChange.MakeAdmin, ClubRoleChange.MakeMember, ClubRoleChange.Remove),
+            owner.roleChanges(bob),
+        )
+        assertTrue(owner.roleChanges(owner.members.first()).isEmpty(), "no menu on your own row")
+        assertNotNull(owner.oneOwnerNote, "the only owner hands over before leaving")
+
+        val admin = ClubSettingsSamples.variants.getValue("admin")
+        assertFalse(admin.isOwner)
+        assertTrue(admin.canEditClub)
+        assertEquals(listOf(ClubRoleChange.MakeMember, ClubRoleChange.Remove), admin.roleChanges(bob), "no Make admin or owner")
+        assertTrue(admin.roleChanges(admin.members.first()).isEmpty(), "an owner is out of an admin's reach")
+
+        val moderator = ClubSettingsSamples.variants.getValue("moderator")
+        assertFalse(moderator.canEditClub, "no profile, access or rules")
+        assertTrue(moderator.roleChanges(bob).isEmpty(), "a moderator can't change another moderator")
+        val carol = moderator.members.single { it.actor.displayName == "Carol" }
+        assertEquals(listOf(ClubRoleChange.Remove), moderator.roleChanges(carol))
+    }
+
+    @Test
+    fun aFourthOwnerIsntOffered() {
+        val owner = ClubSettingsSamples.all.getValue(SampleKind.LOADED)
+        val owners = owner.members.map { it.copy(roles = listOf("owner", "member")) }
+        val full = owner.copy(members = (owners + owner.members.last().copy(roles = listOf("member"))).toImmutableList())
+        assertFalse(ClubRoleChange.MakeOwner in full.roleChanges(full.members.last()))
+    }
+
+    @Test
+    fun manageClubShowsAModeratorOnlyRequestsAndMembers() =
+        show({ ClubSettingsUi(ClubSettingsSamples.variants.getValue("moderator")) }) {
+            onNodeWithText("Join requests").assertExists()
+            onNodeWithText("Profile").assertDoesNotExist()
+            onNodeWithText("Hand over the club").assertDoesNotExist()
+        }
+
+    @Test
+    fun invitePeopleListsWhoMatchesAndWhatWasSent() =
+        show({ ClubInvitePeopleUi(ClubInvitePeopleSamples.all.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("Invite").assertExists()
+            onNodeWithText("2 invites sent").assertExists()
         }
 }

@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.app.club.ClubInvitesUi
 import io.github.solcott.activitytracker.app.club.ClubSamples
 import io.github.solcott.activitytracker.app.club.ClubSearchSamples
 import io.github.solcott.activitytracker.app.club.ClubSearchUi
+import io.github.solcott.activitytracker.app.club.ClubSettingsSamples
+import io.github.solcott.activitytracker.app.club.ClubSettingsUi
 import io.github.solcott.activitytracker.app.club.ClubUi
 import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.club.ClubsHomeUi
@@ -177,6 +179,7 @@ class ContentLoadingConformanceTest {
             entry({ ClubSamples.all }, "No drop") { ClubUi(it) },
             entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
             entry({ ClubInvitesSamples.all }, "Alta Skinners") { ClubInvitesUi(it) },
+            entry({ ClubSettingsSamples.all }, "Join requests") { ClubSettingsUi(it) },
             entry({ AcceptInviteSamples.all }, "none of their heart rate") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },

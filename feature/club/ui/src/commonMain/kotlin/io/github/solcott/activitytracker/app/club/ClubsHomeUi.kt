@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
+import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.club_pending
 import io.github.solcott.activitytracker.composeApp.resources.clubs_create
 import io.github.solcott.activitytracker.composeApp.resources.clubs_empty
 import io.github.solcott.activitytracker.composeApp.resources.clubs_find
@@ -70,6 +72,11 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
             item(key = "empty") { EmptyListText(stringResource(Res.string.clubs_empty)) }
         } else {
             clubs("yours", Res.string.clubs_yours, state.clubs, open)
+            if (state.clubs.isEmpty() && state.requested.isNotEmpty())
+                item(key = "yours") { AppSectionHeader(stringResource(Res.string.clubs_yours)) }
+            items(state.requested, key = { "requested/${it.did.value}" }) { club ->
+                ClubRow(club, onClick = { open(club) }, trailing = { MarkBadge(stringResource(Res.string.club_pending)) })
+            }
         }
         item(key = "find") { AppSectionHeader(stringResource(Res.string.clubs_find)) }
         item(key = "search") {

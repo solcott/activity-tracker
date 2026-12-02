@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.io.bytestring.ByteString
 
 /** Create club (clubs/club-hosting, clubs/club-page): a new club on the app's group host, its creator its owner. */
 @CircuitSerializable(SessionScope::class) data object CreateClubScreen : Screen
@@ -41,6 +42,10 @@ data class CreateClubState(
     val sports: ImmutableList<String> = persistentListOf(),
     /** What the club says about itself; `about`, since Swift export drops a member named `description`. */
     val about: TextFieldState,
+    /** The club's picture, a JPEG already made small ([CreateClubLimits.avatarPixels]); null for none. */
+    val avatar: ByteString? = null,
+    /** The header's cover photo, a JPEG already made small ([CreateClubLimits.coverPixels]); null for none. */
+    val cover: ByteString? = null,
     /** The club's home, chosen from search or pinned; null for none, which is allowed. */
     val home: PlaceView? = null,
     val homeMode: HomeMode = HomeMode.Search,
@@ -143,9 +148,33 @@ sealed interface CreateClubEvent {
 
     data class MembersPublicChanged(val public: Boolean) : CreateClubEvent
 
+    /** [jpeg] is already downscaled and compressed ([CreateClubLimits]). */
+    data class AvatarPicked(val jpeg: ByteString) : CreateClubEvent
+
+    data object RemoveAvatar : CreateClubEvent
+
+    /** [jpeg] is already downscaled and compressed ([CreateClubLimits]). */
+    data class CoverPicked(val jpeg: ByteString) : CreateClubEvent
+
+    data object RemoveCover : CreateClubEvent
+
     data object Create : CreateClubEvent
 
     data object DismissError : CreateClubEvent
+}
+
+/** How picked club photos are made small, the same on every platform, under the lexicon's 2 MB for each. */
+object CreateClubLimits {
+    /** An avatar shows small: a 512 px JPEG. */
+    val avatarPixels: Int
+        get() = 512
+
+    /** A cover fills the header's width: a 1600 px JPEG. */
+    val coverPixels: Int
+        get() = 1600
+
+    val quality: Int
+        get() = 80
 }
 
 /** What Create club's strips say (dev/shared-display-text). */
@@ -156,6 +185,17 @@ object CreateClubTexts {
 
     /** The Home strip's summary: the place's name, or "None". */
     fun home(state: CreateClubState): AppText = state.home?.name?.let(AppText::written) ?: AppText.named("create_club_home_none")
+
+    /** The Photos strip's summary: "Avatar and cover", "Avatar", "Cover" or "None". */
+    fun photos(state: CreateClubState): AppText =
+        AppText.named(
+            when {
+                state.avatar != null && state.cover != null -> "create_club_photos_both"
+                state.avatar != null -> "create_club_photos_avatar"
+                state.cover != null -> "create_club_photos_cover"
+                else -> "create_club_photos_none"
+            },
+        )
 
     /** The Access strip's summary: "Public · Approve requests · Members only". */
     fun access(state: CreateClubState): AppText =

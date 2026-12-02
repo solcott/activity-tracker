@@ -24,8 +24,10 @@ object ClubTexts {
         listOfNotNull(sports(club), place(club)).reduceOrNull { first, next -> AppText.named("club_summary_pair", first, next) }
 
     /** The viewer's role label, the highest they hold that's shown (Owner, Admin, Moderator), or null for a member. */
-    fun role(club: ClubViewBasic): AppText? {
-        val roles = club.viewer?.roles.orEmpty()
+    fun role(club: ClubViewBasic): AppText? = role(club.viewer?.roles.orEmpty())
+
+    /** The label for the highest of [roles] that's shown (Owner, Admin, Moderator), or null for a member. */
+    fun role(roles: List<String>): AppText? {
         val shown = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR).firstOrNull { it in roles }
         return shown?.let { AppText.named("club_role_$it") }
     }
