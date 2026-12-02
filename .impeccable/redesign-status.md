@@ -15,7 +15,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | Screens | iOS | Change |
 |---|---|---|
 | Activity page, All data (`ActivityDetailScreen`, `ActivityDataScreen`) | `ActivityPage`, `ActivityPageCards`, `ActivityDataView` | `archive/2026-10-19-activity-detail-redesign`, `archive/2026-11-29-activity-detail-mosaic`; brief `surfaces/itytracker-app-detail-activitydetailui-kt-c2523e45.md` |
-| Profile, Edit profile (`ProfileScreen`, `EditProfileScreen`) | `ProfilePage`, `EditProfileView` | `profile-page-redesign`, `archive/2026-12-01-design-consistency` |
+| Profile, Edit profile (`ProfileScreen`, `EditProfileScreen`) | `ProfilePage`, `EditProfileView` | `archive/2026-12-01-profile-page-redesign`, `archive/2026-12-01-design-consistency` |
 | Zone pages (`ZonesScreen`, `SportZonesScreen`, `TrainingZonesScreen`) | `ZonesView`, `SportZonesView`, `TrainingZonesView` | `archive/2026-12-01-design-consistency` |
 | Threshold history (`ThresholdHistoryScreen`) | `ThresholdHistoryView` | `archive/2026-12-01-design-consistency` |
 | Trail and segment pages (`SegmentScreen`, `PathScreen`) | `SegmentPage`, `PathPage` | `archive/2026-11-21-segment-trail-page-layout` |
