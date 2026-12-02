@@ -17,7 +17,13 @@ interface RecordingJournal {
     /** [did]'s unfinished recording with its events in order, or null when it has none. */
     suspend fun unfinished(did: String): JournaledRecording?
 
+    /** Deletes the recording, its events and its photos. */
     suspend fun delete(id: Long)
+
+    /** Keeps [photo] with the recording [id] and returns the photo's own id. */
+    suspend fun addPhoto(id: Long, photo: RecordingPhoto): Long
+
+    suspend fun removePhoto(photoId: Long)
 
     /** Saves nothing: for recorders with no account, and tests that don't look. */
     object None : RecordingJournal {
@@ -28,11 +34,39 @@ interface RecordingJournal {
         override suspend fun unfinished(did: String): JournaledRecording? = null
 
         override suspend fun delete(id: Long) = Unit
+
+        override suspend fun addPhoto(id: Long, photo: RecordingPhoto): Long = 0
+
+        override suspend fun removePhoto(photoId: Long) = Unit
     }
 }
 
+/**
+ * A photo taken while recording (record/record-screen-layout): [bytes] already compressed, so it carries no metadata, and where the last
+ * fix put it ([latitude], [longitude]), which only the device's map shows. [id] is the journal's, 0 until it's kept.
+ */
+@Suppress("LongParameterList") // What a kept photo is: its bytes, its size and where it was taken.
+class RecordingPhoto(
+    val takenAt: Instant,
+    val bytes: ByteArray,
+    val mimeType: String,
+    val width: Int,
+    val height: Int,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val id: Long = 0,
+) {
+    fun withId(id: Long) = RecordingPhoto(takenAt, bytes, mimeType, width, height, latitude, longitude, id)
+}
+
 /** A recording as [RecordingJournal] saved it. */
-data class JournaledRecording(val id: Long, val did: String, val startedAt: Instant, val events: List<RecordingEvent>) {
+data class JournaledRecording(
+    val id: Long,
+    val did: String,
+    val startedAt: Instant,
+    val events: List<RecordingEvent>,
+    val photos: List<RecordingPhoto> = emptyList(),
+) {
     /** The accepted samples, in order. */
     val samples: List<LocationSample>
         get() = events.filterIsInstance<RecordingEvent.Sample>().map { it.sample }
@@ -62,6 +96,21 @@ class InMemoryRecordingJournal : RecordingJournal {
 
     override suspend fun delete(id: Long) {
         recordings.remove(id)
+    }
+
+    private var nextPhotoId = 1L
+
+    override suspend fun addPhoto(id: Long, photo: RecordingPhoto): Long {
+        check(!failing) { "disk full" }
+        val kept = photo.withId(nextPhotoId++)
+        recordings[id]?.let { recordings[id] = it.copy(photos = it.photos + kept) }
+        return kept.id
+    }
+
+    override suspend fun removePhoto(photoId: Long) {
+        for ((id, recording) in recordings.entries.toList()) {
+            recordings[id] = recording.copy(photos = recording.photos.filter { it.id != photoId })
+        }
     }
 
     /** Every recording still saved. */

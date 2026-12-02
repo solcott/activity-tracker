@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
@@ -277,6 +278,7 @@ data class ActivityDraft(
         private const val HUNDREDTHS = 100
         private const val J_PER_KJ = 1000.0
         private const val SECONDS_PER_MINUTE = 60
+        private const val MILLIS_PER_SECOND = 1000L
 
         /** The categories a GPS recording ([fromRecording]) has data in, offered before it has any: its start, its map and its speed. */
         val RECORDED_CATEGORIES: List<String> = listOf(DetailCategory.START_TIME, DetailCategory.SPEED, DetailCategory.MAP)
@@ -307,9 +309,24 @@ data class ActivityDraft(
                 maxSpeedMps = state.maxSpeedMps,
                 route = samples,
                 gpx = gpxOf(samples, title, type.sport),
-                streams = StreamBuilder.fromLocations(samples, startedAt),
+                streams = StreamBuilder.fromLocations(samples, startedAt)?.let { it.copy(laps = recordedLaps(result, startedAt)) },
                 device = inAppRecorderName,
             )
+        }
+
+        /** The laps the athlete marked while recording, as the streams keep them; null while it was one lap. */
+        private fun recordedLaps(result: RecordingResult, startedAt: Instant): List<Lap>? {
+            if (result.state.laps.isEmpty()) return null
+            return result.state.lapTotals(result.endedAt).map { lap ->
+                val moving = (lap.movingMillis / MILLIS_PER_SECOND).toInt()
+                Lap(
+                    start = (lap.startedAt - startedAt).inWholeSeconds.toInt(),
+                    elapsed = lap.active.inWholeSeconds.toInt(),
+                    moving = moving,
+                    distance = lap.distanceMeters.roundToInt(),
+                    avgSpeed = if (moving > 0) (lap.distanceMeters * MILLIS_PER_SECOND / moving).roundToInt() else null,
+                )
+            }
         }
 
         /**

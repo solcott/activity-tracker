@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.location.RecordingState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -355,6 +356,34 @@ class ActivityDraftTest {
         val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null, zone = TimeZone.of("Europe/Paris"))
 
         assertEquals(120, draft.toRecord(start).utcOffset, "Paris in September is on summer time")
+    }
+
+    /** record/record-screen-layout, Three laps: the laps marked while recording are the saved activity's. */
+    @Test
+    fun aRecordingKeepsTheLapsMarked() {
+        val samples =
+            (0..6).map {
+                io.github.solcott.activitytracker.location.LocationSample(0.0, it * 0.001, null, 3.0, 5.0, start + (it * 30).seconds)
+            }
+        var state = RecordingState.started(null, start)
+        samples.forEachIndexed { i, sample ->
+            state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Sample(sample))
+            if (i == 2 || i == 4) state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Lap(sample.time))
+        }
+        val end = start + 3.minutes
+        state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Paused(end))
+        val draft = ActivityDraft.fromRecording(RecordingResult(state, end, samples), ActivityType(Sport.RUN), null, null)
+
+        val laps = assertNotNull(draft.streams?.laps)
+        assertEquals(listOf(0, 60, 120), laps.map { it.start })
+        assertEquals(listOf(60, 60, 60), laps.map { it.elapsed })
+        assertTrue(kotlin.math.abs(state.distanceMeters - laps.sumOf { it.distance ?: 0 }) <= 2, "the laps add up to the whole")
+    }
+
+    @Test
+    fun aRecordingOfOneLapSavesNoLaps() {
+        val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)
+        assertNull(ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null).streams?.laps)
     }
 
     @Test
