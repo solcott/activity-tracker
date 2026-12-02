@@ -45,6 +45,8 @@ object DescribeServer {
          * drop or rename it at beta; then every PDS reads as not reporting it.
          */
         val spacesAlpha: Boolean? = null,
+        /** Handle suffixes accounts here may take, such as `.clubs.example.com` on a group host. */
+        val availableUserDomains: List<String> = emptyList(),
     )
 
     val method = XrpcQuery("com.atproto.server.describeServer", NoParamsSerializer, Output.serializer())

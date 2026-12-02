@@ -40,7 +40,7 @@ LEGACY_DEVICE_CONFIG="$STATE_DIR/cloudflared-device.yml"
 # The Gradle user home's gradle.properties, which Gradle reads before local.properties (NativeOAuthConventionPlugin).
 USER_PROPS="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
 DEVICE_METRICS_PORT=20249
-ADB_PORTS=(2582 2583 "$APPVIEW_PORT")
+ADB_PORTS=(2582 2583 2600 "$APPVIEW_PORT")
 METRICS_PORTS=(20241 20242 20243 20244 20245)
 
 if [[ -t 1 ]]; then

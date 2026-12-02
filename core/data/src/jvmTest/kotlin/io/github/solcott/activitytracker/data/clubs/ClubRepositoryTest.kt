@@ -53,6 +53,22 @@ class ClubRepositoryTest {
     private var joinAnswer = """{"status":"admitted","membership":{"uri":"at://did:plc:club/org.atgrp.membership/x","cid":"bafy"}}"""
     private var joinRequests = """{"requests":[{"member":"$appView","createdAt":"2026-12-01T10:00:00Z"}]}"""
 
+    /** The athlete's inbox's `listWriters` answer; null while the inbox doesn't exist. */
+    private var inboxWriters: String? = null
+
+    /** The club's records in the inbox: a live invite, a lapsed one and one with no expiry. */
+    private val inboxInvites =
+        """{"records":[""" +
+            """{"collection":"org.atgrp.invite","rkey":"live","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
+            """"createdAt":"2026-12-01T10:00:00Z","expiresAt":"2999-01-01T00:00:00Z","message":"Ride with us"}},""" +
+            """{"collection":"org.atgrp.invite","rkey":"lapsed","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
+            """"createdAt":"2026-01-01T10:00:00Z","expiresAt":"2026-01-02T00:00:00Z"}},""" +
+            """{"collection":"org.atgrp.invite","rkey":"open","cid":"bafy","value":{"${'$'}type":"org.atgrp.invite",""" +
+            """"createdAt":"2026-11-01T10:00:00Z"}}]}"""
+
+    private val clubWrote =
+        """{"repos":[{"${'$'}type":"com.atproto.space.defs#repoWrite","repo":"${club.value}","repoRev":"r","spaceRev":"s"}]}"""
+
     private val http = HttpClient(MockEngine { request -> handle(request) }) { expectSuccess = false }
 
     private fun MockRequestHandleScope.handle(request: HttpRequestData) = run {
@@ -70,6 +86,11 @@ class ClubRepositoryTest {
         when {
             (method to collection) in failing || (method to "") in failing ->
                 json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
+            host == "plc.test" && request.url.encodedPath.contains(alice.value) ->
+                json(
+                    """{"id":"${alice.value}","alsoKnownAs":["at://alice.test"],"verificationMethod":[],""" +
+                        """"service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"http://pds.test"}]}""",
+                )
             host == "plc.test" ->
                 json(
                     """{"id":"${club.value}","alsoKnownAs":["at://lonepeak.clubs.test"],"verificationMethod":[],""" +
@@ -89,7 +110,12 @@ class ClubRepositoryTest {
                         """"pushed_authorization_request_endpoint":"https://host.test/oauth/par",""" +
                         """"revocation_endpoint":"https://host.test/oauth/revoke"}""",
                 )
-            method == "com.atproto.server.describeServer" -> json("""{"did":"did:web:$host","availableUserDomains":[]}""")
+            method == "com.atproto.server.describeServer" -> json("""{"did":"did:web:$host","availableUserDomains":["clubs.test"]}""")
+            method == Nsid.PLACE_SEARCH_PLACES ->
+                json(
+                    """{"attribution":"© OpenStreetMap contributors",""" +
+                        """"places":[{"name":"Draper, Utah","lat":405246000,"lng":-1118638000}]}""",
+                )
             method == "com.atproto.server.getServiceAuth" -> json("""{"token":"${jwt()}"}""")
             method == "org.atgrp.internal.provisionGroup" ->
                 json(
@@ -101,9 +127,34 @@ class ClubRepositoryTest {
             method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafy"}""")
             method == "org.atgrp.listJoinRequests" -> json(joinRequests)
             method == "org.atgrp.requestJoin" -> json(joinAnswer)
+            method in inboxMethods -> inbox(method)
             else -> json("{}")
         }
     }
+
+    private val inboxMethods =
+        setOf(
+            "com.atproto.space.getDelegationToken",
+            "com.atproto.space.authorizeSpaceSync",
+            "com.atproto.space.listRecords",
+            "com.atproto.space.listWriters",
+            Nsid.CLUB_GET_CLUB_VIEWS,
+        )
+
+    /** The athlete's inbox, read as its owner and, for each club's records in it, as a member. */
+    private fun MockRequestHandleScope.inbox(method: String) =
+        when (method) {
+            "com.atproto.space.getDelegationToken" -> json("""{"token":"delegation"}""")
+            "com.atproto.space.authorizeSpaceSync" -> json("""{"credential":"${jwt()}"}""")
+            "com.atproto.space.listRecords" -> json(inboxInvites)
+            "com.atproto.space.listWriters" ->
+                inboxWriters?.let { json(it) } ?: json("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest)
+            else ->
+                json(
+                    """{"clubs":[{"did":"${club.value}","handle":"lonepeak.clubs.test","displayName":"Lone Peak Riders","sports":[],""" +
+                        """"kind":"club","joinPolicy":"invite","visibility":"public","memberCount":3,"access":"full"}]}""",
+                )
+        }
 
     private fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
         respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -119,12 +170,20 @@ class ClubRepositoryTest {
 
     private suspend fun repository(): ClubRepository {
         val test = signedInTestSession(http, did = alice)
-        val config = AtprotoConfig("http://plc.test", null, "http://appview.test", appView, OAuthClientConfig.loopback("http://127.0.0.1/"))
+        val config =
+            AtprotoConfig(
+                "http://plc.test",
+                null,
+                "http://appview.test",
+                appView,
+                OAuthClientConfig.loopback("http://127.0.0.1/"),
+                groupHostUrl = "https://host.test",
+            )
         val identity = IdentityResolver(http, config)
         val oauth = OAuthClient(http, identity, config.oauth)
         val account = test.manager.restore()!!
         sessions = GroupSessions(account, testClubSessions(test.db), oauth, http, Clock.System, Logger)
-        return ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System)
+        return ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System, config)
     }
 
     private lateinit var sessions: GroupSessions
@@ -245,5 +304,63 @@ class ClubRepositoryTest {
         assertEquals(listOf(Did("did:plc:bob")), repository.joinRequests(club).map { it.member })
         repository.denyJoinRequest(club, Did("did:plc:bob"))
         assertTrue(calls.any { it.second == "org.atgrp.denyJoinRequest" && "did:plc:bob" in it.third })
+    }
+
+    @Test
+    fun theFirstVisitMakesTheInboxAndHasNoInvites() = runTest {
+        val clubs = repository()
+        assertEquals(emptyList(), clubs.invites())
+        val created = calls.single { it.second == "com.atproto.space.createSpace" }.third
+        assertTrue(Nsid.ATGRP_INBOX in created && "\"publicWrite\":true" in created, created)
+    }
+
+    @Test
+    fun anInboxNoClubWroteToHasNoInvites() = runTest {
+        inboxWriters = """{"repos":[]}"""
+        val clubs = repository()
+        assertEquals(emptyList(), clubs.invites())
+        assertTrue(calls.none { it.second == "com.atproto.space.createSpace" || it.second == Nsid.CLUB_GET_CLUB_VIEWS })
+    }
+
+    @Test
+    fun invitesListTheClubsLiveOnesNewestFirst() = runTest {
+        inboxWriters = clubWrote
+        val invites = repository().invites()
+        assertEquals(listOf("live", "open"), invites.map { it.rkey })
+        assertEquals("Ride with us", invites.first().message)
+        assertEquals("Lone Peak Riders", invites.first().club.displayName)
+        assertEquals("at:space/${alice.value}/${Nsid.ATGRP_INBOX}/self/${club.value}/${Nsid.ATGRP_INVITE}/live", invites.first().uri)
+    }
+
+    @Test
+    fun acceptingJoinsWithTheInviteAndHidesIt() = runTest {
+        inboxWriters = clubWrote
+        val repository = repository()
+        val invite = repository.invites().first()
+        repository.acceptInvite(invite)
+        val join = calls.single { it.second == "org.atgrp.requestJoin" }.third
+        assertTrue(invite.uri in join, join)
+        assertTrue(calls.any { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_CONFIRMATION in it.third })
+        assertEquals(listOf("open"), repository.invites().map { it.rkey })
+    }
+
+    @Test
+    fun decliningHidesTheInviteOnlyHere() = runTest {
+        inboxWriters = clubWrote
+        val repository = repository()
+        repository.declineInvite(repository.invites().first())
+        assertEquals(listOf("open"), repository.invites().map { it.rkey })
+        assertTrue(calls.none { it.second == "org.atgrp.requestJoin" || it.second == "com.atproto.space.deleteRecord" })
+    }
+
+    @Test fun newClubsTakeTheHostsHandleDomain() = runTest { assertEquals(".clubs.test", repository().clubHandleDomain()) }
+
+    @Test
+    fun placesAreAskedOfTheAppViewNeverAGeocoder() = runTest {
+        val places = repository().searchPlaces("  draper ").places
+        assertEquals(listOf("Draper, Utah"), places.map { it.name })
+        val asked = calls.single { it.second == Nsid.PLACE_SEARCH_PLACES }
+        assertEquals("appview.test", asked.first)
+        assertTrue("q=draper" in asked.third, asked.third)
     }
 }

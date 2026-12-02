@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.lexicon.atgrp
 
-import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
@@ -183,8 +182,11 @@ object RequestJoin {
     @Serializable
     data class Input(
         val group: Did,
-        /** An invite in the caller's inbox space. */
-        val invite: AtUri? = null,
+        /**
+         * An invite in the caller's inbox space. The lexicon says `at-uri`, but an inbox record's URI is a space record URI (`at:space/…`),
+         * which `AtUri` refuses, so it's carried as written.
+         */
+        val invite: String? = null,
         /** Shown to the group with the request. */
         val message: String? = null,
     )

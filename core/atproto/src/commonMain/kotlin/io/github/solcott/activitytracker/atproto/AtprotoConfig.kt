@@ -22,6 +22,8 @@ data class AtprotoConfig(
     val oauth: OAuthClientConfig,
     /** The app's labeler, which reports go to (`atproto-proxy: <labelerDid>#atproto_labeler`); null where none is configured. */
     val labelerDid: Did? = null,
+    /** The group host the app makes clubs on (clubs/club-hosting, design D1); null where none is configured, and Create club says so. */
+    val groupHostUrl: String? = null,
 )
 
 data class OAuthClientConfig(

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.JsonElement
@@ -90,6 +91,24 @@ class SpaceClient(
             }
         } while (cursor != null)
         return failed ?: SpaceRead.Found(records)
+    }
+
+    /**
+     * The repos that wrote to [space], every page: from the athlete's own PDS for one of their spaces (an inbox others write to), else from
+     * the space's authority with a member's credential. A refusal or a missing space answers as [listAllRecords] does.
+     */
+    suspend fun listWriters(space: SpaceUri, pageSize: Int = Space.ListWriters.MAX_LIMIT): SpaceRead<List<SpaceUpdate>> = outcome {
+        val writers = mutableListOf<SpaceUpdate>()
+        var cursor: String? = null
+        do {
+            val params = Space.ListWriters.Params(space, pageSize, cursor)
+            val page =
+                if (space.authority == did) pds.query(Space.ListWriters.method, params)
+                else member.call(space, space.authority) { it.query(Space.ListWriters.method, params) }
+            writers += page.repos
+            cursor = page.cursor?.takeIf { page.repos.isNotEmpty() }
+        } while (cursor != null)
+        writers
     }
 
     suspend fun getBlob(space: SpaceUri, repo: Did, cid: Cid): SpaceRead<XrpcBytes> =

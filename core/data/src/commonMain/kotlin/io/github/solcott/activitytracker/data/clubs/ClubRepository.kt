@@ -4,9 +4,12 @@ package io.github.solcott.activitytracker.data.clubs
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
@@ -15,8 +18,8 @@ import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
+import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.lexicon.AtJson
-import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -26,8 +29,11 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.CancelJoinRequest
@@ -49,12 +55,20 @@ import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.dataresult.Outcome
+import io.github.solcott.uistate.Page
+import io.github.solcott.uistate.pageOf
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -92,6 +106,7 @@ class ClubRepository(
     private val http: HttpClient,
     private val db: AppDatabase,
     private val clock: Clock,
+    private val config: AtprotoConfig,
 ) {
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
     fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow {
@@ -103,8 +118,126 @@ class ClubRepository(
         clients.appView.query(GetClub.method, GetClub.Params(club)).club
     }
 
+    /** Up to [NEARBY] public clubs nearest [point] (clubs/club-search), for the Clubs tab's Near you. */
+    suspend fun nearby(point: GeoPoint): List<ClubViewBasic> {
+        val near = SearchClubs.Params(lat = point.lat.toE7(), lng = point.lng.toE7(), limit = NEARBY)
+        return clients.appView.query(SearchClubs.method, near).clubs
+    }
+
+    /**
+     * A page of public, listed clubs (clubs/club-search) matching [query] (a name or handle; blank for any), in [sport] when given, and
+     * nearest [near] first when given.
+     */
+    suspend fun searchPage(query: String, sport: String?, near: GeoPoint?, cursor: String?): Outcome<Page<ClubViewBasic, Unit>> =
+        outcomeOf {
+            val params =
+                SearchClubs.Params(
+                    q = query.trim().take(SearchClubs.MAX_QUERY_LENGTH).ifEmpty { null },
+                    sports = sport?.let(::listOf),
+                    lat = near?.lat?.toE7(),
+                    lng = near?.lng?.toE7(),
+                    cursor = cursor,
+                )
+            clients.appView.query(SearchClubs.method, params).let { pageOf(it.clubs, it.cursor) }
+        }
+
+    /** The athlete's pending invites, newest first ([invites]). */
+    fun invitesOutcome(): Flow<Outcome<List<ClubInvite>>> = outcomeFlow { invites() }
+
+    /**
+     * The invites in the athlete's inbox (clubs/club-invites): each writer's `org.atgrp.invite`s, leaving out lapsed ones and those from
+     * clubs the AppView doesn't serve them (blocked, or gone). An inbox that doesn't exist yet is made, so the first visit to Clubs leaves
+     * one for clubs to write to, and has no invites.
+     */
+    suspend fun invites(): List<ClubInvite> {
+        val inbox = spaceOf(clients.did, Nsid.ATGRP_INBOX)
+        val now = clock.now()
+        val hidden = hidden()
+        val pending =
+            inboxWriters(inbox).flatMap { club ->
+                val records =
+                    (clients.spaces.listAllRecords(inbox, club, Nsid.ATGRP_INVITE, INVITE_PAGE) as? SpaceRead.Found)?.value.orEmpty()
+                records.mapNotNull { record ->
+                    val invite = record.value?.let { AtJson.decodeOrNull(InviteRecord.serializer(), it) }
+                    val uri = inbox.record(club, Nsid.ATGRP_INVITE, record.rkey).value
+                    invite
+                        ?.takeIf { it.expiresAt?.let { expiry -> expiry > now } ?: true }
+                        ?.takeIf { uri !in hidden }
+                        ?.let { Pending(club, record.rkey, uri, it) }
+                }
+            }
+        val clubs =
+            pending
+                .map { it.club }
+                .distinct()
+                .chunked(GetClubViews.MAX_CLUBS)
+                .flatMap { dids -> clients.appView.query(GetClubViews.method, GetClubViews.Params(dids)).clubs }
+                .associateBy { it.did }
+        return pending
+            .sortedByDescending { it.invite.createdAt }
+            .mapNotNull { p -> clubs[p.club]?.let { ClubInvite(it, p.uri, p.rkey, p.invite.message, p.invite.expiresAt) } }
+    }
+
+    /** The clubs that wrote to the athlete's [inbox]; none when it can't be read, and none after making it when it doesn't exist yet. */
+    private suspend fun inboxWriters(inbox: SpaceUri): List<Did> =
+        when (val read = clients.spaces.listWriters(inbox)) {
+            is SpaceRead.Found -> read.value.filterIsInstance<SpaceUpdate.RepoWrite>().map { it.repo }.distinct() - clients.did
+            SpaceRead.NotFound -> {
+                ensureInbox()
+                emptyList()
+            }
+            SpaceRead.NoAccess -> emptyList()
+        }
+
+    /** An invite read from the inbox, before its club's view is known. */
+    private class Pending(val club: Did, val rkey: String, val uri: String, val invite: InviteRecord)
+
+    /**
+     * Accepts [invite] (clubs/club-invites): joins with it, which admits under any join policy, writes the confirmation, and hides it from
+     * the invites list. Throws when the club refuses it (revoked, lapsed), leaving it listed.
+     */
+    suspend fun acceptInvite(invite: ClubInvite) {
+        val answer = requestJoin(invite.club.did, invite = invite.uri)
+        if (answer.status != RequestJoin.Status.ADMITTED) confirm(invite.club.did)
+        hide(invite.uri)
+    }
+
+    /**
+     * Declines [invite]: hides it from this account's list. The athlete can't delete a club's record from their inbox with the
+     * participation scope, so it stays there, unanswered, until it lapses or the club revokes it.
+     */
+    suspend fun declineInvite(invite: ClubInvite) = hide(invite.uri)
+
+    private suspend fun hidden(): Set<String> =
+        db.keyValue().get(hiddenKey())?.let { AtJson.decodeOrNull(HIDDEN_INVITES, it) }.orEmpty().toSet()
+
+    private suspend fun hide(uri: String) {
+        val kept = (hidden() + uri).toList().takeLast(MAX_HIDDEN_INVITES)
+        db.keyValue().put(KeyValueEntity(hiddenKey(), AtJson.encodeToString(HIDDEN_INVITES, kept)))
+    }
+
+    private fun hiddenKey() = "club_invites_hidden.${clients.did.value}"
+
     /** The signed-in athlete's own `org.atgrp.inbox`, writable by anyone and readable by them, made once (clubs/club-invites). */
     suspend fun ensureInbox(): SpaceUri = clients.spaces.createSpace(Nsid.ATGRP_INBOX, SELF, SpacePolicy.Member(publicWrite = true)).uri
+
+    /**
+     * The handle suffix new clubs take on the app's group host (such as `.clubs.example.com`), from its `describeServer`; null when no host
+     * is configured or it doesn't answer, when Create club can't make one.
+     */
+    suspend fun clubHandleDomain(): String? {
+        val host = config.groupHostUrl ?: return null
+        return runSuspendCatching { XrpcClient(http, host).query(DescribeServer.method, NoParams).availableUserDomains.firstOrNull() }
+            .getOrNull()
+            ?.let { if (it.startsWith('.')) it else ".$it" }
+    }
+
+    /** Creates [draft] on the app's group host ([create]); throws when none is configured. */
+    suspend fun create(draft: ClubDraft): Did = create(checkNotNull(config.groupHostUrl) { "No group host is configured" }, draft)
+
+    /** Places matching [query] in the AppView's region (design D10); throws with `PlaceSearchUnavailable` when it has no geocoder. */
+    suspend fun searchPlaces(query: String): SearchPlaces.Output =
+        clients.appView.query(SearchPlaces.method, SearchPlaces.Params(query.trim().take(SearchPlaces.MAX_QUERY_LENGTH)))
 
     /**
      * Creates a club at [hostUrl] (design D2): provisions it with this app's session, writes the owner tier, its club space and profile,
@@ -124,7 +257,7 @@ class ClubRepository(
     }
 
     /** Asks [club]'s host to let the athlete in (with [invite] from their inbox, under any policy), and confirms at once if admitted. */
-    suspend fun requestJoin(club: Did, invite: AtUri? = null, message: String? = null): RequestJoin.Output {
+    suspend fun requestJoin(club: Did, invite: String? = null, message: String? = null): RequestJoin.Output {
         val answer = asMember(club) { it.procedure(RequestJoin.method, RequestJoin.Input(club, invite, message)) }
         if (answer.status == RequestJoin.Status.ADMITTED) confirm(club)
         notifyAppView(club)
@@ -334,6 +467,10 @@ class ClubRepository(
     private companion object {
         const val SELF = "self"
         const val MY_CLUBS = 100
+        const val NEARBY = 5
+        const val INVITE_PAGE = 100
+        const val MAX_HIDDEN_INVITES = 500
+        val HIDDEN_INVITES = ListSerializer(String.serializer())
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
         const val PROVISION_DESCRIPTION_CHARS = 3000
 
