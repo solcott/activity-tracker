@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.persistentListOf
 
@@ -95,7 +96,16 @@ fun MediaGalleryPresenter(
 
 /** Opens the report sheet for the photo at [page] of [activity]: the report names the activity and says which photo, counting from 1. */
 private fun Reporting.reportPhoto(activity: ActivityView, page: Int) {
-    val target = ReportTarget.Photo(ReportTarget.Activity(activity.uri, activity.cid, activity.author.did), page + 1)
+    val target =
+        ReportTarget.Photo(
+            ReportTarget.Activity(
+                activity.uri,
+                activity.cid,
+                activity.author.did,
+                isPublic = activity.visibilityOrPublic == Visibility.PUBLIC,
+            ),
+            page + 1,
+        )
     eventSink(ReportingEvent.Open(target, activity.author.shownName))
 }
 
