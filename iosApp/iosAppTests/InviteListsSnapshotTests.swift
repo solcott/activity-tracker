@@ -3,20 +3,13 @@ import Testing
 
 @testable import ActivityTracker
 
-/// The invites list and Add people in each of their sample states, against their references (feed/activity-invites,
+/// Add people in each of its sample states, against their references (feed/activity-invites,
 /// dev/ios-snapshot-tests). The samples hold no picture URLs, so avatars are their initials.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct InviteListsSnapshotTests {
     nonisolated private static let contentSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let inviteVariants = ["declined", "declinedEmpty", "answering", "needsSignIn", "noDistance"]
     nonisolated private static let peopleVariants = ["pending", "removing", "full", "noFollowers", "needsSignIn"]
-
-    @Test(arguments: contentSamples + inviteVariants)
-    func activityInvites(sample: String) throws {
-        let state = try #require(Samples.activityInvites[sample] ?? Samples.activityInvitesVariants[sample])
-        assertAppSnapshot(of: NavigationStack { ActivityInvitesView(state: state) }, named: sample)
-    }
 
     @Test(arguments: contentSamples + peopleVariants)
     func addPeople(sample: String) throws {
@@ -27,8 +20,6 @@ struct InviteListsSnapshotTests {
     }
 
     @Test func everySampleHasASnapshot() {
-        #expect(Set(Samples.activityInvites.keys) == Set(Self.contentSamples))
-        #expect(Set(Samples.activityInvitesVariants.keys) == Set(Self.inviteVariants))
         #expect(Set(Samples.addPeople.keys) == Set(Self.contentSamples))
         #expect(Set(Samples.addPeopleVariants.keys) == Set(Self.peopleVariants))
     }

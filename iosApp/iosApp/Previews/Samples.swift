@@ -41,15 +41,18 @@
         static var blockList: [String: BlockListState] { ProfilePackage.BlockListSamples.shared.all }
         static var blockListVariants: [String: BlockListState] { ProfilePackage.BlockListSamples.shared.variants }
 
-        /// The follow lists and follow requests a profile opens; states beyond content loading apart.
+        /// The follow lists a profile opens; states beyond content loading apart.
         static var followList: [String: FollowListState] { ProfilePackage.FollowListSamples.shared.all }
         static var followListVariants: [String: FollowListState] { ProfilePackage.FollowListSamples.shared.variants }
-        static var followRequests: [String: FollowRequestsState] { ProfilePackage.FollowRequestsSamples.shared.all }
-        static var followRequestsVariants: [String: FollowRequestsState] { ProfilePackage.FollowRequestsSamples.shared.variants }
 
-        /// The invites list a profile opens and Add people an activity opens; states beyond content loading apart.
-        static var activityInvites: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.all }
-        static var activityInvitesVariants: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.variants }
+        /// The Inbox the athlete's own profile opens (graph/people-inbox); states beyond content loading apart.
+        static var inbox: [String: InboxState] { InboxPackage.InboxSamples.shared.all }
+        static var inboxVariants: [String: InboxState] { InboxPackage.InboxSamples.shared.variants }
+
+        /// Accounts as lists of people show them (graph/people-lists), each related to the samples' viewer, Alice, in one way.
+        static let people = ExportedKotlinPackages.io.github.solcott.activitytracker.app.fixtures.People.shared
+
+        /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }
         static var addPeopleVariants: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.variants }
 

@@ -34,6 +34,37 @@ struct SearchTextTests {
         #expect(read(AthleteSearchTexts.shared.empty(state: none)) == "No athletes match “zzz”.")
     }
 
+    @Test func recentSearchesReplaceThePromptBeforeTyping() throws {
+        let recent = try #require(Samples.athleteSearchVariants["recent"])
+        #expect(recent.showsRecent)
+        #expect(read(AthleteSearchTexts.shared.prompt(state: recent)) == nil)
+        let accounts = recent.recent.elements(as: ProfileViewBasic.self)
+        #expect(accounts.map { AppPackage.getShownName($0) } == ["Bob", "Fay"])
+        #expect(accounts.allSatisfy { $0.latestActivity == nil })
+        #expect(read(AthleteSearchTexts.shared.recent) == "Recent")
+        #expect(read(AthleteSearchTexts.shared.clearRecent) == "Clear")
+        #expect(read(AthleteSearchTexts.shared.removeRecent(account: accounts[0])) == "Remove Bob from recent searches")
+    }
+
+    @Test func resultsAreSectionedWithCountsAndRowsFollow() throws {
+        let state = try #require(Samples.athleteSearch["end"])
+        let groups = state.sections.elements(as: PeopleGroup.self)
+        #expect(groups.map { read($0.title) } == ["You follow (2)", "Others (3)"])
+        let followed = groups[0].accounts.elements(as: ProfileViewBasic.self)
+        #expect(followed.map { AppPackage.getShownName($0) } == ["Bob", "Dave"])
+        #expect(followed.map { state.follows.follow(account: $0) } == [.Following, .Following])
+        let others = groups[1].accounts.elements(as: ProfileViewBasic.self)
+        #expect(others.map { state.follows.follow(account: $0) } == [.Follow, .Follow, .Requested])
+        let labels = others.compactMap { state.follows.follow(account: $0) }.map { read(PeopleTexts.shared.follow(follow: $0)) }
+        #expect(labels == ["Follow", "Follow", "Requested"])
+        let clock = Samples.clock
+        let bobLine = read(PeopleTexts.shared.latestActivity(account: followed[0], now: clock.now, units: .Metric))
+        #expect(bobLine == "Ride\u{00A0}· 2 days ago\u{00A0}· 42\u{00A0}km")
+        // Carol's start isn't served: her line has no "ago".
+        #expect(read(PeopleTexts.shared.latestActivity(account: others[1], now: clock.now, units: .Metric)) == "Run\u{00A0}· 10\u{00A0}km")
+        #expect(read(PeopleTexts.shared.badge(account: followed[0], viewer: state.follows.viewer)) == "Mutual")
+    }
+
     @Test func everyLeftElsewhereSampleReads() throws {
         for state in Samples.leftElsewhere.values {
             #expect(read(LeftElsewhereTexts.shared.intro(state: state))?.contains("bob.test") == true)

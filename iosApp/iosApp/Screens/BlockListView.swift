@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The athlete's blocked or muted accounts (ui/settings-layout), drawn from the states `BlockListPresenter` publishes, a page at a time:
-/// each account with its picture, name and handle, and Unblock or Unmute where this app can undo it. The words, the load error and when
+/// The athlete's blocked or muted accounts (ui/settings-layout, graph/people-lists), drawn from the states `BlockListPresenter` publishes, a
+/// page at a time: each account a `PersonRow` with no activity line and no relationship badge, and Unblock or Unmute where this app can
+/// undo it. The words, the load error and when
 /// an account's change is in flight are Kotlin's (`BlockListTexts`, `BlockListState`), shared with the Compose page. A profile opened
 /// from it opens full width over Settings.
 struct BlockListView: View {
@@ -26,8 +27,10 @@ struct BlockListView: View {
 
     private func row(_ account: BlockListAccount) -> some View {
         let profile = account.profile
-        let note = BlockListTexts.shared.note(account: account).map { Text($0) }
-        return AccountRow(profile, lines: note.map { [$0] } ?? [], opens: { send(BlockListEvent.Open(did: profile.did)) }) {
+        // The note (a block made only on Bluesky) takes the activity line's place: a block list never shows what an account did.
+        return PersonRow(
+            profile, activity: BlockListTexts.shared.note(account: account), opens: { send(BlockListEvent.Open(did: profile.did)) }
+        ) {
             if account.removable {
                 AppSecondaryButton(BlockListTexts.shared.remove(kind: state.kind), small: true) {
                     send(BlockListEvent.Remove(did: profile.did))

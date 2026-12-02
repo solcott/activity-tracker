@@ -250,6 +250,32 @@
             }
         }
 
+        /// People as every list of them shows them (DESIGN.md "Person row"): a mutual and a follower with their badges, sports and latest
+        /// activity, someone followed, a request waiting for approval, and someone with nothing to show, with a list's own action.
+        static var personRows: some View {
+            let people = Samples.people
+            let follows = SearchPackage.AthleteSearchSamples.shared.follows
+            let clock = Samples.clock
+            return List {
+                Section {
+                    ForEach([people.mutual, people.follower, people.followed, people.requested], id: \.did.value) { account in
+                        PersonRow(
+                            account, badge: PeopleTexts.shared.badge(account: account, viewer: follows.viewer),
+                            activity: PeopleTexts.shared.latestActivity(account: account, now: clock.now, units: .Metric), opens: {}
+                        ) {
+                            PersonFollowButton(account: account, follows: follows)
+                        }
+                    }
+                }
+                Section {
+                    PersonRow(people.quiet, opens: {}) {
+                        AppSecondaryButton(.actionUnblock, small: true) {}
+                    }
+                }
+            }
+            .environment(\.clock, clock)
+        }
+
         /// Filter menus over a list: one narrowing it (filled), one showing everything, and a choice with nothing to choose, as its label.
         static var menuChips: some View {
             List {
@@ -798,6 +824,7 @@
     #Preview("Page bar that can't go back") { DesignGallery.pageBarNoBack }
     #Preview("Images") { DesignGallery.images }
     #Preview("Item rows") { DesignGallery.itemRows }
+    #Preview("Person rows") { DesignGallery.personRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
     #Preview("Chip pieces") { DesignGallery.chipPieces }
     #Preview("Inset tiles") { DesignGallery.insetTiles }
