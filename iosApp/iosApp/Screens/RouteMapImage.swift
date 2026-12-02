@@ -102,15 +102,11 @@ enum RouteMapImages {
         let end: CLLocationCoordinate2D?
 
         init(_ map: RouteMap) {
-            pieces = map.pieces.elements(as: MapLine.self).map { $0.points.elements(as: GeoPoint.self).map(Self.coordinate) }
-            highlight = map.highlight.map { $0.points.elements(as: GeoPoint.self).map(Self.coordinate) }
-            breaks = map.breaks.elements(as: MapBreak.self).map { (Self.coordinate($0.stop), Self.coordinate($0.resume)) }
-            start = map.start.map(Self.coordinate)
-            end = map.end.map(Self.coordinate)
-        }
-
-        private static func coordinate(_ point: GeoPoint) -> CLLocationCoordinate2D {
-            CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
+            pieces = map.pieces.elements(as: MapLine.self).map(\.coordinates)
+            highlight = map.highlight?.coordinates
+            breaks = map.breaks.elements(as: MapBreak.self).map { ($0.stop.coordinate, $0.resume.coordinate) }
+            start = map.start?.coordinate
+            end = map.end?.coordinate
         }
 
         func draw(in context: CGContext, at point: (CLLocationCoordinate2D) -> CGPoint, traits: UITraitCollection) {

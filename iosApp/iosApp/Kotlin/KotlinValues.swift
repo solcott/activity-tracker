@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import OrgJetbrainsKotlinxKotlinxIoBytestring
 
@@ -11,6 +12,16 @@ extension KotlinByteString {
 extension Data {
     /// The bytes as Kotlin's `ByteString`, copied in bulk through kotlinx-io.
     nonisolated var kotlinByteString: KotlinByteString { ExportedKotlinPackages.kotlinx.io.bytestring.toByteString(self as NSData) }
+}
+
+extension GeoPoint {
+    /// The point as MapKit takes it, for every native map (`RouteMapView`, `SegmentsMapView`, the zones and recording maps).
+    var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
+}
+
+extension MapLine {
+    /// The line's points as MapKit takes them, in order.
+    var coordinates: [CLLocationCoordinate2D] { points.elements(as: GeoPoint.self).map(\.coordinate) }
 }
 
 extension KotlinActivityType {

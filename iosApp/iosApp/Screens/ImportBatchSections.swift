@@ -71,9 +71,7 @@ struct ImportBatchSections: View {
                 }
                 if let gear = state.gear {
                     GearFieldRow(field: gear, enabled: enabled)
-                    ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
-                        Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.error)
-                    }
+                    GearConflictRows(gear: gear)
                 }
             } label: {
                 StripLabel(Text(texts.beforeSaveTitle), summary: Text(texts.beforeSaveSummary(state: state, batch: batch)))
@@ -100,7 +98,7 @@ struct ImportBatchSections: View {
                 Text(texts.exportNote(export: export)).font(.subheadline)
             }
             if let skipped = texts.skipped(batch: batch) {
-                Text(skipped).font(.footnote).foregroundStyle(.error)
+                ErrorMessage(skipped, layout: .row, font: .footnote)
             }
             if let ignored = texts.ignored(batch: batch) {
                 Text(ignored).font(.footnote).foregroundStyle(.secondary)
@@ -258,7 +256,7 @@ struct BatchSaveBar: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(BatchCalendar.shared.saveSummary(batch: batch)).font(.subheadline)
                     if let failure = texts.saveFailure(state: state, batch: batch) {
-                        Text(failure).font(.footnote).foregroundStyle(.error)
+                        ErrorMessage(failure, layout: .row, font: .footnote)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

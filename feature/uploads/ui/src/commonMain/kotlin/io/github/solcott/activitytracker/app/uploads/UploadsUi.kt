@@ -62,7 +62,6 @@ import io.github.solcott.activitytracker.composeApp.resources.uploads_yours
 import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.UploadImport
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
-import io.github.solcott.activitytracker.data.activity.UploadState
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
@@ -173,18 +172,16 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
         }
         items(UploadImportTexts.needsYou(group), key = { "import:${group.id}:needs:${it.id}" }) { ItemRow(it, state) }
     }
-    val months = UploadImportTexts.months(group)
-    if (months.size > 1) {
+    if (UploadImportTexts.showsByMonth(group)) {
         item(key = "import:${group.id}:months") {
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.uploads_by_month), style = MaterialTheme.typography.titleSmall)
-                months.forEach { MonthRow(it) }
+                UploadImportTexts.months(group).forEach { MonthRow(it) }
             }
         }
     }
-    val live = state.shownLive(group).filter { it.state != UploadState.Refused }
-    // Under the months, the activities get a heading of their own, so they don't read as the last month's.
-    if (months.size > 1 && (live.isNotEmpty() || group.finished.isNotEmpty())) {
+    val live = state.listedLive(group)
+    if (state.showsActivitiesHeading(group)) {
         item(key = "import:${group.id}:activities") {
             Text(
                 stringResource(Res.string.uploads_import_activities),
@@ -252,7 +249,7 @@ private fun MonthRow(month: UploadMonth) {
             Text(
                 UploadImportTexts.monthState(month).string(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (month.refused > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (month.hasRefused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         ProgressBar(month.fraction, height = 4.dp)

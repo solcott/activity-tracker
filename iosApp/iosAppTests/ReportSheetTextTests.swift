@@ -11,13 +11,13 @@ struct ReportSheetTextTests {
     @Test func theReportSheetNamesTheAuthorAndListsEveryReason() throws {
         let state = try #require(Samples.report["loaded"])
         #expect(read(ReportTexts.shared.title(authorName: state.authorName)) == "Report Bob")
-        let reasons = ReportTexts.shared.reasons.elements(as: ReportReasonChoice.self)
+        let reasons = ReportTexts.shared.reasonOptions
         #expect(
-            reasons.map { read($0.label) } == [
+            reasons.map { read($0.title) } == [
                 "Spam", "Sexual content", "Violence or graphic content", "Harassment or rude behavior", "Misleading or impersonation",
                 "Other",
             ])
-        #expect(reasons.allSatisfy { !state.chose(choice: $0) })
+        #expect(state.chosenReasonKey == nil)
         #expect(!state.canSend)
     }
 

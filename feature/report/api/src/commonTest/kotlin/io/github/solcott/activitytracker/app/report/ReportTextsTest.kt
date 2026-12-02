@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The report sheet's words and conditions (dev/shared-display-text, "The report sheet reads the same in both UIs"). */
@@ -63,9 +64,18 @@ class ReportTextsTest {
     @Test
     fun theChosenReasonIsTheStatesOwn() {
         val spam = state(ReportReason.SPAM)
-        assertTrue(spam.chose(ReportReasonChoice(ReportReason.SPAM)))
-        assertFalse(spam.chose(ReportReasonChoice(ReportReason.OTHER)))
-        assertFalse(state(null).chose(ReportReasonChoice(ReportReason.SPAM)))
+        assertEquals(ReportReason.SPAM.name, spam.chosenReasonKey)
+        assertNull(state(null).chosenReasonKey)
+    }
+
+    @Test
+    fun eachReasonIsAnOptionWhoseKeyPicksIt() {
+        val options = ReportTexts.reasonOptions
+        assertEquals(ReportReason.entries.map { it.name }, options.map { it.key })
+        assertEquals(ReportTexts.reason(ReportReason.SPAM), options.first().title)
+        assertEquals(ReportTexts.reasonDescription(ReportReason.SPAM), options.first().line)
+        options.forEach { assertEquals(ReportEvent.PickReason(ReportReason.valueOf(it.key)), ReportTexts.pick(it.key)) }
+        assertNull(ReportTexts.pick("NOT_A_REASON"))
     }
 
     @Test

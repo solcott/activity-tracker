@@ -32,7 +32,7 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @Composable
 internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
-    val sports = state.sports
+    val sports = state.sportOptions
     if (!state.searchable && sports.isEmpty()) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.searchable) {
@@ -43,19 +43,12 @@ internal fun PathFilterBar(state: PathState, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (sports.isNotEmpty()) {
+            for (sport in sports) {
                 AppFilterChip(
-                    selected = state.sport == null,
-                    onClick = { state.eventSink(state.sportEvent(null)) },
-                    label = { Text(PathTexts.sportChoice(null).string()) },
+                    selected = state.isChosen(sport),
+                    onClick = { state.eventSink(state.sportEvent(sport)) },
+                    label = { Text(sport.label.string()) },
                 )
-                for (sport in sports) {
-                    AppFilterChip(
-                        selected = state.sport == sport,
-                        onClick = { state.eventSink(state.sportEvent(sport)) },
-                        label = { Text(PathTexts.sportChoice(sport).string()) },
-                    )
-                }
             }
             if (state.searchable) {
                 if (sports.isNotEmpty()) VerticalDivider(Modifier.height(24.dp))

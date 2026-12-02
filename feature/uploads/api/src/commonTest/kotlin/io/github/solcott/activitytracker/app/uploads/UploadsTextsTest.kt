@@ -256,6 +256,32 @@ class UploadsTextsTest {
         )
         assertEquals(listOf(refused), UploadImportTexts.needsYou(import))
         assertTrue(UploadImportTexts.showsNeedsYou(import))
+        assertEquals(listOf(false, true), months.map { it.hasRefused }, "a month with a refusal reads red")
+        assertTrue(UploadImportTexts.showsByMonth(import))
+        val state = state(import)
+        assertEquals(listOf(uploadingOctober, waitingOctober), state.listedLive(import), "the refused ride is listed under Needs you")
+        assertTrue(state.showsActivitiesHeading(import))
+    }
+
+    @Test
+    fun anImportOfOneMonthHasNoMonthsOrActivitiesHeading() {
+        val at = Instant.parse("2024-10-02T07:00:00Z")
+        val import = group(live = listOf(item(1, UploadState.Waiting).copy(startedAt = at)))
+        assertFalse(UploadImportTexts.showsByMonth(import))
+        assertFalse(state(import).showsActivitiesHeading(import))
+    }
+
+    @Test
+    fun theActivitiesHeadingNeedsSomethingListedUnderIt() {
+        fun at(month: Int) = Instant.parse("2024-${month.toString().padStart(2, '0')}-02T07:00:00Z")
+        val onlyRefused =
+            group(
+                live = listOf(item(1, UploadState.Refused).copy(startedAt = at(9)), item(2, UploadState.Refused).copy(startedAt = at(10))),
+                refused = 2,
+            )
+        assertTrue(UploadImportTexts.showsByMonth(onlyRefused))
+        assertTrue(state(onlyRefused).listedLive(onlyRefused).isEmpty())
+        assertFalse(state(onlyRefused).showsActivitiesHeading(onlyRefused))
     }
 
     @Test

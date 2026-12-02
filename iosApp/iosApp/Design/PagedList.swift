@@ -154,6 +154,20 @@ struct PagedSection<Item> {
         self.title = title
         self.items = items
     }
+
+    /// Each item in a section of its own, as every list of cards is.
+    static func each(_ items: [Item], id: (Item) -> String) -> [PagedSection] {
+        items.map { PagedSection(id: id($0), items: [$0]) }
+    }
+}
+
+extension PagedSection where Item == ProfileViewBasic {
+    /// The relationship groups Kotlin made of a people list's loaded accounts (`PeopleGroup`), each under its heading and count.
+    static func people(_ groups: some KotlinCollection) -> [PagedSection] {
+        groups.elements(as: PeopleGroup.self).map { group in
+            PagedSection(id: group.section.description, title: Text(group.title), items: group.accounts.elements(as: ProfileViewBasic.self))
+        }
+    }
 }
 
 extension View {

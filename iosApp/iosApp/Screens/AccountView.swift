@@ -17,14 +17,8 @@ struct AccountView: View {
     var body: some View {
         List {
             Section {
-                HStack(spacing: 12) {
-                    Avatar(url: state.avatar, name: state.accountName, size: 48)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: state.accountName).font(.headline)
-                        Text(LabelText.shared.handle(handle: state.handle)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
+                AccountHeader(avatar: state.avatar, name: state.accountName, handle: state.handle)
+                    .accessibilityElement(children: .combine)
                 AppListRow(Text(.accountHandle), summary: Text(verbatim: state.handle))
                 AppListRow(Text(.accountDid), summary: Text(verbatim: state.did)) {
                     AppSecondaryButton(AccountTexts.shared.didCopy(copied: copied), small: true) {

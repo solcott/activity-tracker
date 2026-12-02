@@ -57,8 +57,9 @@ data class ReportState(
     val noteRequired: Boolean
         get() = reason?.requiresNote == true
 
-    /** Whether [choice] is the chosen reason. */
-    fun chose(choice: ReportReasonChoice): Boolean = reason == choice.reason
+    /** The chosen reason's key among [ReportTexts.reasonOptions], or null before one is chosen. */
+    val chosenReasonKey: String?
+        get() = reason?.name
 }
 
 sealed interface ReportEvent {

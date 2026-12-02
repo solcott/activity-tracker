@@ -33,9 +33,7 @@ struct FollowListView: View {
 
     /// The relationship sections Kotlin made of the loaded accounts, each under its heading and count.
     private var sections: [PagedSection<ProfileViewBasic>] {
-        state.sections.elements(as: PeopleGroup.self).map { group in
-            PagedSection(id: group.section.description, title: Text(group.title), items: group.accounts.elements(as: ProfileViewBasic.self))
-        }
+        PagedSection.people(state.sections)
     }
 
     private func row(_ account: ProfileViewBasic) -> some View {

@@ -33,7 +33,7 @@
                     Spacer()
                     AppSecondaryButton(inline: .trimExactLater) {}
                 }
-                AppButton(.leaveConfirm, wide: true, role: .destructive) {}
+                AppDestructiveButton(.leaveConfirm, wide: true) {}
             }
             .padding(24)
         }
@@ -440,7 +440,7 @@
                 AppCard {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: "Distance").font(.caption).foregroundStyle(.secondary)
-                        Text(verbatim: Stats(units: .Imperial).distance(4_828)).font(.title2.bold())
+                        Text(StatText.shared.distance(meters: 4_828, units: .Imperial)).font(.title2.bold())
                     }
                 }
                 AppCard {

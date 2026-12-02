@@ -42,24 +42,25 @@ struct AppStringsTests {
     }
 
     @Test func textChosenInKotlinReadsAsTheSharedUiReadsIt() {
-        let imperial = Stats(units: .Imperial)
-        let metric = Stats(units: .Metric)
-        #expect(imperial.distance(4_828) == "3.00 mi")
-        #expect(metric.distance(4_828) == "4.83 km")
-        #expect(metric.pace(meters: nil, seconds: 600) == "–")
-        #expect(imperial.elevation(597.2) == "1,959 ft")
-        #expect(Stats.duration(seconds: 36_303) == "10:05:03")
-        #expect(metric.rate(sport: "run", meters: 5_000, seconds: 1_500)?.value == "5:00 /km")
-        #expect(metric.rate(sport: "yoga", meters: nil, seconds: 3_600) == nil)
+        let stats = StatText.shared
+        #expect(AppStrings.string(stats.distance(meters: 4_828, units: .Imperial)) == "3.00 mi")
+        #expect(AppStrings.string(stats.distance(meters: 4_828, units: .Metric)) == "4.83 km")
+        #expect(AppStrings.string(stats.pace(meters: nil, seconds: 600, units: .Metric)) == "–")
+        #expect(AppStrings.string(stats.elevation(meters: 597.2, units: .Imperial)) == "1,959 ft")
+        #expect(stats.duration(seconds: 36_303) == "10:05:03")
+        #expect(stats.rate(sport: "run", meters: 5_000, seconds: 1_500, units: .Metric).map { AppStrings.string($0.value) } == "5:00 /km")
+        #expect(stats.rate(sport: "yoga", meters: nil, seconds: 3_600, units: .Metric) == nil)
     }
 
     @Test func aLabelFallsBackWhereTheAppHasNoString() {
         #expect(Labels.sport("run") == "Run")
         #expect(Labels.sport("quidditch") == "Quidditch")
-        #expect(Labels.activityType(KotlinActivityType(sport: "ride", subSport: "mountain")) == "Mountain Bike Ride")
-        #expect(Labels.activityType(KotlinActivityType(sport: "ride", subSport: "unicycle")) == "Ride")
-        #expect(Labels.sensorType("tricorder") == Labels.sensorType("other"))
-        #expect(Labels.handle("alice.test") == "@alice.test")
+        let labels = LabelText.shared
+        #expect(
+            AppStrings.string(labels.activityType(type: KotlinActivityType(sport: "ride", subSport: "mountain"))) == "Mountain Bike Ride")
+        #expect(AppStrings.string(labels.activityType(type: KotlinActivityType(sport: "ride", subSport: "unicycle"))) == "Ride")
+        #expect(AppStrings.string(labels.sensorType(kind: "tricorder")) == AppStrings.string(labels.sensorType(kind: "other")))
+        #expect(AppStrings.string(labels.handle(handle: "alice.test")) == "@alice.test")
     }
 
     @Test func anErrorSaysWhatFailedAndWhyWhenThatHelps() {

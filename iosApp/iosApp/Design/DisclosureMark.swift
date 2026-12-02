@@ -4,7 +4,7 @@ import SwiftUI
 /// navigation row draws it. Decorative: the row's button trait says it opens.
 struct DisclosureMark: View {
     var body: some View {
-        Image(systemName: "chevron.forward")
+        Image(.chevron)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(.tertiary)
             .accessibilityHidden(true)

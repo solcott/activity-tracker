@@ -129,8 +129,8 @@ object UploadImportTexts {
 
     /** "1 refused · 3 skipped", either alone, or null with neither. */
     fun counts(group: UploadImport): AppText? {
-        val refused = count("uploads_import_refused", group.refused)
-        val skipped = count("uploads_import_skipped", group.skipped)
+        val refused = AppText.countOrNull("uploads_import_refused", group.refused)
+        val skipped = AppText.countOrNull("uploads_import_skipped", group.skipped)
         return when {
             refused != null && skipped != null -> AppText.named("uploads_import_counts", refused, skipped)
             else -> refused ?: skipped
@@ -153,7 +153,7 @@ object UploadImportTexts {
     fun needsYou(group: UploadImport): List<UploadItem> = group.live.filter { it.state == UploadState.Refused }
 
     /** The line for activities skipped because their files couldn't be read again; null for none. */
-    fun skipped(group: UploadImport): AppText? = count("uploads_import_skipped_reason", group.skipped)
+    fun skipped(group: UploadImport): AppText? = AppText.countOrNull("uploads_import_skipped_reason", group.skipped)
 
     /** The import's activities by the month they started (UTC), newest first, with how far each month is. */
     fun months(group: UploadImport): List<UploadMonth> =
@@ -171,6 +171,9 @@ object UploadImportTexts {
                     refused = items.count { it.state == UploadState.Refused },
                 )
             }
+
+    /** Whether the import shows its progress By month: its activities span more than one month. */
+    fun showsByMonth(group: UploadImport): Boolean = months(group).size > 1
 
     private fun monthOf(at: Instant): LocalDate = at.toLocalDateTime(TimeZone.UTC).date.let { LocalDate(it.year, it.month, 1) }
 
@@ -200,8 +203,6 @@ object UploadImportTexts {
             .map(AppText::written)
             .reduce { joined, next -> AppText.named("uploads_list_pair", joined, next) }
             .let { head -> AppText.named("uploads_list_last", head, AppText.written(names.last())) }
-
-    private fun count(name: String, quantity: Int): AppText? = if (quantity > 0) AppText.count(name, quantity) else null
 }
 
 /** One month of an import (data/upload-queue): its first day, how many of its activities there are, and how many are uploaded so far. */
@@ -210,4 +211,8 @@ data class UploadMonth(val month: LocalDate, val total: Int, val uploaded: Int, 
     /** How far the month is, 0 to 1. */
     val fraction: Float
         get() = if (total > 0) uploaded.toFloat() / total else 0f
+
+    /** Whether the month's state reads in the error colour: one of its activities was refused. */
+    val hasRefused: Boolean
+        get() = refused > 0
 }

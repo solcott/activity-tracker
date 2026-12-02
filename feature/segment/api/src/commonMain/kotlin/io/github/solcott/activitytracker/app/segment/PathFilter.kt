@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.text.searchKey
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -57,6 +58,17 @@ enum class LengthBand {
  * A choice of the Trail page's difficulty filter: a level, or Unrated when [rating] is null. A class, since Swift can't read enum lists.
  */
 @Immutable data class LevelOption(val rating: TrailRating?)
+
+/**
+ * A choice of the Trail page's sport chips, a class for Swift as [LevelOption] is: a sport group, or null for All sports, which both UIs
+ * offer first.
+ */
+@Immutable
+data class SportOption(val sport: String?) {
+    /** "All sports", or the group's name. */
+    val label: AppText
+        get() = PathTexts.sportChoice(sport)
+}
 
 /** A choice of the Trail page's length filter, a class for Swift as [LevelOption] is. */
 @Immutable data class LengthOption(val band: LengthBand)

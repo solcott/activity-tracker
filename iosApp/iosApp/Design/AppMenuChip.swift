@@ -67,7 +67,7 @@ struct AppMenuChipLabel: View {
 /// `AppMenuChipChevron` is.
 struct AppMenuChipChevron: View {
     var body: some View {
-        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+        Image(.chevronDown).font(.caption.weight(.semibold)).accessibilityHidden(true)
     }
 }
 

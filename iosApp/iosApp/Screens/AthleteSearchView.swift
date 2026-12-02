@@ -114,9 +114,7 @@ struct AthleteSearchView: View {
 
     /// The results under You follow and Others, each in the search's order, as Kotlin sections them.
     private var sections: [PagedSection<ProfileViewBasic>] {
-        state.sections.elements(as: PeopleGroup.self).map { group in
-            PagedSection(id: group.section.description, title: Text(group.title), items: group.accounts.elements(as: ProfileViewBasic.self))
-        }
+        PagedSection.people(state.sections)
     }
 
     /// The accounts opened from Search lately (graph/recent-searches), before typing: person rows without an activity line under Recent

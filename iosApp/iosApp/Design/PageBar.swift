@@ -78,7 +78,7 @@ struct PageBar: View {
             .overlay(alignment: .leading) {
                 if let back {
                     Button(action: back) {
-                        Image(systemName: "chevron.backward")
+                        Image(.chevronBack)
                             .font(.title3.weight(.semibold))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())

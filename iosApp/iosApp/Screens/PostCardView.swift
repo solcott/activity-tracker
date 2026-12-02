@@ -129,26 +129,17 @@ struct PostCardView: View {
 
     /// Vote for, prominent until it's the viewer's, or Against, plain; each named for VoiceOver with the proposed name.
     @ViewBuilder private func voteButton(up: Bool) -> some View {
-        let label = Text(up ? content.voteForLabel() : content.voteAgainstLabel())
         let spoken = Text(up ? content.voteUp() : content.voteDown())
         let action = { send(content.vote(up: up)) }
         if up && !content.votedUp {
             AppButton(content.voteForLabel(), filled: true, action: action)
                 .accessibilityLabel(spoken)
         } else if up {
-            Button(action: action) {
-                Label {
-                    label
-                } icon: {
-                    Image(.check)
-                }
-            }
-            .buttonStyle(.bordered)
-            .accessibilityLabel(spoken)
-            .accessibilityAddTraits(.isSelected)
+            AppButton(content.voteForLabel(), filled: false, icon: .check, action: action)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(.isSelected)
         } else {
-            Button(action: action) { label }
-                .buttonStyle(.borderless)
+            AppTextButton(content.voteAgainstLabel(), action: action)
                 .accessibilityLabel(spoken)
                 .accessibilityAddTraits(content.votedDown ? .isSelected : [])
         }
@@ -178,13 +169,9 @@ struct PostCardView: View {
             .buttonStyle(.plain)
             .accessibilityHint(Text(content.quotedOpen()))
             if let link = content.quotedLink {
-                Button {
-                    send(PostEvent.OpenQuoted(uri: link))
-                } label: {
-                    Text(content.quotedLinkText()).font(.footnote)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityHint(Text(content.quotedOpen()))
+                AppTextButton(content.quotedLinkText()) { send(PostEvent.OpenQuoted(uri: link)) }
+                    .font(.footnote)
+                    .accessibilityHint(Text(content.quotedOpen()))
             }
         } else if content.quotedUnavailable {
             Text(content.quotedUnavailableText())

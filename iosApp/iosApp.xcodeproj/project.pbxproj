@@ -460,7 +460,7 @@
 			repositoryURL = "https://github.com/garmin/fit-swift-sdk.git";
 			requirement = {
 				kind = exactVersion;
-				version = 21.217.0;
+				version = 21.222.0;
 			};
 		};
 		A1000000000000000000001F /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {

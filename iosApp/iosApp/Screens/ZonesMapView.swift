@@ -27,10 +27,10 @@ struct ZonesMapView: View {
     private var live: some View {
         Map(position: $position, interactionModes: []) {
             ForEach(Array(circles.enumerated()), id: \.offset) { _, circle in
-                MapKit.MapCircle(center: coordinate(circle.center), radius: CLLocationDistance(circle.radiusMeters))
+                MapKit.MapCircle(center: circle.center.coordinate, radius: CLLocationDistance(circle.radiusMeters))
                     .foregroundStyle(.clear)
                     .stroke(Color.primary, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                Annotation(AppStrings.string(circle.label), coordinate: coordinate(circle.center), anchor: .center) {
+                Annotation(AppStrings.string(circle.label), coordinate: circle.center.coordinate, anchor: .center) {
                     ZoneLabel(text: circle.label)
                 }
                 .annotationTitles(.hidden)
@@ -49,10 +49,6 @@ struct ZonesMapView: View {
     private func frame() {
         guard size.width > 0, size.height > 0 else { return }
         position = .rect(MapCamera.rect(map.frame(width: size.width, height: size.height), size: size))
-    }
-
-    private func coordinate(_ point: GeoPoint) -> CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
     }
 }
 

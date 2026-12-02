@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.report
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import kotlinx.collections.immutable.ImmutableList
@@ -37,6 +38,16 @@ object ReportTexts {
     /** Every reason, in the order the sheet lists them. */
     val reasons: ImmutableList<ReportReasonChoice>
         get() = ReportReason.entries.map(::ReportReasonChoice).toImmutableList()
+
+    /**
+     * Every reason as the sheet's choice list draws it (DESIGN.md "Choices in a strip"): its name and what it covers. Keys are
+     * `ReportReason` names; [ReportState.chosenReasonKey] is the chosen one's, and [pick] turns a key back into the event.
+     */
+    val reasonOptions: List<ChoiceOption>
+        get() = reasons.map { ChoiceOption(it.reason.name, it.label, it.description) }
+
+    /** What choosing the reason option [key] sends; null for a key that names no reason. */
+    fun pick(key: String): ReportEvent? = ReportReason.entries.find { it.name == key }?.let(ReportEvent::PickReason)
 
     fun reason(reason: ReportReason): AppText =
         AppText.named(
@@ -112,8 +123,8 @@ object ReportTexts {
     fun blockConfirmTitle(offer: BlockOffer): AppText = BlockTexts.confirmTitle(AppText.written(offer.name))
 
     val blockConfirmMessage: AppText
-        get() = AppText.named("block_confirm_message")
+        get() = BlockTexts.confirmMessage
 
     val block: AppText
-        get() = AppText.named("action_block")
+        get() = BlockTexts.confirmAction
 }

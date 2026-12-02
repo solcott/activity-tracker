@@ -82,7 +82,7 @@ struct SegmentListsTextTests {
         let entries = state.entries.items.compactMap { $0 as? LeaderboardEntry }
         #expect(entries.map { read(RankBoardTexts.shared.rank(rank: $0.rank)) } == ["1", "2", "3", "4"])
         #expect(entries.map { state.accents(entry: $0) } == [true, true, true, false])
-        #expect(entries.map { Stats.duration(seconds: $0.effort.elapsed) } == ["3:50", "4:22", "4:31", "1:02:05"])
+        #expect(entries.map { StatText.shared.duration(seconds: $0.effort.elapsed) } == ["3:50", "4:22", "4:31", "1:02:05"])
         #expect(read(SegmentBoardTexts.shared.effortDay(entry: entries[0])) == "May 31, 2026")
     }
 

@@ -26,7 +26,7 @@ struct DiveSitePage: View {
     private func loaded(_ site: DiveSiteView) -> some View {
         PagedList(
             state.dives, of: ActivityView.self, errorKind: .LoadDiveSiteDives, id: { $0.uri.value }, keepsTop: true,
-            sections: { dives in dives.map { PagedSection(id: $0.uri.value, items: [$0]) } }, retry: retryDives,
+            sections: { dives in PagedSection.each(dives) { $0.uri.value } }, retry: retryDives,
             loadMore: { send(DiveSiteEvent.LoadMoreDives.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()

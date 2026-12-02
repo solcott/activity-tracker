@@ -137,7 +137,7 @@ struct RangeChipRow: View {
             AppChip(filled: true, action: clear) {
                 HStack(spacing: 4) {
                     Text(MonthGrid.shared.rangeLabel(range: range))
-                    Image(systemName: "xmark").font(.caption.weight(.semibold))
+                    Image(.close).font(.caption.weight(.semibold))
                 }
             }
             .accessibilityHint(Text(MonthGrid.shared.clearRange))

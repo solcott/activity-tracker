@@ -104,8 +104,7 @@ struct PostQuotesView: View {
             } else {
                 PagedList(
                     state.quotes, of: PostView.self, errorKind: .LoadQuotes, id: { $0.uri.value },
-                    // A card a section, as every list of cards is.
-                    sections: { posts in posts.map { PagedSection(id: $0.uri.value, items: [$0]) } },
+                    sections: { posts in PagedSection.each(posts) { $0.uri.value } },
                     retry: { send(PostQuotesEvent.Retry.shared) }, loadMore: { send(PostQuotesEvent.LoadMore.shared) }
                 ) {
                     if let error = state.error {

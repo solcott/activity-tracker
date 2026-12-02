@@ -86,14 +86,9 @@ struct SettingsView: View {
             open(SettingsRows.account)
         } label: {
             HStack(spacing: 12) {
-                Avatar(url: state.avatar, name: state.accountName, size: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: state.accountName).font(.headline)
-                    Text(LabelText.shared.handle(handle: state.handle)).font(.subheadline).foregroundStyle(.secondary)
-                    if let summary = SettingsTexts.shared.accountSummary(state: state) {
-                        Text(summary).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
+                AccountHeader(
+                    avatar: state.avatar, name: state.accountName, handle: state.handle,
+                    summary: SettingsTexts.shared.accountSummary(state: state))
                 Spacer(minLength: 8)
                 DisclosureMark()
             }

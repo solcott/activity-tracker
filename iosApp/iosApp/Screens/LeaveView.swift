@@ -136,7 +136,7 @@ struct LeaveView: View {
             if state.starting {
                 AppProgress()
             } else if !state.needsSignInAgain {
-                AppButton(.leaveConfirm, wide: true, role: .destructive) { state.eventSink(LeaveEvent.Leave.shared) }
+                AppDestructiveButton(.leaveConfirm, wide: true) { state.eventSink(LeaveEvent.Leave.shared) }
                     // Asked with the text as typed, which reaches the state a keystroke later.
                     .disabled(!state.canLeave(typed: typed.text))
             }

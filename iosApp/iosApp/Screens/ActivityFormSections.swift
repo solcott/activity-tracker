@@ -147,16 +147,7 @@ struct ActivityPhotosSection: View {
         } footer: {
             if preparing { Text(.detailsPreparingPhotos) }
         }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            preparing = true
-            Task {
-                let photos = await PhotoPick.app.pickAll(items)
-                preparing = false
-                if !photos.isEmpty { fields.eventSink(DetailsEvent.PhotosPicked(photos: photos)) }
-            }
-        }
+        .photosPicked($picked, preparing: $preparing) { fields.eventSink(DetailsEvent.PhotosPicked(photos: $0)) }
     }
 
     private var addTile: some View {
@@ -168,7 +159,7 @@ struct ActivityPhotosSection: View {
                     AppProgress()
                 } else {
                     VStack(spacing: 4) {
-                        Image(systemName: "photo.badge.plus").font(.title2)
+                        Image(.addPhoto).font(.title2)
                         Text(.detailsAddPhotos).font(.caption)
                     }
                     .foregroundStyle(.tint)
@@ -242,7 +233,7 @@ struct GearFieldSheet: View {
                         }
                     } footer: {
                         if let notAdded = GearFieldTexts.shared.notAdded(field: field) {
-                            Text(notAdded).foregroundStyle(.error)
+                            ErrorMessage(notAdded, layout: .row, font: .footnote)
                         }
                     }
                 }
@@ -313,7 +304,7 @@ struct ActivityTypeRow: View {
                 Text(.sportPickerLabel).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
                 SportIcon(selected).foregroundStyle(.tint)
                 Text(LabelText.shared.activityType(type: selected)).foregroundStyle(.secondary).lineLimit(1).fixedSize()
-                Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.tertiary)
+                Image(.dropDown).font(.footnote).foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
         }

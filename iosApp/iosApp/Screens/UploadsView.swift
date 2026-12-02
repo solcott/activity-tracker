@@ -118,27 +118,24 @@ struct UploadsView: View {
                 }
                 ForEach(texts.needsYou(group: group), id: \.id) { itemRow($0) }
             }
-            let months = texts.months(group: group)
-            if months.count > 1 {
+            if texts.showsByMonth(group: group) {
                 Text(.uploadsByMonth).font(.subheadline.weight(.semibold))
-                ForEach(months, id: \.month) { month in
+                ForEach(texts.months(group: group), id: \.month) { month in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(texts.monthName(month: month)).font(.subheadline)
                             Spacer()
                             Text(texts.monthState(month: month)).font(.subheadline)
-                                .foregroundStyle(month.refused > 0 ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                                .foregroundStyle(month.hasRefused ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                         }
                         ProgressView(value: Double(month.fraction)).tint(.primary)
                     }
                 }
             }
-            let live = state.shownLive(group: group).filter { $0.state != .Refused }
-            // Under the months, the activities get a heading of their own, so they don't read as the last month's.
-            if months.count > 1 && (!live.isEmpty || !group.finished.isEmpty) {
+            if state.showsActivitiesHeading(group: group) {
                 Text(.uploadsImportActivities).font(.subheadline.weight(.semibold))
             }
-            ForEach(live, id: \.id) { itemRow($0) }
+            ForEach(state.listedLive(group: group), id: \.id) { itemRow($0) }
             if state.showsShowAll(group: group) {
                 Button {
                     send(UploadsEvent.ShowAll(batchId: group.id))

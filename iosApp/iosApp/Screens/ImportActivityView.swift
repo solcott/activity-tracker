@@ -128,7 +128,7 @@ struct ImportPickSections: View {
                 Label {
                     Text(texts.pick(picked: picked))
                 } icon: {
-                    Image(systemName: "doc.badge.plus")
+                    Image(.addFile)
                 }
             }
             .disabled(state.reading || state.saving)
@@ -220,7 +220,7 @@ struct ImportPreviewSections: View {
             Section {
                 Text(texts.addingTo(target: target)).font(.subheadline)
                 if state.tooFarFromTarget {
-                    Text(texts.tooFar).font(.footnote).foregroundStyle(.error)
+                    ErrorMessage(texts.tooFar, layout: .row, font: .footnote)
                 }
             }
         }
@@ -357,11 +357,7 @@ struct ImportExtraSections: View {
             }
         }
         if let gear = state.gear, !gear.conflicts.elements(as: GearConflict.self).isEmpty {
-            Section {
-                ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
-                    Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.error)
-                }
-            }
+            Section { GearConflictRows(gear: gear) }
         }
         NewDevicesSections(fields: state.newDevices, enabled: enabled)
     }
@@ -389,21 +385,13 @@ struct ImportTitleSection: View {
     }
 }
 
-/// The gear (for a batch, every activity's), with any sensors that matched more than one item of a type.
-struct GearSection: View {
+/// The sensors that matched more than one item of a type, a red footnote each (`ImportActivityTexts.gearConflict`).
+struct GearConflictRows: View {
     let gear: GearField
-    let enabled: Bool
-    var footer: (any AppText)?
 
     var body: some View {
-        let texts = ImportActivityTexts.shared
-        Section {
-            GearFieldRow(field: gear, enabled: enabled)
-            ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
-                Text(texts.gearConflict(conflict: conflict)).font(.footnote).foregroundStyle(.error)
-            }
-        } footer: {
-            if let footer { Text(footer) }
+        ForEach(Array(gear.conflicts.elements(as: GearConflict.self).enumerated()), id: \.offset) { _, conflict in
+            ErrorMessage(ImportActivityTexts.shared.gearConflict(conflict: conflict), layout: .row, font: .footnote)
         }
     }
 }

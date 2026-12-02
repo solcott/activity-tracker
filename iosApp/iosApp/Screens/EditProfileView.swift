@@ -63,15 +63,7 @@ struct EditProfileView: View {
         .sheet(isPresented: $choosingSports) {
             ProfileSportsSheet(state: state)
         }
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            photoItem = nil
-            Task {
-                await AvatarPick.avatar.pick({ try await item.loadTransferable(type: Data.self) }) { jpeg in
-                    send(EditProfileEvent.AvatarPicked(jpeg: jpeg))
-                }
-            }
-        }
+        .photoPicked($photoItem, with: AvatarPick.avatar) { send(EditProfileEvent.AvatarPicked(jpeg: $0)) }
     }
 
     /// Every field's text as typed, so a view reading it redraws on each keystroke.

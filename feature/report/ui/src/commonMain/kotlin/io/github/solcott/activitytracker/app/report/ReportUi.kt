@@ -17,11 +17,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitInject
+import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -32,7 +31,6 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.moderation.ReportReason
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -65,10 +63,10 @@ fun ReportUi(state: ReportState, modifier: Modifier = Modifier) {
             // Under Send, which failed: in view at any height, above the reasons the athlete keeps.
             state.error?.let { ErrorText(it, style = MaterialTheme.typography.bodyMedium) }
             AppSectionHeader(ReportTexts.reasonPrompt.string(), inset = 0.dp)
-            AppChoiceList(
-                ReportTexts.reasons.map { AppChoice(it.reason.name, it.label.string(), it.description.string()) }.toImmutableList(),
-                selected = state.reason?.name,
-                onSelect = { key -> state.eventSink(ReportEvent.PickReason(ReportReason.valueOf(key))) },
+            ChoiceOptions(
+                ReportTexts.reasonOptions.toImmutableList(),
+                selected = state.chosenReasonKey,
+                onSelect = { key -> ReportTexts.pick(key)?.let(state.eventSink) },
                 enabled = !state.sending,
             )
             AppTextField(

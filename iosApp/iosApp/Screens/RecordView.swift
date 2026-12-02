@@ -146,11 +146,11 @@ struct RecordView: View {
     @ViewBuilder private var mapActions: some View {
         VStack(spacing: 12) {
             if !following {
-                MapRoundButton(symbol: "location.fill", label: Text(RecordTexts.shared.recenter)) { following = true }
+                MapRoundButton(icon: .location, label: Text(RecordTexts.shared.recenter)) { following = true }
             }
             if state.phase == .Recording || state.phase == .Paused {
                 MapRoundButton(
-                    symbol: "camera.fill", label: Text(state.photosFull ? RecordTexts.shared.photosFull : RecordTexts.shared.takePhoto)
+                    icon: .camera, label: Text(state.photosFull ? RecordTexts.shared.photosFull : RecordTexts.shared.takePhoto)
                 ) {
                     takingPhoto = true
                 }
@@ -204,13 +204,13 @@ extension GpsGlyph {
 
 /// A 48-point round button on the map, on the regular material so it reads over any map.
 private struct MapRoundButton: View {
-    let symbol: String
+    let icon: AppIcon
     let label: Text
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 48, height: 48)
+            Image(icon, filled: true).font(.body.weight(.semibold)).frame(width: 48, height: 48)
         }
         .buttonStyle(.plain)
         .background(Color(.systemBackground), in: Circle())
@@ -426,7 +426,7 @@ private struct RecentSportChips: View {
                 Label {
                     Text(RecordTexts.shared.moreSports)
                 } icon: {
-                    Image(systemName: "chevron.down")
+                    Image(.chevronDown)
                 }
                 .labelStyle(TrailingIconLabelStyle())
             }
@@ -514,7 +514,7 @@ private struct RecordLiveMap: View {
 
     var body: some View {
         if liveMaps {
-            let lines = state.route?.pieces.elements(as: MapLine.self).map(Self.coordinates) ?? []
+            let lines = state.route?.pieces.elements(as: MapLine.self).map(\.coordinates) ?? []
             let pins = state.photoMarks.elements(as: PhotoMark.self)
             Map(position: $camera) {
                 UserAnnotation()
@@ -522,13 +522,13 @@ private struct RecordLiveMap: View {
                     MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
                 }
                 if let start = state.route?.start {
-                    Annotation("", coordinate: Self.coordinate(start), anchor: .center) {
+                    Annotation("", coordinate: start.coordinate, anchor: .center) {
                         RouteMarkerDot(fill: RouteMarkerStyle.startColor, ring: .white)
                     }
                     .annotationTitles(.hidden)
                 }
                 ForEach(pins, id: \.id) { pin in
-                    Annotation("", coordinate: Self.coordinate(pin.at), anchor: .center) {
+                    Annotation("", coordinate: pin.at.coordinate, anchor: .center) {
                         RouteMarkerDot(fill: Color("AccentColor"), ring: .white)
                     }
                     .annotationTitles(.hidden)
@@ -546,14 +546,6 @@ private struct RecordLiveMap: View {
         } else {
             RouteSketch { size in state.route?.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
         }
-    }
-
-    private static func coordinates(_ line: MapLine) -> [CLLocationCoordinate2D] {
-        line.points.elements(as: GeoPoint.self).map(coordinate)
-    }
-
-    private static func coordinate(_ point: GeoPoint) -> CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
     }
 }
 

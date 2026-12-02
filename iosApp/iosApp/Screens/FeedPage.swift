@@ -210,8 +210,8 @@ struct FeedUploadRows: View {
 
     var body: some View {
         if let refused = FeedUploadTexts.shared.refused(uploads: uploads) {
-            Button(action: open) { Text(refused).foregroundStyle(.error) }
-                .buttonStyle(.borderless)
+            AppTextButton(refused, action: open)
+                .tint(.error)
                 .listStatusRow()
         }
         if let uploading = FeedUploadTexts.shared.uploading(uploads: uploads) {

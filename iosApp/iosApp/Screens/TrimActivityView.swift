@@ -165,7 +165,7 @@ private struct TrimForm: View {
             } footer: {
                 VStack(alignment: .leading) {
                     ForEach(Array(texts.effortNotes(editor: editor).enumerated()), id: \.offset) { _, note in
-                        Text(note).foregroundStyle(.error)
+                        ErrorMessage(note, layout: .row, font: .footnote)
                     }
                 }
             }
