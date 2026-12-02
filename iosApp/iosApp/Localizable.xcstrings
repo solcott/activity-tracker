@@ -331,6 +331,28 @@
         }
       }
     },
+    "account_managed_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your password and security are managed by %1$@."
+          }
+        }
+      }
+    },
+    "account_managed_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That includes two-factor sign-in, app passwords and your handle, and deactivating or deleting your account. You sign in on that server's own page, so Activity Tracker never sees your password."
+          }
+        }
+      }
+    },
     "account_section_export" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7866,6 +7888,39 @@
         }
       }
     },
+    "explanation_less" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        }
+      }
+    },
+    "explanation_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "explanation_more_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the whole explanation"
+          }
+        }
+      }
+    },
     "export_action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7965,6 +8020,17 @@
         }
       }
     },
+    "export_data_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download everything Activity Tracker holds of yours as a zip."
+          }
+        }
+      }
+    },
     "export_data_listing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7972,6 +8038,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gathering your records…"
+          }
+        }
+      }
+    },
+    "export_data_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It includes private activities, exact tracks, your settings, gear, likes and comments. Each activity also comes as a file you can open elsewhere."
           }
         }
       }
@@ -18217,6 +18294,28 @@
         }
       }
     },
+    "privacy_zones_heading_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a zone"
+          }
+        }
+      }
+    },
+    "privacy_zones_heading_zones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zones"
+          }
+        }
+      }
+    },
     "privacy_zones_help" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18224,6 +18323,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Others never see the parts of your routes inside these zones, whoever you share an activity with. You still see your whole route."
+          }
+        }
+      }
+    },
+    "privacy_zones_help_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Others never see the parts of your routes inside these zones."
+          }
+        }
+      }
+    },
+    "privacy_zones_help_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That holds whoever you share an activity with, and you still see your whole route. Each circle is placed a little off the spot you chose, which isn't kept."
           }
         }
       }
@@ -18272,6 +18393,17 @@
         }
       }
     },
+    "privacy_zones_map_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map of your privacy zones"
+          }
+        }
+      }
+    },
     "privacy_zones_off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18279,6 +18411,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off"
+          }
+        }
+      }
+    },
+    "privacy_zones_others_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes apply to all your activities here."
+          }
+        }
+      }
+    },
+    "privacy_zones_others_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies other apps already hold aren't changed."
           }
         }
       }
@@ -18312,6 +18466,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove zone"
+          }
+        }
+      }
+    },
+    "privacy_zones_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to change your privacy zones."
           }
         }
       }
@@ -21836,6 +22001,17 @@
         }
       }
     },
+    "settings_defaults_capped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wider than who sees new activities"
+          }
+        }
+      }
+    },
     "settings_defaults_help" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21869,6 +22045,17 @@
         }
       }
     },
+    "settings_groups_anyone_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With anyone who also chose to be grouped"
+          }
+        }
+      }
+    },
     "settings_groups_connected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21876,6 +22063,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "People I follow"
+          }
+        }
+      }
+    },
+    "settings_groups_connected_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With people you follow or who follow you"
           }
         }
       }
@@ -21902,6 +22100,28 @@
         }
       }
     },
+    "settings_groups_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links your activities with others' you did together, like a ride with friends."
+          }
+        }
+      }
+    },
+    "settings_groups_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It shares a copy of your routes, with your privacy zones and hidden starts and ends removed, with the app's server so it can tell who you were with. No one else sees it. A partner is shown only to people who may see their activity, its start time and its map. You can leave the group on any activity."
+          }
+        }
+      }
+    },
     "settings_groups_off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21909,6 +22129,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off"
+          }
+        }
+      }
+    },
+    "settings_groups_off_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your activities aren't grouped with anyone's"
           }
         }
       }
@@ -22023,6 +22254,226 @@
         }
       }
     },
+    "settings_search_account_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "handle DID server sign-in profile"
+          }
+        }
+      }
+    },
+    "settings_search_blocked_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "block"
+          }
+        }
+      }
+    },
+    "settings_search_clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear search"
+          }
+        }
+      }
+    },
+    "settings_search_defaults_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "visibility privacy audience public followers mutuals"
+          }
+        }
+      }
+    },
+    "settings_search_export_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "download zip backup copy"
+          }
+        }
+      }
+    },
+    "settings_search_gear_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bikes shoes equipment"
+          }
+        }
+      }
+    },
+    "settings_search_heart_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "max heart rate threshold resting"
+          }
+        }
+      }
+    },
+    "settings_search_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search settings"
+          }
+        }
+      }
+    },
+    "settings_search_history_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thresholds FTP max heart rate"
+          }
+        }
+      }
+    },
+    "settings_search_leave_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "delete close account"
+          }
+        }
+      }
+    },
+    "settings_search_muted_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mute"
+          }
+        }
+      }
+    },
+    "settings_search_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No setting matches “%1$@”."
+          }
+        }
+      }
+    },
+    "settings_search_pace_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "threshold pace speed"
+          }
+        }
+      }
+    },
+    "settings_search_power_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP threshold watts"
+          }
+        }
+      }
+    },
+    "settings_search_privacy_zones_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hide home work location map"
+          }
+        }
+      }
+    },
+    "settings_search_segments_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leaderboards matching group activities"
+          }
+        }
+      }
+    },
+    "settings_search_sign_out_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "log out"
+          }
+        }
+      }
+    },
+    "settings_search_training_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate power pace thresholds"
+          }
+        }
+      }
+    },
+    "settings_search_units_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "metric imperial kilometers miles meters feet temperature"
+          }
+        }
+      }
+    },
+    "settings_search_zone_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "radius privacy zone"
+          }
+        }
+      }
+    },
     "settings_section_account" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22111,6 +22562,28 @@
         }
       }
     },
+    "settings_segments_brackets_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares only your age group, weight class and gender with the app's server."
+          }
+        }
+      }
+    },
+    "settings_segments_brackets_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on."
+          }
+        }
+      }
+    },
     "settings_segments_heading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22144,6 +22617,17 @@
         }
       }
     },
+    "settings_segments_leaderboards_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your times show on a segment's board to people who may see those activities."
+          }
+        }
+      }
+    },
     "settings_segments_matching" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22151,6 +22635,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find segments on my activities"
+          }
+        }
+      }
+    },
+    "settings_segments_matching_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares a copy of your routes, without your privacy zones, with the app's server to find the segments you've done."
+          }
+        }
+      }
+    },
+    "settings_segments_matching_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden starts and ends are removed too, and no one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies."
           }
         }
       }
@@ -30856,6 +31362,50 @@
         }
       }
     },
+    "visibility_followers_approved_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People you approved to follow you"
+          }
+        }
+      }
+    },
+    "visibility_followers_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People who follow you"
+          }
+        }
+      }
+    },
+    "visibility_followers_open_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who follows you can see what you share with Followers."
+          }
+        }
+      }
+    },
+    "visibility_followers_open_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Approve followers in your profile to choose who."
+          }
+        }
+      }
+    },
     "visibility_followers_open_note" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30889,6 +31439,17 @@
         }
       }
     },
+    "visibility_mutuals_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People you follow who follow you back"
+          }
+        }
+      }
+    },
     "visibility_public" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30896,6 +31457,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Public"
+          }
+        }
+      }
+    },
+    "visibility_public_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone, signed in or not"
           }
         }
       }
@@ -30951,6 +31523,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only me"
+          }
+        }
+      }
+    },
+    "visibility_self_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one else"
           }
         }
       }
