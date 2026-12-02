@@ -396,6 +396,14 @@ A detail is in the same place in every one of them. Anything that only one entry
 
 Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
+### Feed card
+Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
+- **The picture first:** the activity page's mosaic flush to the card's top and sides (200dp on a phone, 280dp from Medium), or, with no route or photos, its preview chart on a tonal tile; with neither, the card opens with its author line.
+- **Then the words:** a 32px avatar, the name and "Today at 7:12 AM · with Carol" in ink muted; the sport icon and title; three figures, value over label.
+- **One quiet action row:** each action an icon with its count (Like, comments, a post's Repost and Quote), amber only on a given like or repost, a trailing ⋯ for the rest. The comment count opens the Comments screen. Never a filled button.
+- **A post** has no picture: what it carries (a name proposal, a quoted post) sits in an inset tonal tile, and "Reposted by" leads it in a muted line.
+- **One column:** cards list in one readable column (720dp) at every width, under day headings outside the cards. Never side by side.
+
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
 - **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
@@ -472,6 +480,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** draw zones in the training-zone palette, wherever they appear.
 - **Do** add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.
 - **Do** build Save, Manual activity, a single import and Edit activity from the one activity form.
+- **Do** draw every listed activity or post with the feed card: picture first, one quiet action row, one column.
 - **Do** put items that need a decision first, with a count and a filter to them.
 - **Do** draw a status as an ink icon, and say it in words when it changes.
 - **Do** list three or more choices as rows in their strip, each with a line saying what it means.
