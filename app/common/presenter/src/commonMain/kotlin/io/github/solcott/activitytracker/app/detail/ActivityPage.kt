@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.sport.RateKind
 import io.github.solcott.activitytracker.data.sport.SportCatalog
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
@@ -266,7 +268,7 @@ internal class Figures(
                         poolLength(record.poolLength)?.let { Figure(FigureKey.PoolLength, FigureValue.PoolLength(it.value, it.yards)) },
                         record.avgStrokeDistance
                             ?.takeIf { it > 0 }
-                            ?.let { Figure(FigureKey.AvgStrokeDistance, FigureValue.Length(it / CM_PER_M)) },
+                            ?.let { Figure(FigureKey.AvgStrokeDistance, FigureValue.Length(it.toDouble() / CM_PER_M)) },
                     ),
                 StatsGroupKind.HeartRate to
                     listOf(
@@ -468,10 +470,12 @@ internal class Figures(
 
     /** The deepest point, from the dive computer's summary, else the depth chart for a dive logged before records carried one. */
     fun maxDepth(): Figure? =
-        (dive?.maxDepth?.let { it / CM_PER_M } ?: line(StreamKind.Depth)?.max)?.let { Figure(FigureKey.MaxDepth, FigureValue.Length(it)) }
+        (dive?.maxDepth?.let { it.toDouble() / CM_PER_M } ?: line(StreamKind.Depth)?.max)?.let {
+            Figure(FigureKey.MaxDepth, FigureValue.Length(it))
+        }
 
     fun avgDepth(): Figure? =
-        (dive?.avgDepth?.let { it / CM_PER_M } ?: line(StreamKind.Depth)?.average)?.let {
+        (dive?.avgDepth?.let { it.toDouble() / CM_PER_M } ?: line(StreamKind.Depth)?.average)?.let {
             Figure(FigureKey.AvgDepth, FigureValue.Length(it))
         }
 
@@ -522,8 +526,6 @@ internal class Figures(
 
     private companion object {
         const val MAX_HERO = 6
-        const val CM_PER_M = 100.0
-        const val MM_PER_M = 1000
         const val TENTHS = 10.0
         /** Below this, pace is noise from GPS jitter. */
         const val MIN_PACE_DISTANCE_M = 10

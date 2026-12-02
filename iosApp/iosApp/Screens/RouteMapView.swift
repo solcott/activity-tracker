@@ -66,7 +66,7 @@ private struct LiveRouteMap: View {
     @State private var shown: MapKit.MapCamera?
 
     var body: some View {
-        let lines = map.pieces.elements(as: MapLine.self).map(Self.coordinates)
+        let lines = map.pieces.elements(as: MapLine.self).map(\.coordinates)
         let breaks = map.breaks.elements(as: MapBreak.self)
         Map(position: $position, interactionModes: interactive ? [.pan, .zoom] : []) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
@@ -78,7 +78,7 @@ private struct LiveRouteMap: View {
                 }
             }
             if let highlight = map.highlight {
-                let stretch = Self.coordinates(highlight)
+                let stretch = highlight.coordinates
                 if cut {
                     MapPolyline(coordinates: stretch).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
                 } else {
@@ -86,27 +86,27 @@ private struct LiveRouteMap: View {
                 }
             }
             ForEach(Array(breaks.enumerated()), id: \.offset) { _, gap in
-                MapPolyline(coordinates: [Self.coordinate(gap.stop), Self.coordinate(gap.resume)])
+                MapPolyline(coordinates: [gap.stop.coordinate, gap.resume.coordinate])
                     .stroke(RouteMarkerStyle.breakColor, style: RouteMarkerStyle.connector)
             }
             ForEach(Array(breaks.enumerated()), id: \.offset) { _, gap in
-                Annotation("", coordinate: Self.coordinate(gap.stop), anchor: .center) {
+                Annotation("", coordinate: gap.stop.coordinate, anchor: .center) {
                     RouteMarkerDot(fill: RouteMarkerStyle.breakColor, ring: .white)
                 }
                 .annotationTitles(.hidden)
-                Annotation("", coordinate: Self.coordinate(gap.resume), anchor: .center) {
+                Annotation("", coordinate: gap.resume.coordinate, anchor: .center) {
                     RouteMarkerDot(fill: .white, ring: RouteMarkerStyle.breakColor, ringWidth: RouteMarkerStyle.resumeRing)
                 }
                 .annotationTitles(.hidden)
             }
             if let start = cut ? map.highlight?.points.elements(as: GeoPoint.self).first ?? map.start : map.start {
-                Annotation("", coordinate: Self.coordinate(start), anchor: .center) {
+                Annotation("", coordinate: start.coordinate, anchor: .center) {
                     RouteMarkerDot(fill: RouteMarkerStyle.startColor, ring: .white)
                 }
                 .annotationTitles(.hidden)
             }
             if let end = cut ? map.highlight?.points.elements(as: GeoPoint.self).last ?? map.end : map.end {
-                Annotation("", coordinate: Self.coordinate(end), anchor: .center) {
+                Annotation("", coordinate: end.coordinate, anchor: .center) {
                     RouteMarkerDot(fill: RouteMarkerStyle.endColor, ring: .white)
                 }
                 .annotationTitles(.hidden)
@@ -140,14 +140,6 @@ private struct LiveRouteMap: View {
         guard size.width > 0, size.height > 0 else { return }
         let camera = map.frame(width: size.width, height: size.height, top: overlayTop)
         position = .rect(MapCamera.rect(camera, size: size))
-    }
-
-    private static func coordinates(_ line: MapLine) -> [CLLocationCoordinate2D] {
-        line.points.elements(as: GeoPoint.self).map(coordinate)
-    }
-
-    private static func coordinate(_ point: GeoPoint) -> CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
     }
 }
 

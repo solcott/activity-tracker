@@ -26,6 +26,8 @@ internal data class AuthorizationServerMetadata(
     @SerialName("dpop_signing_alg_values_supported") val dpopAlgs: List<String> = emptyList(),
     /** RFC 9207: the server puts `iss` on every authorization response. */
     @SerialName("authorization_response_iss_parameter_supported") val issParameterSupported: Boolean = false,
+    /** The `prompt` values the server takes; `create` means it can sign someone up (auth/create-account). */
+    @SerialName("prompt_values_supported") val promptValues: List<String> = emptyList(),
 )
 
 @Serializable
@@ -69,6 +71,8 @@ data class PendingAuthorization(
      * The server advertised `iss` on authorization responses, so a redirect without one is refused. False for records from older builds.
      */
     val issRequired: Boolean = false,
+    /** Started by [OAuthClient.startSignUp]: the account is new, so no DID was known ahead (auth/create-account). */
+    val signUp: Boolean = false,
 ) {
     fun encode(): String = AtJson.encodeToString(serializer(), this)
 
@@ -109,6 +113,19 @@ open class OAuthException(message: String, cause: Throwable? = null) : Exception
 
 /** The authorization server answered with a non-2xx [status]; [error] is the OAuth `error` code when the body had one. */
 class OAuthErrorException(val status: Int, val error: String?, message: String) : OAuthException(message)
+
+/**
+ * The host's authorization server doesn't list `create` in `prompt_values_supported`, or couldn't be discovered ([cause]), so it can't sign
+ * someone up through OAuth.
+ */
+class SignUpUnsupportedException(val host: String, cause: Throwable? = null) :
+    OAuthException("$host doesn't support sign-up through OAuth", cause)
+
+/**
+ * A sign-up came back but its account couldn't be kept: the authorization failed, or the new DID's PDS doesn't name the server that issued
+ * the tokens. The account may exist anyway, so the athlete signs in with its handle, which runs the usual checks.
+ */
+class SignUpNotFinishedException(cause: Throwable) : OAuthException("Sign-up couldn't be finished", cause)
 
 /** The session can't be refreshed any more: the grant was refused, there's no refresh token, or the refresh named another account. */
 class SessionExpiredException(message: String, cause: Throwable? = null) : OAuthException(message, cause)

@@ -12,6 +12,7 @@ import FeatureEditApi
 import FeatureFeedApi
 import FeatureFeedfilterApi
 import FeatureGearApi
+import FeatureInboxApi
 import FeatureInvitesApi
 import FeatureLoginApi
 import FeatureMapApi
@@ -53,6 +54,14 @@ typealias LoginPackage = ExportedKotlinPackages.io.github.solcott.activitytracke
 typealias LoginScreen = LoginPackage.LoginScreen
 typealias LoginState = LoginPackage.LoginState
 typealias LoginEvent = LoginPackage.LoginEvent
+typealias LoginNotice = LoginPackage.LoginNotice
+typealias LoginPromise = LoginPackage.LoginPromise
+// Create an account (auth/create-account), the sheet over sign-in, and the hosts it lists.
+typealias CreateAccountState = LoginPackage.CreateAccountState
+typealias CreateAccountEvent = LoginPackage.CreateAccountEvent
+typealias CreateAccountTexts = LoginPackage.CreateAccountTexts
+typealias HostRow = LoginPackage.HostRow
+typealias SignUpHost = ExportedKotlinPackages.io.github.solcott.activitytracker.data.auth.SignUpHost
 typealias AuthStatus = ExportedKotlinPackages.io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 
 // Settings (ui/settings-layout): its list's contract, and the pages its rows open, which live in three contract modules.
@@ -63,6 +72,10 @@ typealias SettingsEvent = SettingsPackage.SettingsEvent
 typealias SettingsPage = SettingsPackage.SettingsPage
 typealias SettingsPane = SettingsPackage.SettingsPane
 typealias SettingsTexts = SettingsPackage.SettingsTexts
+typealias SettingsIndex = SettingsPackage.SettingsIndex
+typealias SettingsMatch = SettingsPackage.SettingsMatch
+typealias SettingsResultGroup = SettingsPackage.SettingsResultGroup
+typealias ZonesMap = SettingsPackage.ZonesMap
 typealias ActivityDefaultsScreen = SettingsPackage.ActivityDefaultsScreen
 typealias ActivityDefaultsState = SettingsPackage.ActivityDefaultsState
 typealias SegmentsAndGroupsScreen = SettingsPackage.SegmentsAndGroupsScreen
@@ -163,20 +176,28 @@ typealias FollowListState = ProfilePackage.FollowListState
 typealias FollowListEvent = ProfilePackage.FollowListEvent
 typealias FollowListKind = ProfilePackage.FollowListKind
 typealias FollowListTexts = ProfilePackage.FollowListTexts
-typealias FollowRequestsScreen = ProfilePackage.FollowRequestsScreen
-typealias FollowRequestsState = ProfilePackage.FollowRequestsState
-typealias FollowRequestsEvent = ProfilePackage.FollowRequestsEvent
-typealias FollowRequestsTab = ProfilePackage.FollowRequestsTab
-typealias FollowRequestsTexts = ProfilePackage.FollowRequestsTexts
 typealias ProfileViewBasic = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 typealias Did = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.Did
 
-// Activity invites (feed/activity-invites): the invitee's list and the owner's Add people, and the lexicon views they list.
+// The people rules every list of accounts shares (graph/people-lists): relationships, sections, the row's texts and follow action.
+typealias PeoplePackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.people
+typealias PeopleTexts = PeoplePackage.PeopleTexts
+typealias PeopleGroup = PeoplePackage.PeopleGroup
+typealias PeopleSection = PeoplePackage.PeopleSection
+typealias Relationship = PeoplePackage.Relationship
+typealias RowFollows = PeoplePackage.RowFollows
+typealias RowFollow = PeoplePackage.RowFollow
+typealias RowFollowEvent = PeoplePackage.RowFollowEvent
+
+// The Inbox (graph/people-inbox): follow requests and activity invites, answered in one place.
+typealias InboxPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.inbox
+typealias InboxScreen = InboxPackage.InboxScreen
+typealias InboxState = InboxPackage.InboxState
+typealias InboxEvent = InboxPackage.InboxEvent
+typealias InboxTexts = InboxPackage.InboxTexts
+
+// Activity invites (feed/activity-invites): accepting one and the owner's Add people, and the lexicon views they list.
 typealias InvitesPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.invites
-typealias ActivityInvitesScreen = InvitesPackage.ActivityInvitesScreen
-typealias ActivityInvitesState = InvitesPackage.ActivityInvitesState
-typealias ActivityInvitesEvent = InvitesPackage.ActivityInvitesEvent
-typealias ActivityInvitesTab = InvitesPackage.ActivityInvitesTab
 typealias ActivityInvitesTexts = InvitesPackage.ActivityInvitesTexts
 typealias AddPeopleScreen = InvitesPackage.AddPeopleScreen
 typealias AddPeopleState = InvitesPackage.AddPeopleState
@@ -193,6 +214,8 @@ typealias TextSource = TextPackage.TextSource
 typealias StatText = TextPackage.StatText
 typealias LabelText = TextPackage.LabelText
 typealias ErrorTexts = TextPackage.ErrorTexts
+typealias ChoiceOption = TextPackage.ChoiceOption
+typealias ExplanationText = TextPackage.ExplanationText
 typealias SportIconNames = AppPackage.icon.SportIconNames
 typealias UiError = AppPackage.UiError
 typealias VisibilityFields = AppPackage.visibility.VisibilityFields
@@ -471,6 +494,7 @@ typealias MapLine = AppPackage.MapLine
 typealias MapBreak = AppPackage.MapBreak
 typealias MapBounds = AppPackage.MapBounds
 typealias MapFrame = AppPackage.MapFrame
+typealias KotlinMapCircle = AppPackage.MapCircle
 typealias RouteEnds = AppPackage.RouteEnds
 typealias ShownRoute = AppPackage.ShownRoute
 typealias GeoPoint = ExportedKotlinPackages.io.github.solcott.activitytracker.location.GeoPoint
@@ -553,9 +577,12 @@ typealias LinePoint = AppPackage.chart.LinePoint
 typealias ChartTick = AppPackage.chart.ChartTick
 typealias ChartDot = AppPackage.chart.ChartDot
 typealias ChartSpan = AppPackage.chart.ChartSpan
+typealias ChartBreakMark = AppPackage.chart.ChartBreakMark
 typealias ChartAxis = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.ChartAxis
 typealias ZoneTone = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.ZoneTone
 typealias BandStop = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.BandStop
+typealias PixelSpan = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.PixelSpan
+typealias ChartBreakLabel = ExportedKotlinPackages.io.github.solcott.activitytracker.data.chart.ChartBreakLabel
 typealias SegmentScreen = SegmentPackage.SegmentScreen
 typealias SegmentState = SegmentPackage.SegmentState
 typealias SegmentEvent = SegmentPackage.SegmentEvent
@@ -683,6 +710,7 @@ typealias ActivityDetailsFields = EditPackage.ActivityDetailsFields
 typealias DetailsEvent = EditPackage.DetailsEvent
 typealias CardPreviewField = EditPackage.CardPreviewField
 typealias DetailsFormTexts = EditPackage.DetailsFormTexts
+typealias ActivityFormTexts = EditPackage.ActivityFormTexts
 typealias ActivityTextLimits = EditPackage.ActivityTextLimits
 typealias EditMedia = EditPackage.EditMedia
 typealias ManualActivityScreen = RecordPackage.ManualActivityScreen
@@ -762,6 +790,20 @@ typealias RecordEvent = RecordPackage.RecordEvent
 typealias RecordTexts = RecordPackage.RecordTexts
 typealias RecordAction = RecordPackage.RecordAction
 typealias RecordControl = RecordPackage.RecordControl
+typealias RecordPhase = RecordPackage.RecordPhase
+typealias FigureKind = RecordPackage.FigureKind
+typealias FigureTile = RecordPackage.FigureTile
+typealias LapRow = RecordPackage.LapRow
+typealias PhotoMark = RecordPackage.PhotoMark
+typealias BatchCalendar = RecordPackage.BatchCalendar
+typealias GpsSignal = ExportedKotlinPackages.io.github.solcott.activitytracker.location.GpsSignal
+typealias CalendarPackage = AppPackage.calendar
+typealias MonthGrid = CalendarPackage.MonthGrid
+typealias GridCell = CalendarPackage.GridCell
+typealias GridDay = CalendarPackage.GridDay
+typealias GridRange = CalendarPackage.DateRange
+typealias RangePick = CalendarPackage.RangePick
+typealias UploadMonth = UploadsPackage.UploadMonth
 
 // Moderation (ios-native-moderation): its contract and what it says. Its package is the one `ModerationTexts` (labels' notices) is in.
 typealias ModerationScreen = AppPackage.moderation.ModerationScreen

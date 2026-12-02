@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,12 +68,15 @@ enum class AppIcon(
     Trim(MaterialIcons.ContentCut, "scissors"),
     Export(Icons.Filled.Share, "square.and.arrow.up"),
     Close(Icons.Filled.Close, "xmark"),
-    Location(Icons.Filled.Place, "location"),
+    Location(Icons.Filled.Place, "location", Icons.Filled.Place, "location.fill"),
     Lock(Icons.Filled.Lock, "lock.fill"),
     Public(MaterialIcons.Public, "globe"),
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */
     Closed(MaterialIcons.Dangerous, "xmark.octagon.fill"),
     AddPhoto(Icons.Filled.Add, "photo.badge.plus"),
+    Camera(MaterialIcons.PhotoCamera, "camera.fill"),
+    /** A note that informs, such as why an import looks like a duplicate, in ink muted beside its words. */
+    Info(Icons.Outlined.Info, "info.circle"),
     DropDown(Icons.Filled.ArrowDropDown, "chevron.up.chevron.down"),
     ExpandAll(MaterialIcons.UnfoldMore, "rectangle.expand.vertical"),
     Sort(MaterialIcons.SwapVert, "arrow.up.arrow.down"),
@@ -86,6 +90,25 @@ enum class AppIcon(
         "hand.thumbsup",
         Icons.Filled.ThumbUp,
         "hand.thumbsup.fill",
+    ),
+    /** Disagreeing with a suggestion, filled once chosen; [Like] is agreeing. */
+    Dislike(MaterialIcons.ThumbDownOutline, "hand.thumbsdown", MaterialIcons.ThumbDown, "hand.thumbsdown.fill"),
+    /** Choosing files to import. */
+    AddFile(MaterialIcons.NoteAdd, "doc.badge.plus"),
+    /** Telling others how a trail is now (a trail report). */
+    Report(MaterialIcons.Feedback, "exclamationmark.bubble"),
+    /** Choosing photos from the library. */
+    Photos(MaterialIcons.PhotoLibrary, "photo.on.rectangle"),
+    /** Photos from the athlete's own rides. */
+    Ride(MaterialIcons.DirectionsBike, "bicycle"),
+    /** What riders chose together, such as a trail detail they agreed on. */
+    People(MaterialIcons.People, "person.2.fill"),
+    /** A list's filters, filled while any narrows it. */
+    Filter(
+        MaterialIcons.FilterList,
+        "line.3.horizontal.decrease.circle",
+        MaterialIcons.FilterList,
+        "line.3.horizontal.decrease.circle.fill",
     ),
     Crown(MaterialIcons.Crown, "crown.fill"),
     Repost(MaterialIcons.Repeat, "arrow.2.squarepath"),

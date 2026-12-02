@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Moderation (moderation/private-subjects), drawn from the states `ModerationPresenter` publishes: a reported subject's AT-URI from the
 /// labeler's queue, Open, and what the AppView answered. The subject shows who may see it, then the activity as the native card (inert,
-/// as the shared page's is: no author link, Like or photo opening), or the comment's author and text, or that it isn't under review.
+/// as the shared page's is: no author link, Like or photo opening), or the comment's author and text, each with a badge of who may see
+/// it, and under it a notice saying who may see it and, for a subject that isn't public, that this look was recorded; or the not under
+/// review notice in its place.
 /// What it says that follows a rule, and when Open is offered, is Kotlin's (`ModerationSubjectTexts`), shared with the Compose page.
 ///
 /// Settings offers it only off mobile (ui/settings-layout); it is native so that every screen the iOS host can show has a view.
@@ -18,25 +20,27 @@ struct ModerationView: View {
 
     var body: some View {
         List {
+            // The field and Open are one card: Open acts on the field, so it sits under it.
             Section {
-                AppTextField(
-                    label: .moderationUri, model: uri, state: state.uri,
-                    options: TextFieldOptions(keyboard: .URL, capitalization: .never, autocorrection: false, submitLabel: .go),
-                    hint: Text(.moderationUriPlaceholder), onSubmit: open)
-            } footer: {
-                Text(.moderationHelp)
-            }
-            Section {
-                HStack(spacing: 12) {
-                    AppButton(.moderationOpen, action: open)
-                        .disabled(!ModerationSubjectTexts.shared.canOpen(state: state))
-                    if state.loading {
-                        AppProgress()
+                VStack(alignment: .leading, spacing: 12) {
+                    AppTextField(
+                        label: .moderationUri, model: uri, state: state.uri,
+                        options: TextFieldOptions(keyboard: .URL, capitalization: .never, autocorrection: false, submitLabel: .go),
+                        hint: Text(.moderationUriPlaceholder), onSubmit: open)
+                    HStack(spacing: 12) {
+                        AppButton(.moderationOpen, action: open)
+                            .disabled(!ModerationSubjectTexts.shared.canOpen(state: state))
+                        if state.loading {
+                            AppProgress()
+                        }
                     }
                 }
+                .padding(.vertical, 4)
                 if let error = state.error {
                     ErrorMessage(error, layout: .row)
                 }
+            } footer: {
+                Explanation(ExplanationText(line: ModerationSubjectTexts.shared.help, more: ModerationSubjectTexts.shared.helpMore))
             }
             if let subject = state.subject {
                 self.subject(subject)
@@ -46,31 +50,44 @@ struct ModerationView: View {
         .pageTitle(Text(.moderationTitle), back: { state.eventSink(ModerationEvent.Back.shared) })
     }
 
+    /// The subject as a card (its author, the badge naming who may see it, the activity or the comment's text), then the notice of who
+    /// may see it and, for a subject that isn't public, that this look was recorded; or the not under review notice in its place.
     @ViewBuilder private func subject(_ subject: any ModerationSubject) -> some View {
+        let texts = ModerationSubjectTexts.shared
         if let shown = subject as? ModerationSubject.Activity {
             Section {
                 ActivityCardView(
                     content: ActivityCardContent(activity: shown.activity, isOwn: false), authorClickable: false, likeable: false,
                     send: { _ in })
             } header: {
-                SectionHeader(Text(ModerationSubjectTexts.shared.visibility(visibility: shown.visibility)))
+                badge(shown.visibility)
             }
         } else if let shown = subject as? ModerationSubject.Comment {
             Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(ModerationSubjectTexts.shared.commentAuthor(comment: shown.comment)).font(.subheadline.weight(.semibold))
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(texts.commentAuthor(comment: shown.comment)).font(.subheadline.weight(.semibold))
+                        badge(shown.visibility)
+                    }
                     Text(verbatim: shown.comment.text)
                 }
                 .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
-            } header: {
-                SectionHeader(Text(ModerationSubjectTexts.shared.visibility(visibility: shown.visibility)))
-            }
-        } else {
-            Section {
-                Text(.moderationNotUnderReview)
             }
         }
+        Section {
+            NoticeCard(title: texts.noticeTitle(subject: subject), line: texts.noticeLine(subject: subject), framed: false)
+                .padding(.vertical, 4)
+        }
+    }
+
+    /// Who may see the subject, Public included, read as "Visible to: …".
+    private func badge(_ visibility: String) -> some View {
+        MarkBadge(
+            text: ModerationSubjectTexts.shared.badge(visibility: visibility),
+            description: ModerationSubjectTexts.shared.visibility(visibility: visibility)
+        )
+        .textCase(nil)
     }
 
     private func open() {

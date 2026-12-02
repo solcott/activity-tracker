@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.activityfile.DiveAlerts
 import io.github.solcott.activitytracker.activityfile.PerSecond
 import io.github.solcott.activitytracker.data.activity.averageSpeed
 import io.github.solcott.activitytracker.data.streams.StreamAnalytics
+import io.github.solcott.activitytracker.data.streams.TimeGap
 import io.github.solcott.activitytracker.data.training.ZoneModel
 import io.github.solcott.activitytracker.data.training.ZoneModels
 import io.github.solcott.activitytracker.data.training.ZoneSnapshots
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Works out an activity's [ActivityCharts] from its streams. Pure, so it runs off the main thread and tests directly. */
+@Suppress("TooManyFunctions") // One per part of the charts it builds.
 object ChartsBuilder {
     private const val CENTI = 100.0
 
@@ -39,10 +41,11 @@ object ChartsBuilder {
         val time = data.time
         val power = data.power
         val powerBySecond = power?.let { StreamAnalytics.perSecond(time, it) }.orEmpty()
+        val pauses = StreamAnalytics.pauses(time)
         return ActivityCharts(
             visibility = streams.visibility,
             durationSeconds = time.lastOrNull() ?: 0,
-            lines = lines(data).toImmutableList(),
+            lines = lines(data, pauses).toImmutableList(),
             heartRateZones = data.heartRate?.let { zoneTimes(time, it, streams.heartRateZones, ZoneModels.heartRate) },
             powerZones = power?.let { zoneTimes(time, it, streams.powerZones, ZoneModels.power) },
             normalizedPower = PerSecond.normalizedPower(powerBySecond),
@@ -66,7 +69,7 @@ object ChartsBuilder {
             tankPressures =
                 data.tankPressures
                     .orEmpty()
-                    .mapNotNull { tank -> line(StreamKind.TankPressure, time, tank.pressure.map { it?.div(MILLI) }) }
+                    .mapNotNull { tank -> line(StreamKind.TankPressure, time, tank.pressure.map { it?.div(MILLI) }, pauses) }
                     .toImmutableList(),
             laps = data.laps.orEmpty().mapIndexed { i, lap -> lapRow(i + 1, lap, units) }.toImmutableList(),
             trainingLoad = streams.trainingLoad?.let(::trainingLoad),
@@ -108,11 +111,12 @@ object ChartsBuilder {
     }
 
     /** Lines in a fixed order: the everyday metrics, then the rarer device metrics, then a dive's. */
-    private fun lines(data: ActivityStreamData): List<LineSeries> {
+    private fun lines(data: ActivityStreamData, pauses: List<TimeGap>): List<LineSeries> {
         val distance = data.distance
         val altitude = data.altitude
         val grade = if (distance != null && altitude != null) StreamAnalytics.grade(distance, altitude) else null
         fun ints(values: List<Int?>?, scale: Double = 1.0) = values?.map { it?.div(scale) }
+        fun line(kind: StreamKind, time: List<Int>, values: List<Double?>?) = line(kind, time, values, pauses)
         return listOfNotNull(
             line(StreamKind.HeartRate, data.time, ints(data.heartRate)),
             line(StreamKind.Power, data.time, ints(data.power)),
@@ -136,9 +140,16 @@ object ChartsBuilder {
                 data.time,
                 ints(data.torqueEffectivenessLeft, CENTI),
                 ints(data.torqueEffectivenessRight, CENTI),
+                pauses,
             ),
-            pair(StreamKind.PedalSmoothness, data.time, ints(data.pedalSmoothnessLeft, CENTI), ints(data.pedalSmoothnessRight, CENTI)),
-            pair(StreamKind.PlatformCentreOffset, data.time, ints(data.pcoLeft), ints(data.pcoRight)),
+            pair(
+                StreamKind.PedalSmoothness,
+                data.time,
+                ints(data.pedalSmoothnessLeft, CENTI),
+                ints(data.pedalSmoothnessRight, CENTI),
+                pauses,
+            ),
+            pair(StreamKind.PlatformCentreOffset, data.time, ints(data.pcoLeft), ints(data.pcoRight), pauses),
             // Tenths of a degree, as the temperature line takes them.
             line(StreamKind.CoreTemperature, data.time, ints(data.coreTemperature, DECI)),
             line(StreamKind.SmO2, data.time, ints(data.smO2, DECI)),
@@ -151,11 +162,40 @@ object ChartsBuilder {
         )
     }
 
-    /** The left leg's line with the right's as its [LineSeries.right]; the right alone when the left is missing. */
-    private fun pair(kind: StreamKind, time: List<Int>, left: List<Double?>?, right: List<Double?>?): LineSeries? {
-        val leftLine = line(kind, time, left)
-        val rightLine = line(kind, time, right)
-        return leftLine?.copy(right = rightLine) ?: rightLine
+    /**
+     * The left leg's line with the right's as its [LineSeries.right]; the right alone when the left is missing. Its breaks are both legs',
+     * so a gap in either is banded.
+     */
+    private fun pair(kind: StreamKind, time: List<Int>, left: List<Double?>?, right: List<Double?>?, pauses: List<TimeGap>): LineSeries? {
+        val leftLine = line(kind, time, left, pauses)
+        val rightLine = line(kind, time, right, pauses)
+        if (leftLine == null || rightLine == null) return leftLine ?: rightLine
+        return leftLine.copy(right = rightLine, breaks = mergeBreaks(leftLine.breaks + rightLine.breaks).toImmutableList())
+    }
+
+    /**
+     * [breaks] in time order, overlapping ones joined into one: a pause if either was, paused for the longer of their pauses, since both
+     * legs' gaps over one pause cover it.
+     */
+    fun mergeBreaks(breaks: List<ChartBreak>): List<ChartBreak> {
+        val merged = ArrayList<ChartBreak>(breaks.size)
+        for (gap in breaks.sortedBy { it.from }) {
+            val last = merged.lastOrNull()
+            if (last == null || gap.from > last.to) {
+                merged += gap
+                continue
+            }
+            val paused = last.kind == ChartBreakKind.Paused || gap.kind == ChartBreakKind.Paused
+            val to = maxOf(last.to, gap.to)
+            merged[merged.lastIndex] =
+                if (paused) {
+                    val seconds = listOf(last, gap).filter { it.kind == ChartBreakKind.Paused }.maxOf { it.pausedSeconds }
+                    ChartBreak(last.from, to, ChartBreakKind.Paused, seconds)
+                } else {
+                    ChartBreak(last.from, to, ChartBreakKind.NoSignal)
+                }
+        }
+        return merged
     }
 
     /** The deco stop's depth, in meters, wherever it's set: a gap in the data is a gap in the line. */
@@ -197,12 +237,28 @@ object ChartsBuilder {
             hrvRmssd = load.hrvRmssd,
         )
 
-    private fun line(kind: StreamKind, time: List<Int>, values: List<Double?>?): LineSeries? {
+    private fun line(kind: StreamKind, time: List<Int>, values: List<Double?>?, pauses: List<TimeGap>): LineSeries? {
         val present = values?.filterNotNull()?.takeIf { it.size >= 2 } ?: return null
         val points = StreamAnalytics.averaged(time, values).map { (seconds, value, gapBefore) -> ChartSample(seconds, value, gapBefore) }
         // Averaged over time, grade weighs slow climbs over fast descents, so a loop reads as uphill: it gives its maximum only.
         val average = present.average().takeUnless { kind == StreamKind.Grade }
-        return LineSeries(kind, points.toImmutableList(), average, present.max(), min = present.min())
+        val breaks = StreamAnalytics.gaps(time, values).map { breakOf(it, pauses) }
+        return LineSeries(kind, points.toImmutableList(), average, present.max(), min = present.min(), breaks = breaks.toImmutableList())
+    }
+
+    /**
+     * Why a line breaks across [gap]: [ChartBreakKind.Paused] when [pauses] (stretches with no time samples) cover at least half of it, as
+     * a channel's gap around a pause starts at its last sample and may begin a little before the recorder stopped; otherwise the recorder
+     * went on while the channel had no signal. A pause is labelled by how long the recorder was paused within [gap], so every channel's
+     * line reads the same length for it.
+     */
+    fun breakOf(gap: TimeGap, pauses: List<TimeGap>): ChartBreak {
+        val paused = pauses.sumOf { (minOf(it.to, gap.to) - maxOf(it.from, gap.from)).coerceAtLeast(0) }
+        return if (paused * 2 >= gap.seconds) {
+            ChartBreak(gap.from, gap.to, ChartBreakKind.Paused, pausedSeconds = paused)
+        } else {
+            ChartBreak(gap.from, gap.to, ChartBreakKind.NoSignal)
+        }
     }
 
     /**

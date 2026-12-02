@@ -28,38 +28,34 @@ struct ActivityFormsSnapshotTests {
     func editActivity(sample: String) throws {
         let state = try #require(Samples.editActivity[sample] ?? Samples.editActivityVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { EditActivityView(state: state) }, size: Self.editSize, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { EditActivityView(state: state) }, size: Self.editSize, named: sample)
     }
 
     @Test(arguments: manualSamples + manualVariants)
     func manualActivity(sample: String) throws {
         let state = try #require(Samples.manualActivity[sample] ?? Samples.manualActivityVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { ManualActivityView(state: state) }, size: Self.manualSize, named: sample,
-            precision: Snapshots.barButtons)
+            of: NavigationStack { ManualActivityView(state: state) }, size: Self.manualSize, named: sample)
     }
 
     @Test(arguments: siteSamples + siteVariants)
     func createDiveSite(sample: String) throws {
         let state = try #require(Samples.createDiveSite[sample] ?? Samples.createDiveSiteVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { CreateDiveSiteView(state: state) }, size: Self.siteSize, named: sample,
-            precision: Snapshots.barButtons)
+            of: NavigationStack { CreateDiveSiteView(state: state) }, size: Self.siteSize, named: sample)
     }
 
     @Test func gearSheet() throws {
         let state = try #require(Samples.manualActivityVariants["full"])
         assertAppSnapshot(
-            of: GearFieldSheet(field: state.gear), size: CGSize(width: 393, height: 500), named: "full",
-            precision: Snapshots.barButtons)
+            of: GearFieldSheet(field: state.gear), size: CGSize(width: 393, height: 500), named: "full")
     }
 
     @Test(arguments: ["", "gravel", "zzz"])
     func typeSheet(query: String) throws {
         let state = try #require(Samples.manualActivityVariants["full"])
         assertAppSnapshot(
-            of: ActivityTypeSheet(field: state.type, query: query), named: query.isEmpty ? "all" : query,
-            precision: Snapshots.barButtons)
+            of: ActivityTypeSheet(field: state.type, query: query), named: query.isEmpty ? "all" : query)
     }
 
     @Test func everySampleHasASnapshot() {

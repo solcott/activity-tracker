@@ -1,6 +1,14 @@
 package io.github.solcott.activitytracker.data.export
 
 import co.touchlab.kermit.Logger
+import com.github.michaelbull.retry.instruction.ContinueRetrying
+import com.github.michaelbull.retry.instruction.RetryAfter
+import com.github.michaelbull.retry.policy.RetryPolicy
+import com.github.michaelbull.retry.policy.binaryExponentialBackoff
+import com.github.michaelbull.retry.policy.plus
+import com.github.michaelbull.retry.policy.stopAtAttempts
+import com.github.michaelbull.retry.policy.stopIf
+import com.github.michaelbull.retry.retry
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.SourceFile
@@ -41,7 +49,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -387,24 +394,26 @@ class DataExporter(
 
     private suspend fun skip(id: String, item: DataExportItemEntity, reason: String) = dao.skip(id, item.kind, item.place, item.key, reason)
 
-    /** [block], tried again after a failure that may pass (with backoff); null when every try failed. */
-    @Suppress("ReturnCount") // A result, the last try failing, then nothing.
-    private suspend fun <T> withRetries(block: suspend () -> T): T? {
-        var wait = FIRST_RETRY
-        repeat(TRIES) { attempt ->
-            val result = runSuspendCatching { block() }
-            result.exceptionOrNull()?.let { if (it is BlobUnavailableException || it is NoSpaceException) throw it }
-            result.getOrNull()?.let {
-                return it
-            }
-            if (attempt == TRIES - 1) return null
-            val error = result.exceptionOrNull()
-            val retryAfter = (error as? XrpcException)?.retryAfter?.let { it - clock.now() }
-            delay(maxOf(wait, retryAfter ?: wait))
-            wait *= 2
-        }
-        return null
+    /**
+     * [block], tried again after a failure that may pass, [TRIES] times in all, waiting [FIRST_RETRY] doubling between tries or until the
+     * server's `Retry-After` when that's later; null when every try failed. A blob that can't be read and a missing space fail at once.
+     */
+    private suspend fun <T> withRetries(block: suspend () -> T): T? = runSuspendCatching {
+        retry(retryPolicy) { block() }
     }
+        .onFailure { if (it.failsAtOnce()) throw it }
+        .getOrNull()
+
+    private val retryPolicy: RetryPolicy<Throwable> =
+        stopAtAttempts<Throwable>(TRIES) +
+            stopIf { it.failure.failsAtOnce() } +
+            binaryExponentialBackoff(min = FIRST_RETRY.inWholeMilliseconds, max = Long.MAX_VALUE) +
+            RetryPolicy { attempt ->
+                val wait = (attempt.failure as? XrpcException)?.retryAfter?.let { it - clock.now() }?.inWholeMilliseconds
+                if (wait != null && wait > 0) RetryAfter(wait) else ContinueRetrying
+            }
+
+    private fun Throwable.failsAtOnce() = this is BlobUnavailableException || this is NoSpaceException
 
     private class ListingFailedException(place: String) : Exception("Couldn't list the athlete's records at $place")
 

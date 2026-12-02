@@ -83,7 +83,7 @@ struct PostsSnapshotTests {
     @Test(arguments: sheets)
     func quoteSheet(sample: String) throws {
         let fields = try #require(Samples.quoteSheet[sample])
-        assertAppSnapshot(of: QuoteSheet(fields: fields), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: QuoteSheet(fields: fields), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

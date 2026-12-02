@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.visibility
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -9,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
  * What the visibility choices say that follows a rule (`VisibilityFields`), chosen here for the shared and the native UI
  * (dev/shared-display-text).
  */
+@Suppress("TooManyFunctions") // One function per thing the visibility pickers say, shared by both UIs.
 object VisibilityTexts {
     /** A detail category's name as its picker shows it: cadence alone when the fields hold no running form, else its usual name. */
     fun categoryName(fields: VisibilityFields, category: String): AppText =
@@ -31,6 +34,36 @@ object VisibilityTexts {
      */
     fun followersNote(selected: String?, approvesFollowers: Boolean): AppText? =
         if (selected == Visibility.FOLLOWERS && !approvesFollowers) AppText.named("visibility_followers_open_note") else null
+
+    /** What [visibility] means as a line under its choice: who that is, following [approvesFollowers] for Followers. */
+    fun line(visibility: String, approvesFollowers: Boolean): AppText =
+        AppText.named(
+            when (Visibility.known(visibility)) {
+                Visibility.PUBLIC -> "visibility_public_line"
+                Visibility.FOLLOWERS -> if (approvesFollowers) "visibility_followers_approved_line" else "visibility_followers_line"
+                Visibility.MUTUALS -> "visibility_mutuals_line"
+                else -> "visibility_self_line"
+            },
+        )
+
+    /**
+     * The audiences as a list of choices (`ChoiceOption`, DESIGN.md "Choices in a strip"): every one of [Visibility.all], each with who
+     * that is, those wider than [cap] unavailable for [cappedReason]. Keys are `Visibility` values.
+     */
+    fun options(approvesFollowers: Boolean, cap: String? = null, cappedReason: AppText? = null): List<ChoiceOption> =
+        Visibility.all.map { visibility ->
+            val capped = cap != null && !Visibility.isNoWiderThan(visibility, Visibility.known(cap))
+            ChoiceOption(visibility, LabelText.visibility(visibility), line(visibility, approvesFollowers), cappedReason.takeIf { capped })
+        }
+
+    /**
+     * Under a choice of [selected], as an explanation: that anyone can follow the athlete, then, under More, how to choose who; null unless
+     * [followersNote] would say it.
+     */
+    fun followersExplanation(selected: String?, approvesFollowers: Boolean): ExplanationText? =
+        followersNote(selected, approvesFollowers)?.let {
+            ExplanationText(AppText.named("visibility_followers_open_line"), AppText.named("visibility_followers_open_more"))
+        }
 
     /** The note under the activity's visibility: what the tiers mean while it can be chosen, else why it can't ([lockedNote]). */
     fun activityNote(fields: VisibilityFields): AppText =

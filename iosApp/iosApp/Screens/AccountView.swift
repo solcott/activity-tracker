@@ -17,6 +17,8 @@ struct AccountView: View {
     var body: some View {
         List {
             Section {
+                AccountHeader(avatar: state.avatar, name: state.accountName, handle: state.handle)
+                    .accessibilityElement(children: .combine)
                 AppListRow(Text(.accountHandle), summary: Text(verbatim: state.handle))
                 AppListRow(Text(.accountDid), summary: Text(verbatim: state.did)) {
                     AppSecondaryButton(AccountTexts.shared.didCopy(copied: copied), small: true) {
@@ -34,7 +36,7 @@ struct AccountView: View {
                 SectionHeader(Text(.accountSectionSignIn))
             }
             Section {
-                Text(.accountManagedByServer(state.pdsHost))
+                Explanation(AccountTexts.shared.managedExplanation(pdsHost: state.pdsHost))
             } header: {
                 SectionHeader(Text(.accountSectionManaged))
             }
@@ -108,6 +110,9 @@ struct AccountView: View {
         let export = state.export
         let lines = AccountTexts.shared.exportLines(export: export)
         return VStack(alignment: .leading, spacing: 8) {
+            if let explanation = AccountTexts.shared.exportExplanation(export: export) {
+                Explanation(explanation)
+            }
             if let running = export as? DataExportStatus.Running {
                 HStack(spacing: 12) {
                     AppProgress()

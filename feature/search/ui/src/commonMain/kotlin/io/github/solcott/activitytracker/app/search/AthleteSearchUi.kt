@@ -27,18 +27,27 @@ import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseScreen
+import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
-import io.github.solcott.activitytracker.app.ui.AccountRow
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
+import io.github.solcott.activitytracker.app.ui.LocalClock
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
+import io.github.solcott.activitytracker.app.ui.PeopleCard
+import io.github.solcott.activitytracker.app.ui.PersonFollowButton
+import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.SearchField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
-import io.github.solcott.activitytracker.app.ui.pagedRows
+import io.github.solcott.activitytracker.app.ui.errorItem
+import io.github.solcott.activitytracker.app.ui.pagedPeople
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.search_label
@@ -85,7 +94,8 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
             SearchField(
                 state.query,
                 stringResource(Res.string.search_label),
-                Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                // Full width of the readable column, aligned with the mode buttons and the cards; a text field alone keeps its own width.
+                Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
                 autoFocus = true,
             )
             ReadableList(listState, Modifier.fillMaxSize(), minSidePadding = 0.dp) { listPadding ->
@@ -94,14 +104,27 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
                     state = listState,
                     contentPadding = listPadding + PaddingValues(bottom = 8.dp),
                 ) {
-                    pagedRows(
-                        state.results,
-                        UiError.Kind.SearchAthletes,
-                        onRetry = { state.eventSink(AthleteSearchEvent.Retry) },
-                        key = { it.did.value },
-                        empty = state.empty(),
-                    ) { account ->
-                        AccountRow(account, onClick = { state.eventSink(AthleteSearchEvent.Open(account.did)) })
+                    errorItem(state.actionError, key = "action-error")
+                    if (state.showsRecent) {
+                        item(key = "recent") { Recent(state) }
+                    } else {
+                        pagedPeople(
+                            state.results,
+                            state.sections,
+                            UiError.Kind.SearchAthletes,
+                            onRetry = { state.eventSink(AthleteSearchEvent.Retry) },
+                            empty = state.empty(),
+                        ) { account ->
+                            PersonRow(
+                                account,
+                                onClick = { state.eventSink(AthleteSearchEvent.Open(account.did)) },
+                                // You follow and Others don't say who's a mutual or follows back; the badge does.
+                                badge = PeopleTexts.searchBadge(account, state.follows.viewer),
+                                activity = PeopleTexts.latestActivity(account, LocalClock.current.now(), LocalUnitSystem.current),
+                            ) {
+                                PersonFollowButton(account, state.follows)
+                            }
+                        }
                     }
                     AthleteSearchTexts.prompt(state)?.let { prompt -> item { Message(prompt.string()) } }
                 }
@@ -133,6 +156,29 @@ private fun BrowseMode(state: AthleteSearchState, screen: Screen, modifier: Modi
         }
     }
     CircuitContent(screen, modifier = modifier, navigator = navigator)
+}
+
+/**
+ * The recent searches before typing (graph/recent-searches): person rows without an activity line under Recent with Clear, each with its
+ * remove.
+ */
+@Composable
+private fun Recent(state: AthleteSearchState) {
+    PeopleCard(
+        AthleteSearchTexts.recent.string(),
+        state.recent,
+        trailing = {
+            AppTextButton(onClick = { state.eventSink(AthleteSearchEvent.ClearRecent) }) { Text(AthleteSearchTexts.clearRecent.string()) }
+        },
+    ) { account ->
+        PersonRow(account, onClick = { state.eventSink(AthleteSearchEvent.Open(account.did)) }) {
+            AppIconButton(
+                AppIcon.Close,
+                AthleteSearchTexts.removeRecent(account).string(),
+                onClick = { state.eventSink(AthleteSearchEvent.RemoveRecent(account.did)) },
+            )
+        }
+    }
 }
 
 /** What the results say when empty: that nothing matched; none before a query, which shows the prompt instead. */

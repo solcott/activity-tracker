@@ -45,14 +45,13 @@ import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.AvatarFrame
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
-import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -73,7 +72,6 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.visibilityScopeLabel
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_approve_followers
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_approve_followers_help
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_description
@@ -123,17 +121,10 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.signInAgainNotice?.let { notice ->
-                    ErrorText(notice.error)
-                    if (notice.offersSignInAgain) {
-                        AppSecondaryButton(onClick = { state.eventSink(EditProfileEvent.SignInAgain) }) {
-                            Text(stringResource(Res.string.action_sign_in_again))
-                        }
-                    }
-                }
+                state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
                 IdentityCard(state)
                 DetailsCard(state)
-                AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+                AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }
             }
         }
     }
@@ -359,10 +350,12 @@ private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modif
             state.approveFollowers,
             { state.eventSink(EditProfileEvent.ApproveFollowersChanged(it)) },
             enabled = state.loaded && !state.saving,
-            placement = HighlightPlacement.Bleed,
+            // The card's first row fills it on hover (DESIGN.md "Card rows").
+            placement = HighlightPlacement.Fill,
         )
         Text(
             stringResource(Res.string.edit_profile_approve_followers_help),
+            Modifier.padding(bottom = 12.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

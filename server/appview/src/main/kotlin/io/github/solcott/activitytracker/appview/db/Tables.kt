@@ -491,19 +491,11 @@ object Paths : BoxedLineTable("paths") {
      */
     val terrainComplete = bool("terrain_complete").default(false)
 
-    /** Its record's official description (segments/path-media), cleaned, with its credit; null for none. */
-    val description = text("description").nullable()
-    val descriptionAttribution = varchar("description_attribution", 1000).nullable()
-    val descriptionLicense = varchar("description_license", 64).nullable()
     /**
-     * Its record's official photo's blob CID, in the importer's repo (segments/path-media), and its alt, size and credit; null for none.
+     * Its record's official description, cleaned, and photo, its blob in the importer's repo, each with its credit (segments/path-media);
+     * null for none.
      */
-    val photoCid = varchar("photo_cid", 255).nullable()
-    val photoAlt = varchar("photo_alt", 1000).nullable()
-    val photoWidth = integer("photo_width").nullable()
-    val photoHeight = integer("photo_height").nullable()
-    val photoAttribution = varchar("photo_attribution", 1000).nullable()
-    val photoLicense = varchar("photo_license", 64).nullable()
+    val media = OfficialMediaColumns(this)
     override val primaryKey = PrimaryKey(uri)
 }
 
@@ -556,15 +548,7 @@ object PathSectionMedia : Table("path_section_media") {
     val pathUri = varchar("path_uri", 512)
     val sectionOrder = integer("section_order")
     val authorDid = varchar("author_did", 255)
-    val description = text("description").nullable()
-    val descriptionAttribution = varchar("description_attribution", 1000).nullable()
-    val descriptionLicense = varchar("description_license", 64).nullable()
-    val photoCid = varchar("photo_cid", 255).nullable()
-    val photoAlt = varchar("photo_alt", 1000).nullable()
-    val photoWidth = integer("photo_width").nullable()
-    val photoHeight = integer("photo_height").nullable()
-    val photoAttribution = varchar("photo_attribution", 1000).nullable()
-    val photoLicense = varchar("photo_license", 64).nullable()
+    val media = OfficialMediaColumns(this)
     override val primaryKey = PrimaryKey(pathUri, sectionOrder)
 }
 

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.activity
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import kotlin.math.roundToLong
 
@@ -8,6 +9,5 @@ import kotlin.math.roundToLong
  * lap table and the feed card's splits both read it; null with neither. TCX laps carry speed only in the optional LX extension, so most of
  * theirs come from distance and time.
  */
-fun Lap.averageSpeed(): Long? = avgSpeed?.toLong() ?: distance?.let { (it * MM_PER_M / (moving ?: elapsed).coerceAtLeast(1)).roundToLong() }
-
-private const val MM_PER_M = 1000.0
+fun Lap.averageSpeed(): Long? =
+    avgSpeed?.toLong() ?: distance?.let { (it.toDouble() * MM_PER_M / (moving ?: elapsed).coerceAtLeast(1)).roundToLong() }

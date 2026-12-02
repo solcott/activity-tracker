@@ -4,7 +4,6 @@ import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
-import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.Location
@@ -86,26 +85,8 @@ internal fun followShownTo(viewer: Did?, other: Column<String>): Op<Boolean> = e
 
 /**
  * [viewer]'s follow of [did], effective or not, and whether it still waits for [did]'s approval; and [did]'s follow of [viewer], only when
- * effective, so a client can skip a `mutuals` read the PDS would refuse.
+ * effective, so a client can skip a `mutuals` read the PDS would refuse. It is one account's [viewerStates], so a list row matches
+ * getProfile; empty on the viewer's own profile.
  */
-internal fun JdbcTransaction.viewerState(viewer: String, did: String): ProfileViewerState {
-    val following =
-        Follows.select(Follows.uri)
-            .where { (Follows.authorDid eq viewer) and (Follows.subjectDid eq did) }
-            .firstOrNull()
-            ?.let { AtUri(it[Follows.uri]) }
-    val followedBy =
-        Follows.select(Follows.uri)
-            .where { effectivelyFollows(stringParam(did), stringParam(viewer)) }
-            .firstOrNull()
-            ?.let { AtUri(it[Follows.uri]) }
-    // A block leaves the follow records in place, but neither one counts or waits for approval while it holds.
-    val blocked = isBlocked(viewer, did)
-    return ProfileViewerState(
-        following = following,
-        followRequested = (following != null && !blocked && !follows(viewer, did)).takeIf { it },
-        followedBy = followedBy,
-        blocking = ownBlock(viewer, did)?.let(::AtUri),
-        muting = ownMute(viewer, did)?.let(::AtUri),
-    )
-}
+internal fun JdbcTransaction.viewerState(viewer: String, did: String): ProfileViewerState =
+    viewerStates(Did(viewer), listOf(did))[did] ?: ProfileViewerState()

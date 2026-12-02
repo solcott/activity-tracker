@@ -243,9 +243,9 @@ data class PathState(
     val searchable: Boolean
         get() = options.searchable
 
-    /** The sport chips' groups after All; empty when the chips don't show. A copy, for Swift. */
-    val sports: List<String>
-        get() = options.sports.toList()
+    /** The sport chips: All sports, then each group; empty when the chips don't show. A copy, for Swift. */
+    val sportOptions: List<SportOption>
+        get() = if (options.sports.isEmpty()) emptyList() else (listOf(null) + options.sports).map(::SportOption)
 
     /** The difficulty choices; empty when the filter doesn't show. */
     val levels: List<LevelOption>
@@ -266,6 +266,8 @@ data class PathState(
     /** Whether any filter is chosen (the iOS menu's filled icon). */
     val filtersActive: Boolean
         get() = filter.active
+
+    fun isChosen(sport: SportOption): Boolean = sport.sport == this.sport
 
     fun isChosen(level: LevelOption): Boolean = level.rating in filter.levels
 
@@ -298,7 +300,7 @@ data class PathState(
     /** [option]'s name, in the athlete's units. */
     fun lengthText(option: LengthOption): AppText = PathTexts.length(option, units)
 
-    fun sportEvent(sport: String?): PathEvent = PathEvent.SportChanged(sport)
+    fun sportEvent(sport: SportOption): PathEvent = PathEvent.SportChanged(sport.sport)
 
     fun levelEvent(level: LevelOption): PathEvent = PathEvent.ToggleLevel(level)
 

@@ -5,6 +5,9 @@ import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.chart.BandStop
 import io.github.solcott.activitytracker.data.chart.ChartAxis
+import io.github.solcott.activitytracker.data.chart.ChartBreakLabel
+import io.github.solcott.activitytracker.data.chart.ChartBreakLabels
+import io.github.solcott.activitytracker.data.chart.PixelSpan
 import io.github.solcott.activitytracker.data.chart.nearestIndexBy
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
@@ -35,6 +38,22 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @Immutable data class ChartSpan(val from: Double, val to: Double, val rating: TrailRating?, val selected: Boolean = false)
 
+/**
+ * A stretch of a [LineChart]'s x, from [from] to [to], where its line breaks: drawn as a faint hatched band with its [label] at its top
+ * ("Paused 4:12", "No heart rate"), or one label for a cluster of bands too close to label apart ([LineChart.breakCluster]), and [readout]
+ * read out while the scrub is inside it ("Paused 4:12 · 56:20–1:00:32"). [paused] when the recorder was paused, not a channel missing, and
+ * [seconds] how long it lasted: a pause's own length, which a cluster's label adds up.
+ */
+@Immutable
+data class ChartBreakMark(
+    val from: Double,
+    val to: Double,
+    val label: AppText,
+    val readout: AppText,
+    val paused: Boolean,
+    val seconds: Int = (to - from).toInt(),
+)
+
 /** A labelled place on a [LineChart]'s axis: [value] on the axis and its [label]. */
 @Immutable data class ChartTick(val value: Double, val label: AppText)
 
@@ -47,10 +66,12 @@ import kotlinx.collections.immutable.toImmutableList
  * (the elevation behind an effort line, already scaled onto this chart's axis by [backdropOf]), [others] lines on its scale, its [marks],
  * and whether it is filled from the line up to the top ([fillAbove], a dive's depth) rather than down to the bottom, and the [spans] marked
  * along it. A chart drawn with its larger values lower (a pace, the faster at the top) is plotted negated, on an axis [ChartAxis.of] chose
- * inverted, its labels reading the values unnegated. A UI only lays it out.
+ * inverted, its labels reading the values unnegated. Its [breaks] are where its line breaks, labelled (feed/activity-page-layout). A UI
+ * only lays it out.
  */
 @Immutable
-@Suppress("LongParameterList") // A chart's data, its axes' ticks and its texts.
+// A chart's data, its axes' ticks and its texts, and an accessor for each list Swift reads by index.
+@Suppress("LongParameterList", "TooManyFunctions")
 class LineChart(
     val points: ImmutableList<LinePoint>,
     val xMin: Double,
@@ -69,6 +90,7 @@ class LineChart(
     val marks: ImmutableList<ChartMark> = persistentListOf(),
     val fillAbove: Boolean = false,
     val spans: ImmutableList<ChartSpan> = persistentListOf(),
+    val breaks: ImmutableList<ChartBreakMark> = persistentListOf(),
 ) {
     init {
         require(points.size >= 2) { "a line needs two points" }
@@ -120,6 +142,31 @@ class LineChart(
     /** The [index]th stretch. */
     fun spanAt(index: Int): ChartSpan = spans[index]
 
+    /** How many bands mark where the line breaks. */
+    val breakCount: Int
+        get() = breaks.size
+
+    /** The [index]th break. */
+    fun breakAt(index: Int): ChartBreakMark = breaks[index]
+
+    /** The index of the break [x] is inside, or -1 when it's in none: the scrub reads that break's readout there. */
+    fun breakIndexAt(x: Double): Int = breaks.indexOfFirst { x >= it.from && x <= it.to }
+
+    /** The one label over breaks [first] to [last], clustered because they're too close to label apart ([ChartTexts.breakCluster]). */
+    fun breakCluster(first: Int, last: Int): AppText = ChartTexts.breakCluster(breaks.subList(first, last + 1))
+
+    /**
+     * Where the labels over the breaks go, the breaks drawn at [bandsPx] (in order, left to right) with their labels [labelWidths] wide and
+     * the label of a cluster of breaks [first] to [last] ([breakCluster]) [clusterWidth] wide ([ChartBreakLabels.place]), for the native
+     * chart, which measures the text it draws.
+     */
+    fun breakLabels(
+        bandsPx: List<PixelSpan>,
+        labelWidths: List<Float>,
+        gapPx: Float,
+        clusterWidth: (first: Int, last: Int) -> Float,
+    ): List<ChartBreakLabel> = ChartBreakLabels.place(labelWidths, bandsPx, gapPx, clusterWidth)
+
     /** The selected stretch, if one is. */
     val selectedSpan: ChartSpan?
         get() = spans.firstOrNull { it.selected }
@@ -144,6 +191,7 @@ class LineChart(
             marks,
             fillAbove,
             spans.toImmutableList(),
+            breaks,
         )
 
     /** The label of the tick in [ticks] at [value], or null when none is there. */
@@ -172,6 +220,7 @@ class LineChart(
             others: List<ChartLine> = emptyList(),
             marks: List<ChartMark> = emptyList(),
             fillAbove: Boolean = false,
+            breaks: List<ChartBreakMark> = emptyList(),
         ): LineChart =
             LineChart(
                 points = points.toImmutableList(),
@@ -190,6 +239,7 @@ class LineChart(
                 others = others.toImmutableList(),
                 marks = marks.toImmutableList(),
                 fillAbove = fillAbove,
+                breaks = breaks.toImmutableList(),
             )
 
         /**

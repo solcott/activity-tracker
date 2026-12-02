@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -255,14 +254,12 @@ fun <E : Any> RankBoardScreen(
     top: LazyListScope.() -> Unit = {},
     row: @Composable (E) -> Unit,
 ) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, entries.canLoadMore, onLoadMore)
-
     ListScreen(
         title = title,
         onBack = onBack,
         modifier = modifier,
-        listState = listState,
+        canLoadMore = entries.canLoadMore,
+        onLoadMore = onLoadMore,
         verticalPadding = verticalPadding,
         header = header,
         bottomBar = { OwnPlaceBar(ownPlace) },

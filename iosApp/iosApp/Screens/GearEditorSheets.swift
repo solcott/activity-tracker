@@ -25,7 +25,7 @@ struct TypeChoiceSheet: View {
             list
                 .navigationTitle(choice == .sports ? Text(.gearSportsChoose) : Text(.gearDefaultFor))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .appToolbar {
                     ToolbarItem(placement: .confirmationAction) { Button(.gearSportsDone) { dismiss() } }
                 }
         }

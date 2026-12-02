@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.activity
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
@@ -64,9 +65,7 @@ internal fun polylineEnds(line: List<GeoPoint>, altitude: List<Int?>): ActivityE
     val (startLat, startLon) = line.first()
     val (endLat, endLon) = line.last()
     return ActivityEnds(
-        EndPoint(startLat, startLon, altitude.firstOrNull { it != null }?.let { it / CM_PER_M }),
-        EndPoint(endLat, endLon, altitude.lastOrNull { it != null }?.let { it / CM_PER_M }),
+        EndPoint(startLat, startLon, altitude.firstOrNull { it != null }?.let { it.toDouble() / CM_PER_M }),
+        EndPoint(endLat, endLon, altitude.lastOrNull { it != null }?.let { it.toDouble() / CM_PER_M }),
     )
 }
-
-private const val CM_PER_M = 100.0

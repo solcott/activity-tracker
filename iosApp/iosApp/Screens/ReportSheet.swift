@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The report sheet drawn natively (moderation/reports), from the report sub-screen's states the presenter host runs: the reasons as rows
-/// with the chosen one checked, the note (required for Other, at most its limit), what moderators may see, and Cancel and Send in its own
-/// bar, with the failure under the note; once sent, the thanks, Block offered when the author isn't blocked already, and Done. Every word
-/// and condition is Kotlin's (`ReportTexts`, `ReportState`), shared with the Compose sheet.
+/// The report sheet drawn natively (moderation/reports), from the report sub-screen's states the presenter host runs: a failed Send's
+/// error first, then the reasons as a choice list, each with what it covers, the note (required for Other, at most its limit) and what
+/// moderators may see, kept in view, with Cancel and Send in its own bar; once sent, the thanks, what happens next (numbered when there's
+/// more than one step), then, when Block is offered, a card asking "Stop seeing Bob?" with what blocking does and Done beside the
+/// destructive Block, else Done. Every word and condition is Kotlin's (`ReportTexts`, `ReportState`), shared with the Compose sheet.
 ///
 /// A page shows it with `reporting(_:)`, which asks the host for the sub-screen.
 struct ReportSheet: View {
@@ -26,7 +27,7 @@ struct ReportSheet: View {
             }
             .navigationTitle(Text(ReportTexts.shared.title(authorName: state.authorName)))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { bar }
+            .appToolbar { bar }
         }
     }
 
@@ -34,9 +35,14 @@ struct ReportSheet: View {
 
     private var form: some View {
         Form {
+            // A failed Send says so first, under the bar, where it's in view at any height and above the keyboard.
+            FormErrorSection(state.error)
             Section {
-                ForEach(ReportTexts.shared.reasons.elements(as: ReportReasonChoice.self), id: \.reason) { choice in
-                    reasonRow(choice)
+                ChoiceList(
+                    Text(ReportTexts.shared.reasonPrompt), options: ReportTexts.shared.reasonOptions,
+                    selected: state.chosenReasonKey ?? "", enabled: !state.sending
+                ) { key in
+                    if let event = ReportTexts.shared.pick(key: key) { send(event) }
                 }
             } header: {
                 SectionHeader(Text(ReportTexts.shared.reasonPrompt))
@@ -45,25 +51,10 @@ struct ReportSheet: View {
                 AppTextField(label: ReportTexts.shared.note(state: state), model: note, state: state.note, layout: .multiline)
                     .disabled(state.sending)
             } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let error = state.error {
-                        ErrorMessage(error, layout: .row)
-                    }
-                    Text(ReportTexts.shared.privateNote)
-                }
+                // What moderators may see stays in view: a privacy fact the athlete decides with.
+                Text(ReportTexts.shared.privateNote)
             }
         }
-    }
-
-    /// A reason, checked once chosen; a tap chooses it, as the shared sheet's chip does.
-    private func reasonRow(_ choice: ReportReasonChoice) -> some View {
-        let chosen = state.chose(choice: choice)
-        return AppCheckRow(checked: chosen) {
-            send(ReportEvent.PickReason(reason: choice.reason))
-        } label: {
-            Text(choice.label)
-        }
-        .disabled(state.sending)
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
@@ -82,18 +73,71 @@ struct ReportSheet: View {
     // MARK: Sent
 
     private var thanks: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(ReportTexts.shared.thanksTitle).font(.title2.weight(.semibold))
-            Text(ReportTexts.shared.thanksMessage).foregroundStyle(.secondary)
-            Spacer().frame(height: 8)
-            if state.offerBlock {
-                AppSecondaryButton(ReportTexts.shared.blockOffer(authorName: state.authorName)) { send(ReportEvent.Block.shared) }
-                    .frame(maxWidth: .infinity)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(ReportTexts.shared.thanksTitle)
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(Text(ReportTexts.shared.nextTitle))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    AppCard { steps }
+                }
+                if state.offerBlock {
+                    blockOffer
+                } else {
+                    AppButton(ReportTexts.shared.done, wide: true) { send(ReportEvent.Close.shared) }
+                }
             }
-            AppButton(.actionDone) { send(ReportEvent.Close.shared) }.frame(maxWidth: .infinity)
+            .padding(16)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    /// What happens next: one step as a plain sentence, two or more as numbered rows.
+    @ViewBuilder private var steps: some View {
+        let steps = ReportTexts.shared.nextSteps(state: state).elements(as: (any AppText).self)
+        if steps.count == 1, let step = steps.first {
+            Text(step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    NumberedRow(index + 1) {
+                        Text(step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The offer to block the author: "Stop seeing Bob?", what blocking does, and Done beside the destructive Block, which the host
+    /// confirms.
+    private var blockOffer: some View {
+        AppCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ReportTexts.shared.blockTitle(authorName: state.authorName))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(ReportTexts.shared.blockEffect).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        blockButtons
+                    }
+                    VStack(alignment: .trailing, spacing: 8) { blockButtons }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    @ViewBuilder private var blockButtons: some View {
+        AppSecondaryButton(ReportTexts.shared.done) { send(ReportEvent.Close.shared) }
+        AppDestructiveButton(ReportTexts.shared.blockOffer(authorName: state.authorName)) { send(ReportEvent.Block.shared) }
     }
 
     private func send(_ event: any ReportEvent) {
@@ -103,74 +147,29 @@ struct ReportSheet: View {
 
 extension View {
     /// A page's `Reporting` drawn natively (moderation/reports): the report sheet while it is open, run by the presenter host as the page's
-    /// sub-screen, and the Block confirmation once its offer is taken. Any native page carrying `Reporting` adds it (the profile, a post's
-    /// page or card), and opens the sheet by sending `ReportingEvent.Open`, which Kotlin builds.
+    /// sub-screen, and the Block confirmation once its offer is taken and the sheet has gone (`subScreenSheet`). Any native page carrying
+    /// `Reporting` adds it (the profile, a post's page or card), and opens the sheet by sending `ReportingEvent.Open`, which Kotlin builds.
     func reporting(_ reporting: Reporting) -> some View {
-        modifier(ReportingModifier(reporting: reporting))
-    }
-}
-
-/// Shows a `Reporting`'s sheet and confirmation. The sheet keeps drawing the screen it opened with while it slides away after the page
-/// cleared it, and once it has gone the sub-screen is closed in the host, so the next one opens afresh (dev/presenter-host). The Block
-/// confirmation waits for the sheet to go: an alert doesn't present over a sheet that is still dismissing.
-private struct ReportingModifier: ViewModifier {
-    let reporting: Reporting
-    @Environment(\.hostRecord) private var record
-    /// The screen the sheet shows, from when the page opens it until the sheet has gone.
-    @State private var shown: ReportScreen?
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: reporting.sheet != nil, initial: true) {
-                if let sheet = reporting.sheet { shown = sheet }
-            }
-            .sheet(isPresented: presented, onDismiss: closed) {
-                if let record, let screen = shown ?? reporting.sheet {
-                    SubScreenView(record, screen: screen, outerEvent: outer) { (state: ReportState) in
-                        ReportSheet(state: state)
+        subScreenSheet(
+            reporting.sheet,
+            closed: { reporting.eventSink(ReportingEvent.Sheet(event: ReportOuterEvent.Closed.shared)) },
+            outerEvent: { event in
+                if let event = event as? ReportOuterEvent { reporting.eventSink(ReportingEvent.Sheet(event: event)) }
+            },
+            content: { (state: ReportState) in ReportSheet(state: state) },
+            question: SubScreenQuestion(
+                title: Text(reporting.confirmBlock.map { ReportTexts.shared.blockConfirmTitle(offer: $0) } ?? ReportTexts.shared.block),
+                asked: reporting.confirmBlock != nil,
+                dismissed: { reporting.eventSink(ReportingEvent.ConfirmBlock(confirmed: false)) },
+                actions: {
+                    Button(role: .destructive) {
+                        reporting.eventSink(ReportingEvent.ConfirmBlock(confirmed: true))
+                    } label: {
+                        Text(ReportTexts.shared.block)
                     }
-                }
-            }
-            .alert(
-                Text(reporting.confirmBlock.map { ReportTexts.shared.blockConfirmTitle(offer: $0) } ?? ReportTexts.shared.block),
-                isPresented: confirming
-            ) {
-                Button(role: .destructive) {
-                    reporting.eventSink(ReportingEvent.ConfirmBlock(confirmed: true))
-                } label: {
-                    Text(ReportTexts.shared.block)
-                }
-                Button(.actionCancel, role: .cancel) { reporting.eventSink(ReportingEvent.ConfirmBlock(confirmed: false)) }
-            } message: {
-                Text(ReportTexts.shared.blockConfirmMessage)
-            }
-    }
-
-    /// Open while the page holds a sheet, in a page the host draws. A swipe down tells the page the sheet closed, as the shared sheet does.
-    private var presented: Binding<Bool> {
-        .shown(record != nil && reporting.sheet != nil) {
-            reporting.eventSink(ReportingEvent.Sheet(event: ReportOuterEvent.Closed.shared))
-        }
-    }
-
-    private var confirming: Binding<Bool> {
-        // A tap on either button answers already; this is for the alert going some other way.
-        .shown(reporting.confirmBlock != nil && shown == nil) {
-            reporting.eventSink(ReportingEvent.ConfirmBlock(confirmed: false))
-        }
-    }
-
-    private func outer(_ event: any SubCircuitOuterEvent) {
-        if let event = event as? ReportOuterEvent {
-            reporting.eventSink(ReportingEvent.Sheet(event: event))
-        }
-    }
-
-    private func closed() {
-        if let record, let shown {
-            record.sub(screen: shown, outerEventSink: { _ in }).close()
-        }
-        shown = nil
+                    Button(.actionCancel, role: .cancel) { reporting.eventSink(ReportingEvent.ConfirmBlock(confirmed: false)) }
+                },
+                message: { Text(ReportTexts.shared.blockConfirmMessage) }))
     }
 }
 

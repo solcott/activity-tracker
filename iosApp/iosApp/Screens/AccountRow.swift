@@ -69,3 +69,25 @@ struct LikersList: View {
         }
     }
 }
+
+/// The signed-in account at the top of Settings and of Account: the avatar, the display name (or handle) over the `@handle`, and any
+/// line under them (Settings' "sign in again").
+struct AccountHeader: View {
+    let avatar: String?
+    let name: String
+    let handle: String
+    var summary: (any AppText)?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Avatar(url: avatar, name: name, size: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: name).font(.headline)
+                Text(LabelText.shared.handle(handle: handle)).font(.subheadline).foregroundStyle(.secondary)
+                if let summary {
+                    Text(summary).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}

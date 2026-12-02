@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.report
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import kotlinx.collections.immutable.ImmutableList
@@ -13,6 +14,10 @@ import kotlinx.collections.immutable.toImmutableList
 data class ReportReasonChoice(val reason: ReportReason) {
     val label: AppText
         get() = ReportTexts.reason(reason)
+
+    /** What the reason covers, in one line under its name. */
+    val description: AppText
+        get() = ReportTexts.reasonDescription(reason)
 }
 
 /**
@@ -34,6 +39,16 @@ object ReportTexts {
     val reasons: ImmutableList<ReportReasonChoice>
         get() = ReportReason.entries.map(::ReportReasonChoice).toImmutableList()
 
+    /**
+     * Every reason as the sheet's choice list draws it (DESIGN.md "Choices in a strip"): its name and what it covers. Keys are
+     * `ReportReason` names; [ReportState.chosenReasonKey] is the chosen one's, and [pick] turns a key back into the event.
+     */
+    val reasonOptions: List<ChoiceOption>
+        get() = reasons.map { ChoiceOption(it.reason.name, it.label, it.description) }
+
+    /** What choosing the reason option [key] sends; null for a key that names no reason. */
+    fun pick(key: String): ReportEvent? = ReportReason.entries.find { it.name == key }?.let(ReportEvent::PickReason)
+
     fun reason(reason: ReportReason): AppText =
         AppText.named(
             when (reason) {
@@ -43,6 +58,19 @@ object ReportTexts {
                 ReportReason.HARASSMENT -> "report_reason_harassment"
                 ReportReason.MISLEADING -> "report_reason_misleading"
                 ReportReason.OTHER -> "report_reason_other"
+            },
+        )
+
+    /** What [reason] covers, in one line under its name (moderation/reports). */
+    fun reasonDescription(reason: ReportReason): AppText =
+        AppText.named(
+            when (reason) {
+                ReportReason.SPAM -> "report_reason_spam_description"
+                ReportReason.SEXUAL -> "report_reason_sexual_description"
+                ReportReason.VIOLENCE -> "report_reason_violence_description"
+                ReportReason.HARASSMENT -> "report_reason_harassment_description"
+                ReportReason.MISLEADING -> "report_reason_misleading_description"
+                ReportReason.OTHER -> "report_reason_other_description"
             },
         )
 
@@ -66,6 +94,28 @@ object ReportTexts {
     val thanksMessage: AppText
         get() = AppText.named("report_thanks_message")
 
+    val nextTitle: AppText
+        get() = AppText.named("report_next_title")
+
+    /**
+     * What happens next, numbered, and nothing else (moderation/reports): it went to the moderators; and, for a subject that isn't public,
+     * that they open it only while it's under review, each look recorded (moderation/private-subjects).
+     */
+    fun nextSteps(state: ReportState): ImmutableList<AppText> =
+        listOfNotNull(AppText.named("report_step_sent"), AppText.named("report_step_private").takeUnless { state.subjectPublic })
+            .toImmutableList()
+
+    /** The Block offer card's title: "Stop seeing Bob?". */
+    fun blockTitle(authorName: String): AppText = AppText.named("report_block_title", AppText.written(authorName))
+
+    /** What blocking does, on the offer's card (graph/blocks). */
+    val blockEffect: AppText
+        get() = AppText.named("report_block_effect")
+
+    /** Closes the sent sheet without blocking. */
+    val done: AppText
+        get() = AppText.named("action_done")
+
     /** "Block Bob", offered once the report is sent. */
     fun blockOffer(authorName: String): AppText = AppText.named("report_block_offer", AppText.written(authorName))
 
@@ -73,8 +123,8 @@ object ReportTexts {
     fun blockConfirmTitle(offer: BlockOffer): AppText = BlockTexts.confirmTitle(AppText.written(offer.name))
 
     val blockConfirmMessage: AppText
-        get() = AppText.named("block_confirm_message")
+        get() = BlockTexts.confirmMessage
 
     val block: AppText
-        get() = AppText.named("action_block")
+        get() = BlockTexts.confirmAction
 }

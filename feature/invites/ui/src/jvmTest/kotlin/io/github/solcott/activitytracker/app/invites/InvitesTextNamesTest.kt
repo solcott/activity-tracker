@@ -14,8 +14,7 @@ class InvitesTextNamesTest {
     fun everyNameTheInvitesTextsChooseHasItsString() {
         val invite = fakeInvite()
         val texts =
-            ActivityInvitesTab.entries.flatMap { listOf(ActivityInvitesTexts.tab(it), ActivityInvitesTexts.empty(it)) } +
-                listOf(ActivityInvitesTexts.from(invite), ActivityInvitesTexts.summary(invite, UnitSystem.Metric)) +
+            listOf(ActivityInvitesTexts.from(invite), ActivityInvitesTexts.summary(invite, UnitSystem.Metric)) +
                 listOf(
                     AcceptInviteTexts.title,
                     AcceptInviteTexts.intro(invite),

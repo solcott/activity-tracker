@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStar
@@ -32,7 +33,12 @@ import kotlinx.coroutines.sync.withPermit
 
 @CircuitInject(StarredSegmentsScreen::class, SessionScope::class)
 @Composable
-fun StarredSegmentsPresenter(navigator: Navigator, stars: SegmentStars, segments: SegmentRepository): StarredSegmentsState {
+fun StarredSegmentsPresenter(
+    navigator: Navigator,
+    stars: SegmentStars,
+    segments: SegmentRepository,
+    auth: AuthRepository,
+): StarredSegmentsState {
     val pages = rememberRetained { StarPages(stars, segments) }
     val list =
         rememberRetainedPaging(StarredSegmentsScreen, idOf = StarredSegment::uri, enabled = stars.canUse) { cursor ->
@@ -74,6 +80,10 @@ fun StarredSegmentsPresenter(navigator: Navigator, stars: SegmentStars, segments
                             list.update { items -> items.filterNot { it.uri == event.uri } }
                         }
                     }
+            }
+
+            StarredSegmentsEvent.SignInAgain -> {
+                flights.launch(StarredSegmentsEvent.SignInAgain) { auth.signInAgain() }
             }
         }
     }

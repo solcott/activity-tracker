@@ -515,6 +515,13 @@ Filled in by `ios-swift-export-spike` as it runs.
 | Compose compiler, serialization | 2.5.0-Beta2 | Both ship with Kotlin and take `version.ref = "kotlin"` |
 | Compose Multiplatform | 1.12.2 (unchanged) | Its plugin accepts the beta |
 
+### On Kotlin 2.5.0 stable (2026-12-02)
+
+The toolchain moved from 2.5.0-RC2 to the 2.5.0 release with no source changes; Metro 1.6.0, KSP 2.3.14 and Compose Multiplatform 1.12.2
+are unchanged. A probe re-tested the two Swift export limits below on 2.5.0: a Kotlin enum still fails Swift's cast, both as a flow's
+element and as a collection's (`Could not cast value of type '_KotlinExistential<…>' to '…CommentAction'`), so `SwiftFlows.kt`'s
+twin flows and `elements(as:)`'s rule against enums stay. The generated Swift keeps the shape `checkSwiftExportStubs` parses.
+
 ### What the beta broke (2026-11-09)
 
 `./gradlew check` passes on every target with one source change, and running the app found a second break that `check` can't see:

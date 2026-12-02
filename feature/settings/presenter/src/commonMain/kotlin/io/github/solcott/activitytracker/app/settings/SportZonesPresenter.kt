@@ -62,7 +62,8 @@ fun SportZonesPresenter(
     val saving = flights.isRunning(SportZonesEvent.Save) || flights.isRunning(SportZonesEvent.Remove)
 
     // As saved when the form was filled, for the defaults.
-    val saved = rememberFormSeed(loaded) { form.fillOnce(it.trainingOrNone().override(sport), paceUnit) }?.trainingOrNone()
+    val saved =
+        rememberFormSeed(loaded, formIsSaveable = true) { form.fill(it.trainingOrNone().override(sport), paceUnit) }?.trainingOrNone()
 
     // Saves [transform] of the training as saved now, then leaves; once loaded, and one write at a time.
     fun write(key: SportZonesEvent, transform: (TrainingDetails) -> TrainingDetails) {
@@ -149,11 +150,8 @@ private class SportForm(
     val heartRateModel: MutableState<String>,
     val powerModel: MutableState<String>,
     val speedModel: MutableState<String>,
-    /** True once loaded, so a configuration change keeps what the athlete typed instead of reloading it. */
-    val filled: MutableState<Boolean>,
 ) {
-    fun fillOnce(saved: SportTraining?, paceUnit: PaceUnit) {
-        if (filled.value) return
+    fun fill(saved: SportTraining?, paceUnit: PaceUnit) {
         thresholdHeartRate.setTextAndPlaceCursorAtEnd(saved?.thresholdHeartRate?.toString().orEmpty())
         maxHeartRate.setTextAndPlaceCursorAtEnd(saved?.maxHeartRate?.toString().orEmpty())
         functionalThresholdPower.setTextAndPlaceCursorAtEnd(saved?.functionalThresholdPower?.toString().orEmpty())
@@ -161,7 +159,6 @@ private class SportForm(
         heartRateModel.value = saved?.heartRateZoneModel.orEmpty()
         powerModel.value = saved?.powerZoneModel.orEmpty()
         speedModel.value = saved?.speedZoneModel.orEmpty()
-        filled.value = true
     }
 
     /** What would be saved for [sport]. Blank or out-of-range thresholds and unpicked models are left out, so they inherit the defaults. */
@@ -202,7 +199,6 @@ private fun rememberSportForm(): SportForm =
         heartRateModel = rememberSaveable { mutableStateOf("") },
         powerModel = rememberSaveable { mutableStateOf("") },
         speedModel = rememberSaveable { mutableStateOf("") },
-        filled = rememberSaveable { mutableStateOf(false) },
     )
 
 private fun OwnProfile.trainingOrNone() = details.training ?: TrainingDetails()

@@ -40,7 +40,7 @@ class ProfileTextsTest {
                 when (name) {
                     "unit_height_ft_in" -> "${args[0]}′ ${args[1]}″"
                     "unit_height_cm" -> "${args[0]} cm"
-                    "profile_follow_requests" -> "Follow requests (${args[0]})"
+                    "profile_inbox_count" -> "Inbox (${args[0]})"
                     else -> (listOf(name) + args).joinToString(" ")
                 }
 
@@ -237,18 +237,25 @@ class ProfileTextsTest {
     }
 
     @Test
-    fun theOwnEntriesCountRequestsAndInvites() {
+    fun theOwnInboxEntryCountsRequestsAndInvites() {
         val own = state(isSelf = true)
+        // An open policy with nothing waiting: no Inbox.
         assertEquals(
             listOf(ProfileEvent.EditProfile, ProfileEvent.OpenStarredSegments),
             ProfileTexts.ownEntries(own).map { it.event },
         )
-        val busy = own.copy(activityInviteCount = 2, followRequestCount = 500, moreFollowRequests = true)
+        // Requests and invites together; more requests than were counted.
+        val busy = own.copy(activityInviteCount = 1, followRequestCount = 2)
+        assertEquals(listOf("profile_edit", "starred_segments_title", "Inbox (3)"), ProfileTexts.ownEntries(busy).map { it.label.read() })
+        assertEquals(ProfileEvent.OpenInbox, ProfileTexts.ownEntries(busy).last().event)
         assertEquals(
-            listOf("profile_edit", "starred_segments_title", "activity_invites_entry/2 2", "Follow requests (500+)"),
-            ProfileTexts.ownEntries(busy).map { it.label.read() },
+            "Inbox (500+)",
+            ProfileTexts.ownEntries(own.copy(followRequestCount = 500, moreFollowRequests = true)).last().label.read(),
         )
-        assertEquals("Follow requests (2)", ProfileTexts.ownEntries(own.copy(followRequestCount = 2)).last().label.read())
+        // Invites alone, with an open policy.
+        assertEquals("Inbox (2)", ProfileTexts.ownEntries(own.copy(activityInviteCount = 2)).last().label.read())
+        // Approving followers with nothing waiting: Inbox with no number.
+        assertEquals("profile_inbox", ProfileTexts.ownEntries(own.copy(followRequestCount = 0)).last().label.read())
         assertEquals(emptyList(), ProfileTexts.ownEntries(state()))
     }
 

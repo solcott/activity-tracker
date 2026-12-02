@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
  * ([pdsAuthenticator]). Every write of the session (a refresh, a nonce, signing in and signing out) runs under one lock, so none undoes
  * another.
  */
+@Suppress("TooManyFunctions") // One owner of the session, so every write of it runs under the one lock.
 class OAuthSessionManager(
     private val client: OAuthClient,
     private val store: OAuthStore,
@@ -55,7 +56,20 @@ class OAuthSessionManager(
         return request.authorizeUrl
     }
 
-    /** Completes sign-in from the redirect URI's query parameters. */
+    /**
+     * Returns the URL to open in a browser to create an account at [host] (auth/create-account). Throws [SignUpUnsupportedException] when
+     * the host can't sign someone up through OAuth.
+     */
+    suspend fun beginSignUp(host: String): String {
+        val request = client.startSignUp(host)
+        store.savePending(request.pending)
+        return request.authorizeUrl
+    }
+
+    /**
+     * Completes sign-in from the redirect URI's query parameters. A sign-up whose account came back but couldn't be kept throws
+     * [SignUpNotFinishedException], so the athlete is told to sign in with their new handle.
+     */
     suspend fun completeSignIn(callback: Map<String, String>): OAuthSession {
         val state = callback["state"] ?: throw OAuthException("Missing state")
         val pending = store.loadPending(state) ?: throw OAuthException("No sign-in in progress for this state")

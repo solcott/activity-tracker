@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.training
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatClock
 import io.github.solcott.activitytracker.data.units.parseClock
@@ -92,7 +93,6 @@ fun TrainingDetails.withOverride(sport: String, entry: SportTraining?): Training
 }
 
 private const val SWIM_PACE_LENGTHS = 100
-private const val MM_PER_M = 1000.0
 
 /** The distance a pace is given per: the one place every pace (a stat, a chart, a zone) reads its length from. */
 enum class PaceUnit(val meters: Double) {

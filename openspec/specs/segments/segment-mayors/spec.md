@@ -32,6 +32,10 @@ A Mayors board SHALL count, per athlete, every effort on the segment in the wind
 - **WHEN** the athlete with the most efforts hides from leaderboards
 - **THEN** no viewer's Mayors board lists them
 
+#### Scenario: Hidden by a label
+- **WHEN** an athlete's account carries `!hide`
+- **THEN** no other viewer's Mayors board counts them, and they still see their own place
+
 #### Scenario: Excluded activity
 - **WHEN** an athlete excludes from leaderboards a ride holding three of their seven efforts on a segment
 - **THEN** their count is 4

@@ -11,14 +11,18 @@ struct SettingsSnapshotTests {
     /// A 13-inch iPad's width, upright: wide enough for the list beside its page.
     private let wide = CGSize(width: 1_032, height: 800)
 
-    @Test(arguments: ["loaded", "loading", "moderator", "needsSignIn"])
+    nonisolated private static let samples = [
+        "loaded", "loading", "moderator", "needsSignIn", "noDisplayName", "searching", "searchingSwitches", "noMatches",
+    ]
+
+    @Test(arguments: samples)
     func list(sample: String) throws {
         let state = try #require(Samples.settings[sample])
         assertAppSnapshot(of: NavigationStack { SettingsView(state: state) }, named: sample)
     }
 
     @Test func everySampleHasASnapshot() {
-        #expect(Set(Samples.settings.keys) == ["loaded", "loading", "moderator", "needsSignIn"])
+        #expect(Set(Samples.settings.keys) == Set(Self.samples))
     }
 
     @Test func theListBesideAPage() throws {
@@ -29,6 +33,17 @@ struct SettingsSnapshotTests {
                 page: PageStandIn())
         }
         assertAppSnapshot(of: columns, size: wide, named: "besidePrivacyZones")
+    }
+
+    /// Searching on an iPad: the matches in the list's column, beside the page it last opened.
+    @Test func searchingBesideAPage() throws {
+        let state = try #require(Samples.settings["searching"])
+        let columns = NavigationStack {
+            SettingsColumns(
+                list: { SettingsView(state: state).environment(\.settingsLayout, .beside(SettingsRows.activityDefaults)) },
+                page: PageStandIn())
+        }
+        assertAppSnapshot(of: columns, size: wide, named: "searching")
     }
 }
 

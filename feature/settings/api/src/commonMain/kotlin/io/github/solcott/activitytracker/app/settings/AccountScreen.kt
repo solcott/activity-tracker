@@ -32,8 +32,16 @@ data class AccountState(
     val askingKeptShared: Boolean = false,
     /** Why starting, cancelling or saving the export failed, until the next try. */
     val exportError: UiError? = null,
+    /** The athlete's display name, the identity card's title; null until read, or without one (the card shows the handle). */
+    val displayName: String? = null,
+    /** The athlete's avatar, on the identity card. */
+    val avatar: String? = null,
     val eventSink: (AccountEvent) -> Unit,
 ) : CircuitUiState {
+    /** The identity card's title: the display name, else the handle. */
+    val accountName: String
+        get() = displayName?.takeIf { it.isNotBlank() } ?: handle
+
     /** Whether the Sign-in section offers Sign in again: the grant lacks something signing in again would pick up. */
     val offersSignInAgain: Boolean
         get() = grant is GrantStatus.Outdated

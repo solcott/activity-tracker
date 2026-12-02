@@ -14,6 +14,10 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import org.maplibre.spatialk.geojson.GeoJson
+import org.maplibre.spatialk.geojson.Geometry
+import org.maplibre.spatialk.geojson.LineString
+import org.maplibre.spatialk.geojson.MultiLineString
 
 /**
  * What the importer keeps of a run's agency datasets: their trail lines as ways, the points those join at, every line's open and closed
@@ -156,14 +160,7 @@ internal object AgencyReader {
         val properties = propertiesOf(json)
         val key = rules.featureKey(properties) ?: return null
         val geometry = json["geometry"] as? JsonObject ?: return null
-        val coordinates = geometry["coordinates"] as? JsonArray ?: return null
-        val parts =
-            when ((geometry["type"] as? JsonPrimitive)?.content) {
-                "LineString" -> listOf(coordinates)
-                "MultiLineString" -> coordinates.map { it as? JsonArray ?: return null }
-                else -> return null
-            }
-        val lines = parts.map { part -> part.mapNotNull(::position) }.filter { it.size >= 2 }
+        val lines = (linesOf(geometry) ?: lenientLinesOf(geometry) ?: return null).filter { it.size >= 2 }
         if (lines.isEmpty()) return null
         val attributes =
             rules.attributeFields
@@ -186,13 +183,46 @@ internal object AgencyReader {
             k.lowercase() to (v as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
         }
 
+    /**
+     * A well-formed LineString's or MultiLineString's lines, read by spatialk, each without its positions out of range; null when the
+     * geometry isn't one that spatialk reads, which [lenientLinesOf] then tries.
+     */
+    private fun linesOf(geometry: JsonObject): List<List<GeoPoint>>? {
+        val parts =
+            when (val read = runCatching { GeoJson.jsonFormat.decodeFromJsonElement(Geometry.serializer(), geometry) }.getOrNull()) {
+                is LineString -> listOf(read.coordinates)
+                is MultiLineString -> read.coordinates
+                else -> return null
+            }
+        return parts.map { part -> part.mapNotNull { inRange(it.latitude, it.longitude) } }
+    }
+
+    /**
+     * A malformed LineString's or MultiLineString's lines, as agency exports hold now and then: each position that isn't one (a missing or
+     * non-numeric coordinate) is left out rather than the whole feature; null when it isn't a line geometry at all.
+     */
+    @Suppress("ReturnCount") // Each way a geometry can fail to be a line.
+    private fun lenientLinesOf(geometry: JsonObject): List<List<GeoPoint>>? {
+        val coordinates = geometry["coordinates"] as? JsonArray ?: return null
+        val parts =
+            when ((geometry["type"] as? JsonPrimitive)?.content) {
+                "LineString" -> listOf(coordinates)
+                "MultiLineString" -> coordinates.map { it as? JsonArray ?: return null }
+                else -> return null
+            }
+        return parts.map { part -> part.mapNotNull(::position) }
+    }
+
+    private fun inRange(lat: Double, lng: Double): GeoPoint? =
+        GeoPoint(lat, lng).takeIf { lat in -MAX_LAT..MAX_LAT && lng in -MAX_LNG..MAX_LNG }
+
     /** A GeoJSON position, `[longitude, latitude]` with an optional height, or null when it isn't one in range. */
     @Suppress("ReturnCount") // Each way a position can be malformed.
     private fun position(json: JsonElement): GeoPoint? {
         val values = (json as? JsonArray)?.takeIf { it.size >= 2 } ?: return null
         val lng = (values[0] as? JsonPrimitive)?.doubleOrNull ?: return null
         val lat = (values[1] as? JsonPrimitive)?.doubleOrNull ?: return null
-        return GeoPoint(lat, lng).takeIf { lat in -MAX_LAT..MAX_LAT && lng in -MAX_LNG..MAX_LNG }
+        return inRange(lat, lng)
     }
 
     /** RFC 8142's record separator, which GDAL writes before each feature of a `.geojsons` file. */

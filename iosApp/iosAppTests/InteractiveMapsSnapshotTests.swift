@@ -31,48 +31,48 @@ struct InteractiveMapsSnapshotTests {
     @Test(arguments: mapSamples)
     func segmentMap(sample: String) throws {
         let state = try #require(Samples.segmentMap[sample])
-        assertAppSnapshot(of: NavigationStack { SegmentMapView(state: state) }, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: NavigationStack { SegmentMapView(state: state) }, named: sample)
     }
 
     @Test(arguments: segmentBrowseSamples)
     func segmentBrowse(sample: String) throws {
         let state = try #require(Samples.segmentBrowse[sample])
-        assertAppSnapshot(of: browse(state), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: browse(state), named: sample)
     }
 
     @Test(arguments: pathSamples)
     func path(sample: String) throws {
         let state = try #require(Samples.path[sample])
-        assertAppSnapshot(of: NavigationStack { PathPage(state: state) }, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: NavigationStack { PathPage(state: state) }, named: sample)
     }
 
     @Test func pathOnAnIPad() throws {
         let state = try #require(Samples.path["selected"])
         assertAppSnapshot(
-            of: NavigationStack { PathPage(state: state) }, size: Self.iPad, named: "selected", precision: Snapshots.barButtons)
+            of: NavigationStack { PathPage(state: state) }, size: Self.iPad, named: "selected")
     }
 
     @Test func segmentBrowseOnAnIPad() throws {
         let state = try #require(Samples.segmentBrowse["selected"])
-        assertAppSnapshot(of: browse(state), size: Self.iPad, named: "selected", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: browse(state), size: Self.iPad, named: "selected")
     }
 
     @Test(arguments: browseSamples)
     func diveSiteBrowse(sample: String) throws {
         let state = try #require(Samples.diveSiteBrowse[sample])
-        assertAppSnapshot(of: sitesBrowse(state), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: sitesBrowse(state), named: sample)
     }
 
     @Test func diveSiteBrowseOnAnIPad() throws {
         let state = try #require(Samples.diveSiteBrowse["selected"])
-        assertAppSnapshot(of: sitesBrowse(state), size: Self.iPad, named: "selected", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: sitesBrowse(state), size: Self.iPad, named: "selected")
     }
 
     @Test(arguments: inviteSamples)
     func acceptInvite(sample: String) throws {
         let state = try #require(Samples.acceptInvite[sample])
         assertAppSnapshot(
-            of: NavigationStack { AcceptInviteView(state: state) }, size: Self.tall, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { AcceptInviteView(state: state) }, size: Self.tall, named: sample)
     }
 
     /// In a stack with an inline title, as the Search tab holds it under its bar.

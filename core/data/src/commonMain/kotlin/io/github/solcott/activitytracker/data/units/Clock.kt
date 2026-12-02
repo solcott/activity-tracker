@@ -1,7 +1,8 @@
 package io.github.solcott.activitytracker.data.units
 
-private const val SECONDS_PER_HOUR = 3600
-private const val SECONDS_PER_MINUTE = 60
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
+
 private const val MAX_CLOCK_PARTS = 3
 
 /**

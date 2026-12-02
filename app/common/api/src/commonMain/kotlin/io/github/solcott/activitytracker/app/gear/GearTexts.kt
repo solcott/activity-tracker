@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.gear
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
@@ -15,7 +16,6 @@ import kotlinx.collections.immutable.persistentListOf
  * Numbers are formatted here (`formatWhole`), so ui/number-format holds wherever the text is shown.
  */
 object GearTexts {
-    private const val SECONDS_PER_HOUR = 3600.0
 
     /** A `GearType` value's name (`gear_type_<token>`); Other for one this client doesn't know. */
     fun type(type: String): AppText = AppText.Named("gear_type_${GearType.known(type)}", fallback = AppText.named("gear_type_other"))
@@ -54,7 +54,8 @@ object GearTexts {
     fun dives(dives: Long): AppText = AppText.Plural("gear_total_dives", dives.toPluralCount(), persistentListOf(AppText.whole(dives)))
 
     /** [seconds] as whole hours: "120 h". */
-    fun hours(seconds: Long): AppText = AppText.named("gear_total_hours", AppText.whole((seconds / SECONDS_PER_HOUR).roundToLong()))
+    fun hours(seconds: Long): AppText =
+        AppText.named("gear_total_hours", AppText.whole((seconds.toDouble() / SECONDS_PER_HOUR).roundToLong()))
 
     private fun Long.toPluralCount(): Int = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 }

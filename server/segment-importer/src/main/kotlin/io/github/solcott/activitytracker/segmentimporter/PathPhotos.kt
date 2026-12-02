@@ -1,7 +1,5 @@
 package io.github.solcott.activitytracker.segmentimporter
 
-import com.drew.imaging.ImageMetadataReader
-import com.drew.metadata.exif.ExifIFD0Directory
 import io.github.solcott.activitytracker.atproto.crypto.base32
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.ktor.client.HttpClient
@@ -10,17 +8,11 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readBuffer
 import java.awt.Color
-import java.awt.RenderingHints
-import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
-import javax.imageio.IIOImage
-import javax.imageio.ImageIO
-import javax.imageio.ImageWriteParam
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -29,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
+import net.coobird.thumbnailator.Thumbnails
+import net.coobird.thumbnailator.filters.ImageFilter
 
 /** A path's photo as `publish-paths` hosts it (segments/path-media): a metadata-free JPEG, its size in pixels and its blob CID. */
 internal class EncodedPhoto(val bytes: ByteArray, val width: Int, val height: Int) {
@@ -92,112 +86,47 @@ internal class PathPhotos(
 }
 
 /**
- * Re-encodes a photo for a path record (segments/path-media): its EXIF orientation applied, scaled to at most [OfficialPhoto.MAX_SIDE] px
- * on its long side, drawn onto a fresh RGB image (so no EXIF, GPS or colour profile survives) and written as JPEG at the highest of
- * [QUALITIES] that fits [OfficialPhoto.MAX_BYTES]. The same bytes in always give the same bytes out.
+ * Re-encodes a photo for a path record (segments/path-media) with Thumbnailator: its EXIF orientation applied, scaled down to at most
+ * [OfficialPhoto.MAX_SIDE] px on its long side (never up), drawn over white onto a fresh RGB image (so no EXIF, GPS or colour profile
+ * survives, and transparency isn't black) and written as JPEG at the highest of [QUALITIES] that fits [OfficialPhoto.MAX_BYTES]. The same
+ * bytes in always give the same bytes out.
  */
 internal object PhotoEncoder {
     private val QUALITIES = listOf(0.85f, 0.75f, 0.65f, 0.6f)
 
     /** [bytes] re-encoded; null when they aren't an image ImageIO reads, or don't fit even at the lowest quality. */
     fun encode(bytes: ByteArray): EncodedPhoto? {
-        val image = runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: return null
-        val oriented = oriented(image, orientationOf(bytes))
-        val scale = minOf(1.0, OfficialPhoto.MAX_SIDE.toDouble() / max(oriented.width, oriented.height))
-        val width = max(1, (oriented.width * scale).roundToInt())
-        val height = max(1, (oriented.height * scale).roundToInt())
-        val rgb = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
-        rgb.createGraphics().apply {
-            setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-            setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
-            color = Color.WHITE
-            fillRect(0, 0, width, height)
-            drawImage(oriented, 0, 0, width, height, null)
-            dispose()
-        }
+        val oriented =
+            runCatching { Thumbnails.of(ByteArrayInputStream(bytes)).scale(1.0).useExifOrientation(true).asBufferedImage() }.getOrNull()
+                ?: return null
+        val longSide = max(oriented.width, oriented.height)
+        val sized =
+            Thumbnails.of(oriented)
+                .apply { if (longSide > OfficialPhoto.MAX_SIDE) size(OfficialPhoto.MAX_SIDE, OfficialPhoto.MAX_SIDE) else scale(1.0) }
+                .imageType(BufferedImage.TYPE_INT_ARGB)
+                .addFilter(OverWhite)
+                .asBufferedImage()
         return QUALITIES.firstNotNullOfOrNull { quality ->
-            jpeg(rgb, quality).takeIf { it.size <= OfficialPhoto.MAX_BYTES }?.let { EncodedPhoto(it, width, height) }
+            jpeg(sized, quality).takeIf { it.size <= OfficialPhoto.MAX_BYTES }?.let { EncodedPhoto(it, sized.width, sized.height) }
         }
     }
 
-    private fun jpeg(image: BufferedImage, quality: Float): ByteArray {
-        val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
-        val out = ByteArrayOutputStream()
-        ImageIO.createImageOutputStream(out).use { stream ->
-            writer.output = stream
-            val param =
-                writer.defaultWriteParam.apply {
-                    compressionMode = ImageWriteParam.MODE_EXPLICIT
-                    compressionQuality = quality
-                }
-            writer.write(null, IIOImage(image, null, null), param)
-            writer.dispose()
-        }
-        return out.toByteArray()
-    }
+    private fun jpeg(image: BufferedImage, quality: Float): ByteArray =
+        ByteArrayOutputStream()
+            .also { out -> Thumbnails.of(image).scale(1.0).outputFormat("jpg").outputQuality(quality).toOutputStream(out) }
+            .toByteArray()
 
-    /** The photo's EXIF orientation, 1 to 8; 1 (as stored) when it has none or it can't be read. */
-    private fun orientationOf(bytes: ByteArray): Int =
-        runCatching {
-            ImageMetadataReader.readMetadata(ByteArrayInputStream(bytes))
-                .getFirstDirectoryOfType(ExifIFD0Directory::class.java)
-                ?.takeIf { it.containsTag(ExifIFD0Directory.TAG_ORIENTATION) }
-                ?.getInt(ExifIFD0Directory.TAG_ORIENTATION)
-        }
-            .getOrNull()
-            ?.takeIf { it in 1..ORIENTATIONS } ?: 1
-
-    /** [image] turned upright for EXIF [orientation]: mirrored and rotated as that value says. */
-    @Suppress("MagicNumber") // The EXIF orientation values.
-    private fun oriented(image: BufferedImage, orientation: Int): BufferedImage {
-        if (orientation == 1) return image
-        val w = image.width.toDouble()
-        val h = image.height.toDouble()
-        val swap = orientation >= 5
-        val transform =
-            AffineTransform().apply {
-                when (orientation) {
-                    2 -> {
-                        translate(w, 0.0)
-                        scale(-1.0, 1.0)
-                    }
-                    3 -> {
-                        translate(w, h)
-                        rotate(Math.PI)
-                    }
-                    4 -> {
-                        translate(0.0, h)
-                        scale(1.0, -1.0)
-                    }
-                    5 -> {
-                        rotate(Math.PI / 2)
-                        scale(1.0, -1.0)
-                    }
-                    6 -> {
-                        translate(h, 0.0)
-                        rotate(Math.PI / 2)
-                    }
-                    7 -> {
-                        translate(h, w)
-                        rotate(3 * Math.PI / 2)
-                        scale(1.0, -1.0)
-                    }
-                    8 -> {
-                        translate(0.0, w)
-                        rotate(3 * Math.PI / 2)
-                    }
-                }
+    /** The image drawn over white onto a new RGB image, so a transparent part is white and no metadata comes along. */
+    private object OverWhite : ImageFilter {
+        override fun apply(img: BufferedImage): BufferedImage {
+            val out = BufferedImage(img.width, img.height, BufferedImage.TYPE_INT_RGB)
+            out.createGraphics().apply {
+                color = Color.WHITE
+                fillRect(0, 0, img.width, img.height)
+                drawImage(img, 0, 0, null)
+                dispose()
             }
-        val out =
-            BufferedImage(if (swap) image.height else image.width, if (swap) image.width else image.height, BufferedImage.TYPE_INT_RGB)
-        out.createGraphics().apply {
-            color = Color.WHITE
-            fillRect(0, 0, out.width, out.height)
-            drawImage(image, transform, null)
-            dispose()
+            return out
         }
-        return out
     }
-
-    private const val ORIENTATIONS = 8
 }

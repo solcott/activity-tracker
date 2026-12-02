@@ -165,7 +165,7 @@ private struct TrimForm: View {
             } footer: {
                 VStack(alignment: .leading) {
                     ForEach(Array(texts.effortNotes(editor: editor).enumerated()), id: \.offset) { _, note in
-                        Text(note).foregroundStyle(.error)
+                        ErrorMessage(note, layout: .row, font: .footnote)
                     }
                 }
             }
@@ -258,7 +258,7 @@ private struct TrimExactSheet: View {
             }
             .navigationTitle(Text(exact.start ? .trimStart : .trimEnd))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         send(TrimEvent.CancelExact.shared)

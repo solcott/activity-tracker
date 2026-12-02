@@ -23,7 +23,7 @@ struct ProposePlaceNameSheet: View {
             form
                 .navigationTitle(Text(ProposePlaceNameTexts.shared.title(state: state)))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .appToolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(.actionCancel) { send(ProposePlaceNameEvent.Cancel.shared) }
                     }
@@ -99,65 +99,29 @@ struct ProposePlaceNameSheet: View {
 
 extension View {
     /// A place's `PlaceNameFields` drawn natively (segments/segment-names): the name sheet while it is open, run by the presenter host as
-    /// the page's sub-screen, and the confirmation before the viewer's own proposal is deleted. A native segment or dive site page adds it.
+    /// the page's sub-screen, and the confirmation before the viewer's own proposal is deleted, once the sheet has gone
+    /// (`subScreenSheet`). A native segment or dive site page adds it.
     func placeNames(_ fields: PlaceNameFields) -> some View {
-        modifier(PlaceNamesModifier(fields: fields))
-    }
-}
-
-/// Shows `PlaceNameFields`' sheet and delete confirmation, the sheet kept and closed in the host as `reporting(_:)` keeps and closes its.
-private struct PlaceNamesModifier: ViewModifier {
-    let fields: PlaceNameFields
-    @Environment(\.hostRecord) private var record
-    @State private var shown: ProposePlaceNameScreen?
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: fields.sheet != nil, initial: true) {
-                if let sheet = fields.sheet { shown = sheet }
-            }
-            .sheet(isPresented: presented, onDismiss: closed) {
-                if let record, let screen = shown ?? fields.sheet {
-                    SubScreenView(record, screen: screen, outerEvent: outer) { (state: ProposePlaceNameState) in
-                        ProposePlaceNameSheet(state: state)
+        subScreenSheet(
+            fields.sheet,
+            closed: { fields.eventSink(PlaceNameEvent.Sheet(event: ProposePlaceNameOuterEvent.Closed.shared)) },
+            outerEvent: { event in
+                if let event = event as? ProposePlaceNameOuterEvent { fields.eventSink(PlaceNameEvent.Sheet(event: event)) }
+            },
+            content: { (state: ProposePlaceNameState) in ProposePlaceNameSheet(state: state) },
+            question: SubScreenQuestion(
+                title: Text(ProposePlaceNameTexts.shared.deleteConfirmTitle),
+                asked: fields.confirmDelete != nil,
+                dismissed: { fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: false)) },
+                actions: {
+                    Button(role: .destructive) {
+                        fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: true))
+                    } label: {
+                        Text(ProposePlaceNameTexts.shared.delete)
                     }
-                }
-            }
-            .alert(Text(ProposePlaceNameTexts.shared.deleteConfirmTitle), isPresented: confirming) {
-                Button(role: .destructive) {
-                    fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: true))
-                } label: {
-                    Text(ProposePlaceNameTexts.shared.delete)
-                }
-                Button(.actionCancel, role: .cancel) { fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: false)) }
-            } message: {
-                Text(ProposePlaceNameTexts.shared.deleteConfirmMessage)
-            }
-    }
-
-    private var presented: Binding<Bool> {
-        .shown(record != nil && fields.sheet != nil) {
-            fields.eventSink(PlaceNameEvent.Sheet(event: ProposePlaceNameOuterEvent.Closed.shared))
-        }
-    }
-
-    private var confirming: Binding<Bool> {
-        .shown(fields.confirmDelete != nil && shown == nil) {
-            fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: false))
-        }
-    }
-
-    private func outer(_ event: any SubCircuitOuterEvent) {
-        if let event = event as? ProposePlaceNameOuterEvent {
-            fields.eventSink(PlaceNameEvent.Sheet(event: event))
-        }
-    }
-
-    private func closed() {
-        if let record, let shown {
-            record.sub(screen: shown, outerEventSink: { _ in }).close()
-        }
-        shown = nil
+                    Button(.actionCancel, role: .cancel) { fields.eventSink(PlaceNameEvent.ConfirmDelete(confirmed: false)) }
+                },
+                message: { Text(ProposePlaceNameTexts.shared.deleteConfirmMessage) }))
     }
 }
 

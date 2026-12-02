@@ -7,12 +7,41 @@ import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The report sheet's words and conditions (dev/shared-display-text, "The report sheet reads the same in both UIs"). */
 class ReportTextsTest {
-    private fun state(reason: ReportReason?, note: String = "") =
-        ReportState("Bob", reason, textFieldStateOf(note), sending = false, sent = false, offerBlock = true, error = null) {}
+    private fun state(reason: ReportReason?, note: String = "", subjectPublic: Boolean = true) =
+        ReportState(
+            "Bob",
+            reason,
+            textFieldStateOf(note),
+            sending = false,
+            sent = false,
+            offerBlock = true,
+            error = null,
+            subjectPublic = subjectPublic,
+        ) {}
+
+    @Test
+    fun eachReasonSaysWhatItCovers() {
+        assertEquals(AppText.named("report_reason_harassment_description"), ReportReasonChoice(ReportReason.HARASSMENT).description)
+        assertEquals(ReportReason.entries.size, ReportTexts.reasons.map { it.description }.distinct().size)
+    }
+
+    @Test
+    fun aPublicSubjectsNextStepIsOnlyThatItWentToTheModerators() {
+        assertEquals(listOf(AppText.named("report_step_sent")), ReportTexts.nextSteps(state(null)))
+    }
+
+    @Test
+    fun aNonPublicSubjectAlsoSaysEachLookIsRecorded() {
+        assertEquals(
+            listOf(AppText.named("report_step_sent"), AppText.named("report_step_private")),
+            ReportTexts.nextSteps(state(null, subjectPublic = false)),
+        )
+    }
 
     @Test
     fun theReasonsAreEveryReasonInOrderEachWithItsLabel() {
@@ -35,9 +64,18 @@ class ReportTextsTest {
     @Test
     fun theChosenReasonIsTheStatesOwn() {
         val spam = state(ReportReason.SPAM)
-        assertTrue(spam.chose(ReportReasonChoice(ReportReason.SPAM)))
-        assertFalse(spam.chose(ReportReasonChoice(ReportReason.OTHER)))
-        assertFalse(state(null).chose(ReportReasonChoice(ReportReason.SPAM)))
+        assertEquals(ReportReason.SPAM.name, spam.chosenReasonKey)
+        assertNull(state(null).chosenReasonKey)
+    }
+
+    @Test
+    fun eachReasonIsAnOptionWhoseKeyPicksIt() {
+        val options = ReportTexts.reasonOptions
+        assertEquals(ReportReason.entries.map { it.name }, options.map { it.key })
+        assertEquals(ReportTexts.reason(ReportReason.SPAM), options.first().title)
+        assertEquals(ReportTexts.reasonDescription(ReportReason.SPAM), options.first().line)
+        options.forEach { assertEquals(ReportEvent.PickReason(ReportReason.valueOf(it.key)), ReportTexts.pick(it.key)) }
+        assertNull(ReportTexts.pick("NOT_A_REASON"))
     }
 
     @Test

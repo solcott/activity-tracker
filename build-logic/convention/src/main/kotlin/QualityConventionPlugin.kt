@@ -7,14 +7,17 @@ import org.gradle.api.Project
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.testing.AbstractTestTask
+import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 import org.gradle.language.base.plugins.LifecycleBasePlugin
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /**
  * Formatting and static analysis for every module: ktfmt, sort-dependencies, detekt with the Compose rules, the module-boundaries check,
- * (in modules that apply the Compose compiler) the Compose stability check, and every test failure's full message in the console.
+ * (in modules that apply the Compose compiler) the Compose stability check, Kotlin's strict equality check, every test failure's full
+ * message in the console, and headless test JVMs.
  */
 class QualityConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -76,6 +79,13 @@ class QualityConventionPlugin : Plugin<Project> {
 
             // CI keeps only the console: without the message, a Turbine timeout and a wrong value both read "AssertionError at Test.kt:N".
             tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat = TestExceptionFormat.FULL }
+            // On macOS a test JVM that loads AWT (Skiko, layoutlib) takes a Dock icon and the keyboard focus; headless, it never shows.
+            tasks.withType<Test>().configureEach { systemProperty("java.awt.headless", "true") }
+
+            // Kotlin 2.5's check for `==` and `!=` between structural classes (data classes, data objects, final value classes, enums) that
+            // can never hold, such as a `Did` against a `Handle`. A diagnostic only: it changes no generated code, so every compilation
+            // gets it.
+            tasks.withType<KotlinCompilationTask<*>>().configureEach { compilerOptions.freeCompilerArgs.add(STRICT_EQUALITY) }
 
             pluginManager.withPlugin("org.jetbrains.kotlin.plugin.compose") { configureComposeStability() }
             configureModuleBoundaries()
@@ -85,3 +95,4 @@ class QualityConventionPlugin : Plugin<Project> {
 
 private const val DETEKT_RULES_PATH = ":detekt-rules"
 private const val UNNAMED_LOCAL_VARIABLES = "-XXLanguage:+UnnamedLocalVariables"
+private const val STRICT_EQUALITY = "-Xstrict-equality-for-structural-classes"

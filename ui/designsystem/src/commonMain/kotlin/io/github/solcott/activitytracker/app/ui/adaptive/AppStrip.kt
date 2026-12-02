@@ -67,11 +67,12 @@ fun Modifier.stripToggle(open: Boolean, onToggle: () -> Unit, onClickLabel: Stri
 
 /**
  * A card of strips split by [AppStripDivider]s, as Edit profile's details, the zone pages and the activity page's strips are: an [AppCard]
- * with the 16dp side padding a strip's text lines up with.
+ * with the 16dp side padding a strip's text lines up with, and none above or below, so each strip's highlight fills the card to its edges
+ * ([HighlightPlacement.Fill]; DESIGN.md "Card rows"). A row of its own in one takes that placement too.
  */
 @Composable
 fun AppStripCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    AppCard(modifier) { Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), content = content) }
+    AppCard(modifier) { Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal), content = content) }
 }
 
 /** The 1dp `outlineVariant` line between two strips of an [AppStripCard]. */
@@ -82,7 +83,7 @@ fun AppStripDivider(modifier: Modifier = Modifier) {
 
 /**
  * One strip of an [AppStripCard]: [title] in `bodyLarge` over [summary], muted and at most two lines, anything [trailing] (who sees it),
- * and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight bleeding to the card's edges. A [note] about the
+ * and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight filling the card to its edges. A [note] about the
  * group (a warning that it changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone
  * wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no
  * [content], what it opens lives outside the card (the trail page's detail cards).
@@ -104,9 +105,9 @@ fun AppSummaryStrip(
         Row(
             rowModifier
                 .fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
+                .highlight(placement = HighlightPlacement.Fill)
                 .stripToggle(isOpen, onToggle, onClickLabel)
-                .highlightInset(),
+                .highlightInset(placement = HighlightPlacement.Fill),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

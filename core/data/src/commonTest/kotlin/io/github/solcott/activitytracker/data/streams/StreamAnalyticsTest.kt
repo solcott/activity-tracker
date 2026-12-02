@@ -131,4 +131,28 @@ class StreamAnalyticsTest {
         assertEquals(240, StreamAnalytics.gapLimit((0..3600 step 60).toList()))
         assertEquals(120, StreamAnalytics.gapLimit(emptyList()))
     }
+
+    @Test
+    fun pausesAreStretchesOfTimeWithNoSamples() {
+        // One sample a second for 10 minutes, a 4-minute auto-pause, 10 minutes more, then a 90 s stop that the line joins.
+        val time = (0 until 600).toList() + (840 until 1440).toList() + (1530 until 1600).toList()
+        assertEquals(listOf(TimeGap(599, 840)), StreamAnalytics.pauses(time))
+        assertEquals(241, StreamAnalytics.pauses(time).single().seconds)
+    }
+
+    @Test
+    fun loggingEveryThirtyOrSixtySecondsIsNoPause() {
+        assertTrue(StreamAnalytics.pauses((0..3600 step 30).toList()).isEmpty())
+        assertTrue(StreamAnalytics.pauses((0..3600 step 60).toList()).isEmpty())
+        // At 60 s, a stop counts once it's longer than four usual intervals.
+        assertEquals(listOf(TimeGap(1200, 1500)), StreamAnalytics.pauses((0..1200 step 60).toList() + (1500..3600 step 60).toList()))
+    }
+
+    @Test
+    fun gapsAreWhereTheChannelBreaksItsLine() {
+        val time = (0 until 900).toList()
+        val heartRate = time.map { if (it in 300 until 600) null else 140.0 }
+        assertEquals(listOf(TimeGap(299, 600)), StreamAnalytics.gaps(time, heartRate))
+        assertTrue(StreamAnalytics.pauses(time).isEmpty())
+    }
 }

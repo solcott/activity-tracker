@@ -59,7 +59,7 @@ struct GearItemView: View {
     private func loaded(_ page: GearPage) -> some View {
         PagedList(
             state.activities, of: ActivityView.self, errorKind: .LoadGearActivities, id: { $0.uri.value }, keepsTop: true,
-            sections: { activities in activities.map { PagedSection(id: $0.uri.value, items: [$0]) } }, retry: retry,
+            sections: { activities in PagedSection.each(activities) { $0.uri.value } }, retry: retry,
             loadMore: { send(GearEvent.LoadMore.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadGearItem, retry: retry).listStatusRow()

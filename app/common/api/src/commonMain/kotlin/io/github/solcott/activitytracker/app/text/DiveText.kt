@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.text
 
 import io.github.solcott.activitytracker.app.detail.GasKind
 import io.github.solcott.activitytracker.data.units.DiveConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.formatWhole
@@ -16,7 +17,6 @@ import kotlin.math.roundToLong
 object DiveText {
     private const val RATE_DECIMALS = 1
     private const val CUBIC_FEET_DECIMALS = 2
-    private const val MINUTES_PER_HOUR = 60
     private const val HOURS_PER_DAY = 24
     private const val MBAR_PER_BAR = 1000.0
     private const val BAR_DECIMALS = 2

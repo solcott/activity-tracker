@@ -1,18 +1,18 @@
 package io.github.solcott.activitytracker.data.units
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_CM
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import kotlin.math.roundToLong
 
 /** Profile heights are stored in millimeters, and shown and entered in cm or, for imperial, feet and inches. */
 object HeightConversions {
-    const val MM_PER_CM = 10.0
     const val MM_PER_INCH = 25.4
     const val INCHES_PER_FOOT = 12
 
     /** A height in whole feet and inches, the inches rounded. */
     data class FeetInches(val feet: Long, val inches: Long)
 
-    fun toCentimeters(mm: Long): Double = mm / MM_PER_CM
+    fun toCentimeters(mm: Long): Double = mm.toDouble() / MM_PER_CM
 
     fun toFeetInches(mm: Long): FeetInches {
         val inches = (mm / MM_PER_INCH).roundToLong()

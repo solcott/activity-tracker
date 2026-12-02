@@ -57,8 +57,8 @@ struct PathPage: View {
         }
         .pageTitle(state.path.map { Text(verbatim: $0.name) } ?? Text(PathTexts.shared.title))
         .modifier(PathSearch(searchable: state.searchable, query: query, field: state.query, prompt: Text(PathTexts.shared.search)))
-        .toolbar {
-            if state.searchable || !state.sports.isEmpty {
+        .appToolbar {
+            if state.searchable || !state.sportOptions.isEmpty {
                 ToolbarItem(placement: .primaryAction) { filterMenu }
             }
         }
@@ -67,12 +67,11 @@ struct PathPage: View {
     /// The sport, difficulty, direction, length and sort choices in one menu, each part shown only while Kotlin offers it.
     private var filterMenu: some View {
         Menu {
-            let sports = state.sports
+            let sports = state.sportOptions
             if !sports.isEmpty {
-                Picker(selection: Binding(get: { state.sport ?? "" }, set: { send(state.sportEvent(sport: $0.isEmpty ? nil : $0)) })) {
-                    Text(PathTexts.shared.sportChoice(sport: nil)).tag("")
-                    ForEach(sports, id: \.self) { sport in
-                        Text(PathTexts.shared.sportChoice(sport: sport)).tag(sport)
+                Picker(selection: .chosenIndex(in: sports, isChosen: { state.isChosen(sport: $0) }) { send(state.sportEvent(sport: $0)) }) {
+                    ForEach(sports.indices, id: \.self) { index in
+                        Text(sports[index].label).tag(index)
                     }
                 } label: {
                     EmptyView()
@@ -130,7 +129,7 @@ struct PathPage: View {
             Label {
                 Text(PathTexts.shared.filters)
             } icon: {
-                Image(systemName: state.filtersActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                Image(.filter, filled: state.filtersActive)
             }
         }
     }

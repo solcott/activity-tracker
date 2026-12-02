@@ -15,10 +15,10 @@ struct RecordTextTests {
         #expect(texts.controls(state: idle).map(\.action) == [.Start])
         #expect(texts.typeChangeable(state: idle))
         let recording = try #require(Samples.record["recording"])
-        #expect(texts.controls(state: recording).map(\.action) == [.Pause])
+        #expect(texts.controls(state: recording).map(\.action) == [.Pause, .Finish])
         #expect(!texts.typeChangeable(state: recording))
         let paused = try #require(Samples.record["paused"])
-        #expect(texts.controls(state: paused).map { read($0.label) } == ["Resume", "Finish & save", "Discard"])
+        #expect(texts.controls(state: paused).map { read($0.label) } == ["Resume", "Finish"])
     }
 
     @Test func theFiguresReadInTheAthletesUnits() throws {

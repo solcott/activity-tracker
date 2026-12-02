@@ -2,19 +2,20 @@
 
 package io.github.solcott.activitytracker.appview.index
 
-import io.github.solcott.activitytracker.appview.api.LabelValues
-import io.github.solcott.activitytracker.appview.api.labelled
+import io.github.solcott.activitytracker.appview.api.DiveSitePlace
+import io.github.solcott.activitytracker.appview.api.Place
+import io.github.solcott.activitytracker.appview.api.SegmentPlace
+import io.github.solcott.activitytracker.appview.api.takenDownByLabel
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.HandoffKind
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
-import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
-import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
-import io.github.solcott.activitytracker.appview.segments.ProposalState
+import io.github.solcott.activitytracker.appview.segments.PROPOSAL_KINDS
 import io.github.solcott.activitytracker.appview.segments.isDiveSiteUri
 import io.github.solcott.activitytracker.appview.segments.isImporter
+import io.github.solcott.activitytracker.appview.segments.keepAdoptedProposals
 import io.github.solcott.activitytracker.appview.segments.recomputeCurrentName
 import io.github.solcott.activitytracker.appview.segments.recomputeTrailCommunity
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -25,12 +26,13 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.pointE7
 import java.security.MessageDigest
 import java.util.HexFormat
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -58,98 +60,67 @@ internal fun handoffId(oldUri: String): String {
  * its record or its creator's account, and keeps its adopted names under its URI while dropping its open proposals and every vote. Returns
  * the URIs it staged, whose names [deleteSegments] must leave alone.
  */
-internal fun JdbcTransaction.stageSegmentHandoffs(uris: List<String>, importer: Did?, now: Long): Set<String> {
-    if (uris.isEmpty()) return emptySet()
-    val rows =
-        Segments.selectAll()
-            .where {
-                (Segments.uri inList uris) and
-                    (Segments.status eq SegmentStatus.ACTIVE) and
-                    not(labelled(Segments.uri, LabelValues.TAKEDOWN, Segments.cid)) and
-                    not(labelled(Segments.authorDid, LabelValues.TAKEDOWN))
-            }
-            .filter { !importer.isImporter(it[Segments.authorDid]) }
-    for (row in rows) {
-        val uri = row[Segments.uri]
-        SubjectHandoffs.upsert {
-            it[id] = handoffId(uri)
-            it[kind] = HandoffKind.SEGMENT
-            it[oldUri] = uri
-            it[sport] = row[Segments.sport]
-            it[segmentKind] = row[Segments.kind]
-            it[line] = row[Segments.line]
-            it[latE7] = null
-            it[lngE7] = null
-            it[radiusM] = null
-            it[originalName] = row[Segments.name]
-            it[successorUri] = null
-            it[stagedAt] = now
-        }
+internal fun JdbcTransaction.stageSegmentHandoffs(uris: List<String>, importer: Did?, now: Long): Set<String> =
+    stageHandoffs(SegmentPlace, HandoffKind.SEGMENT, uris, importer, now) { handoff, row ->
+        handoff[SubjectHandoffs.sport] = row[Segments.sport]
+        handoff[SubjectHandoffs.segmentKind] = row[Segments.kind]
+        handoff[SubjectHandoffs.line] = row[Segments.line]
+        handoff[SubjectHandoffs.latE7] = null
+        handoff[SubjectHandoffs.lngE7] = null
+        handoff[SubjectHandoffs.radiusM] = null
+        handoff[SubjectHandoffs.originalName] = row[Segments.name]
     }
-    val staged = rows.map { it[Segments.uri] }.toSet()
-    keepAdoptedNames(staged)
-    return staged
-}
 
 /** [stageSegmentHandoffs] for dive sites about to be removed: active, not the [importer]'s, not taken down. */
-internal fun JdbcTransaction.stageSiteHandoffs(uris: List<String>, importer: Did?, now: Long): Set<String> {
+internal fun JdbcTransaction.stageSiteHandoffs(uris: List<String>, importer: Did?, now: Long): Set<String> =
+    stageHandoffs(DiveSitePlace, HandoffKind.SITE, uris, importer, now) { handoff, row ->
+        handoff[SubjectHandoffs.sport] = null
+        handoff[SubjectHandoffs.segmentKind] = null
+        handoff[SubjectHandoffs.line] = null
+        handoff[SubjectHandoffs.latE7] = row[DiveSites.latE7]
+        handoff[SubjectHandoffs.lngE7] = row[DiveSites.lngE7]
+        handoff[SubjectHandoffs.radiusM] = row[DiveSites.radiusM]
+        handoff[SubjectHandoffs.originalName] = row[DiveSites.name]
+    }
+
+/**
+ * The staging both kinds share: a handoff of [kind] for each of [uris] of [target] that is active, not the [importer]'s and not taken down
+ * by a label ([takenDownByLabel]), its own columns written by [subject] from the place's row; then the adopted names of those it staged are
+ * kept ([keepAdoptedProposals]).
+ */
+@Suppress("LongParameterList") // The kind of place, and the subject's own columns.
+private fun JdbcTransaction.stageHandoffs(
+    target: Place,
+    kind: String,
+    uris: List<String>,
+    importer: Did?,
+    now: Long,
+    subject: (UpdateBuilder<*>, ResultRow) -> Unit,
+): Set<String> {
     if (uris.isEmpty()) return emptySet()
     val rows =
-        DiveSites.selectAll()
+        target.table
+            .selectAll()
             .where {
-                (DiveSites.uri inList uris) and
-                    (DiveSites.status eq SegmentStatus.ACTIVE) and
-                    not(labelled(DiveSites.uri, LabelValues.TAKEDOWN, DiveSites.cid)) and
-                    not(labelled(DiveSites.authorDid, LabelValues.TAKEDOWN))
+                (target.uri inList uris) and
+                    (target.status eq SegmentStatus.ACTIVE) and
+                    not(takenDownByLabel(target.author, target.uri, target.cid))
             }
-            .filter { !importer.isImporter(it[DiveSites.authorDid]) }
+            .filter { !importer.isImporter(it[target.author]) }
     for (row in rows) {
-        val uri = row[DiveSites.uri]
+        val uri = row[target.uri]
         SubjectHandoffs.upsert {
             it[id] = handoffId(uri)
-            it[kind] = HandoffKind.SITE
+            it[SubjectHandoffs.kind] = kind
             it[oldUri] = uri
-            it[sport] = null
-            it[segmentKind] = null
-            it[line] = null
-            it[latE7] = row[DiveSites.latE7]
-            it[lngE7] = row[DiveSites.lngE7]
-            it[radiusM] = row[DiveSites.radiusM]
-            it[originalName] = row[DiveSites.name]
+            subject(it, row)
             it[successorUri] = null
             it[stagedAt] = now
         }
     }
-    val staged = rows.map { it[DiveSites.uri] }.toSet()
-    keepAdoptedNames(staged)
+    val staged = rows.map { it[target.uri] }.toSet()
+    PROPOSAL_KINDS.forEach { keepAdoptedProposals(it, staged) }
     return staged
-}
-
-/** Of the proposals on [subjects], keeps the adopted ones (the name history, with their final totals) and drops the rest and every vote. */
-private fun JdbcTransaction.keepAdoptedNames(subjects: Set<String>) {
-    if (subjects.isEmpty()) return
-    val proposals =
-        SegmentNameProposals.select(SegmentNameProposals.uri, SegmentNameProposals.state)
-            .where { SegmentNameProposals.segmentUri inList subjects }
-            .toList()
-    val all = proposals.map { it[SegmentNameProposals.uri] }
-    if (all.isNotEmpty()) SegmentNameVotes.deleteWhere { proposalUri inList all }
-    val open = proposals.filter { it[SegmentNameProposals.state] != ProposalState.ADOPTED }.map { it[SegmentNameProposals.uri] }
-    if (open.isNotEmpty()) SegmentNameProposals.deleteWhere { SegmentNameProposals.uri inList open }
-    keepAdoptedTrailDetails(subjects)
-}
-
-/** As [keepAdoptedNames], for trail detail suggestions (segments/trail-detail-suggestions): the adopted values stay, nothing else does. */
-private fun JdbcTransaction.keepAdoptedTrailDetails(subjects: Set<String>) {
-    val suggestions =
-        TrailDetailSuggestions.select(TrailDetailSuggestions.uri, TrailDetailSuggestions.state)
-            .where { TrailDetailSuggestions.segmentUri inList subjects }
-            .toList()
-    val all = suggestions.map { it[TrailDetailSuggestions.uri] }
-    if (all.isNotEmpty()) TrailDetailVotes.deleteWhere { suggestionUri inList all }
-    TrailDetailVotes.deleteWhere { segmentUri inList subjects }
-    val open = suggestions.filter { it[TrailDetailSuggestions.state] != ProposalState.ADOPTED }.map { it[TrailDetailSuggestions.uri] }
-    if (open.isNotEmpty()) TrailDetailSuggestions.deleteWhere { TrailDetailSuggestions.uri inList open }
 }
 
 /**
@@ -176,24 +147,16 @@ internal fun JdbcTransaction.releaseHandoffsOf(removed: List<String>, staged: Se
         }
 }
 
-/** Of [uris], the segments and dive sites carrying `!takedown` on their record or their creator's account. */
-private fun JdbcTransaction.takenDown(uris: List<String>): Set<String> {
-    val segments =
-        Segments.select(Segments.uri)
-            .where {
-                (Segments.uri inList uris) and
-                    (labelled(Segments.uri, LabelValues.TAKEDOWN, Segments.cid) or labelled(Segments.authorDid, LabelValues.TAKEDOWN))
-            }
-            .map { it[Segments.uri] }
-    val sites =
-        DiveSites.select(DiveSites.uri)
-            .where {
-                (DiveSites.uri inList uris) and
-                    (labelled(DiveSites.uri, LabelValues.TAKEDOWN, DiveSites.cid) or labelled(DiveSites.authorDid, LabelValues.TAKEDOWN))
-            }
-            .map { it[DiveSites.uri] }
-    return (segments + sites).toSet()
-}
+/** Of [uris], the segments and dive sites carrying `!takedown` on their record or their creator's account ([takenDownByLabel]). */
+private fun JdbcTransaction.takenDown(uris: List<String>): Set<String> =
+    listOf(SegmentPlace, DiveSitePlace)
+        .flatMap { place ->
+            place.table
+                .select(place.uri)
+                .where { (place.uri inList uris) and takenDownByLabel(place.author, place.uri, place.cid) }
+                .map { it[place.uri] }
+        }
+        .toSet()
 
 /** Of [uris], those that are the old URI of a handoff: their adopted names are the handoff's, so a removal leaves them. */
 internal fun JdbcTransaction.handedOff(uris: List<String>): Set<String> =

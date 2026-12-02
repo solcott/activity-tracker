@@ -126,7 +126,11 @@ struct InteractiveMapsTextTests {
     @Test func acceptingHoldsTheFormAndSaysSo() throws {
         let state = try #require(Samples.acceptInvite["accepting"])
         #expect(state.busy)
-        #expect(AppStrings.string(AcceptInviteTexts.shared.accept(accepting: state.accepting)) == "Accepting…")
+        #expect(AppStrings.string(AcceptInviteTexts.shared.accept(accepting: state.accepting)) == "Joining…")
+        #expect(AppStrings.string(AcceptInviteTexts.shared.accept(accepting: false)) == "Join")
+        #expect(AppStrings.string(AcceptInviteTexts.shared.introLine).hasPrefix("Joining adds your own copy"))
+        #expect(AppStrings.string(AcceptInviteTexts.shared.introMore).contains("none of their heart rate"))
+        #expect(state.figures(units: .Metric).map { AppStrings.string($0.label) }.contains("Time"))
         #expect(state.routeMap != nil)
         #expect(try #require(Samples.acceptInvite["signInAgain"]).offersSignInAgain)
     }

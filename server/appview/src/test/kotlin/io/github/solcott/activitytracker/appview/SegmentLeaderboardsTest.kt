@@ -477,6 +477,27 @@ class SegmentLeaderboardsTest : SegmentTestBase() {
     }
 
     @Test
+    fun athletesAndActivitiesHiddenByALabelLeaveTheBoard() = testApplication {
+        val labeler = "did:plc:labeler"
+        application { appView(config.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test")), db, verifier) }
+        segment("3ks", did = carol)
+        effort(alice, "3ka", speed = 6.0)
+        effort(bob, "3kb", speed = 5.5)
+        effort(bob, "3kc", speed = 5.0)
+        effort(dave, "3kd", speed = 4.0)
+        matchActive()
+        runBlocking {
+            LabelStore(db, labeler, null)
+                .apply(labeler, 1, listOf(testLabel(labeler, alice, "!hide"), testLabel(labeler, activityUri("3kb", bob), "!hide")))
+        }
+
+        // As feeds leave them out: alice's account and bob's fastest activity; bob's next best stands.
+        assertEquals(listOf(bob to 1, dave to 2), client.board(carol).entries.places)
+        assertEquals(activityUri("3kc", bob), client.board(carol).entries.first().effort.activity.value)
+        assertEquals(listOf(alice to 1, bob to 2, dave to 3), client.board(alice).entries.places, "alice still sees her own")
+    }
+
+    @Test
     fun anActivitysBestEffortCarriesItsTopTenRank() = testApplication {
         start()
         segment("3ks", did = carol)

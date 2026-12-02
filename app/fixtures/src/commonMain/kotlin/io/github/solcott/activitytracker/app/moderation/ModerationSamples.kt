@@ -27,7 +27,7 @@ object ModerationSamples {
                     ),
             )
 
-    /** The rest of what the page shows, which the native iOS page draws: a comment, nothing under review, opening and the failures. */
+    /** The rest of what the page shows: a Followers activity, comments, nothing under review, opening and the failures. */
     val variants: Map<String, ModerationState>
         get() {
             val comment = fakeComment(text = "Nobody should ride this line. It's closed for nesting season and you know it.")
@@ -36,6 +36,7 @@ object ModerationSamples {
             fun state(uri: String, subject: ModerationSubject? = null, loading: Boolean = false, error: UiError? = null) =
                 ModerationState(textFieldStateOf(uri), loading = loading, subject = subject, error = error, eventSink = {})
             return mapOf(
+                "followersActivity" to state(activity.uri.value, ModerationSubject.Activity(activity, Visibility.FOLLOWERS)),
                 "comment" to state(comment.uri.value, ModerationSubject.Comment(comment, Visibility.FOLLOWERS)),
                 "commentNoName" to state(unnamed.uri.value, ModerationSubject.Comment(unnamed, Visibility.SELF)),
                 "notUnderReview" to state(activity.uri.value, ModerationSubject.NotUnderReview),

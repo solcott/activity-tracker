@@ -22,7 +22,7 @@ struct AppCheckRow<Label: View>: View {
                 label
                 Spacer()
                 if checked {
-                    Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
+                    Image(.check).foregroundStyle(.tint).accessibilityHidden(true)
                 }
             }
             .contentShape(Rectangle())

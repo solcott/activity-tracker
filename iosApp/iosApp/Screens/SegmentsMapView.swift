@@ -69,7 +69,7 @@ private struct LiveSegmentsMap: View {
                 // By URI and role: MapKit keeps an overlay whose identity is unchanged as it was drawn, so a run selected or hovered
                 // is made anew in its highlight, on top in Kotlin's drawing order.
                 ForEach(lines, id: \.mapIdentity) { line in
-                    let coordinates = line.points.elements(as: GeoPoint.self).map(SegmentsMapGeometry.coordinate)
+                    let coordinates = line.points.elements(as: GeoPoint.self).map(\.coordinate)
                     switch line.role {
                     case .Lift:
                         MapPolyline(coordinates: coordinates).stroke(Color(.systemGray), style: SegmentsMapStyle.lift)
@@ -92,7 +92,7 @@ private struct LiveSegmentsMap: View {
                     }
                 }
                 if let marker {
-                    Annotation("", coordinate: SegmentsMapGeometry.coordinate(marker), anchor: .center) {
+                    Annotation("", coordinate: marker.coordinate, anchor: .center) {
                         Circle().fill(Color(.like))
                             .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 2))
                             .frame(width: 14, height: 14)
@@ -159,10 +159,6 @@ extension MapSegment {
 
 /// The conversions between MapKit's geometry and Kotlin's (a coordinate, a region's box, a tap's reach), kept apart for their tests.
 enum SegmentsMapGeometry {
-    static func coordinate(_ point: GeoPoint) -> CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
-    }
-
     /// What a map showing `region` reports: its box and centre, as Kotlin rounds them.
     static func viewport(_ region: MKCoordinateRegion) -> MapViewport {
         let centre = region.center
@@ -175,7 +171,7 @@ enum SegmentsMapGeometry {
 
     /// Where a line's Closed label stands: halfway along its positions, or nil for a line with none.
     static func middle(of line: MapSegment) -> CLLocationCoordinate2D? {
-        let points = line.points.elements(as: GeoPoint.self).map(coordinate)
+        let points = line.points.elements(as: GeoPoint.self).map(\.coordinate)
         return middle(points.map { CGPoint(x: $0.longitude, y: $0.latitude) }).map {
             CLLocationCoordinate2D(latitude: $0.y, longitude: $0.x)
         }

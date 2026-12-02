@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.location
 
 import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -18,7 +19,7 @@ fun siteOutline(latE7: Int, lngE7: Int, radius: Int): String {
     val dLng = radius / (METERS_PER_DEGREE * cos(lat * PI / 180.0))
     val points =
         (0..OUTLINE_POINTS).map { i ->
-            val angle = 2 * PI * i / OUTLINE_POINTS
+            val angle = TAU * i / OUTLINE_POINTS
             GeoPoint(lat + dLat * cos(angle), lng + dLng * sin(angle))
         }
     return SegmentGeometry.toPrecision5(points)

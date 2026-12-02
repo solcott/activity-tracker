@@ -41,7 +41,7 @@ struct ImportTextTests {
         #expect(
             try read(texts.duplicateWarning(info: logged, inFileNumber: nil))
                 == "Already in your log: Lunch loop · May 14, 2024 at \(time("2024-05-14T12:01:00Z")) · Garmin Fenix 7")
-        #expect(read(texts.saveBatch(state: state, batch: batch)) == "Import 3 activities")
+        #expect(read(texts.saveBatch(state: state, batch: batch)) == "Save 3")
         #expect(state.canSaveBatch)
         let copy = try #require(rows[2].duplicate)
         #expect(

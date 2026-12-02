@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.activityfile.ImportedDevices
 import io.github.solcott.activitytracker.activityfile.ImportedDive
 import io.github.solcott.activitytracker.activityfile.StreamBuilder
 import io.github.solcott.activitytracker.activityfile.TimeZones
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
@@ -13,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
@@ -269,14 +272,13 @@ data class ActivityDraft(
 
     companion object {
         /** Lexicon speeds are integer mm/s. */
-        private const val MM_PER_M = 1000
 
         /** Lexicon temperatures are integer tenths of a degree Celsius. */
         private const val TENTHS_PER_DEGREE = 10
         private const val TENTHS = 10
         private const val HUNDREDTHS = 100
         private const val J_PER_KJ = 1000.0
-        private const val SECONDS_PER_MINUTE = 60
+        private const val MILLIS_PER_SECOND = 1000L
 
         /** The categories a GPS recording ([fromRecording]) has data in, offered before it has any: its start, its map and its speed. */
         val RECORDED_CATEGORIES: List<String> = listOf(DetailCategory.START_TIME, DetailCategory.SPEED, DetailCategory.MAP)
@@ -307,9 +309,24 @@ data class ActivityDraft(
                 maxSpeedMps = state.maxSpeedMps,
                 route = samples,
                 gpx = gpxOf(samples, title, type.sport),
-                streams = StreamBuilder.fromLocations(samples, startedAt),
+                streams = StreamBuilder.fromLocations(samples, startedAt)?.let { it.copy(laps = recordedLaps(result, startedAt)) },
                 device = inAppRecorderName,
             )
+        }
+
+        /** The laps the athlete marked while recording, as the streams keep them; null while it was one lap. */
+        private fun recordedLaps(result: RecordingResult, startedAt: Instant): List<Lap>? {
+            if (result.state.laps.isEmpty()) return null
+            return result.state.lapTotals(result.endedAt).map { lap ->
+                val moving = (lap.movingMillis / MILLIS_PER_SECOND).toInt()
+                Lap(
+                    start = (lap.startedAt - startedAt).inWholeSeconds.toInt(),
+                    elapsed = lap.active.inWholeSeconds.toInt(),
+                    moving = moving,
+                    distance = lap.distanceMeters.roundToInt(),
+                    avgSpeed = if (moving > 0) (lap.distanceMeters * MILLIS_PER_SECOND / moving).roundToInt() else null,
+                )
+            }
         }
 
         /**

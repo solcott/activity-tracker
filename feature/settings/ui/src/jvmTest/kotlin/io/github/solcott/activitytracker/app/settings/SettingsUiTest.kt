@@ -31,12 +31,62 @@ class SettingsUiTest {
     }
 
     @Test
-    fun theAccountRowShowsTheHandleAndOpensTheAccountPage() = runComposeUiTest {
+    fun theAccountCardShowsTheNameAndHandleAndOpensTheAccountPage() = runComposeUiTest {
         val events = mutableListOf<SettingsEvent>()
         setContent { AppPreview { SettingsUi(SettingsSamples.default.copy(eventSink = { events += it })) } }
         onNodeWithText("Sign in again to use everything").assertDoesNotExist()
-        onNodeWithText("alice.test").performClick()
+        onNodeWithText("@alice.test", substring = true).assertExists()
+        onNodeWithText("Alice Rivera").performClick()
         assertEquals(SettingsEvent.Open(AccountScreen), events.last())
+    }
+
+    @Test
+    fun withoutADisplayNameTheCardIsTitledByTheHandle() = runComposeUiTest {
+        setContent { AppPreview { SettingsUi(SettingsSamples.all.getValue("noDisplayName")) } }
+        onNodeWithText("alice.test").assertExists()
+    }
+
+    @Test
+    fun theSearchFieldComesFirstAndSendsTheShownWords() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        setContent { AppPreview { SettingsUi(SettingsSamples.default.copy(eventSink = { events += it })) } }
+        onNodeWithText("Search settings").assertExists()
+        val words = events.filterIsInstance<SettingsEvent.SearchWords>().last().words
+        assertEquals(2 * SettingsIndex.entries.size, words.size)
+        assertEquals("Heart rate", words[2 * SettingsIndex.entries.indexOfFirst { it.key == SettingsIndex.Keys.category("heartRate") }])
+    }
+
+    @Test
+    fun matchesShowUnderTheirPagesAndChangeInPlace() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        setContent { AppPreview { SettingsUi(SettingsSamples.searching.copy(eventSink = { events += it })) } }
+        onNodeWithText("Privacy & sharing").assertDoesNotExist()
+        onNodeWithText("Activity defaults").assertExists()
+        onNodeWithText("Training zones").assertExists()
+        onNodeWithText("Heart rate").performClick()
+        onNodeWithText("People who follow you").performClick()
+        assertEquals(SettingsEvent.Choose(SettingsIndex.Keys.category("heartRate"), "followers"), events.last())
+        onNodeWithText("Heart rate zones").performClick()
+        assertEquals(SettingsEvent.OpenMatch(SettingsIndex.Keys.HEART_RATE_ZONES), events.last())
+    }
+
+    @Test
+    fun aSwitchInTheResultsSendsItsChange() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        setContent { AppPreview { SettingsUi(SettingsSamples.searchingSwitches.copy(eventSink = { events += it })) } }
+        onNodeWithText("Find segments on my activities").performClick()
+        assertEquals(SettingsEvent.Toggle(SettingsIndex.Keys.MATCHING, false), events.last())
+        onNodeWithText("More").performClick()
+        onNodeWithText("Turning this off deletes those copies.", substring = true).assertExists()
+    }
+
+    @Test
+    fun noMatchesOffersToClearTheSearch() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        setContent { AppPreview { SettingsUi(SettingsSamples.all.getValue("noMatches").copy(eventSink = { events += it })) } }
+        onNodeWithText("No setting matches “xyz”.").assertExists()
+        onNodeWithText("Clear search").performClick()
+        assertEquals(SettingsEvent.ClearSearch, events.last())
     }
 
     @Test

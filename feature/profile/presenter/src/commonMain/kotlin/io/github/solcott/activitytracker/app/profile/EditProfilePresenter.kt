@@ -69,8 +69,8 @@ fun EditProfilePresenter(
 
     // As the form was filled from: which details were public, for the warning when one is hidden.
     val own =
-        rememberFormSeed(loaded) { profile ->
-            form.fillOnce(profile)
+        rememberFormSeed(loaded, formIsSaveable = true) { profile ->
+            form.fill(profile)
             approveFollowers = approveFollowers ?: (profile.followPolicy == FollowPolicy.APPROVE)
             sports = sports ?: profile.sports
         }
@@ -180,12 +180,9 @@ private class Form(
     /** Inches past [height]'s feet, for imperial. */
     val heightInches: TextFieldState,
     val visibilities: Map<DetailGroup, MutableState<String>>,
-    /** True once loaded, so a configuration change keeps what the athlete typed instead of reloading it. */
-    val filled: MutableState<Boolean>,
     val units: UnitSystem,
 ) {
-    fun fillOnce(profile: OwnProfile) {
-        if (filled.value) return
+    fun fill(profile: OwnProfile) {
         val loaded = profile.details
         displayName.setTextAndPlaceCursorAtEnd(profile.displayName.orEmpty())
         description.setTextAndPlaceCursorAtEnd(profile.description.orEmpty())
@@ -197,7 +194,6 @@ private class Form(
         weight.setTextAndPlaceCursorAtEnd(loaded.weight?.let { WeightConversions.toInputText(it, units) }.orEmpty())
         fillHeight(loaded.height)
         visibilities.forEach { (group, state) -> state.value = group.visibility(profile.visibility) ?: Visibility.SELF }
-        filled.value = true
     }
 
     private fun fillHeight(mm: Long?) {
@@ -270,7 +266,6 @@ private fun rememberForm(units: UnitSystem): Form {
         height = rememberTextFieldState(),
         heightInches = rememberTextFieldState(),
         visibilities = DetailGroup.profile.associateWith { group -> rememberSaveable(group.name) { mutableStateOf(Visibility.SELF) } },
-        filled = rememberSaveable { mutableStateOf(false) },
         units = savedUnits,
     )
 }

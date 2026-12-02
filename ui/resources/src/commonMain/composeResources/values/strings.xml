@@ -82,8 +82,13 @@
     <string name="accept_invite_intro">%1$s added you to this activity. Accepting adds your own copy to your activities, with its route, time, distance and speed, but none of their heart rate, power, photos or notes.</string>
     <string name="accept_invite_overlap">You may already have this activity: one of yours overlaps it.</string>
     <string name="accept_invite_gone">This invite is no longer available.</string>
-    <string name="accept_invite_accept">Accept</string>
-    <string name="accept_invite_accepting">Accepting…</string>
+    <string name="accept_invite_added_you">Added you to this activity</string>
+    <string name="accept_invite_intro_line">Joining adds your own copy of this activity to yours.</string>
+    <string name="accept_invite_intro_more">Your copy keeps its route, time, distance and speed, but none of their heart rate, power, photos or notes. You can edit it afterward like any of your activities.</string>
+    <string name="accept_invite_more">More</string>
+    <string name="accept_invite_less">Less</string>
+    <string name="accept_invite_join">Join</string>
+    <string name="accept_invite_joining">Joining…</string>
     <string name="accept_invite_decline">Decline</string>
     <string name="add_people_title">Add people</string>
     <string name="add_people_notice">People you add can see this activity's start time, route and speed, even where you've hidden them, so they can save their own copy.</string>
@@ -113,6 +118,7 @@
     <string name="error_sign_in_start">Couldn't start sign-in</string>
     <string name="error_sign_in_complete">Sign-in failed</string>
     <string name="error_sign_in_find_account">No account found for that handle</string>
+    <string name="error_sign_up_finish">Couldn't finish signing up. Sign in with your new handle</string>
     <string name="error_save_settings">Couldn't save settings</string>
     <string name="error_change_group">Couldn't change the group</string>
     <string name="error_save_profile">Couldn't save profile</string>
@@ -143,6 +149,7 @@
     <string name="error_spaces_unsupported">Your server doesn't support private activities and details yet, so only Public is available</string>
     <string name="error_sign_in_again">Sign in again to share activities or details with Followers, Mutuals or Only me, to like or comment on activities that aren't public, to decline follow requests or invites, to add people to activities, or to block or mute accounts</string>
     <string name="action_sign_in_again">Sign in again</string>
+    <string name="notice_permissions_title">New permissions needed</string>
     <string name="error_delete_activity">Couldn't delete activity</string>
     <string name="error_delete_comment">Couldn't delete comment</string>
     <string name="error_hide_comment">Couldn't hide comment</string>
@@ -407,14 +414,40 @@
     <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
-    <string name="login_intro">Sign in with your ATProto account. Your activities are stored in your own repository.</string>
     <string name="login_handle_label">Handle (e.g. alice.test)</string>
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
-    <string name="login_session_expired">Your session expired. Sign in again to carry on.</string>
-    <string name="login_session_expired_recording">Your recording is still running.</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>
-    <string name="login_left">You've left Activity Tracker. Your atproto account %1$s and its other apps are unchanged.</string>
+    <string name="login_headline">Track every sport. Keep your data.</string>
+    <string name="login_promise_own_title">Your activities live in your account</string>
+    <string name="login_promise_own">They're stored in your own ATProto account, not kept by Activity Tracker.</string>
+    <string name="login_promise_choose_title">You choose who sees each part</string>
+    <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it.</string>
+    <string name="login_promise_choose_more">Servers without private data keep everything public. You'll see which kind yours is before you choose.</string>
+    <string name="login_promise_leave_title">Leave any time</string>
+    <string name="login_promise_leave">Your ATProto account and its other apps stay as they are.</string>
+    <string name="login_notice_expired_title">Your session expired</string>
+    <string name="login_notice_expired">Sign in again to carry on.</string>
+    <string name="login_notice_expired_recording">Sign in again to carry on. Your recording is still running.</string>
+    <string name="login_notice_left_title">You've left Activity Tracker</string>
+    <string name="login_notice_left">Your ATProto account %1$s and its other apps are unchanged.</string>
+    <string name="login_new_to_atproto">New to ATProto?</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="create_account_title">Create an account</string>
+    <string name="create_account_intro">Your account is made at an ATProto host, not by Activity Tracker, and works with other ATProto apps too.</string>
+    <string name="create_account_hosts">Hosts</string>
+    <string name="create_account_another_host">Another host</string>
+    <string name="create_account_address">Host address (e.g. pds.example.com)</string>
+    <string name="create_account_check">Check</string>
+    <string name="create_account_address_refused">That isn't a host's address</string>
+    <string name="create_account_sign_up">Sign up</string>
+    <string name="create_account_checking">Checking…</string>
+    <string name="create_account_private_kept">Keeps private data</string>
+    <string name="create_account_public_only">Public only</string>
+    <string name="create_account_unchecked">Couldn't check this host</string>
+    <string name="create_account_in_browser">You sign up in your browser and come back signed in.</string>
+    <string name="create_account_host_page">You sign up on its site, then sign in here with your new handle.</string>
+    <string name="create_account_page_opened">Once your account exists, come back and sign in with its handle.</string>
 
     <!-- Top-level navigation (tabs, rail, sidebar) -->
     <string name="nav_feed">Feed</string>
@@ -649,7 +682,7 @@
     <string name="account_section_leave">Leave</string>
     <string name="account_leave_summary">Deletes everything Activity Tracker keeps in your account. Your %1$s account itself stays.</string>
     <string name="leave_title">Leave Activity Tracker</string>
-    <string name="leave_intro">Leaving deletes everything Activity Tracker keeps in your atproto account and signs you out. Your %1$s account itself stays, with its other apps. To delete the account, go to the server hosting it.</string>
+    <string name="leave_intro">Leaving deletes everything Activity Tracker keeps in your ATProto account and signs you out. Your %1$s account itself stays, with its other apps. To delete the account, go to the server hosting it.</string>
     <string name="leave_section_deleted">What's deleted</string>
     <string name="leave_deleted_activities">Every activity, of every visibility, with its details, streams and photos</string>
     <string name="leave_deleted_profile">Your profile and its private details, and your privacy zones</string>
@@ -659,7 +692,7 @@
     <string name="leave_deleted_segments">Segment name proposals and votes, stars and segment tracks</string>
     <string name="leave_deleted_settings">Your Activity Tracker settings</string>
     <string name="leave_section_stays">What stays</string>
-    <string name="leave_stays_account">Your atproto account and its handle, %1$s</string>
+    <string name="leave_stays_account">Your ATProto account and its handle, %1$s</string>
     <string name="leave_stays_other_apps">Your data from other apps, such as Bluesky posts and Bluesky blocks</string>
     <string name="leave_section_places">Segments and dive sites</string>
     <string name="leave_places_loading">Counting your segments and dive sites…</string>
@@ -722,6 +755,59 @@
     <string name="left_elsewhere_discard">Discard and sign out</string>
     <string name="left_elsewhere_rejoin">Rejoin</string>
     <string name="settings_activity_defaults">Activity defaults</string>
+    <!-- Settings search (ui/settings-search): the field, no matches, and the words each setting is also found by. -->
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_none">No setting matches “%1$s”.</string>
+    <string name="settings_search_clear">Clear search</string>
+    <string name="settings_search_units_keywords">metric imperial kilometers miles meters feet temperature</string>
+    <string name="settings_search_account_keywords">handle DID server sign-in profile</string>
+    <string name="settings_search_sign_out_keywords">log out</string>
+    <string name="settings_search_export_keywords">download zip backup copy</string>
+    <string name="settings_search_leave_keywords">delete close account</string>
+    <string name="settings_search_defaults_keywords">visibility privacy audience public followers mutuals</string>
+    <string name="settings_search_privacy_zones_keywords">hide home work location map</string>
+    <string name="settings_search_zone_keywords">radius privacy zone</string>
+    <string name="settings_search_segments_keywords">leaderboards matching group activities</string>
+    <string name="settings_search_training_keywords">heart rate power pace thresholds</string>
+    <string name="settings_search_heart_keywords">max heart rate threshold resting</string>
+    <string name="settings_search_power_keywords">FTP threshold watts</string>
+    <string name="settings_search_pace_keywords">threshold pace speed</string>
+    <string name="settings_search_history_keywords">thresholds FTP max heart rate</string>
+    <string name="settings_search_gear_keywords">bikes shoes equipment</string>
+    <string name="settings_search_blocked_keywords">block</string>
+    <string name="settings_search_muted_keywords">mute</string>
+    <!-- Each audience's line in a list of choices (DESIGN.md "Choices in a strip"). -->
+    <string name="visibility_public_line">Anyone, signed in or not</string>
+    <string name="visibility_followers_line">People who follow you</string>
+    <string name="visibility_followers_approved_line">People you approved to follow you</string>
+    <string name="visibility_mutuals_line">People you follow who follow you back</string>
+    <string name="visibility_self_line">No one else</string>
+    <string name="visibility_followers_open_line">Anyone who follows you can see what you share with Followers.</string>
+    <string name="visibility_followers_open_more">Turn on Approve followers in your profile to choose who.</string>
+    <string name="settings_defaults_capped">Wider than who sees new activities</string>
+    <string name="settings_groups_off_line">Your activities aren't grouped with anyone's</string>
+    <string name="settings_groups_connected_line">With people you follow or who follow you</string>
+    <string name="settings_groups_anyone_line">With anyone who also chose to be grouped</string>
+    <!-- Explanations as one line, then More (DESIGN.md "Explanations"). -->
+    <string name="settings_segments_matching_line">Shares a copy of your routes, without your privacy zones, with the app's server to find the segments you've done.</string>
+    <string name="settings_segments_matching_more">Hidden starts and ends are removed too, and no one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies.</string>
+    <string name="settings_segments_leaderboards_line">Your times show on a segment's board to people who may see those activities.</string>
+    <string name="settings_segments_brackets_line">Shares only your age group, weight class and gender with the app's server.</string>
+    <string name="settings_segments_brackets_more">Never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on.</string>
+    <string name="settings_groups_line">Links your activities with others' you did together, like a ride with friends.</string>
+    <string name="settings_groups_more">It shares a copy of your routes, with your privacy zones and hidden starts and ends removed, with the app's server so it can tell who you were with. No one else sees it. A partner is shown only to people who may see their activity, its start time and its map. You can leave the group on any activity.</string>
+    <string name="privacy_zones_help_line">Others never see the parts of your routes inside these zones.</string>
+    <string name="privacy_zones_help_more">That holds whoever you share an activity with, and you still see your whole route. Each circle is placed a little off the spot you chose, which isn't kept.</string>
+    <string name="privacy_zones_others_line">Changes apply to all your activities here.</string>
+    <string name="privacy_zones_others_more">Copies other apps already hold aren't changed.</string>
+    <string name="privacy_zones_sign_in_again">Sign in again to change your privacy zones.</string>
+    <string name="privacy_zones_map_description">Map of your privacy zones</string>
+    <string name="privacy_zones_heading_zones">Zones</string>
+    <string name="privacy_zones_heading_add">Add a zone</string>
+    <string name="account_managed_line">Your password and security are managed by %1$s.</string>
+    <string name="account_managed_more">That includes two-factor sign-in, app passwords and your handle, and deactivating or deleting your account. You sign in on that server's own page, so Activity Tracker never sees your password.</string>
+    <string name="export_data_line">Download everything Activity Tracker holds of yours as a zip.</string>
+    <string name="export_data_more">It includes private activities, exact tracks, your settings, gear, likes and comments. Each activity also comes as a file you can open elsewhere.</string>
     <string name="settings_segments_and_groups">Segments &amp; groups</string>
     <string name="settings_segments_on">Matching on</string>
     <string name="settings_segments_off">Matching off</string>
@@ -860,6 +946,30 @@
     <string name="zones_history_date">%1$s %2$d, %3$d</string>
     <string name="zones_history_date_short">%1$s %2$d</string>
     <string name="month_year">%1$s %2$s</string>
+    <string name="weekday_initial_1">M</string>
+    <string name="weekday_initial_2">T</string>
+    <string name="weekday_initial_3">W</string>
+    <string name="weekday_initial_4">T</string>
+    <string name="weekday_initial_5">F</string>
+    <string name="weekday_initial_6">S</string>
+    <string name="weekday_initial_7">S</string>
+    <string name="month_grid_range">%1$s – %2$s</string>
+    <string name="month_grid_shown">%1$s of %2$s shown</string>
+    <string name="month_grid_legend_dot">Activity</string>
+    <string name="month_grid_legend_diamond">Duplicate</string>
+    <string name="month_grid_show_all">Show all</string>
+    <string name="month_grid_clear">Clear range</string>
+    <string name="month_grid_previous">Previous month</string>
+    <string name="month_grid_next">Next month</string>
+    <string name="month_grid_day">%1$s: %2$s</string>
+    <plurals name="month_grid_items">
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
+    </plurals>
+    <plurals name="month_grid_decisions">
+        <item quantity="one">%1$d duplicate</item>
+        <item quantity="other">%1$d duplicates</item>
+    </plurals>
     <string name="month_short_1">Jan</string>
     <string name="month_short_2">Feb</string>
     <string name="month_short_3">Mar</string>
@@ -1042,6 +1152,36 @@
     <string name="follow_list_no_followers">No followers yet.</string>
     <string name="follow_list_no_following">Not following anyone yet.</string>
     <string name="follow_list_remove">Remove</string>
+    <string name="people_relationship_mutual">Mutual</string>
+    <string name="people_relationship_follows_you">Follows you</string>
+    <string name="people_relationship_you_follow">You follow</string>
+    <string name="people_section_mutual">Mutual</string>
+    <string name="people_section_follows_you">Follows you</string>
+    <string name="people_section_you_follow">You follow</string>
+    <string name="people_section_others">Others</string>
+    <string name="people_section_count">%1$s (%2$s)</string>
+    <string name="people_dot_pair">%1$s · %2$s</string>
+    <string name="people_distance_km">%1$s km</string>
+    <string name="people_distance_mi">%1$s mi</string>
+    <string name="people_ago">%1$s ago</string>
+    <string name="follow_list_remove_account">Remove %1$s from your followers</string>
+    <string name="inbox_title">Inbox</string>
+    <string name="inbox_subtitle">Requests and invites</string>
+    <plurals name="inbox_waiting">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <plurals name="inbox_waiting_label">
+        <item quantity="one">waiting</item>
+        <item quantity="other">waiting</item>
+    </plurals>
+    <string name="inbox_nothing_waiting">Nothing waiting</string>
+    <string name="inbox_follow_requests">Follow requests</string>
+    <string name="inbox_activity_invites">Activity invites</string>
+    <string name="inbox_declined">Declined (%1$s)</string>
+    <string name="inbox_wants_to_follow">Wants to follow you</string>
+    <string name="profile_inbox">Inbox</string>
+    <string name="profile_inbox_count">Inbox (%1$s)</string>
     <string name="follow_requests_title">Follow requests</string>
     <string name="follow_requests_tab_requests">Requests</string>
     <string name="follow_requests_tab_declined">Declined</string>
@@ -1056,6 +1196,9 @@
     <string name="search_title">Find athletes</string>
     <string name="search_label">Name or @handle</string>
     <string name="search_clear">Clear search</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_recent_clear">Clear</string>
+    <string name="search_recent_remove">Remove %1$s from recent searches</string>
     <string name="search_prompt">Find athletes who use this app by name, @handle or DID.</string>
     <string name="search_no_results">No athletes match “%1$s”.</string>
     <string name="search_mode_athletes">Athletes</string>
@@ -1115,6 +1258,9 @@
     <string name="path_text_credit">Text: %1$s · %2$s</string>
     <string name="path_media_credit">Photo and text: %1$s · %2$s</string>
     <string name="path_photo_label">Photo of %1$s. Opens the trail's photos.</string>
+    <string name="explanation_more">More</string>
+    <string name="explanation_less">Less</string>
+    <string name="explanation_more_label">Show the whole explanation</string>
     <string name="path_description_more">More</string>
     <string name="path_description_less">Less</string>
     <string name="path_description_more_label">Show the whole description</string>
@@ -1431,17 +1577,55 @@
     <string name="dive_site_browse_no_results_here">No dive sites here match “%1$s”.</string>
 
     <!-- Record / manual entry -->
+    <string name="gps_status_searching">Searching for GPS</string>
+    <string name="gps_status_weak">GPS is weak</string>
+    <string name="gps_status_good">GPS is good</string>
+    <string name="gps_status_lost">GPS is lost</string>
     <string name="record_title">Record</string>
     <string name="record_start">Start</string>
     <string name="record_pause">Pause</string>
     <string name="record_resume">Resume</string>
-    <string name="record_finish">Finish &amp; save</string>
+    <string name="record_finish">Finish</string>
     <string name="record_discard">Discard</string>
     <string name="record_recovered">This recording stopped when the app closed. Resume it, finish and save it, or discard it.</string>
     <string name="record_save_failed">Couldn't save the recording on this device. Recording goes on and tries again.</string>
     <string name="record_location_off">Location access is off for Activity Tracker. Turn it on in Settings to record.</string>
     <string name="record_open_settings">Open Settings</string>
     <string name="record_discard_confirm">Discard this recording? It can't be brought back.</string>
+    <string name="record_time">Time</string>
+    <string name="record_finish_question">Finish this recording?</string>
+    <string name="record_save_step_title">Save activity</string>
+    <string name="record_waiting_for_gps">Waiting for GPS. Start once it has a fix, or start without it.</string>
+    <string name="record_start_without_gps">Start without GPS</string>
+    <string name="record_more_sports">More sports</string>
+    <string name="record_paused">Paused</string>
+    <string name="record_save_ride">Save ride</string>
+    <string name="record_save_run">Save run</string>
+    <string name="record_save_activity">Save activity</string>
+    <string name="record_keep_going">Keep going</string>
+    <string name="record_lap">Lap</string>
+    <string name="record_laps">Laps</string>
+    <string name="record_lap_number">Lap %1$s</string>
+    <string name="record_lap_now">Now</string>
+    <string name="record_recenter">Recenter</string>
+    <string name="record_take_photo">Take a photo</string>
+    <string name="record_photos_full">Photo limit reached</string>
+    <string name="record_photo_taken">Photo added</string>
+    <string name="record_undo">Undo</string>
+    <string name="record_edit_tiles">Edit</string>
+    <string name="record_choose_figure">Choose a figure</string>
+    <string name="record_sheet_down">Show less</string>
+    <string name="record_sheet_up">Show more</string>
+    <string name="record_tile_elapsed">Elapsed time</string>
+    <string name="record_tile_max_speed">Max speed</string>
+    <string name="record_tile_lap_time">Lap time</string>
+    <string name="record_tile_lap_distance">Lap distance</string>
+    <string name="record_gps_weak_notice">GPS is weak. Distance may be off until it improves.</string>
+    <string name="record_gps_lost_notice">GPS is lost. Time is still recorded.</string>
+    <plurals name="record_photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="field_title">Title</string>
     <string name="manual_title">Add activity</string>
     <string name="import_title">Import activity</string>
@@ -1497,8 +1681,8 @@
     <string name="import_select_all">Select all</string>
     <string name="import_deselect_all">Deselect all</string>
     <plurals name="import_batch_save">
-        <item quantity="one">Import %1$s activity</item>
-        <item quantity="other">Import %1$s activities</item>
+        <item quantity="one">Save %1$s</item>
+        <item quantity="other">Save %1$s</item>
     </plurals>
     <string name="import_dives_none">Import</string>
     <string name="import_batch_saving">Saving %1$s of %2$s…</string>
@@ -1601,11 +1785,15 @@
     <!-- Moderation (moderators only, desktop and web) -->
     <string name="settings_moderation">Moderation</string>
     <string name="moderation_title">Moderation</string>
-    <string name="moderation_help">Open a reported activity or comment by its AT-URI from the labeler's queue. Content that isn't Public opens only while it's under review, and each time you open it, it's recorded.</string>
+    <string name="moderation_help">Open a reported activity or comment by its AT-URI from the labeler's queue.</string>
+    <string name="moderation_help_more">Content that isn't Public opens only while it's under review, and each time you open it, it's recorded.</string>
     <string name="moderation_uri">Subject</string>
     <string name="moderation_uri_placeholder">at://did:plc:…/app.activitytracker.feed.activity/…</string>
     <string name="moderation_open">Open</string>
-    <string name="moderation_not_under_review">Not under review: there's no open report on it or its author, or it doesn't exist.</string>
+    <string name="moderation_not_under_review_title">Not under review</string>
+    <string name="moderation_not_under_review">There's no open report on it or its author, or it doesn't exist.</string>
+    <string name="moderation_public_line">Anyone can see it.</string>
+    <string name="moderation_recorded_line">It's open because it's under review, and this look was recorded.</string>
     <string name="moderation_visibility">Visible to: %1$s</string>
     <string name="error_open_subject">Couldn't open the subject</string>
     <string name="error_invalid_subject_uri">That isn't a valid record address</string>
@@ -1630,6 +1818,17 @@
     <string name="report_thanks_title">Thanks for reporting</string>
     <string name="report_thanks_message">The app's moderators will review it.</string>
     <string name="report_block_offer">Block %1$s</string>
+    <string name="report_reason_spam_description">Ads, scams, or the same thing posted over and over</string>
+    <string name="report_reason_sexual_description">Nudity or sexual content</string>
+    <string name="report_reason_violence_description">Threats, violence or gore</string>
+    <string name="report_reason_harassment_description">Bullying, insults or targeting someone</string>
+    <string name="report_reason_misleading_description">False information, or pretending to be someone else</string>
+    <string name="report_reason_other_description">Something else: say what in the note</string>
+    <string name="report_next_title">What happens next</string>
+    <string name="report_step_sent">It went to the app's moderators, who review it.</string>
+    <string name="report_step_private">This isn't public, so moderators open it only while it's under review, and each time they do it's recorded.</string>
+    <string name="report_block_title">Stop seeing %1$s?</string>
+    <string name="report_block_effect">You won't see each other anywhere in Activity Tracker.</string>
     <string name="block_confirm_title">Block %1$s?</string>
     <string name="block_confirm_message">They won't be told. Neither of you will see the other's activities, likes or comments in this app, and follows between you stop counting until you unblock. Your Public activities can still be seen outside the app.</string>
     <string name="settings_blocked_accounts">Blocked accounts</string>
@@ -1677,6 +1876,62 @@
     <string name="details_description_placeholder">How did it go?</string>
     <string name="details_length">%1$s/%2$s</string>
     <string name="details_dive_site_label">Dive site</string>
+    <string name="activity_form_sport">Sport</string>
+    <string name="import_from_title">From</string>
+    <plurals name="import_duplicates_need_look">
+        <item quantity="one">%1$d duplicate needs a look</item>
+        <item quantity="other">%1$d duplicates need a look</item>
+    </plurals>
+    <string name="import_review">Review</string>
+    <string name="uploads_import_of">of %1$s uploaded</string>
+    <string name="uploads_needs_you">Needs you</string>
+    <string name="uploads_by_month">By month</string>
+    <string name="uploads_import_activities">Activities</string>
+    <string name="uploads_month_done">Uploaded</string>
+    <string name="uploads_month_uploading">%1$s of %2$s uploaded</string>
+    <string name="uploads_month_waiting">Waiting</string>
+    <plurals name="uploads_import_skipped_reason">
+        <item quantity="one">%1$d skipped: its file couldn't be read again</item>
+        <item quantity="other">%1$d skipped: their files couldn't be read again</item>
+    </plurals>
+    <string name="import_before_save">Before you save</string>
+    <string name="import_before_save_zone">Time zone to choose</string>
+    <plurals name="import_before_save_devices">
+        <item quantity="one">%1$d new device</item>
+        <item quantity="other">%1$d new devices</item>
+    </plurals>
+    <string name="import_reason_exact_copy">An exact copy</string>
+    <string name="import_reason_twice_in_batch">Recorded twice in this import</string>
+    <string name="import_reason_hours_apart">Hours apart, without a time zone</string>
+    <string name="import_reason_other_device">The same activity on another device</string>
+    <string name="import_repeats_log">In your log</string>
+    <string name="import_repeats_batch">Earlier in this import</string>
+    <plurals name="import_summary_to_save">
+        <item quantity="one">%1$d to save</item>
+        <item quantity="other">%1$d to save</item>
+    </plurals>
+    <plurals name="import_summary_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <plurals name="import_summary_combined">
+        <item quantity="one">%1$d combined</item>
+        <item quantity="other">%1$d combined</item>
+    </plurals>
+    <plurals name="import_summary_ignored">
+        <item quantity="one">%1$d ignored</item>
+        <item quantity="other">%1$d ignored</item>
+    </plurals>
+    <string name="activity_form_title">Title and description</string>
+    <string name="activity_form_gear">Gear</string>
+    <string name="activity_form_visibility">Who sees it</string>
+    <string name="activity_form_untitled">No title</string>
+    <string name="activity_form_no_description">No description</string>
+    <string name="activity_form_line">%1$s · %2$s</string>
+    <plurals name="activity_form_narrower">
+        <item quantity="one">%1$d detail narrower</item>
+        <item quantity="other">%1$d details narrower</item>
+    </plurals>
     <string name="details_photos_heading">Photos</string>
     <string name="details_add_photos">Add photos</string>
     <string name="details_preparing_photos">Preparing photos…</string>
@@ -2223,6 +2478,22 @@
     <string name="start_today">Today</string>
     <string name="start_yesterday">Yesterday</string>
     <string name="chart_pace">Pace</string>
+    <string name="chart_paused">Paused %1$s</string>
+    <string name="chart_no_signal_heart_rate">No heart rate</string>
+    <string name="chart_no_signal_power">No power</string>
+    <string name="chart_no_signal_cadence">No cadence</string>
+    <string name="chart_no_signal_speed">No speed</string>
+    <string name="chart_no_data">No data</string>
+    <string name="chart_break_readout">%1$s · %2$s–%3$s</string>
+    <string name="chart_break_spoken">%1$s from %2$s to %3$s.</string>
+    <plurals name="chart_pauses">
+        <item quantity="one">%1$s pause · %2$s</item>
+        <item quantity="other">%1$s pauses · %2$s</item>
+    </plurals>
+    <plurals name="chart_gaps">
+        <item quantity="one">%1$s gap · %2$s</item>
+        <item quantity="other">%1$s gaps · %2$s</item>
+    </plurals>
     <string name="time_am">AM</string>
     <string name="time_pm">PM</string>
 

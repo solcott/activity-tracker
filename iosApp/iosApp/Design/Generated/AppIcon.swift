@@ -32,6 +32,8 @@ enum AppIcon: CaseIterable {
     case `public`
     case closed
     case addPhoto
+    case camera
+    case info
     case dropDown
     case expandAll
     case sort
@@ -41,6 +43,13 @@ enum AppIcon: CaseIterable {
     case zoomIn
     case zoomOut
     case like
+    case dislike
+    case addFile
+    case report
+    case photos
+    case ride
+    case people
+    case filter
     case crown
     case repost
     case quote
@@ -81,6 +90,8 @@ enum AppIcon: CaseIterable {
         case .`public`: "globe"
         case .closed: "xmark.octagon.fill"
         case .addPhoto: "photo.badge.plus"
+        case .camera: "camera.fill"
+        case .info: "info.circle"
         case .dropDown: "chevron.up.chevron.down"
         case .expandAll: "rectangle.expand.vertical"
         case .sort: "arrow.up.arrow.down"
@@ -90,6 +101,13 @@ enum AppIcon: CaseIterable {
         case .zoomIn: "plus"
         case .zoomOut: "minus"
         case .like: "hand.thumbsup"
+        case .dislike: "hand.thumbsdown"
+        case .addFile: "doc.badge.plus"
+        case .report: "exclamationmark.bubble"
+        case .photos: "photo.on.rectangle"
+        case .ride: "bicycle"
+        case .people: "person.2.fill"
+        case .filter: "line.3.horizontal.decrease.circle"
         case .crown: "crown.fill"
         case .repost: "arrow.2.squarepath"
         case .quote: "quote.bubble"
@@ -103,7 +121,10 @@ enum AppIcon: CaseIterable {
     /// The symbol of the icon's selected or active form, which is the plain one where it has no other.
     var filledSymbol: String {
         switch self {
+        case .location: "location.fill"
         case .like: "hand.thumbsup.fill"
+        case .dislike: "hand.thumbsdown.fill"
+        case .filter: "line.3.horizontal.decrease.circle.fill"
         case .star: "star.fill"
         case .feed: "house.fill"
         case .you: "person.fill"

@@ -18,11 +18,11 @@ struct ActivityDataSnapshotTests {
     @Test(arguments: samples)
     func allData(sample: String) throws {
         let state = try #require(Samples.activityData[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test func openedAtTheLaps() {
-        assertAppSnapshot(of: page(Samples.activityDataAtLaps), named: "atLaps", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(Samples.activityDataAtLaps), named: "atLaps")
     }
 
     @Test func inThePane() throws {

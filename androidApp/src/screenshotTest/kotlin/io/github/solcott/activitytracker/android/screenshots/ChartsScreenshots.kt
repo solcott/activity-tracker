@@ -29,3 +29,15 @@ private fun Charts() {
         )
     }
 }
+
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun BreakCharts() {
+    ComponentPreview {
+        // Where lines break: the sample ride's heart rate with its pause and its strap's dropout each labelled over its band, and a line
+        // whose three close pauses share one label beside a dropout labelled on its own.
+        LineChartUi(LineChartSamples.heartRate)
+        LineChartUi(LineChartSamples.clustered)
+    }
+}

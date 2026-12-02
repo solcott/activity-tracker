@@ -59,4 +59,7 @@ sealed interface StarredSegmentsEvent {
 
     /** Unstars [uri]: it leaves the list at once. */
     data class Unstar(val uri: AtUri) : StarredSegmentsEvent
+
+    /** Signs out, so the athlete can sign in again with the grant stars need ([StarredSegmentsState.needsSignIn]). */
+    data object SignInAgain : StarredSegmentsEvent
 }

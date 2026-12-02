@@ -272,7 +272,7 @@ object TrailReportTexts {
             leadLine = conditions?.takeIf { current }?.let { leadLine(it, now, zone) },
             tags = tagCounts(conditions),
             note = conditions?.latestNote?.let { note(it, now, zone) },
-            count = reports?.takeIf { it > 0 }?.let { AppText.count("trail_reports_count", it) },
+            count = reports?.let { AppText.countOrNull("trail_reports_count", it) },
             empty = AppText.named("trail_conditions_none").takeUnless { current },
             emptyDetail = conditions?.takeUnless { current }?.let { lastReport(it, now, zone) },
             photos = photos.map(::thumb).toImmutableList(),

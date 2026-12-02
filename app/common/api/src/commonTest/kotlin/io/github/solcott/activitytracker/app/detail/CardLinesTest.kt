@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.app.detail
 
+import io.github.solcott.activitytracker.app.chart.ChartTexts
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.AppText.Companion.named
 import io.github.solcott.activitytracker.app.text.AppText.Companion.written
 import io.github.solcott.activitytracker.app.text.StatText
@@ -37,6 +39,34 @@ class CardLinesTest {
         assertNull(line.detail)
         assertEquals(140.0, line.chart.average)
         assertEquals(named("chart_marker", written("1:00"), named("unit_bpm", written("140"))), line.chart.readouts[1])
+    }
+
+    @Test
+    fun aLinesBreaksAreLabelledAndReadOut() {
+        val breaks = persistentListOf(ChartBreak(120, 372, ChartBreakKind.Paused), ChartBreak(420, 480, ChartBreakKind.NoSignal))
+        val hr = LineSeries(StreamKind.HeartRate, samples(120.0, 140.0, 160.0), average = 140.0, max = 160.0, breaks = breaks)
+        val card = MetricCard(DetailSection.HeartRate, persistentListOf(), series = persistentListOf(hr))
+        val chart = CardLines.of(card, charts(hr), UnitSystem.Metric).single().chart
+        val paused = named("chart_paused", written("4:12"))
+        assertEquals(listOf(paused, ChartTexts.noSignal("heart_rate")), chart.breaks.map { it.label })
+        assertEquals(named("chart_break_readout", paused, written("2:00"), written("6:12")), chart.breakAt(0).readout)
+        assertEquals(listOf(true, false), chart.breaks.map { it.paused })
+        assertEquals(1, chart.breakIndexAt(450.0))
+        assertEquals(-1, chart.breakIndexAt(400.0))
+        assertEquals(
+            AppText.Plural("chart_gaps", 2, persistentListOf(written("2"), written("5:12"))),
+            chart.breakCluster(0, 1),
+        )
+        assertTrue(chart.description.toString().contains("chart_break_spoken"), "the description names each break")
+        assertTrue(CardLines.spark(card, charts(hr), UnitSystem.Metric)!!.breaks.isEmpty(), "a sparkline draws no bands")
+    }
+
+    @Test
+    fun aDropoutOfAChannelWithoutItsOwnNameReadsNoData() {
+        val breaks = persistentListOf(ChartBreak(60, 120, ChartBreakKind.NoSignal))
+        val temperature = LineSeries(StreamKind.Temperature, samples(200.0, 210.0, 220.0), average = 210.0, max = 220.0, breaks = breaks)
+        val label = CardLines.chart(temperature, 600, pace = null, UnitSystem.Metric)!!.breakAt(0).label
+        assertEquals(AppText.Named("chart_no_signal_temperature", fallback = named("chart_no_data")), label)
     }
 
     @Test

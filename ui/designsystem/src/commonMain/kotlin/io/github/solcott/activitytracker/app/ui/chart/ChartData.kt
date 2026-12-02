@@ -39,3 +39,10 @@ internal const val BLANK_LABEL = " "
  * stands out from it (a trail segment along its trail's profile), and also shaded over the chart while [selected].
  */
 @Immutable data class SeriesSpan(val from: Double, val to: Double, val color: Color, val casing: Color, val selected: Boolean = false)
+
+/**
+ * A stretch of a [TimeSeriesChart]'s x, from [from] to [to], where its line breaks (a pause, a sensor dropping out): drawn as a faint
+ * hatched band with [label] at its top, unless it shares a cluster's label ([BreakBands]), and read out as [readout] while the scrub is
+ * inside it.
+ */
+@Immutable data class SeriesBreak(val from: Double, val to: Double, val label: String, val readout: String)

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringArrayResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -98,5 +99,3 @@ private fun arrayRef(name: String): ArrayRef? {
     val resource = if (split > 0) Res.allStringArrayResources[name.substring(0, split)] else null
     return if (resource == null || index == null) null else ArrayRef(resource, index)
 }
-
-private const val SECONDS_PER_MINUTE = 60

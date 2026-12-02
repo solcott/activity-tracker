@@ -8,13 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,12 +19,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.PastDateField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuEntry
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuShape
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.SearchableMenuField
 import io.github.solcott.activitytracker.app.ui.countryName
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -43,8 +35,6 @@ import io.github.solcott.activitytracker.composeApp.resources.edit_profile_not_s
 import io.github.solcott.activitytracker.data.profile.CalendarDate
 import io.github.solcott.activitytracker.data.text.stripDiacritics
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -99,51 +89,17 @@ internal fun CountryField(
     val countries = remember {
         CountrySearch.sorted(CountrySearch.codes.map { CountryName(it, countryName(it), searchKey(countryName(it))) })
     }
-    val selectedName = if (code.isEmpty()) "" else countryName(code)
-    val query = rememberTextFieldState(selectedName)
-    // The name shows once the profile has loaded, and again after a pick.
-    SideEffect(selectedName) { query.setTextAndPlaceCursorAtEnd(selectedName) }
-    var expanded by remember { mutableStateOf(false) }
-    val typed = query.text.toString()
-    val matches = if (typed == selectedName) countries else CountrySearch.matches(countries, searchKey(typed.trim()))
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it && enabled }, modifier = modifier) {
-        AppTextField(
-            query,
-            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, enabled).fillMaxWidth(),
-            enabled = enabled,
-            label = stringResource(Res.string.edit_profile_country),
-            trailingIcon = { PlatformIcon(AppIcon.DropDown, null) },
-            // Typing opens the menu; setting the text from code doesn't.
-            inputTransformation = InputTransformation { expanded = true },
-            lineLimits = TextFieldLineLimits.SingleLine,
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            shape = AppMenuShape,
-            onDismissRequest = {
-                expanded = false
-                query.setTextAndPlaceCursorAtEnd(selectedName)
-            },
-        ) {
-            AppMenuEntry(
-                stringResource(Res.string.edit_profile_not_set),
-                onClick = {
-                    onSelect("")
-                    expanded = false
-                },
-            )
-            matches.forEach { (countryCode, name) ->
-                AppMenuEntry(
-                    name,
-                    onClick = {
-                        onSelect(countryCode)
-                        query.setTextAndPlaceCursorAtEnd(name)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
+    SearchableMenuField(
+        selected = if (code.isEmpty()) "" else countryName(code),
+        label = stringResource(Res.string.edit_profile_country),
+        options = { typed -> if (typed == null) countries else CountrySearch.matches(countries, searchKey(typed.trim())) },
+        optionLabel = { it.name },
+        onPick = { onSelect(it.code) },
+        modifier = modifier,
+        enabled = enabled,
+        noneLabel = stringResource(Res.string.edit_profile_not_set),
+        onNone = { onSelect("") },
+    )
 }
 
 /** Folds case and accents, so "cote" finds "Côte d'Ivoire". */

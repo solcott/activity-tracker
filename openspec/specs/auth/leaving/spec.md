@@ -101,11 +101,11 @@ Leaving SHALL be recorded on the device before anything is discarded. Until it f
 - **THEN** the leave stops showing that error and offers Retry, and nothing is written for the account
 
 ### Requirement: After leaving, the login screen says so
-Once leaving finishes, the app SHALL show the login screen with a note that the athlete has left Activity Tracker and that their atproto account is unchanged. Signing in again SHALL start the account afresh.
+Once leaving finishes, the app SHALL show the login screen with a notice in place of the promises that the athlete has left Activity Tracker and that their atproto account is unchanged. Signing in again SHALL start the account afresh.
 
 #### Scenario: Left
 - **WHEN** alice's leave finishes
-- **THEN** the login screen says she has left Activity Tracker and her `alice.test` account is unchanged
+- **THEN** the login screen shows a notice that she has left Activity Tracker and her `alice.test` account is unchanged, where the promises would be
 
 ### Requirement: A device never recreates a space it has seen
 A device that has used one of the account's spaces SHALL remember it. When a write needs a space this device has used and it no longer exists, the device SHALL NOT create it again, except after the athlete chooses Rejoin.

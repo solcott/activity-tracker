@@ -141,8 +141,11 @@ object ActivityDetailSamples {
     private const val PEAK = 1.3
     private const val RIPPLE = 3
 
-    /** [count] points of a line from [base] swinging by [swing], one a minute, the same every run. */
-    private fun samples(base: Double, swing: Double, count: Int = 61): ImmutableList<ChartSample> =
+    /**
+     * [count] points of a line from [base] swinging by [swing], one a minute, the same every run, with none inside each of [breaks] and the
+     * first after each marked [ChartSample.gapBefore].
+     */
+    private fun samples(base: Double, swing: Double, breaks: List<ChartBreak>, count: Int = 61): ImmutableList<ChartSample> =
         (0 until count)
             .map { i ->
                 ChartSample(
@@ -150,10 +153,25 @@ object ActivityDetailSamples {
                     base + swing * kotlin.math.sin(i / SLOW_WAVE) + swing / RIPPLE * kotlin.math.cos(i / FAST_WAVE),
                 )
             }
+            .filterNot { sample -> breaks.any { sample.seconds > it.from && sample.seconds < it.to } }
+            .map { sample -> sample.copy(gapBefore = breaks.any { sample.seconds == it.to }) }
             .toImmutableList()
 
-    private fun line(kind: StreamKind, base: Double, swing: Double, average: Double? = base, max: Double? = base + swing * PEAK) =
-        LineSeries(kind, samples(base, swing), average = average, max = max)
+    /** The sample ride's pause, from 15:00 to 19:00, which breaks each of its lines. */
+    private val ridePause = ChartBreak(900, 1_140, ChartBreakKind.Paused)
+
+    /** The sample ride's heart rate strap dropping out, from 45:00 to 48:00. */
+    private val heartRateDropout = ChartBreak(2_700, 2_880, ChartBreakKind.NoSignal)
+
+    @Suppress("LongParameterList") // A sample line's shape, its figures and where it breaks.
+    private fun line(
+        kind: StreamKind,
+        base: Double,
+        swing: Double,
+        average: Double? = base,
+        max: Double? = base + swing * PEAK,
+        breaks: List<ChartBreak> = emptyList(),
+    ) = LineSeries(kind, samples(base, swing, breaks), average = average, max = max, breaks = breaks.toImmutableList())
 
     private fun zones(vararg seconds: Int, step: Int, from: Int): ImmutableList<ZoneTime> =
         seconds
@@ -162,11 +180,11 @@ object ActivityDetailSamples {
             }
             .toImmutableList()
 
-    internal val heartRate = line(StreamKind.HeartRate, 142.0, 18.0, max = 176.0)
-    private val power = line(StreamKind.Power, 205.0, 60.0, max = 512.0)
-    internal val elevation = line(StreamKind.Elevation, 1_620.0, 80.0, average = null, max = 1_745.0)
-    private val grade = line(StreamKind.Grade, 1.5, 4.0, average = null, max = 9.4)
-    internal val speed = line(StreamKind.Speed, 8_800.0, 2_200.0, max = 15_400.0)
+    internal val heartRate = line(StreamKind.HeartRate, 142.0, 18.0, max = 176.0, breaks = listOf(ridePause, heartRateDropout))
+    private val power = line(StreamKind.Power, 205.0, 60.0, max = 512.0, breaks = listOf(ridePause))
+    internal val elevation = line(StreamKind.Elevation, 1_620.0, 80.0, average = null, max = 1_745.0, breaks = listOf(ridePause))
+    private val grade = line(StreamKind.Grade, 1.5, 4.0, average = null, max = 9.4, breaks = listOf(ridePause))
+    internal val speed = line(StreamKind.Speed, 8_800.0, 2_200.0, max = 15_400.0, breaks = listOf(ridePause))
 
     private val laps: ImmutableList<LapRow> =
         persistentListOf(
@@ -343,7 +361,7 @@ object ActivityDetailSamples {
             val assist =
                 LineSeries(
                     StreamKind.EbikeAssistMode,
-                    samples(2.0, 1.0).map { it.copy(value = kotlin.math.round(it.value)) }.toImmutableList(),
+                    samples(2.0, 1.0, emptyList()).map { it.copy(value = kotlin.math.round(it.value)) }.toImmutableList(),
                     average = null,
                     max = 3.0,
                 )

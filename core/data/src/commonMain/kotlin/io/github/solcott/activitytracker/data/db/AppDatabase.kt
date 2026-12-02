@@ -37,6 +37,8 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_9_10,
         MIGRATION_10_11,
         MIGRATION_11_12,
+        MIGRATION_12_13,
+        MIGRATION_13_14,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -180,6 +182,26 @@ private val MIGRATION_11_12 =
         )
     }
 
+/** 12 → 13: photos taken while recording (record/record-screen-layout), kept with their recording until it's published or discarded. */
+private val MIGRATION_12_13 =
+    Migration(12, 13) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `recording_photo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`recordingId` INTEGER NOT NULL, `takenAt` INTEGER NOT NULL, `bytes` BLOB NOT NULL, `mimeType` TEXT NOT NULL, " +
+                "`width` INTEGER NOT NULL, `height` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL)",
+        )
+    }
+
+/** 13 → 14: recent athlete searches, per account, on this device only (graph/recent-searches). */
+private val MIGRATION_13_14 =
+    Migration(13, 14) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `recent_searches` (`account` TEXT NOT NULL, `did` TEXT NOT NULL, `handle` TEXT NOT NULL, " +
+                "`displayName` TEXT, `avatar` TEXT, `searchedAt` INTEGER NOT NULL, PRIMARY KEY(`account`, `did`))",
+        )
+        it.runSql("CREATE INDEX IF NOT EXISTS `index_recent_searches_account_searchedAt` ON `recent_searches` (`account`, `searchedAt`)")
+    }
+
 @Database(
     entities =
         [
@@ -191,6 +213,7 @@ private val MIGRATION_11_12 =
             CombineDismissalEntity::class,
             RecordingEntity::class,
             RecordingEventEntity::class,
+            RecordingPhotoEntity::class,
             UploadBatchEntity::class,
             UploadItemEntity::class,
             ImportSaveEntity::class,
@@ -199,8 +222,9 @@ private val MIGRATION_11_12 =
             DataExportEntity::class,
             DataExportListEntity::class,
             DataExportItemEntity::class,
+            RecentSearchEntity::class,
         ],
-    version = 12,
+    version = 14,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -221,6 +245,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun importSaves(): ImportSaveDao
 
     abstract fun dataExports(): DataExportDao
+
+    abstract fun recentSearches(): RecentSearchDao
 }
 
 @Suppress("KotlinNoActualForExpect")
@@ -505,8 +531,27 @@ data class RecordingEventEntity(
         const val KIND_SAMPLE = "sample"
         const val KIND_PAUSED = "paused"
         const val KIND_RESUMED = "resumed"
+        const val KIND_LAP = "lap"
     }
 }
+
+/**
+ * A photo taken while recording, already compressed (WebP, no metadata), with where the last fix put it: shown on the device's map only,
+ * never written into the photo or published.
+ */
+@Entity(tableName = "recording_photo")
+@Suppress("LongParameterList") // One column per field of the photo.
+class RecordingPhotoEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recordingId: Long,
+    val takenAt: Long,
+    val bytes: ByteArray,
+    val mimeType: String,
+    val width: Int,
+    val height: Int,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+)
 
 @Dao
 interface RecordingDao {
@@ -539,9 +584,19 @@ interface RecordingDao {
 
     @Query("DELETE FROM recording WHERE id = :recordingId") suspend fun deleteRecording(recordingId: Long)
 
+    @Insert suspend fun addPhoto(photo: RecordingPhotoEntity): Long
+
+    @Query("DELETE FROM recording_photo WHERE id = :photoId") suspend fun removePhoto(photoId: Long)
+
+    @Query("SELECT * FROM recording_photo WHERE recordingId = :recordingId ORDER BY id")
+    suspend fun photos(recordingId: Long): List<RecordingPhotoEntity>
+
+    @Query("DELETE FROM recording_photo WHERE recordingId = :recordingId") suspend fun deletePhotos(recordingId: Long)
+
     @Transaction
     suspend fun delete(recordingId: Long) {
         deleteEvents(recordingId)
+        deletePhotos(recordingId)
         deleteRecording(recordingId)
     }
 }

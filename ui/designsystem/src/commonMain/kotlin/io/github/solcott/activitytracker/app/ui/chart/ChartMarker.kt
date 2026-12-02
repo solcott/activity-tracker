@@ -43,10 +43,12 @@ class ChartFrame : Decoration {
 
 /**
  * A readout of the point of [points] nearest the pointer, which [StaticChart] draws over its chart: a guideline down the chart, a dot on
- * the line and on each of [others] with a point there, and [text] for the point's x and y in a bubble above it. Points are as plotted, on
- * the start axis's [yRange], and [frame] must be one of the chart's decorations.
+ * the line and on each of [others] with a point there, and [text] for the point's x and y in a bubble above it; inside one of [breaks],
+ * where there is no point to mark, the guideline at the pointer and that break's readout. Points are as plotted, on the start axis's
+ * [yRange], and [frame] must be one of the chart's decorations.
  */
 @Immutable
+@Suppress("LongParameterList") // What the readout marks, where, and the texts it reads.
 class ChartReadout(
     val frame: ChartFrame,
     val points: ImmutableList<SeriesPoint>,
@@ -54,6 +56,7 @@ class ChartReadout(
     val others: ImmutableList<ImmutableList<SeriesPoint>> = persistentListOf(),
     /** Told the x of the point the readout marks as it moves, and null when it goes, so a page can follow it (a map's marker). */
     val onScrub: ((Double?) -> Unit)? = null,
+    val breaks: ImmutableList<SeriesBreak> = persistentListOf(),
     val text: (x: Double, y: Double) -> String,
 )
 
@@ -84,7 +87,7 @@ internal fun ReadoutOverlay(readout: ChartReadout, modifier: Modifier = Modifier
                         val frame = current.frame.frame
                         val before = pointerX.doubleValue
                         pointerX.doubleValue = if (shows && frame != null) frame.valueAt(change.position.x) else Double.NaN
-                        current.onScrub?.let { report -> reportScrub(before, pointerX.doubleValue, current.points, report) }
+                        current.onScrub?.let { report -> reportScrub(before, pointerX.doubleValue, current.points, report, current.breaks) }
                     }
                 }
             }
@@ -92,8 +95,8 @@ internal fun ReadoutOverlay(readout: ChartReadout, modifier: Modifier = Modifier
                 val x = pointerX.doubleValue
                 val frame = current.frame.frame
                 if (x.isNaN() || frame == null || current.points.isEmpty()) return@drawBehind
-                val point = current.points[current.points.nearestIndexBy(x) { it.x }]
-                val dots = readoutDots(point, current.others, frame, current.yRange)
+                val at = current.at(x, frame)
+                val dots = at.dots
                 val bounds = frame.bounds
                 val lineX = dots.first().x
                 drawLine(
@@ -103,15 +106,17 @@ internal fun ReadoutOverlay(readout: ChartReadout, modifier: Modifier = Modifier
                     strokeWidth = 1.dp.toPx(),
                 )
                 val radius = DOT_SIZE.toPx() / 2
-                dots.forEach { dot ->
-                    drawCircle(colors.surface, radius, dot)
-                    drawCircle(colors.primary, radius - DOT_RING.toPx(), dot)
+                if (at.marksPoint) {
+                    dots.forEach { dot ->
+                        drawCircle(colors.surface, radius, dot)
+                        drawCircle(colors.primary, radius - DOT_RING.toPx(), dot)
+                    }
                 }
                 val padX = LABEL_PADDING_X.toPx()
                 val padY = LABEL_PADDING_Y.toPx()
                 val text =
                     measurer.measure(
-                        current.text(point.x, point.y),
+                        at.text,
                         style,
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
@@ -125,13 +130,34 @@ internal fun ReadoutOverlay(readout: ChartReadout, modifier: Modifier = Modifier
     )
 }
 
+/** What a readout shows: its [text] by its [dots], which mark a point unless the pointer is inside a break ([marksPoint]). */
+private class ReadoutAt(val dots: List<Offset>, val text: String, val marksPoint: Boolean)
+
+/**
+ * The readout with the pointer at [x] in [frame]: the nearest point's, or inside one of [ChartReadout.breaks], where there's no point, the
+ * break's own, its guideline at the pointer and its text halfway down.
+ */
+private fun ChartReadout.at(x: Double, frame: AreaFrame): ReadoutAt {
+    val inBreak = breaks.firstOrNull { x >= it.from && x <= it.to }
+    if (inBreak != null) return ReadoutAt(listOf(Offset(frame.x(x), frame.bounds.center.y)), inBreak.readout, marksPoint = false)
+    val point = points[points.nearestIndexBy(x) { it.x }]
+    return ReadoutAt(readoutDots(point, others, frame, yRange), text(point.x, point.y), marksPoint = true)
+}
+
 /**
  * Tells [report] the x of the point of [points] nearest [now] when it differs from the one nearest [before], or null when the readout went
- * ([now] NaN) after showing.
+ * ([now] NaN) after showing or moved inside one of [breaks], where it marks no point.
  */
-internal fun reportScrub(before: Double, now: Double, points: List<SeriesPoint>, report: (Double?) -> Unit) {
+internal fun reportScrub(
+    before: Double,
+    now: Double,
+    points: List<SeriesPoint>,
+    report: (Double?) -> Unit,
+    breaks: List<SeriesBreak> = emptyList(),
+) {
     if (points.isEmpty()) return
-    fun nearest(x: Double) = if (x.isNaN()) null else points[points.nearestIndexBy(x) { it.x }].x
+    fun nearest(x: Double) =
+        if (x.isNaN() || breaks.any { x >= it.from && x <= it.to }) null else points[points.nearestIndexBy(x) { it.x }].x
     val was = nearest(before)
     val shown = nearest(now)
     if (shown != was) report(shown)

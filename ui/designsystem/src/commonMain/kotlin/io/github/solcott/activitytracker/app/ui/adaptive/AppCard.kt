@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * A surface for one group of content, like a metric's card on an activity's page: an outlined Material card. It fills the width and clips
- * [content] to its shape; pad the content inside it.
+ * [content] to its shape; pad the content inside it. A row spanning it fills it to its edges on hover, rounded by that clip
+ * ([HighlightPlacement.Fill]; DESIGN.md "Card rows").
  */
 @Composable
 fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {

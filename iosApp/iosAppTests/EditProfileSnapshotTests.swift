@@ -20,14 +20,14 @@ struct EditProfileSnapshotTests {
     func editProfile(sample: String) throws {
         let state = try #require(Samples.editProfile[sample] ?? Samples.editProfileVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { EditProfileView(state: state) }, size: Self.size, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { EditProfileView(state: state) }, size: Self.size, named: sample)
     }
 
     @Test(arguments: ["", "us"])
     func countrySheet(search: String) {
         assertAppSnapshot(
             of: CountrySheet(countries: CountryNames(locale: Locale(identifier: "en_US")), chosen: "US", search: search) { _ in },
-            size: CGSize(width: 393, height: 700), named: search.isEmpty ? "all" : search, precision: Snapshots.barButtons)
+            size: CGSize(width: 393, height: 700), named: search.isEmpty ? "all" : search)
     }
 
     @Test func everySampleHasASnapshot() {

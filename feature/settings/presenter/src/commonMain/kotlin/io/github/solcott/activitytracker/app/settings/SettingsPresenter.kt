@@ -12,63 +12,71 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.popUntil
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.ModerationScreen
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.data.activity.ActivityDefaults
-import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
-import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
-import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.textfield.clearText
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 
 @CircuitInject(SettingsScreen::class, SessionScope::class)
 @Composable
-@Suppress("LongParameterList") // A summary's repository per row, plus the account, units and moderation.
 fun SettingsPresenter(
     navigator: Navigator,
     clients: SessionClients,
-    unitsRepository: UnitsRepository,
-    defaults: ActivityDefaults,
-    privacy: PrivacyZones,
+    sources: SettingsSources,
     moderation: ModerationRepository,
-    segmentPrefs: SegmentPrefsRepository,
+    profiles: ProfileRepository,
 ): SettingsState {
-    // UnitsRepository updates optimistically, so the choice shows at once and reverts if the save fails.
-    val units by unitsRepository.units.collectAsState()
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
-    val saving = flights.isRunning(SettingsEvent.UnitsChanged::class)
+    val units = rememberUnitsSetting(sources.units, flights) { error = it }
     // The rows' summaries, each left out while unread: a failed read leaves it out, and the page says why.
-    val defaultVisibility by defaults.current.collectAsState()
-    LaunchedEffect(Unit) { runSuspendCatching { defaults.load() } }
-    val privacySettings by privacy.current.collectAsState()
-    LaunchedEffect(Unit) { privacy.refresh() }
-    val segments by segmentPrefs.current.collectAsState()
-    LaunchedEffect(Unit) { runSuspendCatching { segmentPrefs.refresh() } }
+    val defaultVisibility by sources.defaults.current.collectAsState()
+    LaunchedEffect(Unit) { runSuspendCatching { sources.defaults.load() } }
+    val privacySettings by sources.privacy.current.collectAsState()
+    LaunchedEffect(Unit) { sources.privacy.refresh() }
+    val segments by sources.segmentPrefs.current.collectAsState()
+    LaunchedEffect(Unit) { runSuspendCatching { sources.segmentPrefs.refresh() } }
     // Asked once a session; an AppView that can't say leaves the entry out.
     var canModerate by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { canModerate = runSuspendCatching { moderation.canModerate() }.getOrDefault(false) }
+    // The account card's name and picture; the handle alone until the profile is read, or if it can't be.
+    var profile by remember { mutableStateOf<ProfileView?>(null) }
+    LaunchedEffect(Unit) { profile = runSuspendCatching { profiles.profile(clients.did.value) }.getOrNull() }
 
     // The PDS's answer about Spaces can land after Settings opens, and changes whether signing in again would help.
     val support by clients.spacesSupport.collectAsState()
     val needsSignIn = remember(support) { clients.grantStatus is GrantStatus.Outdated }
 
-    return SettingsState(
-        clients.handle.value,
-        needsSignIn,
-        units,
-        saving,
-        error,
-        defaultActivityVisibility = defaultVisibility?.activity,
-        privacyZoneCount = privacySettings?.zones?.size,
-        hidesRouteEnds = (privacySettings?.hideEndsMeters ?: 0) > 0,
-        segmentMatching = segments?.isOn,
-        canModerate = canModerate,
-    ) { event ->
+    // Search (ui/settings-search): the pages' holders are read only while something is typed.
+    val search = rememberTextFieldState()
+    var words by remember { mutableStateOf<List<String>>(emptyList()) }
+    val query = search.text.toString()
+    val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights) { error = it }
+
+    val state =
+        SettingsState(
+            clients.handle.value,
+            needsSignIn,
+            units.units,
+            units.saving,
+            error,
+            defaultActivityVisibility = defaultVisibility?.activity,
+            privacyZoneCount = privacySettings?.zones?.size,
+            hidesRouteEnds = (privacySettings?.hideEndsMeters ?: 0) > 0,
+            segmentMatching = segments?.isOn,
+            canModerate = canModerate,
+            displayName = profile?.displayName,
+            avatar = profile?.avatar,
+            search = search,
+        ) {}
+    return state.copy(results = holders?.let { searchResults(query, words, it, state) }) { event ->
         when (event) {
             // Settings' own back leaves it: on a wide window that also closes the page shown beside the list.
             SettingsEvent.Back -> {
@@ -76,22 +84,21 @@ fun SettingsPresenter(
                 navigator.pop()
             }
 
-            is SettingsEvent.UnitsChanged -> {
-                if (event.units != units && !saving) {
-                    error = null
-                    flights.launchAction(SettingsEvent.UnitsChanged::class, UiError.Kind.SaveSettings, onError = { error = it }) {
-                        unitsRepository.set(event.units)
-                    }
-                }
-            }
+            is SettingsEvent.UnitsChanged -> units.set(event.units)
 
-            is SettingsEvent.Open -> {
-                navigator.openFromSettings(event.page)
-            }
+            is SettingsEvent.Open -> navigator.openFromSettings(event.page)
 
-            SettingsEvent.OpenModeration -> {
-                if (canModerate) navigator.openFromSettings(ModerationScreen)
-            }
+            SettingsEvent.OpenModeration -> if (canModerate) navigator.openFromSettings(ModerationScreen)
+
+            is SettingsEvent.SearchWords -> words = event.words
+
+            is SettingsEvent.OpenMatch -> pageOf(event.key)?.let { navigator.openFromSettings(it) }
+
+            is SettingsEvent.Toggle -> holders?.toggle(event.key, event.on)
+
+            is SettingsEvent.Choose -> holders?.choose(event.key, event.choice)
+
+            SettingsEvent.ClearSearch -> search.clearText()
         }
     }
 }

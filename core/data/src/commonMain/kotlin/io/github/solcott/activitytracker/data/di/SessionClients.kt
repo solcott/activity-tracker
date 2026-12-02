@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
 import io.ktor.client.HttpClient
+import io.ktor.http.parseQueryString
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -187,14 +188,13 @@ class SessionClients(
             )
 
     /**
-     * Asks the athlete's PDS once whether it serves Spaces, at session start. The Spaces alpha's `describeServer` says so with a temporary
-     * `spacesAlpha: true`; a PDS that answers without it can't host spaces. A failed lookup leaves [SpacesSupport.Unknown], so a flaky PDS
-     * never hides private data from an athlete who has it. When upstream drops the flag, delete this and [spacesSupport].
+     * Asks the athlete's PDS once whether it serves Spaces, at session start ([describedSpacesSupport]). A failed lookup leaves
+     * [SpacesSupport.Unknown], so a flaky PDS never hides private data from an athlete who has it. When upstream drops the flag, delete
+     * this and [spacesSupport].
      */
     suspend fun resolveSpacesSupport() {
         if (spacesSupport.value != SpacesSupport.Unknown) return
-        val described = runSuspendCatching { pds.query(DescribeServer.method, NoParams) }.getOrNull() ?: return
-        spacesSupport.value = if (described.spacesAlpha == true) SpacesSupport.Supported else SpacesSupport.Unsupported
+        spacesSupport.value = pds.describedSpacesSupport()
     }
 
     private val athleteSpaceScopes: List<String> = session.scope.split(' ').filter { it.startsWith("space:${Nsid.SPACE_ATHLETE}") }
@@ -222,6 +222,17 @@ enum class SpacesSupport {
 }
 
 /**
+ * Asks the PDS this client reaches whether it serves Spaces, for a session's start and the Create an account page's host check alike: the
+ * Spaces alpha's `describeServer` says so with a temporary `spacesAlpha: true`, and a PDS that answers without it can't host spaces.
+ * [SpacesSupport.Unknown] when it doesn't answer. When upstream drops the flag, delete this with [SpacesSupport].
+ */
+suspend fun XrpcClient.describedSpacesSupport(): SpacesSupport = runSuspendCatching {
+    query(DescribeServer.method, NoParams)
+}
+    .map { if (it.spacesAlpha == true) SpacesSupport.Supported else SpacesSupport.Unsupported }
+    .getOrDefault(SpacesSupport.Unknown)
+
+/**
  * A non-public save refused before anything was written because the athlete's PDS doesn't host spaces ([SpacesSupport.Unsupported]). Unlike
  * a missing `space:` scope, signing in again doesn't help.
  */
@@ -229,4 +240,4 @@ class SpacesUnsupportedException : IllegalStateException("This server doesn't su
 
 /** The values of [name] in [scope]'s query (`space:<type>?collection=a&collection=b`). */
 private fun scopeParams(scope: String, name: String): List<String> =
-    scope.substringAfter('?', "").split('&').mapNotNull { param -> param.split('=', limit = 2).takeIf { it[0] == name }?.getOrNull(1) }
+    parseQueryString(scope.substringAfter('?', ""), decode = false).getAll(name).orEmpty()

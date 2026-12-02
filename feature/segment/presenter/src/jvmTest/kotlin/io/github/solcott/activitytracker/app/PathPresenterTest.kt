@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.segment.PathSort
 import io.github.solcott.activitytracker.app.segment.PathState
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SortOption
+import io.github.solcott.activitytracker.app.segment.SportOption
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.segment.contentOf
@@ -336,12 +337,13 @@ class PathPresenterTest {
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val ride = awaitUntil { it.path != null }
-            assertEquals(listOf("ride", "run"), ride.sports, "the path's sport groups, after All")
+            assertEquals(listOf(null, "ride", "run"), ride.sportOptions.map { it.sport }, "All, then the path's sport groups")
+            assertEquals(listOf(false, true, false), ride.sportOptions.map { ride.isChosen(it) })
             assertEquals(listOf(wholeRide.uri), ride.groups.map { it.shown.uri }, "only the ride group")
-            ride.eventSink(ride.sportEvent("run"))
+            ride.eventSink(ride.sportEvent(SportOption("run")))
             val run = awaitUntil { it.sport == "run" }
             assertEquals(listOf(wholeRun.uri, stretch.uri), run.groups.map { it.shown.uri })
-            run.eventSink(run.sportEvent(null))
+            run.eventSink(run.sportEvent(SportOption(null)))
             val all = awaitUntil { it.sport == null && it.groups.size == 2 }
             assertEquals(listOf(wholeRide.uri, stretch.uri), all.groups.map { it.shown.uri })
             assertEquals(1, pathLoads.get(), "choosing a sport regroups what loaded")
@@ -471,7 +473,7 @@ class PathPresenterTest {
             val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
             loaded.eventSink(loaded.levelEvent(LevelOption(TrailRating.DIFFICULT)))
             val black = awaitUntil { it.groups.size == 1 }
-            black.eventSink(black.sportEvent("hike"))
+            black.eventSink(black.sportEvent(SportOption("hike")))
             val hike = awaitUntil { it.sport == "hike" && it.groups.size == 1 && !it.filtersActive }
             assertEquals("Ann's Hike", hike.groups.single().shown.currentName)
             cancelAndIgnoreRemainingEvents()

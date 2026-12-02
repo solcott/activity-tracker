@@ -33,7 +33,7 @@
                     Spacer()
                     AppSecondaryButton(inline: .trimExactLater) {}
                 }
-                AppButton(.leaveConfirm, wide: true, role: .destructive) {}
+                AppDestructiveButton(.leaveConfirm, wide: true) {}
             }
             .padding(24)
         }
@@ -250,6 +250,32 @@
             }
         }
 
+        /// People as every list of them shows them (DESIGN.md "Person row"): a mutual and a follower with their badges, sports and latest
+        /// activity, someone followed, a request waiting for approval, and someone with nothing to show, with a list's own action.
+        static var personRows: some View {
+            let people = Samples.people
+            let follows = SearchPackage.AthleteSearchSamples.shared.follows
+            let clock = Samples.clock
+            return List {
+                Section {
+                    ForEach([people.mutual, people.follower, people.followed, people.requested], id: \.did.value) { account in
+                        PersonRow(
+                            account, badge: PeopleTexts.shared.badge(account: account, viewer: follows.viewer),
+                            activity: PeopleTexts.shared.latestActivity(account: account, now: clock.now, units: .Metric), opens: {}
+                        ) {
+                            PersonFollowButton(account: account, follows: follows)
+                        }
+                    }
+                }
+                Section {
+                    PersonRow(people.quiet, opens: {}) {
+                        AppSecondaryButton(.actionUnblock, small: true) {}
+                    }
+                }
+            }
+            .environment(\.clock, clock)
+        }
+
         /// Filter menus over a list: one narrowing it (filled), one showing everything, and a choice with nothing to choose, as its label.
         static var menuChips: some View {
             List {
@@ -351,6 +377,18 @@
             }
         }
 
+        /// The shared activity form (DESIGN.md "Activity form"): the figures card, Photos with one picked, then the sport, title and
+        /// description, gear and who sees it strips, folded.
+        static var activityForm: some View {
+            let forms = RecordPackage.FormSamples.shared
+            return Form {
+                ActivityFormSections(
+                    title: forms.title, titleHint: nil, details: forms.details,
+                    sport: ActivityFormSport(summary: written("Road Ride")),
+                    figures: forms.figures.elements(as: LabeledText.self), gear: forms.gear, visibility: forms.visibility)
+            }
+        }
+
         /// A paged list in the state the block list's sample `name` is in (`PagedStates`: loading, failed, empty, loaded, refreshing,
         /// refreshFailed, loadingMore, pageFailed, end), with plain rows.
         @ViewBuilder static func paged(_ name: String) -> some View {
@@ -402,7 +440,7 @@
                 AppCard {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: "Distance").font(.caption).foregroundStyle(.secondary)
-                        Text(verbatim: Stats(units: .Imperial).distance(4_828)).font(.title2.bold())
+                        Text(StatText.shared.distance(meters: 4_828, units: .Imperial)).font(.title2.bold())
                     }
                 }
                 AppCard {
@@ -458,6 +496,16 @@
             }
         }
 
+        /// Break charts: the sample ride's heart rate with its pause and dropout labelled, the same with the readout inside the pause, and a
+        /// line whose three close pauses share one label beside a dropout labelled on its own.
+        static var breakCharts: some View {
+            List {
+                LineChartView(chart: Samples.heartRateChart)
+                LineChartView(chart: Samples.heartRateChart, selectedBreak: 0)
+                LineChartView(chart: Samples.clusteredChart)
+            }
+        }
+
         /// Step charts: a threshold's steps with its dots and values, the same with a readout, and its sparkline.
         static var stepCharts: some View {
             List {
@@ -476,6 +524,35 @@
         }
 
         private static func written(_ text: String) -> any AppText { AppText.Companion.shared.written(text: text) }
+
+        /// Notices (DESIGN.md "Notices"): one alone, one with More and an action, numbered rows on their grey discs, and Done beside a
+        /// destructive Block, outlined in red.
+        static var notices: some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    NoticeCard(title: written("Your session expired"), line: written("Sign in again to carry on."))
+                    NoticeCard(
+                        title: Text(.noticePermissionsTitle), line: Text(.loginSignInAgain),
+                        more: Text(verbatim: "Sign in again to give the app the permissions it needs.")
+                    ) {
+                        AppSecondaryButton(.actionSignInAgain) {}
+                    }
+                    AppCard {
+                        VStack(alignment: .leading, spacing: 12) {
+                            NumberedRow(1) { Text(verbatim: "It went to the app's moderators, who review it.").font(.subheadline) }
+                            NumberedRow(2) { Text(verbatim: "Each time they open it, it's recorded.").font(.subheadline) }
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Spacer()
+                        AppSecondaryButton(.actionDone) {}
+                        AppDestructiveButton(written("Block Bob")) {}
+                    }
+                }
+                .padding(16)
+            }
+            .background(Color(.systemGroupedBackground))
+        }
 
         /// Strips: settings strips folded and open (a title over its summary, one with who may see it at the end, one with a summary
         /// too long for two lines), and a strip of figures closed with its glance and open with its chevron turned.
@@ -513,6 +590,40 @@
             }
         }
 
+        /// Choices in a strip: one open, its options each with what it means and one unavailable with why, a closed strip under it,
+        /// and an explanation folded to its line with More.
+        static var choices: some View {
+            List {
+                Section {
+                    DisclosureGroup(isExpanded: .constant(true)) {
+                        ChoiceList(Text(verbatim: "Heart rate"), options: choiceOptions, selected: "followers") { _ in }
+                    } label: {
+                        StripLabel(Text(verbatim: "Heart rate"), summary: Text(verbatim: "Followers"))
+                    }
+                    DisclosureGroup(isExpanded: .constant(false)) {
+                        EmptyView()
+                    } label: {
+                        StripLabel(Text(verbatim: "Power"), summary: Text(verbatim: "Only me"))
+                    }
+                } footer: {
+                    Explanation(
+                        ExplanationText(
+                            line: written("Shares a copy of your routes with the app's server to find your segments."),
+                            more: written("No one else sees it. Turning this off deletes those copies.")))
+                }
+            }
+        }
+
+        private static let choiceOptions = [
+            ChoiceOption(
+                key: "public", title: written("Public"), line: written("Anyone, signed in or not"),
+                unavailable: written("Wider than who sees new activities")),
+            ChoiceOption(key: "followers", title: written("Followers"), line: written("People who follow you"), unavailable: nil),
+            ChoiceOption(
+                key: "mutuals", title: written("Mutuals"), line: written("People you follow who follow you back"), unavailable: nil),
+            ChoiceOption(key: "self", title: written("Only me"), line: written("No one else"), unavailable: nil),
+        ]
+
         private static func figureStrip(open: Bool) -> some View {
             FigureStripHeader(open: open, toggle: {}, spoken: Text(verbatim: "Heart rate"), hint: Text(verbatim: "")) {
                 HStack(spacing: 8) {
@@ -528,6 +639,24 @@
                 LineChartView(chart: Samples.sparklineChart, height: 28, interactive: false)
                 ZoneStripBar(rows: zoneRows)
             }
+        }
+
+        /// The GPS glyph in each of its four states, larger so the bars read, then in the status pill as it floats over a live map.
+        static var gpsStatus: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 24) {
+                    ForEach(GpsGlyph.allCases, id: \.self) { GpsStatus($0, height: 32) }
+                }
+                ForEach(GpsGlyph.allCases, id: \.self) { state in
+                    StatusPill {
+                        GpsStatus(state)
+                        Text(state.name).font(.subheadline)
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemBackground))
         }
 
         /// Stats: three counts in equal columns, and one led from the leading edge.
@@ -742,6 +871,9 @@
     }
 
     #Preview("Buttons") { DesignGallery.buttons }
+    #Preview("Notices") { DesignGallery.notices }
+    #Preview("GPS status") { DesignGallery.gpsStatus }
+    #Preview("Activity form") { DesignGallery.activityForm }
     #Preview("Choice buttons") { DesignGallery.choiceButtons }
     #Preview("Fields") { DesignGallery.fields }
     #Preview("Form rows") { DesignGallery.formRows }
@@ -756,6 +888,7 @@
     #Preview("Page bar that can't go back") { DesignGallery.pageBarNoBack }
     #Preview("Images") { DesignGallery.images }
     #Preview("Item rows") { DesignGallery.itemRows }
+    #Preview("Person rows") { DesignGallery.personRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
     #Preview("Chip pieces") { DesignGallery.chipPieces }
     #Preview("Inset tiles") { DesignGallery.insetTiles }
@@ -777,9 +910,12 @@
     #Preview("Trail ratings") { DesignGallery.ratings }
     #Preview("Charts") { DesignGallery.charts }
     #Preview("Activity charts") { DesignGallery.activityCharts }
+    #Preview("Break charts") { DesignGallery.breakCharts }
     #Preview("Step charts") { DesignGallery.stepCharts }
     #Preview("Layered charts") { DesignGallery.layeredCharts }
     #Preview("Strips") { DesignGallery.strips }
+    #Preview("Choices") { DesignGallery.choices }
+    #Preview("Choices at a large size") { DesignGallery.choices.dynamicTypeSize(.accessibility2) }
     #Preview("Stats") { DesignGallery.stats }
     #Preview("Marks") { DesignGallery.marks }
     #Preview("Zone bar") { DesignGallery.zoneBar }

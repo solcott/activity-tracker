@@ -148,7 +148,7 @@ private struct TrailDetailRow: View {
                     // A plain stack, not a Label: a Label in LabeledContent's value takes the list row's label style and leaves the
                     // rows after it blank.
                     HStack(spacing: 4) {
-                        Image(systemName: "person.2.fill").accessibilityHidden(true)
+                        Image(.people).accessibilityHidden(true)
                         Text(source)
                     }
                     .font(.footnote).foregroundStyle(.secondary)

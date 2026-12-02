@@ -98,7 +98,9 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
                             .onDisappear { onScreen.remove(identified.id) }
                     }
                 } header: {
-                    if let header = group.header {
+                    if let title = group.title {
+                        SectionHeader(title)
+                    } else if let header = group.header {
                         Text(verbatim: header)
                     }
                 }
@@ -138,11 +140,34 @@ extension PagedList where After == EmptyView {
     }
 }
 
-/// Some of a paged list's items under an optional heading, in the order the screen gives them.
+/// Some of a paged list's items under an optional heading, in the order the screen gives them. A `title` is a group's heading
+/// (`SectionHeader`, mixed case: a list of people's relationship and count); a `header` is the system's own (a batch's month).
 struct PagedSection<Item> {
     let id: String
     var header: String?
+    var title: Text?
     let items: [Item]
+
+    init(id: String, header: String? = nil, title: Text? = nil, items: [Item]) {
+        self.id = id
+        self.header = header
+        self.title = title
+        self.items = items
+    }
+
+    /// Each item in a section of its own, as every list of cards is.
+    static func each(_ items: [Item], id: (Item) -> String) -> [PagedSection] {
+        items.map { PagedSection(id: id($0), items: [$0]) }
+    }
+}
+
+extension PagedSection where Item == ProfileViewBasic {
+    /// The relationship groups Kotlin made of a people list's loaded accounts (`PeopleGroup`), each under its heading and count.
+    static func people(_ groups: some KotlinCollection) -> [PagedSection] {
+        groups.elements(as: PeopleGroup.self).map { group in
+            PagedSection(id: group.section.description, title: Text(group.title), items: group.accounts.elements(as: ProfileViewBasic.self))
+        }
+    }
 }
 
 extension View {

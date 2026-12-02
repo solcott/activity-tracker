@@ -43,8 +43,8 @@ fun AppListSectionTitle(text: String, modifier: Modifier = Modifier) {
 /**
  * One row of a list: a [title] with an optional [summary] of its current value. With [onClick] it opens something. [trailing] holds a
  * control or the chevron of a row that opens a page. [selected] marks the row whose page shows beside the list. [placement] is `Gutter` in
- * a list spanning the window and `Bleed` in a card, where the row's text lines up with the card's. A row holding a switch is
- * [AppSwitchRow].
+ * a list spanning the window, `Fill` for a row spanning a card (DESIGN.md "Card rows") and `Bleed` for one inside a card's body. A row
+ * holding a switch is [AppSwitchRow].
  */
 @Composable
 fun AppListRow(
@@ -62,6 +62,7 @@ fun AppListRow(
         summary,
         enabled,
         clickable = onClick != null && enabled,
+        placement,
         modifier
             .fillMaxWidth()
             .highlight(selected = selected, placement = placement)
@@ -90,6 +91,7 @@ fun AppSwitchRow(
         summary,
         enabled,
         clickable = enabled,
+        placement,
         modifier
             .fillMaxWidth()
             .highlight(placement = placement)
@@ -101,20 +103,25 @@ fun AppSwitchRow(
 
 /**
  * The layout [AppListRow] and [AppSwitchRow] share: [title] over [summary], then [trailing], on [modifier] (the row's highlight and what a
- * tap does), inset as a [clickable] row's highlight is and dimmed unless [enabled].
+ * tap does), inset as a [clickable] row's highlight at its [placement] is and dimmed unless [enabled].
  */
 @Composable
+@Suppress("LongParameterList") // The row's text, its state, and where its highlight sits.
 private fun ListRowLayout(
     title: String,
     summary: String?,
     enabled: Boolean,
     clickable: Boolean,
+    placement: HighlightPlacement,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.highlightInset(clickable = clickable).heightIn(min = ROW_MIN_HEIGHT).alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier
+            .highlightInset(clickable = clickable, placement = placement)
+            .heightIn(min = ROW_MIN_HEIGHT)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

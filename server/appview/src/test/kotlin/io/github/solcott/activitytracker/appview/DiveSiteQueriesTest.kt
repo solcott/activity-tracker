@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.SegmentNaming
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -298,6 +299,26 @@ class DiveSiteQueriesTest : DiveSiteTestBase() {
         )
         val following = client.xrpcOk(GetDiveSiteRegulars.method, mapOf("site" to siteUri("3ks"), "scope" to "following"), alice)
         assertEquals(listOf(alice), following.entries.map { it.athlete.did.value })
+    }
+
+    @Test
+    fun regularsLeaveOutAthletesAndDivesHiddenByALabel() = testApplication {
+        val labeler = "did:plc:labeler"
+        application { appView(withImporter.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test")), db, verifier) }
+        site("3ks")
+        activate(siteUri("3ks"))
+        repeat(3) { diveAt("3kb$it", did = bob, startedAt = "2026-08-0${it + 1}T09:00:00Z") }
+        repeat(4) { diveAt("3kc$it", did = carol, startedAt = "2026-08-0${it + 1}T09:00:00Z") }
+        match()
+        runBlocking {
+            LabelStore(db, labeler, null)
+                .apply(labeler, 1, listOf(testLabel(labeler, carol, "!hide"), testLabel(labeler, activityUri("3kb0", bob), "!hide")))
+        }
+
+        val board = client.xrpcOk(GetDiveSiteRegulars.method, mapOf("site" to siteUri("3ks")), alice)
+        assertEquals(listOf(bob to 2), board.entries.map { it.athlete.did.value to it.visits })
+        val own = client.xrpcOk(GetDiveSiteRegulars.method, mapOf("site" to siteUri("3ks")), carol)
+        assertEquals(listOf(carol to 4, bob to 2), own.entries.map { it.athlete.did.value to it.visits }, "carol still sees her own")
     }
 
     // Names

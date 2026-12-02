@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.TextFieldState
 
 /**
@@ -40,6 +41,8 @@ data class ReportState(
     val offerBlock: Boolean,
     /** Why the last send failed; the reason and note stay for a retry. */
     val error: UiError?,
+    /** The subject is public; else the sent sheet says moderators open it only under review, each look recorded. */
+    val subjectPublic: Boolean = true,
     /**
      * The note has text, as the presenter read it when it made this state. Reading it there makes typing that fills or empties the note
      * publish a new state, which is how a native sheet's Send follows [canSend]; [canSend] itself reads the note live.
@@ -54,8 +57,9 @@ data class ReportState(
     val noteRequired: Boolean
         get() = reason?.requiresNote == true
 
-    /** Whether [choice] is the chosen reason. */
-    fun chose(choice: ReportReasonChoice): Boolean = reason == choice.reason
+    /** The chosen reason's key among [ReportTexts.reasonOptions], or null before one is chosen. */
+    val chosenReasonKey: String?
+        get() = reason?.name
 }
 
 sealed interface ReportEvent {
@@ -87,7 +91,15 @@ data class Reporting(
      * shows them (their display name, else their `@handle`), so neither UI builds a report target (dev/shared-display-text).
      */
     fun reportComment(comment: CommentView, authorName: String): ReportingEvent.Open =
-        ReportingEvent.Open(ReportTarget.Comment(comment.uri, comment.cid, comment.author.did), authorName)
+        ReportingEvent.Open(
+            ReportTarget.Comment(
+                comment.uri,
+                comment.cid,
+                comment.author.did,
+                isPublic = (comment.audience ?: Visibility.PUBLIC) == Visibility.PUBLIC,
+            ),
+            authorName,
+        )
 }
 
 @Immutable data class BlockOffer(val author: Did, val name: String)

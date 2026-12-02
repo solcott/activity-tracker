@@ -23,3 +23,13 @@ private fun FollowListStates(@PreviewParameter(FollowListStates::class) state: F
 }
 
 class FollowListStates : OtherSamples<FollowListState>(FollowListSamples.all)
+
+/** Someone else's Following (with Others), an empty one, and the athlete's own removable followers (graph/people-lists). */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun FollowListVariants(@PreviewParameter(FollowListVariantStates::class) state: FollowListState) {
+    ScreenPreview { FollowListUi(state) }
+}
+
+class FollowListVariantStates : OtherSamples<FollowListState>(FollowListSamples.variants)

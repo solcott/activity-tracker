@@ -7,6 +7,10 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The signed-in athlete's account and preferences: a grouped list whose rows open Settings' pages (ui/settings-layout). On a wide window
@@ -33,8 +37,23 @@ data class SettingsState(
     val segmentMatching: Boolean? = null,
     /** The athlete is a moderator or admin on the app's labeler team: desktop and web offer Moderation. */
     val canModerate: Boolean = false,
+    /** The athlete's display name, the account card's title; null until read, or without one (the card shows the handle). */
+    val displayName: String? = null,
+    /** The athlete's avatar, on the account card. */
+    val avatar: String? = null,
+    /** What is typed in Search settings (ui/settings-search). */
+    val search: TextFieldState = textFieldStateOf(),
+    /**
+     * The settings matching [search], grouped by page in the list's order; null while nothing is typed, when the list shows, and empty when
+     * nothing matches.
+     */
+    val results: ImmutableList<SettingsResultGroup>? = null,
     val eventSink: (SettingsEvent) -> Unit,
-) : CircuitUiState
+) : CircuitUiState {
+    /** The account card's title: the display name, else the handle. */
+    val accountName: String
+        get() = displayName?.takeIf { it.isNotBlank() } ?: handle
+}
 
 sealed interface SettingsEvent {
     data object Back : SettingsEvent
@@ -45,4 +64,26 @@ sealed interface SettingsEvent {
     data class Open(val page: SettingsPage) : SettingsEvent
 
     data object OpenModeration : SettingsEvent
+
+    /**
+     * The shown words of [SettingsIndex.searchTexts], resolved by the UI in order, which typed words are matched against; sent again when
+     * the language changes.
+     */
+    @Immutable
+    class SearchWords(words: List<String>) : SettingsEvent {
+        // A plain list in, so Swift can pass its array; kept immutable, as a contract's fields are.
+        val words: ImmutableList<String> = words.toImmutableList()
+    }
+
+    /** Opens the page a [SettingsMatch.Page] with [key] names. */
+    data class OpenMatch(val key: String) : SettingsEvent
+
+    /** Turns the switch a [SettingsMatch.Toggle] with [key] is [on] or off, as its page does. */
+    data class Toggle(val key: String, val on: Boolean) : SettingsEvent
+
+    /** Chooses [choice] (one of its options' keys) for the [SettingsMatch.Choice] with [key], as its page does. */
+    data class Choose(val key: String, val choice: String) : SettingsEvent
+
+    /** Empties Search settings, showing the list again. */
+    data object ClearSearch : SettingsEvent
 }

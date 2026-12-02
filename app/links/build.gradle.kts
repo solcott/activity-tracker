@@ -17,6 +17,7 @@ kotlin {
             implementation(projects.featureEditApi)
             implementation(projects.featureFeedApi)
             implementation(projects.featureGearApi)
+            implementation(projects.featureInboxApi)
             implementation(projects.featureInvitesApi)
             implementation(projects.featureLoginApi)
             implementation(projects.featureMapApi)

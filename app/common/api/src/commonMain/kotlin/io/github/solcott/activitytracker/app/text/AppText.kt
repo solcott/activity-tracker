@@ -53,6 +53,9 @@ sealed interface AppText {
         /** The shared plural [name] for [count], with [count] grouped ([whole]) in its placeholder. */
         fun count(name: String, count: Long): AppText = Plural(name, count.toInt(), persistentListOf(whole(count)))
 
+        /** [quantity] of the plural [name] ([count]) while there are any; null for none, so a line about nothing isn't shown. */
+        fun countOrNull(name: String, quantity: Int): AppText? = if (quantity > 0) count(name, quantity) else null
+
         /** [texts] as a list, each next one joined on by `text_list_pair` ("Ride, Run, Swim"); null for none. */
         fun joined(texts: List<AppText>): AppText? = texts.reduceOrNull { list, next -> named("text_list_pair", list, next) }
 

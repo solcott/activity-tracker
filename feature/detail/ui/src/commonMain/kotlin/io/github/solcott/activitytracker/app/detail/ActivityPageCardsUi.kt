@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.string
@@ -119,8 +120,10 @@ internal fun AllDataRow(state: ActivityDetailPage, inPane: Boolean) {
     AppCard {
         AppListRow(
             ActivityDataTexts.rowTitle.string(),
+            Modifier.padding(horizontal = CARD_PADDING),
             summary = ActivityDataTexts.rowSummary(state.data).string(),
             onClick = { state.eventSink(ActivityDetailEvent.OpenAllData(null, inPane)) },
+            placement = HighlightPlacement.Fill,
             trailing = { PlatformIcon(AppIcon.Chevron, null) },
         )
     }

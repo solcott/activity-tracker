@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +26,6 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.activityItems
@@ -63,8 +61,6 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(GearScreen::class, SessionScope::class)
 @Composable
 fun GearUi(state: GearState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    if (!state.notFound) LoadMoreAtEnd(listState, state.activities.canLoadMore) { state.eventSink(GearEvent.LoadMore) }
     val retry = { state.eventSink(GearEvent.Retry) }
     ListScreen(
         title = state.title,
@@ -73,7 +69,8 @@ fun GearUi(state: GearState, modifier: Modifier = Modifier) {
         errorKind = UiError.Kind.LoadGearItem,
         onRetry = retry,
         modifier = modifier,
-        listState = listState,
+        canLoadMore = !state.notFound && state.activities.canLoadMore,
+        onLoadMore = { state.eventSink(GearEvent.LoadMore) },
         verticalPadding = 12.dp,
         actions = {
             if (state.showsEdit) {

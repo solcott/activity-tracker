@@ -28,32 +28,31 @@ struct ActivityPageSnapshotTests {
     @Test(arguments: samples)
     func activity(sample: String) throws {
         let state = try #require(Samples.activityDetail[sample])
-        assertAppSnapshot(of: page(state), size: CGSize(width: 393, height: 1_400), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: CGSize(width: 393, height: 1_400), named: sample)
     }
 
     @Test(arguments: variants)
     func activityVariant(sample: String) throws {
         let state = try #require(Samples.activityDetailVariants[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test func ownRideOnAnIPad() throws {
         let state = try #require(Samples.activityDetailVariants["ownRide"])
         assertAppSnapshot(
-            of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "iPad", precision: Snapshots.barButtons)
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "iPad")
     }
 
     @Test(arguments: mosaics)
     func mosaic(sample: String) throws {
         let state = try #require(Samples.activityDetailMosaics[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: "mosaic-\(sample)", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: "mosaic-\(sample)")
     }
 
     @Test func mosaicOnAnIPad() throws {
         let state = try #require(Samples.activityDetailMosaics["photos"])
         assertAppSnapshot(
-            of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "mosaic-iPad",
-            precision: Snapshots.barButtons)
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "mosaic-iPad")
     }
 
     /// The cards the tall images cut off: elevation with grade titled under it, and the laps table.

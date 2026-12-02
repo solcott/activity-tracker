@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
+import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
@@ -43,9 +46,9 @@ internal class Creations(
 )
 
 /**
- * A table of places and the columns the shared rules read. [used] is whether an athlete has an effort on, or a visit to, the outer query's
- * place, which lists a proposed place to them; [notFound] is the error a place that isn't served answers; [creations] logs new ones for the
- * daily limit. The table is [uri]'s.
+ * A table of places and the columns the shared rules read. [uses] is its table of uses (efforts on a segment, visits to a dive site), each
+ * naming its place in [usePlace]; [used] is whether an athlete has a use of the outer query's place, which lists a proposed place to them;
+ * [notFound] is the error a place that isn't served answers; [creations] logs new ones for the daily limit. The table is [uri]'s.
  */
 @Suppress("LongParameterList") // The columns and rules each kind of place supplies.
 internal class Place(
@@ -53,6 +56,8 @@ internal class Place(
     val cid: Column<String>,
     val author: Column<String>,
     val status: Column<String>,
+    val uses: ActivityTierRow,
+    val usePlace: Column<String>,
     val used: (athlete: String) -> Op<Boolean>,
     val notFound: () -> XrpcError,
     val creations: Creations,
@@ -67,6 +72,8 @@ internal val SegmentPlace =
         Segments.cid,
         Segments.authorDid,
         Segments.status,
+        SegmentEfforts,
+        SegmentEfforts.segmentUri,
         used = { athlete ->
             exists(
                 SegmentEfforts.select(SegmentEfforts.id).where {
@@ -85,6 +92,8 @@ internal val DiveSitePlace =
         DiveSites.cid,
         DiveSites.authorDid,
         DiveSites.status,
+        DiveSiteVisits,
+        DiveSiteVisits.siteUri,
         used = { athlete ->
             exists(
                 DiveSiteVisits.select(DiveSiteVisits.activityUri).where {
@@ -103,8 +112,28 @@ internal val DiveSitePlace =
             ),
     )
 
+/**
+ * Paths (trails and roads, segments/segment-paths) that are served: indexed only from the segment importer's repo and public, so the same
+ * for every viewer, as [servedToAll] decides, the account served and the path record not taken down. Path search, path views, the paths a
+ * segment lies on and the media redirect of a path's or section's photo all go through it.
+ */
+internal fun pathServed(): Op<Boolean> = servedToAll(Paths.authorDid, Paths.uri, Paths.cid)
+
 /** Places served to [viewer]: not of an account that isn't served, nor taken down ([served]). */
 internal fun Place.servedTo(viewer: Did?): Op<Boolean> = served(viewer, author, uri, cid)
+
+/**
+ * Uses of this kind of place ([Place.uses], joined to their activity in `activities`) that [viewer] may see on a board, a list or a count
+ * (segments/segment-efforts, segment-leaderboards, dive-sites/site-visits): admitted to the use's tier and to its activity's row
+ * ([visibleTo]), neither the activity nor its athlete hidden from them by a label ([unhidden], as feeds leave them out; their own
+ * excepted), on a place served to them ([servedTo]). Every effort, leaderboard, Mayors board, Regulars board and visit list or count goes
+ * through it.
+ */
+internal fun Place.usesVisibleTo(viewer: Did?): Op<Boolean> =
+    uses.rowsVisibleTo(viewer) and
+        visibleTo(viewer) and
+        unhidden(viewer, Activities.authorDid, Activities.uri) and
+        exists(table.select(uri).where { (uri eq usePlace) and servedTo(viewer) })
 
 /** Places search lists to [viewer]: active ones, and proposed ones they created or have used ([Place.used]). */
 internal fun Place.listedTo(viewer: Did?): Op<Boolean> {

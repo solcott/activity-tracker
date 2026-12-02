@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +30,9 @@ import io.github.solcott.activitytracker.app.ui.activityTypeLabel
 import io.github.solcott.activitytracker.app.ui.activityTypeMatcher
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChipIconSize
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChipChevron
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -72,6 +76,51 @@ fun ActivityTypePicker(field: ActivityTypeField, modifier: Modifier = Modifier, 
     }
     if (sheetOpen) {
         ActivityTypeSheet(field, outdoorOnly, onSelect = onSelect, onDismiss = { sheetOpen = false })
+    }
+}
+
+/**
+ * Record's Ready step: the athlete's few recent outdoor sports as chips ([ActivityTypeField.recentChoices]), then a [more] chip opening the
+ * full, searchable picker. A pick goes to the field's sink.
+ */
+@Composable
+fun RecentSportChips(field: ActivityTypeField, more: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val onSelect: (ActivityType) -> Unit = { field.eventSink(ActivityTypeEvent.Select(it)) }
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    FlexBox(
+        modifier,
+        config = {
+            wrap(FlexWrap.Wrap)
+            gap(8.dp)
+        },
+    ) {
+        field.recentChoices(outdoorOnly = true).forEach { type ->
+            val chosen = type == field.selected
+            AppFilterChip(
+                selected = chosen,
+                onClick = { onSelect(type) },
+                enabled = enabled,
+                label = { Text(activityTypeLabel(type)) },
+                // Violet only on the chosen chip (DESIGN.md "Live capture"); Material tints every chip's icon otherwise.
+                leadingIcon = {
+                    ActivityTypeIcon(
+                        type,
+                        Modifier.size(AppFilterChipIconSize),
+                        tint = if (chosen) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+        }
+        AppFilterChip(
+            selected = false,
+            onClick = { sheetOpen = true },
+            enabled = enabled,
+            label = { Text(more) },
+            trailingIcon = { AppMenuChipChevron() },
+        )
+    }
+    if (sheetOpen) {
+        ActivityTypeSheet(field, outdoorOnly = true, onSelect = onSelect, onDismiss = { sheetOpen = false })
     }
 }
 

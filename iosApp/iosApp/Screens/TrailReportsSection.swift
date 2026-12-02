@@ -54,7 +54,7 @@ struct TrailConditionsSection: View {
                     Label {
                         Text(.trailReportConditions)
                     } icon: {
-                        Image(systemName: "exclamationmark.bubble")
+                        Image(.report)
                     }
                 }
                 Button {
@@ -303,7 +303,7 @@ struct TrailReportSheetView: View {
             .disabled(sheet.posting)
             .navigationTitle(Text(.trailReportSheetTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { send(TrailReportEvent.Close.shared) }
                 }
@@ -330,16 +330,7 @@ struct TrailReportSheetView: View {
         } message: {
             Text(.trailReportShareBody)
         }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            preparing = true
-            Task {
-                let photos = await PhotoPick.app.pickAll(items)
-                preparing = false
-                if !photos.isEmpty { send(TrailReportEvent.AddPicked(photos: photos)) }
-            }
-        }
+        .photosPicked($picked, preparing: $preparing) { send(TrailReportEvent.AddPicked(photos: $0)) }
     }
 
     /// One group of tags, each a row ticked while chosen; Closed reads in the error colour with its symbol.
@@ -378,7 +369,7 @@ struct TrailReportSheetView: View {
                         Label {
                             Text(.trailPhotosChoose)
                         } icon: {
-                            Image(systemName: "photo.on.rectangle")
+                            Image(.photos)
                         }
                     }
                     .disabled(preparing)
@@ -392,7 +383,7 @@ struct TrailReportSheetView: View {
                         Label {
                             Text(.trailPhotosFromRides)
                         } icon: {
-                            Image(systemName: "bicycle")
+                            Image(.ride)
                         }
                         .foregroundStyle(.tint)
                         Spacer()
@@ -464,7 +455,7 @@ struct TrailAddPhotosView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
-        .toolbar {
+        .appToolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if let add = adding.addLabel {
                     Button {

@@ -350,35 +350,15 @@ private struct PageCard {
             .joined(separator: ",")
     }
 
-    /// Kotlin's `ActivityPageCards.rows` one card to a row, so the heading falls as it does in the Compose grid.
-    static func of(_ page: ActivityDetailPage, openings: CardOpenings) -> [PageCard] {
-        ActivityPageCards.shared.rows(content: page.page, columns: 1) { openings.isOpen($0, on: page) }
-            .elements(as: CardRow.self)
-            .compactMap { row in
-                row.cards.elements(as: MetricCard.self).first.map { PageCard(card: $0, open: row.open, heading: row.heading) }
-            }
-    }
-
-    /// The cards in rows of up to `columns` strips, as the shared page's card grid lays them out (`cardRows`): an open card or a table
-    /// takes a row of its own, and the strips between them fill rows in order, a lone last one alone.
+    /// The cards in rows of up to `columns` strips, as Kotlin's `ActivityPageCards.rows` lays them out for the shared page's grid too:
+    /// an open card or a table takes a row of its own, and the strips between them fill rows in order, "More charts" over the first.
     static func rows(_ page: ActivityDetailPage, openings: CardOpenings, columns: Int) -> [[PageCard]] {
-        var rows: [[PageCard]] = []
-        var strips: [PageCard] = []
-        for item in of(page, openings: openings) {
-            if item.open {
-                if !strips.isEmpty { rows.append(strips) }
-                strips = []
-                rows.append([item])
-            } else {
-                strips.append(item)
-                if strips.count == columns {
-                    rows.append(strips)
-                    strips = []
-                }
+        ActivityPageCards.shared.rows(content: page.page, columns: Int32(columns)) { openings.isOpen($0, on: page) }
+            .elements(as: CardRow.self)
+            .map { row in
+                row.cards.elements(as: MetricCard.self).map { PageCard(card: $0, open: row.open, heading: row.heading) }
             }
-        }
-        if !strips.isEmpty { rows.append(strips) }
-        return rows
+            .filter { !$0.isEmpty }
     }
 }
 
@@ -753,6 +733,7 @@ private struct CombineBanner: View {
 
     var body: some View {
         let texts = ActivityPageTexts.shared
+        // A tile inset in the header's card (the design system's `insetTile`), as the shared page's card sits in its column.
         VStack(alignment: .leading, spacing: 8) {
             Text(texts.combineCue(cue: suggestion.cue)).font(.subheadline.weight(.semibold))
             clock.text(texts.combineMessage(suggestion: suggestion, now: clock.now, zone: clock.kotlinZone)).font(.subheadline)
@@ -766,9 +747,7 @@ private struct CombineBanner: View {
                 .disabled(suggestion.busy)
             }
         }
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(.separator), lineWidth: 0.5))
+        .insetTile()
         .padding(.top, 4)
     }
 }

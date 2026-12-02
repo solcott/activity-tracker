@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.feed
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.calendar.DateRange
+import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
@@ -37,6 +39,12 @@ object ImportBatchSamples {
             mapOf(
                 "threeMonths" to loaded.copy(activities = PagedStates.loaded(withRoutes)),
                 "likeFailed" to loaded.copy(error = UiError(UiError.Kind.SignInAgain, null)),
+                // A range tapped on the grid around the newest activity's day.
+                "range" to
+                    loaded.copy(activities = PagedStates.loaded(withRoutes)).let { state ->
+                        val day = ImportBatchTexts.day(withRoutes.first())
+                        state.copy(pick = RangePick(range = DateRange(day, day)))
+                    },
             )
 
     /**

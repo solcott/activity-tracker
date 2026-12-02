@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.data.auth.GrantFeature
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.data.auth.GrantStatus
  * (dev/shared-display-text). Lists are plain lists, read once per state: Swift export carries a function's `List` result, and can't carry
  * the set of features an outdated grant holds.
  */
+@Suppress("TooManyFunctions") // One function per thing the Account page says, shared by both UIs.
 object AccountTexts {
     /** What the Sign-in section says about the grant. */
     fun signIn(grant: GrantStatus): AppText =
@@ -28,13 +30,14 @@ object AccountTexts {
     /** The export's status, line by line, under the Your data heading. The web's "keep this tab open" is the shared UI's own. */
     fun exportLines(export: DataExportStatus): List<AppText> =
         when (export) {
-            DataExportStatus.None -> listOf(AppText.named("export_data_about"))
+            // Before an export, what it holds is its explanation (exportExplanation).
+            DataExportStatus.None -> emptyList()
             is DataExportStatus.Running -> listOf(running(export))
             is DataExportStatus.Ready ->
                 listOfNotNull(
                     AppText.named("export_data_ready"),
-                    count("export_data_problems", export.problems),
-                    count("export_data_unsent", export.unsentChanges),
+                    AppText.countOrNull("export_data_problems", export.problems),
+                    AppText.countOrNull("export_data_unsent", export.unsentChanges),
                     if (export.spacesIncluded) null else AppText.named("export_data_no_spaces"),
                 )
             is DataExportStatus.Paused ->
@@ -76,7 +79,8 @@ object AccountTexts {
     /** The running export's one line, by the step it's on. */
     fun running(export: DataExportStatus.Running): AppText =
         when (export.phase) {
-            DataExportStatus.Running.Phase.Records -> count("export_data_records", export.records) ?: AppText.named("export_data_listing")
+            DataExportStatus.Running.Phase.Records ->
+                AppText.countOrNull("export_data_records", export.records) ?: AppText.named("export_data_listing")
             DataExportStatus.Running.Phase.Files ->
                 AppText.named(
                     "export_data_files",
@@ -99,7 +103,7 @@ object AccountTexts {
     fun endMessage(ending: EndingSession): AppText =
         AppText.paragraphs(
             listOfNotNull(
-                count("account_end_changes", ending.pending.changes),
+                AppText.countOrNull("account_end_changes", ending.pending.changes),
                 if (ending.pending.importSaving) AppText.named("account_end_import") else null,
                 if (ending.pending.exportPending) AppText.named("account_end_export") else null,
             ),
@@ -108,8 +112,6 @@ object AccountTexts {
     /** The question's destructive answer. */
     fun endAction(ending: EndingSession): AppText =
         AppText.named(if (ending.signInAgain) "account_end_sign_in_again_anyway" else "account_end_sign_out_anyway")
-
-    private fun count(name: String, quantity: Int): AppText? = if (quantity > 0) AppText.count(name, quantity) else null
 
     private val GrantFeature.textName: String
         get() =
@@ -125,4 +127,12 @@ object AccountTexts {
             }
 
     private const val BYTES_PER_MB = 1024L * 1024
+
+    /** Where the password and security live: one line naming [pdsHost], then under More what that covers and that the app never sees it. */
+    fun managedExplanation(pdsHost: String): ExplanationText =
+        ExplanationText(AppText.named("account_managed_line", AppText.written(pdsHost)), AppText.named("account_managed_more"))
+
+    /** What the data export holds before one starts, as one line and the rest under More; null once one is under way. */
+    fun exportExplanation(export: DataExportStatus): ExplanationText? =
+        if (export == DataExportStatus.None) ExplanationText(AppText.named("export_data_line"), AppText.named("export_data_more")) else null
 }

@@ -7,10 +7,10 @@ import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.StateFlow
 
-// What the host's flows hand a Swift UI. Swift export (Kotlin 2.5.0-Beta2) turns a flow's element into a Swift value with a cast, which
-// works for an object and for a number or a string but converts neither a Kotlin enum into its Swift enum nor a list into an array: the
-// cast fails and stops the app. A property of an object is converted properly, so each such flow has a twin here whose elements are
-// objects holding the value. Kotlin code reads the plain flows; Swift follows these.
+// What the host's flows hand a Swift UI. Swift export (Kotlin 2.5.0-Beta2, and still on 2.5.0) turns a flow's element into a Swift value
+// with a cast, which works for an object and for a number or a string but converts neither a Kotlin enum into its Swift enum nor a list
+// into an array: the cast fails and stops the app. A property of an object is converted properly, so each such flow has a twin here whose
+// elements are objects holding the value. Kotlin code reads the plain flows; Swift follows these.
 
 /**
  * A stack at one moment, for `TabStack.shown`: its [records], and how a UI that reported itself wide enough lays out Settings on top of it

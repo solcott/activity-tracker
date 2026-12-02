@@ -76,6 +76,14 @@ data class ProfileState(
     val quote: QuoteFields = QuoteFields(),
     val eventSink: (ProfileEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** What waits in the athlete's own Inbox (graph/people-inbox): their undeclined follow requests and undeclined pending invites. */
+    val inboxCount: Int
+        get() = (followRequestCount ?: 0) + activityInviteCount
+
+    /** Whether the own profile shows its Inbox entry: while something waits, or while the athlete approves followers. */
+    val showsInbox: Boolean
+        get() = isSelf && (inboxCount > 0 || followRequestCount != null)
+
     val profile: ProfileView?
         get() = content.data
 
@@ -219,9 +227,8 @@ sealed interface ProfileEvent {
 
     data object OpenFollowing : ProfileEvent
 
-    data object OpenFollowRequests : ProfileEvent
-
-    data object OpenActivityInvites : ProfileEvent
+    /** The athlete's own Inbox (graph/people-inbox): their follow requests and activity invites. */
+    data object OpenInbox : ProfileEvent
 
     data object OpenSettings : ProfileEvent
 

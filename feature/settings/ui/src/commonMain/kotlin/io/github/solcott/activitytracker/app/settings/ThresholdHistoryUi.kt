@@ -8,14 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,24 +32,21 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.chart.LineChart
-import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -70,44 +63,35 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(ThresholdHistoryScreen::class, SessionScope::class)
 @Composable
 fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.zones_history),
-                onBack = { state.eventSink(ThresholdHistoryEvent.Back) },
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.content.data.isNotEmpty()) {
-                        AppIconButton(
-                            if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
-                            ThresholdHistoryTexts.toggleAll(state).string(),
-                            onClick = { state.eventSink(ThresholdHistoryEvent.ToggleAll) },
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        val retry = { state.eventSink(ThresholdHistoryEvent.Retry) }
-        ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) { groups ->
-            val listState = rememberLazyListState()
-            ReadableList(listState, Modifier.fillMaxSize(), padding) { listPadding ->
-                LazyColumn(state = listState, contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, Modifier.padding(top = 16.dp)) }
-                    state.error?.let { error -> item { ErrorText(error, Modifier.padding(top = 16.dp)) } }
-                    if (groups.isEmpty()) {
-                        item { Text(stringResource(Res.string.zones_history_empty), Modifier.padding(top = 16.dp)) }
-                    } else {
-                        // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names
-                        // itself.
-                        item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(top = 8.dp)) }
-                        items(groups, key = { "group/${it.sport}" }) { group -> GroupCard(group, state, Modifier.animateContentSize()) }
-                        item { Spacer(Modifier.heightIn(min = 16.dp)) }
-                    }
-                }
+    val retry = { state.eventSink(ThresholdHistoryEvent.Retry) }
+    ListScreen(
+        title = stringResource(Res.string.zones_history),
+        onBack = { state.eventSink(ThresholdHistoryEvent.Back) },
+        content = state.content,
+        errorKind = UiError.Kind.LoadProfile,
+        onRetry = retry,
+        modifier = modifier,
+        actions = {
+            if (state.content.data.isNotEmpty()) {
+                AppIconButton(
+                    if (state.anyExpanded) AppIcon.CollapseAll else AppIcon.ExpandAll,
+                    ThresholdHistoryTexts.toggleAll(state).string(),
+                    onClick = { state.eventSink(ThresholdHistoryEvent.ToggleAll) },
+                )
             }
+        },
+    ) { groups ->
+        item { RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, Modifier.padding(top = 8.dp)) }
+        state.error?.let { error -> item { ErrorText(error, Modifier.padding(vertical = 8.dp)) } }
+        if (groups.isEmpty()) {
+            item { EmptyListText(stringResource(Res.string.zones_history_empty)) }
+        } else {
+            // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names itself.
+            item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(vertical = 8.dp)) }
+            items(groups, key = { "group/${it.sport}" }) { group ->
+                GroupCard(group, state, Modifier.padding(bottom = 12.dp).animateContentSize())
+            }
+            item { Spacer(Modifier.heightIn(min = 16.dp)) }
         }
     }
 }

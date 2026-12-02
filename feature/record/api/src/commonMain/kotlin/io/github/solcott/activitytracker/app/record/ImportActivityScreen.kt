@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.activityfile.ExportKind
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.activityfile.SkipReason
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
@@ -231,15 +232,41 @@ data class ImportBatch(
     val progress: SaveProgress? = null,
     /** The last save stopped short, and why; shown next to Save. Null when it didn't. */
     val saveFailure: SaveFailure? = null,
+    /** The range tapped on the month grid, which narrows the list with [filter]; none shows every activity. */
+    val pick: RangePick = RangePick.None,
+    /** The month the grid shows; null for the first that holds activities. */
+    val month: LocalDate? = null,
 ) {
-    /** The rows [filter] shows. */
+    /** The rows [filter] and the grid's range show together. Saving still saves every selected row, shown or not. */
     val shown: ImmutableList<ImportRow>
-        get() =
-            when (filter) {
-                BatchFilter.All -> rows
-                BatchFilter.New -> rows.filter { it.duplicate == null }.toImmutableList()
-                BatchFilter.Duplicates -> rows.filter { it.duplicate != null }.toImmutableList()
-            }
+        get() {
+            val range = pick.range
+            return rows
+                .filter { row ->
+                    when (filter) {
+                        BatchFilter.All -> true
+                        BatchFilter.New -> row.duplicate == null
+                        BatchFilter.Duplicates -> row.duplicate != null
+                    } && (range == null || BatchCalendar.day(row) in range)
+                }
+                .toImmutableList()
+        }
+
+    /** Every duplicate of the batch, whatever is shown: the banner's count. */
+    val duplicateCount: Int
+        get() = rows.count { it.duplicate != null }
+
+    /** Selected rows that will combine with what they repeat. */
+    val combinedToSave: Int
+        get() = rows.count { it.selected && it.duplicate?.action == DuplicateAction.Combine }
+
+    /** Selected rows saved as activities of their own. */
+    val newToSave: Int
+        get() = selectedCount - combinedToSave
+
+    /** Duplicates left out. */
+    val ignoredCount: Int
+        get() = rows.count { it.duplicate != null && !it.selected }
 
     val selectedCount: Int
         get() = rows.count { it.selected }
@@ -432,6 +459,8 @@ data class ImportPreview(
     val clock: ImportClock?,
     /** Null unless it's already in the athlete's log; saving then follows [DuplicateInfo.action]. */
     val duplicate: DuplicateInfo? = null,
+    /** The device that recorded it, as the file names it ("Garmin Edge 840"), for the From card; null when the file doesn't say. */
+    val device: String? = null,
 )
 
 /**
@@ -503,6 +532,18 @@ sealed interface ImportActivityEvent {
 
     /** Which of the batch's rows show. */
     data class FilterChanged(val filter: BatchFilter) : ImportActivityEvent
+
+    /** The duplicates banner's Review: the list narrowed to duplicates. */
+    data object ReviewDuplicates : ImportActivityEvent
+
+    /** A day tapped on the month grid: the first of a range, or its other end. */
+    data class DayTapped(val day: LocalDate) : ImportActivityEvent
+
+    /** The range chip's clear, or Show all: every activity listed again. */
+    data object RangeCleared : ImportActivityEvent
+
+    /** The grid stepped to [month]'s first day. */
+    data class MonthShown(val month: LocalDate) : ImportActivityEvent
 
     /** Opens one of the batch's activities, by [ImportRow.index], to look at it and change its title and type. */
     data class ItemOpened(val index: Int) : ImportActivityEvent

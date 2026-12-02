@@ -86,6 +86,10 @@ fun rememberMapSheetState(initial: MapSheetDetent = MapSheetDetent.Middle): MapS
  * its content: a list in it first moves the sheet up to full height and then scrolls, and pulling down from the list's top moves the sheet
  * down again. [map] is given how much of its lower part the resting sheet hides, so it can frame what it shows above the sheet. The sheet
  * looks as Material's standard bottom sheet does: the theme's extra-large top corners, its container colour and elevation, and its handle.
+ *
+ * A live capture screen (DESIGN.md "Live capture") sets its own heights: [peekHeight] for the lowest and [middleHeight] for the middle
+ * (else half the space), and [bottom], its controls, drawn over the sheet at the bottom of the space so they stay under the thumb at every
+ * height.
  */
 @OptIn(ExperimentalMaterial3Api::class) // BottomSheetDefaults: the standard sheet's shape, colour and elevation.
 @Composable
@@ -94,18 +98,22 @@ fun MapSheetLayout(
     sheet: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     state: MapSheetState = rememberMapSheetState(),
+    peekHeight: Dp = PEEK,
+    middleHeight: Dp? = null,
+    bottom: (@Composable () -> Unit)? = null,
 ) {
     val draggable = state.draggable
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val height = with(density) { maxHeight.toPx() }
-        val peek = with(density) { PEEK.toPx() }.coerceAtMost(height)
+        val peek = with(density) { peekHeight.toPx() }.coerceAtMost(height)
+        val middle = middleHeight?.let { with(density) { height - it.toPx() }.coerceIn(0f, height - peek) } ?: (height * MIDDLE_SHARE)
         val anchors =
-            remember(height, peek) {
+            remember(height, peek, middle) {
                 DraggableAnchors {
                     MapSheetDetent.Full at 0f
-                    MapSheetDetent.Middle at height * MIDDLE_SHARE
+                    MapSheetDetent.Middle at middle
                     MapSheetDetent.Peek at height - peek
                 }
             }
@@ -153,6 +161,7 @@ fun MapSheetLayout(
                 Box(Modifier.weight(1f).fillMaxWidth()) { sheet() }
             }
         }
+        bottom?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { it() } }
     }
 }
 

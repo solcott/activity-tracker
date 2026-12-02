@@ -33,7 +33,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -159,15 +158,13 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                     AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
                 }
             }
-            if (zones.addableSports.isNotEmpty())
-                AppSectionFooter(stringResource(Res.string.zones_sports_help), Modifier.padding(top = 8.dp))
         }
         if (zones.hasHistory) {
             AppStripCard {
                 AppListRow(
                     stringResource(Res.string.zones_history),
                     onClick = { state.eventSink(TrainingZonesEvent.History) },
-                    placement = HighlightPlacement.Bleed,
+                    placement = HighlightPlacement.Fill,
                     trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 )
             }
@@ -237,25 +234,36 @@ private fun ThresholdRow(line: ZoneThresholdLine, modifier: Modifier = Modifier)
     }
 }
 
-/** The zones card's last row: Add a sport, opening a menu of the sports that could get their own zones. */
+/**
+ * The zones card's last row: Add a sport over what giving a sport its own zones means, opening a menu of the sports that could get them.
+ * The help is the row's own line, inside the card, since it explains this one action.
+ */
 @Composable
 private fun AddSportRow(addable: ImmutableList<String>, onAdd: (String) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(
             Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Bleed)
+                .highlight(placement = HighlightPlacement.Fill)
                 .clickable(role = Role.Button) { expanded = true }
-                .highlightInset(),
+                .highlightInset(placement = HighlightPlacement.Fill),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            // The plus stays beside its label, the help wrapping under it.
+            verticalAlignment = Alignment.Top,
         ) {
             PlatformIcon(AppIcon.Add, null, tint = MaterialTheme.colorScheme.primary)
-            Text(
-                stringResource(Res.string.zones_add_sport),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(Res.string.zones_add_sport),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    stringResource(Res.string.zones_sports_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         val items =
             addable

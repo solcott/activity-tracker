@@ -1,0 +1,253 @@
+import SwiftUI
+
+/// The Inbox (graph/people-inbox; DESIGN.md "Inbox" and "Decisions lead"), drawn from the states `InboxPresenter` publishes, in the
+/// system's grouped list (or, before either section answers or once both failed, only that progress or failure): the sign-in-again notice once when the session can't decline, the count of what waits, then Follow requests
+/// and Activity invites, each its own section loading and failing on its own, every request and invite a decision card (the person's
+/// row, what they ask, Decline bordered and Approve or View the card's one prominent button), and Declined folded in a disclosure group
+/// with its count. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
+/// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
+struct InboxView: View {
+    let state: InboxState
+    @State private var declinedOpen = false
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        page.pageTitle(Text(InboxTexts.shared.title), subtitle: Text(InboxTexts.shared.subtitle))
+    }
+
+    /// Progress while neither section has answered, or the one failure (whose Try again retries both) when both failed, in place of the
+    /// banner and sections; otherwise the list (ui/content-loading).
+    @ViewBuilder private var page: some View {
+        if let shown = state.pageShown {
+            switch shown.sealedType() {
+            case .failure(let failure):
+                FirstLoadStatus(error: failure.value.error) { send(InboxEvent.Retry.shared) }
+            default:
+                FirstLoadStatus(error: nil) { send(InboxEvent.Retry.shared) }
+            }
+        } else {
+            list
+        }
+    }
+
+    private var list: some View {
+        List {
+            // A refresh that failed for both sections, said once over them.
+            if let error = state.pageRefreshError {
+                ErrorMessage(error, layout: .row) { send(InboxEvent.Retry.shared) }.listStatusRow()
+            }
+            if let notice = state.notice {
+                SignInAgainNoticeRow(notice: notice) { send(InboxEvent.SignInAgain.shared) }.listStatusRow()
+            }
+            Section {
+                // The numeral leads at title size (DESIGN.md, Decisions lead), read aloud as one phrase.
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let number = InboxTexts.shared.waitingNumber(count: state.waiting) {
+                        Text(number).font(.title2.weight(.semibold))
+                    }
+                    Text(InboxTexts.shared.waitingLabel(count: state.waiting)).font(.body)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(InboxTexts.shared.waiting(count: state.waiting)))
+                .listRowBackground(Color.accentColor.opacity(0.12))
+            }
+            if state.showsRequests {
+                requests
+            }
+            if state.showsInvites {
+                invites
+            }
+            if state.showsDeclined {
+                declined
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    @ViewBuilder private var requests: some View {
+        let accounts = state.pendingRequests.elements(as: ProfileViewBasic.self)
+        section(
+            InboxKind(
+                title: InboxTexts.shared.requests, shown: state.requestsShown, retry: { send(InboxEvent.RetryRequests.shared) },
+                count: accounts.count)
+        ) { index in
+            requestCard(accounts[index])
+        } empty: {
+            Text(InboxTexts.shared.noRequests).foregroundStyle(.secondary)
+        } footer: {
+            if (state.requests.data as? InboxPackage.InboxRequests)?.truncated == true {
+                Text(InboxTexts.shared.truncated)
+            }
+        }
+    }
+
+    @ViewBuilder private var invites: some View {
+        let invites = state.pendingInvites.elements(as: InviteView.self)
+        section(
+            InboxKind(
+                title: InboxTexts.shared.invites, shown: state.invitesShown, retry: { send(InboxEvent.RetryInvites.shared) },
+                count: invites.count)
+        ) { index in
+            inviteCard(invites[index])
+        } empty: {
+            EmptyView()
+        } footer: {
+            EmptyView()
+        }
+    }
+
+    /// One kind's cards, each a section of its own under the kind's heading, or its first load's progress or failure with Try again in
+    /// their place, so one kind failing leaves the other listed (ui/content-loading).
+    @ViewBuilder private func section<Card: View, Empty: View, Footer: View>(
+        _ kind: InboxKind, @ViewBuilder card: @escaping (Int) -> Card, @ViewBuilder empty: () -> Empty,
+        @ViewBuilder footer: () -> Footer
+    ) -> some View {
+        let shown = kind.shown
+        let retry = kind.retry
+        let count = kind.count
+        let header = SectionHeader(Text(kind.title))
+        let footer = footer()
+        let empty = empty()
+        let refresh = refreshStatus(shown, retry: retry)
+        switch shown.sealedType() {
+        case .progress:
+            Section {
+                AppProgress(small: true).frame(maxWidth: .infinity)
+            } header: {
+                header
+            }
+        case .failure(let failure):
+            Section {
+                ErrorMessage(failure.value.error, layout: .row, retry: retry)
+            } header: {
+                header
+            }
+        case .content:
+            if count == 0 {
+                Section {
+                    refresh
+                    empty
+                } header: {
+                    header
+                } footer: {
+                    footer
+                }
+            } else {
+                ForEach(0..<count, id: \.self) { index in
+                    Section {
+                        if index == 0 { refresh }
+                        card(index)
+                    } header: {
+                        if index == 0 { header }
+                    } footer: {
+                        if index == count - 1 { footer }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Over a loaded section: its own refresh's failure with Retry (unless the page says it for both), or a small spinner while it runs.
+    @ViewBuilder private func refreshStatus(_ shown: ContentShown, retry: @escaping () -> Void) -> some View {
+        if let error = state.sectionRefreshError(shown: shown) {
+            ErrorMessage(error, layout: .row, retry: retry)
+        } else if case .content(let content) = shown.sealedType(), content.value.refreshing, state.pageRefreshError == nil {
+            AppProgress(small: true).frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder private func requestCard(_ account: ProfileViewBasic) -> some View {
+        PersonRow(account, badge: state.badge(account: account), opens: { send(InboxEvent.OpenProfile(did: account.did)) })
+        Text(InboxTexts.shared.wantsToFollow)
+        answers(enabled: state.canAnswer(account: account), primary: InboxTexts.shared.approve) {
+            send(InboxEvent.DeclineRequest(did: account.did))
+        } onPrimary: {
+            send(InboxEvent.Approve(did: account.did))
+        }
+    }
+
+    @ViewBuilder private func inviteCard(_ invite: InviteView) -> some View {
+        PersonRow(
+            invite.inviter, badge: state.badge(account: invite.inviter),
+            opens: { send(InboxEvent.OpenProfile(did: invite.inviter.did)) })
+        VStack(alignment: .leading, spacing: 2) {
+            Text(InboxTexts.shared.inviteTitle(invite: invite))
+            Text(InboxTexts.shared.inviteSummary(invite: invite, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        answers(enabled: state.canAnswer(invite: invite), primary: InboxTexts.shared.view) {
+            send(InboxEvent.DeclineInvite(invite: invite.uri))
+        } onPrimary: {
+            send(InboxEvent.View(invite: invite.uri))
+        }
+    }
+
+    /// A card's answers at its trailing end: Decline bordered (left out while the session can't decline) and the one prominent action.
+    private func answers(
+        enabled: Bool, primary: any AppText, onDecline: @escaping () -> Void, onPrimary: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 8) {
+            Spacer()
+            if state.offersDecline {
+                AppSecondaryButton(InboxTexts.shared.decline, small: true, action: onDecline)
+            }
+            AppButton(primary, small: true, action: onPrimary)
+        }
+        .disabled(!enabled)
+    }
+
+    /// Both kinds' declined ones, folded with how many it holds: a declined request with Approve, a declined invite with View, each kind
+    /// under its note.
+    private var declined: some View {
+        let accounts = state.declinedRequests.elements(as: ProfileViewBasic.self)
+        let invites = state.declinedInvites.elements(as: InviteView.self)
+        return Section {
+            DisclosureGroup(isExpanded: $declinedOpen) {
+                if !accounts.isEmpty {
+                    Text(InboxTexts.shared.declinedRequestsNote).font(.footnote).foregroundStyle(.secondary)
+                    ForEach(accounts, id: \.did.value) { account in
+                        PersonRow(account, opens: { send(InboxEvent.OpenProfile(did: account.did)) }) {
+                            AppSecondaryButton(InboxTexts.shared.approve, small: true) { send(InboxEvent.Approve(did: account.did)) }
+                                .disabled(!state.canAnswer(account: account))
+                        }
+                    }
+                }
+                if !invites.isEmpty {
+                    Text(InboxTexts.shared.declinedInvitesNote).font(.footnote).foregroundStyle(.secondary)
+                    ForEach(invites, id: \.uri.value) { invite in
+                        PersonRow(
+                            invite.inviter, activity: InboxTexts.shared.inviteTitle(invite: invite),
+                            opens: { send(InboxEvent.OpenProfile(did: invite.inviter.did)) }
+                        ) {
+                            AppSecondaryButton(InboxTexts.shared.view, small: true) { send(InboxEvent.View(invite: invite.uri)) }
+                        }
+                    }
+                }
+            } label: {
+                Text(InboxTexts.shared.declined(count: Int32(state.declinedCount)))
+            }
+        }
+    }
+
+    private func send(_ event: any InboxEvent) {
+        state.eventSink(event)
+    }
+}
+
+/// One kind of what the Inbox holds, as a section shows it: its heading, how its load stands, its retry and how many cards it has.
+private struct InboxKind {
+    let title: any AppText
+    let shown: ContentShown
+    let retry: () -> Void
+    let count: Int
+}
+
+#if DEBUG
+    #Preview("Inbox") {
+        SamplePages(Samples.inbox) { state in NavigationStack { InboxView(state: state) } }
+    }
+
+    #Preview("Invites only, nothing waiting, failures") {
+        SamplePages(Samples.inboxVariants) { state in NavigationStack { InboxView(state: state) } }
+    }
+#endif

@@ -6,10 +6,14 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.identity.HandleNotFoundException
+import io.github.solcott.activitytracker.atproto.oauth.SignUpNotFinishedException
+import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.dataresult.DataError
 import io.ktor.http.decodeURLQueryComponent
+import io.ktor.http.parseQueryString
+import io.ktor.util.flattenEntries
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -39,6 +43,12 @@ class AuthCoordinator(
 
         data object Completing : Status
 
+        /**
+         * The host can't sign someone up through OAuth, so its own sign-up page was opened instead (auth/create-account): the athlete comes
+         * back and signs in with their new handle.
+         */
+        data object SignUpPageOpened : Status
+
         /** Sign-in failed at [stage], and why when the failure was classified ([reason]); the UI never shows the failure's own text. */
         data class Failed(val stage: Stage, val reason: DataError? = null) : Status
 
@@ -51,6 +61,9 @@ class AuthCoordinator(
 
             /** No account was found for the handle: a lookup answered that it points at no DID. */
             FindAccount,
+
+            /** A sign-up came back but its account couldn't be kept; the athlete signs in with their new handle (auth/create-account). */
+            FinishSignUp,
         }
     }
 
@@ -73,6 +86,27 @@ class AuthCoordinator(
             }
     }
 
+    /**
+     * Creates an account at [host], a PDS's URL, through OAuth `prompt=create`, with the same statuses as [signIn]. A host that can't do
+     * that gets [signUpPage] opened instead ([Status.SignUpPageOpened]).
+     */
+    suspend fun signUp(host: String, signUpPage: String) {
+        status.value = Status.Starting
+        runSuspendCatching {
+            try {
+                browser.open(auth.beginSignUp(host))
+                status.value = Status.WaitingForBrowser
+            } catch (_: SignUpUnsupportedException) {
+                browser.open(signUpPage)
+                status.value = Status.SignUpPageOpened
+            }
+        }
+            .onFailure {
+                log.w(it) { "Could not start sign-up" }
+                status.value = Status.Failed(Status.Stage.Start, it.toDataError())
+            }
+    }
+
     suspend fun handleRedirect(params: Map<String, String>) {
         status.value = Status.Completing
         runSuspendCatching {
@@ -81,7 +115,9 @@ class AuthCoordinator(
         }
             .onFailure {
                 log.w(it) { "Sign-in failed" }
-                status.value = Status.Failed(Status.Stage.Complete, it.toDataError())
+                status.value =
+                    if (it is SignUpNotFinishedException) Status.Failed(Status.Stage.FinishSignUp)
+                    else Status.Failed(Status.Stage.Complete, it.toDataError())
             }
     }
 
@@ -90,16 +126,12 @@ class AuthCoordinator(
     }
 }
 
-/** Parses the query string of an OAuth redirect URI. */
+/** Parses the query string of an OAuth redirect URI: a parameter without `=` is left out, and a repeated one's last value wins. */
 fun parseRedirectParams(url: String): Map<String, String> =
-    url.substringAfter('?', "")
-        .substringBefore('#')
-        .split('&')
-        .filter { '=' in it }
-        .associate {
-            val (k, v) = it.split('=', limit = 2)
-            k.decodeUrlComponent() to v.decodeUrlComponent()
-        }
+    // Ktor splits the query but leaves the decoding to [decodeUrlComponent], which tolerates a stray escape where Ktor's would throw.
+    parseQueryString(url.substringAfter('?', "").substringBefore('#'), decode = false).flattenEntries().associate { (k, v) ->
+        k.decodeUrlComponent() to v.decodeUrlComponent()
+    }
 
 // A stray or cut-off escape (`?x=%`, `%zz`) is kept as written, escaped as `%25` before decoding, rather than failing the whole redirect;
 // the component's other escapes still decode.

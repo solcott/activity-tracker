@@ -14,6 +14,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.activitylist.showLocalLike
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.rememberReload
@@ -128,7 +129,7 @@ fun GearPresenter(
         rememberActivityListEventSink(
             navigator,
             activities,
-            onLike = { liked -> counted.update { list -> list.map { if (it.uri == liked.uri) feed.withLocalChanges(it) else it } } },
+            onLike = { counted.showLocalLike(feed, it) },
         ) {
             error = it
         }

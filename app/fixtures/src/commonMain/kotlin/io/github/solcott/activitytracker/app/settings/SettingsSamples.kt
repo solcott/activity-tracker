@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.segments.GroupChoice
@@ -48,13 +50,73 @@ object SettingsSamples {
                 privacyZoneCount = 1,
                 hidesRouteEnds = true,
                 segmentMatching = true,
+                displayName = "Alice Rivera",
                 eventSink = {},
+            )
+
+    /** "heart" typed: Heart rate under Activity defaults, and the heart rate zones and thresholds under Training zones. */
+    val searching: SettingsState
+        get() {
+            val defaults = checkNotNull(ActivityDefaultsSamples.default.defaults)
+            return default.copy(
+                search = textFieldStateOf("heart"),
+                results =
+                    persistentListOf(
+                        SettingsResultGroup(
+                            SettingsSearchPage.ACTIVITY_DEFAULTS.title,
+                            persistentListOf(
+                                SettingsMatch.Choice(
+                                    SettingsIndex.Keys.category(DetailCategory.HEART_RATE),
+                                    LabelText.detailCategory(DetailCategory.HEART_RATE),
+                                    LabelText.visibility(Visibility.SELF),
+                                    SettingsTexts.categoryOptions(defaults).toImmutableList(),
+                                    Visibility.SELF,
+                                    enabled = true,
+                                ),
+                            ),
+                        ),
+                        SettingsResultGroup(
+                            SettingsSearchPage.TRAINING_ZONES.title,
+                            persistentListOf(
+                                SettingsMatch.Page(SettingsIndex.Keys.HEART_RATE_ZONES, AppText.named("zones_heart_rate_heading"), null),
+                                SettingsMatch.Page(SettingsIndex.Keys.THRESHOLD_HISTORY, AppText.named("zones_history"), null),
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+    /** "segments" typed: matching's switch with its explanation, and grouping's choice. */
+    val searchingSwitches: SettingsState
+        get() =
+            default.copy(
+                search = textFieldStateOf("segments"),
+                results =
+                    persistentListOf(
+                        SettingsResultGroup(
+                            SettingsSearchPage.SEGMENTS_AND_GROUPS.title,
+                            persistentListOf(
+                                SettingsMatch.Page(SettingsIndex.Keys.SEGMENTS, AppText.named("settings_segments_and_groups"), null),
+                                SettingsMatch.Toggle(
+                                    SettingsIndex.Keys.MATCHING,
+                                    AppText.named("settings_segments_matching"),
+                                    checked = true,
+                                    enabled = true,
+                                    explanation = SettingsTexts.matchingExplanation,
+                                ),
+                            ),
+                        ),
+                    ),
             )
 
     val all: Map<String, SettingsState>
         get() =
             mapOf(
                 SampleKind.LOADED to default,
+                "searching" to searching,
+                "searchingSwitches" to searchingSwitches,
+                "noMatches" to default.copy(search = textFieldStateOf("xyz"), results = persistentListOf()),
+                "noDisplayName" to default.copy(displayName = null),
                 SampleKind.LOADING to default.copy(defaultActivityVisibility = null, privacyZoneCount = null, segmentMatching = null),
                 "moderator" to default.copy(canModerate = true),
                 "needsSignIn" to default.copy(needsSignIn = true),
@@ -84,6 +146,19 @@ object ActivityDefaultsSamples {
                 SampleKind.LOADED to default,
                 SampleKind.LOADING to default.copy(defaults = null),
                 "locked" to default.copy(defaults = VisibilityFields(canChoose = false)),
+                "saving" to default.copy(saving = true),
+                // New activities narrowed to Mutuals: the categories are capped with it, as the presenter saves them.
+                "capped" to
+                    default.copy(
+                        defaults =
+                            defaults.copy(
+                                activity = Visibility.MUTUALS,
+                                categories =
+                                    defaults.categories
+                                        .map { it.copy(visibility = Visibility.narrower(it.visibility, Visibility.MUTUALS)) }
+                                        .toImmutableList(),
+                            ),
+                    ),
                 "saveFailed" to default.copy(error = UiError(UiError.Kind.SaveSettings)),
             )
 }

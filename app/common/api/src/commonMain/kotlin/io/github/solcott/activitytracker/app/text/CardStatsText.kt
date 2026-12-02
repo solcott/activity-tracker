@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.text
 
 import io.github.solcott.activitytracker.data.sport.RateKind
 import io.github.solcott.activitytracker.data.sport.SportCatalog
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -34,7 +35,7 @@ object CardStatsText {
 
     /** The deepest point: the dive's summary, else [streamMeters] from its depth chart when the viewer may see it. */
     fun maxDepth(dive: ActivityDive?, streamMeters: Double?, units: UnitSystem): LabeledText? =
-        (dive?.maxDepth?.let { it / CM_PER_M } ?: streamMeters)?.let {
+        (dive?.maxDepth?.let { it.toDouble() / CM_PER_M } ?: streamMeters)?.let {
             LabeledText(AppText.named("stat_max_depth"), StatText.depth(it, units))
         }
 
@@ -47,6 +48,4 @@ object CardStatsText {
         (record.dive?.minTemperature ?: record.avgTemperature)?.let {
             LabeledText(AppText.named("stat_water_temp"), StatText.temperature(it, units))
         }
-
-    private const val CM_PER_M = 100.0
 }

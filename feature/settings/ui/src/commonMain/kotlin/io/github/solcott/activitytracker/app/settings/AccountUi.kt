@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,18 +20,24 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ArchiveHandOffResult
+import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListSection
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.errorText
+import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.rememberArchiveHandOff
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -39,7 +46,6 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.account_did
 import io.github.solcott.activitytracker.composeApp.resources.account_handle
 import io.github.solcott.activitytracker.composeApp.resources.account_leave_summary
-import io.github.solcott.activitytracker.composeApp.resources.account_managed_by_server
 import io.github.solcott.activitytracker.composeApp.resources.account_section_export
 import io.github.solcott.activitytracker.composeApp.resources.account_section_identity
 import io.github.solcott.activitytracker.composeApp.resources.account_section_leave
@@ -75,31 +81,30 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
             )
         },
     ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Identity(state)
-            AppListSection(stringResource(Res.string.account_section_sign_in)) { Grant(state) }
-            AppListSection(stringResource(Res.string.account_section_managed)) {
-                Text(
-                    stringResource(Res.string.account_managed_by_server, state.pdsHost),
-                    Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            SettingsCard(stringResource(Res.string.account_section_sign_in)) { Grant(state) }
+            SettingsCard(stringResource(Res.string.account_section_managed)) {
+                Explanation(AccountTexts.managedExplanation(state.pdsHost), Modifier.padding(vertical = 12.dp))
             }
-            AppListSection(stringResource(Res.string.account_section_export)) { ExportSection(state) }
-            AppListSection(null) {
+            SettingsCard(stringResource(Res.string.account_section_export)) { ExportSection(state) }
+            SettingsCard(null) {
                 AppListRow(
                     stringResource(Res.string.profile_sign_out),
                     onClick = { state.eventSink(AccountEvent.SignOut) },
                     enabled = !state.ending,
+                    placement = HighlightPlacement.Fill,
                 )
             }
             // Apart from Sign out and from the server's page, where the account itself is deleted (auth/leaving).
-            AppListSection(stringResource(Res.string.account_section_leave)) {
+            SettingsCard(stringResource(Res.string.account_section_leave)) {
                 AppListRow(
                     stringResource(Res.string.leave_title),
                     summary = stringResource(Res.string.account_leave_summary, state.handle),
                     onClick = { state.eventSink(AccountEvent.Leave) },
                     enabled = !state.ending,
+                    placement = HighlightPlacement.Fill,
+                    trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 )
             }
         }
@@ -118,8 +123,9 @@ private fun ExportSection(state: AccountState) {
         }
     }
     val body = MaterialTheme.typography.bodyMedium
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val export = state.export
+        AccountTexts.exportExplanation(export)?.let { Explanation(it) }
         val lines = AccountTexts.exportLines(export)
         if (export is DataExportStatus.Running) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -155,11 +161,29 @@ private fun Identity(state: AccountState) {
     // Compose's newer clipboard API has no common way to build a plain-text entry yet; this one still works on every target.
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
-    AppListSection(stringResource(Res.string.account_section_identity)) {
-        AppListRow(stringResource(Res.string.account_handle), summary = state.handle)
+    SettingsCard(stringResource(Res.string.account_section_identity)) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Avatar(state.avatar, state.accountName, 48.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(state.accountName, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    handleLabel(state.handle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        AppStripDivider()
+        AppListRow(stringResource(Res.string.account_handle), summary = state.handle, placement = HighlightPlacement.Fill)
+        AppStripDivider()
         AppListRow(
             stringResource(Res.string.account_did),
             summary = state.did,
+            placement = HighlightPlacement.Fill,
             trailing = {
                 AppSecondaryButton(
                     onClick = {
@@ -171,13 +195,14 @@ private fun Identity(state: AccountState) {
                 }
             },
         )
-        AppListRow(stringResource(Res.string.account_server), summary = state.pdsHost)
+        AppStripDivider()
+        AppListRow(stringResource(Res.string.account_server), summary = state.pdsHost, placement = HighlightPlacement.Fill)
     }
 }
 
 @Composable
 private fun Grant(state: AccountState) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(AccountTexts.signIn(state.grant).string(), style = MaterialTheme.typography.bodyMedium)
         AccountTexts.missingFeatures(state.grant).takeIf { it.isNotEmpty() }?.let { Bullets(it.toImmutableList()) }
         if (state.offersSignInAgain) {

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.BlurCover
@@ -74,7 +75,7 @@ fun TrailPhotosUi(state: TrailPhotosState, modifier: Modifier = Modifier) {
         Photo(pages[index], zoomed = zoomed && index == state.index, onTap = { zoomed = !zoomed })
     }
     if (confirmingBlock && shown != null) {
-        TrailBlockConfirm(
+        BlockConfirmDialog(
             shown.blockTitle,
             onBlock = {
                 confirmingBlock = false

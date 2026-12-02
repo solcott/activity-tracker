@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,13 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -57,13 +56,12 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(TrailReportsEvent.Retry) }
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState, state.reports.canLoadMore) { state.eventSink(TrailReportsEvent.LoadMore) }
     ListScreen(
         title = state.name,
         onBack = { state.eventSink(TrailReportsEvent.Back) },
         modifier = modifier,
-        listState = listState,
+        canLoadMore = state.reports.canLoadMore,
+        onLoadMore = { state.eventSink(TrailReportsEvent.LoadMore) },
     ) {
         pagedRefreshStatus(state.reports, UiError.Kind.LoadTrailReports, retry)
         errorItem(state.error)
@@ -143,7 +141,7 @@ private fun RowMenu(row: TrailReportRow, state: TrailReportsState) {
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
     }
     if (confirmingBlock) {
-        TrailBlockConfirm(
+        BlockConfirmDialog(
             row.blockTitle,
             onBlock = {
                 confirmingBlock = false

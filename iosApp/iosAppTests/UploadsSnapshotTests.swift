@@ -19,8 +19,7 @@ struct UploadsSnapshotTests {
     func uploads(sample: String) throws {
         let state = try #require(Samples.uploads[sample])
         assertAppSnapshot(
-            of: NavigationStack { UploadsView(state: state) }.environment(\.clock, Samples.clock), named: sample,
-            precision: Snapshots.barButtons)
+            of: NavigationStack { UploadsView(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

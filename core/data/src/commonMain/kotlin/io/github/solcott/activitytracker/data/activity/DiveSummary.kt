@@ -2,6 +2,9 @@ package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.activityfile.DiveGas
 import io.github.solcott.activitytracker.activityfile.ImportedDive
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
@@ -9,12 +12,9 @@ import kotlin.math.roundToLong
 
 /** A dive's summary in the lexicon's integer units. */
 object DiveSummary {
-    private const val CM_PER_M = 100
     private const val TENTHS_PER_DEGREE = 10
-    private const val SECONDS_PER_MINUTE = 60L
     private const val MBAR_PER_BAR = 1000
     private const val ML_PER_L = 1000
-    private const val MM_PER_M = 1000
     private const val KG_PER_M3_MAX = 2000
 
     /** The lexicon's `maxLength` for `decoModel`. */
@@ -28,7 +28,7 @@ object DiveSummary {
             avgDepth = dive.avgDepthMeters?.let { (it * CM_PER_M).count() },
             minTemperature = imported.minWaterTempCelsius?.let { (it * TENTHS_PER_DEGREE).roundToLong() },
             bottomTime = dive.bottomTimeSeconds?.count(),
-            surfaceInterval = dive.surfaceIntervalMinutes?.let { it.coerceAtLeast(0) * SECONDS_PER_MINUTE },
+            surfaceInterval = dive.surfaceIntervalMinutes?.let { it.coerceAtLeast(0).toLong() * SECONDS_PER_MINUTE },
             diveNumber = dive.diveNumber,
             closedCircuit = dive.closedCircuit.takeIf { it },
             gases = dive.gases.take(ActivityDive.MAX_GASES).map(::gas).ifEmpty { null },

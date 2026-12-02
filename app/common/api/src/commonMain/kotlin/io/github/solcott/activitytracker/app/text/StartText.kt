@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.text
 
 import io.github.solcott.activitytracker.app.detail.FigureValue
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import kotlin.time.Instant
@@ -41,6 +42,4 @@ object StartText {
             record.utcOffset,
             dateOnly = record.startedAt == DetailCategory.localMidnight(record.startedAt, record.utcOffset),
         )
-
-    private const val SECONDS_PER_MINUTE = 60
 }

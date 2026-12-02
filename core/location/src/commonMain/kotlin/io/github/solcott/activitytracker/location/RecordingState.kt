@@ -18,7 +18,16 @@ sealed interface RecordingEvent {
 
     /** A resume starts a new segment: nothing is measured across it. */
     data class Resumed(override val at: Instant) : RecordingEvent
+
+    /** The athlete marked a lap: the current one ends and the next starts here. */
+    data class Lap(override val at: Instant) : RecordingEvent
 }
+
+/** Where a lap after the first started: when, the recording's active time, distance and moving time at that moment. */
+data class LapMark(val at: Instant, val active: Duration, val distanceMeters: Double, val movingMillis: Long)
+
+/** One lap's totals: its [number] (from 1), when it started, how long it ran while not paused, how far and how long moving. */
+data class LapTotals(val number: Int, val startedAt: Instant, val active: Duration, val distanceMeters: Double, val movingMillis: Long)
 
 /**
  * Live recording state, folded from [RecordingEvent]s ([apply]) so a recording rebuilt from its journal is exactly what the athlete saw.
@@ -51,6 +60,8 @@ data class RecordingState(
     val recovered: Boolean = false,
     /** The last change couldn't be saved to the device (a full disk, say), so it wasn't applied either. */
     val saveFailed: Boolean = false,
+    /** Where each lap after the first started, in order; empty while the recording is one lap. */
+    val laps: List<LapMark> = emptyList(),
 ) {
     enum class Status {
         Idle,
@@ -67,6 +78,25 @@ data class RecordingState(
 
     fun elapsed(now: Instant): Duration = activeBeforeSegment + (segmentStartedAt?.let { now - it } ?: Duration.ZERO)
 
+    /**
+     * Every lap's totals at [now], in order, the current one last: one lap spanning the recording until a lap is marked. Empty while idle.
+     */
+    fun lapTotals(now: Instant): List<LapTotals> {
+        val begun = startedAt ?: return emptyList()
+        val starts = listOf(LapMark(begun, Duration.ZERO, 0.0, 0)) + laps
+        val end = LapMark(now, elapsed(now), distanceMeters, movingMillis)
+        return starts.mapIndexed { index, start ->
+            val next = starts.getOrNull(index + 1) ?: end
+            LapTotals(
+                number = index + 1,
+                startedAt = start.at,
+                active = next.active - start.active,
+                distanceMeters = next.distanceMeters - start.distanceMeters,
+                movingMillis = next.movingMillis - start.movingMillis,
+            )
+        }
+    }
+
     /** This state after [event]. Pure, so the recorder and a replay of the journal agree. */
     fun apply(event: RecordingEvent): RecordingState =
         when (event) {
@@ -74,6 +104,9 @@ data class RecordingState(
             is RecordingEvent.Paused ->
                 if (status != Status.Recording) this
                 else copy(status = Status.Paused, activeBeforeSegment = elapsed(event.at), segmentStartedAt = null, last = null)
+            is RecordingEvent.Lap ->
+                if (status != Status.Recording) this
+                else copy(laps = laps + LapMark(event.at, elapsed(event.at), distanceMeters, movingMillis))
             is RecordingEvent.Resumed ->
                 if (status != Status.Paused) this
                 else

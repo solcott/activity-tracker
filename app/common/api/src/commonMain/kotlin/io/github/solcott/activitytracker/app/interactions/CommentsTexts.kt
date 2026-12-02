@@ -305,10 +305,10 @@ object CommentsTexts {
     fun blockTitle(author: AppText): AppText = BlockTexts.confirmTitle(author)
 
     val blockMessage: AppText
-        get() = AppText.named("block_confirm_message")
+        get() = BlockTexts.confirmMessage
 
     val blockConfirm: AppText
-        get() = AppText.named("action_block")
+        get() = BlockTexts.confirmAction
 
     val cancel: AppText
         get() = AppText.named("action_cancel")

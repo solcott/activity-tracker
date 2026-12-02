@@ -23,3 +23,21 @@ private fun AthleteSearchStates(@PreviewParameter(AthleteSearchStates::class) st
 }
 
 class AthleteSearchStates : OtherSamples<AthleteSearchState>(AthleteSearchSamples.all)
+
+/** Before typing (with and without recent searches) and a query nothing matched (graph/recent-searches). */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun AthleteSearchVariants(@PreviewParameter(AthleteSearchVariantStates::class) state: AthleteSearchState) {
+    ScreenPreview { AthleteSearchUi(state) }
+}
+
+/** Recent searches at 1.5x text. */
+@PreviewTest
+@PreviewScreenVariants
+@Composable
+private fun AthleteSearchRecent() {
+    ScreenPreview { AthleteSearchUi(AthleteSearchSamples.recent) }
+}
+
+class AthleteSearchVariantStates : OtherSamples<AthleteSearchState>(AthleteSearchSamples.variants - "segments")

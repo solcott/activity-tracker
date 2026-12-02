@@ -4,6 +4,8 @@ import SwiftUI
 import Testing
 import UIKit
 
+@testable import ActivityTracker
+
 /// How the app's views are compared with their reference images (dev/ios-snapshot-tests).
 nonisolated enum Snapshots {
     /// The simulator OS the references under `__Snapshots__` were recorded on. A reference is true for one OS version only: fonts,
@@ -19,10 +21,6 @@ nonisolated enum Snapshots {
 
     static let skipped: Comment =
         "Snapshot references were recorded on iOS 26.0, and compare only there: run the tests on an iOS 26.0 simulator."
-
-    /// The `precision` of a screen with buttons in its bar: all but one pixel in a thousand, which is ten times what the glass behind
-    /// them was seen to vary by.
-    static let barButtons: Float = 0.999
 
     /// An iPhone's width and height in points, for a whole screen.
     static let screen = CGSize(width: 393, height: 852)
@@ -100,9 +98,10 @@ private struct DrawnPixels: Equatable {
 /// Compares `view`, drawn at `size` in the light and the dark appearance, with its two references. A missing reference is recorded and
 /// fails the run that recorded it; one that exists is never rewritten.
 ///
-/// `precision` is the share of pixels that must match. Every pixel must, except where a view draws something the system renders a
-/// little differently on each run: the glass behind a bar's buttons on iOS 26 differs by a few levels over a few hundred pixels, so a
-/// screen with buttons in its bar passes `Snapshots.barButtons`.
+/// Every pixel must match. What the system renders a little differently on each run is drawn still instead: a spinner
+/// (`\.liveSpinners`) and the glass behind a bar's items (`\.liveGlass`), whose backdrop the render server captures apart from the draw,
+/// so the capsule behind a bar's button came out a few levels apart, over a few pixels on most runs and over the whole capsule now and
+/// then (dev/ios-snapshot-tests).
 ///
 /// The safe area is fixed, never left to when the system passes a change on. The library lays the view out under the window's status
 /// bar, then moves it off screen, where it has none; a list under a bar got its new inset only a run-loop turn later, which a slow draw
@@ -112,7 +111,7 @@ private struct DrawnPixels: Equatable {
 /// inside a screen, and not pushed down under a status bar it never sits under.
 @MainActor
 func assertAppSnapshot(
-    of view: some View, size: CGSize = Snapshots.screen, named name: String, precision: Float = 1,
+    of view: some View, size: CGSize = Snapshots.screen, named name: String,
     fileID: StaticString = #fileID, file filePath: StaticString = #filePath, testName: String = #function, line: UInt = #line,
     column: UInt = #column
 ) {
@@ -123,15 +122,20 @@ func assertAppSnapshot(
             mutable.userInterfaceStyle = style
             mutable.displayScale = 2
         }
-        let hosting = UIHostingController(rootView: view.frame(width: size.width, height: size.height))
-        // Time stands still in the view, so a spinner is drawn at the same turn on every run.
+        // A spinner draws still: the system's steps on a clock of its own, which the layer's stopped time below doesn't hold. A bar's
+        // items sit on no glass: its backdrop is captured apart from the draw.
+        let hosting = UIHostingController(
+            rootView: view.frame(width: size.width, height: size.height)
+                .environment(\.liveSpinners, false)
+                .environment(\.liveGlass, false))
+        // Time stands still in the view, so whatever animates on the layer's time is drawn at the same point on every run.
         hosting.view.layer.speed = 0
         // A component lays out in its whole frame; a stack inside still reads the kept safe area from UIKit.
         hosting.safeAreaRegions = []
         assertSnapshot(
             of: KeptSafeArea(hosting),
             // Drawn in the app's window, where lists and materials look as they do on screen; off screen a list's rows draw apart.
-            as: .settledImage(precision: precision, perceptualPrecision: 0.98, size: size, traits: traits),
+            as: .settledImage(precision: 1, perceptualPrecision: 0.98, size: size, traits: traits),
             named: "\(name).\(appearance)", fileID: fileID, file: filePath, testName: testName, line: line, column: column)
     }
 }

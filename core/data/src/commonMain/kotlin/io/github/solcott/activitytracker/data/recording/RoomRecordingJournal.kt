@@ -6,10 +6,12 @@ import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.RecordingEntity
 import io.github.solcott.activitytracker.data.db.RecordingEventEntity
+import io.github.solcott.activitytracker.data.db.RecordingPhotoEntity
 import io.github.solcott.activitytracker.location.JournaledRecording
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.RecordingEvent
 import io.github.solcott.activitytracker.location.RecordingJournal
+import io.github.solcott.activitytracker.location.RecordingPhoto
 import kotlin.time.Instant
 
 /**
@@ -32,6 +34,7 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                         is RecordingEvent.Sample -> RecordingEventEntity.KIND_SAMPLE
                         is RecordingEvent.Paused -> RecordingEventEntity.KIND_PAUSED
                         is RecordingEvent.Resumed -> RecordingEventEntity.KIND_RESUMED
+                        is RecordingEvent.Lap -> RecordingEventEntity.KIND_LAP
                     },
                 at = event.at.toEpochMilliseconds(),
                 latitude = sample?.latitude,
@@ -45,10 +48,40 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
     override suspend fun unfinished(did: String): JournaledRecording? {
         val recording = db.recordings().latest(did) ?: return null
         val events = db.recordings().events(recording.id).mapNotNull(::eventOf)
-        return JournaledRecording(recording.id, recording.did, Instant.fromEpochMilliseconds(recording.startedAt), events)
+        val photos =
+            db.recordings().photos(recording.id).map {
+                RecordingPhoto(
+                    Instant.fromEpochMilliseconds(it.takenAt),
+                    it.bytes,
+                    it.mimeType,
+                    it.width,
+                    it.height,
+                    it.latitude,
+                    it.longitude,
+                    it.id,
+                )
+            }
+        return JournaledRecording(recording.id, recording.did, Instant.fromEpochMilliseconds(recording.startedAt), events, photos)
     }
 
     override suspend fun delete(id: Long) = db.recordings().delete(id)
+
+    override suspend fun addPhoto(id: Long, photo: RecordingPhoto): Long =
+        db.recordings()
+            .addPhoto(
+                RecordingPhotoEntity(
+                    recordingId = id,
+                    takenAt = photo.takenAt.toEpochMilliseconds(),
+                    bytes = photo.bytes,
+                    mimeType = photo.mimeType,
+                    width = photo.width,
+                    height = photo.height,
+                    latitude = photo.latitude,
+                    longitude = photo.longitude,
+                ),
+            )
+
+    override suspend fun removePhoto(photoId: Long) = db.recordings().removePhoto(photoId)
 
     /** The event a row holds; null for a kind this version doesn't know or a sample row without a position. */
     private fun eventOf(row: RecordingEventEntity): RecordingEvent? {
@@ -59,6 +92,7 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                 else RecordingEvent.Sample(LocationSample(row.latitude, row.longitude, row.altitude, row.speed, row.accuracy, at))
             RecordingEventEntity.KIND_PAUSED -> RecordingEvent.Paused(at)
             RecordingEventEntity.KIND_RESUMED -> RecordingEvent.Resumed(at)
+            RecordingEventEntity.KIND_LAP -> RecordingEvent.Lap(at)
             else -> null
         }
     }

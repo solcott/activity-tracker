@@ -1,0 +1,47 @@
+# Redesign status
+
+Which screens follow DESIGN.md's redesigned vocabulary, and the change that brings each of the rest in. Every `Screen` in `feature/*/api` is listed exactly once.
+
+Statuses:
+- **done**: redesigned and shipped.
+- **direction chosen**: a direction is locked in the decision round and the change has its design, specs and tasks.
+- **mockups pending**: the decision round is running.
+- **not started**: the change has only its proposal.
+
+Rounds run one group at a time, in the order below, so each locked direction can inform the next.
+
+## Done
+
+| Screens | iOS | Change |
+|---|---|---|
+| Activity page, All data (`ActivityDetailScreen`, `ActivityDataScreen`) | `ActivityPage`, `ActivityPageCards`, `ActivityDataView` | `archive/2026-10-19-activity-detail-redesign`, `archive/2026-11-29-activity-detail-mosaic`; brief `surfaces/itytracker-app-detail-activitydetailui-kt-c2523e45.md` |
+| Profile, Edit profile (`ProfileScreen`, `EditProfileScreen`) | `ProfilePage`, `EditProfileView` | `archive/2026-12-01-profile-page-redesign`, `archive/2026-12-01-design-consistency` |
+| Zone pages (`ZonesScreen`, `SportZonesScreen`, `TrainingZonesScreen`) | `ZonesView`, `SportZonesView`, `TrainingZonesView` | `archive/2026-12-01-design-consistency` |
+| Threshold history (`ThresholdHistoryScreen`) | `ThresholdHistoryView` | `archive/2026-12-01-design-consistency` |
+| Trail and segment pages (`SegmentScreen`, `PathScreen`) | `SegmentPage`, `PathPage` | `archive/2026-11-21-segment-trail-page-layout` |
+| Boards (`SegmentLeaderboardScreen`, `SegmentMayorsScreen`, `DiveSiteRegularsScreen`) | `SegmentLeaderboardView`, `SegmentMayorsView`, `DiveSiteRegularsView` | `archive/2026-11-23-segment-board-restyle` |
+| Admin site (web) | n/a | `archive/2026-11-19-admin-redesign` |
+
+## To do
+
+| # | Group | Screens | Change | Status | Direction |
+|---|---|---|---|---|---|
+| 1 | Record & import | `RecordScreen`, `ManualActivityScreen`, `ImportActivityScreen`, `ImportBatchScreen`, `UploadsScreen` | `archive/2026-12-01-record-import-redesign` | done | Record: map with a figures sheet (`surfaces/tt-activitytracker-app-record-recordui-kt-58291b32.md`); import: on the calendar (`surfaces/itytracker-app-record-importactivityui-kt-40a89c20.md`) |
+| 2 | Feed & social | `FeedScreen` (activity and post cards), `FeedFilterScreen`, `PostPageScreen`, `PostQuotesScreen`, `CommentsScreen`, `MediaGalleryScreen` | `feed-social-redesign` | not started | |
+| 3 | Edit activity | `EditActivityScreen`, `TrimScreen`, `CombinePickerScreen`, `AddPeopleScreen` | `edit-activity-redesign` | not started | |
+| 4 | Settings & account | `SettingsScreen`, `AccountScreen`, `ActivityDefaultsScreen`, `PrivacyZonesScreen`, `SegmentsAndGroupsScreen`, `LeaveScreen`, `LeftElsewhereScreen` | `archive/2026-12-01-settings-account-redesign` | done | Cards of strips with search (`surfaces/ctivitytracker-app-settings-settingsui-kt-419f0561.md`) |
+| 5 | Gear | `GearListScreen`, `GearScreen`, `EditGearScreen`, `GearCollectionScreen`, `EditGearCollectionScreen`, `IgnoredSensorsScreen` | `gear-redesign` | not started | |
+| 6 | Map browse | `SegmentBrowseScreen`, `SegmentMapScreen`, `StarredSegmentsScreen`, `DiveSiteBrowseScreen`, `RouteMapScreen` | `map-browse-redesign` | not started | |
+| 7 | Places | `DiveSiteScreen`, `CreateDiveSiteScreen`, `CreateSegmentScreen`, `TrailReportsScreen`, `TrailPhotosScreen` | `places-redesign` | not started | |
+| 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `archive/2026-12-01-people-redesign` | done | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`); finish review: ship with fixes, fixed |
+| 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `archive/2026-12-02-signin-safety-redesign` | done | Ownership first, with Create an account (`surfaces/cott-activitytracker-app-login-loginui-kt-e9d22228.md`) |
+
+Split from group 1, building on its layouts (new behaviour, not layout):
+
+| Change | What | Status |
+|---|---|---|
+| `record-heart-rate-sensors` | Bluetooth heart rate on Record: status pill, tile, zone bar, saved stream | not started |
+| `record-live-segments` | Segments matched on the phone while recording: ahead, on it, done | not started |
+| `import-duplicate-compare` | Compare a duplicate with what it repeats (map, figures, devices, streams) before choosing | not started |
+
+Each change's proposal names the iOS views for its screens.
