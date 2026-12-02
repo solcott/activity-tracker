@@ -11,7 +11,7 @@ struct ClubSnapshotTests {
     nonisolated private static let homeSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
-        "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private",
+        "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
     ]
     nonisolated private static let invitePeopleSamples = ["blank", "loaded", "none", "noInbox", "noSession"]
     nonisolated private static let settingsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
@@ -20,7 +20,9 @@ struct ClubSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let searchVariants = ["blank", "nearMe"]
-    nonisolated private static let createSamples = ["blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost"]
+    nonisolated private static let createSamples = [
+        "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing",
+    ]
     nonisolated private static let inviteSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "answerFailed"]
 
     @Test(arguments: homeSamples)
