@@ -19,6 +19,8 @@ class ReportTextNamesTest {
             }
         val texts =
             ReportTexts.reasons.map { it.label } +
+                ReportTexts.reasons.map { it.description } +
+                ReportTexts.nextSteps(states[0].copy(subjectPublic = false)) +
                 states.map(ReportTexts::note) +
                 listOf(
                     ReportTexts.title("Bob"),
@@ -32,6 +34,10 @@ class ReportTextNamesTest {
                     ReportTexts.blockConfirmTitle(BlockOffer(Did("did:plc:bob"), "Bob")),
                     ReportTexts.blockConfirmMessage,
                     ReportTexts.block,
+                    ReportTexts.nextTitle,
+                    ReportTexts.blockEffect,
+                    ReportTexts.blockTitle("Bob"),
+                    ReportTexts.done,
                 )
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")

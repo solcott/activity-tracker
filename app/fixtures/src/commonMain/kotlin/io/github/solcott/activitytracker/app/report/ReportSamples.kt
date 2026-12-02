@@ -26,8 +26,8 @@ object ReportSamples {
         get() = mapOf(SampleKind.LOADED to default, "chosen" to state(ReportReason.SPAM), "sent" to state(ReportReason.SPAM, sent = true))
 
     /**
-     * Beyond [all], which the shared screenshots render: every step the native sheet draws. Other with no note yet, sending, a failure that
-     * kept the reason and note, and sent on a profile the viewer blocks already, with no Block offer.
+     * Beyond [all]: every step both sheets draw. Other with no note yet, sending, a failure that kept the reason and note, and sent on a
+     * profile the viewer blocks already, with no Block offer.
      */
     val variants: Map<String, ReportState>
         get() =
@@ -39,5 +39,6 @@ object ReportSamples {
                         state(ReportReason.HARASSMENT, note = "Rude comments on every ride")
                             .copy(error = UiError(UiError.Kind.SendReport, DataError.Network)),
                     "sentNoBlock" to state(ReportReason.SPAM, sent = true).copy(offerBlock = false),
+                    "sentPrivate" to state(ReportReason.HARASSMENT, sent = true).copy(subjectPublic = false),
                 )
 }

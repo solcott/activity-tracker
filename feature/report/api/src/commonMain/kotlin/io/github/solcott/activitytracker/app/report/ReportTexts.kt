@@ -13,6 +13,10 @@ import kotlinx.collections.immutable.toImmutableList
 data class ReportReasonChoice(val reason: ReportReason) {
     val label: AppText
         get() = ReportTexts.reason(reason)
+
+    /** What the reason covers, in one line under its name. */
+    val description: AppText
+        get() = ReportTexts.reasonDescription(reason)
 }
 
 /**
@@ -46,6 +50,19 @@ object ReportTexts {
             },
         )
 
+    /** What [reason] covers, in one line under its name (moderation/reports). */
+    fun reasonDescription(reason: ReportReason): AppText =
+        AppText.named(
+            when (reason) {
+                ReportReason.SPAM -> "report_reason_spam_description"
+                ReportReason.SEXUAL -> "report_reason_sexual_description"
+                ReportReason.VIOLENCE -> "report_reason_violence_description"
+                ReportReason.HARASSMENT -> "report_reason_harassment_description"
+                ReportReason.MISLEADING -> "report_reason_misleading_description"
+                ReportReason.OTHER -> "report_reason_other_description"
+            },
+        )
+
     /** The note's label: optional, or for a reason that needs one, asking what's wrong. */
     fun note(state: ReportState): AppText = AppText.named(if (state.noteRequired) "report_note_required" else "report_note")
 
@@ -65,6 +82,28 @@ object ReportTexts {
 
     val thanksMessage: AppText
         get() = AppText.named("report_thanks_message")
+
+    val nextTitle: AppText
+        get() = AppText.named("report_next_title")
+
+    /**
+     * What happens next, numbered, and nothing else (moderation/reports): it went to the moderators; and, for a subject that isn't public,
+     * that they open it only while it's under review, each look recorded (moderation/private-subjects).
+     */
+    fun nextSteps(state: ReportState): ImmutableList<AppText> =
+        listOfNotNull(AppText.named("report_step_sent"), AppText.named("report_step_private").takeUnless { state.subjectPublic })
+            .toImmutableList()
+
+    /** The Block offer card's title: "Stop seeing Bob?". */
+    fun blockTitle(authorName: String): AppText = AppText.named("report_block_title", AppText.written(authorName))
+
+    /** What blocking does, on the offer's card (graph/blocks). */
+    val blockEffect: AppText
+        get() = AppText.named("report_block_effect")
+
+    /** Closes the sent sheet without blocking. */
+    val done: AppText
+        get() = AppText.named("action_done")
 
     /** "Block Bob", offered once the report is sent. */
     fun blockOffer(authorName: String): AppText = AppText.named("report_block_offer", AppText.written(authorName))

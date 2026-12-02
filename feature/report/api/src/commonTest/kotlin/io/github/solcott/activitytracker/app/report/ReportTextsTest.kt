@@ -11,8 +11,36 @@ import kotlin.test.assertTrue
 
 /** The report sheet's words and conditions (dev/shared-display-text, "The report sheet reads the same in both UIs"). */
 class ReportTextsTest {
-    private fun state(reason: ReportReason?, note: String = "") =
-        ReportState("Bob", reason, textFieldStateOf(note), sending = false, sent = false, offerBlock = true, error = null) {}
+    private fun state(reason: ReportReason?, note: String = "", subjectPublic: Boolean = true) =
+        ReportState(
+            "Bob",
+            reason,
+            textFieldStateOf(note),
+            sending = false,
+            sent = false,
+            offerBlock = true,
+            error = null,
+            subjectPublic = subjectPublic,
+        ) {}
+
+    @Test
+    fun eachReasonSaysWhatItCovers() {
+        assertEquals(AppText.named("report_reason_harassment_description"), ReportReasonChoice(ReportReason.HARASSMENT).description)
+        assertEquals(ReportReason.entries.size, ReportTexts.reasons.map { it.description }.distinct().size)
+    }
+
+    @Test
+    fun aPublicSubjectsNextStepIsOnlyThatItWentToTheModerators() {
+        assertEquals(listOf(AppText.named("report_step_sent")), ReportTexts.nextSteps(state(null)))
+    }
+
+    @Test
+    fun aNonPublicSubjectAlsoSaysEachLookIsRecorded() {
+        assertEquals(
+            listOf(AppText.named("report_step_sent"), AppText.named("report_step_private")),
+            ReportTexts.nextSteps(state(null, subjectPublic = false)),
+        )
+    }
 
     @Test
     fun theReasonsAreEveryReasonInOrderEachWithItsLabel() {
