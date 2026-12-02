@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
@@ -100,6 +101,18 @@ class SessionTestFixture {
 
     /** Alice's `feed.activityDevices` records in `self`, by rkey, as imports queued them or a test stored them. */
     val activityDevices = mutableMapOf<String, JsonObject>()
+
+    /** The accounts asking to follow Alice, as `getFollowRequests` lists them (graph/follow-requests), each `profileViewBasic` JSON. */
+    var followRequestsServed: List<String> = emptyList()
+
+    /** The followers whose requests Alice declined, by DID, as `graph.followDecline` records in her `self` space. */
+    val followDeclines = mutableSetOf<String>()
+
+    /** Fail `getFollowRequests`, while set. */
+    var failFollowRequests = false
+
+    /** Other athletes' `getProfile` answers, as JSON, by the actor asked for; anyone else gets Alice's. */
+    val servedProfiles = mutableMapOf<String, String>()
 
     /** Alice's followers as the AppView lists them. */
     var followers = listOf<String>()
@@ -473,6 +486,8 @@ class SessionTestFixture {
                     }
 
                     "/xrpc/app.activitytracker.actor.getProfile" -> {
+                        val other = request.url.parameters["actor"]?.let(servedProfiles::get)
+                        if (other != null) return@MockEngine respond(other, headers = json)
                         val view = AtJson.parseToJsonElement(profileRecord ?: "{}").jsonObject
                         val fields =
                             listOfNotNull(
@@ -482,6 +497,14 @@ class SessionTestFixture {
                                 view["description"]?.let { """"description":$it""" },
                             )
                         respond(fields.joinToString(",", "{", "}"), headers = json)
+                    }
+
+                    "/xrpc/${Nsid.GRAPH_GET_FOLLOW_REQUESTS}" -> {
+                        if (failFollowRequests) {
+                            respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                        } else {
+                            respond("""{"requests":[${followRequestsServed.joinToString(",")}]}""", headers = json)
+                        }
                     }
 
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_INVITES}" -> {
@@ -570,6 +593,10 @@ class SessionTestFixture {
                             else if (request.url.parameters["collection"] == Nsid.GEAR_COLLECTION && place == "self")
                                 gearCollections.map { (rkey, value) ->
                                     """{"collection":"${Nsid.GEAR_COLLECTION}","rkey":"$rkey","cid":"bafyrec","value":$value}"""
+                                }
+                            else if (collection == Nsid.GRAPH_FOLLOW_DECLINE && place == "self")
+                                followDeclines.map {
+                                    """{"collection":"${Nsid.GRAPH_FOLLOW_DECLINE}","rkey":"$it","cid":"bafyrec","value":{}}"""
                                 }
                             else if (request.url.parameters["collection"] == Nsid.FEED_ACTIVITY_DEVICES && place == "self")
                                 activityDevices.map { (rkey, value) ->
@@ -673,6 +700,9 @@ class SessionTestFixture {
         /** The record screen's figure tiles, kept on the device. */
         val figureTiles: RecordFigureTiles,
     ) {
+        /** Alice's follow requests and their answers (graph/follow-requests), over [followRequestsServed] and [followDeclines]. */
+        val followRequests: FollowRequestsRepository by lazy { FollowRequestsRepository(clients, Clock.System, Logger) }
+
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
         val gearChoices: GearChoices
             get() = GearChoices(gear, gearDefaults, gearCollections)
