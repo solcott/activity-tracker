@@ -46,6 +46,15 @@ internal fun havingAfter(aggregate: ExpressionWithColumnType<Long?>, key: Column
 internal inline fun <T> nextCursor(rows: List<T>, pageSize: Int, cursorFor: (T) -> String?): String? =
     if (rows.size == pageSize) rows.lastOrNull()?.let(cursorFor) else null
 
+/**
+ * A page of [rows] read with `limit + 1`, so a page knows whether another follows: its first [limit] items, and the cursor after the last
+ * of them by [cursorFor] while more were read, null on the last page; [page] builds the caller's page type from the two.
+ */
+internal inline fun <T, P> pageOf(rows: List<T>, limit: Int, cursorFor: (T) -> String, page: (List<T>, String?) -> P): P {
+    val items = rows.take(limit)
+    return page(items, items.lastOrNull()?.takeIf { rows.size > limit }?.let(cursorFor))
+}
+
 /** The row offset an offset-paged query's [cursor] names: 0 without one, or when it isn't a number. */
 internal fun offsetOf(cursor: String?): Int = cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
 

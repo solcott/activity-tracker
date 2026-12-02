@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReports
+import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -89,7 +90,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
@@ -708,7 +708,7 @@ class Indexer(
         deleteDiveSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
         // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
-        val records = LikePattern.ofLiteral("at://${did.value}/") + "%"
+        val records = likeStartsWith("at://${did.value}/")
         RecordShadows.deleteWhere { uri like records }
         // Failed jobs about the account's records (dev/worker-telemetry).
         SegmentJobFailures.deleteWhere { subjectUri like records }

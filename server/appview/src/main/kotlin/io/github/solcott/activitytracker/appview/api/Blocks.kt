@@ -1,14 +1,18 @@
+@file:Suppress("TooManyFunctions") // Every block and mute rule: the predicates queries share and the lookups, one and batched.
+
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.Mutes
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
@@ -73,22 +77,43 @@ internal fun JdbcTransaction.isBlocked(a: String, b: String): Boolean =
  * [viewer]'s own block of [subject]: their `graph.block` if they have one, else their `app.bsky.graph.block`. Never [subject]'s block of
  * [viewer], so a block stays silent.
  */
-internal fun JdbcTransaction.ownBlock(viewer: String, subject: String): String? =
-    Blocks.select(Blocks.uri)
-        .where { (Blocks.authorDid eq viewer) and (Blocks.subjectDid eq subject) }
-        .map { it[Blocks.uri] }
-        .minByOrNull { if (it.contains("/${Nsid.GRAPH_BLOCK}/")) 0 else 1 }
+internal fun JdbcTransaction.ownBlock(viewer: String, subject: String): String? = ownBlocks(viewer, listOf(subject))[subject]
 
-/** [viewer]'s mute of [subject]. */
-internal fun JdbcTransaction.ownMute(viewer: String, subject: String): String? =
-    Mutes.select(Mutes.uri).where { (Mutes.authorDid eq viewer) and (Mutes.subjectDid eq subject) }.firstOrNull()?.get(Mutes.uri)
+/** [ownBlock] for each of [subjects], in one query per [IN_LIST_CHUNK] of them: subjects [viewer] doesn't block are absent. */
+internal fun JdbcTransaction.ownBlocks(viewer: String, subjects: Collection<String>): Map<String, String> =
+    subjects
+        .distinct()
+        .inChunks { chunk ->
+            Blocks.select(Blocks.subjectDid, Blocks.uri)
+                .where { (Blocks.authorDid eq viewer) and (Blocks.subjectDid inList chunk) }
+                .map { it[Blocks.subjectDid] to it[Blocks.uri] }
+        }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, uris) -> uris.minWith(compareBy<String> { if (it.contains("/${Nsid.GRAPH_BLOCK}/")) 0 else 1 }.thenBy { it }) }
 
-/** Of [authors], those [viewer] mutes, in one query per [IN_LIST_CHUNK] of them. */
-internal fun JdbcTransaction.mutedAmong(viewer: Did?, authors: Collection<String>): Set<String> {
-    if (viewer == null || authors.isEmpty()) return emptySet()
-    return authors.distinct().inChunksToSet { chunk ->
-        Mutes.select(Mutes.subjectDid)
-            .where { (Mutes.authorDid eq viewer.value) and (Mutes.subjectDid inList chunk) }
-            .map { it[Mutes.subjectDid] }
+/** Of [others], those in a block with [viewer], made by either ([isBlocked] for many), in one query per [IN_LIST_CHUNK] of them. */
+internal fun JdbcTransaction.blockedAmong(viewer: String, others: Collection<String>): Set<String> =
+    others.distinct().inChunksToSet { chunk ->
+        Blocks.select(Blocks.authorDid, Blocks.subjectDid)
+            .where {
+                ((Blocks.authorDid eq viewer) and (Blocks.subjectDid inList chunk)) or
+                    ((Blocks.subjectDid eq viewer) and (Blocks.authorDid inList chunk))
+            }
+            .map { if (it[Blocks.authorDid] == viewer) it[Blocks.subjectDid] else it[Blocks.authorDid] }
     }
-}
+
+/** [viewer]'s mute of each of [subjects] they mute, in one query per [IN_LIST_CHUNK] of them. */
+internal fun JdbcTransaction.ownMutes(viewer: String, subjects: Collection<String>): Map<String, String> =
+    subjects
+        .distinct()
+        .inChunks { chunk ->
+            Mutes.select(Mutes.subjectDid, Mutes.uri)
+                .where { (Mutes.authorDid eq viewer) and (Mutes.subjectDid inList chunk) }
+                .orderBy(Mutes.uri to SortOrder.DESC)
+                .map { it[Mutes.subjectDid] to it[Mutes.uri] }
+        }
+        .toMap()
+
+/** Of [authors], those [viewer] mutes ([ownMutes]). */
+internal fun JdbcTransaction.mutedAmong(viewer: Did?, authors: Collection<String>): Set<String> =
+    if (viewer == null || authors.isEmpty()) emptySet() else ownMutes(viewer.value, authors).keys

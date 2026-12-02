@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.LabelValues
 import io.github.solcott.activitytracker.appview.api.listedProfiles
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
@@ -8,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
+import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -138,8 +140,9 @@ class PeopleListsTest {
     private suspend fun HttpClient.searched(viewer: String, q: String): ProfileViewBasic =
         query(SearchActors.method, viewer, "?q=$q").actors.single()
 
-    private fun ApplicationTestBuilder.start() {
-        application { appView(config, db, verifier) }
+    private fun ApplicationTestBuilder.start(labeler: String? = null) {
+        val labelled = labeler?.let { config.copy(labeler = AppViewConfig.Labeler(it, "http://labeler.test")) } ?: config
+        application { appView(labelled, db, verifier) }
         listOf(alice, bob, carol, dave).forEach { profile(it) }
     }
 
@@ -208,6 +211,20 @@ class PeopleListsTest {
 
         assertEquals(Instant.parse("2026-11-29T06:12:00Z"), client.searched(alice, "bob").latestActivity?.startedAt)
         assertNull(client.searched(dave, "bob").latestActivity?.startedAt)
+    }
+
+    @Test
+    fun anActivityHiddenByALabelIsNotTheLatest() = testApplication {
+        start(labeler = "did:plc:labeler")
+        activity(bob, "3kold", Visibility.PUBLIC, "2026-11-20T08:00:00Z")
+        activity(bob, "3knew", Visibility.PUBLIC, "2026-11-29T08:00:00Z")
+        runBlocking {
+            LabelStore(db, "did:plc:labeler", null)
+                .apply("did:plc:labeler", 1, listOf(testLabel("did:plc:labeler", uri(bob, "3knew"), LabelValues.HIDE)))
+        }
+
+        // As a feed leaves it out, so does the list: the newest activity a feed would show is the older one.
+        assertEquals(uri(bob, "3kold"), client.searched(alice, "bob").latestActivity?.uri?.value)
     }
 
     @Test

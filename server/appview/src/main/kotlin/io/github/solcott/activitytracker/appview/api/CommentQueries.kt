@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.LongColumnType
@@ -64,6 +65,16 @@ internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
     subject.visibleTo(Comments.authorDid) and
         commentAudienceAdmits(viewer, subject) and
         recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
+
+/**
+ * [commentsVisibleTo]'s reading rule for a [reader] that varies per row, a column of the outer query such as a comment like's giver: the
+ * subject's visibility admits them, and so do the comment's audience and its root's ([commentAudienceAdmits]), and they're in no block with
+ * the commenter. It leaves out what [commentsVisibleTo] adds only for showing a comment to someone: the takedown, `!hide` and mute rules
+ * ([recordListedTo]) decide whether the viewer is shown the comment, which a caller has already applied, and say nothing about whether a
+ * third party may read it.
+ */
+internal fun commentsVisibleTo(reader: Column<String>, subject: Subject): Op<Boolean> =
+    subject.visibleTo(reader) and commentAudienceAdmits(reader, subject) and not(blocked(reader, Comments.authorDid))
 
 /**
  * The tier a [row] of [admittedComments] is served at, as [commentsVisibleTo] admits it: the narrowest of its [subject]'s visibility, its

@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentLineFits
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.likeEndsWith
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.CORRECTIONS
 import io.github.solcott.activitytracker.appview.segments.DetailCorrections
@@ -19,20 +20,17 @@ import io.github.solcott.activitytracker.appview.segments.SegmentElevation
 import io.github.solcott.activitytracker.appview.segments.SegmentPin
 import io.github.solcott.activitytracker.appview.segments.SegmentPins
 import io.github.solcott.activitytracker.appview.segments.listedProposal
+import io.github.solcott.activitytracker.appview.segments.publishedCandidateUri
 import io.github.solcott.activitytracker.appview.segments.servedElevation
 import io.github.solcott.activitytracker.appview.segments.tallies
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
-import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.concat
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
@@ -45,7 +43,6 @@ import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -322,7 +319,7 @@ class SegmentAdminQueries(
     suspend fun importerRuns(): List<ImporterRun>? {
         val did = importer ?: return null
         return db.tx {
-            val published = Segments.select(Segments.uri).where { Segments.uri eq publishedUri(did) }
+            val published = Segments.select(Segments.uri).where { Segments.uri eq publishedCandidateUri(did) }
             val count = SegmentCandidateRows.id.count()
             fun counts(where: Op<Boolean>): Map<Pair<String, String>, Long> =
                 SegmentCandidateRows.select(SegmentCandidateRows.region, SegmentCandidateRows.revision, count)
@@ -400,20 +397,13 @@ class SegmentAdminQueries(
     private fun servedSignedOut(): Op<Boolean> = servedToAll(Segments.authorDid, Segments.uri, Segments.cid)
 
     /** An exact AT-URI, or a bare record key matching any segment's. */
-    private fun byUri(q: String): Op<Boolean> =
-        if (q.startsWith("at://")) Segments.uri eq q
-        else Segments.uri like (LikePattern("%", ESCAPE) + LikePattern.ofLiteral("/$q", ESCAPE))
-
-    /** The URI a candidate's published segment has: `at://<importer>/<feed.segment>/<candidate id>`. */
-    private fun publishedUri(importer: Did): Expression<String> =
-        concat(stringLiteral("at://${importer.value}/${Nsid.FEED_SEGMENT}/"), SegmentCandidateRows.id)
+    private fun byUri(q: String): Op<Boolean> = if (q.startsWith("at://")) Segments.uri eq q else Segments.uri like likeEndsWith("/$q")
 
     private fun publishedFrom(importer: Did, region: String) =
-        SegmentCandidateRows.select(publishedUri(importer)).where { SegmentCandidateRows.region eq region }
+        SegmentCandidateRows.select(publishedCandidateUri(importer)).where { SegmentCandidateRows.region eq region }
 
     companion object {
         const val PAGE_SIZE = 50
         private val SIGNED_OUT: Did? = null
-        private const val ESCAPE = '\\'
     }
 }

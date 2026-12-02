@@ -228,7 +228,7 @@ internal fun JdbcTransaction.trailPhotos(
             labels = labels[report],
         )
     }
-    val next = nextCursor(rows, limit) { "${it[TrailReports.indexedAt]}::${it[TrailReports.uri]}::${it[TrailReportBlobs.sortIndex]}" }
+    val next = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri], it[TrailReportBlobs.sortIndex]) }
     return GetTrailPhotos.Output(photos, next)
 }
 

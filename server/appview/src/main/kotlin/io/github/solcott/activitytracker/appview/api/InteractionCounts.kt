@@ -46,22 +46,17 @@ internal fun JdbcTransaction.commentCounts(subject: Subject, countedAs: Map<Stri
 }
 
 /**
- * Distinct givers of the likes on each of the comments [uris] on [subject] that [viewer] is shown: a giver counts while they may see the
- * comment as [commentsVisibleTo] would let them (the subject at its current visibility and its viewer's account rules, [likesShownTo], and
- * the comment's audience and its thread root's audience, [commentAudienceAdmits]), and isn't in a block with its commenter. Repos may hold
- * duplicate like records, so givers are counted, not records.
+ * Distinct givers of the likes on each of the comments [uris] on [subject] (comments [viewer] is already shown): a giver counts while they
+ * may read the comment ([commentsVisibleTo] for the giver: the subject at its current visibility, the comment's and its root's audience, no
+ * block with the commenter) and [viewer] may be shown the giver ([accountShownTo]). Repos may hold duplicate like records, so givers are
+ * counted, not records.
  */
 internal fun JdbcTransaction.commentLikeCounts(subject: Subject, uris: List<String>, viewer: Did?): Map<String, Long> {
     val giver = Likes.authorDid
     return admittedComments(subject)
         .join(Likes, JoinType.INNER, Comments.uri, Likes.subjectUri)
         .select(Comments.uri, giver)
-        .where {
-            (Comments.uri inList uris) and
-                likesShownTo(viewer, subject) and
-                commentAudienceAdmits(giver, subject) and
-                not(blocked(giver, Comments.authorDid))
-        }
+        .where { (Comments.uri inList uris) and commentsVisibleTo(giver, subject) and accountShownTo(viewer, giver) }
         .withDistinct()
         .toList()
         .groupBy({ it[Comments.uri] }) { it[giver] }

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.api.Subject
 import io.github.solcott.activitytracker.appview.api.admittedComments
 import io.github.solcott.activitytracker.appview.api.commentTier
 import io.github.solcott.activitytracker.appview.api.commentsVisibleTo
+import io.github.solcott.activitytracker.appview.api.feedRows
 import io.github.solcott.activitytracker.appview.api.pairRuleHolds
 import io.github.solcott.activitytracker.appview.api.visibleTo
 import io.github.solcott.activitytracker.appview.db.Activities
@@ -16,10 +17,13 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace.CheckAccess
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.ktor.http.encodeURLParameter
+import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -37,7 +41,8 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 /**
  * Rules kept twice, once in Kotlin and once as SQL (or as two SQL shapes), checked against each other over the same fixtures, so a change
  * to one side that the other misses fails here: `mayPair` against `pairRuleHolds`, `SpaceAccess.canRead` against `visibleTo`'s tier
- * admission (over every follow, approval and block between two athletes too), and `commentTier` against `commentsVisibleTo`.
+ * admission (over every follow, approval and block between two athletes too), `commentTier` against `commentsVisibleTo`, and the recording
+ * rule `hydrate` lists recordings by (in Kotlin, at their primary's visibility) against the one feeds hide them by (`feedRows`, in SQL).
  *
  * Alice is the athlete. Bob follows her; carol and she follow each other; dave follows no one she knows but erin, whose follows need
  * approval and who hasn't approved him; erin follows alice, who blocks her.
@@ -150,6 +155,58 @@ class RuleParityTest : CommentTestBase() {
                 }
             }
         }
+    }
+
+    @Test
+    fun recordingsListedUnderTheirPrimaryAreTheOnesFeedsHide() = testApplication {
+        start()
+        seed()
+        val tiers = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF)
+        val json = { recordingOf: String? ->
+            """{"sport":"run","startedAt":"2026-10-14T07:00:00Z","elapsedTime":1800,"createdAt":"2026-10-14T07:31:00Z"""" +
+                recordingOf?.let { ""","recordingOf":"$it"""" }.orEmpty() +
+                "}"
+        }
+        fun write(rkey: String, tier: String, record: String) {
+            if (tier == Visibility.PUBLIC) commit(alice, Nsid.FEED_ACTIVITY, rkey, record)
+            else
+                runBlocking {
+                    indexer.spaceWrite(
+                        SpaceUri.of(Did(alice), Nsid.SPACE_ATHLETE, tier),
+                        Nsid.FEED_ACTIVITY,
+                        rkey,
+                        "bafy$rkey",
+                        AtJson.parseToJsonElement(record).jsonObject,
+                    )
+                }
+        }
+        val pairs = tiers.flatMap { primary -> tiers.map { recording -> primary to recording } }
+        pairs.forEachIndexed { i, (primary, recording) ->
+            write("3kp$i", primary, json(null))
+            write("3kq$i", recording, json(uri("3kp$i")))
+        }
+        var listedAny = false
+        for (viewer in listOf(alice, carol)) {
+            pairs.forEachIndexed { i, (primary, recording) ->
+                val sees = { tier: String -> viewer == alice || admitsTier(viewer, tier) }
+                if (!sees(primary) || !sees(recording)) return@forEachIndexed
+                val listed =
+                    client
+                        .query(GetActivity.method, viewer, "?uri=${uri("3kp$i").encodeURLParameter()}")
+                        .activity
+                        .recordings
+                        .orEmpty()
+                        .any { it.uri.value == uri("3kq$i") }
+                val inFeeds =
+                    transaction(db) {
+                        Activities.select(Activities.uri).where { (Activities.uri eq uri("3kq$i")) and feedRows(Did(viewer)) }.any()
+                    }
+                assertEquals(!inFeeds, listed, "$viewer on a $recording recording of a $primary activity")
+                assertEquals(primary == recording, listed, "$viewer on a $recording recording of a $primary activity, by hand")
+                listedAny = listedAny || listed
+            }
+        }
+        assertTrue(listedAny, "some recording is listed under its primary")
     }
 
     /**

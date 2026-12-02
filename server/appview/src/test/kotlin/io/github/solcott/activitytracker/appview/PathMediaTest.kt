@@ -1,11 +1,13 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.PdsLookup
+import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
 import io.ktor.client.request.get
@@ -17,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 /**
  * A trail's official description and photo (segments/path-media): indexed from the importer's paths, served in views and through `/img`.
@@ -56,6 +59,22 @@ class PathMediaTest : SegmentTestBase() {
         assertEquals(HttpStatusCode.Found, redirect.status)
         assertTrue(redirect.headers[HttpHeaders.Location].orEmpty().startsWith("http://pds.test/xrpc/com.atproto.sync.getBlob"))
         assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$alice/$photoCid").status, "only the path's own repo")
+    }
+
+    @Test
+    fun aTakenDownPathIsServedNowhere() = testApplication {
+        val labeler = "did:plc:labeler"
+        val labelled = withImporter.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test"))
+        application { appView(labelled, db, verifier, PdsLookup { "http://pds.test" }) }
+        commit(importer, Nsid.FEED_PATH, "oak", oakVista())
+        assertEquals("Oak Vista Trail", client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("oak")), viewer = carol).path.name)
+        runBlocking { LabelStore(db, labeler, null).apply(labeler, 1, listOf(testLabel(labeler, pathUri("oak"), "!takedown"))) }
+
+        assertEquals("NotFound", client.xrpcError(GetPath.method, mapOf("uri" to pathUri("oak")), viewer = carol))
+        assertEquals(emptyList(), client.xrpcOk(GetPaths.method, mapOf("uris" to pathUri("oak")), viewer = carol).paths)
+        assertEquals("NotFound", client.xrpcError(GetPathConditions.method, mapOf("path" to pathUri("oak")), viewer = carol))
+        val noRedirects = createClient { followRedirects = false }
+        assertEquals(HttpStatusCode.NotFound, noRedirects.get("/img/media/$importer/$photoCid").status, "its photo isn't redirected")
     }
 
     @Test

@@ -81,6 +81,14 @@ internal fun served(viewer: Expression<String>?, author: Column<String>, record:
     return if (viewer == null) served else (author eq viewer) or served
 }
 
+/**
+ * Whether the record [record] at [cid] or its [author]'s account carries `!takedown`. Labels only, unlike [served], which also asks the
+ * account's hosting status and exempts the author: what decides whether a removed segment or dive site may be handed off and republished
+ * (`index/Handoffs.kt`), where a deactivated creator's work still may.
+ */
+internal fun takenDownByLabel(author: Column<String>, record: Column<String>, cid: Column<String>): Op<Boolean> =
+    labelled(record, LabelValues.TAKEDOWN, cid) or labelled(author, LabelValues.TAKEDOWN)
+
 /** [served] to everyone, signed out included: the account is served and the record isn't taken down, with no author's exemption. */
 internal fun servedToAll(author: Column<String>, record: Column<String>? = null, cid: Column<String>? = null): Op<Boolean> =
     served(null as Expression<String>?, author, record, cid)

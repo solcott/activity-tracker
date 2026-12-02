@@ -2,13 +2,13 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
-import io.github.solcott.activitytracker.appview.segments.ProposalState
 import io.github.solcott.activitytracker.appview.segments.TRAIL_SUGGESTIONS
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.deleteProposals
 import io.github.solcott.activitytracker.appview.segments.deleteProposalsBy
 import io.github.solcott.activitytracker.appview.segments.maySuggest
 import io.github.solcott.activitytracker.appview.segments.normalizedValue
+import io.github.solcott.activitytracker.appview.segments.upsertProposal
 import io.github.solcott.activitytracker.appview.segments.valueTaken
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -24,9 +24,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
 // Indexing of `feed.trailDetailSuggestion` (from repos) and `feed.trailDetailVote` (from interactions spaces),
@@ -38,7 +35,7 @@ import org.jetbrains.exposed.v1.jdbc.upsert
  * record, for good. A rewrite of a stored suggestion is an edit: ignored unless it is open, names the same segment and detail, and its
  * value changed to a valid new one, which then takes the new version, so every earlier vote stops counting, and restarts its time open.
  */
-@Suppress("LongParameterList", "ReturnCount") // The record, and where it's from; each reason an edit is ignored.
+@Suppress("LongParameterList") // The record, and where it's from.
 internal fun JdbcTransaction.upsertTrailSuggestion(
     json: JsonObject,
     author: Did,
@@ -53,30 +50,26 @@ internal fun JdbcTransaction.upsertTrailSuggestion(
     val detail = record.detail
     require(TrailDetail.isSuggestion(detail, record.value)) { "a value no rider may suggest for $detail" }
     val value = checkNotNull(normalizedValue(detail, record.value))
-    val stored = TrailDetailSuggestions.selectAll().where { TrailDetailSuggestions.uri eq uri.value }.firstOrNull()
-    if (stored != null) {
-        if (stored[TrailDetailSuggestions.state] != ProposalState.OPEN) return
-        if (stored[TrailDetailSuggestions.segmentUri] != segment || stored[TrailDetailSuggestions.detail] != detail) return
-        if (stored[TrailDetailSuggestions.value] == value || valueTaken(segment, detail, value, importer, except = uri.value)) return
-        TrailDetailSuggestions.update({ TrailDetailSuggestions.uri eq uri.value }) {
-            it[TrailDetailSuggestions.cid] = cid
-            it[TrailDetailSuggestions.value] = value
-            it[openedAt] = now
-        }
-        return
-    }
-    require(record.segment.collection == Nsid.FEED_SEGMENT) { "a suggestion for ${record.segment}" }
-    require(maySuggest(segment, detail, author.value, now, rules)) { "an author who may not suggest $detail for $segment" }
-    require(!valueTaken(segment, detail, value, importer)) { "a value $segment already has or is offered" }
-    TrailDetailSuggestions.insert {
-        it[TrailDetailSuggestions.uri] = uri.value
-        it[TrailDetailSuggestions.cid] = cid
-        it[segmentUri] = segment
-        it[authorDid] = author.value
+    upsertProposal(
+        TRAIL_SUGGESTIONS,
+        uri.value,
+        cid,
+        segment,
+        author.value,
+        now,
+        changed = { stored ->
+            stored[TrailDetailSuggestions.detail] == detail &&
+                stored[TrailDetailSuggestions.value] != value &&
+                !valueTaken(segment, detail, value, importer, except = uri.value)
+        },
+        admit = {
+            require(record.segment.collection == Nsid.FEED_SEGMENT) { "a suggestion for ${record.segment}" }
+            require(maySuggest(segment, detail, author.value, now, rules)) { "an author who may not suggest $detail for $segment" }
+            require(!valueTaken(segment, detail, value, importer)) { "a value $segment already has or is offered" }
+        },
+    ) {
         it[TrailDetailSuggestions.detail] = detail
         it[TrailDetailSuggestions.value] = value
-        it[state] = ProposalState.OPEN
-        it[openedAt] = now
     }
 }
 

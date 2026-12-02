@@ -7,18 +7,18 @@ Says what every listed account shows (who they are to the viewer, their sports, 
 ## Requirements
 
 ### Requirement: Listed accounts carry their sports and relationship
-Every `actor.defs#profileViewBasic` the AppView serves SHALL carry the athlete's listed `sports` when they have any. For a signed-in caller, it SHALL also carry `viewer`, with `following`, `followedBy` and `followRequested` as `getProfile` reports them (`graph/follow-requests`). Both SHALL be filled for a whole page in a bounded number of queries, not one per account.
+Every account a people list serves SHALL carry the athlete's listed `sports` when they have any: search (`searchActors`), the follower and following lists, follow requests, the blocked and muted lists, and an activity's inviters (`feed/activity-invites`). For a signed-in caller, it SHALL also carry `viewer`, with `following`, `followedBy` and `followRequested` as `getProfile` reports them (`graph/follow-requests`). Both SHALL be filled for a whole page in a bounded number of queries, not one per account. Other `actor.defs#profileViewBasic`s, such as an activity's or a comment's author, SHALL NOT be required to carry `viewer` or `latestActivity`.
 
 #### Scenario: Relationship
 - **WHEN** alice and bob effectively follow each other, and alice opens carol's Followers, which include bob
 - **THEN** bob's entry carries `viewer.following` and `viewer.followedBy`
 
 #### Scenario: Signed out
-- **WHEN** a signed-out client searches for bob
-- **THEN** bob's result carries his sports and no `viewer` or `latestActivity`
+- **WHEN** a signed-out client opens carol's Followers, which include bob
+- **THEN** bob's entry carries his sports and no `viewer` or `latestActivity`
 
 ### Requirement: Listed accounts carry their latest activity the viewer may see
-`latestActivity` SHALL be the newest activity of that athlete the caller may see under `visibleTo`, with its URI, sport and distance. It SHALL carry the activity's start only when the caller may see that activity's Start time category. It SHALL be absent when the caller may see none of the athlete's activities, when the caller is signed out, and in `getBlocks` and `getMutes`.
+`latestActivity` SHALL be the newest activity of that athlete a feed would show the caller: one they may see under `visibleTo`, not labelled `!hide` (`moderation/labels`), and not a recording or member listed under another activity. It SHALL have its URI, sport and distance. It SHALL carry the activity's start only when the caller may see that activity's Start time category. It SHALL be absent when the caller may see none of the athlete's activities, when the caller is signed out, and in `getBlocks` and `getMutes`.
 
 #### Scenario: A public ride
 - **WHEN** bob's newest activity is a public 42 km ride with a public start, and alice searches for bob

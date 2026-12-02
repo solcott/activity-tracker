@@ -21,6 +21,13 @@ A `feed.path` record SHALL hold a name, a kind (`trail` or `road`), one or more 
 - **WHEN** the segment importer publishes a `feed.path` whose `trail` holds `lit: yes`
 - **THEN** the AppView indexes it with that attribute
 
+### Requirement: A labelled path is served to no one
+A path that carries `!takedown`, or whose author's account carries it or isn't active (`moderation/labels`), SHALL be served to no viewer, signed out or not, the importer included: `getPath` and `getPathConditions` SHALL answer `NotFound`, `getPaths`, path search and browse SHALL leave it out, no segment SHALL list it among its paths, and its photo and its sections' photos SHALL NOT be redirected. All of these SHALL apply one served-to-all rule.
+
+#### Scenario: Taken-down trail
+- **WHEN** the labeler labels the "Oak Vista Trail" path `!takedown`
+- **THEN** its Trail page answers not found, it leaves every list and search, and its photo isn't served
+
 ### Requirement: A path isn't bound by segment lengths
 A path SHALL be indexed whatever its length, as long as each line piece holds at least two positions and the pieces together stay within the record's limits. A path whose kind the AppView doesn't know, or with a blank name, SHALL NOT be indexed.
 

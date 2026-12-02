@@ -104,11 +104,15 @@ While an account DID carries `!takedown`, the AppView, as managing app of that a
 - **THEN** `checkAccess` admits alice to bob's Followers space again
 
 ### Requirement: Hide keeps content reachable behind a warning
-A subject with `!hide` SHALL be left out of feeds, lists, counts and search for viewers other than its author. A direct lookup SHALL still return it carrying the label. Clients SHALL show it collapsed behind a warning the viewer can open.
+A subject with `!hide` SHALL be left out of feeds, lists, counts and search for viewers other than its author, segment and dive-site boards included: an activity or account carrying it adds no effort or visit to a leaderboard, Mayors board or Regulars board, and is never a people list's latest activity. A direct lookup SHALL still return it carrying the label. Clients SHALL show it collapsed behind a warning the viewer can open.
 
 #### Scenario: Hidden comment
 - **WHEN** bob's comment carries `!hide`
 - **THEN** it isn't listed or counted for others, and bob still sees it
+
+#### Scenario: Hidden activity on a board
+- **WHEN** bob's ride that set a segment's fastest time carries `!hide`
+- **THEN** the segment's leaderboard ranks bob's next best effort for others, and bob still sees the ride's
 
 #### Scenario: Hidden activity by URI
 - **WHEN** alice opens a link to bob's activity that carries `!hide`

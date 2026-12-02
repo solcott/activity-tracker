@@ -219,13 +219,14 @@ private fun JdbcTransaction.isPublicActivityMedia(did: String, cid: String): Boo
         isServedPathPhoto(did, cid)
 
 /**
- * Whether [cid] is the official photo of one of [did]'s indexed paths or their sections (segments/path-media). Paths are indexed only from
- * the segment importer's repo and are public, so their photos redirect like a public activity's.
+ * Whether [cid] is the official photo of one of [did]'s served paths ([pathServed]) or their sections (segments/path-media). Paths are
+ * indexed only from the segment importer's repo and are public, so their photos redirect like a public activity's.
  */
 private fun JdbcTransaction.isServedPathPhoto(did: String, cid: String): Boolean =
-    !Paths.select(Paths.uri).where { (Paths.authorDid eq did) and (Paths.photoCid eq cid) }.limit(1).empty() ||
-        !PathSectionMedia.select(PathSectionMedia.pathUri)
-            .where { (PathSectionMedia.authorDid eq did) and (PathSectionMedia.photoCid eq cid) }
+    !Paths.select(Paths.uri).where { (Paths.authorDid eq did) and (Paths.media.photoCid eq cid) and pathServed() }.limit(1).empty() ||
+        !PathSectionMedia.join(Paths, JoinType.INNER, PathSectionMedia.pathUri, Paths.uri)
+            .select(PathSectionMedia.pathUri)
+            .where { (PathSectionMedia.authorDid eq did) and (PathSectionMedia.media.photoCid eq cid) and pathServed() }
             .limit(1)
             .empty()
 

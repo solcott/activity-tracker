@@ -2,15 +2,11 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
-import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.Follows
-import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.LatestActivity
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
@@ -20,9 +16,6 @@ import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.rowNumber
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -47,9 +40,9 @@ internal fun JdbcTransaction.listedProfiles(
 }
 
 /**
- * [viewer]'s relationship to each of [dids], as [viewerState] gives it for one account, in five queries for the whole page: their follow
- * records, which of those count, the effective follows back, blocks either way and the viewer's own blocks and mutes. The viewer's own
- * entry gets none.
+ * [viewer]'s relationship to each of [dids], in five queries for the whole page: their follow records, which of those count, the effective
+ * follows back, blocks either way and the viewer's own blocks and mutes. [viewerState] is this for one account. The viewer's own entry gets
+ * none.
  */
 internal fun JdbcTransaction.viewerStates(viewer: Did, dids: Collection<String>): Map<String, ProfileViewerState> {
     val others = dids.filter { it != viewer.value }.distinct()
@@ -69,24 +62,10 @@ internal fun JdbcTransaction.viewerStates(viewer: Did, dids: Collection<String>)
             .where { (Follows.subjectDid eq me) and (Follows.authorDid inList others) and effectiveFollow() }
             .orderBy(Follows.uri to SortOrder.ASC)
             .associate { it[Follows.authorDid] to it[Follows.uri] }
-    val blockRows =
-        Blocks.select(Blocks.authorDid, Blocks.subjectDid, Blocks.uri)
-            .where {
-                ((Blocks.authorDid eq me) and (Blocks.subjectDid inList others)) or
-                    ((Blocks.subjectDid eq me) and (Blocks.authorDid inList others))
-            }
-            .toList()
-    val blocked = blockRows.mapTo(mutableSetOf()) { if (it[Blocks.authorDid] == me) it[Blocks.subjectDid] else it[Blocks.authorDid] }
-    // The viewer's own block: their graph.block if they have one, else their app.bsky.graph.block, as [ownBlock] picks.
-    val blocking =
-        blockRows
-            .filter { it[Blocks.authorDid] == me }
-            .groupBy({ it[Blocks.subjectDid] }, { it[Blocks.uri] })
-            .mapValues { (_, uris) -> uris.minBy { if (it.contains("/${Nsid.GRAPH_BLOCK}/")) 0 else 1 } }
-    val muting =
-        Mutes.select(Mutes.subjectDid, Mutes.uri)
-            .where { (Mutes.authorDid eq me) and (Mutes.subjectDid inList others) }
-            .associate { it[Mutes.subjectDid] to it[Mutes.uri] }
+    // A block leaves the follow records in place, but neither one counts or waits for approval while it holds.
+    val blocked = blockedAmong(me, others)
+    val blocking = ownBlocks(me, others)
+    val muting = ownMutes(me, others)
     return others.associateWith { did ->
         val follow = following[did]
         ProfileViewerState(
@@ -100,12 +79,12 @@ internal fun JdbcTransaction.viewerStates(viewer: Did, dids: Collection<String>)
 }
 
 /**
- * Each of [authors]' newest activity (by start) that [viewer] may see under [visibleTo], leaving out recordings of another activity and
- * members of a combined one (feeds show neither), in at most three queries: one `ROW_NUMBER()` window over the visible rows partitioned by
- * author (served by `activities_author_started_idx`), and two reads of those activities' details records. Its start is served only when the
- * viewer may see the activity's Start time category: an activity whose start is narrower keeps its exact start in a details record of that
- * tier (its own record holds only the local day), so the start is given only from a details record the viewer is admitted to, and dropped
- * when a narrower one holds it that they aren't.
+ * Each of [authors]' newest activity (by start) that a feed would show [viewer] ([feedRows]: [visibleTo], not hidden by a label, and not
+ * shown as another activity), in at most three queries: one `ROW_NUMBER()` window over the visible rows partitioned by author (served by
+ * `activities_author_started_idx`), and two reads of those activities' details records. Its start is served only when the viewer may see
+ * the activity's Start time category: an activity whose start is narrower keeps its exact start in a details record of that tier (its own
+ * record holds only the local day), so the start is given only from a details record the viewer is admitted to, and dropped when a narrower
+ * one holds it that they aren't.
  */
 internal fun JdbcTransaction.latestActivities(viewer: Did, authors: Collection<String>): Map<String, LatestActivity> {
     val distinct = authors.distinct()
@@ -117,8 +96,8 @@ internal fun JdbcTransaction.latestActivities(viewer: Did, authors: Collection<S
             .orderBy(Activities.startedAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
             .alias("place")
     val ranked =
-        Activities.select(Activities.uri, Activities.authorDid, Activities.sport, Activities.distance, Activities.record, place)
-            .where { (Activities.authorDid inList distinct) and visibleTo(viewer) and Activities.recordingOf.isNull() and not(isMember()) }
+        Activities.select(Activities.uri, Activities.authorDid, Activities.sport, Activities.distance, Activities.startedAt, place)
+            .where { (Activities.authorDid inList distinct) and feedRows(viewer) }
             .alias("ranked")
     val rows =
         ranked
@@ -127,7 +106,7 @@ internal fun JdbcTransaction.latestActivities(viewer: Did, authors: Collection<S
                 ranked[Activities.authorDid],
                 ranked[Activities.sport],
                 ranked[Activities.distance],
-                ranked[Activities.record],
+                ranked[Activities.startedAt],
             )
             .where { ranked[place] eq 1L }
             .toList()
@@ -137,9 +116,7 @@ internal fun JdbcTransaction.latestActivities(viewer: Did, authors: Collection<S
         val uri = row[ranked[Activities.uri]]
         val start =
             when (val held = starts[uri]) {
-                null ->
-                    runCatching { AtJson.decodeFromString(ActivityRecord.serializer(), row[ranked[Activities.record]]).startedAt }
-                        .getOrNull()
+                null -> Instant.fromEpochMilliseconds(row[ranked[Activities.startedAt]])
                 else -> held.shown
             }
         row[ranked[Activities.authorDid]] to
@@ -152,27 +129,20 @@ private class HeldStart(val shown: Instant?)
 
 /**
  * For each of [activities] whose exact start a details record holds (its Start time category is narrower than the activity), the start
- * [viewer] may see: from a details record they're admitted to that holds it, or none. Activities absent from the map keep their start in
- * their own record.
+ * [viewer] may see: the narrowest of the details records they're admitted to ([detailsOf], widest first) that holds one, as
+ * `effectiveRecord` lays them over the record, or none. Activities absent from the map keep their start in their own record.
  */
 private fun JdbcTransaction.detailStarts(viewer: Did, activities: List<String>): Map<String, HeldStart> {
     val held =
-        ActivityDetails.select(ActivityDetails.activityUri, ActivityDetails.visibility, ActivityDetails.record)
+        ActivityDetails.select(ActivityDetails.activityUri, ActivityDetails.record)
             .where { ActivityDetails.activityUri inList activities }
-            .mapNotNull { row ->
-                val record = runCatching {
-                    AtJson.decodeFromString(ActivityDetailsRecord.serializer(), row[ActivityDetails.record])
-                }
+            .filter { row ->
+                runCatching { AtJson.decodeFromString(ActivityDetailsRecord.serializer(), row[ActivityDetails.record]) }
                     .getOrNull()
-                val start = record?.startedAt ?: return@mapNotNull null
-                Triple(row[ActivityDetails.activityUri], row[ActivityDetails.visibility], start)
+                    ?.startedAt != null
             }
+            .mapTo(linkedSetOf()) { it[ActivityDetails.activityUri] }
     if (held.isEmpty()) return emptyMap()
-    val admitted =
-        ActivityDetails.select(ActivityDetails.activityUri, ActivityDetails.visibility)
-            .where { (ActivityDetails.activityUri inList held.map { it.first }.distinct()) and ActivityDetails.rowsVisibleTo(viewer) }
-            .mapTo(mutableSetOf()) { it[ActivityDetails.activityUri] to it[ActivityDetails.visibility] }
-    return held
-        .groupBy { it.first }
-        .mapValues { (_, starts) -> HeldStart(starts.firstOrNull { (it.first to it.second) in admitted }?.third) }
+    val admitted = detailsOf(held.toList(), viewer)
+    return held.associateWith { uri -> HeldStart(admitted[uri].orEmpty().lastOrNull { it.record.startedAt != null }?.record?.startedAt) }
 }

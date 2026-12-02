@@ -420,10 +420,6 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         return hydrate(rows, viewer) to next
     }
 
-    /** The activity rows feeds show [viewer]: those they may see, not hidden from them by a label, and not shown as another activity. */
-    private fun feedRows(viewer: Did?): Op<Boolean> =
-        visibleTo(viewer) and unhidden(viewer, Activities.authorDid, Activities.uri) and shownInFeeds()
-
     /** Views of activity [rows] as [viewer] sees them, photo links signed for [mediaViewer] (a moderator reading as the athlete). */
     internal fun JdbcTransaction.hydrate(rows: List<ResultRow>, viewer: Did?, mediaViewer: Did? = viewer): List<ActivityView> {
         if (rows.isEmpty()) return emptyList()
@@ -500,26 +496,33 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                     )
                 }
         }
+}
 
-    /**
-     * Leaves out a member of a combined activity ([isMember]): the feed shows the combined activity, listing its members. Leaves out
-     * another recording of an activity that's indexed, is an activity in its own right and has the same visibility too: the feed shows that
-     * one, listing its recordings. A recording whose activity is gone, is itself a recording, or is at another visibility shows on its own.
-     */
-    private fun shownInFeeds(): Op<Boolean> {
-        val recorded = Activities.alias("recorded")
-        val notRecording =
-            Activities.recordingOf.isNull() or
-                NotExists(
-                    recorded.select(recorded[Activities.uri]).where {
-                        (recorded[Activities.uri] eq Activities.recordingOf) and
-                            recorded[Activities.recordingOf].isNull() and
-                            (recorded[Activities.visibility] eq Activities.visibility)
-                    },
-                )
-        // A member of a combined activity shows only as that one.
-        return notRecording and not(isMember())
-    }
+/**
+ * The activity rows feeds show [viewer]: those they may see, not hidden from them by a label, and not shown as another activity. A people
+ * list's latest activity ([latestActivities]) follows it too, so a list row never shows an activity a feed leaves out.
+ */
+internal fun feedRows(viewer: Did?): Op<Boolean> =
+    visibleTo(viewer) and unhidden(viewer, Activities.authorDid, Activities.uri) and shownInFeeds()
+
+/**
+ * Leaves out a member of a combined activity ([isMember]): the feed shows the combined activity, listing its members. Leaves out another
+ * recording of an activity that's indexed, is an activity in its own right and has the same visibility too: the feed shows that one,
+ * listing its recordings. A recording whose activity is gone, is itself a recording, or is at another visibility shows on its own.
+ */
+private fun shownInFeeds(): Op<Boolean> {
+    val recorded = Activities.alias("recorded")
+    val notRecording =
+        Activities.recordingOf.isNull() or
+            NotExists(
+                recorded.select(recorded[Activities.uri]).where {
+                    (recorded[Activities.uri] eq Activities.recordingOf) and
+                        recorded[Activities.recordingOf].isNull() and
+                        (recorded[Activities.visibility] eq Activities.visibility)
+                },
+            )
+    // A member of a combined activity shows only as that one.
+    return notRecording and not(isMember())
 }
 
 class XrpcError(val status: Int, val error: String, override val message: String, override val cause: Throwable? = null) :

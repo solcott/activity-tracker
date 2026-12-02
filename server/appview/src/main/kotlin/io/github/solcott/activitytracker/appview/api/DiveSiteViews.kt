@@ -52,7 +52,6 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
@@ -334,14 +333,8 @@ private const val MONTH_END = 7
 /** Visits joined to their activity. */
 internal fun visitsWithActivities() = DiveSiteVisits.join(Activities, JoinType.INNER, DiveSiteVisits.activityUri, Activities.uri)
 
-/**
- * Visits over [visitsWithActivities] that [viewer] may see: admitted to the visit's tier and to its activity's row, on a site served to
- * them.
- */
-internal fun visitsVisibleTo(viewer: Did?): Op<Boolean> =
-    DiveSiteVisits.rowsVisibleTo(viewer) and
-        visibleTo(viewer) and
-        exists(DiveSites.select(DiveSites.uri).where { (DiveSites.uri eq DiveSiteVisits.siteUri) and DiveSitePlace.servedTo(viewer) })
+/** Visits over [visitsWithActivities] that [viewer] may see ([Place.usesVisibleTo]). */
+internal fun visitsVisibleTo(viewer: Did?): Op<Boolean> = DiveSitePlace.usesVisibleTo(viewer)
 
 /** Each of [activities]' visited site that [viewer] may see the visit to, as a brief view (`activityView.diveSite`). */
 internal fun JdbcTransaction.diveSitesOf(activities: List<String>, viewer: Did?): Map<String, DiveSiteViewBasic> {
