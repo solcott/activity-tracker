@@ -156,11 +156,16 @@ class LineChart(
     fun breakCluster(first: Int, last: Int): AppText = ChartTexts.breakCluster(breaks.subList(first, last + 1))
 
     /**
-     * Where the labels over the breaks go, the breaks drawn at [bandsPx] (in order, left to right) with their labels [labelWidths] wide
-     * ([ChartBreakLabels.place], each cluster's label as wide as its widest member's), for the native chart.
+     * Where the labels over the breaks go, the breaks drawn at [bandsPx] (in order, left to right) with their labels [labelWidths] wide and
+     * the label of a cluster of breaks [first] to [last] ([breakCluster]) [clusterWidth] wide ([ChartBreakLabels.place]), for the native
+     * chart, which measures the text it draws.
      */
-    fun breakLabels(bandsPx: List<PixelSpan>, labelWidths: List<Float>, gapPx: Float): List<ChartBreakLabel> =
-        ChartBreakLabels.place(labelWidths, bandsPx, gapPx)
+    fun breakLabels(
+        bandsPx: List<PixelSpan>,
+        labelWidths: List<Float>,
+        gapPx: Float,
+        clusterWidth: (first: Int, last: Int) -> Float,
+    ): List<ChartBreakLabel> = ChartBreakLabels.place(labelWidths, bandsPx, gapPx, clusterWidth)
 
     /** The selected stretch, if one is. */
     val selectedSpan: ChartSpan?

@@ -331,9 +331,14 @@ private struct ChartBreakLabelsView: View {
     let chart: LineChart
     let proxy: ChartProxy
     let geometry: GeometryProxy
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if chart.breakCount > 0, let plot = proxy.plotFrame {
+            // Measured at the text size the labels draw at, which follows Dynamic Type.
+            let font = UIFont.preferredFont(
+                forTextStyle: .caption2,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize)))
             let frame = geometry[plot]
             let marks: [ChartBreakMark] = (0..<chart.breakCount).map { chart.breakAt(index: $0) }
             let texts = marks.map { AppStrings.string($0.label) }
@@ -342,27 +347,31 @@ private struct ChartBreakLabelsView: View {
                 let b = (proxy.position(forX: mark.to) ?? 0) + frame.minX
                 return PixelSpan(from: Float(min(a, b)), to: Float(max(a, b)))
             }
-            let labels = chart.breakLabels(bandsPx: bands, labelWidths: texts.map { Float(Self.width($0)) }, gapPx: 8)
+            // A cluster is spaced by the width of the label it draws ("3 pauses · 6:40"), as the shared chart measures it.
+            let labels = chart.breakLabels(
+                bandsPx: bands, labelWidths: texts.map { Float(Self.width($0, font)) }, gapPx: 8,
+                clusterWidth: { first, last in
+                    Float(Self.width(AppStrings.string(chart.breakCluster(first: first, last: last)), font))
+                })
             ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
                 let text =
                     label.first == label.last
                     ? texts[Int(label.first)] : AppStrings.string(chart.breakCluster(first: label.first, last: label.last))
-                let half = Self.width(text) / 2
+                let half = Self.width(text, font) / 2
                 Text(verbatim: text)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize()
                     .position(
                         x: min(max(CGFloat(label.centre), frame.minX + half), frame.maxX - half),
-                        y: frame.minY + 2 + Self.lineHeight / 2)
+                        y: frame.minY + 2 + font.lineHeight / 2)
             }
         }
     }
 
-    private static let font = UIFont.preferredFont(forTextStyle: .caption2)
-    private static var lineHeight: CGFloat { font.lineHeight }
-
-    static func width(_ text: String) -> CGFloat { ceil((text as NSString).size(withAttributes: [.font: font]).width) }
+    static func width(_ text: String, _ font: UIFont) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
 }
 
 /// The 45° hatch a break's band is filled with: faint lines in the separator's colour, as the shared chart's `outlineVariant`.
