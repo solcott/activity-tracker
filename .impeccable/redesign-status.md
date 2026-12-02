@@ -34,7 +34,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | 6 | Map browse | `SegmentBrowseScreen`, `SegmentMapScreen`, `StarredSegmentsScreen`, `DiveSiteBrowseScreen`, `RouteMapScreen` | `map-browse-redesign` | not started | |
 | 7 | Places | `DiveSiteScreen`, `CreateDiveSiteScreen`, `CreateSegmentScreen`, `TrailReportsScreen`, `TrailPhotosScreen` | `places-redesign` | not started | |
 | 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `people-redesign` | direction chosen | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`) |
-| 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `signin-safety-redesign` | not started | |
+| 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `signin-safety-redesign` | direction chosen | Ownership first, with Create an account (`surfaces/cott-activitytracker-app-login-loginui-kt-e9d22228.md`) |
 
 Split from group 1, building on its layouts (new behaviour, not layout):
 
