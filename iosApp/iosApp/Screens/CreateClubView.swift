@@ -53,7 +53,9 @@ struct CreateClubView: View {
     private var identity: some View {
         let wrong = state.handleWrong
         let help: String? =
-            if wrong { String(localized: .createClubHandleInvalid) } else {
+            if state.handleTaken, let handle = state.fullHandle {
+                String(localized: .createClubHandleTaken(handle))
+            } else if wrong { String(localized: .createClubHandleInvalid) } else {
                 state.fullHandle.map { String(localized: .createClubHandleHelp($0)) }
             }
         return Section {

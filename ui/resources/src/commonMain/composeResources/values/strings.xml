@@ -2705,6 +2705,7 @@
     <string name="create_club_handle">Handle</string>
     <string name="create_club_handle_help">Lowercase letters, numbers and hyphens. Your club's handle is %1$s.</string>
     <string name="create_club_handle_invalid">Use 3 to 30 lowercase letters, numbers or hyphens</string>
+    <string name="create_club_handle_taken">%1$s is taken. Try another handle.</string>
     <string name="create_club_host_unavailable">Clubs can't be created right now. Try again later.</string>
     <string name="create_club_sports">Sports</string>
     <string name="create_club_sports_none">Pick at least one</string>

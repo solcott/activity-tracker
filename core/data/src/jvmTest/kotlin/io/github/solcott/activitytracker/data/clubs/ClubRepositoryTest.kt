@@ -35,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -134,6 +135,10 @@ class ClubRepositoryTest {
                         """"places":[{"name":"Draper, Utah","lat":405246000,"lng":-1118638000}]}""",
                 )
             method == "com.atproto.server.getServiceAuth" -> json("""{"token":"${jwt()}"}""")
+            method == "org.atgrp.internal.checkAddress" -> {
+                val address = request.url.parameters["address"].orEmpty()
+                json("""{"address":"$address","available":${address != "taken.clubs.test"}}""")
+            }
             method == "org.atgrp.internal.provisionGroup" ->
                 json(
                     """{"did":"${club.value}","meta":"at:space/${club.value}/org.atgrp.meta/self",""" +
@@ -288,6 +293,24 @@ class ClubRepositoryTest {
         assertEquals(club, repository.create("https://host.test", draft))
         assertEquals(1, calls.count { it.second == "org.atgrp.internal.provisionGroup" }, "never a second club")
         assertTrue(Nsid.CLUB_PROFILE to "self" in puts("host.test"))
+    }
+
+    @Test
+    fun aTakenHandleIsRefusedAsTakenAndMakesNothing() = runTest {
+        val repository = repository()
+        failingWith["org.atgrp.internal.provisionGroup" to ""] = "HandleNotAvailable"
+        val refused = assertFailsWith<ClubHandleTakenException> { repository.create("https://host.test", draft) }
+        assertEquals(draft.handle, refused.handle)
+        assertTrue(calls.none { it.second == "com.atproto.space.createSpace" }, "nothing made after the refusal")
+    }
+
+    @Test
+    fun theHostSaysWhetherAHandleIsFree() = runTest {
+        val repository = repository()
+        assertEquals(false, repository.clubHandleAvailable("taken.clubs.test"))
+        assertEquals(true, repository.clubHandleAvailable("lone-peak.clubs.test"))
+        failing += "org.atgrp.internal.checkAddress" to ""
+        assertNull(repository.clubHandleAvailable("lone-peak.clubs.test"), "a host that can't say doesn't hold Create back")
     }
 
     @Test

@@ -38,6 +38,8 @@ data class CreateClubState(
     val domain: String?,
     /** Whether the host was asked and didn't answer. */
     val hostUnavailable: Boolean = false,
+    /** The host says another account has [fullHandle], as it answered while typing or when creating. */
+    val handleTaken: Boolean = false,
     /** Chosen sport groups, in the app's order. */
     val sports: ImmutableList<String> = persistentListOf(),
     /** What the club says about itself; `about`, since Swift export drops a member named `description`. */
@@ -85,15 +87,15 @@ data class CreateClubState(
 
     /** Lowercase letters, digits and inner hyphens, 3 to 30 of them, as the host's handles take. */
     val handleValid: Boolean
-        get() = HANDLE.matches(handle.text)
+        get() = CreateClubLimits.isHandle(handle.text)
 
-    /** The handle has text and it isn't one the host takes: its strip opens and says why. */
+    /** The handle has text and it isn't one the host takes, or another club has it: its strip opens and says why. */
     val handleWrong: Boolean
-        get() = handle.text.isNotEmpty() && !handleValid
+        get() = handle.text.isNotEmpty() && (!handleValid || handleTaken)
 
-    /** Create is offered once there is a name, a sport and a valid handle on a host that answered, and isn't already running. */
+    /** Create is offered once there is a name, a sport and a valid handle no one has on a host that answered, and isn't already running. */
     val canCreate: Boolean
-        get() = nameValid && handleValid && sports.isNotEmpty() && domain != null && !creating
+        get() = nameValid && handleValid && !handleTaken && sports.isNotEmpty() && domain != null && !creating
 
     /** The pin can become the home once the map has placed it and the place is named. */
     val canUsePin: Boolean
@@ -120,7 +122,6 @@ data class CreateClubState(
         const val US_LNG = -98.35
         const val US_ZOOM = 3.0
         const val PLACE_ZOOM = 11.0
-        val HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
     }
 }
 
@@ -163,7 +164,9 @@ sealed interface CreateClubEvent {
     data object DismissError : CreateClubEvent
 }
 
-/** How picked club photos are made small, the same on every platform, under the lexicon's 2 MB for each. */
+/**
+ * How picked club photos are made small, the same on every platform, under the lexicon's 2 MB for each, and which handles the host takes.
+ */
 object CreateClubLimits {
     /** An avatar shows small: a 512 px JPEG. */
     val avatarPixels: Int
@@ -175,6 +178,11 @@ object CreateClubLimits {
 
     val quality: Int
         get() = 80
+
+    /** A handle's own part the host takes: lowercase letters, digits and inner hyphens, 3 to 30 of them. */
+    fun isHandle(text: CharSequence): Boolean = HANDLE.matches(text)
+
+    private val HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
 }
 
 /** What Create club's strips say (dev/shared-display-text). */

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
@@ -42,6 +43,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.CancelJoinRequest
+import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.lexicon.atgrp.ConfigRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ConfirmationRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.DeleteGroup
@@ -100,6 +102,9 @@ data class ClubDraft(
     /** The header's cover photo as a JPEG, uploaded as the club; null for none. */
     val cover: ByteArray? = null,
 )
+
+/** The host refused [handle] for a new club: another account has it, or a group kept it as its address. Nothing was made. */
+class ClubHandleTakenException(val handle: String) : Exception("$handle is taken")
 
 /**
  * The athlete's club writes (clubs/club-hosting, clubs/club-membership, clubs/club-invites), never through the AppView:
@@ -307,7 +312,19 @@ class ClubRepository(
             ?.let { if (it.startsWith('.')) it else ".$it" }
     }
 
-    /** Creates [draft] on the app's group host ([create]); throws when none is configured. */
+    /**
+     * Whether [handle] (`lonepeak.clubs.example.com`) is free for a new club on the app's group host, from its `checkAddress`; null when no
+     * host is configured, or it can't say (another host's release, no answer), when only creating tells.
+     */
+    suspend fun clubHandleAvailable(handle: String): Boolean? {
+        val host = config.groupHostUrl ?: return null
+        return runSuspendCatching { XrpcClient(http, host).query(CheckAddress.method, CheckAddress.Params(handle)).available }.getOrNull()
+    }
+
+    /**
+     * Creates [draft] on the app's group host ([create]); throws when none is configured, and [ClubHandleTakenException] when its handle is
+     * taken.
+     */
     suspend fun create(draft: ClubDraft): Did = create(checkNotNull(config.groupHostUrl) { "No group host is configured" }, draft)
 
     /** Places matching [query] in the AppView's region (design D10); throws with `PlaceSearchUnavailable` when it has no geocoder. */
@@ -619,7 +636,13 @@ class ClubRepository(
             put("joinPolicy", JoinPolicy.APPROVAL)
             put("metaPublicRead", draft.metaPublic)
         }
-        val provisioned = oauth.provisionGroup(hostUrl, serviceAuth, request, OAuthClientConfig.CLUB_SCOPE)
+        val provisioned =
+            try {
+                oauth.provisionGroup(hostUrl, serviceAuth, request, OAuthClientConfig.CLUB_SCOPE)
+            } catch (e: OAuthErrorException) {
+                if (e.error == CheckAddress.HANDLE_NOT_AVAILABLE) throw ClubHandleTakenException(draft.handle)
+                throw e
+            }
         val club = provisioned.session.did
         sessions.save(club, provisioned.session)
         db.keyValue().put(KeyValueEntity(pendingKey(draft.handle), club.value))

@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.clubs.ClubDraft
+import io.github.solcott.activitytracker.data.clubs.ClubHandleTakenException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
@@ -38,6 +39,9 @@ import kotlinx.io.bytestring.ByteString
 
 /** How long typing in the place search must pause before it runs. */
 internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
+
+/** How long the handle rests before the host is asked whether it's free. */
+internal val HANDLE_CHECK_DEBOUNCE = 400.milliseconds
 
 /**
  * Create club (clubs/club-hosting, clubs/club-page): a name, a handle that follows it until edited, sports, an optional home found by name
@@ -65,6 +69,18 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
         }
     }
     val host by produceRetainedState<HostAnswer?>(null) { value = HostAnswer(clubs.clubHandleDomain()) }
+    // The full handle the host last said another account has, from checking as it's typed or from a create it refused.
+    var takenHandle by rememberRetained { mutableStateOf<String?>(null) }
+    val typedHandle = host?.domain?.let { "${handle.text}$it" }?.takeIf { CreateClubLimits.isHandle(handle.text) }
+    LaunchedEffect(typedHandle) {
+        if (typedHandle == null) return@LaunchedEffect
+        delay(HANDLE_CHECK_DEBOUNCE)
+        when (clubs.clubHandleAvailable(typedHandle)) {
+            false -> takenHandle = typedHandle
+            true -> if (takenHandle == typedHandle) takenHandle = null
+            null -> Unit
+        }
+    }
 
     var sports by rememberRetained { mutableStateOf(emptyList<String>()) }
     var home by rememberRetained { mutableStateOf<PlaceView?>(null) }
@@ -113,6 +129,7 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
             handle = handle,
             domain = host?.domain,
             hostUnavailable = host != null && host?.domain == null,
+            handleTaken = typedHandle != null && typedHandle == takenHandle,
             sports = sports.toImmutableList(),
             about = about,
             avatar = avatar,
@@ -159,7 +176,13 @@ fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClub
                 val draft = state.takeIf { it.canCreate }?.let(::draftOf) ?: return@copy
                 error = null
                 flights.launchAction(CREATE, UiError.Kind.CreateClub, { error = it }) {
-                    val club = clubs.create(draft)
+                    val club =
+                        try {
+                            clubs.create(draft)
+                        } catch (e: ClubHandleTakenException) {
+                            takenHandle = e.handle
+                            return@launchAction
+                        }
                     navigator.pop()
                     navigator.goTo(ClubScreen(club.value))
                 }

@@ -58,6 +58,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import io.ktor.client.HttpClient
@@ -98,6 +99,12 @@ class ClubPresenterTest {
 
     /** Calls reaching the club's host, by method. */
     private val hostCalls = CopyOnWriteArrayList<String>()
+
+    /** Full handles the host's `checkAddress` says another account has. */
+    private val takenHandles = mutableSetOf<String>()
+
+    /** Whether the host's `provisionGroup` refuses the handle as taken (another club took it after the check). */
+    private var provisionTaken = false
     private val http =
         HttpClient(
             MockEngine { request ->
@@ -183,6 +190,12 @@ class ClubPresenterTest {
                         respond("""{"request_uri":"urn:req:1","expires_in":60}""", HttpStatusCode.Created, json)
                     request.url.host == "host.test" && path.endsWith("describeServer") ->
                         respond("""{"did":"did:web:host.test","availableUserDomains":[".clubs.test"]}""", HttpStatusCode.OK, json)
+                    request.url.host == "host.test" && path.endsWith(CheckAddress.method.nsid) -> {
+                        val address = request.url.parameters["address"].orEmpty()
+                        respond("""{"address":"$address","available":${address !in takenHandles}}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith("provisionGroup") && provisionTaken ->
+                        respond("""{"error":"${CheckAddress.HANDLE_NOT_AVAILABLE}"}""", HttpStatusCode.BadRequest, json)
                     request.url.host == "host.test" ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(SearchPlaces.method.nsid) && !geocoder ->
@@ -336,6 +349,42 @@ class ClubPresenterTest {
             assertEquals("Lone Peak Riders", failed.name.text.toString())
             assertEquals(listOf("ride"), failed.sports)
             assertTrue(failed.canCreate, "a retry is offered")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTakenHandleSaysSoAndHoldsCreateUntilChanged() = runTest {
+        takenHandles += "lone-peak-riders.clubs.test"
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            blank.name.edit { append("Lone Peak Riders") }
+            blank.eventSink(CreateClubEvent.ToggleSport("ride"))
+            val taken = awaitUntil { it.handleTaken }
+            assertTrue(taken.handleWrong, "its strip opens")
+            assertFalse(taken.canCreate)
+            taken.handle.edit { append("-2") }
+            val free = awaitUntil { it.handle.text.endsWith("-2") && it.canCreate }
+            assertFalse(free.handleTaken)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aHandleTakenWhileCreatingIsMarkedTakenNotAFailure() = runTest {
+        provisionTaken = true
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            blank.name.edit { append("Lone Peak Riders") }
+            blank.eventSink(CreateClubEvent.ToggleSport("ride"))
+            val ready = awaitUntil { it.canCreate }
+            ready.eventSink(CreateClubEvent.Create)
+            val taken = awaitUntil { it.handleTaken && !it.creating }
+            assertNull(taken.error)
+            assertFalse(taken.canCreate)
+            assertEquals("Lone Peak Riders", taken.name.text.toString())
             cancelAndIgnoreRemainingEvents()
         }
     }

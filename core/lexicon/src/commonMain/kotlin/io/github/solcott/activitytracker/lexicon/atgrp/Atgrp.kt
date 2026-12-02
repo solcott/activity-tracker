@@ -230,6 +230,21 @@ object DeleteGroup {
     val method = XrpcProcedure(Nsid.ATGRP_DELETE_GROUP, Input.serializer(), Output.serializer())
 }
 
+/**
+ * `org.atgrp.internal.checkAddress`, group-host's own query (not in the `org.atgrp` spec), which anyone may ask: whether [Params.address],
+ * one label under the host's handle domain (`riders.clubs.example.com`), is free for a new group. `provisionGroup` refuses a taken one with
+ * [HANDLE_NOT_AVAILABLE].
+ */
+object CheckAddress {
+    const val HANDLE_NOT_AVAILABLE = "HandleNotAvailable"
+
+    @Serializable data class Params(val address: String)
+
+    @Serializable data class Output(val address: String, val available: Boolean)
+
+    val method = XrpcQuery(Nsid.ATGRP_CHECK_ADDRESS, Params.serializer(), Output.serializer())
+}
+
 /** `org.atgrp.leaveGroup`, with the caller's service auth: deletes their membership. The caller deletes their own confirmation. */
 object LeaveGroup {
     @Serializable data class Input(val group: Did)

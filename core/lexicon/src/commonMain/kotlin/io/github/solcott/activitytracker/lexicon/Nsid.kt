@@ -270,6 +270,9 @@ object Nsid {
 
     /** group-host's own delete (not in the `org.atgrp` spec), which its console uses (`atgrp.DeleteGroup`). */
     const val ATGRP_DELETE_GROUP = "org.atgrp.internal.deleteGroup"
+
+    /** group-host's own check that an address under its handle domain is free for a new group (`atgrp.CheckAddress`). */
+    const val ATGRP_CHECK_ADDRESS = "org.atgrp.internal.checkAddress"
     const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
     const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
     const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"

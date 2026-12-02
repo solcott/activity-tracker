@@ -3741,6 +3741,17 @@
         }
       }
     },
+    "create_club_handle_taken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is taken. Try another handle."
+          }
+        }
+      }
+    },
     "create_club_home" : {
       "extractionState" : "manual",
       "localizations" : {
