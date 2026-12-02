@@ -190,8 +190,9 @@ private fun rootFlags(backStack: SaveableBackStack): Map<SaveableBackStack.Recor
 
 /**
  * A class, not a `ProvidedValues { }` lambda: on Kotlin 2.5.0-Beta2 a lambda converted to a library's `fun interface` with a composable
- * method links against the method's signature from before the Compose compiler adds its parameters, so on iOS the first signed-in frame
- * died with `IrLinkageError: No function found for symbol …ProvidedValues.provideValues`. The JVM targets and the build don't notice.
+ * method linked against the method's signature from before the Compose compiler adds its parameters, which killed the first signed-in frame
+ * of the Compose UI on Kotlin/Native (`IrLinkageError: No function found for symbol …ProvidedValues.provideValues`). The iOS app no longer
+ * ships Compose UI and the JVM targets never hit it; the class stays because it costs nothing.
  */
 private class RootFlag(private val isRoot: Boolean) : ProvidedValues {
     @Composable override fun provideValues(): List<ProvidedValue<*>> = listOf(LocalIsNavRoot provides isRoot)
