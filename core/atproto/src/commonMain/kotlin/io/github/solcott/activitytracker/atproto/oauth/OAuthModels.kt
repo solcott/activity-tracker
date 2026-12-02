@@ -114,8 +114,12 @@ open class OAuthException(message: String, cause: Throwable? = null) : Exception
 /** The authorization server answered with a non-2xx [status]; [error] is the OAuth `error` code when the body had one. */
 class OAuthErrorException(val status: Int, val error: String?, message: String) : OAuthException(message)
 
-/** The host's authorization server doesn't list `create` in `prompt_values_supported`, so it can't sign someone up through OAuth. */
-class SignUpUnsupportedException(val host: String) : OAuthException("$host doesn't support sign-up through OAuth")
+/**
+ * The host's authorization server doesn't list `create` in `prompt_values_supported`, or couldn't be discovered ([cause]), so it can't sign
+ * someone up through OAuth.
+ */
+class SignUpUnsupportedException(val host: String, cause: Throwable? = null) :
+    OAuthException("$host doesn't support sign-up through OAuth", cause)
 
 /**
  * A sign-up came back but its account couldn't be kept: the authorization failed, or the new DID's PDS doesn't name the server that issued

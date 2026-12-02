@@ -67,14 +67,14 @@ class OAuthSessionManager(
     }
 
     /**
-     * Completes sign-in from the redirect URI's query parameters. A sign-up that fails to complete throws [SignUpNotFinishedException], so
-     * the athlete is told to sign in with their new handle.
+     * Completes sign-in from the redirect URI's query parameters. A sign-up whose account came back but couldn't be kept throws
+     * [SignUpNotFinishedException], so the athlete is told to sign in with their new handle.
      */
     suspend fun completeSignIn(callback: Map<String, String>): OAuthSession {
         val state = callback["state"] ?: throw OAuthException("Missing state")
         val pending = store.loadPending(state) ?: throw OAuthException("No sign-in in progress for this state")
         try {
-            val session = authorized(pending, callback)
+            val session = client.completeAuthorization(pending, callback)
             mutex.withLock {
                 store.saveSession(session)
                 expired.value = null
@@ -85,14 +85,6 @@ class OAuthSessionManager(
             store.clearPending(state)
         }
     }
-
-    /** [pending]'s tokens, or for a sign-up whose account couldn't be kept, [SignUpNotFinishedException]. */
-    private suspend fun authorized(pending: PendingAuthorization, callback: Map<String, String>): OAuthSession =
-        try {
-            client.completeAuthorization(pending, callback)
-        } catch (e: OAuthException) {
-            throw if (pending.signUp) SignUpNotFinishedException(e) else e
-        }
 
     /**
      * Forgets the session, revoking its newest refresh token unless [revoke] is false (an [expired] session's is already dead). Waits for a

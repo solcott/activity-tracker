@@ -49,10 +49,13 @@ class OAuthClient(
     /**
      * Starts creating an account at [host], a PDS's URL, with `prompt=create` and no `login_hint` (auth/create-account). No DID is known
      * ahead, so [completeAuthorization] keeps the session only when the new account's PDS names the server that issued the tokens. Throws
-     * [SignUpUnsupportedException] when the host's server doesn't offer `create`; the caller opens the host's sign-up page instead.
+     * [SignUpUnsupportedException] when the host's server doesn't offer `create` or can't be discovered; the caller opens the host's
+     * sign-up page instead.
      */
     suspend fun startSignUp(host: String): AuthorizationRequest {
-        val server = signUpServerFor(secureHost(host))
+        val secure = secureHost(host)
+        // A server that can't be found can't sign anyone up either: the host's own page is the way left.
+        val server = runSuspendCatching { signUpServerFor(secure) }.getOrElse { throw SignUpUnsupportedException(host, it) }
         if (SIGN_UP_PROMPT !in server.promptValues) throw SignUpUnsupportedException(host)
         return authorize(server, expectedDid = null, signUp = true) { append("prompt", SIGN_UP_PROMPT) }
     }
@@ -138,6 +141,18 @@ class OAuthClient(
         callback: Map<String, String>,
     ): OAuthSession {
         val code = authorizationCode(pending, callback)
+        if (!pending.signUp) return exchange(pending, code)
+        // A code came back, so the new account exists; if it can't be kept, the athlete signs in with its handle. A refused or cancelled
+        // sign-up fails above, as itself.
+        return try {
+            exchange(pending, code)
+        } catch (e: OAuthException) {
+            throw SignUpNotFinishedException(e)
+        }
+    }
+
+    /** Trades [code] for [pending]'s tokens and checks whose they are. */
+    private suspend fun exchange(pending: PendingAuthorization, code: String): OAuthSession {
         val key = DpopKey.restore(pending.dpopKey)
         val params = Parameters.build {
             append("grant_type", "authorization_code")

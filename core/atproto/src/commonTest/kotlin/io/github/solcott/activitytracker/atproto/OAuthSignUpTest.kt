@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.atproto
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthException
+import io.github.solcott.activitytracker.atproto.oauth.SignUpNotFinishedException
 import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedException
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.http.content.OutgoingContent
@@ -102,10 +103,28 @@ class OAuthSignUpTest {
         val pending = oauth.startSignUp(host).pending
 
         val error =
-            assertFailsWith<OAuthException> {
+            assertFailsWith<SignUpNotFinishedException> {
                 oauth.completeAuthorization(pending, mapOf("code" to "c1", "state" to pending.state, "iss" to host))
             }
-        assertEquals("Authorization server is not authoritative for $newDid", error.message)
+        assertEquals("Authorization server is not authoritative for $newDid", error.cause?.message)
+    }
+
+    @Test
+    fun aRefusedSignUpFailsAsItself() = runTest {
+        val oauth = network().oauth()
+        val pending = oauth.startSignUp(host).pending
+
+        val error =
+            assertFailsWith<OAuthException> {
+                oauth.completeAuthorization(pending, mapOf("error" to "access_denied", "state" to pending.state, "iss" to host))
+            }
+        assertFalse(error is SignUpNotFinishedException, "no account came back, so there's no handle to sign in with")
+    }
+
+    @Test
+    fun aHostWithNoServerToFindIsUnsupported() = runTest {
+        val unreachable = network(prompts = listOf("create"))
+        assertFailsWith<SignUpUnsupportedException> { unreachable.oauth().startSignUp("https://nowhere.test") }
     }
 
     @Test

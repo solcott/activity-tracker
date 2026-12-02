@@ -22,6 +22,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
@@ -155,6 +156,23 @@ class AuthCoordinatorTest {
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         assertEquals(Status.SignUpPageOpened, coordinator.status.value)
         assertEquals(listOf("https://pds.test/signup"), opened)
+    }
+
+    @Test
+    fun aHostWhoseServerCantBeReachedOpensItsSignUpPage() = runTest {
+        val coordinator = coordinator { throw IOException("offline") }
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        assertEquals(Status.SignUpPageOpened, coordinator.status.value)
+        assertEquals(listOf("https://pds.test/signup"), opened)
+    }
+
+    @Test
+    fun aCancelledSignUpFailsAsItselfNotAsUnfinished() = runTest {
+        val coordinator = coordinator(signUpHost(""""create""""))
+        coordinator.signUp("https://pds.test", "https://pds.test/signup")
+        coordinator.handleRedirect(mapOf("error" to "access_denied", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
+        val failed = assertIs<Status.Failed>(coordinator.status.value)
+        assertEquals(Status.Stage.Complete, failed.stage)
     }
 
     @Test

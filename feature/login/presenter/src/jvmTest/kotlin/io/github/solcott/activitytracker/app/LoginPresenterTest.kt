@@ -336,9 +336,10 @@ class LoginPresenterTest {
             val host = state.createAccount!!.hosts.first().host
             state.createAccount!!.eventSink(CreateAccountEvent.SignUp(host))
             state.createAccount!!.eventSink(CreateAccountEvent.SignUp(host))
-            while (state.status !is Status.Failed) state = awaitItem()
-            // The host can't be reached, so the one sign-up fails to start; a second would have asked again.
+            while (state.status !is Status.SignUpPageOpened) state = awaitItem()
+            // The host's server can't be reached, so the one sign-up opens its page; a second would have asked again.
             assertEquals(1, signUpStarts())
+            assertEquals(listOf(host.signUpPage), opened)
             cancelAndIgnoreRemainingEvents()
         }
     }
