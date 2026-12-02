@@ -16,7 +16,7 @@ struct ModerationSnapshotTests {
     @Test(arguments: samples + variants)
     func moderation(sample: String) throws {
         let state = try #require(Samples.moderation[sample] ?? Samples.moderationVariants[sample])
-        assertAppSnapshot(of: NavigationStack { ModerationView(state: state) }, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: NavigationStack { ModerationView(state: state) }, named: sample)
     }
 
     @Test func theSuiteCoversEverySample() {

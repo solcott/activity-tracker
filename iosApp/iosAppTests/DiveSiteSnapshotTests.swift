@@ -22,13 +22,13 @@ struct DiveSiteSnapshotTests {
     @Test(arguments: samples)
     func diveSite(sample: String) throws {
         let state = try #require(Samples.diveSite[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test(arguments: variants)
     func diveSiteVariant(sample: String) throws {
         let state = try #require(Samples.diveSiteVariants[sample])
-        assertAppSnapshot(of: page(state), size: Self.tall, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
     @Test func routeMapStandIn() throws {

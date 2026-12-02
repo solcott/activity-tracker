@@ -303,7 +303,7 @@ struct TrailReportSheetView: View {
             .disabled(sheet.posting)
             .navigationTitle(Text(.trailReportSheetTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { send(TrailReportEvent.Close.shared) }
                 }
@@ -464,7 +464,7 @@ struct TrailAddPhotosView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
-        .toolbar {
+        .appToolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if let add = adding.addLabel {
                     Button {

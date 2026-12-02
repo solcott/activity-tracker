@@ -18,7 +18,7 @@ struct ThresholdHistorySnapshotTests {
     func thresholdHistory(sample: String) throws {
         let state = try #require(Samples.thresholdHistory[sample] ?? Samples.thresholdHistoryVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { ThresholdHistoryView(state: state) }, size: Self.size, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { ThresholdHistoryView(state: state) }, size: Self.size, named: sample)
     }
 
     /// Beside the list, as Training zones' second page: a back button and Collapse all in its header.
@@ -35,7 +35,7 @@ struct ThresholdHistorySnapshotTests {
                     },
                     page: page)
             },
-            size: CGSize(width: 1_024, height: 1_366), named: "beside", precision: Snapshots.barButtons)
+            size: CGSize(width: 1_024, height: 1_366), named: "beside")
     }
 
     @Test func everySampleHasASnapshot() {

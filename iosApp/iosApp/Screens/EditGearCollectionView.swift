@@ -116,7 +116,7 @@ struct AddItemsSheet: View {
             AddItemsList(others: others, ticked: $ticked)
                 .navigationTitle(Text(.gearCollectionAddItems))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .appToolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(.gearCollectionAddItemsDone) {

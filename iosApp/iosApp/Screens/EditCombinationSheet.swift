@@ -37,7 +37,7 @@ struct EditCombinationSheet: View {
             .listStyle(.insetGrouped)
             .navigationTitle(Text(texts.title))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         dismiss()

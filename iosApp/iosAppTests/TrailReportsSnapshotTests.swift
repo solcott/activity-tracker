@@ -15,7 +15,7 @@ struct TrailReportsSnapshotTests {
     func trailReports(sample: String) throws {
         let state = try #require(Samples.trailReports[sample])
         let page = NavigationStack { TrailReportsView(state: state) }.environment(\.clock, Samples.clock)
-        assertAppSnapshot(of: page, named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: page, named: sample)
     }
 
     @Test func trailPhotos() {

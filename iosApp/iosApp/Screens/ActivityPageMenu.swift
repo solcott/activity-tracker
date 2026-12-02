@@ -173,7 +173,7 @@ struct ActivityExportSheet: View {
             }
             .navigationTitle(Text(texts.exportTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()

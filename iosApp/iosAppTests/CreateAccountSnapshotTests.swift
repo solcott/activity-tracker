@@ -14,7 +14,7 @@ struct CreateAccountSnapshotTests {
     @Test(arguments: samples)
     func createAccount(sample: String) throws {
         let state = try #require(Samples.createAccount[sample])
-        assertAppSnapshot(of: CreateAccountView(state: state), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: CreateAccountView(state: state), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

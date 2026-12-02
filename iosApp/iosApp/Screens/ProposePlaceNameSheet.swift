@@ -23,7 +23,7 @@ struct ProposePlaceNameSheet: View {
             form
                 .navigationTitle(Text(ProposePlaceNameTexts.shared.title(state: state)))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+                .appToolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(.actionCancel) { send(ProposePlaceNameEvent.Cancel.shared) }
                     }

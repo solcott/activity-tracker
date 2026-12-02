@@ -57,7 +57,7 @@ struct PathPage: View {
         }
         .pageTitle(state.path.map { Text(verbatim: $0.name) } ?? Text(PathTexts.shared.title))
         .modifier(PathSearch(searchable: state.searchable, query: query, field: state.query, prompt: Text(PathTexts.shared.search)))
-        .toolbar {
+        .appToolbar {
             if state.searchable || !state.sports.isEmpty {
                 ToolbarItem(placement: .primaryAction) { filterMenu }
             }

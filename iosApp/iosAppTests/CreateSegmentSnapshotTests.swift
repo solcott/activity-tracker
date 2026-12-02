@@ -21,7 +21,7 @@ struct CreateSegmentSnapshotTests {
     func createSegment(sample: String) throws {
         let state = try #require(Samples.createSegment[sample] ?? Samples.createSegmentVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { CreateSegmentView(state: state) }, size: Self.size, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { CreateSegmentView(state: state) }, size: Self.size, named: sample)
     }
 
     @Test func rangeSlider() {

@@ -141,7 +141,7 @@ struct TrailSheetView: View {
             }
             .navigationTitle(Text(sheet.label))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(.actionDone) { fields.eventSink(TrailEvent.Close.shared) }
                 }
@@ -230,7 +230,7 @@ struct TrailPickerView: View {
             }
             .navigationTitle(Text(picker.title))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { send(TrailEvent.ClosePicker.shared) }
                 }

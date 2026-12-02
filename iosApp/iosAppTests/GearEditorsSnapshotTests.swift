@@ -22,23 +22,21 @@ struct GearEditorsSnapshotTests {
     func editGear(sample: String) throws {
         let state = try #require(Samples.editGear[sample] ?? Samples.editGearVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { EditGearView(state: state) }, size: Self.gearSize, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { EditGearView(state: state) }, size: Self.gearSize, named: sample)
     }
 
     @Test(arguments: collectionSamples + collectionVariants)
     func editGearCollection(sample: String) throws {
         let state = try #require(Samples.editGearCollection[sample] ?? Samples.editGearCollectionVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { EditGearCollectionView(state: state) }, size: Self.collectionSize, named: sample,
-            precision: Snapshots.barButtons)
+            of: NavigationStack { EditGearCollectionView(state: state) }, size: Self.collectionSize, named: sample)
     }
 
     @Test(arguments: ["sports", "defaultFor"])
     func typeChoiceSheet(choice: String) throws {
         let state = try #require(Samples.editGear["loaded"])
         assertAppSnapshot(
-            of: TypeChoiceSheet(choice: choice == "sports" ? .sports : .defaultFor, state: state), named: choice,
-            precision: Snapshots.barButtons)
+            of: TypeChoiceSheet(choice: choice == "sports" ? .sports : .defaultFor, state: state), named: choice)
     }
 
     @Test(arguments: ["loaded", "nothingToAdd"])
@@ -46,7 +44,7 @@ struct GearEditorsSnapshotTests {
         let state = try #require(Samples.editGearCollection[sample] ?? Samples.editGearCollectionVariants[sample])
         assertAppSnapshot(
             of: AddItemsSheet(others: state.others.elements(as: GearRow.self)) { _ in }, size: CGSize(width: 393, height: 420),
-            named: sample, precision: Snapshots.barButtons)
+            named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

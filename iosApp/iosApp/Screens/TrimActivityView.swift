@@ -258,7 +258,7 @@ private struct TrimExactSheet: View {
             }
             .navigationTitle(Text(exact.start ? .trimStart : .trimEnd))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         send(TrimEvent.CancelExact.shared)

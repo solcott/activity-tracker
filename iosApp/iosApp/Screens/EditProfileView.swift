@@ -365,7 +365,7 @@ struct ProfileSportsSheet: View {
             }
             .navigationTitle(Text(EditProfileTexts.shared.sportsChoose))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(.gearSportsDone) { dismiss() } }
             }
         }
@@ -416,7 +416,7 @@ struct CountrySheet: View {
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle(Text(.editProfileCountry))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
             }
         }

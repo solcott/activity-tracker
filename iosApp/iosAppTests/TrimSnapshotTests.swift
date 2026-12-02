@@ -19,7 +19,7 @@ struct TrimSnapshotTests {
     func trim(sample: String) throws {
         let state = try #require(Samples.trim[sample])
         assertAppSnapshot(
-            of: NavigationStack { TrimActivityView(state: state) }, size: Self.size, named: sample, precision: Snapshots.barButtons)
+            of: NavigationStack { TrimActivityView(state: state) }, size: Self.size, named: sample)
     }
 
     @Test func theSuiteCoversEverySample() {

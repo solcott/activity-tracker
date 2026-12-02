@@ -67,7 +67,7 @@ struct CreateAccountView: View {
             .listStyle(.insetGrouped)
             .navigationTitle(Text(texts.title))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(.actionCancel) { state.eventSink(CreateAccountEvent.Close.shared) }
                 }

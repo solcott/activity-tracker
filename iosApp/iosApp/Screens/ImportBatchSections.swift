@@ -375,7 +375,7 @@ struct ImportItemSheet: View {
             .listStyle(.insetGrouped)
             .navigationTitle(Text(texts.itemTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         state.eventSink(ImportActivityEvent.ItemClosed.shared)

@@ -27,7 +27,7 @@ struct ReportSheet: View {
             }
             .navigationTitle(Text(ReportTexts.shared.title(authorName: state.authorName)))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { bar }
+            .appToolbar { bar }
         }
     }
 

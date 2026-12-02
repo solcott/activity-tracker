@@ -515,7 +515,7 @@ struct TimeZoneSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle(Text(texts.timeZone))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
             }
         }

@@ -50,7 +50,7 @@ private struct PageTitle: ViewModifier {
                 .navigationBarTitleDisplayMode(tabRoot ? .large : .inline)
                 // The stack's back button pops the Kotlin stack itself; a page that can't go back hides it, and its edge swipe with it.
                 .navigationBarBackButtonHidden(!canGoBack)
-                .toolbar {
+                .appToolbar {
                     if let actions {
                         ToolbarItemGroup(placement: .topBarTrailing) { actions }
                     }

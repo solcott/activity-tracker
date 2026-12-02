@@ -249,7 +249,7 @@ struct GearFieldSheet: View {
             }
             .navigationTitle(Text(.gearFieldChoose))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(.gearFieldDone) { dismiss() } }
                 if !options.isEmpty {
                     ToolbarItemGroup(placement: .bottomBar) {
@@ -393,7 +393,7 @@ struct ActivityTypeSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.sportPickerSearch))
             .navigationTitle(Text(.sportPickerLabel))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .appToolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
             }
         }

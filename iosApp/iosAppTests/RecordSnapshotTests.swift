@@ -24,35 +24,35 @@ struct RecordSnapshotTests {
     @Test(arguments: samples + variants)
     func record(sample: String) throws {
         let state = try #require(Samples.record[sample] ?? Samples.recordVariants[sample])
-        assertAppSnapshot(of: screen(state), named: sample, precision: Snapshots.barButtons)
+        assertAppSnapshot(of: screen(state), named: sample)
     }
 
     @Test(arguments: [RecordSheetHeight.down, .up])
     func sheetHeights(height: RecordSheetHeight) throws {
         let state = try #require(Samples.record[height == .up ? "laps" : "recording"])
-        assertAppSnapshot(of: screen(state, sheet: height), named: "\(height)", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: screen(state, sheet: height), named: "\(height)")
     }
 
     @Test func locationRefused() throws {
         let state = try #require(Samples.recordVariants["noPermission"])
-        assertAppSnapshot(of: screen(state, locationRefused: true), named: "locationRefused", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: screen(state, locationRefused: true), named: "locationRefused")
     }
 
     @Test func runInMiles() throws {
         let state = try #require(Samples.recordVariants["run"])
         assertAppSnapshot(
-            of: screen(state).environment(\.stats, Stats(units: .Imperial)), named: "imperial", precision: Snapshots.barButtons)
+            of: screen(state).environment(\.stats, Stats(units: .Imperial)), named: "imperial")
     }
 
     @Test func wholeSaveStep() throws {
         let state = try #require(Samples.record["saveStep"])
-        assertAppSnapshot(of: screen(state), size: Self.tall, named: "saveStepTall", precision: Snapshots.barButtons)
+        assertAppSnapshot(of: screen(state), size: Self.tall, named: "saveStepTall")
     }
 
     @Test func accessibilitySize() throws {
         let state = try #require(Samples.record["recording"])
         assertAppSnapshot(
-            of: screen(state).environment(\.dynamicTypeSize, .accessibility2), named: "accessibility", precision: Snapshots.barButtons)
+            of: screen(state).environment(\.dynamicTypeSize, .accessibility2), named: "accessibility")
     }
 
     @Test func theSuiteCoversEverySample() {
