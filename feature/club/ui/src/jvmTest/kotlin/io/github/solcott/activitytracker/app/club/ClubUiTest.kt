@@ -3,10 +3,12 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -140,6 +142,14 @@ class ClubUiTest {
         }
 
     @Test
+    fun theHeaderCardNamesTheClubAndTheBarWaitsUntilItScrollsAway() =
+        show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
+            // The bar's title stays empty while the card shows the name, so the name is said once.
+            onAllNodesWithText("Lone Peak Riders").assertCountEquals(1)
+            onNodeWithText("37 members").assertExists()
+        }
+
+    @Test
     fun aLimitedClubSaysItsMembersArentShared() =
         show({ ClubUi(ClubSamples.variants.getValue("limited")) }) {
             onNodeWithText("doesn't share its members", substring = true).assertExists()
@@ -159,6 +169,13 @@ class ClubUiTest {
         show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
             onNodeWithText("Members").assertExists()
             onNodeWithText("Moderator").assertExists()
+        }
+
+    @Test
+    fun theInvitesRowIsAPlainRowNotASelectedOne() =
+        show({ ClubsHomeUi(ClubsHomeSamples.all.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("1 invite").assertExists()
+            onAllNodes(isSelected()).assertCountEquals(0)
         }
 
     @Test

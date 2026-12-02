@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// A club's page (clubs/club-page), drawn from the states `ClubPresenter` publishes: its cover and home-area mosaic, its avatar, name, sports and place, member count
+/// A club's page (clubs/club-page), drawn from the states `ClubPresenter` publishes: its cover and home-area mosaic, then its avatar, name, sports and place, member count with faces
 /// and how to join, then About and Rules as cards, as the shared page lays them out (design D9). A club the AppView reads only in part
 /// says so. What it says is Kotlin's (`ClubTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
     let state: ClubState
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var confirmingLeave = false
+    /// Whether the header card has scrolled out of view, when the bar takes the club's name.
+    @State private var headerGone = false
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
@@ -16,7 +18,7 @@ struct ClubPage: View {
         }
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
-        .navigationTitle(state.view?.basic.displayName ?? String(localized: .clubTitle))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .alert(Text(.clubLeaveTitle(state.view?.basic.displayName ?? "")), isPresented: $confirmingLeave) {
             Button(role: .destructive) {
@@ -31,6 +33,12 @@ struct ClubPage: View {
         } message: {
             Text(.clubLeaveBody)
         }
+    }
+
+    /// The bar's title: empty while the header card shows the name, the name once it has scrolled away, and Club before it loads.
+    private var title: String {
+        guard let name = state.view?.basic.displayName else { return String(localized: .clubTitle) }
+        return headerGone ? name : ""
     }
 
     /// One column, or on a wide window the identity and main action in a 400-point pane beside About, Rules and Members, as the shared
@@ -194,33 +202,24 @@ struct ClubPage: View {
         }
     }
 
-    /// The cover and home-area mosaic with the avatar over its lower edge, then the name and the rest in a card; without a mosaic the
-    /// avatar sits beside the name, as the shared header lays it out.
+    /// The cover and home-area mosaic, then a card with the avatar beside the name, sports and place, member count with up to five
+    /// members' faces, how to join and the visibility; without a mosaic, the card alone, as the shared header lays it out.
     private func header(_ club: ClubViewBasic) -> some View {
         let texts = ClubTexts.shared
-        let mosaic = state.mosaic
         return VStack(alignment: .leading, spacing: 8) {
-            if let mosaic {
+            if let mosaic = state.mosaic {
                 ClubHeaderMosaic(mosaic: mosaic)
-                    .padding(.bottom, Self.avatarOverlap)
-                    .overlay(alignment: .bottomLeading) {
-                        Avatar(url: club.avatar, name: club.displayName, size: Self.avatarSize)
-                            .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 3))
-                            .padding(.leading, 16)
-                    }
             }
             AppCard {
                 HStack(alignment: .top, spacing: 16) {
-                    if mosaic == nil {
-                        Avatar(url: club.avatar, name: club.displayName, size: Self.avatarSize)
-                    }
+                    Avatar(url: club.avatar, name: club.displayName, size: Self.avatarSize)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(club.displayName).font(.title2.weight(.semibold))
                         if let summary = texts.summary(club: club) {
                             Text(summary).foregroundStyle(.secondary)
                         }
                         if let members = state.membersText {
-                            Text(members)
+                            memberCount(members)
                         }
                         FlowRow(spacing: 6) {
                             if let role = state.viewerRole { MarkBadge(text: role) }
@@ -231,11 +230,33 @@ struct ClubPage: View {
                     Spacer(minLength: 0)
                 }
             }
+            // The bar takes the name once this card has scrolled out of view.
+            .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
         }
     }
 
+    /// The member count with the first members' faces, up to five, overlapping beside it. The faces are decorative: the count says it.
+    private func memberCount(_ count: any AppText) -> some View {
+        let faces = Array(state.members.elements(as: ClubMemberView.self).prefix(Self.maxFaces))
+        return HStack(spacing: 8) {
+            if !faces.isEmpty {
+                HStack(spacing: -Self.faceTuck) {
+                    ForEach(faces, id: \.actor.did.value) { member in
+                        Avatar(url: member.actor.avatar, name: AppPackage.getShownName(member.actor), size: Self.faceSize)
+                            // Ringed in the card's colour, so each face reads apart from the one it overlaps.
+                            .overlay(Circle().stroke(Color(.secondarySystemGroupedBackground), lineWidth: 2))
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            Text(count)
+        }
+    }
+
+    private static let maxFaces = 5
+    private static let faceSize: CGFloat = 28
+    private static let faceTuck: CGFloat = 6
     private static let avatarSize: CGFloat = 64
-    private static let avatarOverlap: CGFloat = 32
 
     private func send(_ event: any ClubEvent) {
         state.eventSink(event)
