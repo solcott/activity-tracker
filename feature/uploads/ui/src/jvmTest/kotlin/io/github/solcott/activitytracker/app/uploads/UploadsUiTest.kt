@@ -4,9 +4,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,8 +41,10 @@ class UploadsUiTest {
     fun anImportShowsItsCountsAndTimeLeft() = runComposeUiTest {
         setContent { AppPreview { UploadsUi(UploadsSamples.importPartWay) } }
         onNodeWithText("Strava export").assertExists()
-        onNodeWithText("412 of 1,362 uploaded").assertExists()
-        onNodeWithText("1 refused · 3 skipped").assertExists()
+        onNodeWithText("of 1,362 uploaded").assertExists()
+        // What needs the athlete leads after the count: the refused ride and the skipped files.
+        onNodeWithText("Needs you").assertExists()
+        onNodeWithText("3 skipped: their files couldn't be read again").assertExists()
         onNodeWithText("About 1 day left").assertExists()
         onNodeWithText("Uploads continue only while the app is open.").assertExists()
         onNodeWithText("Pause imports").assertExists()
@@ -136,7 +141,9 @@ class UploadsUiTest {
         val events = mutableListOf<UploadsEvent>()
         setContent { AppPreview { UploadsUi(UploadsSamples.saving.copy(eventSink = { events += it })) } }
         onNodeWithText("Saving 500 of 1,362").assertExists()
-        onNodeWithText("40 of 500 uploaded").assertExists()
+        onNodeWithText("of 500 uploaded").assertExists()
+        // Cancel the rest comes last in the import's group.
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasContentDescription("Cancel the rest of Strava export"))
         onNodeWithContentDescription("Cancel the rest of Strava export").performClick()
         assertEquals(UploadsEvent.CancelRest(UploadsSamples.IMPORT_ID), events.last())
     }

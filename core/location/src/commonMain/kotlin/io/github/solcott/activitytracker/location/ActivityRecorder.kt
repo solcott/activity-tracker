@@ -39,6 +39,21 @@ class ActivityRecorder(
     val state: StateFlow<RecordingState>
         field = MutableStateFlow(RecordingState())
 
+    /**
+     * The last position the tracker gave, accurate or not, while recording or [watch]ing: what [GpsSignal.of] reads. Null until there's
+     * been one.
+     */
+    val lastFix: StateFlow<LocationSample?>
+        field = MutableStateFlow<LocationSample?>(null)
+
+    /** Every accepted position of the recording in progress, in order, for the live map; empty while idle. */
+    val track: StateFlow<List<LocationSample>>
+        field = MutableStateFlow(emptyList())
+
+    /** The photos taken while recording, in order, kept with the recording until it's published or discarded. */
+    val photos: StateFlow<List<RecordingPhoto>>
+        field = MutableStateFlow(emptyList())
+
     /** Recording outlives any screen, so it runs in the recorder's own scope, on one lane so commands start in the order they're made. */
     private val scope = CoroutineScope(SupervisorJob() + dispatcher.limitedParallelism(1))
     private val mutex = Mutex()
@@ -50,12 +65,52 @@ class ActivityRecorder(
     /** The journal's id for the recording in progress; null when idle or not saved. */
     private var recordingId: Long? = null
 
+    /**
+     * Listens for positions until cancelled, only to show the signal ([lastFix]) before recording starts: nothing is recorded. The record
+     * screen runs it while idle, so Start can wait for a fix.
+     */
+    suspend fun watch() {
+        tracker.updates().collect { lastFix.value = it }
+    }
+
+    /** Ends the current lap and starts the next, while recording. */
+    fun lap() {
+        val now = clock.now()
+        command { record(RecordingEvent.Lap(now)) }
+    }
+
+    /**
+     * Keeps [photo] (already compressed) with the recording in progress, placed at the last fix; false while idle, when the journal
+     * couldn't save it, or once the recording holds [maxPhotos].
+     */
+    suspend fun addPhoto(photo: RecordingPhoto, maxPhotos: Int): Boolean = mutex.withLock {
+        if (state.value.status == RecordingState.Status.Idle || photos.value.size >= maxPhotos) return false
+        val fix = state.value.last ?: lastFix.value
+        val placed = RecordingPhoto(photo.takenAt, photo.bytes, photo.mimeType, photo.width, photo.height, fix?.latitude, fix?.longitude)
+        val id = recordingId
+        val kept =
+            if (id == null) placed.withId(nextPhotoId++) else saving { journal.addPhoto(id, placed) }?.let(placed::withId) ?: return false
+        photos.value += kept
+        true
+    }
+
+    /** Drops a photo taken while recording (Undo, or removed on the Save step). */
+    suspend fun removePhoto(photoId: Long) = mutex.withLock {
+        if (recordingId != null) saving { journal.removePhoto(photoId) }
+        photos.value = photos.value.filter { it.id != photoId }
+    }
+
+    /** Ids for photos of a recording with no journal (no account), counted here instead. */
+    private var nextPhotoId = 1L
+
     /** Starts recording for the account [did], unless a recording is already in progress, paused or recovered. */
     fun start(did: String? = null) {
         val now = clock.now()
         command {
             if (state.value.status != RecordingState.Status.Idle) return@command
             samples.clear()
+            track.value = emptyList()
+            photos.value = emptyList()
             val id = did?.let { saving { journal.begin(it, now) } }
             if (did != null && id == null) {
                 setState(RecordingState(saveFailed = true))
@@ -119,6 +174,8 @@ class ActivityRecorder(
         val saved = saving { journal.unfinished(did) } ?: return@withLock
         samples.clear()
         samples += saved.samples
+        track.value = samples.toList()
+        photos.value = saved.photos
         recordingId = saved.id
         // It stopped at its last event; saving that pause keeps the gap out of its time however many more times it's recovered.
         if (saved.events.lastOrNull() !is RecordingEvent.Paused) {
@@ -136,12 +193,15 @@ class ActivityRecorder(
         stopCollecting()
         record(RecordingEvent.Paused(clock.now()))
         samples.clear()
+        track.value = emptyList()
+        photos.value = emptyList()
         recordingId = null
         setState(RecordingState())
     }
 
     /** Applies a sample from the tracker, unless it's too inaccurate. Exposed for tests. */
     internal suspend fun onSample(sample: LocationSample) = mutex.withLock {
+        lastFix.value = sample
         if ((sample.accuracy ?: 0.0) > RecordingState.MAX_ACCURACY_M) return@withLock
         record(RecordingEvent.Sample(sample))
     }
@@ -156,7 +216,10 @@ class ActivityRecorder(
         val saved = after != before && recordingId.let { id -> id == null || saving { journal.append(id, event) } != null }
         when {
             saved -> {
-                if (event is RecordingEvent.Sample) samples += event.sample
+                if (event is RecordingEvent.Sample) {
+                    samples += event.sample
+                    track.value = samples.toList()
+                }
                 setState(after.copy(saveFailed = false))
             }
             after != before -> setState(before.copy(saveFailed = true))
@@ -169,6 +232,8 @@ class ActivityRecorder(
         recordingId?.let { id -> saving { journal.delete(id) } }
         recordingId = null
         samples.clear()
+        track.value = emptyList()
+        photos.value = emptyList()
         setState(RecordingState())
     }
 

@@ -15,7 +15,7 @@ struct ActivityCardSnapshotTests {
     nonisolated private static let pages = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let pageVariants = ["threeMonths", "likeFailed"]
+    nonisolated private static let pageVariants = ["threeMonths", "likeFailed", "range"]
 
     /// Tall enough for a card with a map and a preview under it (feed/feed-cards).
     private static let cardSize = CGSize(width: 393, height: 760)

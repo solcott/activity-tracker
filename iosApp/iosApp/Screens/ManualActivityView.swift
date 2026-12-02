@@ -1,20 +1,19 @@
 import SwiftUI
 
-/// Logging an activity by hand (feed/activity-visibility), a grouped form over the states `ManualActivityPresenter` publishes: the type
-/// (`ActivityTypeRow`), the title, the description, the units, distance, duration and temperature with the units in their labels, the gear
-/// and who sees it, with a failed save at the top and Save in the bar, held back until a duration is entered (`ManualActivityState.valid`).
+/// Logging an activity by hand (feed/activity-visibility, ui/card-pages), the shared activity form (`ActivityFormSections`) over the states
+/// `ManualActivityPresenter` publishes: the units, distance, duration and temperature in its figures card, Photos, then the sport, title
+/// and description, gear and who sees it strips, with a failed save at the top and Save in the bar, held back until a duration is entered
+/// (`ManualActivityState.valid`).
 /// What follows a rule is Kotlin's (`ManualActivityTexts`), shared with the Compose form.
 struct ManualActivityView: View {
     let state: ManualActivityState
 
-    @State private var title: TextFieldModel
     @State private var distance: TextFieldModel
     @State private var duration: TextFieldModel
     @State private var temperature: TextFieldModel
 
     init(state: ManualActivityState) {
         self.state = state
-        _title = State(initialValue: TextFieldModel(state.title))
         _distance = State(initialValue: TextFieldModel(state.distance))
         _duration = State(initialValue: TextFieldModel(state.durationMinutes))
         _temperature = State(initialValue: TextFieldModel(state.temperature))
@@ -24,41 +23,18 @@ struct ManualActivityView: View {
         let enabled = !state.saving
         Form {
             FormErrorSection(state.error)
-            Section {
-                ActivityTypeRow(field: state.type, enabled: enabled)
-                ActivityTitleField(label: .fieldTitle, model: title, state: state.title)
+            // The shared activity form (ui/card-pages): the typed figures in its figures card, then Photos and the strips.
+            ActivityFormSections(
+                title: state.title, titleHint: nil, details: state.details,
+                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected)) {
+                    ActivityTypeRow(field: state.type, enabled: enabled)
+                },
+                gear: state.gear, visibility: state.visibility, enabled: enabled
+            ) {
+                figureFields
+            } more: {
+                EmptyView()
             }
-            .disabled(!enabled)
-            ActivityDescriptionSection(state: state.about, enabled: enabled)
-            Section {
-                Picker(
-                    selection: Binding(get: { state.units }, set: { send(ManualActivityEvent.UnitsChanged(value: $0)) })
-                ) {
-                    Text(.unitsMetric).tag(UnitSystem.Metric)
-                    Text(.unitsImperial).tag(UnitSystem.Imperial)
-                } label: {
-                    EmptyView()
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            }
-            .disabled(!enabled)
-            Section {
-                AppTextField(
-                    label: ManualActivityTexts.shared.distanceLabel(units: state.units), model: distance, state: state.distance,
-                    layout: .row, options: TextFieldOptions(keyboard: .decimalPad))
-                AppTextField(
-                    label: .manualDurationLabel, model: duration, state: state.durationMinutes, layout: .row,
-                    options: TextFieldOptions(keyboard: .decimalPad))
-                // Not the decimal pad: some have no minus key.
-                AppTextField(
-                    label: ManualActivityTexts.shared.temperatureLabel(units: state.units), model: temperature,
-                    state: state.temperature, layout: .row, options: TextFieldOptions(keyboard: .numbersAndPunctuation))
-            }
-            .disabled(!enabled)
-            Section { GearFieldRow(field: state.gear, enabled: enabled) }
-            ActivityPrivacySection(fields: state.visibility, enabled: enabled)
             if state.saving {
                 FormProgressSection()
             }
@@ -68,6 +44,35 @@ struct ManualActivityView: View {
                 send(ManualActivityEvent.Save.shared)
             }
         }
+    }
+
+    /// The figures the athlete types: the units, then distance, duration and temperature with the units in their labels.
+    @ViewBuilder private var figureFields: some View {
+        let enabled = !state.saving
+        Picker(selection: Binding(get: { state.units }, set: { send(ManualActivityEvent.UnitsChanged(value: $0)) })) {
+            Text(.unitsMetric).tag(UnitSystem.Metric)
+            Text(.unitsImperial).tag(UnitSystem.Imperial)
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .disabled(!enabled)
+        AppTextField(
+            label: ManualActivityTexts.shared.distanceLabel(units: state.units), model: distance, state: state.distance,
+            layout: .row, options: TextFieldOptions(keyboard: .decimalPad)
+        )
+        .disabled(!enabled)
+        AppTextField(
+            label: .manualDurationLabel, model: duration, state: state.durationMinutes, layout: .row,
+            options: TextFieldOptions(keyboard: .decimalPad)
+        )
+        .disabled(!enabled)
+        // Not the decimal pad: some have no minus key.
+        AppTextField(
+            label: ManualActivityTexts.shared.temperatureLabel(units: state.units), model: temperature,
+            state: state.temperature, layout: .row, options: TextFieldOptions(keyboard: .numbersAndPunctuation)
+        )
+        .disabled(!enabled)
     }
 
     private func send(_ event: any ManualActivityEvent) {

@@ -4,15 +4,57 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
+import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.GpsSignal
 import io.github.solcott.activitytracker.location.RecordingState
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Duration
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 @CircuitSerializable(SessionScope::class) data object RecordScreen : Screen
+
+/**
+ * Where a recording is (record/record-screen-layout): one screen with a phase, the map and its sheet showing what each needs. [Ready]
+ * before Start; [Recording] and [Paused]; [Finishing], the sheet asking Save ride, Keep going or Discard over a recording that goes on
+ * underneath; and [Save], the Save step's activity form over the paused recording, whose back returns to [Finishing].
+ */
+enum class RecordPhase {
+    Ready,
+    Recording,
+    Paused,
+    Finishing,
+    Save,
+}
+
+/** A figure a tile with the sheet up can show (record/record-screen-layout, Figure tiles per sport). */
+enum class FigureKind {
+    Distance,
+    MovingTime,
+    ElapsedTime,
+    AverageRate,
+    MaxSpeed,
+    Climb,
+    LapTime,
+    LapDistance,
+}
+
+/** One figure tile, in the sheet's order. An object, since a list of enums can't reach Swift. */
+@Immutable data class FigureTile(val kind: FigureKind)
+
+/** One lap in the sheet's list, newest first: its number, how long it ran and how far, and whether it's the one going now. */
+@Immutable data class LapRow(val number: Int, val seconds: Long, val distanceMeters: Double, val current: Boolean)
+
+/** Where a photo taken while recording was taken, as a pin on the device's map only. */
+@Immutable data class PhotoMark(val id: Long, val at: GeoPoint)
 
 @Immutable
 data class RecordState(
@@ -27,8 +69,6 @@ data class RecordState(
     val saveFailed: Boolean = false,
     val type: ActivityTypeField,
     val title: TextFieldState,
-    /** What the athlete writes about it; blank saves none. */
-    val description: TextFieldState,
     val hasPermission: Boolean,
     val saving: Boolean,
     val error: UiError?,
@@ -37,37 +77,124 @@ data class RecordState(
     /** The gear used; starts at the athlete's defaults for the type. */
     val gear: GearField = GearField(),
     /**
-     * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
+     * The title and description fit their limits (`ActivityTextLimits`). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).
      */
-    val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), description.text.toString()),
+    val textsFit: Boolean = true,
     /** The trim offered for the finished recording (feed/activity-trim); null while recording, or for one that can't be trimmed. */
     val trim: TrimOffer? = null,
+    /** Whether Finish has asked its question: Save ride, Keep going or Discard. */
+    val finishing: Boolean = false,
+    /** Whether the Save step's form shows. */
+    val saveStep: Boolean = false,
+    /** How good the position is, from the last fix ([GpsSignal.of]). */
+    val signal: GpsSignal = GpsSignal.Searching,
+    /** The route so far, its key fixed while recording so a new point doesn't frame the map again; null before two fixes. */
+    val route: RouteMap? = null,
+    /** The last fix, where the map's position dot is and what it follows; null before one. */
+    val position: GeoPoint? = null,
+    val maxSpeedMps: Double = 0.0,
+    /** Every lap, newest first, the current one leading; empty until a lap is marked. */
+    val laps: ImmutableList<LapRow> = persistentListOf(),
+    /** The current lap's time and distance, for the lap tiles. */
+    val lapSeconds: Long = 0,
+    val lapDistanceMeters: Double = 0.0,
+    /** The tiles shown with the sheet up, as chosen for this sport on this device or its defaults. */
+    val tiles: ImmutableList<FigureTile> = RecordTexts.defaultTiles,
+    /** Where each photo taken while recording was, for the map's pins. */
+    val photoMarks: ImmutableList<PhotoMark> = persistentListOf(),
+    /** How many photos the recording holds, and how many an activity can. */
+    val photoCount: Int = 0,
+    val maxPhotos: Int = 0,
+    /** The photo just taken, offered for Undo until the notice goes; null for none. */
+    val photoJustTaken: Long? = null,
+    /** The Save step's description and photos: those taken on the way first, then any added there. */
+    val details: ActivityDetailsFields =
+        ActivityDetailsFields(textFieldStateOf(), diveSite = null, media = persistentListOf(), maxMedia = 0, eventSink = {}),
     val eventSink: (RecordEvent) -> Unit,
 ) : CircuitUiState {
-    /** Whether [action]'s control can be used: none while saving, and Finish & save only while the title and description fit. */
-    fun enabled(action: RecordAction): Boolean = !saving && (action != RecordAction.Finish || textsFit)
+    /** Where the recording is, which decides what the sheet holds. */
+    val phase: RecordPhase
+        get() =
+            when {
+                saveStep -> RecordPhase.Save
+                finishing -> RecordPhase.Finishing
+                status == RecordingState.Status.Recording -> RecordPhase.Recording
+                status == RecordingState.Status.Paused -> RecordPhase.Paused
+                else -> RecordPhase.Ready
+            }
 
-    /** [description] for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
+    /** Whether [action]'s control can be used: none while saving; Start not while GPS searches; Save only while the texts fit. */
+    fun enabled(action: RecordAction): Boolean =
+        !saving &&
+            when (action) {
+                RecordAction.Start -> !signal.searching
+                RecordAction.Save -> textsFit
+                else -> true
+            }
+
+    /** Whether the camera takes another photo: only while recording or paused, and under the activity's limit. */
+    val canTakePhoto: Boolean
+        get() = (phase == RecordPhase.Recording || phase == RecordPhase.Paused) && photoCount < maxPhotos
+
+    /** Whether the activity's photo limit is reached, which the camera control then says. */
+    val photosFull: Boolean
+        get() = maxPhotos in 1..photoCount
+
+    /** [details]' description, for Swift, whose export leaves out a member named `description`. */
     val about: TextFieldState
-        get() = description
+        get() = details.about
 }
 
 sealed interface RecordEvent {
     data class PermissionResult(val granted: Boolean) : RecordEvent
 
+    /** Starts recording, once there's a fix. */
     data object Start : RecordEvent
+
+    /** Starts recording before a fix: time counts now, the route from the first fix. */
+    data object StartWithoutGps : RecordEvent
 
     data object Pause : RecordEvent
 
     data object Resume : RecordEvent
 
+    /** Asks in the sheet: Save ride, Keep going or Discard. */
     data object Finish : RecordEvent
 
+    /** Answers Finish by going on as if it wasn't tapped. */
+    data object KeepGoing : RecordEvent
+
+    /** Answers Finish by opening the Save step over the paused recording. */
+    data object SaveRide : RecordEvent
+
+    /** Saves the activity from the Save step. */
+    data object Save : RecordEvent
+
+    /** Throws the recording away; the UI asks first. */
     data object Discard : RecordEvent
 
+    /** Leaves the screen, or from the Save step returns to the Finish question. */
     data object Back : RecordEvent
 
     /** Opens the trim screen on the paused recording ([RecordState.trim]). */
     data object Trim : RecordEvent
+
+    /** Ends the current lap and starts the next. */
+    data object Lap : RecordEvent
+
+    /** A photo the camera took and the UI compressed: kept with the recording at the last fix. */
+    data class PhotoTaken(val photo: PickedPhoto) : RecordEvent
+
+    /** Takes the photo just taken back. */
+    data object UndoPhoto : RecordEvent
+
+    /** The photo notice went away. */
+    data object PhotoNoticeShown : RecordEvent
+
+    /** Shows [kind] in the tile at [index] for this sport, from now on on this device. */
+    data class ChooseTile(val index: Int, val kind: FigureKind) : RecordEvent
 }
+
+/** [tiles] for Swift, which builds no immutable list. */
+fun figureTiles(kinds: List<FigureKind>): ImmutableList<FigureTile> = kinds.map(::FigureTile).toImmutableList()

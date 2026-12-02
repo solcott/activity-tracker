@@ -26,3 +26,21 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: dragging the sheet between its three heights while the controls stay under the thumb. Motion grammar: the platform's own sheet (Material bottom sheet, SwiftUI presentation detents) and its spring; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/record-final.html`, `record-states.html`.
+
+## Finish review (2026-12-01)
+
+Verdict: ship with fixes, judged by eye against `record-final.html` and `record-states.html` on Android layoutlib screenshots and iOS 26.0 snapshots (no build state file; the FORM seed wasn't checked with `--check-seed`).
+
+Kept: the GPS glyph and pill in ink (red only when lost), the violet route with its green start, the 64px pills kept at the sheet's bottom at every height, and the Save step on the shared activity form. Accepted adaptations: the timer labelled Time, three heights through `MapSheetLayout` on Android, Recenter only after a pan, each tile choosing its figure from its own menu.
+
+Fixed after the review:
+1. Ready leads with "Waiting for GPS" (or location off), then four recent outdoor sports as chips and More sports opening the full picker (`ActivityTypeField.recentChoices`); the dropdown field and the chip wall are gone.
+2. Paused says so in the sheet and mutes the timer; Resume is filled and Finish outlined (`RecordControl.filled` follows the phase).
+3. At large text the figures go two to a row, so a value keeps its unit (Compose `Figures`, iOS `RecordFigures`).
+4. Discard is a quiet text button in the error colour on its own line under Save ride and Keep going (`RecordControl.quiet`).
+5. iOS: the secondary controls and the unchosen sport chips are ink; violet stays on the main control and the chosen chip.
+6. Android: the controls sit on the sheet's own colour, with no seam.
+7. A lost fix is an error-container banner with the slashed glyph.
+8. Pulled up, the figure row gives way to the tiles, so nothing shows twice.
+
+Left as is: a phone on its side opens at the middle height (the reviewer's lower-priority note).

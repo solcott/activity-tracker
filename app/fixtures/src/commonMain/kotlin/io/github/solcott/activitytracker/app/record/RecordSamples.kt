@@ -2,9 +2,13 @@ package io.github.solcott.activitytracker.app.record
 
 import io.github.solcott.activitytracker.activityfile.ExportKind
 import io.github.solcott.activitytracker.activityfile.SkipReason
+import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.calendar.DateRange
+import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
@@ -21,11 +25,15 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.GpsSignal
 import io.github.solcott.activitytracker.location.RecordingState
+import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -39,65 +47,131 @@ private val typeField: ActivityTypeField
         )
 
 object RecordSamples {
-    private fun state(status: RecordingState.Status) =
-        RecordState(
+    private val route: RouteMap?
+        get() = RouteMap.of(Fixed.POLYLINE, key = "recording:sample")
+
+    private val position: GeoPoint?
+        get() = TrackMath.decodePolylineOrNull(Fixed.POLYLINE)?.lastOrNull()
+
+    private fun state(status: RecordingState.Status, signal: GpsSignal = GpsSignal.Good): RecordState {
+        val idle = status == RecordingState.Status.Idle
+        return RecordState(
             status = status,
-            elapsed = if (status == RecordingState.Status.Idle) 0.minutes else 42.minutes,
-            distanceMeters = if (status == RecordingState.Status.Idle) 0.0 else 15_300.0,
-            movingSeconds = if (status == RecordingState.Status.Idle) 0 else 2_400,
-            elevationGainMeters = if (status == RecordingState.Status.Idle) 0.0 else 180.0,
+            elapsed = if (idle) 0.minutes else 42.minutes,
+            distanceMeters = if (idle) 0.0 else 15_300.0,
+            movingSeconds = if (idle) 0 else 2_400,
+            elevationGainMeters = if (idle) 0.0 else 180.0,
+            maxSpeedMps = if (idle) 0.0 else 11.4,
             type = typeField,
             title = textFieldStateOf(),
-            description = textFieldStateOf(),
             hasPermission = true,
             saving = false,
             error = null,
+            signal = signal,
+            route = if (idle) null else route,
+            position = position,
+            lapSeconds = if (idle) 0 else 2_520,
+            lapDistanceMeters = if (idle) 0.0 else 15_300.0,
+            maxPhotos = MAX_PHOTOS,
+            details = details(),
             eventSink = {},
         )
+    }
+
+    private fun details(media: Int = 0) =
+        ActivityDetailsFields(
+            textFieldStateOf(),
+            diveSite = null,
+            media = List(media) { EditMedia.Picked(FormSamples.pickedPhoto) }.toImmutableList(),
+            maxMedia = MAX_PHOTOS,
+            eventSink = {},
+        )
+
+    private val laps =
+        persistentListOf(
+            LapRow(3, 312, 1_020.0, current = true),
+            LapRow(2, 1_204, 7_100.0, current = false),
+            LapRow(1, 1_004, 7_180.0, current = false),
+        )
+
+    private val recording: RecordState
+        get() = state(RecordingState.Status.Recording)
+
+    private val withPhotos: RecordState
+        get() =
+            recording.copy(
+                photoCount = 2,
+                photoMarks = persistentListOf(PhotoMark(1, requireNotNull(position))),
+                details = details(media = 2),
+            )
+
+    /** The Save step of a paused gravel ride with its title, description, gear and categories, and the two photos taken on the way. */
+    private val saveStep: RecordState
+        get() =
+            state(RecordingState.Status.Paused)
+                .copy(
+                    type = ActivityTypeField(ActivityType(Sport.RIDE, SubSport.GRAVEL), typeField.quickTypes),
+                    title = textFieldStateOf("Gravel loop"),
+                    details = details(media = 2).copy(description = textFieldStateOf("Dusty climbs, then a tailwind home.")),
+                    photoCount = 2,
+                    visibility = FormSamples.visibility,
+                    gear = FormSamples.gear,
+                    finishing = true,
+                    saveStep = true,
+                )
 
     val all: Map<String, RecordState>
         get() =
             mapOf(
+                // Ready with a fix: the sport chips and Start.
                 SampleKind.LOADED to state(RecordingState.Status.Idle),
-                "recording" to state(RecordingState.Status.Recording),
+                // Ready before a fix: Start waits, Start without GPS beside it.
+                "searching" to state(RecordingState.Status.Idle, GpsSignal.Searching).copy(position = null),
+                "recording" to recording,
+                "weak" to state(RecordingState.Status.Recording, GpsSignal.Weak),
+                "lost" to state(RecordingState.Status.Recording, GpsSignal.Lost),
+                "laps" to recording.copy(laps = laps, lapSeconds = 312, lapDistanceMeters = 1_020.0),
+                "photoTaken" to withPhotos.copy(photoJustTaken = 1),
                 "paused" to state(RecordingState.Status.Paused),
                 // Offered back after the app was killed mid-ride.
                 "recovered" to state(RecordingState.Status.Paused).copy(recovered = true),
-                "saveFailed" to state(RecordingState.Status.Recording).copy(saveFailed = true),
+                "saveFailed" to recording.copy(saveFailed = true),
+                "finishing" to withPhotos.copy(finishing = true),
+                "saveStep" to saveStep,
             )
 
     /**
-     * The states beyond these the native screen draws: before location access is given, a paused gravel ride with a title, description,
-     * gear and categories ready to finish, finishing it, a refused finish, and the same run in imperial units.
+     * The states beyond these the native screen draws: before location access is given, saving the ride, a refused save, a run, and the
+     * photo limit reached.
      */
     val variants: Map<String, RecordState>
-        get() {
-            val full =
-                state(RecordingState.Status.Paused)
-                    .copy(
-                        type = ActivityTypeField(ActivityType(Sport.RIDE, SubSport.GRAVEL), typeField.quickTypes),
-                        title = textFieldStateOf("Gravel loop"),
-                        description = textFieldStateOf("Dusty climbs, then a tailwind home."),
-                        visibility = FormSamples.visibility,
-                        gear = FormSamples.gear,
-                    )
-            return mapOf(
-                "noPermission" to state(RecordingState.Status.Idle).copy(hasPermission = false),
-                "full" to full,
-                "saving" to full.copy(saving = true),
-                "finishFailed" to full.copy(error = UiError(UiError.Kind.SaveActivity)),
-                "run" to
-                    state(RecordingState.Status.Recording).copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes)),
+        get() =
+            mapOf(
+                "noPermission" to state(RecordingState.Status.Idle, GpsSignal.Searching).copy(hasPermission = false, position = null),
+                "saving" to saveStep.copy(saving = true),
+                "finishFailed" to saveStep.copy(error = UiError(UiError.Kind.SaveActivity)),
+                "run" to recording.copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes)),
+                "photosFull" to recording.copy(photoCount = MAX_PHOTOS),
             )
-        }
+
+    private const val MAX_PHOTOS = 10
 }
 
 object ManualActivitySamples {
+    private fun manualDetails(description: String = "", photos: Int = 0) =
+        ActivityDetailsFields(
+            textFieldStateOf(description),
+            diveSite = null,
+            media = List(photos) { EditMedia.Picked(FormSamples.pickedPhoto) }.toImmutableList(),
+            maxMedia = 10,
+            eventSink = {},
+        )
+
     private fun state(duration: String, error: UiError? = null, visibility: VisibilityFields = VisibilityFields()) =
         ManualActivityState(
             type = typeField,
             title = textFieldStateOf("Evening Ride"),
-            description = textFieldStateOf(),
+            details = manualDetails(),
             distance = textFieldStateOf("24.5"),
             durationMinutes = textFieldStateOf(duration),
             temperature = textFieldStateOf(),
@@ -132,7 +206,7 @@ object ManualActivitySamples {
                 state("55", visibility = FormSamples.visibility)
                     .copy(
                         type = ActivityTypeField(ActivityType(Sport.RIDE, SubSport.GRAVEL), typeField.quickTypes),
-                        description = textFieldStateOf("Easy spin along the river."),
+                        details = manualDetails("Easy spin along the river.", photos = 1),
                         temperature = textFieldStateOf("18"),
                         gear = FormSamples.gear,
                     )
@@ -142,7 +216,7 @@ object ManualActivitySamples {
                 "saving" to full.copy(saving = true),
                 "noSubSports" to full.copy(type = ActivityTypeField(ActivityType(Sport.YOGA), typeField.quickTypes)),
                 // Past the description's limit: its counter in the error colour, and Save held back.
-                "tooLong" to full.copy(description = textFieldStateOf(LONG_DESCRIPTION), textsFit = false),
+                "tooLong" to full.copy(details = manualDetails(LONG_DESCRIPTION), textsFit = false),
             )
         }
 }
@@ -340,6 +414,14 @@ object ImportActivitySamples {
                 "batch" to batchState(mixed),
                 "batchExport" to batchState(strava),
                 "batchDuplicates" to batchState(mixed.copy(filter = BatchFilter.Duplicates)),
+                // Two taps on the grid: May 1 to 5, the two rides of the 3rd.
+                "batchRange" to
+                    batchState(
+                        mixed.copy(
+                            pick = RangePick(range = DateRange(LocalDate(2024, 5, 1), LocalDate(2024, 5, 5))),
+                            month = LocalDate(2024, 5, 1),
+                        ),
+                    ),
                 "batchSaving" to batchState(mixed.copy(progress = SaveProgress(queued = 2, total = 4))).copy(saving = true),
                 "batchSaved" to state(false, null).copy(batchSaved = BatchSaved(saved = 1_986, skipped = 3)),
                 "batchSaveFailed" to
@@ -349,6 +431,8 @@ object ImportActivitySamples {
                     state(false, null).copy(stoppedImports = persistentListOf(StoppedImport("3kbatch", saved = 120, total = 400))),
                 "duplicateCheckFailed" to state(false, preview).copy(duplicateCheck = DuplicateCheck.Failed),
                 "preview" to state(false, preview),
+                // A file read and its page built: the From card over the shared activity form.
+                "previewForm" to read.copy(preview = preview.copy(device = "Garmin Edge 840")),
                 "newDevices" to state(false, preview).copy(gear = gear, newDevices = newDevices),
                 "afterImport" to
                     state(false, preview)

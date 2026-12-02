@@ -39,6 +39,31 @@ import kotlinx.datetime.TimeZone
  */
 @Suppress("TooManyFunctions") // One screen's words, each a small rule.
 object ImportActivityTexts {
+    /** The batch's Before you save strip: what applies to every activity before Save. */
+    val beforeSaveTitle: AppText = AppText.named("import_before_save")
+
+    /**
+     * Before you save, in a line: a time zone to choose when a file's times have none, how many new devices, and who sees the activities,
+     * "Time zone · 2 new devices · Followers".
+     */
+    fun beforeSaveSummary(state: ImportActivityState, batch: ImportBatch): AppText {
+        val parts =
+            listOfNotNull(
+                AppText.named("import_before_save_zone").takeIf { batch.clocks.isNotEmpty() },
+                state.newDevices.cards.size.takeIf { it > 0 }?.let { AppText.count("import_before_save_devices", it) },
+                LabelText.visibility(state.visibility.activity),
+            )
+        return parts.reduce { line, next -> AppText.named("activity_form_line", line, next) }
+    }
+
+    /** The From card's title, over where the file came from. */
+    val fromTitle: AppText = AppText.named("import_from_title")
+
+    /** Where a single file came from: its name, then its device when the file names one, "ride.fit · Garmin Edge 840". */
+    fun fromLine(preview: ImportPreview): AppText =
+        preview.device?.let { AppText.named("activity_form_line", AppText.written(preview.fileName), AppText.written(it)) }
+            ?: AppText.written(preview.fileName)
+
     private const val BYTES_PER_MB = 1024L * 1024
 
     val hint: AppText = AppText.named("import_hint")
@@ -334,7 +359,7 @@ object ImportActivityTexts {
         )
     }
 
-    /** "Save 3 activities", its progress while saving, or Import with nothing selected. */
+    /** "Save 3", its progress while saving, or Import with nothing selected. */
     fun saveBatch(state: ImportActivityState, batch: ImportBatch): AppText {
         val progress = batch.progress
         return when {

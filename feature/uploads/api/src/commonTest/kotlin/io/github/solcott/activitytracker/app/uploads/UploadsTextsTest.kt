@@ -235,4 +235,41 @@ class UploadsTextsTest {
         assertTrue(state.isBusy("3k2"))
         assertFalse(state.isBusy("3k1"))
     }
+
+    /** data/upload-queue, Import part way: the count leads, the refused ride needs the athlete, and the months say how far each is. */
+    @Test
+    fun anImportIsGroupedByMonthWithWhatNeedsTheAthlete() {
+        fun at(month: Int, day: Int) =
+            Instant.parse("2024-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}T07:00:00Z")
+        val refused = item(1, UploadState.Refused).copy(startedAt = at(9, 3))
+        val uploadingOctober = item(2, UploadState.Uploading).copy(startedAt = at(10, 2))
+        val waitingOctober = item(3, UploadState.Waiting).copy(startedAt = at(10, 9))
+        val doneSeptember = item(4, UploadState.Uploaded).copy(startedAt = at(9, 20))
+        val import = group(live = listOf(refused, uploadingOctober, waitingOctober), finished = listOf(doneSeptember), refused = 1)
+
+        val months = UploadImportTexts.months(import)
+        assertEquals(listOf(10, 9), months.map { it.month.month.ordinal + 1 }, "newest first")
+        assertEquals(AppText.count("uploads_import_refused", 1), UploadImportTexts.monthState(months[1]))
+        assertEquals(
+            AppText.named("uploads_month_uploading", AppText.whole(0), AppText.whole(2)),
+            UploadImportTexts.monthState(months[0]),
+        )
+        assertEquals(listOf(refused), UploadImportTexts.needsYou(import))
+        assertTrue(UploadImportTexts.showsNeedsYou(import))
+    }
+
+    @Test
+    fun nothingNeedsTheAthleteWithoutARefusalOrASkip() {
+        val import = group(live = listOf(item(1, UploadState.Waiting)))
+        assertFalse(UploadImportTexts.showsNeedsYou(import))
+        assertTrue(UploadImportTexts.needsYou(import).isEmpty())
+        assertTrue(UploadImportTexts.showsNeedsYou(group(skipped = 2)), "a skipped activity needs the athlete too")
+    }
+
+    @Test
+    fun theCountLeadsOverHowManyWereSaved() {
+        val import = group(live = listOf(item(1, UploadState.Waiting)))
+        assertEquals(AppText.whole(import.uploaded), UploadImportTexts.uploadedCount(import))
+        assertEquals(AppText.named("uploads_import_of", AppText.whole(import.saved)), UploadImportTexts.uploadedOf(import))
+    }
 }

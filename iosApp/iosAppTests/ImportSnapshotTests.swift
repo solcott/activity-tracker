@@ -11,8 +11,8 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ImportSnapshotTests {
     nonisolated private static let samples = [
-        "loaded", "reading", "readingProgress", "batch", "batchExport", "batchDuplicates", "batchSaving", "batchSaved", "batchSaveFailed",
-        "savingImport", "stoppedImport", "duplicateCheckFailed", "preview", "newDevices", "afterImport",
+        "loaded", "reading", "readingProgress", "batch", "batchExport", "batchDuplicates", "batchRange", "batchSaving", "batchSaved",
+        "batchSaveFailed", "savingImport", "stoppedImport", "duplicateCheckFailed", "preview", "previewForm", "newDevices", "afterImport",
     ]
     nonisolated private static let variants = [
         "page", "diveZone", "duplicate", "duplicateUploading", "duplicateChecking", "addsRecording", "tooFar", "saving", "saveFailed",
@@ -38,6 +38,22 @@ struct ImportSnapshotTests {
         let state = try #require(Samples.importActivityVariants["page"])
         assertAppSnapshot(
             of: screen(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "iPad", precision: Snapshots.barButtons)
+    }
+
+    /// The batch on the calendar at an iPad's width: the month grid in the side pane beside the list.
+    @Test func wideBatch() throws {
+        let state = try #require(Samples.importActivity["batch"])
+        assertAppSnapshot(
+            of: screen(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "iPadBatch",
+            precision: Snapshots.barButtons)
+    }
+
+    /// Decision cards at an accessibility size: each duplicate's choice a menu, where three segments don't fit.
+    @Test func decisionsAtAccessibilitySize() throws {
+        let state = try #require(Samples.importActivity["batchDuplicates"])
+        assertAppSnapshot(
+            of: screen(state).environment(\.dynamicTypeSize, .accessibility2), size: Self.tall, named: "batchDuplicatesAccessibility",
+            precision: Snapshots.barButtons)
     }
 
     @Test func openedRow() throws {

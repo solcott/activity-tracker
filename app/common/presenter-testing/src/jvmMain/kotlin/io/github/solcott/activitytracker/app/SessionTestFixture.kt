@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
@@ -193,6 +194,9 @@ class SessionTestFixture {
     /** What the AppView's `getImportBatch` serves for any batch, in one page; null to fail. */
     var importBatch: List<ActivityView>? = emptyList()
 
+    /** When set, `getImportBatch` serves these pages in turn instead of [importBatch], each but the last with a cursor to the next. */
+    var importBatchPages: List<List<ActivityView>>? = null
+
     /** What the AppView's `getGearActivities` serves for any item it has usage for, in one page. */
     var gearActivities: List<ActivityView> = emptyList()
     /** The athlete's `gear.collection` records in `self`, by rkey. */
@@ -319,8 +323,19 @@ class SessionTestFixture {
                     }
 
                     "/xrpc/${Nsid.FEED_GET_IMPORT_BATCH}" -> {
-                        val activities = importBatch
-                        if (activities == null) respond("", HttpStatusCode.InternalServerError)
+                        val pages = importBatchPages
+                        val pageIndex = request.url.parameters["cursor"]?.toIntOrNull() ?: 0
+                        val activities = if (pages != null) pages.getOrNull(pageIndex).orEmpty() else importBatch
+                        val next = pages?.let { if (pageIndex + 1 < it.size) (pageIndex + 1).toString() else null }
+                        if (pages != null) {
+                            respond(
+                                AtJson.encodeToString(
+                                    GetImportBatch.Output.serializer(),
+                                    GetImportBatch.Output(activities.orEmpty(), next),
+                                ),
+                                headers = json,
+                            )
+                        } else if (activities == null) respond("", HttpStatusCode.InternalServerError)
                         else
                             respond(
                                 AtJson.encodeToString(GetImportBatch.Output.serializer(), GetImportBatch.Output(activities)),
@@ -655,6 +670,8 @@ class SessionTestFixture {
         val leaveJob: LeaveJob,
         /** The device's recorder, which [auth] and [leaveJob] stop. */
         val recorder: ActivityRecorder,
+        /** The record screen's figure tiles, kept on the device. */
+        val figureTiles: RecordFigureTiles,
     ) {
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
         val gearChoices: GearChoices
@@ -762,6 +779,7 @@ class SessionTestFixture {
             marks,
             LeaveJob(db, clients, marks, auth, recorder, saves, exports, Logger),
             recorder,
+            RecordFigureTiles(db),
         )
     }
 }

@@ -200,6 +200,53 @@ class ImportBatchPresenterTest {
         assertFalse("2026-09-04" in starts || "2026-09-08" in starts, starts.toString())
     }
 
+    /** feed/batch-import, One week and Clearing the range: two taps narrow the list, the clear lists every activity again. */
+    @Test
+    fun aRangeOnTheGridNarrowsTheListAndClearsAgain() = runTest {
+        val files = (0 until 10).map { "$it.gpx" to gpx("2026-09-${(it + 1).toString().padStart(2, '0')}T07:00:00Z") }
+        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+            awaitItem().eventSink(picked("week.zip" to zip(*files.toTypedArray())))
+            val read = awaitUntil { it.batch?.rows?.size == 10 && it.duplicateCheck == DuplicateCheck.Done }
+            read.eventSink(ImportActivityEvent.DayTapped(kotlinx.datetime.LocalDate(2026, 9, 3)))
+            awaitUntil { it.batch?.shown?.size == 1 }.eventSink(ImportActivityEvent.DayTapped(kotlinx.datetime.LocalDate(2026, 9, 6)))
+            val week = awaitUntil { it.batch?.shown?.size == 4 }
+            assertEquals(listOf(2, 3, 4, 5), week.batch?.shown?.map { it.index })
+            week.eventSink(ImportActivityEvent.RangeCleared)
+            assertEquals(10, awaitUntil { it.batch?.shown?.size == 10 }.batch?.shown?.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/batch-import, Saving while filtered: deselect all acts on the week shown, and saving saves every selected activity. */
+    @Test
+    fun savingWhileFilteredSavesEverySelectedActivity() = runTest {
+        val files = (0 until 10).map { "$it.gpx" to gpx("2026-09-${(it + 1).toString().padStart(2, '0')}T07:00:00Z") }
+        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+            awaitItem().eventSink(picked("week.zip" to zip(*files.toTypedArray())))
+            val read = awaitUntil { it.batch?.rows?.size == 10 && it.duplicateCheck == DuplicateCheck.Done }
+            read.eventSink(ImportActivityEvent.DayTapped(kotlinx.datetime.LocalDate(2026, 9, 1)))
+            awaitUntil { it.batch?.shown?.size == 1 }.eventSink(ImportActivityEvent.DayTapped(kotlinx.datetime.LocalDate(2026, 9, 2)))
+            // Deselecting what the range shows leaves the rest selected.
+            awaitUntil { it.batch?.shown?.size == 2 }.eventSink(ImportActivityEvent.AllShownSelected(false))
+            awaitUntil { it.batch?.selectedCount == 8 }.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            awaitUntil { it.batchSaved != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+        val starts = saved().map { it.second.startedAt.toString().take(10) }.sorted()
+        assertEquals(8, starts.size, "every selected activity, not only the week shown")
+        assertFalse("2026-09-01" in starts || "2026-09-02" in starts, starts.toString())
+    }
+
+    @Test
+    fun reviewShowsTheDuplicates() = runTest {
+        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+            awaitItem().eventSink(picked("b.gpx" to gpx("2026-09-02T07:00:00Z"), "a.gpx" to gpx("2026-09-01T07:00:00Z")))
+            awaitUntil { it.batch != null }.eventSink(ImportActivityEvent.ReviewDuplicates)
+            assertEquals(BatchFilter.Duplicates, awaitUntil { it.batch?.filter == BatchFilter.Duplicates }.batch?.filter)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aPreviewedActivityTakesTheTypeGivenItThere() = runTest {
         presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {

@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.activityfile.UnsupportedActivityFileException
 import io.github.solcott.activitytracker.activityfile.localZone
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.detail.ActivityPage
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
@@ -75,6 +76,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
@@ -117,6 +119,9 @@ fun ImportActivityPresenter(
     // Where each of a batch's zone-less files was, by file; this device's zone until the athlete says.
     var fileZones by rememberRetained { mutableStateOf(mapOf<Int, String>()) }
     var filter by rememberRetained { mutableStateOf(BatchFilter.All) }
+    // The month grid's range and month (feed/batch-import): they narrow what's shown, never what's saved.
+    var pick by rememberRetained { mutableStateOf(RangePick.None) }
+    var gridMonth by rememberRetained { mutableStateOf<LocalDate?>(null) }
     var opened by rememberRetained { mutableStateOf<Int?>(null) }
     var openedActivity by rememberRetained { mutableStateOf<ImportedActivity?>(null) }
     var openedError by rememberRetained { mutableStateOf<UiError?>(null) }
@@ -261,6 +266,8 @@ fun ImportActivityPresenter(
         ImportBatch(
             rows = rowList,
             filter = filter,
+            pick = pick,
+            month = gridMonth,
             clocks = batchClocks(scan, placedBatch.orEmpty(), zoneOf),
             skipped = scan.skipped,
             ignoredFiles = scan.ignored,
@@ -340,6 +347,8 @@ fun ImportActivityPresenter(
         scanned = null
         fileZones = emptyMap()
         filter = BatchFilter.All
+        pick = RangePick.None
+        gridMonth = null
         opened = null
         openedActivity = null
         selection = BatchSelection()
@@ -492,6 +501,14 @@ fun ImportActivityPresenter(
             is ImportActivityEvent.FileZoneChanged -> fileZones = fileZones + (event.key to event.id)
 
             is ImportActivityEvent.FilterChanged -> filter = event.filter
+
+            ImportActivityEvent.ReviewDuplicates -> filter = BatchFilter.Duplicates
+
+            is ImportActivityEvent.DayTapped -> pick = pick.tap(event.day)
+
+            ImportActivityEvent.RangeCleared -> pick = RangePick.None
+
+            is ImportActivityEvent.MonthShown -> gridMonth = event.month
 
             is ImportActivityEvent.ItemOpened -> {
                 closeOpened()
@@ -674,6 +691,7 @@ internal fun ImportedActivity.toPreview(fileName: String, zone: TimeZone, zones:
         polyline = line?.polyline,
         polylineGaps = line?.gaps?.toImmutableList(),
         clock = localStart?.let { importClock(it, zone, zones) },
+        device = device,
     )
 }
 

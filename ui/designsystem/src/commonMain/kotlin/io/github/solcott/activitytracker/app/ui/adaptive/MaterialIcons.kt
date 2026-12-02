@@ -132,6 +132,22 @@ internal object MaterialIcons {
             addPath(PathParser().parsePathString("M19,13H5v-2h14v2z").toNodes(), fill = SolidColor(Color.Black))
         }
 
+    /** A camera (Material's PhotoCamera), for taking a photo while recording. */
+    val PhotoCamera: ImageVector =
+        materialIcon("Filled.PhotoCamera") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M12,12m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" +
+                            "M9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2" +
+                            "L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2L9,2z" +
+                            "M12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     val CenterFocusStrong: ImageVector =
         materialIcon("Filled.CenterFocusStrong") {
             addPath(

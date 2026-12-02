@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -89,7 +90,7 @@ fun ActivityDetailsForm(
 
 /** What the activity's feed card shows (feed/feed-cards): automatic, or a preview the activity has something for. */
 @Composable
-private fun CardPreviewPicker(field: CardPreviewField, onEvent: (DetailsEvent) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+internal fun CardPreviewPicker(field: CardPreviewField, onEvent: (DetailsEvent) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     val labels = field.options.map { it.label.string() }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MenuField(
@@ -188,8 +189,10 @@ private fun PhotoGrid(fields: ActivityDetailsFields, enabled: Boolean, modifier:
 }
 
 @Composable
-private fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean) {
+internal fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean) {
     RemovablePhotoTile(stringResource(Res.string.details_remove_photo), onRemove, enabled = enabled) {
+        // Previews and screenshots draw the tile alone: a picked photo decodes off the main thread, after the frame is taken.
+        if (LocalInspectionMode.current) return@RemovablePhotoTile
         val model: Any =
             when (media) {
                 is EditMedia.Existing ->

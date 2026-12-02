@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.feed.ImportBatchEvent
 import io.github.solcott.activitytracker.app.feed.ImportBatchPresenter
 import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
+import io.github.solcott.activitytracker.app.feed.ImportBatchTexts
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -22,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 /** One batch import's activities, opened from its timeline card (feed/import-cards). */
 class ImportBatchPresenterTest {
@@ -29,12 +31,12 @@ class ImportBatchPresenterTest {
     private val bob = Did("did:plc:bob")
     private val screen = ImportBatchScreen(bob.value, "3m5abcdefghij", "Bob")
 
-    private fun ride(rkey: String) =
+    private fun ride(rkey: String, start: String = "2019-03-02T08:00:00Z") =
         ActivityView(
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(bob, Handle("bob.test")),
-            record = ActivityRecord(Sport.RIDE, Instant.parse("2019-03-02T08:00:00Z"), 3600, Instant.parse("2026-10-30T12:00:00Z")),
+            record = ActivityRecord(Sport.RIDE, Instant.parse(start), 3600, Instant.parse("2026-10-30T12:00:00Z")),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-10-30T12:00:01Z"),
@@ -94,6 +96,46 @@ class ImportBatchPresenterTest {
             val liked = awaitUntil { it.activities.items.single().viewer?.like != null }
             assertNotNull(liked.activities.items.single().viewer?.like)
             assertEquals(1, liked.activities.items.single().likeCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/import-cards, Bob's September: two taps narrow the list, and clearing shows the whole batch again. */
+    @Test
+    fun aRangeNarrowsTheListAndClears() = runTest {
+        fixture.importBatch =
+            listOf(ride("3k3", "2024-10-02T08:00:00Z"), ride("3k2", "2024-09-21T08:00:00Z"), ride("3k1", "2024-09-03T08:00:00Z"))
+        val repos = fixture.repos()
+        presenterTestOf({ ImportBatchPresenter(screen, FakeNavigator(screen), repos.feed, repos.activities, repos.profiles) }) {
+            val loaded = awaitUntil { it.activities.items.size == 3 }
+            assertEquals(LocalDate(2024, 10, 1), ImportBatchTexts.gridMonth(loaded), "the newest month first")
+            loaded.eventSink(ImportBatchEvent.DayTapped(LocalDate(2024, 9, 1)))
+            awaitUntil { it.pick.anchor != null }.eventSink(ImportBatchEvent.DayTapped(LocalDate(2024, 9, 30)))
+            val september = awaitUntil { it.pick.range != null && it.pick.anchor == null }
+            assertEquals(listOf("3k2", "3k1"), september.shown.map { it.uri.rkey })
+            september.eventSink(ImportBatchEvent.RangeCleared)
+            assertEquals(3, awaitUntil { it.pick.range == null }.shown.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/import-cards: the grid marks loaded pages' days, and a range reaching past them loads the next page. */
+    @Test
+    fun aRangePastTheLoadedPagesLoadsMore() = runTest {
+        fixture.importBatchPages =
+            listOf(
+                listOf(ride("3k4", "2024-10-20T08:00:00Z"), ride("3k3", "2024-10-02T08:00:00Z")),
+                listOf(ride("3k2", "2024-09-21T08:00:00Z"), ride("3k1", "2024-09-03T08:00:00Z")),
+            )
+        val repos = fixture.repos()
+        presenterTestOf({ ImportBatchPresenter(screen, FakeNavigator(screen), repos.feed, repos.activities, repos.profiles) }) {
+            val first = awaitUntil { it.activities.items.size == 2 }
+            val marked = ImportBatchTexts.cells(first).mapNotNull { cell -> cell.date?.takeIf { cell.marks != null } }
+            assertEquals(listOf(LocalDate(2024, 10, 2), LocalDate(2024, 10, 20)), marked, "only the loaded page's days")
+            first.eventSink(ImportBatchEvent.DayTapped(LocalDate(2024, 9, 1)))
+            awaitUntil { it.pick.anchor != null }.eventSink(ImportBatchEvent.DayTapped(LocalDate(2024, 9, 30)))
+            val loaded = awaitUntil { it.activities.items.size == 4 }
+            assertEquals(listOf("3k2", "3k1"), loaded.shown.map { it.uri.rkey })
             cancelAndIgnoreRemainingEvents()
         }
     }

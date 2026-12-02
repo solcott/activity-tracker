@@ -136,13 +136,14 @@ private constructor(
     val bounds: MapBounds,
     /** A stretch drawn over the route, wider and in the highlight colour; null for none. */
     val highlight: MapLine?,
+    private val fixedKey: String? = null,
 ) {
     /**
      * The route and its marks as text: a UI that holds a map frames it again when this changes, and not on every new state. The [highlight]
      * isn't in it, so moving a stretch along the route leaves the camera where it is.
      */
     val key: String
-        get() = "$polyline|$gaps|$start|$end"
+        get() = fixedKey ?: "$polyline|$gaps|$start|$end"
 
     /** The camera that frames the route in a map [width] by [height], with [top] kept clear along the top. */
     fun frame(width: Double, height: Double, top: Double = 0.0): MapFrame = MapFrame.fit(bounds, width, height, top = top)
@@ -175,9 +176,16 @@ private constructor(
          * [polyline] (an encoded polyline, as served) broken at [gaps] (`feed.activity#polylineGaps`), its start and end marked at [ends]
          * when given (the owner's untrimmed track marks where others' routes start and end; [RouteEnds.HIDDEN] marks none), with
          * [highlight] (an encoded polyline of the same precision) drawn over it when it decodes to two points or more; null when the route
-         * decodes to fewer than two points.
+         * decodes to fewer than two points. A [key] holds [RouteMap.key] fixed as the line grows: a live recording's map follows the
+         * athlete rather than framing the route again at each new point.
          */
-        fun of(polyline: String, gaps: List<Int>? = null, ends: RouteEnds? = null, highlight: String? = null): RouteMap? {
+        fun of(
+            polyline: String,
+            gaps: List<Int>? = null,
+            ends: RouteEnds? = null,
+            highlight: String? = null,
+            key: String? = null,
+        ): RouteMap? {
             val points = TrackMath.decodePolylineOrNull(polyline).orEmpty()
             if (points.size < 2) return null
             val drawn = SegmentedPolyline.pieces(points, gaps).filter { it.isNotEmpty() }
@@ -192,6 +200,7 @@ private constructor(
                 breaks = drawn.zipWithNext { before, after -> MapBreak(before.last(), after.first()) }.toImmutableList(),
                 bounds = MapBounds.of(points),
                 highlight = stretch?.let { MapLine(RouteCurve.smooth(it).toImmutableList()) },
+                fixedKey = key,
             )
         }
     }

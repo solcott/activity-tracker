@@ -4,6 +4,9 @@ import SwiftUI
 /// action, a closed trail or a full list says so in it; a screen never names `.red` itself.
 extension ShapeStyle where Self == Color {
     static var error: Color { .red }
+
+    /// Dusk Slate Container (the theme's `secondaryContainer`, from `Color.kt`): a decision banner, and the days between a range's ends.
+    static var secondaryContainer: Color { Color(.secondaryContainer) }
 }
 
 /// The marks on a route (start, end, a break in recording), copied from the shared UI's `RouteMarkers` so every platform draws the same

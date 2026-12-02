@@ -20,7 +20,7 @@ class ImportPanelTest {
     @Test
     fun saveIsOfferedOnlyBesideThePreview() {
         assertEquals(
-            setOf("preview", "newDevices", "duplicateCheckFailed"),
+            setOf("preview", "previewForm", "newDevices", "duplicateCheckFailed"),
             samples.filterValues { it.showsSave }.keys,
         )
     }

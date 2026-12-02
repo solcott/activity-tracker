@@ -127,3 +127,10 @@ On iOS the feed's import card SHALL be a native card saying what the shared one 
 #### Scenario: Bob's import
 - **WHEN** the native feed lists Bob's import of 312 activities
 - **THEN** its card reads "Imported 312 activities" with his sports' counts and distance, and a tap opens "Imported by Bob"
+
+### Requirement: The batch screen shows a month grid
+The batch screen SHALL show the same month grid as the batch form, read-only, with a mark on each day holding one of the batch's activities the viewer may see. Tapping two days SHALL show only the activities between them, and clearing the range SHALL show them all again. The grid SHALL mark only days of activities already loaded, and loading more SHALL add their marks.
+
+#### Scenario: Bob's September
+- **WHEN** a viewer opens Bob's batch and taps Sep 1 and Sep 30
+- **THEN** the screen lists only Bob's September activities the viewer may see, and clearing the range lists the whole batch again

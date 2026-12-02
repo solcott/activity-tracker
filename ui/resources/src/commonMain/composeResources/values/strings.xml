@@ -860,6 +860,30 @@
     <string name="zones_history_date">%1$s %2$d, %3$d</string>
     <string name="zones_history_date_short">%1$s %2$d</string>
     <string name="month_year">%1$s %2$s</string>
+    <string name="weekday_initial_1">M</string>
+    <string name="weekday_initial_2">T</string>
+    <string name="weekday_initial_3">W</string>
+    <string name="weekday_initial_4">T</string>
+    <string name="weekday_initial_5">F</string>
+    <string name="weekday_initial_6">S</string>
+    <string name="weekday_initial_7">S</string>
+    <string name="month_grid_range">%1$s – %2$s</string>
+    <string name="month_grid_shown">%1$s of %2$s shown</string>
+    <string name="month_grid_legend_dot">Activity</string>
+    <string name="month_grid_legend_diamond">Duplicate</string>
+    <string name="month_grid_show_all">Show all</string>
+    <string name="month_grid_clear">Clear range</string>
+    <string name="month_grid_previous">Previous month</string>
+    <string name="month_grid_next">Next month</string>
+    <string name="month_grid_day">%1$s: %2$s</string>
+    <plurals name="month_grid_items">
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
+    </plurals>
+    <plurals name="month_grid_decisions">
+        <item quantity="one">%1$d duplicate</item>
+        <item quantity="other">%1$d duplicates</item>
+    </plurals>
     <string name="month_short_1">Jan</string>
     <string name="month_short_2">Feb</string>
     <string name="month_short_3">Mar</string>
@@ -1431,17 +1455,55 @@
     <string name="dive_site_browse_no_results_here">No dive sites here match “%1$s”.</string>
 
     <!-- Record / manual entry -->
+    <string name="gps_status_searching">Searching for GPS</string>
+    <string name="gps_status_weak">GPS is weak</string>
+    <string name="gps_status_good">GPS is good</string>
+    <string name="gps_status_lost">GPS is lost</string>
     <string name="record_title">Record</string>
     <string name="record_start">Start</string>
     <string name="record_pause">Pause</string>
     <string name="record_resume">Resume</string>
-    <string name="record_finish">Finish &amp; save</string>
+    <string name="record_finish">Finish</string>
     <string name="record_discard">Discard</string>
     <string name="record_recovered">This recording stopped when the app closed. Resume it, finish and save it, or discard it.</string>
     <string name="record_save_failed">Couldn't save the recording on this device. Recording goes on and tries again.</string>
     <string name="record_location_off">Location access is off for Activity Tracker. Turn it on in Settings to record.</string>
     <string name="record_open_settings">Open Settings</string>
     <string name="record_discard_confirm">Discard this recording? It can't be brought back.</string>
+    <string name="record_time">Time</string>
+    <string name="record_finish_question">Finish this recording?</string>
+    <string name="record_save_step_title">Save activity</string>
+    <string name="record_waiting_for_gps">Waiting for GPS. Start once it has a fix, or start without it.</string>
+    <string name="record_start_without_gps">Start without GPS</string>
+    <string name="record_more_sports">More sports</string>
+    <string name="record_paused">Paused</string>
+    <string name="record_save_ride">Save ride</string>
+    <string name="record_save_run">Save run</string>
+    <string name="record_save_activity">Save activity</string>
+    <string name="record_keep_going">Keep going</string>
+    <string name="record_lap">Lap</string>
+    <string name="record_laps">Laps</string>
+    <string name="record_lap_number">Lap %1$s</string>
+    <string name="record_lap_now">Now</string>
+    <string name="record_recenter">Recenter</string>
+    <string name="record_take_photo">Take a photo</string>
+    <string name="record_photos_full">Photo limit reached</string>
+    <string name="record_photo_taken">Photo added</string>
+    <string name="record_undo">Undo</string>
+    <string name="record_edit_tiles">Edit</string>
+    <string name="record_choose_figure">Choose a figure</string>
+    <string name="record_sheet_down">Show less</string>
+    <string name="record_sheet_up">Show more</string>
+    <string name="record_tile_elapsed">Elapsed time</string>
+    <string name="record_tile_max_speed">Max speed</string>
+    <string name="record_tile_lap_time">Lap time</string>
+    <string name="record_tile_lap_distance">Lap distance</string>
+    <string name="record_gps_weak_notice">GPS is weak. Distance may be off until it improves.</string>
+    <string name="record_gps_lost_notice">GPS is lost. Time is still recorded.</string>
+    <plurals name="record_photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="field_title">Title</string>
     <string name="manual_title">Add activity</string>
     <string name="import_title">Import activity</string>
@@ -1497,8 +1559,8 @@
     <string name="import_select_all">Select all</string>
     <string name="import_deselect_all">Deselect all</string>
     <plurals name="import_batch_save">
-        <item quantity="one">Import %1$s activity</item>
-        <item quantity="other">Import %1$s activities</item>
+        <item quantity="one">Save %1$s</item>
+        <item quantity="other">Save %1$s</item>
     </plurals>
     <string name="import_dives_none">Import</string>
     <string name="import_batch_saving">Saving %1$s of %2$s…</string>
@@ -1677,6 +1739,62 @@
     <string name="details_description_placeholder">How did it go?</string>
     <string name="details_length">%1$s/%2$s</string>
     <string name="details_dive_site_label">Dive site</string>
+    <string name="activity_form_sport">Sport</string>
+    <string name="import_from_title">From</string>
+    <plurals name="import_duplicates_need_look">
+        <item quantity="one">%1$d duplicate needs a look</item>
+        <item quantity="other">%1$d duplicates need a look</item>
+    </plurals>
+    <string name="import_review">Review</string>
+    <string name="uploads_import_of">of %1$s uploaded</string>
+    <string name="uploads_needs_you">Needs you</string>
+    <string name="uploads_by_month">By month</string>
+    <string name="uploads_import_activities">Activities</string>
+    <string name="uploads_month_done">Uploaded</string>
+    <string name="uploads_month_uploading">%1$s of %2$s uploaded</string>
+    <string name="uploads_month_waiting">Waiting</string>
+    <plurals name="uploads_import_skipped_reason">
+        <item quantity="one">%1$d skipped: its file couldn't be read again</item>
+        <item quantity="other">%1$d skipped: their files couldn't be read again</item>
+    </plurals>
+    <string name="import_before_save">Before you save</string>
+    <string name="import_before_save_zone">Time zone to choose</string>
+    <plurals name="import_before_save_devices">
+        <item quantity="one">%1$d new device</item>
+        <item quantity="other">%1$d new devices</item>
+    </plurals>
+    <string name="import_reason_exact_copy">An exact copy</string>
+    <string name="import_reason_twice_in_batch">Recorded twice in this import</string>
+    <string name="import_reason_hours_apart">Hours apart, without a time zone</string>
+    <string name="import_reason_other_device">The same activity on another device</string>
+    <string name="import_repeats_log">In your log</string>
+    <string name="import_repeats_batch">Earlier in this import</string>
+    <plurals name="import_summary_to_save">
+        <item quantity="one">%1$d to save</item>
+        <item quantity="other">%1$d to save</item>
+    </plurals>
+    <plurals name="import_summary_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <plurals name="import_summary_combined">
+        <item quantity="one">%1$d combined</item>
+        <item quantity="other">%1$d combined</item>
+    </plurals>
+    <plurals name="import_summary_ignored">
+        <item quantity="one">%1$d ignored</item>
+        <item quantity="other">%1$d ignored</item>
+    </plurals>
+    <string name="activity_form_title">Title and description</string>
+    <string name="activity_form_gear">Gear</string>
+    <string name="activity_form_visibility">Who sees it</string>
+    <string name="activity_form_untitled">No title</string>
+    <string name="activity_form_no_description">No description</string>
+    <string name="activity_form_line">%1$s · %2$s</string>
+    <plurals name="activity_form_narrower">
+        <item quantity="one">%1$d detail narrower</item>
+        <item quantity="other">%1$d details narrower</item>
+    </plurals>
     <string name="details_photos_heading">Photos</string>
     <string name="details_add_photos">Add photos</string>
     <string name="details_preparing_photos">Preparing photos…</string>
