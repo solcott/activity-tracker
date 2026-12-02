@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
+import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.location.ElevationGain
 import io.github.solcott.activitytracker.location.GainLoss
 import io.github.solcott.activitytracker.location.MovingTime
@@ -21,19 +23,12 @@ internal class TrimSeries(
 
     /** The last sample at or before [t], or -1 when none is. */
     fun indexAtOrBefore(t: Int): Int {
-        var lo = 0
-        var hi = time.size - 1
-        var found = -1
-        while (lo <= hi) {
-            val mid = (lo + hi) ushr 1
-            if (time[mid] <= t) {
-                found = mid
-                lo = mid + 1
-            } else {
-                hi = mid - 1
-            }
-        }
-        return found
+        val at = time.binarySearch(t)
+        if (at < 0) return -at - 2
+        // A stream can repeat a second (its steps of 0 s are skipped as pauses): the last sample at it.
+        var last = at
+        while (last + 1 < time.size && time[last + 1] == t) last++
+        return last
     }
 
     /** The first sample at or after [t], or [size] when none is. */
@@ -106,8 +101,6 @@ internal class TrimSeries(
 
     companion object {
         private const val MIN_GAP_SECONDS = 10
-        private const val CM_PER_M = 100.0
-        private const val MM_PER_M = 1000.0
 
         /** [input] as samples, or null when it has neither streams nor a route. */
         @Suppress("CyclomaticComplexMethod", "ReturnCount") // Streams, else the route, else time alone.
@@ -121,13 +114,13 @@ internal class TrimSeries(
                         // can start above 0.
                         val first = cm.firstNotNullOfOrNull { it } ?: 0
                         var last = 0.0
-                        cm.map { value -> (value?.minus(first)?.div(CM_PER_M) ?: last).also { last = it } }
+                        cm.map { value -> (value?.minus(first)?.div(CM_PER_M.toDouble()) ?: last).also { last = it } }
                     }
                 return TrimSeries(
                     time = fromStreams.time,
                     distance = distance,
-                    altitude = fromStreams.altitude?.map { it?.div(CM_PER_M) } ?: List(fromStreams.time.size) { null },
-                    speed = fromStreams.speed?.map { it?.div(MM_PER_M) } ?: List(fromStreams.time.size) { null },
+                    altitude = fromStreams.altitude?.map { it?.div(CM_PER_M.toDouble()) } ?: List(fromStreams.time.size) { null },
+                    speed = fromStreams.speed?.map { it?.div(MM_PER_M.toDouble()) } ?: List(fromStreams.time.size) { null },
                 )
             }
             val route = input.route
@@ -151,7 +144,7 @@ internal class TrimSeries(
                     TrimSeries(
                         s.time,
                         null,
-                        s.altitude?.map { it?.div(CM_PER_M) } ?: List(s.time.size) { null },
+                        s.altitude?.map { it?.div(CM_PER_M.toDouble()) } ?: List(s.time.size) { null },
                         List(s.time.size) { null },
                     )
                 }

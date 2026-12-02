@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.dataresult.DataError
 import io.ktor.http.decodeURLQueryComponent
+import io.ktor.http.parseQueryString
+import io.ktor.util.flattenEntries
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -124,16 +126,12 @@ class AuthCoordinator(
     }
 }
 
-/** Parses the query string of an OAuth redirect URI. */
+/** Parses the query string of an OAuth redirect URI: a parameter without `=` is left out, and a repeated one's last value wins. */
 fun parseRedirectParams(url: String): Map<String, String> =
-    url.substringAfter('?', "")
-        .substringBefore('#')
-        .split('&')
-        .filter { '=' in it }
-        .associate {
-            val (k, v) = it.split('=', limit = 2)
-            k.decodeUrlComponent() to v.decodeUrlComponent()
-        }
+    // Ktor splits the query but leaves the decoding to [decodeUrlComponent], which tolerates a stray escape where Ktor's would throw.
+    parseQueryString(url.substringAfter('?', "").substringBefore('#'), decode = false).flattenEntries().associate { (k, v) ->
+        k.decodeUrlComponent() to v.decodeUrlComponent()
+    }
 
 // A stray or cut-off escape (`?x=%`, `%zz`) is kept as written, escaped as `%25` before decoding, rather than failing the whole redirect;
 // the component's other escapes still decode.

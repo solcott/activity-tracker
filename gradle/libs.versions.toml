@@ -58,6 +58,10 @@ kotlinxDatetime = "0.8.0"
 jsJodaTimezone = "2.22.0"
 kotlinxIo = "0.9.3"
 kmpZip = "2.1.0"
+# Retry with backoff for the data export's reads (DataExporter.withRetries).
+kotlinRetry = "2.0.2"
+# Unicode normalization on every target, for stripping diacritics in search (data/text/Diacritics.kt).
+normalize = "1.4.0"
 kmpZlib = "2.1.0"
 maplibreCompose = "0.20.0"
 filekit = "0.17.1"
@@ -201,6 +205,8 @@ zoomimage-compose-coil3 = { module = "io.github.panpf.zoomimage:zoomimage-compos
 garmin-fit = { module = "com.garmin:fit", version.ref = "garminFit" }
 kmp-zip = { module = "no.synth:kmp-zip", version.ref = "kmpZip" }
 kmp-zip-kotlinx = { module = "no.synth:kmp-zip-kotlinx", version.ref = "kmpZip" }
+kotlin-retry = { module = "com.michael-bull.kotlin-retry:kotlin-retry", version.ref = "kotlinRetry" }
+normalize = { module = "com.doist.x:normalize", version.ref = "normalize" }
 kmp-zlib = { module = "no.synth:kmp-zlib", version.ref = "kmpZlib" }
 xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlutil" }
 spatialk-polyline-encoding = { module = "org.maplibre.spatialk:polyline-encoding", version.ref = "spatialk" }

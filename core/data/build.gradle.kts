@@ -24,9 +24,12 @@ kotlin {
             // Data export (auth/data-export): streamed ZIP64 archives on every target, records staged as JSON.
             implementation(libs.kmp.zip)
             implementation(libs.kmp.zip.kotlinx)
+            implementation(libs.kotlin.retry)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.io.core)
             implementation(libs.kotlinx.serialization.json.io)
+            // Unicode normalization (data/text/Diacritics.kt), the same on every target.
+            implementation(libs.normalize)
         }
         nonWebMain {
             dependencies {
