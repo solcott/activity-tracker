@@ -68,11 +68,15 @@ An owner SHALL be able to hand the club over to a confirmed member: the member b
 - **THEN** Alice is still owner and the app says the hand-over didn't happen
 
 ### Requirement: Stepping down ends acting as the club
-When an athlete loses `owner` or `admin`, whether by stepping down, a hand-over or another owner's change, their sessions for the club account SHALL be limited to their remaining roles. Any app passwords and group tokens they created for the club SHALL be revoked. Their own app SHALL drop its group session for the club the next time the host refuses it or the athlete opens the club.
+When an athlete loses `owner` or `admin`, whether by stepping down, a hand-over or another owner's change, the club's host SHALL limit their sessions for the club account to their remaining roles, and SHALL end any app passwords and group tokens they created for the club; the app makes no revoking call for those. Their own app SHALL drop its group session for the club, revoking it at the host, when they step down or hand over from it, the next time the host refuses it, or when the athlete opens the club and holds no role that acts as it.
 
 #### Scenario: Former owner
 - **WHEN** Alice hands the club over and leaves
 - **THEN** Alice can no longer act as the club from any app, and app passwords she made for it no longer work
+
+#### Scenario: Removed on another device
+- **WHEN** another owner makes Alice a plain member, and she then opens the club on a phone that still holds its group session
+- **THEN** the app drops that session, and Manage club is no longer offered
 
 ### Requirement: The AppView reads clubs through the `app` role
 At creation, the AppView SHALL ask to join the club with its own service auth, and the club SHALL admit it holding only the `app` and `member` roles, whatever the club's join policy. The AppView SHALL NOT count as a member: it SHALL be left out of member counts, member lists and every member-facing view.
