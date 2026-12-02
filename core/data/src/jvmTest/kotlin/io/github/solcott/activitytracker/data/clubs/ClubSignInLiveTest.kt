@@ -30,10 +30,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
 /**
- * Task 6.9 on the local stack, with a person at the browser: signs a second admin in as a club through its host's page, then writes a
- * rule as the club with the session that came back. Skipped unless `CLUB_SIGN_IN_LIVE` names the club's DID (and `CLUB_SIGN_IN_AS` the
- * admin's DID, which keys the session as the app would):
- *
+ * Task 6.9 on the local stack, with a person at the browser: signs a second admin in as a club through its host's page, then writes a rule
+ * as the club with the session that came back. Skipped unless `CLUB_SIGN_IN_LIVE` names the club's DID (and `CLUB_SIGN_IN_AS` the admin's
+ * DID, which keys the session as the app would):
  * ```
  * CLUB_SIGN_IN_LIVE=did:plc:… CLUB_SIGN_IN_AS=did:plc:… ./gradlew :core-data:jvmTest --tests "*.ClubSignInLiveTest"
  * ```
@@ -69,9 +68,11 @@ class ClubSignInLiveTest {
                 signIns.complete(withTimeout(10.minutes) { redirect.await() })
                 assertEquals(ClubSignInResult.SignedIn(admin, club), signIns.last.value, "${signIns.last.value}")
 
-                val account = OAuthSession(admin, Handle("admin.test"), "", "", "", null, "", null, null, "", DpopKey.generate().serialize())
+                val account =
+                    OAuthSession(admin, Handle("admin.test"), "", "", "", null, "", null, null, "", DpopKey.generate().serialize())
                 val sessions = GroupSessions(account, store, oauth, http, Clock.System, Logger)
-                val rule = AtJson.encodeToJsonElement(RuleRecord.serializer(), RuleRecord("Signed in elsewhere", "Written by a second admin."))
+                val rule =
+                    AtJson.encodeToJsonElement(RuleRecord.serializer(), RuleRecord("Signed in elsewhere", "Written by a second admin."))
                 val written =
                     sessions.call(club) {
                         it.procedure(
