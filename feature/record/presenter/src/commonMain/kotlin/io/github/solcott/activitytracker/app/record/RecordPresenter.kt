@@ -55,6 +55,9 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.io.bytestring.ByteString
 
+/** A photo taken while recording, removed on the Save step: keyed by photo, so removing two in a row removes both. */
+private data class RecordedPhotoKey(val id: Long)
+
 @CircuitInject(RecordScreen::class, SessionScope::class)
 @Composable
 @Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // One branch per control of the recording.
@@ -163,7 +166,8 @@ fun RecordPresenter(
                 when (event) {
                     is DetailsEvent.RemoveMedia ->
                         if (event.index < photos.size) {
-                            flights.launch(DetailsEvent.RemoveMedia::class) { recorder.removePhoto(photos[event.index].id) }
+                            val id = photos[event.index].id
+                            flights.launch(RecordedPhotoKey(id)) { recorder.removePhoto(id) }
                         } else {
                             form.onEvent(DetailsEvent.RemoveMedia(event.index - photos.size))
                         }
