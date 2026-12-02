@@ -180,10 +180,11 @@ object CreateClubLimits {
         get() = 80
 
     /** A handle's own part the host takes: lowercase letters, digits and inner hyphens, 3 to 30 of them. */
-    fun isHandle(text: CharSequence): Boolean = HANDLE.matches(text)
-
-    private val HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
+    fun isHandle(text: CharSequence): Boolean = CLUB_HANDLE.matches(text)
 }
+
+// Outside CreateClubLimits: a Regex property makes the object unstable to the Compose stability check.
+private val CLUB_HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
 
 /** What Create club's strips say (dev/shared-display-text). */
 object CreateClubTexts {
