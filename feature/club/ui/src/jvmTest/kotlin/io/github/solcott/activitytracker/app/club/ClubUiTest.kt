@@ -3,8 +3,15 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -32,6 +39,63 @@ class ClubUiTest {
         }
         assertEquals(ClubsHomeEvent.Open("did:plc:lonepeak"), events.last())
     }
+
+    @Test
+    fun theTabLeadsWithInvitesAndOffersSearchNearbyAndCreate() {
+        val events = mutableListOf<ClubsHomeEvent>()
+        val state = ClubsHomeSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
+        show({ ClubsHomeUi(state) }) {
+            onNodeWithText("1 invite").performClick()
+            onNodeWithText("Search clubs by name").performClick()
+            onNodeWithText("Near you").performScrollTo().assertExists()
+            onNodeWithText("Create club").performScrollTo().performClick()
+        }
+        assertEquals(listOf(ClubsHomeEvent.OpenInvites, ClubsHomeEvent.Search, ClubsHomeEvent.Create), events)
+    }
+
+    @Test
+    fun searchOffersSportsAndNearMeAndSaysHowFar() {
+        val events = mutableListOf<ClubSearchEvent>()
+        val state = ClubSearchSamples.variants.getValue("nearMe").copy(eventSink = { events += it })
+        show({ ClubSearchUi(state) }) {
+            onNodeWithText("Near me").assertExists()
+            onNodeWithText("3.20 km").assertExists()
+            onNodeWithText("Ride").performClick()
+        }
+        assertEquals(ClubSearchEvent.SportChosen("ride"), events.last())
+    }
+
+    @Test
+    fun anInviteSaysItsMessageAndExpiryAndIsAnswered() {
+        val events = mutableListOf<ClubInvitesEvent>()
+        val state = ClubInvitesSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
+        show({ ClubInvitesUi(state) }) {
+            onNodeWithText("Come ride with us on Saturday.").assertExists()
+            onNodeWithText("Expires", substring = true).assertExists()
+            onAllNodesWithText("Accept")[0].performClick()
+        }
+        assertEquals(ClubInvitesEvent.Accept(ClubInvitesSamples.all.getValue(SampleKind.LOADED).invites.first().uri), events.last())
+    }
+
+    @Test
+    fun createSummarisesEachStripAndWaitsForWhatItNeeds() {
+        show({ CreateClubUi(CreateClubSamples.filled) }) {
+            onNodeWithText("Ride, Run").assertExists()
+            onNodeWithText("Draper, Utah").assertExists()
+            onNodeWithText("Public · Approve requests · Members only").assertExists()
+            onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsEnabled()
+        }
+        show({ CreateClubUi(CreateClubSamples.all.getValue("blank")) }) {
+            onNodeWithText("Pick at least one").assertExists()
+            onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsNotEnabled()
+        }
+    }
+
+    @Test
+    fun aWrongHandleOpensItsStripAndSaysWhy() =
+        show({ CreateClubUi(CreateClubSamples.all.getValue("badHandle")) }) {
+            onNodeWithText("Use 3 to 30 lowercase letters", substring = true).assertExists()
+        }
 
     @Test
     fun withNoClubsTheTabSaysWhatTheyAre() =

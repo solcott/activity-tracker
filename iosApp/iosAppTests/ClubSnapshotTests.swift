@@ -3,7 +3,7 @@ import Testing
 
 @testable import ActivityTracker
 
-/// The Clubs tab and a club's page in each of their sample states, against their references (clubs/club-page, dev/ios-snapshot-tests).
+/// The Clubs tab, a club's page, club search and invites in each of their sample states, against their references (clubs/club-page, dev/ios-snapshot-tests).
 /// The samples hold no picture URLs, so avatars are their initials.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
@@ -11,6 +11,12 @@ struct ClubSnapshotTests {
     nonisolated private static let homeSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = ["limited", "private"]
+    nonisolated private static let searchSamples = [
+        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
+    ]
+    nonisolated private static let searchVariants = ["blank", "nearMe"]
+    nonisolated private static let createSamples = ["blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost"]
+    nonisolated private static let inviteSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "answerFailed"]
 
     @Test(arguments: homeSamples)
     func clubsHome(sample: String) throws {
@@ -24,9 +30,31 @@ struct ClubSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }, named: sample)
     }
 
+    @Test(arguments: searchSamples + searchVariants)
+    func clubSearch(sample: String) throws {
+        let state = try #require(Samples.clubSearch[sample] ?? Samples.clubSearchVariants[sample])
+        assertAppSnapshot(of: NavigationStack { ClubSearchView(state: state) }, named: sample)
+    }
+
+    @Test(arguments: inviteSamples)
+    func clubInvites(sample: String) throws {
+        let state = try #require(Samples.clubInvites[sample])
+        assertAppSnapshot(of: NavigationStack { ClubInvitesView(state: state) }, named: sample)
+    }
+
+    @Test(arguments: createSamples)
+    func createClub(sample: String) throws {
+        let state = try #require(Samples.createClub[sample])
+        assertAppSnapshot(of: NavigationStack { CreateClubView(state: state) }, named: sample)
+    }
+
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.clubsHome.keys) == Set(Self.homeSamples))
         #expect(Set(Samples.club.keys) == Set(Self.clubSamples))
         #expect(Set(Samples.clubVariants.keys) == Set(Self.clubVariants))
+        #expect(Set(Samples.clubSearch.keys) == Set(Self.searchSamples))
+        #expect(Set(Samples.clubSearchVariants.keys) == Set(Self.searchVariants))
+        #expect(Set(Samples.clubInvites.keys) == Set(Self.inviteSamples))
+        #expect(Set(Samples.createClub.keys) == Set(Self.createSamples))
     }
 }

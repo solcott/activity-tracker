@@ -1,60 +1,61 @@
 import SwiftUI
 
-/// The Clubs tab (clubs/club-page), drawn from the states `ClubsHomePresenter` publishes: the athlete's clubs as rows (avatar, name,
-/// sports and place, member count, and their role as a small badge), or one line on what clubs are when they have none. What each row
-/// says is Kotlin's (`ClubTexts`), shared with the Compose tab.
+/// The Clubs tab (clubs/club-page, design D9), drawn from the states `ClubsHomePresenter` publishes: an Invites row while any wait,
+/// the athlete's clubs as rows (or one line on what clubs are when they have none and no invites), Find clubs, the clubs near them, and
+/// Create club as the toolbar's `+`. What each row says is Kotlin's (`ClubTexts`), shared with the Compose tab.
 struct ClubsHomeView: View {
     let state: ClubsHomeState
 
     var body: some View {
         // The clubs are read from the state's typed `clubs`, never from the content's erased value.
         ContentStateView(state.content, errorKind: .LoadClubs, retry: { send(ClubsHomeEvent.Retry.shared) }) {
-            list(state.clubs.elements(as: ClubViewBasic.self))
+            list(state.clubs.elements(as: ClubViewBasic.self), nearby: state.nearby.elements(as: ClubViewBasic.self))
         }
-        .pageTitle(Text(.clubsTitle))
+        .pageTitle(Text(.clubsTitle)) {
+            // Create club, the tab's one primary action, in the toolbar as iOS places it (design D9).
+            AppIconButton(.add, label: .clubsCreate) { send(ClubsHomeEvent.Create.shared) }
+        }
     }
 
-    private func list(_ clubs: [ClubViewBasic]) -> some View {
+    private func list(_ clubs: [ClubViewBasic], nearby: [ClubViewBasic]) -> some View {
         List {
             RefreshStatusView(state: state.content, errorKind: .LoadClubs) { send(ClubsHomeEvent.Retry.shared) }
                 .listStatusRow()
-            if clubs.isEmpty {
+            if let invites = state.invitesText {
+                Section {
+                    // The tab's one accent row, while any invite waits.
+                    AppListRow(Text(.clubsInvitesTitle), summary: Text(invites), selected: true) {
+                        send(ClubsHomeEvent.OpenInvites.shared)
+                    }
+                }
+            }
+            if state.isNew {
                 EmptyMessage(.clubsEmpty).listStatusRow()
             } else {
-                Section {
-                    ForEach(clubs, id: \.did.value) { club in ClubRow(club: club) { send(ClubsHomeEvent.Open(club: club.did.value)) } }
-                } header: {
-                    Text(.clubsYours)
-                }
+                rows(clubs, header: .clubsYours)
+            }
+            Section {
+                AppListRow(Text(.clubsSearchHint), icon: .search) { send(ClubsHomeEvent.Search.shared) }
+            } header: {
+                Text(.clubsFind)
+            }
+            if !nearby.isEmpty {
+                rows(nearby, header: .clubsNear)
             }
         }
         .listStyle(.insetGrouped)
     }
 
+    private func rows(_ clubs: [ClubViewBasic], header: LocalizedStringResource) -> some View {
+        Section {
+            ForEach(clubs, id: \.did.value) { club in ClubRow(club: club) { send(ClubsHomeEvent.Open(club: club.did.value)) } }
+        } header: {
+            Text(header)
+        }
+    }
+
     private func send(_ event: any ClubsHomeEvent) {
         state.eventSink(event)
-    }
-}
-
-/// A club in a list: its avatar, name, sports and place, member count and the viewer's role badge, opening the club when tapped.
-struct ClubRow: View {
-    let club: ClubViewBasic
-    let open: () -> Void
-
-    var body: some View {
-        let texts = ClubTexts.shared
-        AppItemRow(
-            Text(club.displayName),
-            lines: [texts.summary(club: club).map { Text($0) }, Text(texts.members(club: club))].compactMap { $0 },
-            opens: open
-        ) {
-            Avatar(url: club.avatar, name: club.displayName, size: 44)
-        }
-        .overlay(alignment: .trailing) {
-            if let role = texts.role(club: club) {
-                MarkBadge(text: role).padding(.trailing, 20)
-            }
-        }
     }
 }
 

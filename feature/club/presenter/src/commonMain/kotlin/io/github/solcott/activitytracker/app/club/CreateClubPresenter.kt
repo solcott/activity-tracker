@@ -1,0 +1,196 @@
+package io.github.solcott.activitytracker.app.club
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.produceRetainedState
+import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.uiErrorOf
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.clubs.ClubDraft
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubPlace
+import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.PlaceView
+import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
+
+/** How long typing in the place search must pause before it runs. */
+internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
+
+/**
+ * Create club (clubs/club-hosting, clubs/club-page): a name, a handle that follows it until edited, sports, an optional home found by name
+ * or pinned on the map (design D10), a description and the three access choices. Create waits for a name, a sport and a host that answered;
+ * it's retry-safe ([ClubRepository.create] finishes the same club), and a failure keeps everything entered. Once made, the club's page
+ * replaces this one.
+ */
+@CircuitInject(CreateClubScreen::class, SessionScope::class)
+@Composable
+@Suppress("CyclomaticComplexMethod", "LongMethod") // One form's fields and events.
+fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClubState {
+    val name = rememberTextFieldState()
+    val handle = rememberTextFieldState()
+    val about = rememberTextFieldState()
+    val placeQuery = rememberTextFieldState()
+    val pinName = rememberTextFieldState()
+    // The handle the name last filled in: while the handle still reads that, a new name fills it again.
+    var autoHandle by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(name.text) {
+        if (handle.text.toString() == autoHandle) {
+            val slug = handleOf(name.text.toString())
+            handle.setTextAndPlaceCursorAtEnd(slug)
+            autoHandle = slug
+        }
+    }
+    val host by produceRetainedState<HostAnswer?>(null) { value = HostAnswer(clubs.clubHandleDomain()) }
+
+    var sports by rememberRetained { mutableStateOf(emptyList<String>()) }
+    var home by rememberRetained { mutableStateOf<PlaceView?>(null) }
+    var homeMode by rememberSaveable { mutableStateOf(HomeMode.Search) }
+    var places by rememberRetained { mutableStateOf(emptyList<PlaceView>()) }
+    var attribution by rememberRetained { mutableStateOf<String?>(null) }
+    var searchingPlaces by rememberRetained { mutableStateOf(false) }
+    var placeSearchUnavailable by rememberRetained { mutableStateOf(false) }
+    var pin by rememberRetained { mutableStateOf<Pair<Int, Int>?>(null) }
+    var visibility by rememberSaveable { mutableStateOf(ClubVisibility.PUBLIC) }
+    var joinPolicy by rememberSaveable { mutableStateOf(JoinPolicy.APPROVAL) }
+    var membersPublic by rememberSaveable { mutableStateOf(false) }
+    var error by rememberRetained { mutableStateOf<UiError?>(null) }
+
+    val query = placeQuery.text.trim().toString()
+    LaunchedEffect(query, homeMode) {
+        if (homeMode != HomeMode.Search || query.length < SearchPlaces.MIN_QUERY_LENGTH) {
+            places = emptyList()
+            return@LaunchedEffect
+        }
+        delay(PLACE_SEARCH_DEBOUNCE)
+        searchingPlaces = true
+        runSuspendCatching { clubs.searchPlaces(query) }
+            .onSuccess {
+                places = it.places
+                attribution = it.attribution
+            }
+            .onFailure { e ->
+                places = emptyList()
+                if (e is XrpcException && e.error == SearchPlaces.UNAVAILABLE) {
+                    placeSearchUnavailable = true
+                    homeMode = HomeMode.Pin
+                } else {
+                    error = uiErrorOf(UiError.Kind.SearchPlaces, e)
+                }
+            }
+        searchingPlaces = false
+    }
+
+    val flights = rememberSingleFlight()
+    val state =
+        CreateClubState(
+            name = name,
+            handle = handle,
+            domain = host?.domain,
+            hostUnavailable = host != null && host?.domain == null,
+            sports = sports.toImmutableList(),
+            about = about,
+            home = home,
+            homeMode = homeMode,
+            placeQuery = placeQuery,
+            places = places.toImmutableList(),
+            searchingPlaces = searchingPlaces,
+            placeSearchUnavailable = placeSearchUnavailable,
+            placeAttribution = attribution,
+            pinLat = pin?.first,
+            pinLng = pin?.second,
+            pinName = pinName,
+            visibility = visibility,
+            joinPolicy = joinPolicy,
+            membersPublic = membersPublic,
+            creating = flights.isRunning(CREATE),
+            error = error,
+        )
+    return state.copy { event ->
+        when (event) {
+            CreateClubEvent.Back -> navigator.pop()
+            is CreateClubEvent.ToggleSport ->
+                sports =
+                    (if (event.sport in sports) sports - event.sport else sports + event.sport)
+                        .sortedBy(state.sportOptions::indexOf)
+                        .take(ClubProfileRecord.MAX_SPORTS)
+            is CreateClubEvent.HomeModeChanged -> homeMode = if (placeSearchUnavailable) HomeMode.Pin else event.mode
+            is CreateClubEvent.PlaceChosen -> places.getOrNull(event.index)?.let { home = it }
+            is CreateClubEvent.PinMoved -> pin = event.lat to event.lng
+            CreateClubEvent.UsePin ->
+                pin?.takeIf { state.canUsePin }?.let { (lat, lng) -> home = PlaceView(pinName.text.trim().toString(), lat, lng) }
+            CreateClubEvent.ClearHome -> home = null
+            is CreateClubEvent.VisibilityChanged -> visibility = event.visibility
+            is CreateClubEvent.JoinPolicyChanged -> joinPolicy = event.joinPolicy
+            is CreateClubEvent.MembersPublicChanged -> membersPublic = event.public
+            CreateClubEvent.DismissError -> error = null
+            CreateClubEvent.Create -> {
+                val draft = state.takeIf { it.canCreate }?.let(::draftOf) ?: return@copy
+                error = null
+                flights.launchAction(CREATE, UiError.Kind.CreateClub, { error = it }) {
+                    val club = clubs.create(draft)
+                    navigator.pop()
+                    navigator.goTo(ClubScreen(club.value))
+                }
+            }
+        }
+    }
+}
+
+/** The host's answer: its handle suffix, or null when it didn't give one. */
+private class HostAnswer(val domain: String?)
+
+/** The one create in flight. */
+private object CREATE
+
+/** What [state] makes, its home rounded to 0.01 degrees as a club's profile keeps it. */
+private fun draftOf(state: CreateClubState): ClubDraft {
+    val home = state.home
+    return ClubDraft(
+        handle = checkNotNull(state.fullHandle),
+        about = AboutRecord(state.name.text.trim().toString(), description = state.about.text.trim().toString().ifEmpty { null }),
+        joinPolicy = state.joinPolicy,
+        metaPublic = state.visibility != ClubVisibility.PRIVATE,
+        membersPublic = state.membersPublic,
+        profile =
+            ClubProfileRecord(
+                sports = state.sports,
+                createdAt = Clock.System.now(),
+                homeLocation = home?.let { ClubPlace(it.lat.rounded(), it.lng.rounded(), it.name.take(ClubProfileRecord.MAX_PLACE_NAME)) },
+                homeArea = home?.area,
+                kind = ClubKind.CLUB,
+                unlisted = (state.visibility == ClubVisibility.UNLISTED).takeIf { it },
+            ),
+    )
+}
+
+/** 1e-7 degrees rounded to 0.01 degrees. */
+private fun Int.rounded(): Int = (this / HUNDREDTH.toDouble()).roundToInt() * HUNDREDTH
+
+private const val HUNDREDTH = 100_000
+
+/** A handle's own part from a club's [name]: lowercase ASCII letters and digits, words joined by hyphens, at most 30. */
+internal fun handleOf(name: String): String = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(MAX_HANDLE).trimEnd('-')
+
+private const val MAX_HANDLE = 30

@@ -52,6 +52,14 @@
         static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
         static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
         static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
+        static var createClub: [String: CreateClubState] { ClubPackage.CreateClubSamples.shared.all }
+        static var clubSearch: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.all }
+        static var clubSearchVariants: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.variants }
+        static var clubInvites: [String: ClubInvitesState] {
+            ClubPackage.ClubInvitesSamples.shared.all.merging(["answerFailed": ClubPackage.ClubInvitesSamples.shared.answerFailed]) {
+                a, _ in a
+            }
+        }
         static var activityInvitesVariants: [String: ActivityInvitesState] { InvitesPackage.ActivityInvitesSamples.shared.variants }
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }
         static var addPeopleVariants: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.variants }

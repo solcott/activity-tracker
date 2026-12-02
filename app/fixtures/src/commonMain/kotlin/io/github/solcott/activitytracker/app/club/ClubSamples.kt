@@ -1,10 +1,16 @@
 package io.github.solcott.activitytracker.app.club
 
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
+import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
@@ -14,9 +20,15 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import io.github.solcott.dataresult.DataError
+import kotlin.time.Duration.Companion.days
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 // Clubs (clubs/club-page): Lone Peak Riders, which Alice runs, and two clubs she's in.
 
@@ -43,12 +55,22 @@ fun fakeClub(
         visibility = visibility,
         memberCount = members,
         access = access,
-        homeLocation = place?.let { ClubPlace(405_200_000, -1_118_600_000, it) },
+        homeLocation = place?.let { ClubPlace(fakeClubArea.minLat + AREA_HALF, fakeClubArea.minLng + AREA_HALF, it) },
         viewer = roles?.let { ClubViewerState(member = true, roles = it) },
     )
 
-/** A club's page. */
-fun fakeClubView(basic: ClubViewBasic = fakeClub(), rules: Boolean = true): ClubView =
+private const val AREA_HALF = 300_000
+
+/** The box Lone Peak Riders rides in: Corner Canyon, above Draper. */
+val fakeClubArea = ClubArea(minLat = 404_700_000, minLng = -1_118_700_000, maxLat = 405_300_000, maxLng = -1_117_900_000)
+
+/** A club's page, by default with a cover photo and a home area for its header. */
+fun fakeClubView(
+    basic: ClubViewBasic = fakeClub(),
+    rules: Boolean = true,
+    cover: String? = "https://example.com/club/lonepeak/cover.jpg",
+    area: ClubArea? = fakeClubArea,
+): ClubView =
     ClubView(
         basic = basic,
         memberListVisibility = ClubMemberListVisibility.MEMBERS,
@@ -62,24 +84,54 @@ fun fakeClubView(basic: ClubViewBasic = fakeClub(), rules: Boolean = true): Club
                 emptyList()
             },
         description = "Dawn rides on the Corner Canyon trails, Tuesdays and Saturdays. All paces welcome.",
+        cover = cover,
+        homeArea = area,
+    )
+
+/** An invite from [club] in the athlete's inbox. */
+fun fakeClubInvite(club: ClubViewBasic, message: String? = "Come ride with us on Saturday.", expires: Boolean = true): ClubInvite =
+    ClubInvite(
+        club = club,
+        uri = "at:space/did:plc:alice/org.atgrp.inbox/self/${club.did.value}/org.atgrp.invite/3l${club.did.value.length}",
+        rkey = "3l${club.did.value.length}",
+        message = message,
+        expiresAt = if (expires) Fixed.NOW + 7.days else null,
     )
 
 object ClubsHomeSamples {
+    private val dirt =
+        fakeClub("did:plc:dirt", "Draper Dirt", listOf(SegmentSportGroup.RIDE), members = 12, roles = listOf(ClubRole.MEMBER))
+    private val nordic =
+        fakeClub(
+            "did:plc:nordic",
+            "Wasatch Nordic",
+            listOf(SegmentSportGroup.NORDIC),
+            place = "Park City, Utah",
+            members = 1,
+            visibility = ClubVisibility.PRIVATE,
+            roles = listOf(ClubRole.ADMIN, ClubRole.MEMBER),
+        )
+
+    /** Public clubs near the athlete, none of them theirs. */
+    val nearby: ImmutableList<ClubViewBasic>
+        get() =
+            persistentListOf(
+                fakeClub(
+                    "did:plc:sandy",
+                    "Sandy Trail Runners",
+                    listOf(SegmentSportGroup.RUN),
+                    place = "Sandy, Utah",
+                    members = 54,
+                    roles = null,
+                ),
+                fakeClub("did:plc:alta", "Alta Skinners", listOf(SegmentSportGroup.SKI), place = "Alta, Utah", members = 8, roles = null),
+            )
+
     private val content =
         ClubsHomeContent(
-            persistentListOf(
-                fakeClub(),
-                fakeClub("did:plc:dirt", "Draper Dirt", listOf(SegmentSportGroup.RIDE), members = 12, roles = listOf(ClubRole.MEMBER)),
-                fakeClub(
-                    "did:plc:nordic",
-                    "Wasatch Nordic",
-                    listOf(SegmentSportGroup.NORDIC),
-                    place = "Park City, Utah",
-                    members = 1,
-                    visibility = ClubVisibility.PRIVATE,
-                    roles = listOf(ClubRole.ADMIN, ClubRole.MEMBER),
-                ),
-            ),
+            clubs = persistentListOf(fakeClub(), dirt, nordic),
+            invites = persistentListOf(fakeClubInvite(nearby[1])),
+            nearby = nearby,
         )
 
     val all: Map<String, ClubsHomeState>
@@ -87,11 +139,64 @@ object ClubsHomeSamples {
             mapOf(
                 SampleKind.LOADING to ClubsHomeState(ContentStates.loading(ClubsHomeContent())),
                 SampleKind.FAILED to ClubsHomeState(ContentStates.failed(ClubsHomeContent())),
-                SampleKind.EMPTY to ClubsHomeState(ContentStates.loaded(ClubsHomeContent())),
+                SampleKind.EMPTY to ClubsHomeState(ContentStates.loaded(ClubsHomeContent(nearby = nearby))),
                 SampleKind.LOADED to ClubsHomeState(ContentStates.loaded(content)),
                 SampleKind.REFRESHING to ClubsHomeState(ContentStates.refreshing(content)),
                 SampleKind.REFRESH_FAILED to ClubsHomeState(ContentStates.refreshFailed(content)),
             )
+}
+
+object ClubSearchSamples {
+    private val results: List<ClubViewBasic>
+        get() = listOf(fakeClub(roles = null)) + ClubsHomeSamples.nearby
+
+    /** Results for a typed name; each state has its own text field. */
+    val all: Map<String, ClubSearchState>
+        get() = pagedSamples(results, Unit) { ClubSearchState(textFieldStateOf("peak"), it, offersNearMe = true) }
+
+    /** Beyond ui/content-loading's states: nothing searched yet, and Near me in one sport, each with its distance. */
+    val variants: Map<String, ClubSearchState>
+        get() =
+            mapOf(
+                "blank" to ClubSearchState(textFieldStateOf(), PagedStates.end(emptyList(), Unit), offersNearMe = true),
+                "nearMe" to
+                    ClubSearchState(
+                        textFieldStateOf(),
+                        PagedStates.end(ClubsHomeSamples.nearby.mapIndexed { i, club -> club.copy(distance = 3_200 * (i + 1)) }, Unit),
+                        sport = SegmentSportGroup.RUN,
+                        nearMe = true,
+                        offersNearMe = true,
+                    ),
+            )
+}
+
+object ClubInvitesSamples {
+    private val content =
+        ClubInvitesContent(
+            persistentListOf(
+                fakeClubInvite(ClubsHomeSamples.nearby[1]),
+                fakeClubInvite(
+                    fakeClub("did:plc:dirt", "Draper Dirt", roles = null, joinPolicy = JoinPolicy.INVITE),
+                    message = null,
+                    expires = false,
+                ),
+            ),
+        )
+
+    val all: Map<String, ClubInvitesState>
+        get() =
+            mapOf(
+                SampleKind.LOADING to ClubInvitesState(ContentStates.loading(ClubInvitesContent())),
+                SampleKind.FAILED to ClubInvitesState(ContentStates.failed(ClubInvitesContent())),
+                SampleKind.EMPTY to ClubInvitesState(ContentStates.loaded(ClubInvitesContent())),
+                SampleKind.LOADED to ClubInvitesState(ContentStates.loaded(content)),
+                SampleKind.REFRESHING to ClubInvitesState(ContentStates.refreshing(content)),
+                SampleKind.REFRESH_FAILED to ClubInvitesState(ContentStates.refreshFailed(content)),
+            )
+
+    /** An answer that failed, the invite still listed with the reason. */
+    val answerFailed: ClubInvitesState
+        get() = ClubInvitesState(ContentStates.loaded(content), error = UiError(UiError.Kind.AnswerClubInvite, DataError.Network))
 }
 
 object ClubSamples {
@@ -113,7 +218,12 @@ object ClubSamples {
         get() =
             mapOf(
                 "limited" to
-                    ClubState(CLUB, ContentStates.loaded(fakeClubView(fakeClub(access = ClubAccess.LIMITED, roles = null), rules = false))),
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(fakeClub(access = ClubAccess.LIMITED, roles = null), rules = false, cover = null),
+                        ),
+                    ),
                 "private" to
                     ClubState(
                         CLUB,
@@ -129,8 +239,96 @@ object ClubSamples {
                                     roles = null,
                                 ),
                                 rules = false,
+                                cover = null,
+                                area = null,
                             ),
                         ),
                     ),
+            )
+}
+
+/**
+ * The shared club pieces' gallery (clubs/club-page): rows in each role, and the header mosaic with both tiles, the cover alone and the map
+ * alone.
+ */
+object ClubPieceSamples {
+    val rows: ImmutableList<ClubViewBasic>
+        get() =
+            persistentListOf(
+                fakeClub(),
+                fakeClub(
+                    "did:plc:dirt",
+                    "Draper Dirt",
+                    listOf(SegmentSportGroup.RIDE),
+                    place = null,
+                    members = 1,
+                    roles = listOf(ClubRole.MEMBER),
+                ),
+                fakeClub(
+                    "did:plc:nordic",
+                    "Wasatch Nordic",
+                    listOf(SegmentSportGroup.NORDIC),
+                    visibility = ClubVisibility.PRIVATE,
+                    roles = null,
+                ),
+            )
+
+    val mosaics: ImmutableList<ClubMosaic>
+        get() =
+            listOfNotNull(
+                    ClubMosaic.of(COVER, fakeClubArea),
+                    ClubMosaic.of(COVER, null),
+                    ClubMosaic.of(null, fakeClubArea),
+                )
+                .toImmutableList()
+
+    private const val COVER = "https://example.com/club/lonepeak/cover.jpg"
+}
+
+object CreateClubSamples {
+    private val draper = PlaceView("Draper, Utah", 405_246_000, -1_118_638_000, fakeClubArea)
+
+    private fun form(name: String = "", handle: String = "") =
+        CreateClubState(
+            name = textFieldStateOf(name),
+            handle = textFieldStateOf(handle),
+            domain = ".clubs.example.com",
+            about = textFieldStateOf(),
+            placeQuery = textFieldStateOf(),
+            pinName = textFieldStateOf(),
+        )
+
+    /** Filled in: a name, its handle, two sports and a home found by search, ready to create. */
+    val filled: CreateClubState
+        get() =
+            form("Lone Peak Riders", "lone-peak-riders")
+                .copy(
+                    sports = persistentListOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN),
+                    home = draper,
+                    placeQuery = textFieldStateOf("draper"),
+                    places = persistentListOf(draper, PlaceView("Draper, Virginia", 371_540_000, -807_340_000)),
+                    placeAttribution = "© OpenStreetMap contributors",
+                )
+
+    /** Every state the form shows, each a getter so its text fields are new. */
+    val all: Map<String, CreateClubState>
+        get() =
+            mapOf(
+                "blank" to form(),
+                "filled" to filled,
+                "badHandle" to form("Lone Peak Riders", "Lone Peak!"),
+                "pin" to
+                    filled.copy(
+                        homeMode = HomeMode.Pin,
+                        home = null,
+                        pinLat = 405_200_000,
+                        pinLng = -1_118_600_000,
+                        pinName = textFieldStateOf("Corner Canyon"),
+                    ),
+                "noPlaceSearch" to
+                    filled.copy(placeSearchUnavailable = true, homeMode = HomeMode.Pin, home = null, places = persistentListOf()),
+                "creating" to filled.copy(creating = true),
+                "failed" to filled.copy(error = UiError(UiError.Kind.CreateClub, DataError.Network)),
+                "noHost" to form("Lone Peak Riders", "lone-peak-riders").copy(domain = null, hostUnavailable = true),
             )
 }

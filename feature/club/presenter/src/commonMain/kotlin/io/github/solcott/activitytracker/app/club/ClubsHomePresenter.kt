@@ -5,22 +5,45 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.toImmutableList
 
+/**
+ * The Clubs tab (clubs/club-page): the athlete's clubs, with their pending invites (opening the inbox the first time) and up to five public
+ * clubs near where their latest mapped activity started, so the tab never asks for the device's location. Invites and nearby clubs load
+ * beside the athlete's own and never hold them up: a failure there leaves them out.
+ */
 @CircuitInject(ClubsHomeScreen::class, SessionScope::class)
 @Composable
-fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository): ClubsHomeState {
+fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedRepository): ClubsHomeState {
     val reload = rememberReload()
-    // Retained, so coming back from a club shows the list at once; a retry reloads under it.
+    // Retained, so coming back from a club shows the tab at once; a retry reloads under it.
     val loaded = produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) { clubs.myClubsOutcome() }
-    val mine = loaded.data.orEmpty().toImmutableList()
-    return ClubsHomeState(content = loaded.mapContent { ClubsHomeContent(mine) }) { event ->
+    val invites = produceRetainedContentState<List<ClubInvite>?>(null, reload.key) { clubs.invitesOutcome() }
+    val near =
+        produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) {
+            outcomeFlow { feed.latestOwnStart()?.let { clubs.nearby(it) }.orEmpty() }
+        }
+    val mine = loaded.data.orEmpty()
+    val own = mine.mapTo(HashSet()) { it.did }
+    val content =
+        ClubsHomeContent(
+            clubs = mine.toImmutableList(),
+            invites = invites.data.orEmpty().toImmutableList(),
+            nearby = near.data.orEmpty().filter { it.did !in own }.toImmutableList(),
+        )
+    return ClubsHomeState(content = loaded.mapContent { content }) { event ->
         when (event) {
             is ClubsHomeEvent.Open -> navigator.goTo(ClubScreen(event.club))
+            ClubsHomeEvent.OpenInvites -> navigator.goTo(ClubInvitesScreen)
+            ClubsHomeEvent.Search -> navigator.goTo(ClubSearchScreen)
+            ClubsHomeEvent.Create -> navigator.goTo(CreateClubScreen)
             ClubsHomeEvent.Retry -> reload.retry()
         }
     }
