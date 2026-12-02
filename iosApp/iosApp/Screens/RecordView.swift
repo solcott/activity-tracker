@@ -1,63 +1,64 @@
+import MapKit
 import SwiftUI
 import UIKit
 
-/// Recording an activity (record/gps-recording), a grouped form over the states `RecordPresenter` publishes: a failed finish and the
-/// recording's notices first, then the elapsed time large with its figures in the athlete's units, then the type (outdoor types only, fixed
-/// once recording starts), the title, the description, the gear and who sees it, as the native forms draw them. The controls for the
-/// recording's status sit in a bar at the bottom, where a phone's thumb finds them mid-ride: Start; Pause; Resume, Finish & save and
-/// Discard, which asks first. Recording is Kotlin's (`ActivityRecorder`); this draws the state and sends events. Start without location
-/// access asks Core Location (`LocationAuthorization`) and sends the answer; a refused access says so, with Open Settings. What follows a
-/// rule is Kotlin's (`RecordTexts`), shared with the Compose screen.
+/// The sheet's three heights on the recording screen (DESIGN.md "Live capture"), as SwiftUI presentation detents.
+enum RecordSheetHeight: CaseIterable {
+    case down, middle, up
+
+    var detent: PresentationDetent {
+        switch self {
+        case .down: .height(150)
+        case .middle: .height(400)
+        case .up: .large
+        }
+    }
+}
+
+/// Recording an activity (record/record-screen-layout, record/gps-recording), over the states `RecordPresenter` publishes: the live map
+/// fills the screen, back, the sport and the GPS status float over its top and Recenter and the camera sit on its edge, and a sheet at
+/// three heights (presentation detents) holds the time, figures and controls, the controls kept at its bottom: Ready with the sport and
+/// Start (held while GPS searches, with Start without GPS); Pause and Finish; Resume and Finish; Finish asking Save ride, Keep going or
+/// Discard (which asks again). Save ride opens the Save step, the shared activity form (`ActivityFormSections`), whose back returns to
+/// the question. Recording is Kotlin's (`ActivityRecorder`); this draws the state and sends events. Start without location access asks Core
+/// Location (`LocationAuthorization`) and sends the answer. What follows a rule is Kotlin's (`RecordTexts`), shared with the Compose screen.
 struct RecordView: View {
     let state: RecordState
+    /// For a preview or snapshot, which can't show a presented sheet: the sheet drawn in place at this height. Nil presents the real one.
+    private let sheetInPlace: RecordSheetHeight?
+    /// Set for a preview or snapshot, which can't choose the simulator's own answer; nil reads Core Location's.
+    private let refusedOverride: Bool?
 
-    @State private var title: TextFieldModel
     @State private var location = LocationAuthorization()
     @State private var refused: Bool
     @State private var confirmingDiscard = false
-    /// Set for a preview or snapshot, which can't choose the simulator's own answer; nil reads Core Location's.
-    private let refusedOverride: Bool?
+    @State private var height: PresentationDetent
+    @State private var following = true
+    @State private var takingPhoto = false
     @Environment(\.stats) private var stats
     @Environment(\.scenePhase) private var scenePhase
 
-    init(state: RecordState, locationRefused: Bool? = nil) {
+    init(state: RecordState, sheet: RecordSheetHeight? = nil, locationRefused: Bool? = nil) {
         self.state = state
+        sheetInPlace = sheet
         refusedOverride = locationRefused
-        _title = State(initialValue: TextFieldModel(state.title))
         _refused = State(initialValue: locationRefused ?? false)
+        _height = State(initialValue: (sheet ?? .middle).detent)
     }
 
     var body: some View {
-        let texts = RecordTexts.shared
-        let enabled = !state.saving
-        Form {
-            FormErrorSection(state.error)
-            notices
-            Section { clock }
-            Section {
-                ActivityTypeRow(field: state.type, enabled: texts.typeChangeable(state: state), outdoorOnly: true)
-                ActivityTitleField(label: .fieldTitle, model: title, state: state.title)
-                    .disabled(!enabled)
+        Group {
+            if state.phase == .Save {
+                RecordSaveStep(state: state)
+            } else {
+                live
             }
-            ActivityDescriptionSection(state: state.about, enabled: enabled)
-            Section { GearFieldRow(field: state.gear, enabled: enabled) }
-            if let trim = state.trim {
-                Section {
-                    AppListRow(Text(.trimOffer), summary: trim.summary(units: stats.units).map { Text($0) }, icon: .trim) {
-                        send(RecordEvent.Trim.shared)
-                    }
-                    .disabled(!enabled)
-                }
-            }
-            ActivityPrivacySection(fields: state.visibility, enabled: enabled)
         }
-        .pageBar(edge: .bottom) { controls }
-        .pageTitle(Text(texts.title), back: { send(RecordEvent.Back.shared) })
-        .confirmationDialog(Text(texts.discardConfirm), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+        .confirmationDialog(Text(RecordTexts.shared.discardConfirm), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button(role: .destructive) {
                 send(RecordEvent.Discard.shared)
             } label: {
-                Text(texts.label(action: .Discard))
+                Text(RecordTexts.shared.label(action: .Discard, sport: state.type.selected.sport))
             }
         }
         .onAppear(perform: readAccess)
@@ -67,81 +68,102 @@ struct RecordView: View {
         }
     }
 
-    /// What the recording is or needs before it goes on: offered back after the app stopped, not saved on the device, location off.
-    @ViewBuilder private var notices: some View {
-        let texts = RecordTexts.shared
-        if state.recovered {
-            Section { Text(texts.recovered) }
-        }
-        if state.saveFailed {
-            FormErrorSection(texts.saveFailed)
-        }
-        if refused && !state.hasPermission {
-            Section {
-                Text(texts.locationOff)
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                } label: {
-                    Text(texts.openSettings)
+    private var shownHeight: RecordSheetHeight {
+        RecordSheetHeight.allCases.first { $0.detent == height } ?? .middle
+    }
+
+    private var live: some View {
+        RecordLiveMap(state: state, following: $following)
+            .ignoresSafeArea()
+            .overlay(alignment: .top) { topRow }
+            .overlay(alignment: .bottomTrailing) {
+                mapActions.padding(.trailing, 16).padding(.bottom, mapActionsBottom)
+            }
+            .overlay(alignment: .bottom) {
+                if let sheetInPlace {
+                    RecordSheet(state: state, height: sheetInPlace, perform: perform)
+                        .frame(height: inPlaceHeight(sheetInPlace))
+                        .background(.background, in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                        .shadow(color: .black.opacity(0.12), radius: 6, y: -1)
                 }
             }
-        }
-    }
-
-    /// The time recorded, large enough to read at arm's length, and the figures under it.
-    private var clock: some View {
-        VStack(spacing: 12) {
-            Text(RecordTexts.shared.elapsed(state: state))
-                .font(.system(size: 64, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(Text(.statTime))
-                .accessibilityValue(Text(RecordTexts.shared.elapsed(state: state)))
-            CardStats(stats: RecordTexts.shared.stats(state: state, units: stats.units))
-        }
-        .padding(.vertical, 8)
-    }
-
-    /// The controls for the recording's status, in Kotlin's order, sharing the bar's width; Finish & save, which ends the recording,
-    /// on a row of its own over the others. Progress takes their place while finishing.
-    private var controls: some View {
-        let all = RecordTexts.shared.controls(state: state)
-        let finish = all.first { $0.action == .Finish }
-        let others = all.filter { $0.action != .Finish }
-        return VStack(spacing: 12) {
-            if let finish { button(finish) }
-            HStack(spacing: 12) {
-                ForEach(others, id: \.action) { button($0) }
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: .constant(sheetInPlace == nil)) {
+                RecordSheet(state: state, height: shownHeight, perform: perform)
+                    .presentationDetents(Set(RecordSheetHeight.allCases.map(\.detent)), selection: $height)
+                    .presentationBackgroundInteraction(.enabled(upThrough: RecordSheetHeight.middle.detent))
+                    .presentationCornerRadius(28)
+                    .interactiveDismissDisabled()
+                    .sheet(isPresented: $takingPhoto) {
+                        CameraPicker { data in
+                            Task { await RecordCamera.handOff(data) { send(RecordEvent.PhotoTaken(photo: $0)) } }
+                        }
+                        .ignoresSafeArea()
+                    }
             }
+    }
+
+    private var mapActionsBottom: CGFloat {
+        inPlaceHeight(sheetInPlace ?? shownHeight) + 16
+    }
+
+    private func inPlaceHeight(_ height: RecordSheetHeight) -> CGFloat {
+        switch height {
+        case .down: 150
+        case .middle: 400
+        case .up: 620
         }
-        .disabled(state.saving)
-        // While finishing, the progress alone, where the controls were.
-        .opacity(state.saving ? 0 : 1)
-        .overlay {
-            if state.saving { AppProgress() }
+    }
+
+    /// Back, the sport (once recording) and the status pill, floating over the map's top edge.
+    private var topRow: some View {
+        HStack(spacing: 8) {
+            Button {
+                send(RecordEvent.Back.shared)
+            } label: {
+                Image(.back).font(.body.weight(.semibold)).frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .background(Color(.systemBackground), in: Circle())
+            .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+            .accessibilityLabel(Text(.actionBack))
+            if state.phase != .Ready {
+                Text(LabelText.shared.activityType(type: state.type.selected))
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+                    .background(Color(.systemBackground), in: Capsule())
+                    .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+            }
+            Spacer()
+            StatusPill { GpsStatus(GpsGlyph(state.signal)) }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.top, 8)
     }
 
-    @ViewBuilder private func button(_ control: RecordControl) -> some View {
-        Group {
-            if control.action == .Discard {
-                AppSecondaryButton(control.label, wide: true) { perform(control.action) }
-            } else {
-                AppButton(control.label, wide: true) { perform(control.action) }
+    /// Recenter, while the athlete has moved the map, and the camera, round on the map's trailing edge above the sheet.
+    @ViewBuilder private var mapActions: some View {
+        VStack(spacing: 12) {
+            if !following {
+                MapRoundButton(symbol: "location.fill", label: Text(RecordTexts.shared.recenter)) { following = true }
+            }
+            if state.phase == .Recording || state.phase == .Paused {
+                MapRoundButton(
+                    symbol: "camera.fill", label: Text(state.photosFull ? RecordTexts.shared.photosFull : RecordTexts.shared.takePhoto)
+                ) {
+                    takingPhoto = true
+                }
+                .disabled(!state.canTakePhoto || !UIImagePickerController.isSourceTypeAvailable(.camera))
             }
         }
-        .disabled(!state.enabled(action: control.action))
     }
 
     private func perform(_ action: RecordAction) {
         switch action {
-        case .Start:
+        case .Start, .StartWithoutGps:
             if state.hasPermission {
-                send(RecordEvent.Start.shared)
+                send(action == .Start ? RecordEvent.Start.shared : RecordEvent.StartWithoutGps.shared)
             } else {
                 Task {
                     let granted = await location.request()
@@ -152,7 +174,10 @@ struct RecordView: View {
         case .Pause: send(RecordEvent.Pause.shared)
         case .Resume: send(RecordEvent.Resume.shared)
         case .Finish: send(RecordEvent.Finish.shared)
+        case .SaveRide: send(RecordEvent.SaveRide.shared)
+        case .KeepGoing: send(RecordEvent.KeepGoing.shared)
         case .Discard: confirmingDiscard = true
+        case .Save: send(RecordEvent.Save.shared)
         }
     }
 
@@ -165,18 +190,359 @@ struct RecordView: View {
     }
 }
 
+extension GpsGlyph {
+    /// The glyph for Kotlin's signal.
+    init(_ signal: GpsSignal) {
+        switch signal {
+        case .Searching: self = .searching
+        case .Weak: self = .weak
+        case .Good: self = .good
+        case .Lost: self = .lost
+        }
+    }
+}
+
+/// A 48-point round button on the map, on the regular material so it reads over any map.
+private struct MapRoundButton: View {
+    let symbol: String
+    let label: Text
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 48, height: 48)
+        }
+        .buttonStyle(.plain)
+        .background(Color(.systemBackground), in: Circle())
+        .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+        .accessibilityLabel(label)
+    }
+}
+
+/// What the sheet holds at each height, its controls kept at its bottom.
+private struct RecordSheet: View {
+    let state: RecordState
+    let height: RecordSheetHeight
+    let perform: (RecordAction) -> Void
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let texts = RecordTexts.shared
+        VStack(spacing: 0) {
+            if height != .down {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        notices
+                        switch state.phase {
+                        case .Ready: ready
+                        case .Finishing: finishing
+                        default:
+                            timer
+                            CardStats(stats: texts.stats(state: state, units: stats.units))
+                            if height == .up {
+                                RecordTiles(state: state)
+                                RecordLaps(state: state)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 20)
+                }
+            }
+            controls
+        }
+    }
+
+    /// Said in words: the signal turning weak or lost, a recording offered back, a save that failed, a photo just taken.
+    @ViewBuilder private var notices: some View {
+        let texts = RecordTexts.shared
+        if let notice = texts.signalNotice(state: state) {
+            Text(notice)
+                .font(.subheadline)
+                .foregroundStyle(state.signal == .Lost ? Color.error : .secondary)
+        }
+        if state.recovered { Text(texts.recovered).font(.subheadline) }
+        if state.saveFailed { ErrorMessage(texts.saveFailed) }
+        if let taken = state.photoJustTaken {
+            HStack {
+                Text(texts.photoTaken).font(.subheadline)
+                Spacer()
+                AppTextButton(texts.undo) { state.eventSink(RecordEvent.UndoPhoto.shared) }
+            }
+            .task(id: taken) {
+                try? await Task.sleep(for: .seconds(4))
+                state.eventSink(RecordEvent.PhotoNoticeShown.shared)
+            }
+        }
+    }
+
+    private var timer: some View {
+        VStack(spacing: 2) {
+            Text(RecordTexts.shared.elapsed(state: state))
+                .font(.system(size: 60, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text(RecordTexts.shared.timeLabel).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var ready: some View {
+        ActivityTypeRow(field: state.type, enabled: RecordTexts.shared.typeChangeable(state: state), outdoorOnly: true)
+        if state.signal.searching {
+            Text(RecordTexts.shared.waitingForGps).font(.subheadline).foregroundStyle(.secondary)
+        }
+        if !state.hasPermission {
+            Text(RecordTexts.shared.locationOff).font(.subheadline)
+        }
+    }
+
+    @ViewBuilder private var finishing: some View {
+        let texts = RecordTexts.shared
+        Text(texts.finishQuestion).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+        CardStats(stats: texts.finishSummary(state: state, units: stats.units))
+        if let photos = texts.photosTaken(state: state) { Text(photos).font(.subheadline) }
+        if let trim = state.trim {
+            AppListRow(Text(.trimOffer), summary: trim.summary(units: stats.units).map { Text($0) }, icon: .trim) {
+                state.eventSink(RecordEvent.Trim.shared)
+            }
+        }
+        if let error = state.error { ErrorMessage(error) }
+    }
+
+    /// Pulled down, the time and distance with the main control; otherwise every control for the phase, the main one filled, with Lap
+    /// first while recording with the sheet up.
+    private var controls: some View {
+        let texts = RecordTexts.shared
+        return HStack(spacing: 12) {
+            if height == .down {
+                Text(texts.brief(state: state, units: stats.units)).font(.title3.weight(.semibold)).monospacedDigit()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let main = texts.mainControl(state: state) { button(main) }
+            } else if state.phase == .Finishing {
+                // Three answers don't fit a row: Save ride on its own, the other two under it.
+                let controls = texts.controls(state: state)
+                VStack(spacing: 12) {
+                    if let first = controls.first { button(first) }
+                    HStack(spacing: 12) { ForEach(controls.dropFirst(), id: \.action) { button($0) } }
+                }
+            } else {
+                if height == .up && state.phase == .Recording {
+                    AppSecondaryButton(texts.lapLabel, wide: true) { state.eventSink(RecordEvent.Lap.shared) }
+                }
+                ForEach(texts.controls(state: state), id: \.action) { button($0) }
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        .disabled(state.saving)
+    }
+
+    @ViewBuilder private func button(_ control: RecordControl) -> some View {
+        Group {
+            if control.filled {
+                AppButton(control.label, wide: true) { perform(control.action) }
+            } else {
+                AppSecondaryButton(control.label, wide: true) { perform(control.action) }
+            }
+        }
+        .disabled(!state.enabled(action: control.action))
+    }
+}
+
+/// Six figure tiles, each choosing its figure from a menu, kept per sport on the device.
+private struct RecordTiles: View {
+    let state: RecordState
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let texts = RecordTexts.shared
+        let kinds = state.tiles.elements(as: FigureTile.self).map(\.kind)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(kinds.indices, id: \.self) { index in
+                let figure = texts.tile(kind: kinds[index], state: state, units: stats.units)
+                Menu {
+                    ForEach(texts.tileChoices, id: \.kind) { choice in
+                        Button {
+                            state.eventSink(RecordEvent.ChooseTile(index: Int32(index), kind: choice.kind))
+                        } label: {
+                            Text(texts.tileLabel(kind: choice.kind, sport: state.type.selected.sport))
+                        }
+                    }
+                } label: {
+                    StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// The laps, newest first, the current one marked.
+private struct RecordLaps: View {
+    let state: RecordState
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let laps = state.laps.elements(as: LapRow.self)
+        if !laps.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(RecordTexts.shared.lapsTitle).font(.headline)
+                ForEach(laps, id: \.number) { lap in
+                    let text = RecordTexts.shared.lap(row: lap, units: stats.units)
+                    HStack {
+                        Text(text.label).fontWeight(lap.current ? .semibold : .regular)
+                        Spacer()
+                        Text(text.value).monospacedDigit()
+                    }
+                    Divider()
+                }
+            }
+        }
+    }
+}
+
+/// The live map: MapKit following the athlete with the route from its start and pins where photos were taken, or the route sketched in
+/// previews and snapshots (`\.liveMaps`). A drag stops the following until Recenter.
+private struct RecordLiveMap: View {
+    let state: RecordState
+    @Binding var following: Bool
+    @Environment(\.liveMaps) private var liveMaps
+    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+
+    var body: some View {
+        if liveMaps {
+            let lines = state.route?.pieces.elements(as: MapLine.self).map(Self.coordinates) ?? []
+            let pins = state.photoMarks.elements(as: PhotoMark.self)
+            Map(position: $camera) {
+                UserAnnotation()
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                }
+                if let start = state.route?.start {
+                    Annotation("", coordinate: Self.coordinate(start), anchor: .center) {
+                        RouteMarkerDot(fill: RouteMarkerStyle.startColor, ring: .white)
+                    }
+                    .annotationTitles(.hidden)
+                }
+                ForEach(pins, id: \.id) { pin in
+                    Annotation("", coordinate: Self.coordinate(pin.at), anchor: .center) {
+                        RouteMarkerDot(fill: Color("AccentColor"), ring: .white)
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+            .mapStyle(.standard(pointsOfInterest: .excludingAll))
+            .mapControlVisibility(.hidden)
+            .onMapCameraChange(frequency: .onEnd) {
+                // The camera leaves the athlete only when they move it.
+                if !camera.followsUserLocation { following = false }
+            }
+            .onChange(of: following) { _, now in
+                if now { withAnimation { camera = .userLocation(fallback: .automatic) } }
+            }
+        } else {
+            RouteSketch { size in state.route?.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
+        }
+    }
+
+    private static func coordinates(_ line: MapLine) -> [CLLocationCoordinate2D] {
+        line.points.elements(as: GeoPoint.self).map(coordinate)
+    }
+
+    private static func coordinate(_ point: GeoPoint) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
+    }
+}
+
+/// The Save step: the shared activity form for the recording, Save in the bar, its back returning to the Finish question.
+private struct RecordSaveStep: View {
+    let state: RecordState
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let texts = RecordTexts.shared
+        Form {
+            FormErrorSection(state.error)
+            ActivityFormSections(
+                title: state.title, titleHint: nil, details: state.details,
+                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected)),
+                figures: texts.finishSummary(state: state, units: stats.units), gear: state.gear, visibility: state.visibility,
+                enabled: !state.saving
+            ) {
+                if let route = state.route { RouteMapView(map: route, height: 200) }
+            } more: {
+                EmptyView()
+            }
+            if state.saving { FormProgressSection() }
+        }
+        .pageTitle(Text(texts.saveStepTitle), back: { state.eventSink(RecordEvent.Back.shared) }) {
+            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.enabled(action: .Save)) {
+                state.eventSink(RecordEvent.Save.shared)
+            }
+        }
+    }
+}
+
+/// The camera, for a photo taken while recording.
+private struct CameraPicker: UIViewControllerRepresentable {
+    let taken: (Data) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        private let parent: CameraPicker
+
+        init(_ parent: CameraPicker) { self.parent = parent }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
+            if let image = info[.originalImage] as? UIImage, let data = image.jpegData(compressionQuality: 0.95) { parent.taken(data) }
+            parent.dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+
+/// A photo the camera took, handed to the photo compression (`PhotoPick`) as a picked one is, so it's kept as WebP with no metadata
+/// before the recording keeps it.
+enum RecordCamera {
+    static func handOff(_ data: Data, pick: PhotoPick = .app, send: (PickedPhoto) -> Void) async {
+        await pick.pick({ data }, send: send)
+    }
+}
+
 #if DEBUG
     #Preview("Record") {
-        SamplePages(Samples.record) { state in NavigationStack { RecordView(state: state) } }
+        SamplePages(Samples.record) { state in NavigationStack { RecordView(state: state, sheet: .middle) } }
     }
 
     #Preview("Record, beyond these") {
-        SamplePages(Samples.recordVariants) { state in NavigationStack { RecordView(state: state) } }
+        SamplePages(Samples.recordVariants) { state in NavigationStack { RecordView(state: state, sheet: .middle) } }
     }
 
-    #Preview("Record, location off") {
-        if let state = Samples.recordVariants["noPermission"] {
-            NavigationStack { RecordView(state: state, locationRefused: true) }
-        }
+    #Preview("Record, sheet down") {
+        if let state = Samples.record["recording"] { NavigationStack { RecordView(state: state, sheet: .down) } }
+    }
+
+    #Preview("Record, sheet up") {
+        if let state = Samples.record["laps"] { NavigationStack { RecordView(state: state, sheet: .up) } }
     }
 #endif
