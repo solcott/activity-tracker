@@ -7,6 +7,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.identity.HandleNotFoundException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.clubs.ClubSignIns
 import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.dataresult.DataError
 import io.ktor.http.decodeURLQueryComponent
@@ -27,6 +28,7 @@ fun interface AuthBrowser {
 class AuthCoordinator(
     private val auth: AuthRepository,
     private val browser: AuthBrowser,
+    private val clubSignIns: ClubSignIns,
     logger: Logger,
 ) {
     @Immutable
@@ -73,7 +75,12 @@ class AuthCoordinator(
             }
     }
 
+    /** Completes the sign-in [params] come back from: a club's (clubs/club-hosting) goes to [ClubSignIns], leaving the account's status. */
     suspend fun handleRedirect(params: Map<String, String>) {
+        if (clubSignIns.owns(params["state"])) {
+            clubSignIns.complete(params)
+            return
+        }
         status.value = Status.Completing
         runSuspendCatching {
             auth.completeSignIn(params)

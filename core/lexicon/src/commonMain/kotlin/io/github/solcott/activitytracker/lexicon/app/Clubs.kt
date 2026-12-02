@@ -62,6 +62,9 @@ object ClubRole {
     const val MEMBER = "member"
     /** The AppView's reader role: never shown as a member. */
     const val APP = "app"
+
+    /** The roles that open Manage club. */
+    val MANAGERS: Set<String> = setOf(OWNER, ADMIN, MODERATOR)
 }
 
 /** `app.activitytracker.club.defs#place`: a club's home, rounded to about 1 km. */

@@ -211,6 +211,19 @@ object CancelJoinRequest {
     val method = XrpcProcedure(Nsid.ATGRP_CANCEL_JOIN_REQUEST, Input.serializer(), JsonObject.serializer())
 }
 
+/**
+ * `org.atgrp.internal.deleteGroup`, group-host 0.8.0's own method (not in the `org.atgrp` spec), with the caller's service auth: deletes
+ * the group's account, repo, spaces and the host's state about it, and tombstones its `did:plc` when no steward holds a recovery key. Needs
+ * `group.configure`; anyone else is refused `Forbidden`. Members' own records in its spaces stay on their PDSes.
+ */
+object DeleteGroup {
+    @Serializable data class Input(val group: Did)
+
+    @Serializable data class Output(val tombstoned: Boolean? = null)
+
+    val method = XrpcProcedure(Nsid.ATGRP_DELETE_GROUP, Input.serializer(), Output.serializer())
+}
+
 /** `org.atgrp.leaveGroup`, with the caller's service auth: deletes their membership. The caller deletes their own confirmation. */
 object LeaveGroup {
     @Serializable data class Input(val group: Did)

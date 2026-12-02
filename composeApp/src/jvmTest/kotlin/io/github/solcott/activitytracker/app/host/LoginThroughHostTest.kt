@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
@@ -73,7 +74,7 @@ class LoginThroughHostTest {
     private val store = RoomOAuthStore(db, Clock.System, InMemorySecretCipher(), Logger)
     private val manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
     private val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
-    private val presenter = LoginPresenter(AuthCoordinator(auth, AuthBrowser {}, Logger), auth, recorder)
+    private val presenter = LoginPresenter(AuthCoordinator(auth, AuthBrowser {}, testClubSignIns(db, http, config), Logger), auth, recorder)
 
     /** As the app graph's generated factory answers: the sign-in presenter for the sign-in screen, nothing for any other. */
     private val factories = setOf(Presenter.Factory { screen, _, _ -> presenter.takeIf { screen == LoginScreen } })

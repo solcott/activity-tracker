@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
@@ -82,7 +83,11 @@ class LoginPresenterTest {
             )
         manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
         auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
-        return LoginPresenter(AuthCoordinator(auth, AuthBrowser { opened += it }, Logger), auth, recorder)
+        return LoginPresenter(
+            AuthCoordinator(auth, AuthBrowser { opened += it }, testClubSignIns(db, http, config), Logger),
+            auth,
+            recorder,
+        )
     }
 
     /** Alice was signed in, and her refresh was refused. */

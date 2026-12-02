@@ -45,8 +45,11 @@ class OAuthClient(
 ) {
     private val proofs = DpopProofs(clock)
 
-    /** Starts sign-in for a handle or DID. Open [AuthorizationRequest.authorizeUrl] in a browser. */
-    suspend fun startAuthorization(identifier: String): AuthorizationRequest {
+    /**
+     * Starts sign-in for a handle or DID, asking for [scope] (the app's own by default; a club's account asks for the club scope). Open
+     * [AuthorizationRequest.authorizeUrl] in a browser.
+     */
+    suspend fun startAuthorization(identifier: String, scope: String = config.scope): AuthorizationRequest {
         val account = identity.resolve(identifier)
         val server = authorizationServerFor(account.pdsUrl)
 
@@ -59,7 +62,7 @@ class OAuthClient(
             append("client_id", config.clientId)
             append("response_type", "code")
             append("redirect_uri", config.redirectUri)
-            append("scope", config.scope)
+            append("scope", scope)
             append("state", state)
             append("code_challenge", challenge)
             append("code_challenge_method", "S256")

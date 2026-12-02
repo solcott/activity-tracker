@@ -9,9 +9,12 @@ import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
@@ -29,7 +32,9 @@ import io.ktor.http.headersOf
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -50,6 +55,11 @@ class ClubRepositoryTest {
 
     /** Methods the host refuses with a 500 until cleared, as (method, collection or "") pairs. */
     private val failing = mutableSetOf<Pair<String, String>>()
+
+    /** Calls (method, collection; "" for any) the host refuses with the named error. */
+    private val failingWith = mutableMapOf<Pair<String, String>, String>()
+
+    private val bob = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), "Bob")
     private var joinAnswer = """{"status":"admitted","membership":{"uri":"at://did:plc:club/org.atgrp.membership/x","cid":"bafy"}}"""
     private var joinRequests = """{"requests":[{"member":"$appView","createdAt":"2026-12-01T10:00:00Z"}]}"""
 
@@ -71,12 +81,12 @@ class ClubRepositoryTest {
 
     private val http = HttpClient(MockEngine { request -> handle(request) }) { expectSuccess = false }
 
+    @Suppress("LongMethod") // One fake answering the PDS, the host and the AppView, a branch per call the repository makes.
     private fun MockRequestHandleScope.handle(request: HttpRequestData) = run {
         val host = request.url.host
         val path = request.url.encodedPath
         val method = path.removePrefix("/xrpc/")
-        val body =
-            (request.body as? TextContent)?.text ?: (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString().orEmpty()
+        val body = bodyOf(request)
         calls += Triple(host, method, body.ifEmpty { request.url.encodedQuery })
         val collection =
             body
@@ -84,6 +94,7 @@ class ClubRepositoryTest {
                 ?.let { AtJson.parseToJsonElement(it).jsonObject["collection"]?.jsonPrimitive?.content }
                 .orEmpty()
         when {
+            refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
             (method to collection) in failing || (method to "") in failing ->
                 json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
             host == "plc.test" && request.url.encodedPath.contains(alice.value) ->
@@ -125,12 +136,23 @@ class ClubRepositoryTest {
                 )
             method == "com.atproto.space.createSpace" -> json("""{"space":"at:space/${club.value}/${Nsid.SPACE_CLUB}/self"}""")
             method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafy"}""")
+            method == "com.atproto.repo.uploadBlob" ->
+                json("""{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiclubphoto"},"mimeType":"image/jpeg","size":3}}""")
             method == "org.atgrp.listJoinRequests" -> json(joinRequests)
             method == "org.atgrp.requestJoin" -> json(joinAnswer)
             method in inboxMethods -> inbox(method)
             else -> json("{}")
         }
     }
+
+    private fun bodyOf(request: HttpRequestData) =
+        (request.body as? TextContent)?.text ?: (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString().orEmpty()
+
+    private fun refusal(method: String, collection: String) = failingWith[method to collection] ?: failingWith[method to ""]
+
+    /** The host refusing with [error]: a 404 for a `…NotFound`, else a 400. */
+    private fun MockRequestHandleScope.refused(error: String) =
+        json("""{"error":"$error"}""", if (error.endsWith("NotFound")) HttpStatusCode.NotFound else HttpStatusCode.BadRequest)
 
     private val inboxMethods =
         setOf(
@@ -239,6 +261,18 @@ class ClubRepositoryTest {
     }
 
     @Test
+    fun photosAreUploadedAsTheClubAndNamedByItsRecords() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft.copy(avatar = byteArrayOf(1, 2, 3), cover = byteArrayOf(4, 5, 6)))
+        val uploads = calls.filter { it.second == "com.atproto.repo.uploadBlob" }
+        assertEquals(listOf("host.test", "host.test"), uploads.map { it.first }, "both uploaded to the club's host")
+        val about = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_ABOUT in it.third }.third
+        assertTrue("bafkreiclubphoto" in about, about)
+        val profile = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertTrue("\"cover\"" in profile && "bafkreiclubphoto" in profile, profile)
+    }
+
+    @Test
     fun aFailedCreateRetriesTheSameClub() = runTest {
         val repository = repository()
         failing += "com.atproto.space.putRecord" to Nsid.CLUB_PROFILE
@@ -278,14 +312,114 @@ class ClubRepositoryTest {
     }
 
     @Test
+    fun deletingTheClubAsksItsHostThenForgetsItHere() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        repository.invite(club, bob, "Come ride")
+        repository.delete(club)
+        assertTrue(calls.any { it.first == "host.test" && it.second == Nsid.ATGRP_DELETE_GROUP && club.value in it.third })
+        assertFalse(repository.canActAs(club), "the session as the club goes with it")
+        assertEquals(emptyList(), repository.sentInvites(club))
+    }
+
+    @Test
+    fun aRefusedDeleteKeepsTheClubAsItWas() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        val sent = repository.invite(club, bob, "Come ride")
+        failingWith[Nsid.ATGRP_DELETE_GROUP to ""] = "Forbidden"
+        assertFails { repository.delete(club) }
+        assertTrue(repository.canActAs(club))
+        assertEquals(listOf(sent), repository.sentInvites(club))
+    }
+
+    @Test
     fun invitesGoIntoTheInviteesInboxAsTheClub() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)
-        val uri = repository.invite(club, Did("did:plc:bob"), "Come ride")
+        val uri = repository.invite(club, bob.did, "Come ride")
         assertTrue(uri.startsWith("at:space/did:plc:bob/${Nsid.ATGRP_INBOX}/self/${club.value}/${Nsid.ATGRP_INVITE}/"), uri)
         val put = AtJson.parseToJsonElement(calls.last { it.second == "com.atproto.space.putRecord" }.third).jsonObject
         assertEquals(club.value, put.str("repo"))
         assertEquals("host.test", calls.last { it.second == "com.atproto.space.putRecord" }.first)
+    }
+
+    @Test
+    fun anInviteeWithNoInboxIsToldToOpenClubsFirst() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_INVITE] = "SpaceNotFound"
+        assertFailsWith<ClubInboxMissingException> { repository.invite(club, bob, "Come ride") }
+        assertEquals(emptyList(), repository.sentInvites(club), "nothing remembered for an invite never written")
+    }
+
+    @Test
+    fun aSentInviteIsRememberedUntilRevoked() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        val sent = repository.invite(club, bob, "Come ride")
+        assertEquals(listOf(sent), repository.sentInvites(club))
+        repository.revokeInvite(club, sent)
+        val delete = calls.last { it.second == "com.atproto.space.deleteRecord" }
+        assertEquals("host.test", delete.first, "deleted as the club")
+        assertTrue(sent.rkey in delete.third && Nsid.ATGRP_INBOX in delete.third, delete.third)
+        assertEquals(emptyList(), repository.sentInvites(club))
+    }
+
+    @Test
+    fun aHandOverMakesTheNewOwnerBeforeTheCallerStepsDown() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        repository.handOver(club, ClubMemberView(bob, listOf(ClubRole.MEMBER)), stayAdmin = true, owners = 1)
+        val memberships = puts("host.test").filter { it.first == Nsid.ATGRP_MEMBERSHIP }.map { it.second }
+        assertEquals(listOf("did:plc:bob", alice.value), memberships, "Bob is owner before Alice steps down")
+        val alices = calls.last { it.second == "com.atproto.space.putRecord" && alice.value in it.third }.third
+        assertTrue("\"admin\"" in alices && "\"owner\"" !in alices, alices)
+        assertFalse(sessions.has(club), "the session as the club goes last")
+    }
+
+    @Test
+    fun aFailedPromotionLeavesTheCallerOwner() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        failing += "com.atproto.space.putRecord" to Nsid.ATGRP_MEMBERSHIP
+        assertFailsWith<XrpcException> {
+            repository.handOver(club, ClubMemberView(bob, listOf(ClubRole.MEMBER)), stayAdmin = false, owners = 1)
+        }
+        assertTrue(calls.none { it.second == "com.atproto.space.deleteRecord" }, "Alice wasn't removed")
+        assertTrue(sessions.has(club), "and keeps her session")
+    }
+
+    @Test
+    fun aFourthOwnerIsRefused() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        assertFailsWith<ClubHandOverRefusedException> {
+            repository.handOver(club, ClubMemberView(bob, listOf(ClubRole.MEMBER)), stayAdmin = true, owners = 3)
+        }
+        assertTrue(puts("host.test").isEmpty(), "nothing written")
+    }
+
+    @Test
+    fun theLastOwnerCantLeave() = runTest {
+        val repository = repository()
+        assertFailsWith<ClubHandOverRefusedException> { repository.refuseLastOwnerLeaving(owners = 1, isOwner = true) }
+        repository.refuseLastOwnerLeaving(owners = 2, isOwner = true)
+        repository.refuseLastOwnerLeaving(owners = 1, isOwner = false)
+    }
+
+    @Test
+    fun aRequestIsRememberedUntilCancelledAndAGoneOneCountsAsCancelled() = runTest {
+        val repository = repository()
+        joinAnswer = """{"status":"pending","request":{"member":"${alice.value}","createdAt":"2026-12-01T10:00:00Z"}}"""
+        repository.requestJoin(club)
+        assertTrue(repository.hasRequested(club))
+        failingWith["org.atgrp.cancelJoinRequest" to ""] = "RequestNotFound"
+        repository.cancelJoinRequest(club)
+        assertFalse(repository.hasRequested(club), "a denied request counts as cancelled")
     }
 
     @Test

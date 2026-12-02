@@ -267,6 +267,9 @@ object Nsid {
     const val ATGRP_REQUEST_JOIN = "org.atgrp.requestJoin"
     const val ATGRP_CANCEL_JOIN_REQUEST = "org.atgrp.cancelJoinRequest"
     const val ATGRP_LEAVE_GROUP = "org.atgrp.leaveGroup"
+
+    /** group-host's own delete (not in the `org.atgrp` spec), which its console uses (`atgrp.DeleteGroup`). */
+    const val ATGRP_DELETE_GROUP = "org.atgrp.internal.deleteGroup"
     const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
     const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
     const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"
