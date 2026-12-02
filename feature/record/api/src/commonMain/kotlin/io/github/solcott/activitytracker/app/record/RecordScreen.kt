@@ -147,7 +147,11 @@ data class RecordState(
 }
 
 sealed interface RecordEvent {
-    data class PermissionResult(val granted: Boolean) : RecordEvent
+    /**
+     * The athlete's answer to the location prompt that Start ([withoutGps] false) or Start without GPS asked for: once granted, that start
+     * goes ahead, Start as soon as there's a fix.
+     */
+    data class PermissionResult(val granted: Boolean, val withoutGps: Boolean = false) : RecordEvent
 
     /** Starts recording, once there's a fix. */
     data object Start : RecordEvent

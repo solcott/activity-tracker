@@ -88,6 +88,7 @@ fun RecordPresenter(
     var finishing by rememberRetained { mutableStateOf(false) }
     var saveStep by rememberRetained { mutableStateOf(false) }
     var photoJustTaken by rememberRetained { mutableStateOf<Long?>(null) }
+    var startOnFix by rememberRetained { mutableStateOf(false) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(RecordEvent.Save)
     // GPS recording: indoor types are for manual entry and import.
@@ -139,6 +140,19 @@ fun RecordPresenter(
         if (recording.status == RecordingState.Status.Idle && hasPermission) recorder.watch()
     }
 
+    val signal = GpsSignal.of(lastFix, now)
+
+    // A Start that asked for access starts once the first fix comes in.
+    LaunchedEffect(startOnFix, signal.searching, recording.status) {
+        if (!startOnFix) return@LaunchedEffect
+        if (recording.status != RecordingState.Status.Idle) {
+            startOnFix = false
+        } else if (!signal.searching) {
+            startOnFix = false
+            recorder.start(did.value)
+        }
+    }
+
     // The clock ticks for the time and for the signal, whose fix ages between positions.
     LaunchedEffect(Unit) {
         while (true) {
@@ -150,7 +164,6 @@ fun RecordPresenter(
     // The route so far, keyed by the recording so a new point doesn't frame the map again.
     val routeKey = recording.startedAt?.let { "recording:${it.toEpochMilliseconds()}" }
     val route = remember(track, routeKey) { if (track.size < 2) null else RouteMap.of(TrackMath.encodePolyline(track), key = routeKey) }
-    val signal = GpsSignal.of(lastFix, now)
     val laps = recording.lapTotals(now)
     val current = laps.lastOrNull()
 
@@ -229,6 +242,10 @@ fun RecordPresenter(
         when (event) {
             is RecordEvent.PermissionResult -> {
                 hasPermission = event.granted
+                // The start that asked goes ahead: without GPS now, Start once there's a fix.
+                if (event.granted) {
+                    if (event.withoutGps) recorder.start(did.value) else startOnFix = true
+                }
             }
 
             RecordEvent.Start -> {

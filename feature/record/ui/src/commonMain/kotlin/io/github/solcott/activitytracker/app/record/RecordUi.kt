@@ -74,12 +74,19 @@ fun RecordUi(state: RecordState, modifier: Modifier = Modifier) {
  */
 @Composable
 fun RecordLayout(state: RecordState, modifier: Modifier = Modifier, sheet: MapSheetDetent = MapSheetDetent.Middle) {
-    val requestPermission = rememberLocationPermissionRequest { state.eventSink(RecordEvent.PermissionResult(it)) }
+    // Which start asked for access, so the answer starts it.
+    var askedWithoutGps by remember { mutableStateOf(false) }
+    val askPermission = rememberLocationPermissionRequest { state.eventSink(RecordEvent.PermissionResult(it, askedWithoutGps)) }
+    val requestPermission = { withoutGps: Boolean ->
+        askedWithoutGps = withoutGps
+        askPermission()
+    }
     var confirmingDiscard by remember { mutableStateOf(false) }
     val send: (RecordAction) -> Unit = { action ->
         when (action) {
-            RecordAction.Start -> if (state.hasPermission) state.eventSink(RecordEvent.Start) else requestPermission()
-            RecordAction.StartWithoutGps -> if (state.hasPermission) state.eventSink(RecordEvent.StartWithoutGps) else requestPermission()
+            RecordAction.Start -> if (state.hasPermission) state.eventSink(RecordEvent.Start) else requestPermission(false)
+            RecordAction.StartWithoutGps ->
+                if (state.hasPermission) state.eventSink(RecordEvent.StartWithoutGps) else requestPermission(true)
             RecordAction.Pause -> state.eventSink(RecordEvent.Pause)
             RecordAction.Resume -> state.eventSink(RecordEvent.Resume)
             RecordAction.Finish -> state.eventSink(RecordEvent.Finish)

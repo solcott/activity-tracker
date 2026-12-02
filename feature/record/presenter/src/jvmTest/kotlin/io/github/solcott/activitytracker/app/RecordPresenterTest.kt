@@ -181,6 +181,52 @@ class RecordPresenterTest {
         )
     }
 
+    /** Before the athlete has answered the location prompt. */
+    private val unasked =
+        object : LocationTracker {
+            override fun hasPermission() = false
+
+            override fun updates(): Flow<LocationSample> = emptyFlow()
+        }
+
+    private fun presenterUnasked(recorder: ActivityRecorder, repos: SessionTestFixture.Repos): @Composable () -> RecordState = {
+        RecordPresenter(
+            FakeNavigator(RecordScreen),
+            recorder,
+            unasked,
+            repos.activities,
+            repos.typeChoices,
+            repos.gearChoices,
+            repos.defaults,
+            Clock.System,
+            repos.profiles,
+            TrimDrafts(),
+            repos.figureTiles,
+            repos.recentTypes,
+        )
+    }
+
+    @Test
+    fun grantingAccessForStartWithoutGpsStartsRecording() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal(), samples = emptyList()), repos)) {
+            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = true, withoutGps = true))
+            awaitUntil { it.status == RecordingState.Status.Recording }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun grantingAccessForStartStartsOnceThereIsAFix() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenterUnasked(recorder(InMemoryRecordingJournal()), repos)) {
+            awaitUntil { !it.hasPermission }.eventSink(RecordEvent.PermissionResult(granted = true))
+            // The recorder's tracker gives its fixes once watching starts, and Start goes ahead on the first.
+            awaitUntil { it.status == RecordingState.Status.Recording }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun aRefusedFinishKeepsTheRecording() = runTest {
         // A session signed in before the space: scope can't write the recording's track, so publishing is refused up front.

@@ -168,7 +168,7 @@ struct RecordView: View {
                 Task {
                     let granted = await location.request()
                     refused = refusedOverride ?? location.refused
-                    send(RecordEvent.PermissionResult(granted: granted))
+                    send(RecordEvent.PermissionResult(granted: granted, withoutGps: action == .StartWithoutGps))
                 }
             }
         case .Pause: send(RecordEvent.Pause.shared)
