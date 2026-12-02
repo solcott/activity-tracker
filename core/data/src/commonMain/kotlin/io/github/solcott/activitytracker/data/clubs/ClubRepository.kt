@@ -240,15 +240,22 @@ class ClubRepository(
     /** The athlete's pending invites, newest first ([invites]). */
     fun invitesOutcome(): Flow<Outcome<List<ClubInvite>>> = outcomeFlow { invites() }
 
+    /** The athlete's pending and declined invites, newest first, as the Inbox lists them ([inbox]). */
+    fun inboxOutcome(): Flow<Outcome<ClubInvites>> = outcomeFlow { inbox() }
+
+    /** The athlete's pending invites, newest first: those in [inbox] they haven't declined. */
+    suspend fun invites(): List<ClubInvite> = inbox().pending
+
     /**
-     * The invites in the athlete's inbox (clubs/club-invites): each writer's `org.atgrp.invite`s, leaving out lapsed ones and those from
-     * clubs the AppView doesn't serve them (blocked, or gone). An inbox that doesn't exist yet is made, so the first visit to Clubs leaves
-     * one for clubs to write to, and has no invites.
+     * The invites in the athlete's inbox (clubs/club-invites): each writer's `org.atgrp.invite`s, leaving out lapsed ones, accepted ones
+     * and those from clubs the AppView doesn't serve them (blocked, or gone), split into pending and declined. An inbox that doesn't exist
+     * yet is made, so the first visit to Clubs or the Inbox leaves one for clubs to write to, and has no invites.
      */
-    suspend fun invites(): List<ClubInvite> {
+    suspend fun inbox(): ClubInvites {
         val inbox = spaceOf(clients.did, Nsid.ATGRP_INBOX)
         val now = clock.now()
         val hidden = hidden()
+        val declined = declined()
         val pending =
             inboxWriters(inbox).flatMap { club ->
                 val records =
@@ -269,9 +276,12 @@ class ClubRepository(
                 .chunked(GetClubViews.MAX_CLUBS)
                 .flatMap { dids -> clients.appView.query(GetClubViews.method, GetClubViews.Params(dids)).clubs }
                 .associateBy { it.did }
-        return pending
-            .sortedByDescending { it.invite.createdAt }
-            .mapNotNull { p -> clubs[p.club]?.let { ClubInvite(it, p.uri, p.rkey, p.invite.message, p.invite.expiresAt) } }
+        val invites =
+            pending
+                .sortedByDescending { it.invite.createdAt }
+                .mapNotNull { p -> clubs[p.club]?.let { ClubInvite(it, p.uri, p.rkey, p.invite.message, p.invite.expiresAt) } }
+        val (wasDeclined, waiting) = invites.partition { it.uri in declined }
+        return ClubInvites(pending = waiting, declined = wasDeclined)
     }
 
     /** The clubs that wrote to the athlete's [inbox]; none when it can't be read, and none after making it when it doesn't exist yet. */
@@ -300,19 +310,30 @@ class ClubRepository(
     }
 
     /**
-     * Declines [invite]: hides it from this account's list. The athlete can't delete a club's record from their inbox with the
-     * participation scope, so it stays there, unanswered, until it lapses or the club revokes it.
+     * Declines [invite]: moves it to this account's declined invites, which the Inbox folds away and can still accept. The athlete can't
+     * delete a club's record from their inbox with the participation scope, so it stays there, unanswered, until it lapses or the club
+     * revokes it.
      */
-    suspend fun declineInvite(invite: ClubInvite) = hide(invite.uri)
+    suspend fun declineInvite(invite: ClubInvite) = remember(declinedKey(), declined() + invite.uri)
 
-    private suspend fun hidden(): Set<String> = db.keyValue().get(hiddenKey())?.let { AtJson.decodeOrNull(DIDS, it) }.orEmpty().toSet()
+    /** Accepted invites, left out of every list. */
+    private suspend fun hidden(): Set<String> = remembered(hiddenKey())
 
-    private suspend fun hide(uri: String) {
-        val kept = (hidden() + uri).toList().takeLast(MAX_HIDDEN_INVITES)
-        db.keyValue().put(KeyValueEntity(hiddenKey(), AtJson.encodeToString(DIDS, kept)))
+    private suspend fun hide(uri: String) = remember(hiddenKey(), hidden() + uri)
+
+    /** Declined invites, listed apart. */
+    private suspend fun declined(): Set<String> = remembered(declinedKey())
+
+    private suspend fun remembered(key: String): Set<String> =
+        db.keyValue().get(key)?.let { AtJson.decodeOrNull(DIDS, it) }.orEmpty().toSet()
+
+    private suspend fun remember(key: String, uris: Set<String>) {
+        db.keyValue().put(KeyValueEntity(key, AtJson.encodeToString(DIDS, uris.toList().takeLast(MAX_HIDDEN_INVITES))))
     }
 
     private fun hiddenKey() = "club_invites_hidden.${clients.did.value}"
+
+    private fun declinedKey() = "club_invites_declined.${clients.did.value}"
 
     /** The DIDs of clubs asked to join, oldest first. */
     private suspend fun requests(): List<String> = db.keyValue().get(requestsKey())?.let { AtJson.decodeOrNull(DIDS, it) }.orEmpty()

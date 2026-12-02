@@ -21,6 +21,12 @@ data class ClubInvite(
 )
 
 /**
+ * The athlete's club invites as the Inbox lists them (graph/people-inbox, clubs/club-invites): [pending] ones they haven't answered, and
+ * [declined] ones still in their inbox, which they can still accept until the club revokes them or they lapse.
+ */
+@Immutable data class ClubInvites(val pending: List<ClubInvite> = emptyList(), val declined: List<ClubInvite> = emptyList())
+
+/**
  * An invite this account sent as a club (clubs/club-invites), kept so an owner, admin or moderator can see it and revoke it: the host lists
  * no club's records across the inboxes it wrote to, so this device remembers what it sent.
  */

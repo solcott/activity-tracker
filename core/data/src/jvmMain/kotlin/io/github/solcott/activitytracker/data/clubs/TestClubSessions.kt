@@ -2,10 +2,12 @@ package io.github.solcott.activitytracker.data.clubs
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.di.TestSession
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 
@@ -20,3 +22,27 @@ fun testClubSignIns(
     sessions: GroupSessionStore = testClubSessions(db),
 ): ClubSignIns =
     ClubSignIns(db, InMemorySecretCipher(), OAuthClient(http, IdentityResolver(http, config), config.oauth), sessions, Clock.System, Logger)
+
+/** For tests: a config whose group host is `host.test`, which a test's fake services answer or leave unserved. */
+fun testClubConfig(): AtprotoConfig =
+    AtprotoConfig(
+        "http://plc.test",
+        null,
+        "http://appview.test",
+        "did:web:appview.test",
+        OAuthClientConfig.loopback("http://127.0.0.1/"),
+        groupHostUrl = "http://host.test",
+    )
+
+/** For tests: a club repository on [session], through [http], as [config]'s client. */
+suspend fun testClubRepository(
+    session: TestSession,
+    http: HttpClient,
+    config: AtprotoConfig = testClubConfig(),
+    sessions: GroupSessionStore = testClubSessions(session.db),
+): ClubRepository {
+    val identity = IdentityResolver(http, config)
+    val oauth = OAuthClient(http, identity, config.oauth)
+    val groups = GroupSessions(checkNotNull(session.manager.restore()) { "signed in" }, sessions, oauth, http, Clock.System, Logger)
+    return ClubRepository(session.clients, groups, oauth, identity, http, session.db, Clock.System, config)
+}
