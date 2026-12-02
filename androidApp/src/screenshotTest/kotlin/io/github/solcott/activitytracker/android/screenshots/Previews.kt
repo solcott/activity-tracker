@@ -60,8 +60,8 @@ annotation class PreviewComponentVariants
 
 /** [AppPreview] sized by the preview, in the preview's theme. */
 @Composable
-fun ScreenPreview(content: @Composable () -> Unit) {
-    AppPreview(subUis = SessionPreviewSubUis, width = null, darkTheme = isSystemInDarkTheme(), content = content)
+fun ScreenPreview(isNavRoot: Boolean = false, content: @Composable () -> Unit) {
+    AppPreview(subUis = SessionPreviewSubUis, width = null, darkTheme = isSystemInDarkTheme(), isNavRoot = isNavRoot, content = content)
 }
 
 /** Shared components stacked on the theme's background. */
