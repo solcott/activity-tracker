@@ -26,7 +26,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 
 | # | Group | Screens | Change | Status | Direction |
 |---|---|---|---|---|---|
-| 1 | Record & import | `RecordScreen`, `ManualActivityScreen`, `ImportActivityScreen`, `ImportBatchScreen`, `UploadsScreen` | `record-import-redesign` | done | Record: map with a figures sheet (`surfaces/tt-activitytracker-app-record-recordui-kt-58291b32.md`); import: on the calendar (`surfaces/itytracker-app-record-importactivityui-kt-40a89c20.md`) |
+| 1 | Record & import | `RecordScreen`, `ManualActivityScreen`, `ImportActivityScreen`, `ImportBatchScreen`, `UploadsScreen` | `archive/2026-12-01-record-import-redesign` | done | Record: map with a figures sheet (`surfaces/tt-activitytracker-app-record-recordui-kt-58291b32.md`); import: on the calendar (`surfaces/itytracker-app-record-importactivityui-kt-40a89c20.md`) |
 | 2 | Feed & social | `FeedScreen` (activity and post cards), `FeedFilterScreen`, `PostPageScreen`, `PostQuotesScreen`, `CommentsScreen`, `MediaGalleryScreen` | `feed-social-redesign` | not started | |
 | 3 | Edit activity | `EditActivityScreen`, `TrimScreen`, `CombinePickerScreen`, `AddPeopleScreen` | `edit-activity-redesign` | not started | |
 | 4 | Settings & account | `SettingsScreen`, `AccountScreen`, `ActivityDefaultsScreen`, `PrivacyZonesScreen`, `SegmentsAndGroupsScreen`, `LeaveScreen`, `LeftElsewhereScreen` | `settings-account-redesign` | direction chosen | Cards of strips with search (`surfaces/ctivitytracker-app-settings-settingsui-kt-419f0561.md`) |
