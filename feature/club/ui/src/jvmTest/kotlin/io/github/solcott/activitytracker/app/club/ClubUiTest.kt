@@ -7,18 +7,20 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.toImmutableList
 
@@ -175,7 +177,7 @@ class ClubUiTest {
             owner.roleChanges(bob),
         )
         assertTrue(owner.roleChanges(owner.members.first()).isEmpty(), "no menu on your own row")
-        assertNotNull(owner.oneOwnerNote, "the only owner hands over before leaving")
+        assertTrue(owner.onlyOwner, "the only owner hands over before leaving")
 
         val admin = ClubSettingsSamples.variants.getValue("admin")
         assertFalse(admin.isOwner)
@@ -205,6 +207,22 @@ class ClubUiTest {
             onNodeWithText("Join requests").assertExists()
             onNodeWithText("Profile").assertDoesNotExist()
             onNodeWithText("Hand over the club").assertDoesNotExist()
+        }
+
+    @Test
+    fun manageClubSummarisesItsStripsAndOpensTheirChoices() =
+        show({ ClubSettingsUi(ClubSettingsSamples.all.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("You're the only owner").assertExists()
+            onNodeWithText("Name and description").assertExists()
+            val list = onNode(hasScrollToIndexAction())
+            list.performScrollToNode(hasText("Who can join"))
+            onNodeWithText("Approve requests").assertExists()
+            onNodeWithText("People ask to join", substring = true).assertDoesNotExist()
+            onNodeWithText("Who can join").performClick()
+            list.performScrollToNode(hasText("People ask to join", substring = true))
+            list.performScrollToNode(hasText("I ride Corner Canyon most mornings."))
+            list.performScrollToNode(hasText("Wants to join"))
+            list.performScrollToNode(hasText("Delete club"))
         }
 
     @Test

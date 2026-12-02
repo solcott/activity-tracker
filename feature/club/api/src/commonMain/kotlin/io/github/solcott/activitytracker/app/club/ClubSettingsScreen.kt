@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
@@ -112,13 +113,9 @@ data class ClubSettingsState(
     val ownerCount: Int
         get() = members.count { ClubRole.OWNER in it.roles }
 
-    /** "You're the only owner" while the viewer is, so they hand over before leaving. */
-    val oneOwnerNote: AppText?
-        get() = if (isOwner && ownerCount <= 1) AppText.named("club_settings_one_owner") else null
-
-    /** The join policies, in the order the picker offers them. */
-    val joinPolicies: ImmutableList<String>
-        get() = persistentListOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL, JoinPolicy.INVITE)
+    /** Whether the page leads with the only-owner notice ([ClubSettingsTexts.oneOwnerTitle]), so the viewer hands over before leaving. */
+    val onlyOwner: Boolean
+        get() = isOwner && ownerCount <= 1
 
     /** Whether Profile can save: a name, and something changed. */
     val canSaveProfile: Boolean
@@ -183,6 +180,9 @@ data class ClubSettingsState(
     /** Whether the members list is shown to anyone, as its picker names it. */
     val membersPublicValue: String
         get() = if (membersPublic) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS
+
+    /** What choosing [key], one of [ClubSettingsTexts.membersOptions], sends. */
+    fun membersChosen(key: String): ClubSettingsEvent = ClubSettingsEvent.MembersPublicChanged(key == ClubMemberListVisibility.ANYONE)
 
     companion object {
         /** At most three owners (design D2), so a club never has more than a handful who can delete it. */
@@ -267,6 +267,47 @@ sealed interface ClubSettingsEvent {
 
 /** What Manage club says (dev/shared-display-text). */
 object ClubSettingsTexts {
+    /** The Profile card's strip, which opens to the name and description fields and Save. */
+    val nameAndDescription: AppText = AppText.named("club_settings_name_description")
+
+    /** The only-owner notice: "You're the only owner", then what to do about it. */
+    val oneOwnerTitle: AppText = AppText.named("club_settings_one_owner")
+    val oneOwnerLine: AppText = AppText.named("club_settings_one_owner_line")
+
+    /** Who can see the club, each with what it means: keyed by a [ClubVisibility] value. */
+    val visibilityOptions: ImmutableList<ChoiceOption> =
+        CreateClubTexts.visibilities
+            .map { ChoiceOption(it, CreateClubTexts.visibility(it), CreateClubTexts.visibilityHelp(it)) }
+            .toImmutableList()
+
+    /** Who can join, each with what joining is like: keyed by a [JoinPolicy] value. */
+    val joinOptions: ImmutableList<ChoiceOption> =
+        CreateClubTexts.joinPolicies
+            .map { policy ->
+                ChoiceOption(
+                    policy,
+                    joinPolicy(policy),
+                    AppText.named(
+                        when (policy) {
+                            JoinPolicy.OPEN -> "club_join_open_line"
+                            JoinPolicy.APPROVAL -> "club_join_approval_line"
+                            else -> "club_join_invite_line"
+                        },
+                    ),
+                )
+            }
+            .toImmutableList()
+
+    /**
+     * Who can see the members, each with what it means: keyed by a [ClubMemberListVisibility] value, as
+     * [ClubSettingsState.membersPublicValue].
+     */
+    val membersOptions: ImmutableList<ChoiceOption> =
+        persistentListOf(
+            ChoiceOption(ClubMemberListVisibility.MEMBERS, membersVisibility(false), AppText.named("club_members_only_line")),
+            ChoiceOption(ClubMemberListVisibility.ANYONE, membersVisibility(true), AppText.named("club_members_anyone_line")),
+        )
+
     fun joinPolicy(policy: String): AppText =
         AppText.named(
             when (policy) {
@@ -289,6 +330,10 @@ object ClubSettingsTexts {
                 ClubRoleChange.Remove -> "club_remove_member"
             },
         )
+
+    /** What a join request's card says under the person: their message, or "Wants to join" when they wrote none. */
+    fun asks(request: ClubJoinRequest): AppText =
+        request.message?.takeIf { it.isNotBlank() }?.let(AppText::written) ?: AppText.named("club_settings_wants_to_join")
 
     /** "Delete Lone Peak Riders?" */
     fun deleteTitle(club: String): AppText = AppText.named("club_delete_title", AppText.written(club))

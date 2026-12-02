@@ -1,13 +1,24 @@
 package io.github.solcott.activitytracker.app.club
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -24,6 +35,9 @@ import io.github.solcott.activitytracker.composeApp.resources.club_hand_over_lea
 import io.github.solcott.activitytracker.composeApp.resources.club_hand_over_stay
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access_help
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_approve
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_deny
+import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -39,6 +53,33 @@ internal fun LazyListScope.appAccess(state: ClubSettingsState) {
                 enabled = state.canAct && !state.saving,
                 placement = HighlightPlacement.Fill,
             )
+        }
+    }
+}
+
+/**
+ * A join request as a decision card, drawn as the Inbox's are (DESIGN.md "Inbox"): the requester's row, their message (or "Wants to join")
+ * on its own lines, then Deny outlined and Approve, the card's one filled action, at the trailing edge.
+ */
+@Composable
+internal fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, modifier: Modifier = Modifier) {
+    val did = request.requester.did.value
+    AppCard(modifier) {
+        Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal).padding(bottom = 16.dp)) {
+            PersonRow(request.requester, onClick = null)
+            Text(ClubSettingsTexts.asks(request).string(), style = MaterialTheme.typography.bodyLarge)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppSecondaryButton(onClick = { state.eventSink(ClubSettingsEvent.Deny(did)) }, enabled = state.canAct) {
+                    Text(stringResource(Res.string.club_settings_deny))
+                }
+                AppButton(onClick = { state.eventSink(ClubSettingsEvent.Approve(did)) }, enabled = state.canAct) {
+                    Text(stringResource(Res.string.club_settings_approve))
+                }
+            }
         }
     }
 }

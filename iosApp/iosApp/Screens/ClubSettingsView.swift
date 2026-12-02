@@ -2,9 +2,12 @@ import SwiftUI
 
 /// Manage club (clubs/club-page, design D9), drawn from the states `ClubSettingsPresenter` publishes: Profile, Access, Join requests,
 /// Members & roles, Rules, Activity Tracker access and, for owners, Hand over the club, each shown only to the roles that can change
-/// it (`ClubSettingsState`'s gates). Each change is saved at once; a failure shows at the top with the earlier value back in place.
+/// it (`ClubSettingsState`'s gates). Profile and Access are strips, one open at a time on the page, the access choices each with what
+/// it means; each join request is a decision card, as the Inbox's. Each change is saved at once; a failure shows at the top with the
+/// earlier value back in place.
 struct ClubSettingsView: View {
     let state: ClubSettingsState
+    @State private var open: String?
     @State private var name: TextFieldModel
     @State private var about: TextFieldModel
     @State private var ruleTitle: TextFieldModel
@@ -107,15 +110,22 @@ struct ClubSettingsView: View {
             if let error = state.error {
                 ErrorMessage(error).listStatusRow()
             }
-            if let note = state.oneOwnerNote {
-                Text(note).font(.footnote).foregroundStyle(.secondary).listStatusRow()
+            if state.onlyOwner {
+                Section {
+                    NoticeCard(title: texts.oneOwnerTitle, line: texts.oneOwnerLine, framed: false)
+                }
             }
             if state.canEditClub {
                 Section {
-                    AppTextField(label: .clubSettingsName, model: name, state: state.name, layout: .row)
-                    AppTextField(label: .clubSettingsAbout, model: about, state: state.about, layout: .multiline)
-                    AppButton(.clubSettingsSave, small: true) { send(ClubSettingsEvent.SaveProfile.shared) }
-                        .disabled(!state.canSaveProfile || !state.canAct)
+                    DisclosureGroup(isExpanded: .strip("profile", of: $open)) {
+                        AppTextField(label: .clubSettingsName, model: name, state: state.name, layout: .row)
+                        AppTextField(label: .clubSettingsAbout, model: about, state: state.about, layout: .multiline)
+                        AppButton(.clubSettingsSave, small: true) { send(ClubSettingsEvent.SaveProfile.shared) }
+                            .disabled(!state.canSaveProfile || !state.canAct)
+                    } label: {
+                        StripLabel(Text(texts.nameAndDescription), summary: Text(verbatim: name.text))
+                    }
+                    .stripMotion(open)
                     // Sports, home and photos, on Create club's strips.
                     AppListRow(Text(.clubEditProfile), summary: Text(.clubEditProfileSummary)) {
                         send(ClubSettingsEvent.EditProfile.shared)
@@ -127,24 +137,22 @@ struct ClubSettingsView: View {
             }
             if state.canEditAccess {
                 Section {
-                    AppPickerRow(
-                        String(localized: .clubSettingsVisibility),
-                        selection: Binding(get: { state.visibility }, set: { send(ClubSettingsEvent.VisibilityChanged(visibility: $0)) }),
-                        options: state.visibilities.elements(as: String.self)
-                    ) { AppStrings.string(CreateClubTexts.shared.visibility(visibility: $0)) }
-                    .disabled(busy)
-                    AppPickerRow(
-                        String(localized: .clubSettingsJoin),
-                        selection: Binding(get: { state.joinPolicy }, set: { send(ClubSettingsEvent.JoinPolicyChanged(policy: $0)) }),
-                        options: state.joinPolicies.elements(as: String.self)
-                    ) { AppStrings.string(texts.joinPolicy(policy: $0)) }
-                    .disabled(busy)
-                    AppPickerRow(
-                        String(localized: .createClubMembers),
-                        selection: Binding(get: { state.membersPublic }, set: { send(ClubSettingsEvent.MembersPublicChanged(public: $0)) }),
-                        options: [true, false]
-                    ) { AppStrings.string(texts.membersVisibility(public: $0)) }
-                    .disabled(busy)
+                    ChoiceStripRow(
+                        title: Text(.clubSettingsVisibility),
+                        summary: Text(CreateClubTexts.shared.visibility(visibility: state.visibility)),
+                        options: texts.visibilityOptions.elements(as: ChoiceOption.self), selected: state.visibility, enabled: !busy,
+                        isOpen: .strip("visibility", of: $open)
+                    ) { send(ClubSettingsEvent.VisibilityChanged(visibility: $0)) }
+                    ChoiceStripRow(
+                        title: Text(.clubSettingsJoin), summary: Text(texts.joinPolicy(policy: state.joinPolicy)),
+                        options: texts.joinOptions.elements(as: ChoiceOption.self), selected: state.joinPolicy, enabled: !busy,
+                        isOpen: .strip("join", of: $open)
+                    ) { send(ClubSettingsEvent.JoinPolicyChanged(policy: $0)) }
+                    ChoiceStripRow(
+                        title: Text(.createClubMembers), summary: Text(texts.membersVisibility(public: state.membersPublic)),
+                        options: texts.membersOptions.elements(as: ChoiceOption.self), selected: state.membersPublicValue, enabled: !busy,
+                        isOpen: .strip("members", of: $open)
+                    ) { send(state.membersChosen(key: $0)) }
                 } header: {
                     SectionHeader(.clubSettingsAccess)
                 }
@@ -168,12 +176,11 @@ struct ClubSettingsView: View {
             }
             if state.canDelete {
                 Section {
-                    Button(role: .destructive) {
-                        send(ClubSettingsEvent.AskDelete.shared)
-                    } label: {
-                        Text(.clubDelete)
-                    }
-                    .disabled(state.saving)
+                    // The outlined destructive pill on its own, not a row (DESIGN.md "Buttons").
+                    AppDestructiveButton(.clubDelete, small: true) { send(ClubSettingsEvent.AskDelete.shared) }
+                        .disabled(state.saving)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 } footer: {
                     Text(.clubDeleteHelp)
                 }
@@ -181,23 +188,31 @@ struct ClubSettingsView: View {
         }
     }
 
-    private var requests: some View {
+    /// The heading over each request as its own decision card, as the Inbox's: the person, their message (or "Wants to join"), then
+    /// Deny bordered and Approve, the card's one prominent action, at the trailing end.
+    @ViewBuilder private var requests: some View {
         let requests = state.requests.elements(as: ClubJoinRequest.self)
-        return Section {
-            if requests.isEmpty {
+        if requests.isEmpty {
+            Section {
                 Text(.clubSettingsRequestsNone).foregroundStyle(.secondary)
+            } header: {
+                SectionHeader(.clubSettingsRequests)
             }
-            ForEach(requests, id: \.requester.did.value) { request in
-                AccountRow(request.requester, lines: state.message(request: request).map { [Text(verbatim: $0)] } ?? []) {
-                    HStack(spacing: 8) {
-                        AppTextButton(.clubSettingsDeny) { send(ClubSettingsEvent.Deny(did: request.requester.did.value)) }
-                        AppButton(.clubSettingsApprove, small: true) { send(ClubSettingsEvent.Approve(did: request.requester.did.value)) }
-                    }
-                    .disabled(!state.canAct)
+        }
+        ForEach(Array(requests.enumerated()), id: \.element.requester.did.value) { index, request in
+            let did = request.requester.did.value
+            Section {
+                PersonRow(request.requester)
+                Text(ClubSettingsTexts.shared.asks(request: request))
+                HStack(spacing: 8) {
+                    Spacer()
+                    AppSecondaryButton(.clubSettingsDeny, small: true) { send(ClubSettingsEvent.Deny(did: did)) }
+                    AppButton(.clubSettingsApprove, small: true) { send(ClubSettingsEvent.Approve(did: did)) }
                 }
+                .disabled(!state.canAct)
+            } header: {
+                if index == 0 { SectionHeader(.clubSettingsRequests) }
             }
-        } header: {
-            SectionHeader(.clubSettingsRequests)
         }
     }
 
@@ -206,23 +221,18 @@ struct ClubSettingsView: View {
         return Section {
             ForEach(members, id: \.actor.did.value) { member in
                 let changes = state.roleOptions(member: member).elements(as: ClubRoleOption.self).map(\.change)
-                AccountRow(member.actor) {
-                    HStack(spacing: 8) {
-                        if let role = ClubTexts.shared.role(roles: member.roles) {
-                            MarkBadge(text: role)
-                        }
-                        if !changes.isEmpty {
-                            Menu {
-                                ForEach(changes, id: \.self) { change in
-                                    Button(role: change == .Remove ? .destructive : nil) {
-                                        send(ClubSettingsEvent.ChangeRole(did: member.actor.did.value, change: change))
-                                    } label: {
-                                        Text(ClubSettingsTexts.shared.roleChange(change: change))
-                                    }
+                PersonRow(member.actor, badge: ClubTexts.shared.role(roles: member.roles)) {
+                    if !changes.isEmpty {
+                        Menu {
+                            ForEach(changes, id: \.self) { change in
+                                Button(role: change == .Remove ? .destructive : nil) {
+                                    send(ClubSettingsEvent.ChangeRole(did: member.actor.did.value, change: change))
+                                } label: {
+                                    Text(ClubSettingsTexts.shared.roleChange(change: change))
                                 }
-                            } label: {
-                                Image(.more)
                             }
+                        } label: {
+                            Image(.more)
                         }
                     }
                 }
@@ -295,7 +305,7 @@ struct ClubSettingsView: View {
         if !candidates.isEmpty {
             Section {
                 ForEach(candidates, id: \.actor.did.value) { member in
-                    AccountRow(member.actor, opens: { send(ClubSettingsEvent.HandOverTo(did: member.actor.did.value)) })
+                    PersonRow(member.actor, opens: { send(ClubSettingsEvent.HandOverTo(did: member.actor.did.value)) })
                 }
             } header: {
                 SectionHeader(.clubSettingsHandOver)

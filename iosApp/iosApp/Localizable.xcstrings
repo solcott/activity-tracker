@@ -2751,6 +2751,17 @@
         }
       }
     },
+    "club_join_approval_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People ask to join, and an owner, admin or moderator lets them in."
+          }
+        }
+      }
+    },
     "club_join_invite" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2762,6 +2773,17 @@
         }
       }
     },
+    "club_join_invite_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People join only when the club invites them."
+          }
+        }
+      }
+    },
     "club_join_open" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2769,6 +2791,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anyone can join"
+          }
+        }
+      }
+    },
+    "club_join_open_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People join at once, with no one to let them in."
           }
         }
       }
@@ -2901,6 +2934,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "club_members_anyone_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who can see the club sees who's in it."
+          }
+        }
+      }
+    },
+    "club_members_only_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only members see who's in it."
           }
         }
       }
@@ -3246,13 +3301,35 @@
         }
       }
     },
+    "club_settings_name_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name and description"
+          }
+        }
+      }
+    },
     "club_settings_one_owner" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You're the club's only owner. Hand it over before you leave."
+            "value" : "You're the only owner"
+          }
+        }
+      }
+    },
+    "club_settings_one_owner_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand the club over before you leave it."
           }
         }
       }
@@ -3352,6 +3429,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Who can see the club"
+          }
+        }
+      }
+    },
+    "club_settings_wants_to_join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants to join"
           }
         }
       }
