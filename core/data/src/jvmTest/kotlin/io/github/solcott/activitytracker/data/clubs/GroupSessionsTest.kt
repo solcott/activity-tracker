@@ -38,7 +38,7 @@ class GroupSessionsTest {
 
     /** What the club's host answers `listJoinRequests` with, and its token endpoint a refresh. */
     private var hostAnswer = HttpStatusCode.OK to """{"requests":[]}"""
-    private var tokenAnswer = HttpStatusCode.BadRequest to """{"error":"invalid_grant"}"""
+    private val tokenAnswer = HttpStatusCode.BadRequest to """{"error":"invalid_grant"}"""
 
     private val http =
         HttpClient(

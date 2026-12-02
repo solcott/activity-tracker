@@ -704,7 +704,11 @@ class AppViewTest {
         val metadata = client.get("/oauth/client-metadata.json").bodyAsText()
         assertEquals(true, metadata.contains("\"dpop_bound_access_tokens\":true"))
         val scope = AtJson.parseToJsonElement(metadata).jsonObject.getValue("scope").jsonPrimitive.content
-        assertEquals(OAuthClientConfig.DEFAULT_SCOPE, scope)
+        assertEquals(
+            OAuthClientConfig.DECLARED_SCOPE,
+            scope,
+            "the metadata declares the club scope too, for provisionGroup and club sign-in",
+        )
         assertEquals(true, scope.split(' ').any { it.startsWith("space:app.activitytracker.space.athlete?authority=*&") })
     }
 

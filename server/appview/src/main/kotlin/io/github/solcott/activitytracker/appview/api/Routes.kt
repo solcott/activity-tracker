@@ -154,7 +154,7 @@ fun Route.xrpcRoutes(
 fun Route.clubRoutes(clubs: ClubViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
     xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
-    xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.clubViews(viewer, params) }
+    xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }
     xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }
     xrpcQuery(GetMembers.method, verifier) { params, viewer -> clubs.members(viewer, params) }
 }

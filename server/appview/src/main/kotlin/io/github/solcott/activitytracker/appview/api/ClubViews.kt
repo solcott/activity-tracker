@@ -82,7 +82,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         GetClubs.Output(rows.map { basic(it, viewer) }, (offset + limit).toString().takeIf { dids.size > limit })
     }
 
-    suspend fun clubViews(viewer: Did, params: GetClubViews.Params): GetClubViews.Output = db.tx {
+    suspend fun named(viewer: Did, params: GetClubViews.Params): GetClubViews.Output = db.tx {
         val dids = params.clubs.take(GetClubViews.MAX_CLUBS).map { it.value }
         GetClubViews.Output(rowsOf(dids).map { basic(it, viewer) })
     }
@@ -102,7 +102,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .toList()
                 .filter { sports.isEmpty() || it[Clubs.did] in clubsPlaying(sports) }
                 .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsWithOwnersBlocking(viewer, rows) } }
-        val point = if (params.lat != null && params.lng != null) params.lat!! to params.lng!! else null
+        val lat = params.lat
+        val lng = params.lng
+        val point = if (lat != null && lng != null) lat to lng else null
         val counts = memberCounts(candidates.map { it[Clubs.did] })
         val ranked =
             if (point != null) {
@@ -299,8 +301,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
 
         fun rolesOf(row: ResultRow): List<String> =
-            row[ClubMembers.roles]?.let { runCatching { AtJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
-                ?: emptyList()
+            row[ClubMembers.roles]
+                ?.let { runCatching { AtJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
+                .orEmpty()
 
         /** Owners first, then admins, moderators and members. */
         fun rank(roles: List<String>): Int = RANKED.indexOfFirst { it in roles }.let { if (it < 0) RANKED.size else it }

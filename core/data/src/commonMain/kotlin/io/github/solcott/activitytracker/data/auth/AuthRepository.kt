@@ -42,6 +42,7 @@ data class EndedSession(val did: Did, val handle: Handle, val reason: Reason) {
 
 @SingleIn(AppScope::class)
 @Inject
+@Suppress("LongParameterList") // What a sign-out ends: the session, its caches, a recording, saves, exports and club sessions.
 class AuthRepository(
     private val sessionManager: OAuthSessionManager,
     private val db: AppDatabase,

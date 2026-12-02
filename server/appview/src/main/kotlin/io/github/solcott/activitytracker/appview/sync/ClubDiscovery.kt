@@ -91,6 +91,7 @@ class ClubDiscovery(
  * the host's DID. An owner's client then approves it with the `app` role. Repeating it is harmless: the host answers an existing request or
  * membership.
  */
+@Suppress("LongParameterList") // Where to ask, as whom, and how it signs.
 class ClubJoiner(
     private val http: HttpClient,
     private val pds: PdsLookup,

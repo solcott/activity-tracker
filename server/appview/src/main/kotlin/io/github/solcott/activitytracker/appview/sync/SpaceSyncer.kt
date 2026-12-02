@@ -67,7 +67,7 @@ import org.slf4j.LoggerFactory
 @Suppress("LongParameterList", "TooManyFunctions")
 class SpaceSyncer(
     private val db: Database,
-    private val indexer: Indexer,
+    indexer: Indexer,
     private val member: SpaceMember,
     private val clock: Clock = Clock.System,
     private val reconcileInterval: Duration = 5.minutes,

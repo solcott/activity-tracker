@@ -41,9 +41,8 @@ fun Route.clubImageRoutes(db: Database, blobs: SpaceBlobs?) {
                         }
                     }
         val blob =
-            space
-                ?.let { runSuspendCatching { blobs?.fetch(it, Did(did!!), cid!!) }.getOrNull() }
-                ?.takeIf { blobMatchesCid(Cid(cid!!), it.bytes) }
+            if (space == null || did == null || cid == null) null
+            else runSuspendCatching { blobs?.fetch(space, Did(did), cid) }.getOrNull()?.takeIf { blobMatchesCid(Cid(cid), it.bytes) }
         if (blob == null) {
             call.respond(HttpStatusCode.NotFound)
             return@get
