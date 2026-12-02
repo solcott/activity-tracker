@@ -19,4 +19,5 @@ actual fun ActivityMap(
     highlight: String?,
     overlayTop: Dp,
     cut: Boolean,
-) = RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut)
+    area: Boolean,
+) = RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area)

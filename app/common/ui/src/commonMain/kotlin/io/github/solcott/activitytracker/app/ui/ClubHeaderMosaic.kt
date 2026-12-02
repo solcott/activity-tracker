@@ -19,8 +19,8 @@ import io.github.solcott.activitytracker.app.club.ClubMosaic
 
 /**
  * A club page's header (clubs/club-page, design D9): the activity page's mosaic with the club's cover photo as the large tile, two thirds
- * wide, and its home area's map beside it; either alone fills the width. The map is static and marks no start or end. Decorative: the
- * club's name is always shown under it.
+ * wide, and its home area's map beside it; either alone fills the width. The map is static and marks no start or end, and outlines the area
+ * dashed in ink, never violet (DESIGN.md: violet is for doing). Decorative: the club's name is always shown under it.
  */
 @Composable
 fun ClubHeaderMosaic(mosaic: ClubMosaic, modifier: Modifier = Modifier, height: Dp = CLUB_MOSAIC_HEIGHT) {
@@ -34,7 +34,9 @@ fun ClubHeaderMosaic(mosaic: ClubMosaic, modifier: Modifier = Modifier, height: 
                 contentScale = ContentScale.Crop,
             )
         }
-        mosaic.outline?.let { outline -> ActivityMap(outline, Modifier.weight(1f).then(tile), height = height, ends = RouteEnds.HIDDEN) }
+        mosaic.outline?.let { outline ->
+            ActivityMap(outline, Modifier.weight(1f).then(tile), height = height, ends = RouteEnds.HIDDEN, area = true)
+        }
     }
 }
 

@@ -24,15 +24,18 @@ struct RouteMapView: View {
     /// A trim's preview (feed/activity-trim): the route is what's cut, dashed and muted, and the highlight what's kept, in the route
     /// colour, with the start and end markers at its ends.
     var cut = false
+    /// The line outlines a place rather than a route (a club's home area): dashed in ink, as a privacy zone's circle is, never the
+    /// accent colour, which is for doing.
+    var area = false
 
     @Environment(\.liveMaps) private var liveMaps
 
     var body: some View {
         Group {
             if liveMaps {
-                LiveRouteMap(map: map, interactive: interactive, overlayTop: overlayTop, cut: cut)
+                LiveRouteMap(map: map, interactive: interactive, overlayTop: overlayTop, cut: cut, area: area)
             } else {
-                RouteSketch { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
+                RouteSketch(area: area) { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: height == nil ? .infinity : nil)
@@ -60,6 +63,7 @@ private struct LiveRouteMap: View {
     let interactive: Bool
     let overlayTop: CGFloat
     let cut: Bool
+    let area: Bool
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
@@ -71,7 +75,9 @@ private struct LiveRouteMap: View {
         Map(position: $position, interactionModes: interactive ? [.pan, .zoom] : []) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 // The catalog colour by name: inside a map's content `Color.accentColor` is the system's blue, not the app's tint.
-                if cut {
+                if area {
+                    MapPolyline(coordinates: line).stroke(Color.primary, style: RouteMarkerStyle.areaLine)
+                } else if cut {
                     MapPolyline(coordinates: line).stroke(RouteMarkerStyle.cutColor, style: RouteMarkerStyle.cutLine)
                 } else {
                     MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
@@ -232,4 +238,6 @@ enum RouteMarkerStyle {
     /// A trim's cut parts, as the shared map draws them: short dashes in a muted colour.
     static let cutColor = Color.gray
     static let cutLine = StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 6])
+    /// An area's outline, as a privacy zone's circle is drawn: 2 points, 6 on and 4 off, in ink.
+    static let areaLine = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [6, 4])
 }
