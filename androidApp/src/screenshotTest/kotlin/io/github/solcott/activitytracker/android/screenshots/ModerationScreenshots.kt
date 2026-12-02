@@ -22,4 +22,4 @@ private fun ModerationStates(@PreviewParameter(ModerationStates::class) state: M
     ScreenPreview { ModerationUi(state) }
 }
 
-class ModerationStates : OtherSamples<ModerationState>(ModerationSamples.all)
+class ModerationStates : OtherSamples<ModerationState>(ModerationSamples.all + ModerationSamples.variants)

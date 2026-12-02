@@ -22,4 +22,4 @@ private fun ReportStates(@PreviewParameter(ReportStates::class) state: ReportSta
     ScreenPreview { ReportUi(state) }
 }
 
-class ReportStates : OtherSamples<ReportState>(ReportSamples.all)
+class ReportStates : OtherSamples<ReportState>(ReportSamples.variants)
