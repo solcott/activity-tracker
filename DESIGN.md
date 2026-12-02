@@ -324,13 +324,13 @@ Settings opens with a search field over its cards.
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
 - **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
-- **Over the map:** back, the sport chip and the status pill float at the top; map actions (Recenter, camera) sit on its trailing edge, 48px round.
+- **Over the map:** back, the sport chip and the status pill (`AppStatusPill`; iOS `StatusPill`) float at the top; map actions (Recenter, camera) sit on its trailing edge, 48px round.
 - **The sheet** has three heights, and the controls stay at its bottom at every height:
   - down: time, distance and the main control;
-  - middle: a 60px time over three figures and the controls;
+  - middle: a 60px time (the recording's time with pauses left out, labelled Time; moving time is a tile) over three figures and the controls;
   - up: figure tiles, laps and more.
 - **Controls** are 64px pills: the main action filled violet, the other outlined. Anything to describe the activity waits for the Save step.
-- **The sheet** is the platform's own (a Material bottom sheet, SwiftUI detents), never a hand-built panel.
+- **The sheet** looks and drags like the platform's own, never a hand-built panel: SwiftUI detents on iOS, and on Android, desktop and web the shared `MapSheetLayout` in Material's sheet look, since Material's bottom sheet has only two heights.
 
 ### GPS status
 A target glyph with three signal bars, drawn one way on every platform (`AppGpsStatus`; iOS `GpsStatus`):
@@ -347,11 +347,13 @@ A list of dated items that can run to months (an import batch, an imported batch
 - **Filtering:** the grid filters, it never hides by default. Every item is listed until the athlete taps two days. The range's ends are filled violet, the days between Dusk Slate Container, and a chip naming the range (with its clear control) says how many are shown, beside Show all.
 - **Wide windows:** the grid moves into the side pane.
 
+Built once from Kotlin's `MonthGrid` (`:app-common-api`): `MonthGridCard` in Compose, `MonthGridView` natively.
+
 ### Decisions lead
 When some items in a list need the athlete to choose (duplicates in an import, refused uploads), they lead:
 - a banner saying how many, whose action filters to them;
 - their own mark on any grid;
-- under that filter, each one as a decision card: the item beside what it's compared with, why it needs a look, and its choices as a segmented control with the default chosen. It becomes a menu at the largest text sizes.
+- under that filter, each one as a decision card: the item beside what it repeats (in the log, or earlier in the same import), why it needs a look, and its choices as a segmented control with the default chosen. It becomes a menu at the largest text sizes.
 
 The list's main action then says what it will do in counts ("13 to save · 11 new · 2 combined · 1 ignored").
 
@@ -364,7 +366,7 @@ One form for every way an activity comes in: the Save step after a recording, Ma
 2. Photos, with Add up to the activity's limit.
 3. Strips for Sport, Title and description, Gear, and Who sees it, each summarising its value on one line.
 
-A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Built once in `:app-common-ui` and once in `iosApp/iosApp/Design`.
+A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Built once in `:app-common-ui` (`ActivityForm`) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it.
