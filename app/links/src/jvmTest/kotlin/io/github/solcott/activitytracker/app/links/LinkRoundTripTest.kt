@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.gear.EditGearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.EditGearScreen
 import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
+import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
@@ -126,5 +127,14 @@ class LinkRoundTripTest {
             listOf(SegmentScreen(segment), TrailReportsScreen(segment)),
             open("/segment/did:plc:carol/3kseg/reports")?.chain,
         )
+    }
+
+    @Test
+    fun theOldFollowRequestsAndInvitesPathsOpenTheInbox() = runTest {
+        assertEquals(LinkPlan(LinkTab.You, listOf(InboxScreen)), open("/follow-requests"))
+        assertEquals(LinkPlan(LinkTab.You, listOf(InboxScreen)), open("/invites"))
+        assertEquals(LinkPlan(LinkTab.You, listOf(InboxScreen)), open("/you/inbox"))
+        assertEquals("/you/inbox", AppLinkRoutes.linkOf(InboxScreen)?.path)
+        assertNull(open("/you"))
     }
 }

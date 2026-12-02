@@ -48,10 +48,10 @@ import io.github.solcott.activitytracker.app.gear.GearSamples
 import io.github.solcott.activitytracker.app.gear.GearUi
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsSamples
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsUi
+import io.github.solcott.activitytracker.app.inbox.InboxSamples
+import io.github.solcott.activitytracker.app.inbox.InboxUi
 import io.github.solcott.activitytracker.app.invites.AcceptInviteSamples
 import io.github.solcott.activitytracker.app.invites.AcceptInviteUi
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesSamples
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesUi
 import io.github.solcott.activitytracker.app.invites.AddPeopleSamples
 import io.github.solcott.activitytracker.app.invites.AddPeopleUi
 import io.github.solcott.activitytracker.app.map.RouteMapSamples
@@ -69,8 +69,6 @@ import io.github.solcott.activitytracker.app.profile.EditProfileSamples
 import io.github.solcott.activitytracker.app.profile.EditProfileUi
 import io.github.solcott.activitytracker.app.profile.FollowListSamples
 import io.github.solcott.activitytracker.app.profile.FollowListUi
-import io.github.solcott.activitytracker.app.profile.FollowRequestsSamples
-import io.github.solcott.activitytracker.app.profile.FollowRequestsUi
 import io.github.solcott.activitytracker.app.profile.ProfileSamples
 import io.github.solcott.activitytracker.app.profile.ProfileUi
 import io.github.solcott.activitytracker.app.search.AthleteSearchSamples
@@ -167,12 +165,11 @@ class ContentLoadingConformanceTest {
             entry({ RouteMapSamples.all }, null) { RouteMapUi(it) },
             entry({ MediaGallerySamples.all }, null) { MediaGalleryUi(it) },
             entry({ ProfileSamples.all }, "Trail runner and weekend rider.") { ProfileUi(it) },
-            entry({ FollowRequestsSamples.all }, "Carol") { FollowRequestsUi(it) },
-            entry({ ActivityInvitesSamples.all }, "Gravel loop") { ActivityInvitesUi(it) },
-            entry({ AcceptInviteSamples.all }, "none of their heart rate") { AcceptInviteUi(it) },
+            entry({ InboxSamples.all }, "Carol") { InboxUi(it) },
+            entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },
-            entry({ BlockListSamples.all }, "Carol") { BlockListUi(it) },
+            entry({ BlockListSamples.all }, "Fay") { BlockListUi(it) },
             entry({ AthleteSearchSamples.all }, "Carol") { AthleteSearchUi(it) },
             entry({ EditProfileSamples.all }, null) { EditProfileUi(it) },
             entry({ TrainingZonesSamples.all }, null) { TrainingZonesUi(it) },

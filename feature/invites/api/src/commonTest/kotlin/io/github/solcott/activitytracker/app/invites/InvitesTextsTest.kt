@@ -28,7 +28,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
-/** What the invites list and Add people say and offer (feed/activity-invites, dev/shared-display-text). */
+/** What an invite and Add people say and offer (feed/activity-invites, dev/shared-display-text). */
 class InvitesTextsTest {
     private val at = Instant.fromEpochSeconds(1_750_000_000)
 
@@ -54,26 +54,6 @@ class InvitesTextsTest {
     private val fromBob = invite(bob)
     private val fromCarol = invite(carol, title = null)
 
-    private fun invites(
-        tab: ActivityInvitesTab,
-        pending: List<InviteView> = listOf(fromBob),
-        declined: List<InviteView> = listOf(fromCarol),
-    ) =
-        ActivityInvitesState(
-            tab = tab,
-            content = ContentState(ActivityInvitesContent(pending.toImmutableList(), declined.toImmutableList())),
-        )
-
-    @Test
-    fun eachTabHasItsWordsAndInvites() {
-        assertEquals(AppText.named("activity_invites_tab_pending"), ActivityInvitesTexts.tab(ActivityInvitesTab.Pending))
-        assertEquals(AppText.named("activity_invites_tab_declined"), ActivityInvitesTexts.tab(ActivityInvitesTab.Declined))
-        assertEquals(AppText.named("activity_invites_none"), ActivityInvitesTexts.empty(ActivityInvitesTab.Pending))
-        assertEquals(AppText.named("activity_invites_none_declined"), ActivityInvitesTexts.empty(ActivityInvitesTab.Declined))
-        assertEquals(listOf(fromBob), invites(ActivityInvitesTab.Pending).invites)
-        assertEquals(listOf(fromCarol), invites(ActivityInvitesTab.Declined).invites)
-    }
-
     @Test
     fun anInviteReadsByItsTitleOrItsType() {
         assertEquals(AppText.written("Gravel loop"), ActivityInvitesTexts.title(fromBob))
@@ -88,35 +68,6 @@ class InvitesTextsTest {
             ActivityInvitesTexts.summary(fromBob, UnitSystem.Imperial),
         )
         assertEquals(AppText.written("1:05:00"), ActivityInvitesTexts.summary(invite(bob, distance = null), UnitSystem.Metric))
-    }
-
-    @Test
-    fun onlyPendingInvitesCanBeDeclinedAndOnlyWhileTheSessionCan() {
-        assertTrue(invites(ActivityInvitesTab.Pending).offersDecline)
-        assertFalse(invites(ActivityInvitesTab.Declined).offersDecline)
-        assertFalse(invites(ActivityInvitesTab.Pending).copy(needsSignIn = true).offersDecline)
-    }
-
-    @Test
-    fun theDeclinedNoteShowsOverADeclinedListThatListsAnInvite() {
-        assertTrue(invites(ActivityInvitesTab.Declined).showsDeclinedNote)
-        assertFalse(invites(ActivityInvitesTab.Declined, declined = emptyList()).showsDeclinedNote)
-        assertFalse(invites(ActivityInvitesTab.Pending).showsDeclinedNote)
-    }
-
-    @Test
-    fun anInviteCantBeAnsweredWhileItsDeclineIsWritten() {
-        val state = invites(ActivityInvitesTab.Pending, pending = listOf(fromBob, fromCarol)).copy(answering = persistentSetOf(fromBob.uri))
-        assertFalse(state.canAnswer(fromBob))
-        assertTrue(state.canAnswer(fromCarol))
-    }
-
-    @Test
-    fun theInvitesNoticeIsTheSharedRules() {
-        val failed = UiError(UiError.Kind.AnswerActivityInvite, DataError.Network)
-        assertNull(invites(ActivityInvitesTab.Pending).notice)
-        assertEquals(SignInAgainNotice.of(null, true), invites(ActivityInvitesTab.Pending).copy(needsSignIn = true).notice)
-        assertEquals(SignInAgainNotice(failed, false), invites(ActivityInvitesTab.Pending).copy(error = failed).notice)
     }
 
     private fun people(

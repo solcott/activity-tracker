@@ -4,9 +4,6 @@ import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.invites.AcceptInviteEvent
 import io.github.solcott.activitytracker.app.invites.AcceptInvitePresenter
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesEvent
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesPresenter
-import io.github.solcott.activitytracker.app.invites.ActivityInvitesScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleEvent
 import io.github.solcott.activitytracker.app.invites.AddPeoplePresenter
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
@@ -28,7 +25,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-/** The invites list, accepting an invite, and adding people (feed/activity-invites). */
+/** Accepting an invite, and adding people (feed/activity-invites); the invites list is the Inbox's (InboxPresenterTest). */
 class InvitesPresenterTest {
     private val fixture = SessionTestFixture()
     private val bob = Did("did:plc:bob")
@@ -43,30 +40,6 @@ class InvitesPresenterTest {
             createdAt = start,
         )
     private val ownRide = AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, "3kaliceride01")
-
-    @Test
-    fun decliningMovesAnInviteToDeclined() = runTest {
-        fixture.invitesServed = listOf(invite)
-        val repos = fixture.repos()
-        presenterTestOf({ ActivityInvitesPresenter(FakeNavigator(ActivityInvitesScreen), repos.invites, repos.auth) }) {
-            val loaded = awaitUntil { it.content.data.pending.isNotEmpty() }
-            loaded.eventSink(ActivityInvitesEvent.Decline(invite.uri))
-            val declined = awaitUntil { it.content.data.declined.isNotEmpty() }
-            assertEquals(emptyList(), declined.content.data.pending)
-            assertEquals(listOf(invite.uri), declined.content.data.declined.map { it.uri })
-        }
-    }
-
-    @Test
-    fun openingAnInviteGoesToAcceptIt() = runTest {
-        fixture.invitesServed = listOf(invite)
-        val repos = fixture.repos()
-        val navigator = FakeNavigator(ActivityInvitesScreen)
-        presenterTestOf({ ActivityInvitesPresenter(navigator, repos.invites, repos.auth) }) {
-            awaitUntil { it.content.data.pending.isNotEmpty() }.eventSink(ActivityInvitesEvent.Open(invite.uri))
-            assertEquals(AcceptInviteScreen(invite.uri.value), navigator.awaitNextScreen())
-        }
-    }
 
     @Test
     fun acceptingPrefillsTheTitlePublishesTheCopyAndGoesBack() = runTest {

@@ -50,6 +50,7 @@ kotlin {
             implementation(projects.featureFeedPresenter)
             implementation(projects.featureFeedfilterPresenter)
             implementation(projects.featureGearPresenter)
+            implementation(projects.featureInboxPresenter)
             implementation(projects.featureInvitesPresenter)
             implementation(projects.featureLoginPresenter)
             implementation(projects.featureMapPresenter)
