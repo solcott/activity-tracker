@@ -63,9 +63,9 @@ class LoginPresenter(
                 }
 
                 LoginEvent.CreateAccount -> {
-                    if (status !is AuthCoordinator.Status.WaitingForBrowser) {
+                    if (status !is AuthCoordinator.Status.WaitingForBrowser && status !is AuthCoordinator.Status.Completing) {
                         // A failure or an opened sign-up page from before isn't this page's to show.
-                        if (status !is AuthCoordinator.Status.Starting) coordinator.cancelled()
+                        if (!status.inFlight) coordinator.cancelled()
                         creatingAccount = true
                     }
                 }
@@ -103,10 +103,18 @@ class LoginPresenter(
                 }
 
                 CreateAccountEvent.Close -> {
-                    if (status !is AuthCoordinator.Status.WaitingForBrowser) coordinator.cancelled()
+                    // A sign-up on its way keeps its status: the sign-in page follows it from here.
+                    if (!status.inFlight) coordinator.cancelled()
                     onClose()
                 }
             }
         }
     }
 }
+
+/** Whether a sign-in or sign-up is on its way, so its status isn't this page's to clear. */
+private val AuthCoordinator.Status.inFlight: Boolean
+    get() =
+        this is AuthCoordinator.Status.Starting ||
+            this is AuthCoordinator.Status.WaitingForBrowser ||
+            this is AuthCoordinator.Status.Completing
