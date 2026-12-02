@@ -371,6 +371,23 @@ A detail is in the same place in every one of them. Anything that only one entry
 - **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
 - **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
 
+### Person row
+Every list of people (search, followers, following, requests, invites, blocks) draws a person one way (`PersonRow`; iOS `PersonRowView`):
+- **Identity:** a 44px avatar, then the name in semibold with a small badge for the relationship (Mutual, Follows you, You follow) when the list isn't already sectioned by it, and the handle under it.
+- **What they do:** a line of their sports as icons, then their latest activity the viewer may see ("Ride yesterday, 42 km"), in ink muted. The line is left out when there's nothing the viewer may see.
+- **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following (quiet), Requested, or Unblock / Unmute on the block lists. Never a filled pill on every row.
+
+### Relationship sections
+A list of people the athlete is connected to is sectioned by how: Mutual, Follows you, You follow, then Others in search. Each section has a heading with its count, and an empty section is left out. A person moves sections on the next load, never while the athlete is looking.
+
+### Inbox
+Everything someone asks of the athlete (follow requests, activity invites, and any later kind) waits in one Inbox. It is reached from one entry on their own profile showing the combined count. The page follows Decisions lead:
+- a count of what's waiting;
+- a heading per kind over its decision cards: the person row, what they ask, then Decline (outlined) and the one filled action (Approve, View);
+- each kind's declined ones folded at the end.
+
+A new kind of request joins the Inbox rather than getting its own page.
+
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
 
@@ -403,6 +420,8 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** draw a status as an ink icon, and say it in words when it changes.
 - **Do** list three or more choices as rows in their strip, each with a line saying what it means.
 - **Do** fold a long explanation under More, after one line of its own.
+- **Do** draw every listed person with the person row, and section lists of connections by relationship.
+- **Do** send anything someone asks of the athlete to the Inbox.
 
 ### Don't:
 - **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
@@ -417,3 +436,4 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** put form fields on a live capture screen; they wait for the Save step.
 - **Don't** let a filter hide items by default; list everything until the athlete narrows it.
 - **Don't** squeeze long or many choices into a segmented control.
+- **Don't** put a filled button on every row of a list; one filled action per card or region.
