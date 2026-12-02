@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.collections.immutable.ImmutableList
@@ -22,7 +23,7 @@ data class MapCircle(val center: GeoPoint, val radiusMeters: Int, val label: App
         val longitudeSpan = latitudeSpan / cos(center.lat * PI / HALF_TURN).coerceAtLeast(MIN_COS)
         return (0..steps)
             .map { step ->
-                val angle = 2 * PI * step / steps
+                val angle = TAU * step / steps
                 GeoPoint(center.lat + latitudeSpan * sin(angle), center.lng + longitudeSpan * cos(angle))
             }
             .toImmutableList()
