@@ -259,6 +259,7 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Primary** (`AppButton`): a filled Ridgeline Violet pill with white label, 40px tall, 24px side padding. On iOS it's `.borderedProminent`. One per screen region: it's the main action.
 - **Secondary** (`AppSecondaryButton`): an outlined pill with a violet label. On iOS it's `.bordered`.
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
+- **Destructive** (Block, Leave, Discard): an outlined pill with its label and outline in the error colour, never filled. On iOS it's `.bordered` with the destructive role. It never takes the region's one filled action.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
 - **Disabled:** dimmed, and does nothing when tapped.
 
@@ -388,6 +389,17 @@ Everything someone asks of the athlete (follow requests, activity invites, and a
 
 A new kind of request joins the Inbox rather than getting its own page.
 
+### Notices
+When the athlete is on a page for a reason (their session expired, the app needs new permissions, they just left, they must sign in again for something), the page says so in a notice: a card with a semibold title and one line in ink, with More for anything longer.
+- It takes the place of the page's intro, so the field and the main action never move.
+- One notice at a time; the most specific wins.
+- A notice is ink. Only a failure takes the error colour, and a failure shows under what failed.
+
+Built once in `:app-common-ui` and once in `iosApp/iosApp/Design` (the iOS `SignInAgainNoticeRow` grows into it).
+
+### Sign-in
+The first screen says what's different in three numbered promises (your activities live in your account, you choose who sees each part, leave any time), then the handle field and the filled Sign in at thumb height, then a text link to create an account at an ATProto host. A notice replaces the promises. Every promise, like everything a sent report says happens next, states only what the specs guarantee.
+
 ### Navigation
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
 
@@ -422,6 +434,8 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** fold a long explanation under More, after one line of its own.
 - **Do** draw every listed person with the person row, and section lists of connections by relationship.
 - **Do** send anything someone asks of the athlete to the Inbox.
+- **Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.
+- **Do** state on sign-in, and after a report, only what the app guarantees.
 
 ### Don't:
 - **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
@@ -437,3 +451,4 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** let a filter hide items by default; list everything until the athlete narrows it.
 - **Don't** squeeze long or many choices into a segmented control.
 - **Don't** put a filled button on every row of a list; one filled action per card or region.
+- **Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.
