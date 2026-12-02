@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.ops.Readiness
+import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
@@ -79,6 +80,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
+import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
@@ -155,6 +157,11 @@ fun Route.clubRoutes(clubs: ClubViews, verifier: ServiceAuthVerifier) {
     xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.clubViews(viewer, params) }
     xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }
     xrpcQuery(GetMembers.method, verifier) { params, viewer -> clubs.members(viewer, params) }
+}
+
+/** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */
+fun Route.placeRoutes(places: PlaceSearchViews, verifier: ServiceAuthVerifier) {
+    xrpcViewerQuery(SearchPlaces.method, verifier) { params, viewer -> places.places(viewer, params) }
 }
 
 /** Segments and the efforts on them ([SegmentViews]). */

@@ -232,6 +232,7 @@ object Nsid {
      * there, so it isn't in [indexedCollections].
      */
     const val CLUB_PROFILE = "$NAMESPACE.club.profile"
+    const val PLACE_SEARCH_PLACES = "$NAMESPACE.place.searchPlaces"
     const val CLUB_GET_CLUB = "$NAMESPACE.club.getClub"
     const val CLUB_GET_CLUBS = "$NAMESPACE.club.getClubs"
     const val CLUB_GET_CLUB_VIEWS = "$NAMESPACE.club.getClubViews"

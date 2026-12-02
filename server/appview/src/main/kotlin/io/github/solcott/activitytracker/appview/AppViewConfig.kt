@@ -76,6 +76,11 @@ data class AppViewConfig(
      */
     val trailDatasetsDir: String? = null,
     /**
+     * The geocoder `searchPlaces` asks (design D10): `PLACE_SEARCH_PROVIDER=photon` with `PHOTON_URL`, in `PLACE_SEARCH_COUNTRY` (an ISO
+     * 3166-1 code, default `us`). Null: place search answers `PlaceSearchUnavailable`.
+     */
+    val placeSearch: PlaceSearchConfig? = null,
+    /**
      * Whether hosts learned from DID documents and handles may be private, loopback or link-local addresses
      * (`APPVIEW_ALLOW_PRIVATE_ADDRESSES=true`; identity/outbound-requests). Local dev only, where every PDS and `did:web` is `localhost`.
      */
@@ -162,6 +167,18 @@ data class AppViewConfig(
      */
     data class Labeler(val did: String, val url: String? = null)
 
+    /** A Photon geocoder at [url], answering places in [country] (design D10). */
+    data class PlaceSearchConfig(val url: String, val country: String) {
+        companion object {
+            fun fromEnv(env: Map<String, String>): PlaceSearchConfig? {
+                val url =
+                    env["PHOTON_URL"]?.trim()?.takeIf { it.isNotEmpty() && env["PLACE_SEARCH_PROVIDER"]?.trim()?.lowercase() == "photon" }
+                val country = env["PLACE_SEARCH_COUNTRY"]?.trim()?.lowercase()?.takeIf { it.length == 2 } ?: "us"
+                return url?.let { PlaceSearchConfig(it, country) }
+            }
+        }
+    }
+
     /** Service id athletes' spaces name as their `managingApp`; PDSes call `checkAccess` on it. */
     val managingAppService: String
         get() = "$serviceDid#$MANAGING_APP_FRAGMENT"
@@ -228,6 +245,7 @@ data class AppViewConfig(
                 trailDetails = TrailDetailRules.fromEnv(env),
                 terrainTiles = terrainTiles(env),
                 trailDatasetsDir = env["TRAIL_DATASETS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
+                placeSearch = PlaceSearchConfig.fromEnv(env),
                 allowPrivateAddresses = env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]?.trim().equals("true", ignoreCase = true),
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),

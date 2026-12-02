@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.appview.api.clubRoutes
 import io.github.solcott.activitytracker.appview.api.diveSiteRoutes
 import io.github.solcott.activitytracker.appview.api.mediaRoutes
 import io.github.solcott.activitytracker.appview.api.moderationRoutes
+import io.github.solcott.activitytracker.appview.api.placeRoutes
 import io.github.solcott.activitytracker.appview.api.readinessRoutes
 import io.github.solcott.activitytracker.appview.api.respondXrpcError
 import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
@@ -68,6 +69,7 @@ import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
 import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
+import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
@@ -148,7 +150,6 @@ fun main() {
     val clubs = syncer?.let { ClubDiscovery.of(db, it, indexer, outbound, pds, Did(config.serviceDid), signingKey) }
     val accounts = AccountsPage(db, indexer, blockBackfill, reindexer, syncer)
     embeddedServer(Netty, port = config.port) {
-            val ozone = ozoneOf(config, outbound.http, outbound.configuredIdentity)
             // Started before the routes are, so the health page is given them (admin/ingest-health); nothing is served until `start`.
             val supervisor = WorkerSupervisor(this, workers)
             val started =
@@ -166,10 +167,11 @@ fun main() {
                 signingKey,
                 syncer,
                 spaceBlobs,
-                ozone = ozone,
+                ozone = ozoneOf(config, outbound.http, outbound.configuredIdentity),
                 segmentJobs = indexer.segmentJobs,
                 registrations = registrations,
                 clubs = clubs,
+                places = PlaceSearchViews.of(config.placeSearch, outbound.http),
                 adminOAuth = AtprotoAdminOAuth(guarded, identity),
                 adminPages = adminPages(config, db, indexer, health, accounts),
                 metrics = metrics,
@@ -353,6 +355,8 @@ fun Application.appView(
     registrations: SyncRegistrations? = null,
     /** Club discovery (`notifyClub`); null with no syncer. */
     clubs: ClubDiscovery? = null,
+    /** `searchPlaces`, over the configured geocoder or none (design D10). */
+    places: PlaceSearchViews = PlaceSearchViews(null),
     /** How admins prove who they are; the admin site is mounted only with this and at least one configured admin (admin/admin-site). */
     adminOAuth: AdminOAuth? = null,
     /** The operator pages the admin site shows besides its home and audit log. */
@@ -411,6 +415,7 @@ fun Application.appView(
                 segmentJobs,
                 registrations,
                 clubs,
+                places,
             )
         }
     }
@@ -440,6 +445,7 @@ private fun Route.publicRoutes(
     segmentJobs: SegmentJobs,
     registrations: SyncRegistrations?,
     clubs: ClubDiscovery?,
+    places: PlaceSearchViews,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
@@ -475,4 +481,5 @@ private fun Route.publicRoutes(
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
     clubRoutes(ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid)), verifier)
     clubImageRoutes(db, spaceBlobs)
+    placeRoutes(places, verifier)
 }

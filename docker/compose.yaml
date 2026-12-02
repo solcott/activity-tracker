@@ -255,6 +255,19 @@ services:
       group-host:
         condition: service_healthy
 
+  # Place search for Create club (openspec add-clubs-core design D10), opt-in because its US data is large: fetch it with
+  # docker/scripts/fetch-photon.sh, then `--profile places up -d photon`. The AppView asks it at PHOTON_URL; without it, place
+  # search answers PlaceSearchUnavailable and Create club offers the map pin only.
+  photon:
+    profiles: ["places"]
+    image: eclipse-temurin:21-jre@sha256:efbdac94c75eb3fb454923e1e312e3b4756a737bc2fc195b5d4d49f288c498b3
+    command: ["java", "-Xmx${PHOTON_HEAP:-4g}", "-jar", "/photon/photon.jar", "serve", "-data-dir", "/photon", "-listen-ip", "0.0.0.0"]
+    volumes:
+      - ${PHOTON_DIR:-../build/photon}:/photon
+    ports:
+      - "2322:2322"
+    restart: unless-stopped
+
   appview-db:
     image: postgres:17-alpine
     environment:
