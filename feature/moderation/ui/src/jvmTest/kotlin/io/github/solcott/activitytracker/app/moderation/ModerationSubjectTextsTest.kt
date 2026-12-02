@@ -42,9 +42,26 @@ class ModerationSubjectTextsTest {
     }
 
     @Test
+    fun onlyANonPublicSubjectSaysTheLookWasRecorded() {
+        val followers = sample("followersActivity").subject!!
+        assertEquals(AppText.named("moderation_recorded_line"), ModerationSubjectTexts.noticeLine(followers))
+        assertEquals(AppText.named("moderation_recorded_line"), ModerationSubjectTexts.noticeLine(sample("comment").subject!!))
+        assertEquals(AppText.named("moderation_public_line"), ModerationSubjectTexts.noticeLine(sample("activity").subject!!))
+        assertEquals(
+            AppText.named("moderation_not_under_review_title"),
+            ModerationSubjectTexts.noticeTitle(ModerationSubject.NotUnderReview),
+        )
+    }
+
+    @Test
     fun everyNameThePageChoosesHasItsString() {
         val texts =
             Visibility.all.map(ModerationSubjectTexts::visibility) +
+                Visibility.all.map(ModerationSubjectTexts::badge) +
+                samples.values
+                    .mapNotNull { it.subject }
+                    .flatMap { listOf(ModerationSubjectTexts.noticeTitle(it), ModerationSubjectTexts.noticeLine(it)) } +
+                listOf(ModerationSubjectTexts.help, ModerationSubjectTexts.helpMore) +
                 samples.values.mapNotNull { (it.subject as? ModerationSubject.Comment)?.comment }.map(ModerationSubjectTexts::commentAuthor)
         val names = texts.flatMap(::names)
         val missing = names.filterNot { it in Res.allStringResources }
