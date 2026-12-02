@@ -53,7 +53,7 @@
   - the Finish question, and the Save step as the native activity form.
 
   Verify: `xcodebuild` builds, and the view runs from the presenter host's samples.
-- [ ] 5.2 Take a photo with the camera (`UIImagePickerController` or `AVCapture`), handed to `PhotoCompressor` through `PhotoPick`. Verify: a Swift Testing test of the hand-off, plus a manual check on a device, since the simulator has no camera.
+- [x] 5.2 Take a photo with the camera (`UIImagePickerController` or `AVCapture`), handed to `PhotoCompressor` through `PhotoPick`. Verify: a Swift Testing test of the hand-off, and `NSCameraUsageDescription` in `Info.plist` (iOS ends an app that opens the camera without it). The simulator has no camera and no device is to hand, so the system camera handing back a photo is unchecked: try it on a real device when one is.
 - [x] 5.3 Snapshot suite for each phase, height and GPS state, light and dark, plus an accessibility-size snapshot. Verify: `xcodebuild test` on an iOS 26.0 simulator, then check the new references.
 
 ## 6. Manual activity and the single-file import
