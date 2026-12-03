@@ -177,7 +177,7 @@ private struct EditActivityForm: View {
                         AudienceMark(
                             audience: VisibilityTexts.shared.mark(visibility: category.visibility),
                             description: VisibilityTexts.shared.markDescription(visibility: category.visibility),
-                            isPublic: VisibilityTexts.shared.isPublic(visibility: category.visibility))
+                            icon: VisibilityTexts.shared.markIcon(visibility: category.visibility))
                     }
                 }
             }

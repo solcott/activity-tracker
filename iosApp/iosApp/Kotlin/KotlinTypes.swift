@@ -262,6 +262,7 @@ typealias VisibilityFields = AppPackage.visibility.VisibilityFields
 typealias VisibilityEvent = AppPackage.visibility.VisibilityEvent
 typealias CategoryVisibility = AppPackage.visibility.CategoryVisibility
 typealias VisibilityTexts = AppPackage.visibility.VisibilityTexts
+typealias AudienceIcon = AppPackage.visibility.AudienceIcon
 typealias DetailsSummary = AppPackage.visibility.DetailsSummary
 typealias DetailsSummaryLine = AppPackage.visibility.DetailsSummaryLine
 typealias ContentShown = AppPackage.ContentShown

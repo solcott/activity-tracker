@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.app.text.resolve
+import io.github.solcott.activitytracker.app.visibility.AudienceIcon
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -174,10 +175,10 @@ class ProfileTextsTest {
             "activity_visibility_badge_description activity_visibility_badge_self",
             own.aboutRows(now, UnitSystem.Metric, null)[1].audienceDescription?.read(),
         )
-        // Public is marked with a globe, the rest with a lock.
+        // Each tier has its own icon: a globe for Public, the lock for Only me.
         assertEquals(
             listOf(true, false, false, false, false, false, true),
-            own.aboutRows(now, UnitSystem.Metric, null).map { it.audiencePublic },
+            own.aboutRows(now, UnitSystem.Metric, null).map { it.audienceIcon == AudienceIcon.Public },
         )
         // Someone else's profile never carries marks, even if a visibility were somehow set.
         val other = own.copy(isSelf = false)

@@ -87,8 +87,8 @@ object VisibilityTexts {
         badge(visibility)?.let { AppText.named("activity_visibility_badge_description", it) }
 
     /**
-     * Who may see a detail, as an owner's own view marks every one: "Public" (beside a globe rather than a lock), else [badge]'s label,
-     * Only me for an unknown tier. The profile's About card and edit profile's detail strips show it.
+     * Who may see a detail, as an owner's own view marks every one: "Public", else [badge]'s label, Only me for an unknown tier, each
+     * beside its [markIcon]. The profile's About card and edit profile's detail strips show it.
      */
     fun mark(visibility: String): AppText =
         if (isPublic(visibility)) {
@@ -104,8 +104,17 @@ object VisibilityTexts {
     val marks: List<AppText>
         get() = Visibility.all.map(::mark)
 
-    /** Whether [visibility] is Public, which [mark] draws beside a globe rather than a lock. */
+    /** Whether [visibility] is Public. */
     fun isPublic(visibility: String): Boolean = Visibility.known(visibility) == Visibility.PUBLIC
+
+    /** The icon beside [mark]: one per tier, the lock for Only me and for an unknown tier, as [mark] reads it. */
+    fun markIcon(visibility: String): AudienceIcon =
+        when (Visibility.known(visibility)) {
+            Visibility.PUBLIC -> AudienceIcon.Public
+            Visibility.FOLLOWERS -> AudienceIcon.Followers
+            Visibility.MUTUALS -> AudienceIcon.Mutuals
+            else -> AudienceIcon.OnlyMe
+        }
 
     /** What a screen reader says for [mark] ("Visible to: Public"). */
     fun markDescription(visibility: String): AppText = AppText.named("activity_visibility_badge_description", mark(visibility))

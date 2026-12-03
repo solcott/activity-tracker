@@ -608,7 +608,7 @@
                         EmptyView()
                     } label: {
                         StripLabel(Text(verbatim: "Location"), summary: Text(verbatim: "Burlington, Vermont, United States")) {
-                            AudienceMark(audience: written("Followers"), description: nil, isPublic: false)
+                            AudienceMark(audience: written("Followers"), description: nil, icon: .Followers)
                         }
                     }
                     DisclosureGroup(isExpanded: .constant(true)) {
@@ -619,7 +619,7 @@
                             summary: Text(
                                 verbatim: "Threshold pace 4:30 /km · Max heart rate 188 bpm · FTP 260 W · Resting heart rate 48 bpm")
                         ) {
-                            AudienceMark(audience: written("Public"), description: nil, isPublic: true)
+                            AudienceMark(audience: written("Public"), description: nil, icon: .Public)
                         }
                     }
                 }
@@ -719,9 +719,10 @@
         static var marks: some View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    AudienceMark(audience: written("Public"), description: nil, isPublic: true)
-                    AudienceMark(audience: written("Followers"), description: nil, isPublic: false)
-                    AudienceMark(audience: written("Only me"), description: nil, isPublic: false)
+                    AudienceMark(audience: written("Public"), description: nil, icon: .Public)
+                    AudienceMark(audience: written("Followers"), description: nil, icon: .Followers)
+                    AudienceMark(audience: written("Mutuals"), description: nil, icon: .Mutuals)
+                    AudienceMark(audience: written("Only me"), description: nil, icon: .OnlyMe)
                 }
                 FlowRow(spacing: 6, lineSpacing: 6) {
                     MarkBadge(text: written("Only me"))

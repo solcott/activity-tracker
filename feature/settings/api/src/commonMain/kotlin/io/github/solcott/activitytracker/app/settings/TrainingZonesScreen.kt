@@ -37,10 +37,6 @@ data class TrainingZonesState(
     /** The `Visibility` values the zones can be shown to, widest first. */
     val visibilityOptions: ImmutableList<String>
         get() = VISIBILITY_OPTIONS
-
-    /** Whether everyone may see the zones, so their mark is a globe rather than a lock. */
-    val visibilityPublic: Boolean
-        get() = Visibility.known(visibility) == Visibility.PUBLIC
 }
 
 private val VISIBILITY_OPTIONS: ImmutableList<String> = Visibility.all.toImmutableList()

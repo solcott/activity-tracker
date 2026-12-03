@@ -115,7 +115,7 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                         AudienceMark(
                             VisibilityTexts.mark(state.visibility).string(),
                             VisibilityTexts.markDescription(state.visibility).string(),
-                            state.visibilityPublic,
+                            VisibilityTexts.markIcon(state.visibility),
                         )
                     },
                 ) {

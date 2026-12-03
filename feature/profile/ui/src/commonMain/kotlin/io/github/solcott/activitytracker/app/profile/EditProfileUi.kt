@@ -312,7 +312,7 @@ private fun DetailStrip(
         isOpen,
         onToggle,
         modifier,
-        trailing = { AudienceMark(audience, audienceDescription, EditProfileTexts.audiencePublic(state, group)) },
+        trailing = { AudienceMark(audience, audienceDescription, EditProfileTexts.audienceIcon(state, group)) },
         note = if (state.isNowHidden(group)) ({ NowHidden(group) }) else null,
     ) {
         fields()

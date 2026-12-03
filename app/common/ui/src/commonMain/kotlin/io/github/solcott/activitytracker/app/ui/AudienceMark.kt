@@ -14,15 +14,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.visibility.AudienceIcon
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 
 /**
- * Who may see a detail, as the athlete's own views mark it: a globe and "Public", or a lock and "Followers", "Mutuals" or "Only me". The
- * word sits in a box as wide as the widest mark's, so down a card the icons line up in one column and the words start at the same edge.
- * [description] ("Visible to: Followers") stands for the visible word, so a screen reader reads it once.
+ * Who may see a detail, as the athlete's own views mark it: [icon] ([VisibilityTexts.markIcon]: a globe, two people, two people trading
+ * arrows or a lock) and "Public", "Followers", "Mutuals" or "Only me". The word sits in a box as wide as the widest mark's, so down a card
+ * the icons line up in one column and the words start at the same edge. [description] ("Visible to: Followers") stands for the visible
+ * word, so a screen reader reads it once.
  */
 @Composable
-fun AudienceMark(audience: String, description: String?, public: Boolean, modifier: Modifier = Modifier) {
+fun AudienceMark(audience: String, description: String?, icon: AudienceIcon, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.labelMedium
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -30,7 +32,7 @@ fun AudienceMark(audience: String, description: String?, public: Boolean, modifi
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlatformIcon(if (public) AppIcon.Public else AppIcon.Lock, null, size = 14.dp, tint = color)
+        PlatformIcon(icon.appIcon(), null, size = 14.dp, tint = color)
         Box {
             // Invisible, only to size the box to the widest mark.
             VisibilityTexts.marks.forEach { Text(it.string(), Modifier.alpha(0f), style = style, maxLines = 1) }
@@ -38,3 +40,12 @@ fun AudienceMark(audience: String, description: String?, public: Boolean, modifi
         }
     }
 }
+
+/** The app's icon for [this] tier's mark. */
+private fun AudienceIcon.appIcon(): AppIcon =
+    when (this) {
+        AudienceIcon.Public -> AppIcon.Public
+        AudienceIcon.Followers -> AppIcon.People
+        AudienceIcon.Mutuals -> AppIcon.Mutuals
+        AudienceIcon.OnlyMe -> AppIcon.Lock
+    }

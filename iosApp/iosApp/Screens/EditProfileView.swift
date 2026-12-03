@@ -234,7 +234,7 @@ struct EditProfileView: View {
                 AudienceMark(
                     audience: EditProfileTexts.shared.audience(state: state, group: group),
                     description: EditProfileTexts.shared.audienceDescription(state: state, group: group),
-                    isPublic: EditProfileTexts.shared.audiencePublic(state: state, group: group))
+                    icon: EditProfileTexts.shared.audienceIcon(state: state, group: group))
             }
             if state.isNowHidden(group: group) {
                 // A note, not an alarm (DESIGN.md "Amber Is Kudos"): muted, with the hidden eye.

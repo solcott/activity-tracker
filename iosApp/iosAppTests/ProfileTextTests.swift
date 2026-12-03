@@ -84,9 +84,9 @@ struct ProfileTextTests {
     @Test func onlyTheOwnProfileMarksWhoSeesADetail() throws {
         let own = try #require(Samples.profileVariants["ownDetails"])
         let rows = own.aboutRows(now: Samples.clock.now, units: .Metric, countryName: nil)
-        // Public is marked too, beside a globe rather than a lock.
+        // Public is marked too, beside its own icon.
         #expect(read(rows.first?.audience) == "Public")
-        #expect(rows.first?.audiencePublic == true)
+        #expect(rows.first?.audienceIcon == .Public)
         #expect(rows.contains { read($0.audience) == "Mutuals" })
         let other = try #require(Samples.profileVariants["followsYou"])
         #expect(other.followsYou)

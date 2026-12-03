@@ -398,7 +398,7 @@ struct ProfileAbout: View {
             }
             Spacer(minLength: 8)
             if let audience = fact.audience {
-                AudienceMark(audience: audience, description: fact.audienceDescription, isPublic: fact.audiencePublic)
+                AudienceMark(audience: audience, description: fact.audienceDescription, icon: fact.audienceIcon)
             }
         }
         .accessibilityElement(children: .combine)

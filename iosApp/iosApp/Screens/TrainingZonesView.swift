@@ -58,7 +58,7 @@ struct TrainingZonesView: View {
                         AudienceMark(
                             audience: VisibilityTexts.shared.mark(visibility: state.visibility),
                             description: VisibilityTexts.shared.markDescription(visibility: state.visibility),
-                            isPublic: state.visibilityPublic)
+                            icon: VisibilityTexts.shared.markIcon(visibility: state.visibility))
                     }
                 }
             }

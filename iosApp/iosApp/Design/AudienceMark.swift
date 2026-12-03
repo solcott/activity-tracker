@@ -1,16 +1,21 @@
 import SwiftUI
 
-/// Who may see a detail, as the athlete's own views mark it: a globe and "Public", or a lock and "Followers", "Mutuals" or "Only me".
+/// Who may see a detail, as the athlete's own views mark it: its tier's icon (`VisibilityTexts.markIcon`: a globe, two people, two people
+/// linked, or a lock) and "Public", "Followers", "Mutuals" or "Only me".
 /// The word sits in a stack as wide as the widest mark's, so the icons line up. The description ("Visible to: Followers") stands for the
 /// visible word, so VoiceOver reads it once.
 struct AudienceMark: View {
     let audience: any AppText
     let description: (any AppText)?
-    let isPublic: Bool
+    let icon: AudienceIcon
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(isPublic ? AppIcon.public : AppIcon.lock).imageScale(.small)
+            // As wide as the widest tier's icon, as the word is as wide as the widest word, so the words start at one edge.
+            ZStack {
+                ForEach(AudienceIcon.allCases, id: \.self) { Image($0.appIcon).imageScale(.small).hidden() }
+                Image(icon.appIcon).imageScale(.small)
+            }
             // As wide as the widest mark's word, so down a list the icons line up in one column and the words start at the same edge.
             ZStack(alignment: .leading) {
                 ForEach(Array(VisibilityTexts.shared.marks.enumerated()), id: \.offset) { _, mark in
@@ -24,5 +29,17 @@ struct AudienceMark: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(description.map { Text($0) } ?? Text(audience))
+    }
+}
+
+extension AudienceIcon {
+    /// The app's icon for this tier's mark. SF Symbols has no two people trading arrows, so Mutuals links the two people instead.
+    var appIcon: AppIcon {
+        switch self {
+        case .Public: .public
+        case .Followers: .people
+        case .Mutuals: .mutuals
+        case .OnlyMe: .lock
+        }
     }
 }

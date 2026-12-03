@@ -11,6 +11,16 @@ import kotlin.test.assertNull
 /** What the visibility choices say, chosen once for both UIs (dev/shared-display-text). */
 class VisibilityTextsTest {
     @Test
+    fun eachTierMarksWithItsOwnIcon() {
+        assertEquals(
+            listOf(AudienceIcon.Public, AudienceIcon.Followers, AudienceIcon.Mutuals, AudienceIcon.OnlyMe),
+            Visibility.all.map(VisibilityTexts::markIcon),
+        )
+        // An unknown tier reads as Only me, so it keeps Only me's lock.
+        assertEquals(AudienceIcon.OnlyMe, VisibilityTexts.markIcon("someNewTier"))
+    }
+
+    @Test
     fun aKnownCategoryIsNamedByItsToken() {
         assertEquals(AppText.named("detail_category_heartRate"), LabelText.detailCategory(DetailCategory.HEART_RATE))
         assertEquals(DetailCategory.all.map { AppText.named("detail_category_$it") }, DetailCategory.all.map(LabelText::detailCategory))

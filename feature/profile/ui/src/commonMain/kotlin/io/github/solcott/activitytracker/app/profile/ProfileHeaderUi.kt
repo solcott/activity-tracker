@@ -274,7 +274,7 @@ private fun FactRow(fact: ProfileFact) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audiencePublic) }
+        fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audienceIcon) }
     }
 }
 

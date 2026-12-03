@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.visibility.AudienceIcon
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.profile.CalendarDate
 import io.github.solcott.activitytracker.data.profile.DetailGroup
@@ -70,8 +71,8 @@ data class ProfileFact(
     val value: AppText,
     val audience: AppText? = null,
     val audienceDescription: AppText? = null,
-    /** Whether [audience] says Public, which the UIs mark with a globe rather than a lock. */
-    val audiencePublic: Boolean = false,
+    /** The icon beside [audience], one per tier ([VisibilityTexts.markIcon]); Only me's lock where no mark shows. */
+    val audienceIcon: AudienceIcon = AudienceIcon.OnlyMe,
 )
 
 /** A count under the header: the [figure], set larger than its [label], and the list a tap opens ([event]; null when it opens none). */
@@ -153,7 +154,7 @@ object ProfileTexts {
             value,
             audience?.let(VisibilityTexts::mark),
             audience?.let(VisibilityTexts::markDescription),
-            audience == Visibility.PUBLIC,
+            audience?.let(VisibilityTexts::markIcon) ?: AudienceIcon.OnlyMe,
         )
 
     /** A row's label: "Location", "Age", "Training"… */

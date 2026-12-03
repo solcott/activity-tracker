@@ -4,13 +4,13 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.visibility.AudienceIcon
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.ProfileSports
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Gender
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 
 /**
  * What edit profile says beyond its fixed labels, chosen once for the shared and the native forms (dev/shared-display-text). Numbers are
@@ -121,9 +121,8 @@ object EditProfileTexts {
     fun audienceDescription(state: EditProfileState, group: DetailGroup): AppText =
         VisibilityTexts.markDescription(state.visibilityOf(group))
 
-    /** Whether [audience] says Public, marked with a globe rather than a lock. */
-    fun audiencePublic(state: EditProfileState, group: DetailGroup): Boolean =
-        Visibility.known(state.visibilityOf(group)) == Visibility.PUBLIC
+    /** The icon beside [audience]: one per tier ([VisibilityTexts.markIcon]). */
+    fun audienceIcon(state: EditProfileState, group: DetailGroup): AudienceIcon = VisibilityTexts.markIcon(state.visibilityOf(group))
 
     /** The height and weight as typed, with their units, joined; null when both are blank. */
     private fun body(state: EditProfileState): AppText? {

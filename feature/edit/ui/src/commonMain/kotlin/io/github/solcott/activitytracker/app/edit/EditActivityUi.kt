@@ -245,7 +245,7 @@ private fun Audience(fields: VisibilityFields, enabled: Boolean, open: String?, 
                         AudienceMark(
                             VisibilityTexts.mark(category.visibility).string(),
                             VisibilityTexts.markDescription(category.visibility).string(),
-                            public = VisibilityTexts.isPublic(category.visibility),
+                            VisibilityTexts.markIcon(category.visibility),
                         )
                     },
                 ) {
