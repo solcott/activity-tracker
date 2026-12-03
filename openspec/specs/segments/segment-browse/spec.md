@@ -185,17 +185,6 @@ The browse screen SHALL offer sport chips All, Ride, Run, Hike, Ski & snowboard 
 - **WHEN** that athlete then chooses Nordic
 - **THEN** only the nordic loops are listed
 
-### Requirement: Web lists trails and roads without a map
-The web app SHALL show the browse screen as the search box, the sport filter and the name results list only, with no map, no area browsing and no scope choice: every name search SHALL cover Everywhere, ordered by match alone. A blank query SHALL show a prompt to search by name.
-
-#### Scenario: Searching on web
-- **WHEN** an athlete on the web app types "hogback" in Trails & roads mode
-- **THEN** matching trails and roads from anywhere are listed, and tapping a trail opens its Trail page
-
-#### Scenario: Blank query on web
-- **WHEN** an athlete on the web app opens Trails & roads mode
-- **THEN** no map is shown and the screen asks them to search by name
-
 ### Requirement: Browse shows why trails and roads couldn't load
 When the rows for an area or a name query can't be loaded, the browse screen SHALL keep any rows it was showing, say why through the app's error messages, and offer to try again.
 

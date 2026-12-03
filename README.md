@@ -274,7 +274,6 @@ Trace) shows the composables too. Find unstable parameters first with `./gradlew
 
 - A recording goes on with the screen off or the app in the background, but if the system kills the app it doesn't restart on its own: the next launch offers it back to resume, save or discard. Restarting by itself would need "Allow all the time" location access, which the app doesn't ask for.
 - The recording notification on Android shows distance in the device region's units, not the athlete's chosen ones.
-- On the web, route maps are a static canvas preview with no enlarged map. Android, iOS and desktop draw them with MapLibre.
 
 ## License
 

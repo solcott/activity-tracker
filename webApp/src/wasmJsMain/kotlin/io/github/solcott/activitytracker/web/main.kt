@@ -18,6 +18,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.configureWebResources
 import org.jetbrains.compose.resources.getString
+import org.maplibre.compose.browser.installMaplibreCompose
 import org.w3c.dom.events.Event
 
 @OptIn(ExperimentalWasmJsInterop::class)
@@ -29,6 +30,8 @@ fun main() {
     }
     // Resources load from the site's root, not the page's path, so a link's nested URL finds them (ui/web-history).
     configureWebResources { resourcePathMapping { path -> "/$path" } }
+    // Points MapLibre GL JS at its worker, bundled with MapLibre Compose, before any map is made.
+    installMaplibreCompose()
     val graph = createGraph<WebAppGraph>()
 
     // Returning from the authorization server: finish sign-in, then strip the params from the URL, and open the link the page was

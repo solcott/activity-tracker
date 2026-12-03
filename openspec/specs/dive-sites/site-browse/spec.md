@@ -59,13 +59,6 @@ Where the map is shown the athlete SHALL choose whether name search covers This 
 - **WHEN** an athlete searches "blue hole" in This area over Hurghada
 - **THEN** the list says no dive site matches in this area and offers to search everywhere, which lists the Dahab site
 
-### Requirement: Web lists sites without a map
-The web app SHALL show the browse screen as the search box and the name results only, with no map and no scope choice: every search SHALL cover Everywhere, by match alone. A blank query SHALL show a prompt to search by name.
-
-#### Scenario: Searching on web
-- **WHEN** an athlete on the web app types "thistle" in Dive sites mode
-- **THEN** matching sites from anywhere are listed, and tapping one opens its page
-
 ### Requirement: Site browse shows why sites couldn't load
 When the sites for an area or a name query can't be loaded, the browse screen SHALL keep any sites it was showing, say why through the app's error messages, and offer to try again.
 

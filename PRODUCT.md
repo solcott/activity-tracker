@@ -33,7 +33,7 @@ Success means an athlete can move their whole training life here from a mainstre
 ## Capabilities and Constraints
 - Lexicons have no floats; all units are integers. Repo records are public, so private data never goes in one.
 - Non-public data lives in the athlete's tier spaces; visibility logic is the product's core promise and must never be weakened for a design.
-- Maps are MapLibre on Android, iOS and desktop; web still draws a Canvas route preview until MapLibre Compose ships wasmJs.
+- Maps are MapLibre on Android, desktop and web, and MapKit in the native iOS app.
 - Terminology: activity, athlete, segment, effort, leaderboard, mayor, gear, tier/visibility (Public, Followers, Mutuals, Only me), detail category, post, repost, quote, dive site, trail/path.
 - **Discovery today:** Trails & roads browse and the Trail page (a trail's segments, length, data credit), path filters, trail attributes and difficulty ratings (Easiest to Extreme from IMBA, MTB, SAC or piste scales, in trail-sign colours), segment and dive-site browse on a map, dive-site conditions aggregated only from dives the viewer may see, and segment and dive-site name proposals and votes.
 - **Direction, not yet built:** user photos of trails and places, trail condition reports, and user-contributed trail info. Each must follow the same rules as everything else: contributions are records the contributor owns, conditions derived from activities respect each activity's tiers, and photos go through moderation and labels.

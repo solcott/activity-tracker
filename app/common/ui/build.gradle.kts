@@ -24,13 +24,12 @@ kotlin {
             implementation(libs.circuitx.subcircuit)
             implementation(libs.coil.network.ktor3)
             implementation(libs.filekit.dialogs.compose)
+            implementation(libs.maplibre.compose)
             // Pinch, double-tap, wheel and keyboard zoom on PhotoViewer's photos.
             implementation(libs.zoomimage.compose.coil3)
         }
         // Activity-result launchers for the location permission request.
         androidMain.dependencies { implementation(libs.androidx.activity.compose) }
-        // MapLibre Compose has a wasmJs target from 0.21, but the web doesn't use it yet (BACKLOG.md), so it keeps the Canvas RoutePreview.
-        nonWebMain.dependencies { implementation(libs.maplibre.compose) }
         jvmTest.dependencies { implementation(projects.appFixtures) }
     }
 }
