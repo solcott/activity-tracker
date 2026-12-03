@@ -11,7 +11,7 @@ ksp = "2.3.15"
 composeMultiplatform = "1.13.0"
 metro = "1.6.1"
 detekt = "2.0.0-alpha.6"
-composeRules = "0.6.8"
+composeRules = "0.6.9"
 # Compose Preview Screenshot Testing engine, for androidApp's screenshotTest suite (AGP test suites).
 screenshot = "0.0.1-alpha17"
 ktfmt = "0.28.0"
