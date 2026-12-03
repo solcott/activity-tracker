@@ -50,6 +50,7 @@ class SpaceClient(
     http: HttpClient,
 ) {
     private val member = SpaceMember(credentials, http)
+    private val own = OwnSpaces(did, pds)
 
     /** A member's read is returned only with a verified record MAC; otherwise it throws [SpaceMacException], never a [SpaceRead]. */
     suspend fun getRecord(space: SpaceUri, repo: Did, collection: String, rkey: String): SpaceRead<Space.GetRecord.Output> = outcome {
@@ -121,30 +122,16 @@ class SpaceClient(
         read(space, repo) { it.queryBytes(Space.GetBlob.method, Space.GetBlob.Params(space, repo, cid)) }
 
     /** Creates one of the athlete's spaces governed by [policy], or reports that it already exists, so callers can create spaces lazily. */
-    suspend fun createSpace(type: String, skey: String, policy: SpacePolicy): CreateSpaceResult =
-        try {
-            CreateSpaceResult.Created(pds.procedure(Space.CreateSpace.method, Space.CreateSpace.Input(type, skey, policy)).space)
-        } catch (e: XrpcException) {
-            if (e.error != SpaceErrors.SPACE_ALREADY_EXISTS) throw e
-            CreateSpaceResult.AlreadyExists(SpaceUri.of(did, type, skey))
-        }
+    suspend fun createSpace(type: String, skey: String, policy: SpacePolicy): CreateSpaceResult = own.createSpace(type, skey, policy)
 
     /** The athlete's space at [space] and its policy, or null if there is none. */
-    suspend fun getSpace(space: SpaceUri): Space.GetSpace.Output? =
-        try {
-            pds.query(Space.GetSpace.method, Space.GetSpace.Params(space))
-        } catch (e: XrpcException) {
-            if (e.error != SpaceErrors.SPACE_NOT_FOUND) throw e
-            null
-        }
+    suspend fun getSpace(space: SpaceUri): Space.GetSpace.Output? = own.getSpace(space)
 
     /**
      * Replaces the policy of the athlete's space at [space] with [policy], wholesale: fields left out take their defaults. A policy of
      * another type discards the old one's state, such as a member list.
      */
-    suspend fun updateSpace(space: SpaceUri, policy: SpacePolicy) {
-        pds.procedure(Space.UpdateSpace.method, Space.UpdateSpace.Input(space, policy))
-    }
+    suspend fun updateSpace(space: SpaceUri, policy: SpacePolicy) = own.updateSpace(space, policy)
 
     /**
      * Deletes the athlete's space at [space]. Idempotent: a space already deleted, or never created, counts as done. A grant without the
@@ -160,11 +147,9 @@ class SpaceClient(
 
     /** Writes [record] to the athlete's repo in [space]. Idempotent: the same put twice leaves one record. */
     suspend fun putRecord(space: SpaceUri, collection: String, rkey: String, record: JsonElement): Space.PutRecord.Output =
-        pds.procedure(Space.PutRecord.method, Space.PutRecord.Input(space, did, collection, rkey, record))
+        own.putRecord(space, collection, rkey, record)
 
-    suspend fun deleteRecord(space: SpaceUri, collection: String, rkey: String) {
-        pds.procedure(Space.DeleteRecord.method, Space.DeleteRecord.Input(space, did, collection, rkey))
-    }
+    suspend fun deleteRecord(space: SpaceUri, collection: String, rkey: String) = own.deleteRecord(space, collection, rkey)
 
     private suspend fun <T> read(space: SpaceUri, repo: Did, call: suspend (XrpcClient) -> T): SpaceRead<T> = outcome {
         // The athlete's own repo in their own space: read with the session, with no credential or MAC.

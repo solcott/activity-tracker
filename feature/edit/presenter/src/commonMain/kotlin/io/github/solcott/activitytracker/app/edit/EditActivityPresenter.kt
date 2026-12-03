@@ -111,7 +111,7 @@ fun EditActivityPresenter(
 
     // The activity the form was filled from, filled again when it changes (a trim) while nothing is unsaved.
     val holders = EditHolders(title, form, visibility, gear, type)
-    val seed = rememberEditSeed(loaded, rewrite, feed::rewritten, holders, exclusion)
+    val seed = rememberEditSeed(loaded, rewrite, feed::rewritten, holders, exclusion, reload = reload::retry)
     val shown = seed?.view
     val seededTitle = shown?.record?.title.orEmpty()
     // The gear to save, when the athlete changed it.
@@ -258,33 +258,40 @@ private class EditHolders(
     val type: ActivityTypeChoice,
 )
 
-/** The activity Edit's form was filled from: its [load], with [view] as shown (a local rewrite laid over it). */
-private class EditSeed(val load: EditActivityLoad, val view: ActivityView)
+/** The activity Edit's form was filled from: its [load], with [view] as shown, a local rewrite laid over it when [rewritten]. */
+private class EditSeed(val load: EditActivityLoad, val view: ActivityView, val rewritten: Boolean)
 
 /**
  * Fills [holders] from the first activity [loaded] answers, kept while the screen is: null until they're filled. The title is saved with
  * the screen, so it's filled once; the other holders aren't, so a recreated screen fills them again. When the activity changes under the
  * form ([rewrite], a trim queued from here, laid over the load by [rewritten]) while the athlete has changed nothing, everything is filled
- * again from it.
+ * again from it. Once that rewrite is no longer laid over (the AppView caught up, or the write was refused), the load under it is stale:
+ * [onRewriteCleared] loads the activity again, and the form keeps what it shows until that answers.
  */
 @Composable
+@Suppress("LongParameterList") // What it fills, from what, and how it asks for a fresh load.
 private fun rememberEditSeed(
     loaded: ContentState<EditActivityLoad?>,
     rewrite: ActivityRecord?,
     rewritten: (ActivityView, ActivityRecord) -> ActivityView,
     holders: EditHolders,
     exclusion: LeaderboardExclusion,
+    reload: () -> Unit,
 ): EditSeed? {
     var seed by rememberRetained { mutableStateOf<EditSeed?>(null) }
     var titleFilled by rememberSaveable { mutableStateOf(false) }
     var holdersFilled by remember { mutableStateOf(false) }
     val data = loaded.data
     SideEffect(data to rewrite) {
-        val load = seed?.load ?: data ?: return@SideEffect
-        val view = rewrite?.let { rewritten(load.view, it) } ?: load.view
         val current = seed
-        // A rewrite since the form was filled: refill it while it holds nothing unsaved, else keep what the athlete typed.
-        val refill = current != null && current.view.record != view.record && holdersFilled && !holders.unsaved(current.view, exclusion)
+        val load = data ?: current?.load ?: return@SideEffect
+        if (current.outlivedItsRewrite(load, rewrite)) {
+            // The load is from before the rewrite: showing it would undo a trim on screen and in the next save.
+            reload()
+            return@SideEffect
+        }
+        val view = rewrite?.let { rewritten(load.view, it) } ?: load.view
+        val refill = holdersFilled && holders.refills(current, view, exclusion)
         if (!titleFilled || refill) {
             holders.title.setTextAndPlaceCursorAtEnd(view.record.title.orEmpty())
             titleFilled = true
@@ -298,10 +305,21 @@ private fun rememberEditSeed(
             holders.type.select(view.record.activityType)
             holdersFilled = true
         }
-        if (current == null || refill) seed = EditSeed(load, view)
+        if (current == null || refill) seed = EditSeed(load, view, rewritten = rewrite != null)
     }
     return seed?.takeIf { holdersFilled }
 }
+
+/** Whether this seed showed a rewrite that has since gone while [load] is still the one read before it. */
+private fun EditSeed?.outlivedItsRewrite(load: EditActivityLoad, rewrite: ActivityRecord?): Boolean =
+    rewrite == null && this?.rewritten == true && load === this.load
+
+/**
+ * Whether a rewrite since the form was filled from [current] should refill it: only while it holds nothing unsaved, else keep what the
+ * athlete typed.
+ */
+private fun EditHolders.refills(current: EditSeed?, view: ActivityView, exclusion: LeaderboardExclusion): Boolean =
+    current != null && current.view.record != view.record && !unsaved(current.view, exclusion)
 
 /** [view] with [record] laid over it, as the activity's page shows a local rewrite. */
 private fun FeedRepository.rewritten(view: ActivityView, record: ActivityRecord): ActivityView = rewrites.rewritten(view, record)

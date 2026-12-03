@@ -44,13 +44,19 @@ class GroupSessionsTest {
     private var actionAnswer = HttpStatusCode.OK to "{}"
     private val tokenAnswer = HttpStatusCode.BadRequest to """{"error":"invalid_grant"}"""
 
+    /** The `Authorization` of each `listJoinRequests`, so a test sees which token acted as the club. */
+    private val authorizations = mutableListOf<String?>()
+
     private val http =
         HttpClient(
             MockEngine { request ->
                 val (status, body) =
                     when {
                         request.url.encodedPath == "/oauth/token" -> tokenAnswer
-                        request.url.encodedPath.endsWith(ListJoinRequests.method.nsid) -> hostAnswer
+                        request.url.encodedPath.endsWith(ListJoinRequests.method.nsid) -> {
+                            authorizations += request.headers[HttpHeaders.Authorization]
+                            hostAnswer
+                        }
                         else -> actionAnswer
                     }
                 respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -93,6 +99,16 @@ class GroupSessionsTest {
         sessions.save(club, session(club, "http://host.test"))
         assertTrue(sessions.has(club))
         assertEquals(emptyList(), listRequests().requests)
+    }
+
+    @Test
+    fun aSessionFromSigningInAsTheClubReplacesTheOneInUse() = runTest {
+        sessions.save(club, session(club, "http://host.test"))
+        listRequests()
+        // Signing in as the club again ([ClubSignIns]) saves straight to the store, past the manager already holding the old session.
+        store.save(alice, club, session(club, "http://host.test").copy(accessToken = "signed-in-again"))
+        listRequests()
+        assertEquals("DPoP signed-in-again", authorizations.last())
     }
 
     @Test

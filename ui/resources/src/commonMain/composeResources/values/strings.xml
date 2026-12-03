@@ -3120,6 +3120,7 @@
     <string name="club_app_access_off">Stop showing</string>
     <string name="club_settings_one_owner">You're the only owner</string>
     <string name="club_settings_one_owner_line">Hand the club over before you leave it.</string>
+    <string name="club_settings_unlisted_needs_profile">Add the club's sports in Edit profile first.</string>
     <string name="club_settings_hand_over">Hand over the club</string>
     <string name="club_settings_hand_over_help">Make another member an owner, then stay on as an admin or leave.</string>
     <string name="club_hand_over_title">Hand %1$s to %2$s?</string>

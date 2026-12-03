@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.ktor.client.HttpClient
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parseQueryString
 import kotlin.time.Clock
@@ -82,6 +83,17 @@ class SessionClients(
             serviceUrl = config.appViewUrl,
             authenticator = ServiceAuthAuthenticator({ pds }, config.appViewDid, clock),
         )
+
+    /**
+     * The AppView called with [serviceAuth], a service-auth JWT another account minted for the one method called: a club's, from its host,
+     * so the AppView knows the club itself asked.
+     */
+    fun appViewAs(serviceAuth: String): XrpcClient =
+        XrpcClient(http, { config.appViewUrl }, extraHeaders = mapOf(HttpHeaders.Authorization to "Bearer $serviceAuth"))
+
+    /** The AppView's DID, the `aud` of a service-auth JWT for it. */
+    val appViewDid: String
+        get() = config.appViewDid
 
     val spaces: SpaceClient =
         SpaceClient(

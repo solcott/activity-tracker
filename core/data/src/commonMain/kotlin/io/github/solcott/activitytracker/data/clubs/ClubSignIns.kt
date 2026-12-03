@@ -11,15 +11,15 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
+import io.github.solcott.activitytracker.data.auth.PENDING_SIGN_IN_FOR
 import io.github.solcott.activitytracker.data.auth.SecretCipher
+import io.github.solcott.activitytracker.data.auth.decryptOrNull
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -83,7 +83,7 @@ class ClubSignIns(
     suspend fun complete(callback: Map<String, String>) {
         val pending = callback["state"]?.let { load(it) } ?: return
         db.keyValue().delete(keyOf(pending.authorization.state))
-        if (clock.now().toEpochMilliseconds() - pending.startedAt > PENDING_FOR.inWholeMilliseconds) {
+        if (clock.now().toEpochMilliseconds() - pending.startedAt > PENDING_SIGN_IN_FOR.inWholeMilliseconds) {
             last.value = ClubSignInResult.Failed(pending.account, pending.club, OAuthException("The club sign-in took too long"))
             return
         }
@@ -99,26 +99,16 @@ class ClubSignIns(
             }
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun load(state: String): Pending? {
         val stored = db.keyValue().get(keyOf(state)) ?: return null
-        return try {
-            AtJson.decodeFromString(Pending.serializer(), cipher.decrypt(stored))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Discarding an unreadable club sign-in" }
-            db.keyValue().delete(keyOf(state))
-            null
-        }
+        val pending = cipher.decryptOrNull(stored, log, "club sign-in") { AtJson.decodeFromString(Pending.serializer(), it) }
+        if (pending == null) db.keyValue().delete(keyOf(state))
+        return pending
     }
 
     @Serializable private data class Pending(val account: Did, val club: Did, val authorization: PendingAuthorization, val startedAt: Long)
 
     private companion object {
-        /** As long as the account's own sign-in waits for its browser. */
-        val PENDING_FOR = 30.minutes
-
         fun keyOf(state: String) = "club_sign_in.$state"
     }
 }

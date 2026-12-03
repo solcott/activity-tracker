@@ -476,8 +476,5 @@ private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 /** A titled card: the heading 8dp above it, as DESIGN.md's card pages lay groups out. A card of rows lets its rows span it. */
 @Composable
 private fun Section(title: String, padded: Boolean = true, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        AppSectionHeader(title)
-        AppCard { Column(if (padded) Modifier.padding(16.dp) else Modifier) { content() } }
-    }
+    ClubSection(title) { AppCard { Column(if (padded) Modifier.padding(16.dp) else Modifier) { content() } } }
 }

@@ -181,8 +181,20 @@ fun ClubSettingsPresenter(
             }
             is ClubSettingsEvent.VisibilityChanged -> {
                 val before = visibility
+                val membersBefore = membersPublic
                 visibility = event.visibility
-                save(SAVE, UiError.Kind.SaveClub, { visibility = before }) { did -> clubs.saveVisibility(did, event.visibility) }
+                // A Private club closes its members list too (ClubRepository.saveVisibility).
+                if (event.visibility == ClubVisibility.PRIVATE) membersPublic = false
+                save(
+                    SAVE,
+                    UiError.Kind.SaveClub,
+                    {
+                        visibility = before
+                        membersPublic = membersBefore
+                    },
+                ) { did ->
+                    clubs.saveVisibility(did, event.visibility)
+                }
             }
             ClubSettingsEvent.EditProfile -> club?.let { navigator.goTo(EditClubProfileScreen(it.basic.did.value)) }
             is ClubSettingsEvent.MembersPublicChanged -> {

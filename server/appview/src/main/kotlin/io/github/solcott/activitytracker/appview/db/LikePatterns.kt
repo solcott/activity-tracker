@@ -20,3 +20,6 @@ internal fun likeStartsWith(prefix: String): LikePattern = likeLiteral(prefix) +
 
 /** Values ending with [suffix], taken literally: a record key at the end of a URI. */
 internal fun likeEndsWith(suffix: String): LikePattern = likeWildcards("%") + likeLiteral(suffix)
+
+/** Values containing [text], taken literally: a search query matched anywhere in a name. */
+internal fun likeContains(text: String): LikePattern = likeWildcards("%") + likeLiteral(text) + "%"

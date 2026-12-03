@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.atproto.oauth.SessionExpiredException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.auth.SecretCipher
+import io.github.solcott.activitytracker.data.auth.decryptOrNull
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -53,17 +54,9 @@ class GroupSessionStore(private val db: AppDatabase, private val cipher: SecretC
     /** [account] signed out: every club session of theirs goes. */
     suspend fun signedOut(account: Did) = mutex.withLock { db.keyValue().delete(keyOf(account)) }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun read(account: Did): Map<String, OAuthSession> {
         val stored = db.keyValue().get(keyOf(account)) ?: return emptyMap()
-        return try {
-            AtJson.decodeFromString(SESSIONS, cipher.decrypt(stored))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Discarding unreadable club sessions" }
-            emptyMap()
-        }
+        return cipher.decryptOrNull(stored, log, "club sessions") { AtJson.decodeFromString(SESSIONS, it) }.orEmpty()
     }
 
     private suspend fun write(account: Did, sessions: Map<String, OAuthSession>) {
@@ -193,8 +186,17 @@ class GroupSessions(
         store.delete(account.did, club)
     }
 
-    private suspend fun managerOf(club: Did): OAuthSessionManager? =
-        if (!has(club)) null else mutex.withLock { managers.getOrPut(club) { managerFor(club) } }
+    /**
+     * The manager for [club]'s held session. A sign-in as the club ([ClubSignIns]) saves its session straight to [store], so a manager
+     * still holding another one is replaced rather than carrying on with the old tokens (or refreshing them over the new session).
+     */
+    private suspend fun managerOf(club: Did): OAuthSessionManager? {
+        val stored = store.load(account.did, club) ?: return null
+        return mutex.withLock {
+            managers[club]?.takeIf { it.session.value.let { held -> held == null || held == stored } }
+                ?: managerFor(club).also { managers[club] = it }
+        }
+    }
 
     private fun managerFor(club: Did) = OAuthSessionManager(oauth, ClubOAuthStore(club), clock, logger)
 

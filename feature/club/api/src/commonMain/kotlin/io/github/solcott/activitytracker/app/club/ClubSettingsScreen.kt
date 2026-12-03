@@ -114,6 +114,19 @@ data class ClubSettingsState(
     val canEditAccess: Boolean
         get() = isOwner
 
+    /**
+     * Who can see the club, as offered. Unlisted is marked on the club's profile, so a club without one (made in another app, no sports
+     * yet) can't choose it until it has one: it would be listed in search all the same.
+     */
+    val visibilityOptions: ImmutableList<ChoiceOption>
+        get() {
+            val hasProfile = content.data?.basic?.sports?.isNotEmpty() ?: true
+            if (hasProfile || visibility == ClubVisibility.UNLISTED) return ClubSettingsTexts.visibilityOptions
+            return ClubSettingsTexts.visibilityOptions
+                .map { if (it.key == ClubVisibility.UNLISTED) it.copy(unavailable = ClubSettingsTexts.unlistedNeedsProfile) else it }
+                .toImmutableList()
+        }
+
     /** The owners, counted for the one-owner note, the cap and the last-owner refusal. */
     val ownerCount: Int
         get() = members.count { ClubRole.OWNER in it.roles }
@@ -287,6 +300,9 @@ object ClubSettingsTexts {
     /** The only-owner notice: "You're the only owner", then what to do about it. */
     val oneOwnerTitle: AppText = AppText.named("club_settings_one_owner")
     val oneOwnerLine: AppText = AppText.named("club_settings_one_owner_line")
+
+    /** Why Unlisted can't be chosen yet ([ClubSettingsState.visibilityOptions]). */
+    val unlistedNeedsProfile: AppText = AppText.named("club_settings_unlisted_needs_profile")
 
     /** Who can see the club, each with what it means: keyed by a [ClubVisibility] value. */
     val visibilityOptions: ImmutableList<ChoiceOption> =

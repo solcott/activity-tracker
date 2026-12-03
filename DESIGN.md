@@ -405,7 +405,13 @@ Changing a saved activity is three headed cards of folded strips and rows, by wh
 No map and figures card: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
 
 ### Save bar
-A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. The top bar keeps only the way out (Back; Cancel on iOS), which asks before dropping changes; Save is never in the top bar too. Used by Edit activity; other edit forms take it when they're redesigned.
+A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. The top bar keeps only the way out (Back; Cancel on iOS), which asks before dropping changes; Save is never in the top bar too. Used by Edit activity, Edit gear and Edit collection; other edit forms take it when they're redesigned.
+
+### Gear item row
+Every list of gear (the gear list, a collection, Edit collection) draws an item one way (`GearItemRow` in `:app-common-ui`; `GearItemRow` in `iosApp/iosApp/Design`): a 44px thumbnail (the type's icon on a tonal tile without a photo), the name, its kind with the owner's audience mark, and its main total trailing, value over unit. Retired items carry the small Retired badge.
+
+### Year bars
+A total built up over years (an item's usage) is drawn as one bar per year in the chart's violet, each sized against the busiest year, with the year and its value under it in ink muted; at most six, earlier years folded into "Earlier". Shown only with two or more years. Tapping a bar names that year's share under the figure it belongs to, until it is tapped again.
 
 ### Media mosaic
 An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-ui`; iOS `MediaMosaicView`): the route map as the large tile, two thirds wide, with up to two photos stacked beside it, the last saying how many more over a dark scrim (with no route, the first photo takes the large tile); one tile alone fills the width. Two forms, the same tiles:

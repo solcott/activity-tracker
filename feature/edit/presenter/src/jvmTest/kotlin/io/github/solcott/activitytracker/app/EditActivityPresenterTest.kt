@@ -774,4 +774,24 @@ class EditActivityPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun aTrimTheAppViewCaughtUpWithStaysOnTheForm() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitLoaded()
+            val trimmedRecord =
+                AtJson.decodeFromString(ActivityRecord.serializer(), record).copy(title = "Blue Hole trimmed", elapsedTime = 1500)
+            feed.rewrites.set(AtUri(uri), trimmedRecord)
+            awaitUntil { it.title.text.toString() == "Blue Hole trimmed" }
+            // The AppView now serves the trim (with a distance it worked out), and another read of it stops laying the rewrite over.
+            record = AtJson.encodeToString(ActivityRecord.serializer(), trimmedRecord.copy(distance = 4200))
+            feed.rewrites.forget(AtUri(uri))
+            // Edit loads the activity again rather than going back to the load from before the trim.
+            val caughtUp = awaitUntil { it.recording?.distanceMeters == 4200L }
+            assertEquals(1500, caughtUp.recording?.elapsedSeconds)
+            assertEquals("Blue Hole trimmed", caughtUp.title.text.toString(), "never back to the untrimmed activity")
+            assertTrue(caughtUp.changes.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsEvent
 import io.github.solcott.activitytracker.app.club.ClubSettingsPresenter
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubSettingsTexts
 import io.github.solcott.activitytracker.app.club.ClubsHomeEvent
 import io.github.solcott.activitytracker.app.club.ClubsHomePresenter
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
@@ -710,6 +711,20 @@ class ClubPresenterTest {
             assertEquals(before, awaitUntil { it.error != null }.visibility)
             loaded.eventSink(ClubSettingsEvent.EditProfile)
             assertEquals(EditClubProfileScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun unlistedNeedsAProfileToMarkIt() = runTest {
+        // A club made in another app, with no profile (so no sports) yet.
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(sports = emptyList())) }
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            val options = awaitUntil { it.view != null }.visibilityOptions
+            assertEquals(ClubSettingsTexts.unlistedNeedsProfile, options.single { it.key == ClubVisibility.UNLISTED }.unavailable)
+            assertTrue(options.filter { it.key != ClubVisibility.UNLISTED }.all { it.unavailable == null })
             cancelAndIgnoreRemainingEvents()
         }
     }

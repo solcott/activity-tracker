@@ -51,11 +51,12 @@ data class OAuthClientConfig(
          * What the app asks for as a club's account (clubs/club-hosting, design D6), from `provisionGroup` or signing in to the club:
          * managing it (roles, memberships, rules, about, config) and writing its club space's profile. A group host grants a space write
          * only for the collections a scope names, reading no declaration, so the profile is named. The host narrows a grant to the member's
-         * roles.
+         * roles. The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club itself may send to have the
+         * AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per environment.
          */
         const val CLUB_SCOPE =
             "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&action=read&action=create" +
-                "&action=update&action=delete&manage=create&manage=update"
+                "&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
         /**
          * Every scope the app may ask for, which its client metadata's `scope` declares: an authorization server, and a group host's

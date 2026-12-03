@@ -164,9 +164,7 @@ internal object ProfileSportRules {
             ?.let { AtJson.encodeToString(ListSerializer(String.serializer()), it) }
 
     /** A `sports` column's JSON, written by [encodeSports]; null when absent or unreadable. */
-    fun decodeSports(json: String?): List<String>? = json?.let {
-        runCatching { AtJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull()
-    }
+    fun decodeSports(json: String?): List<String>? = decodeStringList(json)
 
     /** The lexicon's `maxLength` of a profile's `sports`, and of each token. */
     const val MAX_SPORTS = 16

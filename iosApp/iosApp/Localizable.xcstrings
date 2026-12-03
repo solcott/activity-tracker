@@ -3477,6 +3477,17 @@
         }
       }
     },
+    "club_settings_unlisted_needs_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the club's sports in Edit profile first."
+          }
+        }
+      }
+    },
     "club_settings_visibility" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -217,24 +217,9 @@ struct ClubPage: View {
 
     /// A member: their picture, name and handle, opening their profile, with their role's badge.
     private func memberRow(_ member: ClubMemberView) -> some View {
-        let name = AppPackage.getShownName(member.actor)
-        return Button {
-            send(ClubEvent.OpenMember(did: member.actor.did.value))
-        } label: {
-            HStack(spacing: 12) {
-                Avatar(url: member.actor.avatar, name: name, size: 40)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: name).foregroundStyle(.primary)
-                    Text(LabelText.shared.handle(handle: member.actor.handle.value)).font(.footnote).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                if let role = state.memberRole(member: member) {
-                    MarkBadge(text: role)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        PersonRow(
+            member.actor, badge: state.memberRole(member: member),
+            opens: { send(ClubEvent.OpenMember(did: member.actor.did.value)) })
     }
 
     /// The one way in or out, by membership (design D9): Join or Request to join as the primary; Requested with Cancel; a muted note

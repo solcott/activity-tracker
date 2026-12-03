@@ -24,10 +24,12 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
+import java.io.IOException
 import java.util.Base64
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.exposed.v1.core.eq
@@ -56,12 +58,18 @@ class ClubDiscovery(
     override suspend fun sighted(club: Did) = found(club)
 
     /**
-     * `notifyClub` named [club], asking to join again when [join]. Returns false when nothing is synced: it isn't a group, or it's new and
-     * its host couldn't be asked (tried again on the next notice), so an account that isn't a group never gets a club row.
+     * `notifyClub` from [caller] named [club], asking to join again when [join]. Returns false when nothing is synced: it isn't a group, or
+     * it's new and its host couldn't be asked (tried again on the next notice), so an account that isn't a group never gets a club row.
+     * Only the club itself asks again ([caller] is [club], with its own service auth): an owner turned the AppView's access off by removing
+     * it, so nobody else, members included, can bring it back (clubs/club-hosting).
      */
-    suspend fun notified(club: Did, join: Boolean = false): Boolean {
+    suspend fun notified(club: Did, caller: Did, join: Boolean = false): Boolean {
         val known = db.tx { !Clubs.select(Clubs.did).where { Clubs.did eq club.value }.empty() }
-        val answer = if (known && !join) null else joiner?.requestJoin(club)
+        // Without a signing key nothing can ask the host whether this is a group: only a club already known is synced again.
+        if (!known && joiner == null) return false
+        val again = join && caller == club
+        if (join && !again) log.debug("Ignoring a join notice for {} from {}: only the club may ask again", club, caller)
+        val answer = if (known && !again) null else joiner?.requestJoin(club)
         val group = answer != ClubJoiner.Answer.NOT_A_GROUP && (known || answer != ClubJoiner.Answer.FAILED)
         if (group) found(club)
         return group
@@ -112,6 +120,8 @@ class ClubJoiner(
     private val clock: Clock = Clock.System,
     private val random: Random = Random.Default,
 ) {
+    private val log = LoggerFactory.getLogger(ClubJoiner::class.java)
+
     enum class Answer {
         /** Admitted, or a request is waiting. */
         ASKED,
@@ -135,6 +145,13 @@ class ClubJoiner(
                 JOIN_CLOSED -> Answer.CLOSED
                 else -> Answer.FAILED
             }
+        } catch (e: IOException) {
+            // Unreachable, or timed out (Ktor's timeouts are IOExceptions): asked again on the next notice.
+            log.debug("Couldn't ask {} to admit the AppView: {}", club, e.toString())
+            Answer.FAILED
+        } catch (e: SerializationException) {
+            log.debug("{}'s host answered something unreadable: {}", club, e.toString())
+            Answer.FAILED
         }
     }
 

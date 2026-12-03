@@ -158,8 +158,8 @@ struct CreateClubView: View {
         } header: {
             SectionHeader(.createClubPhotos)
         }
-        .onChange(of: avatarItem) { _, item in pickPhoto(item, cover: false) }
-        .onChange(of: coverItem) { _, item in pickPhoto(item, cover: true) }
+        .photoPicked($avatarItem, with: .clubPhoto(cover: false)) { send(CreateClubEvent.AvatarPicked(jpeg: $0)) }
+        .photoPicked($coverItem, with: .clubPhoto(cover: true)) { send(CreateClubEvent.CoverPicked(jpeg: $0)) }
     }
 
     private func photoRow(
@@ -184,17 +184,6 @@ struct CreateClubView: View {
             PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .compatible) {
                 Text(.createClubPhotoPick)
             }
-        }
-    }
-
-    private func pickPhoto(_ item: PhotosPickerItem?, cover: Bool) {
-        guard let item else { return }
-        if cover { coverItem = nil } else { avatarItem = nil }
-        Task {
-            guard let data = try? await item.loadTransferable(type: Data.self) else { return }
-            nonisolated(unsafe) let bytes = data.kotlinByteString
-            guard let jpeg = try? await IosApp.shared.compressClubPhoto(image: bytes, cover: cover) else { return }
-            send(cover ? CreateClubEvent.CoverPicked(jpeg: jpeg) : CreateClubEvent.AvatarPicked(jpeg: jpeg))
         }
     }
 
