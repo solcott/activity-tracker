@@ -195,13 +195,13 @@ services:
       appview-db:
         condition: service_started
 
-  # The clubs' Atmosphere Groups host (bluesky-social/group-host), pinned by digest to release 0.9.0 (amd64 only, so
+  # The clubs' Atmosphere Groups host (bluesky-social/group-host), pinned by digest to release 0.10.0 (amd64 only, so
   # Rosetta on Apple Silicon). It shares the PDS's network namespace like Ozone: groups' DID documents name
   # http://localhost:2600, and the relay (crawling its firehose) and members' PDS (notifying it of space writes) must reach it
   # there, while it reaches members' PDS at the localhost:2583 their DID documents name. An http PUBLIC_URL puts it in test
   # mode: it asks every server over http, at any address. Club handles are <name>.clubs.test. The console isn't run.
   group-host:
-    image: ghcr.io/bluesky-social/group-host@sha256:67c2480db0e58c1f1e8616c0490e58f7b94e000d8690b2d8c82d03a3eab62a18
+    image: ghcr.io/bluesky-social/group-host@sha256:bd5f51db9937fb807c6e26dc10f112fa4bb4f1a90f93ee06cfd5164d583b0ee1
     platform: linux/amd64
     network_mode: "service:pds"
     command: ["group-host"]
@@ -217,6 +217,10 @@ services:
       # The app's OAuth client id is its AppView's public URL, which a quick tunnel changes, so locally any app may
       # provision. A deployed host names the app's client id.
       PROVISIONING_CLIENTS: ${GROUP_HOST_PROVISIONING_CLIENTS:-*}
+      # Since 0.10.0 a host starts groups (provisionGroup included) only for its founders, admitted by invite code or by an
+      # operator, and refuses anyone else NotAllowed. Locally every account may start a club; a deployed host leaves it on and
+      # admits founders with `atgrp admin invite-code` / `atgrp admin founder`.
+      INVITE_REQUIRED: ${GROUP_HOST_INVITE_REQUIRED:-false}
       # did:web documents and handles over http; the AppView's did:web:localhost%3A8081 is on the Docker host. Device mode
       # reads the AppView's tunnel did:web over https (scripts/dev.sh writes GROUP_HOST_DID_WEB_SCHEME).
       DID_WEB_SCHEME: ${GROUP_HOST_DID_WEB_SCHEME:-http}

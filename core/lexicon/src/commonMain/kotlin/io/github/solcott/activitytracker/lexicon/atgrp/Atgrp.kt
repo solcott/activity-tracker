@@ -222,9 +222,9 @@ object CancelJoinRequest {
 }
 
 /**
- * `org.atgrp.internal.deleteGroup`, group-host 0.8.0's own method (not in the `org.atgrp` spec), with the caller's service auth: deletes
- * the group's account, repo, spaces and the host's state about it, and tombstones its `did:plc` when no steward holds a recovery key. Needs
- * `group.configure`; anyone else is refused `Forbidden`. Members' own records in its spaces stay on their PDSes.
+ * `org.atgrp.internal.deleteGroup`, group-host's own method since 0.8.0 (not in the `org.atgrp` spec), with the caller's service auth:
+ * deletes the group's account, repo, spaces and the host's state about it, and tombstones its `did:plc` when no steward holds a recovery
+ * key. Needs `group.configure`; anyone else is refused `Forbidden`. Members' own records in its spaces stay on their PDSes.
  */
 object DeleteGroup {
     @Serializable data class Input(val group: Did)
@@ -247,6 +247,31 @@ object CheckAddress {
     @Serializable data class Output(val address: String, val available: Boolean)
 
     val method = XrpcQuery(Nsid.ATGRP_CHECK_ADDRESS, Params.serializer(), Output.serializer())
+}
+
+/**
+ * `org.atgrp.internal.provisionGroup`'s refusals that a club's creator can act on (group-host's own method, called by `OAuthClient`). From
+ * 0.10.0 a host starts groups only for its founders unless its operator sets `INVITE_REQUIRED=false`, and refuses anyone else [NOT_ALLOWED]
+ * once the app's client and DPoP proof check out; they become one by [RedeemInviteCode] or an operator adding them. A taken handle is
+ * [CheckAddress.HANDLE_NOT_AVAILABLE].
+ */
+object ProvisionGroup {
+    const val NOT_ALLOWED = "NotAllowed"
+}
+
+/**
+ * `org.atgrp.internal.redeemInviteCode`, group-host's own procedure (0.10.0, not in the `org.atgrp` spec), with the caller's service auth:
+ * makes the caller one of the host's founders, whom it starts groups for ([ProvisionGroup.NOT_ALLOWED]), spending one of the code's uses. A
+ * caller who already may start a group spends nothing. The host trims and lowercases [Input.code]; a code that doesn't exist, is disabled,
+ * has no uses left or that the caller used before is refused [INVALID_INVITE_CODE].
+ */
+object RedeemInviteCode {
+    const val INVALID_INVITE_CODE = "InvalidInviteCode"
+    const val MAX_CODE = 64
+
+    @Serializable data class Input(val code: String)
+
+    val method = XrpcProcedure(Nsid.ATGRP_REDEEM_INVITE_CODE, Input.serializer(), JsonObject.serializer())
 }
 
 /** `org.atgrp.leaveGroup`, with the caller's service auth: deletes their membership. The caller deletes their own confirmation. */

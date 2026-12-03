@@ -6,10 +6,12 @@ account's service auth: the founder creates a group, the other requests to join 
 founder deletes it. Also checks that the host takes a club sign-in's pushed authorization request with the app's club scope (task 6.9).
 
 Usage: docker/scripts/clubs-host-smoke.py <founder> <other> [--client-id <url>]. Prints PASS, or the failing step and exits 1.
+GROUP_HOST_URL checks another host on the PDS's network (default http://localhost:2600), such as a release being tried on a spare port.
 """
 
 import argparse
 import json
+import os
 import pathlib
 import sys
 import time
@@ -18,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 PDS = "http://localhost:2583"
-HOST = "http://localhost:2600"
+HOST = os.environ.get("GROUP_HOST_URL", "http://localhost:2600")
 
 
 def env():
