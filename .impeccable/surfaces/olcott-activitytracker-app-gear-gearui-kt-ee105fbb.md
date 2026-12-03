@@ -26,3 +26,22 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: the hero and its year bars are one reading: tapping a year's bar names it in the hero's label line ("2025 · 1,480 km of 3,200 km") until tapped again; the save bar on both gear forms counts and names what changed as Edit activity's does. Motion grammar: the shared strip spring (`StripMotion`, iOS `stripMotion`) for every fold; the year selection changes in place with no animation of its own; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/ledger.html` (list, item, Edit gear on a phone) and `ledger-wide.html`; the other two directions in `beside*.html` and `build*.html`.
+
+## Finish review (2026-12-03)
+
+Verdict: ship after fixes. Reviewed code-led against this contract, since the decision comps were never committed. Phone and tablet captures on both platforms: Android screenshot references and iPhone 17 / iPad iOS 26.0 snapshots. Phone item, list, Edit gear, the collections and Ignored devices match the first viewport on both platforms. The hero, its three figures, the year bars, By sport and On it now read as one ledger at every width, and one `GearItemRow` is used wherever gear is listed.
+
+Applied:
+- Beside a distance or time hero, the metres descended read Descent (`stat_descent`), not Vertical. "Vertical 13,900 m" under "Elevation gain 14,200 m" read as a second climb that disagreed with the first. Vertical stays the label where it is the hero (skis, a board) (`GearLedger.labelBeside`).
+- The wide pane leads with the photo at its width only when there is one. Otherwise the type's tile stays beside the name, as on a phone, so an empty placeholder doesn't push By sport and On it now down (`GearUi.kt` `Identity`, `GearItemView.swift` `GearIdentity`).
+- iOS ledger table values are in ink at medium weight, as DESIGN.md "Stat Block" asks of a table and as Compose draws them, not `LabeledContent`'s muted value.
+
+Kept, with reason:
+- iOS destructive actions (Delete, Delete collection) use the iOS design system's `AppDestructiveButton`: grey capsule, red label.
+- The pane is leading on iPad and trailing on Android, as on the activity page on each platform.
+- No sample shows a selected year. Selection is UI state (`rememberSaveable`, iOS `@State`), not presenter state, so no `GearState` sample can hold it. `GearUiTest.selectingAYearNamesItsShareUntilTappedAgain` and the iOS `theLedgerLeadsWithTheHeroAndNamesASelectedYearsShare` cover it instead.
+
+Left for their own change (shared pieces, used beyond Gear):
+- `SectionHeader` help on iOS dims twice (`.secondary` inside a secondary header), so a collection's notes under Items are faint. Fix it in `Design/SectionHeader.swift` and re-record every page that uses help.
+- Compose `MarkBadge` (Retired) fills with `secondaryContainer`, a lavender tint, against DESIGN.md "Small badges … never amber or violet". Fix it in the shared badge and re-record its users.
+- The FORM line's `seed:377ccf8dca54f917` isn't recognised by `impeccable concept-seed --check-seed`. Check it against the decision round's roll.
