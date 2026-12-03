@@ -15,19 +15,20 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 
 /**
- * A small tonal label ("Follows you", a club role, "Invite only"), with an optional [icon] before it: the one badge shape and fill
- * `VisibilityBadge` draws, never violet or amber (DESIGN.md "Badges and audience"). iOS draws the same as `MarkBadge`.
+ * A small label ("Follows you", a club role, "Invite only", Retired), with an optional [icon] before it: `VisibilityBadge`'s shape on a
+ * quiet neutral fill in ink muted, never violet or amber (DESIGN.md "Badges and audience", "Small badges"). iOS draws the same as
+ * `MarkBadge`, on the system's fill.
  */
 @Composable
 fun MarkBadge(text: String, modifier: Modifier = Modifier, icon: AppIcon? = null) {
     Row(
         modifier
-            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(4.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon?.let { PlatformIcon(it, null, size = 14.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+        icon?.let { PlatformIcon(it, null, size = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
