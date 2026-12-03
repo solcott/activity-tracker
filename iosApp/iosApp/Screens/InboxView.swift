@@ -202,12 +202,15 @@ struct InboxView: View {
         }
     }
 
-    /// A club invite's card: the club's row (opening its page), its message or that it invites the athlete, when it lapses, then Decline
+    /// A club invite's card: the club's row (opening its page), that it invites the athlete, its message, when it lapses, then Decline
     /// and Accept, which is left out while the session predates clubs.
     @ViewBuilder private func clubInviteCard(_ invite: ClubInvite) -> some View {
         ClubRow(club: invite.club, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) { EmptyView() }
         VStack(alignment: .leading, spacing: 2) {
-            Text(InboxTexts.shared.clubInviteAsks(invite: invite))
+            Text(InboxTexts.shared.clubInviteAsks)
+            if let message = InboxTexts.shared.clubInviteMessage(invite: invite) {
+                Text(message).font(.subheadline)
+            }
             if let expiry = InboxTexts.shared.clubInviteExpiry(invite: invite, zone: clock.kotlinZone) {
                 Text(expiry).font(.subheadline).foregroundStyle(.secondary)
             }

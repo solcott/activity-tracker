@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -146,10 +147,13 @@ fun InboxPresenter(
                 val invite = everyClubInvite.firstOrNull { it.uri == event.uri }
                 if (invite != null && !clubs.needsSignIn) {
                     flights.launchAction(ClubInviteKey(event.uri), UiError.Kind.AnswerClubInvite, { error = it }) {
-                        clubs.acceptInvite(invite)
-                        clubAccepted = clubAccepted + event.uri
+                        // Admitted, or taken as a request, which the club's page shows as Requested: answered either way.
+                        val status = clubs.acceptInvite(invite)
                         error = null
-                        navigator.goTo(ClubScreen(invite.club.did.value))
+                        if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) {
+                            clubAccepted = clubAccepted + event.uri
+                            navigator.goTo(ClubScreen(invite.club.did.value))
+                        }
                     }
                 }
             }

@@ -235,8 +235,11 @@ object InboxTexts {
 
     val clubInvitesTitle: AppText = AppText.named("inbox_club_invites")
 
-    /** What a club invite asks: the club's message, or that it invites the athlete to join. */
-    fun clubInviteAsks(invite: ClubInvite): AppText = ClubInvitesTexts.message(invite) ?: AppText.named("inbox_club_invites_you")
+    /** What a club invite asks: that it invites the athlete to join. Its message, if any, follows ([clubInviteMessage]). */
+    val clubInviteAsks: AppText = AppText.named("inbox_club_invites_you")
+
+    /** The message the club wrote with [invite], under what it asks; null when it wrote none. */
+    fun clubInviteMessage(invite: ClubInvite): AppText? = ClubInvitesTexts.message(invite)
 
     /** When [invite] lapses, in [zone]; null for one that doesn't. */
     fun clubInviteExpiry(invite: ClubInvite, zone: TimeZone): AppText? = ClubInvitesTexts.expiry(invite, zone)

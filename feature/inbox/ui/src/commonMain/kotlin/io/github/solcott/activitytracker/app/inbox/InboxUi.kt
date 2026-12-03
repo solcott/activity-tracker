@@ -259,7 +259,7 @@ private fun InviteCard(state: InboxState, invite: InviteView) {
 }
 
 /**
- * A club invite as a decision card: the club's row (opening its page), its message or that it invites the athlete, when it lapses, then
+ * A club invite as a decision card: the club's row (opening its page), that it invites the athlete, its message, when it lapses, then
  * Decline outlined and Accept filled; Accept is left out while the session predates clubs, leaving Decline.
  */
 @Composable
@@ -273,7 +273,8 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
                 trailing = {},
             )
         },
-        asks = InboxTexts.clubInviteAsks(invite).string(),
+        asks = InboxTexts.clubInviteAsks.string(),
+        message = InboxTexts.clubInviteMessage(invite)?.string(),
         detail = InboxTexts.clubInviteExpiry(invite, LocalTimeZone.current)?.string(),
         enabled = state.canAnswer(invite),
         decline = { state.eventSink(InboxEvent.DeclineClubInvite(invite.uri)) },
@@ -283,9 +284,9 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
 }
 
 /**
- * The card every request and invite is drawn as (DESIGN.md, Inbox): who asks ([lead], a person's or a club's row), what they ask (and a
- * [detail] line), then Decline outlined (left out when [decline] is null: a session that can't decline) and [primary] filled (left out when
- * null), both held while [enabled] is false.
+ * The card every request and invite is drawn as (DESIGN.md, Inbox): who asks ([lead], a person's or a club's row), what they ask (then the
+ * [message] they wrote and a [detail] line), then Decline outlined (left out when [decline] is null: a session that can't decline) and
+ * [primary] filled (left out when null), both held while [enabled] is false.
  */
 @Composable
 @Suppress("LongParameterList") // Who asks, what they ask, and the card's two actions.
@@ -297,11 +298,13 @@ private fun DecisionCard(
     primary: AppText?,
     onPrimary: () -> Unit,
     detail: String? = null,
+    message: String? = null,
 ) {
     AppCard {
         Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal).padding(bottom = 16.dp)) {
             lead()
             Text(asks, style = MaterialTheme.typography.bodyLarge)
+            message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Row(
                 Modifier.fillMaxWidth().padding(top = 12.dp),
