@@ -109,12 +109,16 @@ private struct DrawnPixels: Equatable {
 /// from UIKit, keeps the window's (`KeptSafeArea`): its bar sits under the status bar and its list right below the bar, as on a device.
 /// The view's own SwiftUI content takes none (`safeAreaRegions`), so a component in a small frame is drawn whole, where it would be
 /// inside a screen, and not pushed down under a status bar it never sits under.
+///
+/// The key window is never the scene's only visible one while it draws (`CompanionWindow`).
 @MainActor
 func assertAppSnapshot(
     of view: some View, size: CGSize = Snapshots.screen, named name: String,
     fileID: StaticString = #fileID, file filePath: StaticString = #filePath, testName: String = #function, line: UInt = #line,
     column: UInt = #column
 ) {
+    let companion = CompanionWindow()
+    defer { companion.close() }
     for (style, appearance) in [(UIUserInterfaceStyle.light, "light"), (UIUserInterfaceStyle.dark, "dark")] {
         // Two pixels a point whatever the simulator, so the same references serve any device of the recorded OS. Two show every
         // line a layout draws, at under half the pixels of a phone's three to draw, compare and keep.
@@ -137,6 +141,36 @@ func assertAppSnapshot(
             // Drawn in the app's window, where lists and materials look as they do on screen; off screen a list's rows draw apart.
             as: .settledImage(precision: 1, perceptualPrecision: 0.98, size: size, traits: traits),
             named: "\(name).\(appearance)", fileID: fileID, file: filePath, testName: testName, line: line, column: column)
+    }
+}
+
+/// An empty window shown in the app's scene beside the key window while a snapshot draws, never key, so the key window is never the
+/// scene's only visible one.
+///
+/// Alone in the scene, the key window drew a text field's text differently in the light appearance, the simulator's own, where the
+/// snapshot changes nothing but the scale: the field was laid out as at the screen's three pixels a point (an accessibility-size field
+/// 41.33 points tall, half a point taller on the two-pixel grid) and its glyphs' edges came out apart. With another window shown, as on
+/// a device and through most of a full run (`ActivityDataScrollTests` shows a page in a window of its own for seconds), it is drawn at the
+/// snapshot's two. So sign-in, whose field holds a handle, failed run alone and passed in a full run; it now draws the same either way
+/// (dev/ios-snapshot-tests).
+@MainActor
+struct CompanionWindow {
+    private let window: UIWindow?
+
+    init() {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            window = nil
+            return
+        }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: Snapshots.screen)
+        window.rootViewController = UIViewController()
+        window.isHidden = false
+        self.window = window
+    }
+
+    func close() {
+        window?.isHidden = true
     }
 }
 
