@@ -633,6 +633,19 @@ class ClubRepositoryTest {
     }
 
     @Test
+    fun showingMembersToAnyoneKeepsTheMembersSpacesGrants() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        repository.saveMembersPublic(club, true)
+        val update = AtJson.parseToJsonElement(calls.single { it.second == "com.atproto.space.updateSpace" }.third).jsonObject
+        assertTrue(Nsid.ATGRP_MEMBERS in update.str("space"))
+        val policy = update.getValue("policy").jsonObject
+        assertEquals("true", policy.getValue("publicRead").toString())
+        assertEquals(1, policy.getValue("grants").jsonArray.size, "the host's grants kept, not replaced")
+    }
+
+    @Test
     fun goingPrivateClosesBothSpacesAndKeepsTheirGrants() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)

@@ -789,12 +789,8 @@ class ClubRepository(
         }
     }
 
-    private suspend fun setMembersPublic(club: Did, public: Boolean) {
-        val policy = GroupPolicy(listOf(GroupPolicy.Grant(ClubRole.MEMBER, read = true, write = true)), publicRead = public.takeIf { it })
-        sessions.call(club) {
-            it.procedure(Space.UpdateSpace.method, Space.UpdateSpace.Input(spaceOf(club, Nsid.ATGRP_MEMBERS), policyOf(policy)))
-        }
-    }
+    /** Shows the members space to anyone or to its roles only, keeping every grant the host or an owner gave it. */
+    private suspend fun setMembersPublic(club: Did, public: Boolean) = setPublicRead(club, spaceOf(club, Nsid.ATGRP_MEMBERS), public)
 
     /**
      * Tells the AppView of [club], which asks to join it as reader (design D2), then admits that request with `app` and `member`. [again]
