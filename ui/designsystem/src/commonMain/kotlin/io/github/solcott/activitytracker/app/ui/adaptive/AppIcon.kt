@@ -69,6 +69,8 @@ enum class AppIcon(
     Export(Icons.Filled.Share, "square.and.arrow.up"),
     Close(Icons.Filled.Close, "xmark"),
     Location(Icons.Filled.Place, "location", Icons.Filled.Place, "location.fill"),
+    /** A named place, such as a dive's site on its card: a pin on every platform, where [Location]'s iOS symbol is an arrow. */
+    Place(Icons.Filled.Place, "mappin.and.ellipse"),
     Lock(Icons.Filled.Lock, "lock.fill"),
     Public(MaterialIcons.Public, "globe"),
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */

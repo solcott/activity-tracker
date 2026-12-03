@@ -28,6 +28,7 @@ enum AppIcon: CaseIterable {
     case export
     case close
     case location
+    case place
     case lock
     case `public`
     case closed
@@ -86,6 +87,7 @@ enum AppIcon: CaseIterable {
         case .export: "square.and.arrow.up"
         case .close: "xmark"
         case .location: "location"
+        case .place: "mappin.and.ellipse"
         case .lock: "lock.fill"
         case .`public`: "globe"
         case .closed: "xmark.octagon.fill"
