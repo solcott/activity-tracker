@@ -109,6 +109,9 @@ class ClubPresenterTest {
 
     /** Whether the host's `provisionGroup` refuses the handle as taken (another club took it after the check). */
     private var provisionTaken = false
+
+    /** Whether the host's `provisionGroup` refuses an athlete it hasn't admitted (group-host 0.10's founders). */
+    private var provisionClosed = false
     private val http =
         HttpClient(
             MockEngine { request ->
@@ -198,6 +201,8 @@ class ClubPresenterTest {
                         val address = request.url.parameters["address"].orEmpty()
                         respond("""{"address":"$address","available":${address !in takenHandles}}""", HttpStatusCode.OK, json)
                     }
+                    request.url.host == "host.test" && path.endsWith("provisionGroup") && provisionClosed ->
+                        respond("""{"error":"NotAllowed"}""", HttpStatusCode.Forbidden, json)
                     request.url.host == "host.test" && path.endsWith("provisionGroup") && provisionTaken ->
                         respond("""{"error":"${CheckAddress.HANDLE_NOT_AVAILABLE}"}""", HttpStatusCode.BadRequest, json)
                     request.url.host == "host.test" ->
@@ -393,6 +398,23 @@ class ClubPresenterTest {
             assertNull(taken.error)
             assertFalse(taken.canCreate)
             assertEquals("Lone Peak Riders", taken.name.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aHostThatHasntAdmittedTheAthleteSaysSo() = runTest {
+        provisionClosed = true
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            blank.name.edit { append("Lone Peak Riders") }
+            blank.eventSink(CreateClubEvent.ToggleSport("ride"))
+            val ready = awaitUntil { it.canCreate }
+            ready.eventSink(CreateClubEvent.Create)
+            val refused = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.ClubHostClosed, refused.error?.kind)
+            assertEquals("Lone Peak Riders", refused.name.text.toString())
             cancelAndIgnoreRemainingEvents()
         }
     }

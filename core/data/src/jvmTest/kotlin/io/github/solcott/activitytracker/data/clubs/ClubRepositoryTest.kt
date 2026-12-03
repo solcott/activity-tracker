@@ -349,6 +349,14 @@ class ClubRepositoryTest {
     }
 
     @Test
+    fun aHostThatHasntAdmittedTheAthleteSaysSoAndMakesNothing() = runTest {
+        val repository = repository()
+        failingWith["org.atgrp.internal.provisionGroup" to ""] = "NotAllowed"
+        assertFailsWith<ClubHostClosedException> { repository.create("https://host.test", draft) }
+        assertTrue(calls.none { it.second == "com.atproto.space.createSpace" }, "nothing made after the refusal")
+    }
+
+    @Test
     fun aTakenHandleIsRefusedAsTakenAndMakesNothing() = runTest {
         val repository = repository()
         failingWith["org.atgrp.internal.provisionGroup" to ""] = "HandleNotAvailable"
@@ -563,7 +571,7 @@ class ClubRepositoryTest {
     }
 
     @Test
-    fun anInviteTakenOnlyAsARequestNeitherConfirmsNorHides() = runTest {
+    fun anInviteTakenOnlyAsARequestLeavesTheAthleteRequested() = runTest {
         inboxWriters = clubWrote
         joinAnswer = """{"status":"pending","request":{"member":"${alice.value}","createdAt":"2026-12-01T10:00:00Z"}}"""
         val repository = repository()
@@ -571,7 +579,8 @@ class ClubRepositoryTest {
         assertEquals(RequestJoin.Status.PENDING, repository.acceptInvite(invite))
         assertTrue(calls.none { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_CONFIRMATION in it.third }, "no lone confirmation")
         assertTrue(repository.hasRequested(club))
-        assertEquals(invite.rkey, repository.invites().first().rkey, "the invite stays listed")
+        // Answered: the club's page shows Requested rather than offering the invite again.
+        assertTrue(repository.invites().none { it.rkey == invite.rkey })
     }
 
     @Test
@@ -604,6 +613,23 @@ class ClubRepositoryTest {
         val loaded = repository().clubOutcome("nobody.example").first { it !is Outcome.Loading }
         assertIs<Outcome.Error>(loaded)
         assertTrue(calls.none { it.second == Nsid.CLUB_NOTIFY_CLUB })
+    }
+
+    @Test
+    fun turningAppAccessBackOnInAnOpenClubGivesTheAppViewItsRole() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        repository.saveAppAccess(club, on = true, joinPolicy = JoinPolicy.OPEN)
+
+        val configs = calls.filter { it.second == "com.atproto.space.putRecord" && Nsid.ATGRP_CONFIG in it.third }.map { it.third }
+        assertEquals(2, configs.size, "approval while the AppView asks, then open again")
+        assertTrue("\"approval\"" in configs.first())
+        assertTrue("\"open\"" in configs.last())
+        val notify = calls.single { it.second == Nsid.CLUB_NOTIFY_CLUB }.third
+        assertTrue("\"join\":true" in notify, "asks the AppView to join again")
+        val appMembership = calls.last { it.second == "com.atproto.space.putRecord" && appView in it.third }.third
+        assertTrue("\"app\"" in appMembership)
     }
 
     @Test

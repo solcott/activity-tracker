@@ -131,6 +131,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         /** The club's last owner tried to leave, or a fourth owner was asked for: hand the club over first. */
         ClubLastOwner,
 
+        /** The club host creates clubs only for people it has admitted, and this athlete isn't one. */
+        ClubHostClosed,
+
         /** This account holds no session as the club, so it can't write as it here. */
         ClubSessionMissing,
 

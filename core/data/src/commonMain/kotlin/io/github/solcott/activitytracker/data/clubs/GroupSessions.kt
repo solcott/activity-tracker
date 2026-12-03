@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
 import io.ktor.client.HttpClient
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -115,16 +116,19 @@ class GroupSessions(
     }
 
     /**
-     * Runs [block] with a client acting as [club] at its host. A refresh the host refuses, or an answer saying the token no longer holds,
-     * drops the session and throws [GroupSessionRefusedException]; any other failure is thrown as it is.
+     * Runs [block] with a client acting as [club] at its host. A refresh the host refuses, an answer saying the token no longer holds, or a
+     * `403` for a session that has lost every role acting as the club, drops the session and throws [GroupSessionRefusedException]; any
+     * other failure is thrown as it is.
      */
     suspend fun <T> call(club: Did, block: suspend (XrpcClient) -> T): T {
         val (manager, session) = held(club)
+        val client = XrpcClient(http, session.pdsUrl, manager.pdsAuthenticator)
         return try {
-            block(XrpcClient(http, session.pdsUrl, manager.pdsAuthenticator))
+            block(client)
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             throw when (e) {
                 is CancellationException -> e
+                is XrpcException if e.status == FORBIDDEN -> steppedDownOr(club, client, e)
                 is OAuthException,
                 is XrpcException -> refusedOr(club, e)
                 else -> {
@@ -147,6 +151,29 @@ class GroupSessions(
         val refused = e is SessionExpiredException || (e is XrpcException && e.error in REFUSED)
         if (!refused) return e
         drop(club, revoke = false)
+        return GroupSessionRefusedException(club, e)
+    }
+
+    /**
+     * [e], a `403`, or, when the session no longer holds any role acting as [club] (clubs/club-hosting "The app drops a group session it
+     * can no longer use"), the session dropped and revoked, and why. A `403` alone may refuse one action a lesser role can't take, so it
+     * asks the host for what every role acting as the club may do, its join requests: refused that too, the session acts as nothing.
+     */
+    private suspend fun steppedDownOr(club: Did, client: XrpcClient, e: XrpcException): Exception {
+        val actsAsClub =
+            try {
+                client.query(ListJoinRequests.method, ListJoinRequests.Params(1, null))
+                true
+            } catch (probe: XrpcException) {
+                probe.status != FORBIDDEN
+            } catch (probe: CancellationException) {
+                throw probe
+            } catch (@Suppress("TooGenericExceptionCaught") probe: Exception) {
+                log.w(probe) { "Couldn't tell whether the session as $club still acts as it; keeping it" }
+                true
+            }
+        if (actsAsClub) return e
+        drop(club)
         return GroupSessionRefusedException(club, e)
     }
 
@@ -193,5 +220,7 @@ class GroupSessions(
          * What a host answers a token that no longer holds (a revoked grant); `Forbidden` refuses one action only, and keeps the session.
          */
         val REFUSED = setOf("InvalidToken")
+
+        const val FORBIDDEN = 403
     }
 }

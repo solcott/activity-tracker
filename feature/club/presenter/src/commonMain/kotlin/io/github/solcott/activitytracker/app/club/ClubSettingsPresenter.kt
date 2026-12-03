@@ -64,6 +64,7 @@ fun ClubSettingsPresenter(
     var appAccess by rememberRetained { mutableStateOf<Boolean?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
     var members by rememberRetained { mutableStateOf(emptyList<ClubMemberView>()) }
+    var unconfirmed by rememberRetained { mutableStateOf(emptyList<String>()) }
     var rules by rememberRetained { mutableStateOf<List<ClubRuleView>?>(null) }
     var canAct by rememberRetained { mutableStateOf(true) }
     var handOverTo by rememberRetained { mutableStateOf<ClubMemberView?>(null) }
@@ -114,6 +115,9 @@ fun ClubSettingsPresenter(
             {
                 undo()
                 error = it
+                // The host refused the session for good (a revoked grant, or no role left that acts as the club): it's dropped, so the
+                // page says where Manage club can be done instead of offering controls that can't save.
+                if (it.kind == UiError.Kind.ClubSessionMissing) canAct = false
             },
         ) {
             block(did)
@@ -149,6 +153,7 @@ fun ClubSettingsPresenter(
         appAccess = shownAppAccess,
         requests = requests.toImmutableList(),
         members = members.toImmutableList(),
+        unconfirmed = unconfirmed.toImmutableList(),
         rules = shownRules.toImmutableList(),
         ruleTitle = ruleTitle,
         ruleText = ruleText,
@@ -206,6 +211,7 @@ fun ClubSettingsPresenter(
                     clubs.approve(did, request.requester.did)
                     requests = requests - request
                     members = members + ClubMemberView(request.requester, listOf(ClubRole.MEMBER))
+                    unconfirmed = unconfirmed + request.requester.did.value
                 }
             }
             is ClubSettingsEvent.Deny -> {
@@ -217,10 +223,12 @@ fun ClubSettingsPresenter(
             }
             is ClubSettingsEvent.ChangeRole -> {
                 val member = members.firstOrNull { it.actor.did.value == event.did } ?: return@ClubSettingsState
+                if (event.did in unconfirmed && event.change != ClubRoleChange.Remove) return@ClubSettingsState
                 save(event.did, UiError.Kind.ChangeClubRole) { did ->
                     if (event.change == ClubRoleChange.Remove) {
                         clubs.remove(did, member.actor.did)
                         members = members - member
+                        unconfirmed = unconfirmed - member.actor.did.value
                     } else {
                         val roles = rolesAfter(event.change)
                         clubs.saveRoles(did, member.actor.did, roles)
@@ -258,7 +266,9 @@ fun ClubSettingsPresenter(
                 if (index < 0 || target !in shownRules.indices) return@ClubSettingsState
                 saveRules(shownRules.toMutableList().apply { add(target, removeAt(index)) })
             }
-            is ClubSettingsEvent.HandOverTo -> handOverTo = members.firstOrNull { it.actor.did.value == event.did }
+            is ClubSettingsEvent.HandOverTo -> handOverTo = members.firstOrNull {
+                    it.actor.did.value == event.did && event.did !in unconfirmed
+                }
             ClubSettingsEvent.CancelHandOver -> handOverTo = null
             is ClubSettingsEvent.ConfirmHandOver -> {
                 val to = handOverTo ?: return@ClubSettingsState

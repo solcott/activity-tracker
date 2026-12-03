@@ -126,6 +126,7 @@
     <string name="error_delete_club">Couldn't delete the club</string>
     <string name="error_club_last_owner">A club keeps one to three owners. Hand it over before you leave, or make someone else owner first</string>
     <string name="error_club_inbox_missing">They need to open Clubs in the app before a club can invite them</string>
+    <string name="error_club_host_closed">This club host only creates clubs for people it has invited</string>
     <string name="error_club_session_missing">Sign in as the club to manage it on this device</string>
     <string name="error_sign_in_as_club">Couldn't sign in as the club. Only its owners, admins and moderators can</string>
     <string name="error_load_activity_invite">Couldn't load the invite</string>

@@ -63,6 +63,11 @@ data class ClubSettingsState(
     val requests: ImmutableList<ClubJoinRequest> = persistentListOf(),
     /** The members, owners and admins first. */
     val members: ImmutableList<ClubMemberView> = persistentListOf(),
+    /**
+     * DIDs of [members] approved here who haven't confirmed yet: they can be removed, but not given a role or the club until they confirm
+     * (clubs/club-membership).
+     */
+    val unconfirmed: ImmutableList<String> = persistentListOf(),
     /** The rules, in order, as shown. */
     val rules: ImmutableList<ClubRuleView> = persistentListOf(),
     /** A new rule's title and text. */
@@ -138,20 +143,26 @@ data class ClubSettingsState(
     val visibilities: ImmutableList<String>
         get() = CreateClubTexts.visibilities
 
-    /** What the viewer's role menu offers for [member]: nothing for themselves, the AppView or anyone above what they may assign. */
+    /**
+     * What the viewer's role menu offers for [member]: nothing for themselves, the AppView or anyone above what they may assign, and only
+     * Remove for someone yet to confirm.
+     */
     fun roleChanges(member: ClubMemberView): ImmutableList<ClubRoleChange> {
         val assignable = assignable()
         // A member holding any role the viewer can't assign is out of their reach (clubs/club-membership), as is the viewer's own row.
         val held = member.roles.filter { it != ClubRole.APP }
         val reachable = member.actor.did.value != viewer && canAct && assignable.containsAll(held)
+        // Someone yet to confirm can be removed, but not given a role.
+        val confirmed = member.actor.did.value !in unconfirmed
         if (!reachable) return persistentListOf()
         return buildList {
-            for ((role, change) in PROMOTIONS) {
+            for ((role, change) in PROMOTIONS.takeIf { confirmed }.orEmpty()) {
                 val roomFor = role != ClubRole.OWNER || ownerCount < MAX_OWNERS
                 if (role in assignable && role !in held && roomFor) add(change)
             }
             // Back to member, though never the club's last owner.
-            if (held.any { it != ClubRole.MEMBER } && (ClubRole.OWNER !in held || ownerCount > 1)) add(ClubRoleChange.MakeMember)
+            val demotable = held.any { it != ClubRole.MEMBER } && (ClubRole.OWNER !in held || ownerCount > 1)
+            if (confirmed && demotable) add(ClubRoleChange.MakeMember)
             if (ClubRole.OWNER !in held) add(ClubRoleChange.Remove)
         }
             .toImmutableList()
@@ -173,9 +184,12 @@ data class ClubSettingsState(
     val canDelete: Boolean
         get() = isOwner
 
-    /** The members an owner can hand the club to: everyone but themselves. */
+    /** The members an owner can hand the club to: everyone but themselves, and those yet to confirm. */
     val handOverCandidates: ImmutableList<ClubMemberView>
-        get() = members.filter { it.actor.did.value != viewer && ClubRole.OWNER !in it.roles }.toImmutableList()
+        get() =
+            members
+                .filter { it.actor.did.value != viewer && ClubRole.OWNER !in it.roles && it.actor.did.value !in unconfirmed }
+                .toImmutableList()
 
     /** Whether the members list is shown to anyone, as its picker names it. */
     val membersPublicValue: String

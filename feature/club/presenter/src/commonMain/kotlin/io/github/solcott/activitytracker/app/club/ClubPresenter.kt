@@ -93,11 +93,16 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
             ClubEvent.AcceptInvite ->
                 act(UiError.Kind.AnswerClubInvite) {
                     val status = invite?.let { pending -> clubs.acceptInvite(pending) }
-                    if (status == RequestJoin.Status.ADMITTED) {
-                        invite = null
-                        joined = true
-                    } else {
-                        requested = status == RequestJoin.Status.PENDING
+                    when (status) {
+                        RequestJoin.Status.ADMITTED -> {
+                            invite = null
+                            joined = true
+                        }
+                        // The host took it as a request: Requested, and the invite is answered.
+                        RequestJoin.Status.PENDING -> {
+                            invite = null
+                            requested = true
+                        }
                     }
                 }
             ClubEvent.DeclineInvite ->

@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
@@ -113,6 +114,9 @@ data class ClubProfileEdit(val about: AboutRecord, val profile: ClubProfileRecor
 /** The host refused [handle] for a new club: another account has it, or a group kept it as its address. Nothing was made. */
 class ClubHandleTakenException(val handle: String) : Exception("$handle is taken")
 
+/** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */
+class ClubHostClosedException : Exception("The club host creates clubs only for people it has admitted")
+
 /**
  * The athlete's club writes (clubs/club-hosting, clubs/club-membership, clubs/club-invites), never through the AppView:
  * - as themselves, through their own PDS: their invite inbox ([ensureInbox]), their half of a membership ([confirm], [unconfirm]), and
@@ -181,9 +185,9 @@ class ClubRepository(
      * The first [limit] of [club]'s confirmed members, owners and admins first; none when the club doesn't show its members to the athlete
      * (clubs/club-membership).
      */
-    suspend fun members(club: Did, limit: Int): List<ClubMemberView> =
+    suspend fun members(club: Did, limit: Int, actors: List<Did>? = null): List<ClubMemberView> =
         try {
-            clients.appView.query(GetMembers.method, GetMembers.Params(club, limit)).members
+            clients.appView.query(GetMembers.method, GetMembers.Params(club, limit, actors = actors)).members
         } catch (e: XrpcException) {
             if (e.error != NOT_ALLOWED) throw e
             emptyList()
@@ -302,12 +306,13 @@ class ClubRepository(
 
     /**
      * Accepts [invite] (clubs/club-invites): joins with it, which admits under any join policy ([requestJoin] writes the confirmation), and
-     * hides it from the invites list once admitted. A host that only takes it as a request leaves the athlete requested and the invite
-     * listed. Throws when the club refuses it (revoked, lapsed), leaving it listed. Returns the host's answer.
+     * hides it from the invites list once answered. A host that only takes it as a request leaves the athlete requested ([hasRequested]),
+     * which the club page then shows in place of the invite, so it isn't offered again. Throws when the club refuses it (revoked, lapsed),
+     * leaving it listed. Returns the host's answer.
      */
     suspend fun acceptInvite(invite: ClubInvite): String {
         val status = requestJoin(invite.club.did, invite = invite.uri).status
-        if (status == RequestJoin.Status.ADMITTED) marks.acceptInvite(invite.uri)
+        if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) marks.acceptInvite(invite.uri)
         return status
     }
 
@@ -481,15 +486,17 @@ class ClubRepository(
     }
 
     /**
-     * Invites [invitee] into [club]: an `org.atgrp.invite` written as the club into their inbox. Returns its URI for revoking. Their inbox
-     * is looked for first: the club's host stores the invite and answers 200 even when the invitee's PDS has no inbox to take it, so
-     * without the check an invite to someone who never opened Clubs would look sent and never arrive.
+     * Invites [invitee] into [club]: an `org.atgrp.invite` written as the club into their inbox, with [message] cut to the record's
+     * [InviteRecord.MAX_MESSAGE_GRAPHEMES]. Returns its URI for revoking. Their inbox is looked for first: the club's host stores the
+     * invite and answers 200 even when the invitee's PDS has no inbox to take it, so without the check an invite to someone who never
+     * opened Clubs would look sent and never arrive.
      */
     suspend fun invite(club: Did, invitee: Did, message: String? = null): String {
         val rkey = Tid.next(clock)
         val inbox = spaceOf(invitee, Nsid.ATGRP_INBOX)
         if (clients.spaces.exists(inbox) is SpaceRead.NotFound) throw ClubInboxMissingException(invitee)
-        val record = InviteRecord(clock.now(), message = message?.trim()?.ifEmpty { null })
+        val text = message?.trim()?.let { ActivityRecord.clampText(it, InviteRecord.MAX_MESSAGE_GRAPHEMES) }?.ifEmpty { null }
+        val record = InviteRecord(clock.now(), message = text)
         try {
             putAsClub(club, inbox, Nsid.ATGRP_INVITE, rkey, InviteRecord.serializer(), record)
         } catch (e: XrpcException) {
@@ -544,11 +551,8 @@ class ClubRepository(
      */
     suspend fun dropSessionIfSteppedDown(club: Did, roles: List<String>) {
         if (roles.any { it in ClubRole.MANAGERS } || !sessions.has(club)) return
-        try {
-            sessions.call(club) { it.query(ListJoinRequests.method, ListJoinRequests.Params(1, null)) }
-        } catch (e: XrpcException) {
-            if (e.status == FORBIDDEN) sessions.drop(club)
-        }
+        // Refused, the session is dropped and revoked as the call fails ([GroupSessions.call]).
+        runSuspendCatching { sessions.call(club) { it.query(ListJoinRequests.method, ListJoinRequests.Params(1, null)) } }
     }
 
     // Managing a club (clubs/club-page "Managing a club").
@@ -635,7 +639,8 @@ class ClubRepository(
 
     /**
      * Turns "Show this club in Activity Tracker" on or off (design D2): off removes the AppView's membership, so it stops reading the club
-     * and drops it within a day; on admits it again, through approval for a moment when the club is invite-only.
+     * and drops it within a day; on admits it again with `app`, through approval for a moment when the club isn't already approval: an
+     * invite-only club would refuse its request, and an open one admit it at once as a plain member, never given `app`.
      */
     suspend fun saveAppAccess(club: Did, on: Boolean, joinPolicy: String) {
         val appView = Did(clients.managingApp().substringBefore('#'))
@@ -643,11 +648,12 @@ class ClubRepository(
             removeMember(club, appView)
             return
         }
-        if (joinPolicy == JoinPolicy.INVITE) setConfig(club, ConfigRecord(JoinPolicy.APPROVAL))
+        val switch = joinPolicy != JoinPolicy.APPROVAL
+        if (switch) setConfig(club, ConfigRecord(JoinPolicy.APPROVAL))
         try {
-            admitAppView(club)
+            admitAppView(club, again = true)
         } finally {
-            if (joinPolicy == JoinPolicy.INVITE) setConfig(club, ConfigRecord(JoinPolicy.INVITE))
+            if (switch) setConfig(club, ConfigRecord(joinPolicy))
         }
     }
 
@@ -710,8 +716,11 @@ class ClubRepository(
             try {
                 oauth.provisionGroup(hostUrl, serviceAuth, request, OAuthClientConfig.CLUB_SCOPE)
             } catch (e: OAuthErrorException) {
-                if (e.error == CheckAddress.HANDLE_NOT_AVAILABLE) throw ClubHandleTakenException(draft.handle)
-                throw e
+                throw when (e.error) {
+                    CheckAddress.HANDLE_NOT_AVAILABLE -> ClubHandleTakenException(draft.handle)
+                    NOT_ALLOWED_TO_CREATE -> ClubHostClosedException()
+                    else -> e
+                }
             }
         val club = provisioned.session.did
         sessions.save(club, provisioned.session)
@@ -786,9 +795,12 @@ class ClubRepository(
         }
     }
 
-    /** Tells the AppView of [club], which asks to join it as reader (design D2), then admits that request with `app` and `member`. */
-    private suspend fun admitAppView(club: Did) {
-        notifyAppView(club)
+    /**
+     * Tells the AppView of [club], which asks to join it as reader (design D2), then admits that request with `app` and `member`. [again]
+     * asks a club the AppView already knows, as turning its access back on does; otherwise it asks only a club new to it.
+     */
+    private suspend fun admitAppView(club: Did, again: Boolean = false) {
+        clients.appView.procedure(NotifyClub.method, NotifyClub.Input(club, join = again.takeIf { it }))
         val appView = Did(clients.managingApp().substringBefore('#'))
         if (joinRequests(club).any { it.member == appView }) setMembership(club, appView, listOf(ClubRole.APP))
     }
@@ -874,6 +886,9 @@ class ClubRepository(
 
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
         const val NOT_ALLOWED = "NotAllowed"
+        /** `provisionGroup`'s refusal of an athlete the host hasn't admitted as a founder (group-host 0.10). */
+        private const val NOT_ALLOWED_TO_CREATE = "NotAllowed"
+
         const val NOT_FOUND = 404
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
         const val PROVISION_DESCRIPTION_CHARS = 3000
@@ -892,7 +907,6 @@ class ClubRepository(
         fun spaceOf(authority: Did, type: String) = SpaceUri.of(authority, type, SELF)
 
         private const val PUBLIC_READ = "publicRead"
-        private const val FORBIDDEN = 403
 
         /** An `org.atgrp.policy`, carried as a space policy of a type this app doesn't model. */
         fun policyOf(policy: GroupPolicy): SpacePolicy =

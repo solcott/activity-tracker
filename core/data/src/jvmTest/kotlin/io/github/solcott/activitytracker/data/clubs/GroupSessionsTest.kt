@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atproto.Space
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -27,6 +29,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 
 /** An athlete's sessions as clubs (clubs/club-hosting): kept per account, used as the club, dropped when refused or on sign-out. */
 class GroupSessionsTest {
@@ -36,14 +39,20 @@ class GroupSessionsTest {
     private val key = runBlocking { DpopKey.generate().serialize() }
     private val store = testClubSessions(db)
 
-    /** What the club's host answers `listJoinRequests` with, and its token endpoint a refresh. */
+    /** What the club's host answers `listJoinRequests` with, any other method ([actionAnswer]), and its token endpoint a refresh. */
     private var hostAnswer = HttpStatusCode.OK to """{"requests":[]}"""
+    private var actionAnswer = HttpStatusCode.OK to "{}"
     private val tokenAnswer = HttpStatusCode.BadRequest to """{"error":"invalid_grant"}"""
 
     private val http =
         HttpClient(
             MockEngine { request ->
-                val (status, body) = if (request.url.encodedPath == "/oauth/token") tokenAnswer else hostAnswer
+                val (status, body) =
+                    when {
+                        request.url.encodedPath == "/oauth/token" -> tokenAnswer
+                        request.url.encodedPath.endsWith(ListJoinRequests.method.nsid) -> hostAnswer
+                        else -> actionAnswer
+                    }
                 respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
             },
         ) {
@@ -96,14 +105,38 @@ class GroupSessionsTest {
     @Test
     fun aTokenTheHostNoLongerTakesDropsTheSessionButARefusedActionDoesnt() = runTest {
         sessions.save(club, session(club, "http://host.test"))
-        hostAnswer = HttpStatusCode.Forbidden to """{"error":"Forbidden","message":"no role of yours may act as the group in this space"}"""
-        assertFailsWith<XrpcException> { listRequests() }
-        assertTrue(sessions.has(club), "one refused action keeps the session")
+        actionAnswer = HttpStatusCode.Forbidden to FORBIDDEN
+        assertFailsWith<XrpcException> { configure() }
+        assertTrue(sessions.has(club), "one refused action keeps the session, which still reads join requests")
 
         hostAnswer = HttpStatusCode.Unauthorized to """{"error":"InvalidToken"}"""
         assertFailsWith<GroupSessionRefusedException> { listRequests() }
         assertFalse(sessions.has(club))
     }
+
+    @Test
+    fun aSessionWithNoRoleLeftActingAsTheClubIsDropped() = runTest {
+        sessions.save(club, session(club, "http://host.test"))
+        // Made a plain member elsewhere: every action as the club is refused, join requests too.
+        actionAnswer = HttpStatusCode.Forbidden to FORBIDDEN
+        hostAnswer = HttpStatusCode.Forbidden to FORBIDDEN
+        assertFailsWith<GroupSessionRefusedException> { configure() }
+        assertFalse(sessions.has(club))
+    }
+
+    private suspend fun configure() =
+        sessions.call(club) {
+            it.procedure(
+                Space.PutRecord.method,
+                Space.PutRecord.Input(
+                    SpaceUri("at:space/${club.value}/org.atgrp.meta/self"),
+                    club,
+                    "org.atgrp.config",
+                    "self",
+                    JsonObject(emptyMap()),
+                ),
+            )
+        }
 
     @Test
     fun signingOutDropsEveryClubSessionOfTheAccountOnly() = runTest {
@@ -120,5 +153,9 @@ class GroupSessionsTest {
     @Test
     fun aSessionForAnotherAccountIsRefused() = runTest {
         assertFailsWith<IllegalArgumentException> { sessions.save(club, session(Did("did:plc:else"), "http://host.test")) }
+    }
+
+    private companion object {
+        const val FORBIDDEN = """{"error":"Forbidden","message":"no role of yours may act as the group in this space"}"""
     }
 }

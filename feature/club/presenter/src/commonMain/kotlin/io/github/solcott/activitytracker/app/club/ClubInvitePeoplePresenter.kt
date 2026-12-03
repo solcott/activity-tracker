@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
+import io.github.solcott.activitytracker.data.clubs.membersAmong
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
 import io.github.solcott.activitytracker.lexicon.Did
@@ -61,13 +62,12 @@ fun ClubInvitePeoplePresenter(
             onError = { error = it },
         )
 
-    // The club's DID (the screen may name a handle), its members to leave out, and what this account sent.
+    // The club's DID (the screen may name a handle) and what this account sent.
     LaunchedEffect(screen.club) {
         val did = runSuspendCatching { clubs.club(screen.club).basic.did }.getOrNull() ?: Did(screen.club)
         club = did
         canInvite = clubs.canActAs(did)
         sent = clubs.sentInvites(did)
-        members = runSuspendCatching { clubs.members(did, MEMBERS_CHECKED) }.getOrDefault(emptyList()).mapTo(HashSet()) { it.actor.did }
     }
     val text = query.text.toString().trim()
     LaunchedEffect(text) {
@@ -78,7 +78,11 @@ fun ClubInvitePeoplePresenter(
         }
         searching = true
         delay(SEARCH_DEBOUNCE)
-        found = runSuspendCatching { athletes.search(text).actors }.getOrDefault(emptyList())
+        val actors = runSuspendCatching { athletes.search(text).actors }.getOrDefault(emptyList())
+        // Which of them are already members, asked of the AppView for just these athletes, so a club of any size leaves its members out.
+        val did = club
+        if (did != null) members = members + runSuspendCatching { clubs.membersAmong(did, actors.map { it.did }) }.getOrDefault(emptySet())
+        found = actors
         searching = false
     }
     val invited = sent.mapTo(HashSet()) { it.invitee.did }
@@ -122,5 +126,4 @@ fun ClubInvitePeoplePresenter(
 }
 
 private const val MIN_QUERY = 2
-private const val MEMBERS_CHECKED = 100
 private val SEARCH_DEBOUNCE = 300.milliseconds

@@ -8295,6 +8295,17 @@
         }
       }
     },
+    "error_club_host_closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This club host only creates clubs for people it has invited"
+          }
+        }
+      }
+    },
     "error_club_inbox_missing" : {
       "extractionState" : "manual",
       "localizations" : {
