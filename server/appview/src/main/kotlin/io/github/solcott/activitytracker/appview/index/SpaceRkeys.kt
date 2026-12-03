@@ -6,27 +6,19 @@ import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Blocks
-import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.GearItems
-import io.github.solcott.activitytracker.appview.db.GroupPrefs
-import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
-import io.github.solcott.activitytracker.appview.db.SegmentPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
-import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
-import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.and
@@ -114,9 +106,5 @@ private val SPACE_RKEYS: Map<String, RkeysOf> =
         Nsid.FEED_TRAIL_DETAIL_VOTE to byAuthor(TrailDetailVotes.uri, TrailDetailVotes.voterDid),
         // From the self space only.
         Nsid.FEED_SEGMENT_TRACK to byAuthor(SegmentTracks.uri, SegmentTracks.authorDid),
-        Nsid.ACTOR_SEGMENT_PREFS to singleton(SegmentPrefs.did, SegmentPrefsRecord.RKEY),
-        Nsid.ACTOR_GROUP_PREFS to singleton(GroupPrefs.did, GroupPrefsRecord.RKEY),
-        Nsid.ACTOR_CLUB_PREFS to singleton(ClubPrefs.did, ClubPrefsRecord.RKEY),
-        Nsid.ACTOR_LEADERBOARD_BRACKETS to singleton(LeaderboardBrackets.did, LeaderboardBracketsRecord.RKEY),
         Nsid.FEED_ACTIVITY_INVITE to invites(),
-    )
+    ) + SELF_PREFS.associate { it.collection to singleton(it.did, it.rkey) }
