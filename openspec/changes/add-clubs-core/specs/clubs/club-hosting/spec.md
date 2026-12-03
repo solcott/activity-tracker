@@ -46,7 +46,7 @@ The app SHALL offer only the role changes the member's `canAssign` allows.
 - **THEN** the app doesn't offer it, and the host would refuse it
 
 ### Requirement: A club has one to three owners
-A club the app created SHALL always have at least one owner and at most three. Only an owner SHALL be able to make or remove owners and admins, or delete the club. The app SHALL NOT let the last owner give up `owner`, be removed or leave. While a club has one owner, club settings SHALL suggest adding a second.
+A club the app created SHALL always have at least one owner and at most three. Only an owner SHALL be able to make or remove owners and admins, or delete the club. The app SHALL NOT let the last owner give up `owner`, be removed or leave. While a club has one owner, club settings SHALL say so and offer to hand the club over.
 
 #### Scenario: Last owner
 - **WHEN** a club's only owner tries to leave
@@ -92,11 +92,11 @@ At creation, the AppView SHALL ask to join the club with its own service auth, a
 - **WHEN** Alice creates an invite-only club
 - **THEN** the AppView is admitted with `app`, and the club's join policy is invite only once it is
 
-### Requirement: Admins choose whether the app reads the club
-An admin SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the admin turns it off, that the club's members and private details will stop showing in the app.
+### Requirement: Owners choose whether the app reads the club
+An owner SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the owner turns it off, that the club's members and private details will stop showing in the app. Turning it on SHALL admit the AppView with `app` under any join policy. Only turning it on SHALL make the AppView ask to join a club it already knows.
 
 #### Scenario: Access turned off
-- **WHEN** an admin turns off "Show this club in Activity Tracker"
+- **WHEN** an owner turns off "Show this club in Activity Tracker"
 - **THEN** the AppView's membership is deleted, and after its last sync expires the club shows as limited or unavailable
 
 ### Requirement: Admins act as the club through a group session

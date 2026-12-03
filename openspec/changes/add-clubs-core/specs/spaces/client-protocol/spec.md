@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Clients ask for club participation scopes
-Every client's OAuth request and the hosted client metadata SHALL also ask for the Atmosphere Groups participation permission set, a `space:` scope for the athlete's own `org.atgrp.inbox` space (owner reads, deletes, creation), and a `space:` scope for writing their `org.atgrp.confirmation` into a group's `members` space.
+Every client's OAuth request and the hosted client metadata SHALL also ask for the Atmosphere Groups participation permission set (`include:org.atgrp.authParticipate`). Its scopes cover the athlete's own `org.atgrp.inbox` space (creating and reading it, but not deleting a club's record there) and writing their `org.atgrp.confirmation` into a group's `members` space; no separate `space:` scope is asked for.
 
 #### Scenario: New sign-in
 - **WHEN** an athlete signs in
-- **THEN** the authorization request includes the participation set and both club `space:` scopes, and the client metadata declares them
+- **THEN** the authorization request includes the participation set, and the client metadata declares it
 
 ### Requirement: Sessions without club scopes offer to sign in again
 A session without the club scopes SHALL hide Clubs' join, invite and create actions, and SHALL offer to sign in again rather than fail when they are used.

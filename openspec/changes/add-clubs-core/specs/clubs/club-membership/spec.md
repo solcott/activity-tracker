@@ -52,11 +52,11 @@ A valid invite SHALL admit its invitee at once, whatever the club's join policy.
 - **THEN** the page shows "Invite only" and no way to join
 
 ### Requirement: Join requests stay with the host
-Join requests SHALL be read live from the club's host, only by members whose roles may manage memberships, and SHALL NOT be stored by the AppView. A denied requester SHALL see their request as no longer pending and MAY ask again.
+Join requests SHALL be read live from the club's host, only by members whose roles may manage memberships, and SHALL NOT be stored by the AppView. The host doesn't tell a requester their request was denied, so the app SHALL keep showing it as Requested, with Cancel, until they cancel it or are admitted.
 
 #### Scenario: Denied
 - **WHEN** an admin denies Bob's request
-- **THEN** the club page offers Request to join again
+- **THEN** Bob's club page still shows Requested with Cancel, and cancelling offers Request to join again
 
 ### Requirement: Leaving and removal
 - A member SHALL be able to leave a club. The app SHALL leave through the host and delete their confirmation.
@@ -71,6 +71,17 @@ Join requests SHALL be read live from the club's host, only by members whose rol
 #### Scenario: Removed
 - **WHEN** a moderator removes Bob
 - **THEN** Bob is no longer a member and the club disappears from his My clubs
+
+### Requirement: Removing owners and unconfirmed members
+Another owner SHALL be removed in two steps: made a member, then removed. Someone approved but not yet confirmed SHALL be offered only Remove, not a role or the club.
+
+#### Scenario: Removing an owner
+- **WHEN** Alice opens Bob's role menu while Bob is an owner
+- **THEN** it offers Make member but not Remove, and once Bob is a member it offers Remove
+
+#### Scenario: Approved, not confirmed
+- **WHEN** an admin approves Bob's request and opens his role menu before he confirms
+- **THEN** it offers only Remove
 
 ### Requirement: Who sees a club's members
 - The member count SHALL be served to anyone who may see the club.

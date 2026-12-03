@@ -7,10 +7,10 @@ Defines how athletes find clubs: which clubs search lists to whom, how it matche
 ## ADDED Requirements
 
 ### Requirement: Only public clubs are listed
-`club.searchClubs` SHALL list only clubs that are Public: readable by anyone and not unlisted. It SHALL NOT list:
+`club.searchClubs` SHALL list only clubs that are Public: `meta` readable by anyone and the club profile not `unlisted`. It SHALL NOT list:
 - unlisted, private, limited or unavailable clubs
 - clubs taken down by a label
-- clubs a block separates from the viewer
+- clubs a block separates from the viewer: with the club's account or any of its owners
 
 A viewer's own clubs SHALL be listed in My clubs, not added to search results.
 
@@ -19,7 +19,7 @@ A viewer's own clubs SHALL be listed in My clubs, not added to search results.
 - **THEN** the club isn't in the results
 
 #### Scenario: Block
-- **WHEN** a club's creator has blocked the viewer
+- **WHEN** one of a club's owners has blocked the viewer
 - **THEN** that club is left out of the viewer's results
 
 ### Requirement: Matching and filters

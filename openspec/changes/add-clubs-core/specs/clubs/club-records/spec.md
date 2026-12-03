@@ -71,8 +71,8 @@ From a club's `meta`, `members` and club spaces, the AppView SHALL index only `o
 - **THEN** the AppView doesn't index it
 
 ### Requirement: What the AppView keeps and drops
-The AppView SHALL store a club's about, config, profile, rules, roles and confirmed members, and nothing else from its spaces. It SHALL NOT store join requests or invites. When it stops being able to read a club's `members` space, it SHALL keep serving the last synced club for at most 24 hours, then drop the club's members and serve only what it can still read.
+The AppView SHALL store a club's about, config, profile, rules, roles and memberships, and nothing else from its spaces; a lone membership or confirmation is kept only to pair them, and only confirmed members are served. It SHALL NOT store join requests or invites. When it stops being able to read a club's `members` space, for any reason, it SHALL keep serving the last synced club for at most 24 hours, then drop its members.
 
 #### Scenario: Access removed
-- **WHEN** an admin removes the AppView's `app` membership
+- **WHEN** an owner removes the AppView's `app` membership
 - **THEN** within 24 hours the AppView no longer holds or serves that club's member list

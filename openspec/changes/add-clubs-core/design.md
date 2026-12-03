@@ -55,7 +55,7 @@ Atmosphere Groups has no owner: every holder of a role with `canAssign: *` can r
 | `member` | default | (none) |
 | `app` | read grants on `meta`, `members` and every club space this app adds later | (none) |
 
-- **Owners.** The creator is the first owner. A club has one to three owners, so a club whose only owner disappears isn't stuck. With one owner, club settings show a muted note suggesting a second.
+- **Owners.** The creator is the first owner. A club has one to three owners, so a club whose only owner disappears isn't stuck. With one owner, club settings say so and offer to hand the club over.
 - **Admins.** Admins can't make or remove admins or owners, because neither role is in their `canAssign`. That rules out a coup between admins.
 - **Hand over.** "Hand over the club" picks a member and, in one membership write each, gives them `owner` and removes it from the caller. The caller can keep `admin` or leave. It is refused if no owner would remain.
 - **Stepping down.** When an athlete loses `owner` or `admin`, the app drops their group session for the club. The host needs no revoking call: it checks the member's roles at every write, a group token lasts 15 minutes and is never refreshed, and every app password a member made goes, with its sessions, once they no longer hold `repo:*` (spike 1.3).
@@ -93,7 +93,7 @@ The AppView counts as a reader, never as a member: it is left out of member coun
   - `invite`: "Invite only"
 - **Visibility**, from the space policies:
   - *Public*: `meta` is `publicRead` and listed in search.
-  - *Unlisted*: `meta` is `publicRead`, the club page opens from a link, and it is not in search.
+  - *Unlisted*: `meta` is `publicRead` and the club profile's `unlisted` is set, so the club page opens from a link and it is not in search.
   - *Private*: `meta` is read by members and `app` only. The club shows to non-members only through an invite.
 - **Member list** (a third, smaller choice): Anyone or Members only. This is `publicRead` on `members`.
 
