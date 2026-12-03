@@ -487,7 +487,7 @@ private fun Route.publicRoutes(
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
-    clubRoutes(ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid)), verifier)
+    clubRoutes(ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid)), views, verifier)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
 }

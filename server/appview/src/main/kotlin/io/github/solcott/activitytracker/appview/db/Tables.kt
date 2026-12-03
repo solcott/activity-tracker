@@ -61,6 +61,8 @@ object Activities : Table("activities") {
     val recordingOf = varchar("recording_of", 512).nullable()
     /** Another athlete's activity this one claims to copy (`copyOf`, feed/activity-invites); paired only through an invite. */
     val copyOf = varchar("copy_of", 512).nullable()
+    /** Its `clubsHidden`: kept off every club feed (clubs/club-feed). */
+    val clubsHidden = bool("clubs_hidden").default(false)
     /** The [io.github.solcott.activitytracker.lexicon.app.Visibility] it's served at: its tier space's key, or public for the repo. */
     val visibility = varchar("visibility", 16).default(Visibility.PUBLIC)
     /** Where the row came from: [Origins.REPO] or the tier space's URI. Only that origin's delete removes it. */

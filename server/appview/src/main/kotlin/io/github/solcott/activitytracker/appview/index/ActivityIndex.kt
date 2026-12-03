@@ -210,6 +210,7 @@ private fun JdbcTransaction.upsertActivity(
                 ?.value
                 ?.takeIf { of -> of.length <= MAX_URI_LENGTH }
         it[Activities.copyOf] = copyOf
+        it[clubsHidden] = record.clubsHidden == true
     }
     ActivityMediaBlobs.deleteWhere { activityUri eq uri.value }
     ActivityMediaBlobs.batchInsert(photos.orEmpty().withIndex()) { (position, photo) ->

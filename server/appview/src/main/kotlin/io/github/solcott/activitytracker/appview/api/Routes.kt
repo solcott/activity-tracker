@@ -52,6 +52,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
@@ -151,12 +152,15 @@ fun Route.xrpcRoutes(
 }
 
 /** Clubs ([ClubViews], clubs/club-page, clubs/club-search). */
-fun Route.clubRoutes(clubs: ClubViews, verifier: ServiceAuthVerifier) {
+fun Route.clubRoutes(clubs: ClubViews, views: Views, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
     xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
     xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }
     xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }
     xrpcQuery(GetMembers.method, verifier) { params, viewer -> clubs.members(viewer, params) }
+    xrpcViewerQuery(GetClubFeed.method, verifier) { params, viewer ->
+        views.clubFeed(viewer, params) { with(clubs) { feedAuthors(params.club, viewer) } }
+    }
 }
 
 /** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */

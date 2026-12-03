@@ -30,6 +30,8 @@ import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
+import io.github.solcott.activitytracker.appview.db.ClubPrefs
+import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.Likes
@@ -784,6 +786,8 @@ class Indexer(
                 AccountRows(GearMountRows, GearMountRows.authorDid),
                 AccountRows(SegmentPrefs, SegmentPrefs.did),
                 AccountRows(GroupPrefs, GroupPrefs.did),
+                AccountRows(ClubPrefs, ClubPrefs.did),
+                AccountRows(ClubPrefsHidden, ClubPrefsHidden.did),
                 AccountRows(LeaderboardBrackets, LeaderboardBrackets.did),
                 AccountRows(SegmentCreations, SegmentCreations.authorDid),
                 AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
@@ -839,9 +843,18 @@ class Indexer(
                 Nsid.FEED_TRAIL_DETAIL_VOTE,
             )
 
-        /** Segment tracks, the segment matching setting, the grouping choice and the leaderboard brackets, indexed only from `self`. */
+        /**
+         * Segment tracks, the segment matching setting, the grouping choice, the leaderboard brackets and the club feed choices, indexed
+         * only from `self`.
+         */
         private val SEGMENT_COLLECTIONS =
-            setOf(Nsid.FEED_SEGMENT_TRACK, Nsid.ACTOR_SEGMENT_PREFS, Nsid.ACTOR_GROUP_PREFS, Nsid.ACTOR_LEADERBOARD_BRACKETS)
+            setOf(
+                Nsid.FEED_SEGMENT_TRACK,
+                Nsid.ACTOR_SEGMENT_PREFS,
+                Nsid.ACTOR_GROUP_PREFS,
+                Nsid.ACTOR_LEADERBOARD_BRACKETS,
+                Nsid.ACTOR_CLUB_PREFS,
+            )
         private val SELF_COLLECTIONS = TIER_COLLECTIONS + SEGMENT_COLLECTIONS + Nsid.FEED_ACTIVITY_INVITE
 
         /**
@@ -849,8 +862,8 @@ class Indexer(
          * segment name votes from the interactions space, and activities, their details, streams and zones and gear items from a tier (an
          * unknown key is a tier only the athlete sees), plus posts from the other tiers (`upsertPost` ignores one at an unknown key), plus
          * from `self` the segment matching setting, the grouping choice and segment tracks (zone-trimmed copies of tracks, used for each
-         * purpose only while it's on and never served), the leaderboard brackets (used only to filter leaderboards, never served) and
-         * activity invites (served only to the inviter and the invitee). Private details, follow declines, invite declines
+         * purpose only while it's on and never served), the leaderboard brackets (used only to filter leaderboards, never served), the
+         * club feed choices (used only to leave activities out of club feeds, never served) and activity invites (served only to the inviter and the invitee). Private details, follow declines, invite declines
          * (`feed.activityInviteDecline`), defaults, full tracks, imported files and their devices (`feed.activityTrack`,
          * `feed.activitySource`, `feed.activityDevices`, in `self`), privacy zones and their trim marker (`actor.privacyZones`,
          * `actor.routeTrim`, in `self`), stars on segments (`feed.segmentStar`, in `self`) and gear collections (`gear.collection`, in

@@ -13,6 +13,10 @@ import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
+import org.jetbrains.exposed.v1.core.notInSubQuery
+import org.jetbrains.exposed.v1.core.notInList
+import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
@@ -132,6 +136,27 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val page = ranked.drop(offset).take(limit)
         val views = page.map { (row, distance) -> basic(row, viewer, counts[row[Clubs.did]] ?: 0).copy(distance = distance) }
         SearchClubs.Output(views, (offset + limit).toString().takeIf { ranked.size > offset + limit })
+    }
+
+    /**
+     * The members whose activities [club]'s feed holds for [viewer] (clubs/club-feed): its confirmed people, less the AppView and app
+     * halves. Refused, as [members] is, for a club unknown or taken down, one the AppView can't fully read, or a viewer its members space
+     * doesn't admit.
+     */
+    internal fun JdbcTransaction.feedAuthors(club: Did, viewer: Did): Op<Boolean> {
+        val row = clubRow(club.value) ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")
+        if (row[Clubs.access] != ClubAccess.FULL || !readsMembers(row, viewer)) {
+            throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, "This club's feed isn't shown to you")
+        }
+        val people = (ClubMembers.clubDid eq club.value) and confirmedMember() and (ClubMembers.memberDid neq serviceDid.value)
+        val appReaders =
+            ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
+                .where { people and (ClubMembers.roles like "%${ClubRole.APP}%") }
+                .filter { isAppReader(rolesOf(it)) }
+                .map { it[ClubMembers.memberDid] }
+        return (Activities.authorDid inSubQuery ClubMembers.select(ClubMembers.memberDid).where { people }) and
+            (Activities.authorDid notInList appReaders) and
+            (Activities.authorDid notInSubQuery ClubPrefsHidden.select(ClubPrefsHidden.did).where { ClubPrefsHidden.clubDid eq club.value })
     }
 
     /** A club's confirmed members, owners first, to a viewer its members space admits. */

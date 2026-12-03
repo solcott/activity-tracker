@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
@@ -32,14 +33,17 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 private const val MAX_REVISION_LENGTH = 32
 
 /**
- * A put of a segment track, the segment matching setting, the grouping choice or the leaderboard brackets, from [author]'s `self` space.
+ * A put of a segment track, the segment matching setting, the grouping choice, the leaderboard brackets or the club feed choices, from
+ * [author]'s `self` space.
  * The first three queue the tracks they make matchable; the matcher itself checks the settings
  * ([usableSegmentTracks][io.github.solcott.activitytracker.appview.db.usableSegmentTracks],
  * [groupableTracks][io.github.solcott.activitytracker.appview.db.groupableTracks]).
  */
 @Suppress("LongParameterList") // The record, where it's from, and the queue.
 internal fun JdbcTransaction.upsertSegments(collection: String, json: JsonObject, author: Did, uri: AtUri, jobs: SegmentJobs, now: Long) {
-    if (collection == Nsid.ACTOR_GROUP_PREFS) {
+    if (collection == Nsid.ACTOR_CLUB_PREFS) {
+        upsertClubPrefs(AtJson.decodeFromJsonElement(ClubPrefsRecord.serializer(), json), author, uri)
+    } else if (collection == Nsid.ACTOR_GROUP_PREFS) {
         upsertGroupPrefs(AtJson.decodeFromJsonElement(GroupPrefsRecord.serializer(), json), author, uri, jobs, now)
     } else if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) {
         upsertLeaderboardBrackets(AtJson.decodeFromJsonElement(LeaderboardBracketsRecord.serializer(), json), author, uri)
@@ -63,7 +67,9 @@ internal fun JdbcTransaction.upsertSegments(collection: String, json: JsonObject
  */
 internal fun JdbcTransaction.deleteSegments(collection: String, uri: AtUri) {
     if (collection == Nsid.FEED_SEGMENT_TRACK) dropTracks(listOf(uri.value))
-    else if (collection == Nsid.ACTOR_GROUP_PREFS) {
+    else if (collection == Nsid.ACTOR_CLUB_PREFS) {
+        if (uri.rkey == ClubPrefsRecord.RKEY) deleteClubPrefs(Did(uri.authority))
+    } else if (collection == Nsid.ACTOR_GROUP_PREFS) {
         if (uri.rkey == GroupPrefsRecord.RKEY) deleteGroupPrefs(Did(uri.authority))
     } else if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) {
         if (uri.rkey == LeaderboardBracketsRecord.RKEY) LeaderboardBrackets.deleteWhere { did eq uri.authority }

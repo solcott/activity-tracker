@@ -7,6 +7,16 @@ import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.and
+import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
@@ -373,6 +383,155 @@ class ClubViewsTest : SpaceSyncFixture() {
         assertEquals(listOf(OTHER), mine.clubs.map { it.did.value })
     }
 
+    /** [author]'s activity [rkey] started on October [day]: in their repo when public, else in their [tier] space. */
+    private fun post(author: String, rkey: String, day: Int, tier: String = Visibility.PUBLIC, clubsHidden: Boolean = false) {
+        val date = "2026-10-${day.toString().padStart(2, '0')}"
+        val json =
+            """{"${'$'}type":"${Nsid.FEED_ACTIVITY}","sport":"run","startedAt":"${date}T07:00:00Z","elapsedTime":1800,""" +
+                """"createdAt":"${date}T07:31:00Z"${if (clubsHidden) ""","clubsHidden":true""" else ""}}"""
+        if (tier == Visibility.PUBLIC) commit(author, Nsid.FEED_ACTIVITY, rkey, json)
+        else selfWrite(SpaceUri.of(Did(author), Nsid.SPACE_ATHLETE, tier), Nsid.FEED_ACTIVITY, rkey, json)
+    }
+
+    private fun selfWrite(space: SpaceUri, collection: String, rkey: String, json: String) = runBlocking {
+        indexer.spaceWrite(space, collection, rkey, "bafy$rkey", AtJson.parseToJsonElement(json).jsonObject)
+    }
+
+    private fun follow(author: String, subject: String) =
+        commit(author, Nsid.GRAPH_FOLLOW, "3kf${author.last()}${subject.last()}", """{"subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""")
+
+    private fun mute(author: String, subject: String) =
+        selfWrite(
+            space(author, AthleteSpace.INTERACTIONS),
+            Nsid.GRAPH_MUTE,
+            subject,
+            """{"${'$'}type":"${Nsid.GRAPH_MUTE}","subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""",
+        )
+
+    private fun clubPrefs(author: String, hidden: List<String>, tier: String = AthleteSpace.SELF) =
+        selfWrite(
+            space(author, tier),
+            Nsid.ACTOR_CLUB_PREFS,
+            ClubPrefsRecord.RKEY,
+            """{"${'$'}type":"${Nsid.ACTOR_CLUB_PREFS}","hiddenClubs":[${hidden.joinToString { "\"$it\"" }}],""" +
+                """"updatedAt":"2026-10-01T09:00:00Z"}""",
+        )
+
+    private suspend fun HttpClient.feed(club: String, viewer: String, query: String = ""): GetClubFeed.Output =
+        decode(query(Nsid.CLUB_GET_CLUB_FEED, "club=$club$query", viewer).bodyAsText(), GetClubFeed.Output.serializer())
+
+    private fun GetClubFeed.Output.rkeys() = activities.map { it.uri.rkey }
+
+    private fun ridersClub(membersPublic: Boolean = false, membersSynced: Boolean = true) =
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersPublic = membersPublic,
+            membersSynced = membersSynced,
+            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member")),
+        )
+
+    @Test
+    fun aClubFeedShowsEachMemberOnlyWhatTheyMayAlreadySee() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol, DAVE).forEach(::profile)
+        ridersClub()
+        follow(carol, alice)
+        post(alice, "3ka1", day = 1)
+        post(alice, "3ka2", day = 2, tier = AthleteSpace.FOLLOWERS)
+        post(bob, "3kb1", day = 3)
+        post(DAVE, "3kd1", day = 4)
+
+        assertEquals(listOf("3kb1", "3ka2", "3ka1"), client.feed(CLUB, carol).rkeys())
+        assertEquals(listOf("3kb1", "3ka1"), client.feed(CLUB, bob).rkeys(), "bob doesn't follow alice")
+    }
+
+    @Test
+    fun keptOffActivitiesAndHiddenClubsStayOut() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        ridersClub()
+        club(OTHER, "Draper Dirt", memberships = mapOf(bob to listOf("owner", "member"), carol to listOf("member")))
+        post(alice, "3ka1", day = 1, clubsHidden = true)
+        post(alice, "3ka2", day = 2)
+        post(bob, "3kb1", day = 3)
+        clubPrefs(bob, listOf(CLUB))
+
+        assertEquals(listOf("3ka2"), client.feed(CLUB, carol).rkeys())
+        assertEquals(listOf("3kb1"), client.feed(OTHER, carol).rkeys(), "bob turned only Lone Peak off")
+        clubPrefs(bob, emptyList())
+        assertEquals(listOf("3kb1", "3ka2"), client.feed(CLUB, carol).rkeys())
+    }
+
+    @Test
+    fun mutedLeftAndAppMembersAddNothing() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            memberships =
+                mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member"), DAVE to listOf("member", "app")),
+        )
+        post(alice, "3ka1", day = 1)
+        post(bob, "3kb1", day = 2)
+        post(DAVE, "3kd1", day = 3)
+        mute(carol, bob)
+
+        assertEquals(listOf("3ka1"), client.feed(CLUB, carol).rkeys())
+        assertEquals(listOf("3kb1", "3ka1"), client.feed(CLUB, alice).rkeys())
+        transaction(db) { ClubMembers.deleteWhere { (clubDid eq CLUB) and (memberDid eq bob) } }
+        assertEquals(listOf("3ka1"), client.feed(CLUB, alice).rkeys(), "bob left")
+    }
+
+    @Test
+    fun aClubFeedIsRefusedToWhomItsMembersArent() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob).forEach(::profile)
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", bob).status)
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", alice).status)
+
+        club(OTHER, "Draper Dirt", membersPublic = true, memberships = mapOf(alice to listOf("owner", "member")))
+        post(alice, "3ka1", day = 1)
+        assertEquals(listOf("3ka1"), client.feed(OTHER, bob).rkeys(), "members listed to anyone")
+    }
+
+    @Test
+    fun aLimitedClubsFeedIsRefused() = testApplication {
+        application { appView(config, db, verifier) }
+        profile(alice)
+        ridersClub(membersSynced = false)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", alice).status)
+    }
+
+    @Test
+    fun aClubFeedPagesWithoutRepeats() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob).forEach(::profile)
+        ridersClub()
+        post(alice, "3ka1", day = 1)
+        post(bob, "3kb1", day = 2)
+        post(alice, "3ka3", day = 3)
+
+        val first = client.feed(CLUB, bob, "&limit=2")
+        assertEquals(listOf("3ka3", "3kb1"), first.rkeys())
+        val second = client.feed(CLUB, bob, "&limit=2&cursor=${first.cursor}")
+        assertEquals(listOf("3ka1"), second.rkeys())
+        assertNull(second.cursor)
+    }
+
+    @Test
+    fun clubPrefsAreIndexedFromSelfOnly() = testApplication {
+        application { appView(config, db, verifier) }
+        clubPrefs(alice, listOf(CLUB), tier = AthleteSpace.FOLLOWERS)
+        assertTrue(transaction(db) { ClubPrefsHidden.selectAll().empty() })
+        clubPrefs(alice, listOf(CLUB))
+        assertEquals(listOf(CLUB), transaction(db) { ClubPrefsHidden.selectAll().map { it[ClubPrefsHidden.clubDid] } })
+        runBlocking { indexer.spaceDelete(space(alice, AthleteSpace.SELF), Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY) }
+        assertTrue(transaction(db) { ClubPrefsHidden.selectAll().empty() })
+    }
+
     private fun label(uri: String, value: String) = runBlocking {
         LabelSources.trusted = listOf(LABELER)
         LabelStore(db, LABELER, null).apply(LABELER, 1, listOf(testLabel(LABELER, uri, value)))
@@ -384,6 +543,7 @@ class ClubViewsTest : SpaceSyncFixture() {
         const val LABELER = "did:plc:labeler"
         const val CLUB = "did:plc:club"
         const val OTHER = "did:plc:other"
+        const val DAVE = "did:plc:dave"
         const val POLICY = "com.atproto.space.policy"
     }
 }

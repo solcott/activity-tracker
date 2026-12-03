@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.GearItems
+import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.Likes
@@ -22,6 +23,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
@@ -114,6 +116,7 @@ private val SPACE_RKEYS: Map<String, RkeysOf> =
         Nsid.FEED_SEGMENT_TRACK to byAuthor(SegmentTracks.uri, SegmentTracks.authorDid),
         Nsid.ACTOR_SEGMENT_PREFS to singleton(SegmentPrefs.did, SegmentPrefsRecord.RKEY),
         Nsid.ACTOR_GROUP_PREFS to singleton(GroupPrefs.did, GroupPrefsRecord.RKEY),
+        Nsid.ACTOR_CLUB_PREFS to singleton(ClubPrefs.did, ClubPrefsRecord.RKEY),
         Nsid.ACTOR_LEADERBOARD_BRACKETS to singleton(LeaderboardBrackets.did, LeaderboardBracketsRecord.RKEY),
         Nsid.FEED_ACTIVITY_INVITE to invites(),
     )
