@@ -40,7 +40,7 @@ object Nsid {
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether club feeds show their activities by default, and the
      * clubs whose feeds leave them out. Indexed from `self` only, through the space, never from the firehose.
      */
-    const val ACTOR_CLUB_PREFS ="$NAMESPACE.actor.clubPrefs"
+    const val ACTOR_CLUB_PREFS = "$NAMESPACE.actor.clubPrefs"
     const val ACTOR_GET_PROFILE = "$NAMESPACE.actor.getProfile"
     const val ACTOR_SEARCH_ACTORS = "$NAMESPACE.actor.searchActors"
 
