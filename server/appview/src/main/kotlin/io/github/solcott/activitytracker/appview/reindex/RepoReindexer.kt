@@ -202,9 +202,9 @@ class RepoReindexer(
 
     /** Runs left `running` by a process that stopped: they can't be resumed, so they're failed as interrupted. Queued ones stay. */
     suspend fun recoverInterrupted() = db.tx {
-        RepoReindexes.update(
-            { (RepoReindexes.state eq ReindexState.RUNNING.code) and (RepoReindexes.id notInList running.keys.toList()) },
-        ) {
+        RepoReindexes.update({
+            (RepoReindexes.state eq ReindexState.RUNNING.code) and (RepoReindexes.id notInList running.keys.toList())
+        }) {
             it[state] = ReindexState.FAILED.code
             it[finishedAt] = clock.now().toEpochMilliseconds()
             it[errorCode] = "interrupted"

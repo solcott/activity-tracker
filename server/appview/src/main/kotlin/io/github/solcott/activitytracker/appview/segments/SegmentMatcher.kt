@@ -179,9 +179,9 @@ class SegmentMatcher(
     suspend fun activateImporterSegments() {
         val importer = segmentImporter ?: return
         db.tx {
-            Segments.update(
-                { (Segments.authorDid eq importer.value) and (Segments.status eq SegmentStatus.PROPOSED) and noFixedStatusPin() },
-            ) {
+            Segments.update({
+                (Segments.authorDid eq importer.value) and (Segments.status eq SegmentStatus.PROPOSED) and noFixedStatusPin()
+            }) {
                 it[status] = SegmentStatus.ACTIVE
             }
         }
@@ -402,13 +402,11 @@ class SegmentMatcher(
         }
         log.info("Segment job {} {} failed, retrying in {}: {}", job.kind, job.subject, delay, e.message)
         val updated = db.tx {
-            SegmentMatchJobs.update(
-                {
-                    (SegmentMatchJobs.kind eq job.kind) and
-                        (SegmentMatchJobs.subjectUri eq job.subject) and
-                        (SegmentMatchJobs.enqueuedAt eq job.enqueuedAt)
-                },
-            ) {
+            SegmentMatchJobs.update({
+                (SegmentMatchJobs.kind eq job.kind) and
+                    (SegmentMatchJobs.subjectUri eq job.subject) and
+                    (SegmentMatchJobs.enqueuedAt eq job.enqueuedAt)
+            }) {
                 it[SegmentMatchJobs.attempts] = attempts
                 it[enqueuedAt] = (now + delay).toEpochMilliseconds()
                 it[lastError] = error

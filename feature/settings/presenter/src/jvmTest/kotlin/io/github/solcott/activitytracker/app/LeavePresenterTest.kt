@@ -40,21 +40,19 @@ class LeavePresenterTest {
     ) {
         val repos = fixture.repos()
         before(repos)
-        presenterTestOf(
-            {
-                LeavePresenter(
-                    screen,
-                    navigator,
-                    repos.clients,
-                    repos.auth,
-                    repos.leaveJob,
-                    SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
-                    repos.exports,
-                    repos.dataExporter,
-                    repos.recorder,
-                )
-            },
-        ) {
+        presenterTestOf({
+            LeavePresenter(
+                screen,
+                navigator,
+                repos.clients,
+                repos.auth,
+                repos.leaveJob,
+                SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
+                repos.exports,
+                repos.dataExporter,
+                repos.recorder,
+            )
+        }) {
             block(repos)
         }
     }

@@ -50,15 +50,13 @@ internal abstract class AccountJobWorker<P : Any>(
         var last: P? = null
         val left =
             try {
-                run(
-                    { progress ->
-                        last = progress
-                        if (progress != null && shown.let { it == null || it.elapsedNow() >= 1.seconds }) {
-                            shown = TimeSource.Monotonic.markNow()
-                            foreground(progress)
-                        }
-                    },
-                )
+                run({ progress ->
+                    last = progress
+                    if (progress != null && shown.let { it == null || it.elapsedNow() >= 1.seconds }) {
+                        shown = TimeSource.Monotonic.markNow()
+                        foreground(progress)
+                    }
+                })
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {

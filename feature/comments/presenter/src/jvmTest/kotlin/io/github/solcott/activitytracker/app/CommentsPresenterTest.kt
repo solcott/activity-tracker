@@ -456,9 +456,9 @@ class CommentsPresenterTest : CommentsTestBase() {
         val registry = RetainedStateRegistry()
         var shown by mutableStateOf(true)
         val presenter = presenterOf(r)
-        presenterTestOf(
-            { withCompositionLocals(LocalRetainedStateRegistry provides registry) { if (shown) presenter() else CommentsScreenState() } },
-        ) {
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides registry) { if (shown) presenter() else CommentsScreenState() }
+        }) {
             awaitUntil { it.loaded()?.comments?.canLoadMore == true }.loaded()!!.eventSink(CommentEvent.LoadMore)
             awaitUntil { it.loaded()?.comments?.roots?.size == 45 }
             registry.saveAll()

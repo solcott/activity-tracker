@@ -111,9 +111,9 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"displayName":"Alice"}"""
         fixture.offline = true
         val repos = fixture.repos()
-        presenterTestOf(
-            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
-        ) {
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
             val failed = awaitUntil { it.content.errorOrNull != null }
             assertEquals(DataError.Network, failed.content.errorOrNull)
             assertFalse(failed.loaded)
@@ -133,9 +133,9 @@ class EditProfilePresenterTest {
     fun aLaterLoadKeepsWhatWasTyped() = runTest {
         fixture.profileRecord = """{"displayName":"Alice"}"""
         val repos = fixture.repos()
-        presenterTestOf(
-            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
-        ) {
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
             val loaded = awaitUntil { it.loaded }
             val reads = fixture.profileReads
             loaded.displayName.setTextAndPlaceCursorAtEnd("Alice A.")
@@ -160,9 +160,9 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"displayName":"Alice","details":{"location":{"locality":"Portland"}}}"""
         fixture.scopeMissing = true
         val repos = fixture.repos()
-        presenterTestOf(
-            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
-        ) {
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
             val loaded = awaitUntil { it.loaded }
             assertTrue(loaded.needsSignIn)
             assertNull(loaded.error, "signing in again isn't a failed save")
@@ -194,9 +194,9 @@ class EditProfilePresenterTest {
     @Test
     fun overLongNameIsInvalid() = runTest {
         val repos = fixture.repos()
-        presenterTestOf(
-            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
-        ) {
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
             val loaded = awaitUntil { it.loaded }
             loaded.displayName.setTextAndPlaceCursorAtEnd("a".repeat(EditProfileState.DISPLAY_NAME_MAX_LENGTH))
             assertTrue(loaded.valid)
@@ -300,9 +300,9 @@ class EditProfilePresenterTest {
     @Test
     fun invalidWeightBlocksSaving() = runTest {
         val repos = fixture.repos()
-        presenterTestOf(
-            { EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes) },
-        ) {
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
             val loaded = awaitUntil { it.loaded }
             loaded.weight.setTextAndPlaceCursorAtEnd("heavy")
             assertFalse(loaded.valid)

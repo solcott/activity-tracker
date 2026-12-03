@@ -16,9 +16,9 @@ class ActivityDataPresenterTest : ActivityTestBase() {
     fun itShowsTheActivitysStatsAtTheSectionItWasOpenedAt() = runTest {
         val r = repos()
         val navigator = FakeNavigator(ActivityDataScreen(activityUri, "Laps"))
-        presenterTestOf(
-            { ActivityDataPresenter(ActivityDataScreen(activityUri, "Laps"), navigator, r.feed, r.profiles, r.units, r.segments) },
-        ) {
+        presenterTestOf({
+            ActivityDataPresenter(ActivityDataScreen(activityUri, "Laps"), navigator, r.feed, r.profiles, r.units, r.segments)
+        }) {
             val state = awaitUntil { it.content.data != null }
             val data = state.content.data!!
             assertEquals(DataSection.Laps, data.start)

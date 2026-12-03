@@ -376,15 +376,13 @@ class SegmentPresenterTest {
         val (segments, stars) = session()
         val registry = RetainedStateRegistry()
         var shown by mutableStateOf(true)
-        presenterTestOf(
-            {
-                withCompositionLocals(LocalRetainedStateRegistry provides registry) {
-                    // A stand-in for the screen it opened while it's on the back stack.
-                    if (shown) SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, Clock.System)
-                    else SegmentState()
-                }
-            },
-        ) {
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides registry) {
+                // A stand-in for the screen it opened while it's on the back stack.
+                if (shown) SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, Clock.System)
+                else SegmentState()
+            }
+        }) {
             awaitUntil { it.segment != null && !it.content.isLoading }
             // What the back stack does to a record it leaves.
             registry.saveAll()
@@ -654,21 +652,19 @@ class SegmentPresenterTest {
     fun aCarriedTypeReachesTheLeaderboardCard() = runTest {
         status = "active"
         val (segments, stars) = session()
-        presenterTestOf(
-            {
-                SegmentPresenter(
-                    SegmentScreen(uri, board = "eBike"),
-                    FakeNavigator(screen),
-                    segments,
-                    stars,
-                    names,
-                    trail,
-                    reports,
-                    feed,
-                    Clock.System,
-                )
-            },
-        ) {
+        presenterTestOf({
+            SegmentPresenter(
+                SegmentScreen(uri, board = "eBike"),
+                FakeNavigator(screen),
+                segments,
+                stars,
+                names,
+                trail,
+                reports,
+                feed,
+                Clock.System,
+            )
+        }) {
             awaitUntil { it.leaderboard != null }
             assertEquals("eBike", leadersRequested.single()["board"])
             cancelAndIgnoreRemainingEvents()
@@ -692,9 +688,9 @@ class SegmentPresenterTest {
         paths = """["$trail"]"""
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf(
-            { SegmentPresenter(screen, navigator, segments, stars, names, this@SegmentPresenterTest.trail, reports, feed, Clock.System) },
-        ) {
+        presenterTestOf({
+            SegmentPresenter(screen, navigator, segments, stars, names, this@SegmentPresenterTest.trail, reports, feed, Clock.System)
+        }) {
             val state = awaitUntil { it.trails.isNotEmpty() }
             assertEquals(listOf("Hogback Ridge Trail"), state.trails.map { it.name })
             assertEquals(listOf(listOf(trail)), pathsRequested)

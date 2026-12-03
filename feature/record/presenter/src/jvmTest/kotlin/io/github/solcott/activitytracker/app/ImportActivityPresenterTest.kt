@@ -515,36 +515,34 @@ class ImportActivityPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         var fail = false
         val decoder = FitDecoder { if (fail) throw ActivityFileException("FIT file is corrupt or truncated") else run }
-        presenterTestOf(
-            {
-                ImportActivityPresenter(
-                    ImportActivityScreen(),
-                    navigator,
+        presenterTestOf({
+            ImportActivityPresenter(
+                ImportActivityScreen(),
+                navigator,
+                repos.activities,
+                repos.manager,
+                ActivityFileReader(decoder),
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.newDeviceChoices,
+                repos.profiles,
+                repos.feed,
+                repos.defaults,
+                repos.units,
+                repos.suggestions,
+                repos.saveStore,
+                repos.saves,
+                BatchSaveRunner(
+                    repos.saveStore,
+                    repos.saves,
+                    repos.clients,
                     repos.activities,
                     repos.manager,
                     ActivityFileReader(decoder),
-                    repos.typeChoices,
-                    repos.gearChoices,
-                    repos.newDeviceChoices,
-                    repos.profiles,
-                    repos.feed,
-                    repos.defaults,
-                    repos.units,
-                    repos.suggestions,
-                    repos.saveStore,
-                    repos.saves,
-                    BatchSaveRunner(
-                        repos.saveStore,
-                        repos.saves,
-                        repos.clients,
-                        repos.activities,
-                        repos.manager,
-                        ActivityFileReader(decoder),
-                    ),
-                    TrimDrafts(),
-                )
-            },
-        ) {
+                ),
+                TrimDrafts(),
+            )
+        }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("good.fit", bytes))
             val read = awaitUntil { it.preview != null }
 

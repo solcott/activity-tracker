@@ -26,27 +26,25 @@ class ActivityFileDataChartsTest : ActivityDetailTestBase() {
     private suspend fun loaded(units: UnitSystem = UnitSystem.Metric): Pair<ActivityDetailPage, ActivityCharts> {
         val r = repos(units = units)
         var result: Pair<ActivityDetailPage, ActivityCharts>? = null
-        presenterTestOf(
-            {
-                ActivityDetailPresenter(
-                    screen,
-                    FakeNavigator(screen),
-                    r.feed,
-                    r.activities,
-                    r.profiles,
-                    localLikes,
-                    r.manager,
-                    r.exporter,
-                    r.units,
-                    r.suggestions,
-                    r.blocks,
-                    r.reports,
-                    r.segments,
-                    r.diveSites,
-                    r.groups,
-                )
-            },
-        ) {
+        presenterTestOf({
+            ActivityDetailPresenter(
+                screen,
+                FakeNavigator(screen),
+                r.feed,
+                r.activities,
+                r.profiles,
+                localLikes,
+                r.manager,
+                r.exporter,
+                r.units,
+                r.suggestions,
+                r.blocks,
+                r.reports,
+                r.segments,
+                r.diveSites,
+                r.groups,
+            )
+        }) {
             var state = awaitLoaded()
             while (state.charts == null) state = awaitLoaded()
             result = state to state.charts!!

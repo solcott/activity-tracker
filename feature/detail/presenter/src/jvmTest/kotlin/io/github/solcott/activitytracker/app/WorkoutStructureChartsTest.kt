@@ -21,27 +21,25 @@ class WorkoutStructureChartsTest : ActivityDetailTestBase() {
     private suspend fun loaded(withCharts: Boolean = true): ActivityDetailPage {
         val r = repos()
         var result: ActivityDetailPage? = null
-        presenterTestOf(
-            {
-                ActivityDetailPresenter(
-                    screen,
-                    FakeNavigator(screen),
-                    r.feed,
-                    r.activities,
-                    r.profiles,
-                    localLikes,
-                    r.manager,
-                    r.exporter,
-                    r.units,
-                    r.suggestions,
-                    r.blocks,
-                    r.reports,
-                    r.segments,
-                    r.diveSites,
-                    r.groups,
-                )
-            },
-        ) {
+        presenterTestOf({
+            ActivityDetailPresenter(
+                screen,
+                FakeNavigator(screen),
+                r.feed,
+                r.activities,
+                r.profiles,
+                localLikes,
+                r.manager,
+                r.exporter,
+                r.units,
+                r.suggestions,
+                r.blocks,
+                r.reports,
+                r.segments,
+                r.diveSites,
+                r.groups,
+            )
+        }) {
             var state = awaitLoaded()
             if (withCharts) while (state.charts == null) state = awaitLoaded()
             result = state

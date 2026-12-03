@@ -56,24 +56,22 @@ class RecordPresenterTest {
         val repos = fixture.repos()
         val recorder = ActivityRecorder(tracker, Clock.System, dispatcher = StandardTestDispatcher(testScheduler))
         val navigator = FakeNavigator(RecordScreen)
-        presenterTestOf(
-            {
-                RecordPresenter(
-                    navigator,
-                    recorder,
-                    tracker,
-                    repos.activities,
-                    repos.typeChoices,
-                    repos.gearChoices,
-                    repos.defaults,
-                    Clock.System,
-                    repos.profiles,
-                    TrimDrafts(),
-                    repos.figureTiles,
-                    repos.recentTypes,
-                )
-            },
-        ) {
+        presenterTestOf({
+            RecordPresenter(
+                navigator,
+                recorder,
+                tracker,
+                repos.activities,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                Clock.System,
+                repos.profiles,
+                TrimDrafts(),
+                repos.figureTiles,
+                repos.recentTypes,
+            )
+        }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
             awaitUntil { it.status == RecordingState.Status.Recording }.eventSink(RecordEvent.Save)
 
@@ -89,24 +87,22 @@ class RecordPresenterTest {
     fun offersWhatARecordingHolds() = runTest {
         val repos = fixture.repos()
         val recorder = ActivityRecorder(tracker, Clock.System, dispatcher = StandardTestDispatcher(testScheduler))
-        presenterTestOf(
-            {
-                RecordPresenter(
-                    FakeNavigator(RecordScreen),
-                    recorder,
-                    tracker,
-                    repos.activities,
-                    repos.typeChoices,
-                    repos.gearChoices,
-                    repos.defaults,
-                    Clock.System,
-                    repos.profiles,
-                    TrimDrafts(),
-                    repos.figureTiles,
-                    repos.recentTypes,
-                )
-            },
-        ) {
+        presenterTestOf({
+            RecordPresenter(
+                FakeNavigator(RecordScreen),
+                recorder,
+                tracker,
+                repos.activities,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                Clock.System,
+                repos.profiles,
+                TrimDrafts(),
+                repos.figureTiles,
+                repos.recentTypes,
+            )
+        }) {
             assertEquals(
                 listOf(DetailCategory.START_TIME, DetailCategory.SPEED, DetailCategory.MAP),
                 awaitItem().visibility.categories.map { it.category },
@@ -124,24 +120,22 @@ class RecordPresenterTest {
             ) as JsonObject
         val repos = fixture.repos()
         val recorder = ActivityRecorder(tracker, Clock.System, dispatcher = StandardTestDispatcher(testScheduler))
-        presenterTestOf(
-            {
-                RecordPresenter(
-                    FakeNavigator(RecordScreen),
-                    recorder,
-                    tracker,
-                    repos.activities,
-                    repos.typeChoices,
-                    repos.gearChoices,
-                    repos.defaults,
-                    Clock.System,
-                    repos.profiles,
-                    TrimDrafts(),
-                    repos.figureTiles,
-                    repos.recentTypes,
-                )
-            },
-        ) {
+        presenterTestOf({
+            RecordPresenter(
+                FakeNavigator(RecordScreen),
+                recorder,
+                tracker,
+                repos.activities,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                Clock.System,
+                repos.profiles,
+                TrimDrafts(),
+                repos.figureTiles,
+                repos.recentTypes,
+            )
+        }) {
             val loaded = awaitUntil { it.gear.options.isNotEmpty() }
             assertFalse(DetailCategory.GEAR in loaded.visibility.categories.map { it.category })
             loaded.gear.eventSink(GearEvent.Toggle(loaded.gear.options.single().uri))
@@ -326,24 +320,22 @@ class RecordPresenterTest {
                 dispatcher = StandardTestDispatcher(testScheduler),
             )
         val navigator = FakeNavigator(RecordScreen)
-        presenterTestOf(
-            {
-                RecordPresenter(
-                    navigator,
-                    recorder,
-                    tracker,
-                    repos.activities,
-                    repos.typeChoices,
-                    repos.gearChoices,
-                    repos.defaults,
-                    clock,
-                    repos.profiles,
-                    drafts,
-                    repos.figureTiles,
-                    repos.recentTypes,
-                )
-            },
-        ) {
+        presenterTestOf({
+            RecordPresenter(
+                navigator,
+                recorder,
+                tracker,
+                repos.activities,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                clock,
+                repos.profiles,
+                drafts,
+                repos.figureTiles,
+                repos.recentTypes,
+            )
+        }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
             // The ride, then minutes standing before the athlete pauses at ten minutes.
             val riding = awaitUntil { it.distanceMeters >= 990.0 && it.status == RecordingState.Status.Recording }

@@ -39,27 +39,25 @@ class ActivityDetailSegmentsTest : ActivityDetailTestBase() {
         block: suspend ((ActivityDetailEvent) -> Unit, List<String>) -> Unit,
     ) {
         val r = repos()
-        presenterTestOf(
-            {
-                ActivityDetailPresenter(
-                    screen,
-                    navigator,
-                    r.feed,
-                    r.activities,
-                    r.profiles,
-                    localLikes,
-                    r.manager,
-                    r.exporter,
-                    r.units,
-                    r.suggestions,
-                    r.blocks,
-                    r.reports,
-                    r.segments,
-                    r.diveSites,
-                    r.groups,
-                )
-            },
-        ) {
+        presenterTestOf({
+            ActivityDetailPresenter(
+                screen,
+                navigator,
+                r.feed,
+                r.activities,
+                r.profiles,
+                localLikes,
+                r.manager,
+                r.exporter,
+                r.units,
+                r.suggestions,
+                r.blocks,
+                r.reports,
+                r.segments,
+                r.diveSites,
+                r.groups,
+            )
+        }) {
             val state = awaitUntil { s -> s.loaded()?.let(ready) == true }.page()!!
             block(
                 state.eventSink,

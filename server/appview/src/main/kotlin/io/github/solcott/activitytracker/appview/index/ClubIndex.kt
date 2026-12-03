@@ -353,15 +353,13 @@ private fun JdbcTransaction.clearProfile(club: Did, now: Long) {
 
 /** Dates [member]'s joining [club] the first time both halves are there. */
 private fun JdbcTransaction.markJoined(club: Did, member: Did, now: Long) {
-    ClubMembers.update(
-        {
-            (ClubMembers.clubDid eq club.value) and
-                (ClubMembers.memberDid eq member.value) and
-                (ClubMembers.hasMembership eq true) and
-                (ClubMembers.confirmed eq true) and
-                ClubMembers.joinedAt.isNull()
-        },
-    ) {
+    ClubMembers.update({
+        (ClubMembers.clubDid eq club.value) and
+            (ClubMembers.memberDid eq member.value) and
+            (ClubMembers.hasMembership eq true) and
+            (ClubMembers.confirmed eq true) and
+            ClubMembers.joinedAt.isNull()
+    }) {
         it[joinedAt] = now
     }
 }

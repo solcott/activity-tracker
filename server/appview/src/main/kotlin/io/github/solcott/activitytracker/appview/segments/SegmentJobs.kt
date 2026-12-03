@@ -137,13 +137,9 @@ class SegmentJobs(
      */
     fun retryNow(kind: String, subject: String, now: Long): Boolean {
         val updated =
-            SegmentMatchJobs.update(
-                {
-                    (SegmentMatchJobs.kind eq kind) and
-                        (SegmentMatchJobs.subjectUri eq subject) and
-                        SegmentMatchJobs.firstFailedAt.isNotNull()
-                },
-            ) {
+            SegmentMatchJobs.update({
+                (SegmentMatchJobs.kind eq kind) and (SegmentMatchJobs.subjectUri eq subject) and SegmentMatchJobs.firstFailedAt.isNotNull()
+            }) {
                 it[enqueuedAt] = now
             }
         if (updated > 0) wakeups.trySend(Unit)

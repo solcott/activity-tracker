@@ -183,9 +183,9 @@ class OfficialStatusPoller(
         }
         val seen = states.keys.filter { it in held && it !in changed }
         for (chunk in seen.chunked(IN_LIST_CHUNK)) {
-            OfficialFeatureStatus.update(
-                { (OfficialFeatureStatus.datasetId eq dataset.id) and (OfficialFeatureStatus.featureKey inList chunk) },
-            ) {
+            OfficialFeatureStatus.update({
+                (OfficialFeatureStatus.datasetId eq dataset.id) and (OfficialFeatureStatus.featureKey inList chunk)
+            }) {
                 it[seenAt] = now
             }
         }

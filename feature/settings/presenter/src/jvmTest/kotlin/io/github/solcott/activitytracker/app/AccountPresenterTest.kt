@@ -38,19 +38,17 @@ class AccountPresenterTest {
     ) {
         val repos = fixture.repos()
         before(repos)
-        presenterTestOf(
-            {
-                AccountPresenter(
-                    navigator,
-                    repos.clients,
-                    repos.auth,
-                    SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
-                    repos.exports,
-                    repos.dataExporter,
-                    repos.profiles,
-                )
-            },
-        ) {
+        presenterTestOf({
+            AccountPresenter(
+                navigator,
+                repos.clients,
+                repos.auth,
+                SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
+                repos.exports,
+                repos.dataExporter,
+                repos.profiles,
+            )
+        }) {
             block(repos)
         }
     }

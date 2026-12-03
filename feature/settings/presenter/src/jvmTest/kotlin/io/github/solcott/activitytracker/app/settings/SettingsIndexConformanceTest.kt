@@ -55,12 +55,10 @@ class SettingsIndexConformanceTest {
         val sources =
             SettingsSources(repos.units, repos.defaults, repos.privacy, repos.segmentPrefs, repos.leaderboardBrackets, repos.groupPrefs)
         val summaries = SettingsState("alice.test", needsSignIn = false, units = repos.units.units.value, saving = false, error = null) {}
-        presenterTestOf(
-            {
-                val holders = rememberSearchHolders(sources, rememberSingleFlight()) {}
-                Live(holders, SettingsIndex.entries.associate { it.key to holders.matchesOf(it, summaries) })
-            },
-        ) {
+        presenterTestOf({
+            val holders = rememberSearchHolders(sources, rememberSingleFlight()) {}
+            Live(holders, SettingsIndex.entries.associate { it.key to holders.matchesOf(it, summaries) })
+        }) {
             val (holders, live) = awaitUntil { (_, matches) -> matches.values.all { it.isNotEmpty() } }
             // Those that change what others offer go last: new activities cap the categories, matching hides the boards.
             val last = listOf(Keys.DEFAULTS_ACTIVITY, Keys.MATCHING)

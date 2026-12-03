@@ -335,9 +335,9 @@ class CommentsRepliesTest : CommentsTestBase() {
         val registry = RetainedStateRegistry()
         var shown by mutableStateOf(true)
         val presenter = presenterOf(r)
-        presenterTestOf(
-            { withCompositionLocals(LocalRetainedStateRegistry provides registry) { if (shown) presenter() else CommentsScreenState() } },
-        ) {
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides registry) { if (shown) presenter() else CommentsScreenState() }
+        }) {
             val loaded = awaitUntil { it.loaded()?.comments?.items?.size == 1 }.loaded()!!
             loaded.eventSink(CommentEvent.LoadMoreReplies(loaded.comments.items.single().uri))
             awaitUntil { it.loaded()?.comments?.items?.single()?.replies?.size == 5 }

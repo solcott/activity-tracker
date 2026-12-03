@@ -228,15 +228,13 @@ class InboxPresenterTest {
         val repos = fixture.repos()
         val registry = RetainedStateRegistry()
         var shown by mutableStateOf(true)
-        presenterTestOf(
-            {
-                withCompositionLocals(LocalRetainedStateRegistry provides registry) {
-                    // A stand-in for the profile it opened while it's on the back stack.
-                    if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth)
-                    else InboxState()
-                }
-            },
-        ) {
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides registry) {
+                // A stand-in for the profile it opened while it's on the back stack.
+                if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth)
+                else InboxState()
+            }
+        }) {
             awaitLoaded()
             registry.saveAll()
             shown = false
