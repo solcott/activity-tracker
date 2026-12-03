@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +35,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
@@ -134,7 +132,7 @@ private const val MEMBERS = "members"
 /** Name and description as a strip opening to their fields and Save, then Edit profile for sports, home and photos. */
 private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "profile") {
-        Section(stringResource(Res.string.club_settings_profile)) {
+        ClubSection(stringResource(Res.string.club_settings_profile)) {
             AppStripCard {
                 AppSummaryStrip(
                     ClubSettingsTexts.nameAndDescription.string(),
@@ -182,7 +180,7 @@ private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggl
 private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "access") {
         val enabled = state.canAct && !state.saving
-        Section(stringResource(Res.string.club_settings_access)) {
+        ClubSection(stringResource(Res.string.club_settings_access)) {
             AppStripCard {
                 AppSummaryStrip(
                     stringResource(Res.string.club_settings_visibility),
@@ -233,7 +231,7 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
 /** The heading, then each request as its own decision card, 12dp apart. */
 private fun LazyListScope.requests(state: ClubSettingsState) {
     item(key = "requestsHeader") {
-        Section(stringResource(Res.string.club_settings_requests)) {
+        ClubSection(stringResource(Res.string.club_settings_requests)) {
             if (state.requests.isEmpty()) {
                 AppCard(Modifier.fillMaxWidth()) {
                     Text(
@@ -255,7 +253,7 @@ private fun LazyListScope.requests(state: ClubSettingsState) {
 private fun LazyListScope.members(state: ClubSettingsState) {
     if (state.members.isEmpty()) return
     item(key = "members") {
-        Section(stringResource(Res.string.club_settings_members)) {
+        ClubSection(stringResource(Res.string.club_settings_members)) {
             // Person rows fill a strip card's width, split by hairlines (DESIGN.md "Person row").
             AppStripCard(Modifier.fillMaxWidth()) {
                 state.members.forEachIndexed { index, member ->
@@ -295,7 +293,7 @@ private fun MemberRow(state: ClubSettingsState, member: ClubMemberView) {
 
 private fun LazyListScope.rules(state: ClubSettingsState) {
     item(key = "rules") {
-        Section(stringResource(Res.string.club_settings_rules)) {
+        ClubSection(stringResource(Res.string.club_settings_rules)) {
             AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.rules.forEachIndexed { index, rule ->
@@ -361,7 +359,7 @@ private fun LazyListScope.handOver(state: ClubSettingsState) {
     val candidates = state.handOverCandidates
     if (candidates.isEmpty()) return
     item(key = "handOver") {
-        Section(stringResource(Res.string.club_settings_hand_over)) {
+        ClubSection(stringResource(Res.string.club_settings_hand_over)) {
             AppStripCard(Modifier.fillMaxWidth()) {
                 candidates.forEachIndexed { index, member ->
                     if (index > 0) AppStripDivider()
@@ -376,20 +374,11 @@ private fun LazyListScope.handOver(state: ClubSettingsState) {
 /** Delete club, for owners, at the foot of the page: the destructive outlined pill, what it deletes under it in full. */
 private fun LazyListScope.deleteClub(state: ClubSettingsState) {
     item(key = "delete") {
-        Section(null) {
+        ClubSection(null) {
             AppDestructiveButton(onClick = { state.eventSink(ClubSettingsEvent.AskDelete) }, enabled = !state.saving) {
                 Text(stringResource(Res.string.club_delete))
             }
             AppSectionFooter(stringResource(Res.string.club_delete_help))
         }
-    }
-}
-
-/** A group under its heading, at the page's 16dp gutter and 12dp from the next. */
-@Composable
-private fun Section(title: String?, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        title?.let { AppSectionHeader(it) }
-        content()
     }
 }

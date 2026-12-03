@@ -15,6 +15,16 @@ extension PhotoPickOf where Photo == KotlinByteString {
     }
 }
 
+extension PhotoPickOf where Photo == KotlinByteString {
+    /// A club's picture, or its header's `cover` photo, as the JPEG Kotlin's `compressClubPhoto` makes of it (Create club, Edit club).
+    static func clubPhoto(cover: Bool) -> AvatarPick {
+        AvatarPick { data in
+            nonisolated(unsafe) let bytes = data.kotlinByteString
+            return try? await IosApp.shared.compressClubPhoto(image: bytes, cover: cover)
+        }
+    }
+}
+
 /// Edit profile's countries, named in `locale` and searched by Kotlin's rule (`CountrySearch`, which the Compose field asks too). The
 /// names are the platform's, as the shared field's are (`countryName`, the same NSLocale lookup on iOS); the folding of case and accents
 /// is the platform's too, applied to the names and to what was typed alike.

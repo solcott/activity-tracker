@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
@@ -33,10 +34,15 @@ fun ListNote(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** What a list says when it lists nothing, centred where its rows would be. */
+/** What a list says when it lists nothing, centred where its rows would be; [textAlign] lines up text that wraps. */
 @Composable
-fun EmptyListText(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
-    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Text(text, color = color) }
+fun EmptyListText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign? = null,
+) {
+    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Text(text, color = color, textAlign = textAlign) }
 }
 
 /** Why a list's action failed, as an item inset like its rows (as [ListNote] is), under [key]. Nothing when there's no [error]. */
