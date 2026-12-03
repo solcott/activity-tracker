@@ -2,16 +2,16 @@
 
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.likeContains
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.decodeStringList
 import io.github.solcott.activitytracker.appview.index.ClubSearchText
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
-import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -37,9 +37,8 @@ import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.ktor.http.HttpStatusCode
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -52,7 +51,6 @@ import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -70,12 +68,15 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  */
 class ClubViews(private val db: Database, private val avatars: AvatarUrls, private val images: ClubImageUrls, private val serviceDid: Did) {
     suspend fun club(viewer: Did?, params: GetClub.Params): GetClub.Output = db.tx {
-        val row = clubRow(params.club) ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: ${params.club}")
+        // A club in a block with the viewer (its account or an owner) is hidden from them everywhere, as from search and invites.
+        val row =
+            clubRow(params.club)?.takeUnless { viewer != null && it[Clubs.did] in clubsInBlockWith(viewer, listOf(it)) }
+                ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: ${params.club}")
         GetClub.Output(clubView(row, viewer))
     }
 
     suspend fun clubs(viewer: Did, params: GetClubs.Params): GetClubs.Output = db.tx {
-        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val offset = offsetOf(params.cursor)
         val limit = Paging.clamp(params.limit)
         val dids =
             ClubMembers.select(ClubMembers.clubDid)
@@ -100,12 +101,12 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
      * size), else by size. The database orders the [SEARCH_CANDIDATES] it hands over the same way, so the cap keeps the best of them.
      */
     suspend fun search(viewer: Did?, params: SearchClubs.Params): SearchClubs.Output = db.tx {
-        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val offset = offsetOf(params.cursor)
         val limit = Paging.clamp(params.limit)
         val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_QUERY_LENGTH)?.takeIf { it.isNotEmpty() }
         val sports = params.sports.orEmpty().take(MAX_SPORT_FILTERS)
         var condition = (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL) and notTakenDown()
-        if (query != null) condition = condition and (Clubs.searchName like "%${likeLiteral(ClubSearchText.fold(query))}%")
+        if (query != null) condition = condition and (Clubs.searchName like likeContains(ClubSearchText.fold(query)))
         if (sports.isNotEmpty()) {
             condition = condition and (Clubs.did inSubQuery ClubSports.select(ClubSports.clubDid).where { ClubSports.sport inList sports })
         }
@@ -129,9 +130,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             } else {
                 candidates.sortedWith(bySize).map { it to null }
             }
-        val page = ranked.drop(offset).take(limit)
-        val views = page.map { (row, distance) -> basic(row, viewer, counts[row[Clubs.did]] ?: 0).copy(distance = distance) }
-        SearchClubs.Output(views, (offset + limit).toString().takeIf { ranked.size > offset + limit })
+        val page = offsetPageAt(ranked, offset, limit)
+        val views = page.items.map { (row, distance) -> basic(row, viewer, counts[row[Clubs.did]] ?: 0).copy(distance = distance) }
+        SearchClubs.Output(views, page.cursor)
     }
 
     /** A club's confirmed members, owners first, to a viewer its members space admits. */
@@ -142,8 +143,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         if (actors != null && actors.size > GetMembers.MAX_ACTORS) {
             throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "At most ${GetMembers.MAX_ACTORS} actors")
         }
-        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        val limit = Paging.clamp(params.limit)
         val rows =
             ClubMembers.selectAll()
                 .where {
@@ -156,14 +155,15 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .map { it[ClubMembers.memberDid] to rolesOf(it) }
                 .filterNot { (_, roles) -> isAppReader(roles) }
                 .sortedWith(compareBy<Pair<String, List<String>>> { rank(it.second) }.thenBy { it.first })
-        val page = rows.drop(offset).take(limit)
-        val profiles = basicProfiles(page.map { it.first }, avatars)
+        val page = offsetPage(rows, params.limit, params.cursor)
+        val profiles = basicProfiles(page.items.map { it.first }, avatars)
         // A member who never used this app (they joined from another Atmosphere app) has no profile here: shown by DID alone.
-        val members = page.map { (did, roles) ->
-            val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
-            ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES })
-        }
-        GetMembers.Output(members, (offset + limit).toString().takeIf { rows.size > offset + limit })
+        val members =
+            page.items.map { (did, roles) ->
+                val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
+                ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES })
+            }
+        GetMembers.Output(members, page.cursor)
     }
 
     /** The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. */
@@ -332,15 +332,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) }
                 .filter { ClubRole.OWNER in rolesOf(it) }
                 .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] } + clubs.map { it to it }
-        val ownerDids = owners.map { it.second }.distinct()
-        val blocking =
-            Blocks.select(Blocks.authorDid, Blocks.subjectDid)
-                .where {
-                    ((Blocks.authorDid eq viewer.value) and (Blocks.subjectDid inList ownerDids)) or
-                        ((Blocks.subjectDid eq viewer.value) and (Blocks.authorDid inList ownerDids))
-                }
-                .map { if (it[Blocks.authorDid] == viewer.value) it[Blocks.subjectDid] else it[Blocks.authorDid] }
-                .toSet()
+        val blocking = blockedAmong(viewer.value, owners.map { it.second })
         return owners.filter { it.second in blocking }.map { it.first }.toSet()
     }
 
@@ -355,7 +347,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         const val NOT_ALLOWED = "NotAllowed"
         const val SEARCH_CANDIDATES = 2_000
         const val MAX_SPORT_FILTERS = 10
-        const val E7 = 10_000_000.0
         val SHOWN_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
         val RANKED = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
 
@@ -370,10 +361,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         /** Both halves of a membership. */
         fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
 
-        fun rolesOf(row: ResultRow): List<String> =
-            row[ClubMembers.roles]
-                ?.let { runCatching { AtJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
-                .orEmpty()
+        fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
 
         /** Owners first, then admins, moderators and members. */
         fun rank(roles: List<String>): Int = RANKED.indexOfFirst { it in roles }.let { if (it < 0) RANKED.size else it }
@@ -403,10 +391,14 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         /** Meters from [point] to the club's home; null for a club with no home. */
         fun distanceTo(row: ResultRow, point: Pair<Int, Int>): Int? {
             val place = placeOf(row) ?: return null
-            return TrackMath.distanceMeters(point.first / E7, point.second / E7, place.lat / E7, place.lng / E7).toInt()
+            return TrackMath.distanceMeters(
+                    point.first.e7ToDegrees(),
+                    point.second.e7ToDegrees(),
+                    place.lat.e7ToDegrees(),
+                    place.lng.e7ToDegrees(),
+                )
+                .toInt()
         }
-
-        fun likeLiteral(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     }
 }
 
