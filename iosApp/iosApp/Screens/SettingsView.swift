@@ -62,6 +62,10 @@ struct SettingsView: View {
                 .settingsSegmentsAndGroups,
                 summary: SettingsTexts.shared.segmentMatching(on: state.segmentMatching),
                 opens: SettingsRows.segmentsAndGroups)
+            row(
+                .settingsClubs,
+                summary: ClubsSettingsTexts.shared.summary(showByDefault: state.clubsShownByDefault),
+                opens: SettingsRows.clubs)
         } header: {
             SectionHeader(Text(.settingsSectionPrivacy))
         }
@@ -222,6 +226,7 @@ enum SettingsRows {
     static var activityDefaults: any SettingsPage { SettingsPackage.ActivityDefaultsScreen.shared }
     static var privacyZones: any SettingsPage { SettingsPackage.PrivacyZonesScreen.shared }
     static var segmentsAndGroups: any SettingsPage { SettingsPackage.SegmentsAndGroupsScreen.shared }
+    static var clubs: any SettingsPage { SettingsPackage.ClubsSettingsScreen.shared }
     static var trainingZones: any SettingsPage { SettingsPackage.TrainingZonesScreen.shared }
     static var gear: any SettingsPage { GearListScreen.shared }
     static var blocked: any SettingsPage { BlockListScreen(kind: .Blocked) }

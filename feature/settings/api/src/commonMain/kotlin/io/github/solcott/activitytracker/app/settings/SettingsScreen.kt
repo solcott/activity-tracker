@@ -35,6 +35,8 @@ data class SettingsState(
     val hidesRouteEnds: Boolean = false,
     /** Whether segment matching is on; null while it's unknown (not read yet, or unreadable). */
     val segmentMatching: Boolean? = null,
+    /** Whether new activities start shown in club feeds (clubs/club-feed); null while it's unknown (not read yet, or unreadable). */
+    val clubsShownByDefault: Boolean? = null,
     /** The athlete is a moderator or admin on the app's labeler team: desktop and web offer Moderation. */
     val canModerate: Boolean = false,
     /** The athlete's display name, the account card's title; null until read, or without one (the card shows the handle). */

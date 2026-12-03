@@ -45,6 +45,7 @@ extension ScreenRegistry {
         registry.register(SettingsScreen.self, SettingsState.self) { state in SettingsView(state: state) }
         registry.register(ActivityDefaultsScreen.self, ActivityDefaultsState.self) { state in ActivityDefaultsView(state: state) }
         registry.register(SegmentsAndGroupsScreen.self, SegmentsAndGroupsState.self) { state in SegmentsAndGroupsView(state: state) }
+        registry.register(ClubsSettingsScreen.self, ClubsSettingsState.self) { state in ClubsSettingsView(state: state) }
         registry.register(GearListScreen.self, GearListState.self) { state in GearListView(state: state) }
         registry.register(GearCollectionScreen.self, GearCollectionState.self) { state in GearCollectionView(state: state) }
         registry.register(IgnoredSensorsScreen.self, IgnoredSensorsState.self) { state in IgnoredSensorsView(state: state) }

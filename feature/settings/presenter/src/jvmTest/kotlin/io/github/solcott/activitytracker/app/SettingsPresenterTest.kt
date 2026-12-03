@@ -46,7 +46,7 @@ class SettingsPresenterTest {
     ) {
         val repos = repos()
         val forModeration = moderation ?: moderation()
-        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), forModeration, repos.profiles) }) {
+        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), forModeration, repos.profiles, repos.clubPrefs) }) {
             block()
         }
     }

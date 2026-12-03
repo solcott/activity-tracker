@@ -139,6 +139,13 @@ private fun SettingsList(state: SettingsState) {
             { open(SegmentsAndGroupsScreen) },
             selected = pane.marks(SegmentsAndGroupsScreen),
         )
+        AppStripDivider()
+        PageRow(
+            ClubsSettingsTexts.title.string(),
+            ClubsSettingsTexts.summary(state.clubsShownByDefault)?.string(),
+            { open(ClubsSettingsScreen) },
+            selected = pane.marks(ClubsSettingsScreen),
+        )
     }
     SettingsCard(stringResource(Res.string.settings_section_training)) {
         PageRow(stringResource(Res.string.settings_zones), null, { open(TrainingZonesScreen) }, selected = pane.marks(TrainingZonesScreen))

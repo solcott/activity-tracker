@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
+import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
 import io.github.solcott.activitytracker.app.settings.SegmentsAndGroupsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
@@ -139,6 +140,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(ActivityDefaultsScreen, "/settings/activity-defaults"),
             LinkSample(PrivacyZonesScreen, "/settings/privacy-zones"),
             LinkSample(SegmentsAndGroupsScreen, "/settings/segments-and-groups"),
+            LinkSample(ClubsSettingsScreen, "/settings/clubs"),
             LinkSample(ModerationScreen, "/settings/moderation"),
             LinkSample(BlockListScreen(BlockListKind.Muted), "/settings/muted"),
             LinkSample(TrainingZonesScreen, "/settings/training-zones"),

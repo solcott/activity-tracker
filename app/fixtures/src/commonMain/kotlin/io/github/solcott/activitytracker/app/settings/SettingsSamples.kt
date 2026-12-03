@@ -50,6 +50,7 @@ object SettingsSamples {
                 privacyZoneCount = 1,
                 hidesRouteEnds = true,
                 segmentMatching = true,
+                clubsShownByDefault = true,
                 displayName = "Alice Rivera",
                 eventSink = {},
             )
@@ -117,7 +118,13 @@ object SettingsSamples {
                 "searchingSwitches" to searchingSwitches,
                 "noMatches" to default.copy(search = textFieldStateOf("xyz"), results = persistentListOf()),
                 "noDisplayName" to default.copy(displayName = null),
-                SampleKind.LOADING to default.copy(defaultActivityVisibility = null, privacyZoneCount = null, segmentMatching = null),
+                SampleKind.LOADING to
+                    default.copy(
+                        defaultActivityVisibility = null,
+                        privacyZoneCount = null,
+                        segmentMatching = null,
+                        clubsShownByDefault = null,
+                    ),
                 "moderator" to default.copy(canModerate = true),
                 "needsSignIn" to default.copy(needsSignIn = true),
             )
