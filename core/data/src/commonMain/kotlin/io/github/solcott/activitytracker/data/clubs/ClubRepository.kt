@@ -59,6 +59,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinRequest
 import io.github.solcott.activitytracker.lexicon.atgrp.LeaveGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.ProvisionGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
@@ -718,7 +719,7 @@ class ClubRepository(
             } catch (e: OAuthErrorException) {
                 throw when (e.error) {
                     CheckAddress.HANDLE_NOT_AVAILABLE -> ClubHandleTakenException(draft.handle)
-                    NOT_ALLOWED_TO_CREATE -> ClubHostClosedException()
+                    ProvisionGroup.NOT_ALLOWED -> ClubHostClosedException()
                     else -> e
                 }
             }
@@ -886,9 +887,6 @@ class ClubRepository(
 
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
         const val NOT_ALLOWED = "NotAllowed"
-        /** `provisionGroup`'s refusal of an athlete the host hasn't admitted as a founder (group-host 0.10). */
-        private const val NOT_ALLOWED_TO_CREATE = "NotAllowed"
-
         const val NOT_FOUND = 404
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
         const val PROVISION_DESCRIPTION_CHARS = 3000
