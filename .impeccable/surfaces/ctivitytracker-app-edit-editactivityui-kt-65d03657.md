@@ -43,4 +43,4 @@ Kept, with reason:
 - iOS fold chevrons (`DisclosureGroup`) versus the muted link chevron (`DisclosureMark`) on Gear and the recording rows: the system's distinction between opening in place and opening a sheet or page.
 - Trim's totals card: both platforms list Distance, Moving time and Elapsed time (`TrimUi.kt`, `TrimActivityView.swift`); not iOS-only.
 
-Open (own decision, shared component): `AudienceMark` uses a lock for every non-public tier; a Followers or Mutuals icon would read less locked down.
+Resolved (2026-12-03): `AudienceMark` now has an icon per tier (globe, two people, two people trading arrows or linked on iOS, lock), so Followers and Mutuals no longer read as locked down.

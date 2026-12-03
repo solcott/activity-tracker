@@ -424,7 +424,7 @@ Every list of activities or posts (the feed, a profile, an import batch, a post'
 
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
-- **`AudienceMark`:** an icon and a word ("Followers", "Only me", "Public") beside one of the owner's own details. Only the owner sees it.
+- **`AudienceMark`:** an icon and a word beside one of the owner's own details, the icon one per tier so its shape says who before the word does (`VisibilityTexts.markIcon`): a globe for Public, two people for Followers, two people trading arrows for Mutuals (iOS has no such SF Symbol and links the two people instead) and a lock for Only me. The words sit in a box as wide as the widest, so the icons line up down a card. Only the owner sees it.
 - **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
 
 ### Person row
