@@ -52,7 +52,7 @@ class StructuredFieldsTest {
                 "a=(1 2)x",
                 "a=?2",
                 "a=1 b=2",
-                "a=\"\\x\"",
+                """a="\x"""",
             )) {
             assertFailsWith<IllegalArgumentException>(value) { StructuredFields.parseDictionary(value) }
         }

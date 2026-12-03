@@ -232,7 +232,7 @@ class ExtractTest {
         val out = createTempFile("candidates", ".ndjson").toFile()
         val report = captured { extract(fixture(), emptyList(), "test-region", out, GenericWords.forLanguage("de")) }
         assertTrue("No generic words for the language 'de'" in report, report)
-        assertTrue(out.readLines().any { "\"name\":\"Oak Trail (part 1)\"" in it }, "names kept")
+        assertTrue(out.readLines().any { """"name":"Oak Trail (part 1)"""" in it }, "names kept")
         val english = createTempFile("candidates", ".ndjson").toFile()
         assertFalse("No generic words" in captured { extract(fixture(), emptyList(), "test-region", english) })
     }

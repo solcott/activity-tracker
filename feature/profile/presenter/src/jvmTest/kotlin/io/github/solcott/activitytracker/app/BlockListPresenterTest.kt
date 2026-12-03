@@ -70,7 +70,7 @@ class BlockListPresenterTest {
                         if (cursor in failingCursors) throw IOException("Connection refused")
                         respond(
                             blockPages[cursor]
-                                ?: ("""{"blocks":[${block("bob", "\"app\"", 21)},${block("carol", "\"app\",\"bluesky\"", 20)},""" +
+                                ?: ("""{"blocks":[${block("bob", """"app"""", 21)},${block("carol", """"app","bluesky"""", 20)},""" +
                                     """${block("dave", "\"bluesky\"", 19)}]}"""),
                             headers = json,
                         )

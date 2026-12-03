@@ -8,7 +8,7 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 
 class InflateJvmTest {
-    private val text = buildString { repeat(30_000) { append("<trkpt lat=\"47.$it\" lon=\"-122.3\"><ele>${it % 300}</ele></trkpt>\n") } }
+    private val text = buildString { repeat(30_000) { appendLine("""<trkpt lat="47.$it" lon="-122.3"><ele>${it % 300}</ele></trkpt>""") } }
 
     @Test
     fun inflatesWhatJavaDeflates() = runTest {

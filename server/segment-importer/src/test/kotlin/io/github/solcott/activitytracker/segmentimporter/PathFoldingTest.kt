@@ -62,8 +62,8 @@ class PathFoldingTest {
         val feature =
             draper("TC_8", "Spring Hollow Trail", 0.0, 1_600.0, 300.0)
                 .replace(
-                    "\"ID\":\"TC_8\"",
-                    "\"ID\":\"TC_8\",\"Description\":\"Up the hollow.\"",
+                    """"ID":"TC_8"""",
+                    """"ID":"TC_8","Description":"Up the hollow."""",
                 )
         val draper = draperData(feature)
         val data = osm { trail("Spring Hollow Trail", 100, 0, 2_000) } + draper
@@ -123,9 +123,9 @@ class PathFoldingTest {
         val feature =
             draper("TC_9", "Limelight Trail", 1_000.0, 1_200.0, 200.0)
                 .replace(
-                    "\"ID\":\"TC_9\"",
-                    "\"ID\":\"TC_9\",\"Description\":\"A downhill only trail.\"," +
-                        "\"Photo\":\"https://gis.example/Photos/Limelight Trail.jpg\"",
+                    """"ID":"TC_9"""",
+                    """"ID":"TC_9","Description":"A downhill only trail.",""" +
+                        """"Photo":"https://gis.example/Photos/Limelight Trail.jpg"""",
                 )
         val draper = draperData(feature)
         val data =
@@ -152,7 +152,7 @@ class PathFoldingTest {
     fun anotherNamesMediaGoNowhere() {
         val feature =
             draper("TC_10", "Oak Hollow Trail", 0.0, 1_900.0, 0.0, awayM = 5.0, turnM = 50.0)
-                .replace("\"ID\":\"TC_10\"", "\"ID\":\"TC_10\",\"Description\":\"Through the oaks.\"")
+                .replace(""""ID":"TC_10"""", """"ID":"TC_10","Description":"Through the oaks."""")
         val draper = draperData(feature)
         val data = osm { trail("Bonneville Shoreline Trail", 100, 0, 2_000) } + draper
         val paths = pathsOf(data, media = draper.media).filter { it.kind == PathKind.TRAIL }

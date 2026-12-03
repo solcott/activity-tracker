@@ -231,7 +231,7 @@ class AdminPrivacyTest : AdminTestBase() {
             // The candidate's one rider shows nowhere: its run counts it as not ridden.
             val importer = http.get("/admin/segments") { session(cookie) }.bodyAsText()
             assertTrue(
-                "<td>r1</td><td class=\"num\">1</td><td class=\"num\">0</td><td class=\"num\">0</td>" in
+                """<td>r1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td>""" in
                     importer.replace(Regex(">\\s+<"), "><"),
             )
         }

@@ -104,7 +104,7 @@ class QualityReportTest {
         val dated = MappedRules(mapping.copy(editDate = "EditDate"))
         val features =
             listOf("2026-01-01", "2026/03/01 10:00:00", "1772323200000").mapIndexed { i, date ->
-                draperFeature("TC_$i", "T$i", northLine(i * 300.0)).replace("\"ID\":", "\"EditDate\":\"$date\",\"ID\":")
+                draperFeature("TC_$i", "T$i", northLine(i * 300.0)).replace(""""ID":""", """"EditDate":"$date","ID":""")
             }
         val byFeature = report(osm {}, dataset(dated, *features.toTypedArray()))
         assertEquals(

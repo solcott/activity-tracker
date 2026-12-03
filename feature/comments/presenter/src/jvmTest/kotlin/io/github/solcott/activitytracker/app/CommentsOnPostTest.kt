@@ -50,7 +50,7 @@ class CommentsOnPostTest : CommentsTestBase() {
             assertEquals(1, sent.count)
             val queued = r.queued(Nsid.FEED_COMMENT).single()
             assertEquals("interactions", queued.first)
-            assertTrue("\"audience\":\"followers\"" in queued.second, queued.second)
+            assertTrue(""""audience":"followers"""" in queued.second, queued.second)
             assertTrue(postUri in queued.second)
             cancelAndIgnoreRemainingEvents()
         }

@@ -326,7 +326,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     val uri = request.url.parameters["uri"].orEmpty()
                                     val status = statuses[uri] ?: return@addHandler error("NotFound")
                                     val creator = """{"did":"$did","handle":"alice.test"}"""
-                                    val created = "\"createdAt\":\"2026-10-01T00:00:00Z\""
+                                    val created = """"createdAt":"2026-10-01T00:00:00Z""""
                                     json(
                                         if (path.endsWith("getSegment"))
                                             """{"segment":{"uri":"$uri","cid":"bafyseg","creator":$creator,"distanceMeters":1000,""" +

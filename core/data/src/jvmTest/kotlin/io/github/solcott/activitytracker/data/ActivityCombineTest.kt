@@ -105,7 +105,7 @@ class ActivityCombineTest {
 
     private fun streamsOf(uri: AtUri, visibility: String = Visibility.PUBLIC): ActivityStreamData? {
         val record = stored[place(visibility)]?.get("${Nsid.FEED_ACTIVITY_STREAMS}/${uri.rkey}") ?: return null
-        val cid = record["data"].toString().substringAfter("\"\$link\":\"").substringBefore('"')
+        val cid = record["data"].toString().substringAfter($$""""$link":"""").substringBefore('"')
         return AtJson.decodeFromString(ActivityStreamData.serializer(), pds.blobs.getValue(cid).decodeToString())
     }
 

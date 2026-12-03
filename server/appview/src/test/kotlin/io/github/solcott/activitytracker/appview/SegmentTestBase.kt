@@ -190,7 +190,7 @@ open class SegmentTestBase(terrainDir: File? = null) {
             did,
             Nsid.FEED_ACTIVITY,
             rkey,
-            """{"sport":"$sport",${subSport?.let { "\"subSport\":\"$it\"," }.orEmpty()}""" +
+            """{"sport":"$sport",${subSport?.let { """"subSport":"$it",""" }.orEmpty()}""" +
                 """"startedAt":"$startedAt","utcOffset":$utcOffset,""" +
                 """"elapsedTime":3600,$extra"createdAt":"2026-10-05T08:00:00Z"}""",
             tier,

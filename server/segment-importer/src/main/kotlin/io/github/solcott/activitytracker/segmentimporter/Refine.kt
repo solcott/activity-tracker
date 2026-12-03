@@ -171,7 +171,7 @@ internal suspend fun refineFile(clients: Clients, path: File) {
     val file = path.bufferedReader().useLines { readCandidates(it) }
     val result = refine(clients, file)
     for (id in result.moved) println("Trail moved, line kept: $id")
-    for ((id, from, to) in result.renamed) println("Renamed $id: \"${from.orEmpty()}\" -> \"$to\"")
+    for ((id, from, to) in result.renamed) println("""Renamed $id: "${from.orEmpty()}" -> "$to"""")
     for (id in result.oneWay) println("One-way flag set to its candidate's: $id")
     for (id in result.climb) println("Climb set to its candidate's: $id")
     for (id in result.trail) println("Trail attributes set to its candidate's: $id")

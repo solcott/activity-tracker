@@ -449,7 +449,7 @@ class SessionTestFixture {
 
                     "/xrpc/com.atproto.space.putRecord",
                     "/xrpc/com.atproto.space.deleteRecord" -> {
-                        val failed = failSpacePutsOf.any { "\"collection\":\"$it\"" in body(request) }
+                        val failed = failSpacePutsOf.any { """"collection":"$it"""" in body(request) }
                         if (failWrites || failed) {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                         } else {
@@ -564,7 +564,7 @@ class SessionTestFixture {
                         val segment = request.url.encodedPath.endsWith("getSegment")
                         val status = (if (segment) ownSegments[rkey] else ownSites[rkey])
                         val creator = """{"did":"$did","handle":"alice.test"}"""
-                        val created = "\"createdAt\":\"2026-10-01T00:00:00Z\""
+                        val created = """"createdAt":"2026-10-01T00:00:00Z""""
                         when {
                             status == null -> respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                             segment ->

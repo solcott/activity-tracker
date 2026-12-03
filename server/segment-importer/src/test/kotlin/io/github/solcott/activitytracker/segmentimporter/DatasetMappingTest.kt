@@ -47,7 +47,7 @@ class DatasetMappingTest {
     fun badStatus() {
         val fast = refusal(mapping { it.replace("\"intervalMinutes\": 15", "\"intervalMinutes\": 1") })
         assertTrue("status interval of 1 minutes" in fast, fast)
-        val shut = refusal(mapping { it.replace("\"Closed\": \"closed\"", "\"Closed\": \"shut\"") })
+        val shut = refusal(mapping { it.replace(""""Closed": "closed"""", """"Closed": "shut"""") })
         assertTrue("status maps to shut" in shut, shut)
         val none = DatasetMapping.read(mapping { it.substringBefore(",\n  \"status\"") + "\n}" })
         assertNull(none.status)

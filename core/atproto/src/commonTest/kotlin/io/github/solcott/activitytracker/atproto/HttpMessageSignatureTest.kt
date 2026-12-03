@@ -37,8 +37,12 @@ class HttpMessageSignatureTest {
         )
         val base = HttpMessageSignature.signatureBase(AUTHORIZATION, AUDIENCE)
         assertEquals(
-            "\"authorization\": $AUTHORIZATION\n\"atproto-space-audience\": did:plc:alice\n" +
-                "\"@signature-params\": (\"authorization\" \"atproto-space-audience\");tag=\"atproto-space-credential\"",
+            """
+            "authorization": $AUTHORIZATION
+            "atproto-space-audience": did:plc:alice
+            "@signature-params": ("authorization" "atproto-space-audience");tag="atproto-space-credential"
+            """
+                .trimIndent(),
             base.decodeToString(),
         )
         assertTrue(verifies(base, REFERENCE_SIGNATURE))

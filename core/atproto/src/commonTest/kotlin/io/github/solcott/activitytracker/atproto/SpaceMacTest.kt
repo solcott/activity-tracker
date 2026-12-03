@@ -238,7 +238,9 @@ class SpaceMacTest {
         assertNull(SpaceMacHost.commitMacHeaders(kem, "$request, again=$params", commit()))
         assertNull(SpaceMacHost.commitMacHeaders(kem, "$request;created=1", commit()))
         assertNull(SpaceMacHost.commitMacHeaders(kem, "$request;alg=\"hmac-sha512\"", commit()))
-        assertNull(SpaceMacHost.commitMacHeaders(kem, request.replace(Regex("keyid=\"[^\"]+\""), "keyid=\"${V.K256_DID_KEY}\""), commit()))
+        assertNull(
+            SpaceMacHost.commitMacHeaders(kem, request.replace(Regex("""keyid="[^"]+""""), """keyid="${V.K256_DID_KEY}""""), commit()),
+        )
         assertNull(SpaceMacHost.commitMacHeaders(kem, request.replace(";sf", ""), commit()))
         // Requests with other tags are ignored, and `alg="hmac-sha256"` is allowed.
         assertTrue(SpaceMacHost.commitMacHeaders(kem, """other=("x");tag="x", $request;alg="hmac-sha256"""", commit()) != null)
