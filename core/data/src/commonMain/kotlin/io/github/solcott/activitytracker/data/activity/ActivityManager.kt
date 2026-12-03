@@ -86,8 +86,9 @@ class ActivityManager(
     }
 
     /**
-     * Rewrites [activity]'s title, description, dive site and photos ([edit]), leaving the rest of its record as the PDS has it. New photos
-     * upload first, so this needs a connection; media kinds this client doesn't know stay, after the photos.
+     * Rewrites [activity]'s title, description, dive site, photos and sport ([edit]), leaving the rest of its record as the PDS has it, its
+     * zones included. New photos upload first, so this needs a connection; media kinds this client doesn't know stay, after the photos. A
+     * new sport has the AppView match the activity's segment efforts and groups again.
      */
     suspend fun edit(activity: ActivityView, edit: ActivityEdit) {
         queueRewrite(activity.uri, activity.visibilityOrPublic) { current ->
@@ -109,6 +110,8 @@ class ActivityManager(
                     } ?: current.dive,
                 media = (photos + unknown).take(ActivityMedia.MAX).ifEmpty { null },
                 cardPreview = edit.cardPreview,
+                sport = edit.type?.sport ?: current.sport,
+                subSport = if (edit.type != null) edit.type.subSport else current.subSport,
             )
         }
         outbox.drain()

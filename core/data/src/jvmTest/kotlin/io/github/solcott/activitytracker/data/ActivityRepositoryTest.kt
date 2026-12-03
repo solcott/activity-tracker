@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
+import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.client.HttpClient
@@ -605,6 +606,40 @@ class ActivityRepositoryTest {
         feed.refreshTimeline()
         assertEquals(served, feed.timeline().first().single().media)
         assertEquals(null, feed.heldPhotos["bafkphoto1"])
+    }
+
+    @Test
+    fun editWritesANewSportAndLeavesTheZones() = runTest {
+        repository()
+        storedRecord =
+            AtJson.encodeToString(
+                ActivityRecord.serializer(),
+                existingDive.copy(sport = Sport.RIDE, subSport = null, title = "Ride", description = null),
+            )
+        val activity = ownActivity("3kride")
+        timeline = listOf(activity)
+        feed.refreshTimeline()
+
+        manager.edit(
+            activity,
+            ActivityEdit(
+                title = "Ride",
+                description = "",
+                diveSite = null,
+                media = emptyList(),
+                type = ActivityType(Sport.RIDE, SubSport.GRAVEL),
+            ),
+        )
+
+        // Only the record is rewritten: the zones, its streams and its track stay where they are.
+        assertEquals(listOf("put ${Nsid.FEED_ACTIVITY}/3kride"), writes)
+        val record =
+            AtJson.decodeFromJsonElement(
+                ActivityRecord.serializer(),
+                AtJson.parseToJsonElement(putBodies.single()).jsonObject.getValue("record"),
+            )
+        assertEquals(ActivityType(Sport.RIDE, SubSport.GRAVEL), record.activityType)
+        assertEquals(ActivityType(Sport.RIDE, SubSport.GRAVEL), feed.timeline().first().single().record.activityType)
     }
 
     @Test
