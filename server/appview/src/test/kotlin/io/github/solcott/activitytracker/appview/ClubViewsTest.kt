@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
@@ -193,10 +194,21 @@ class ClubViewsTest : SpaceSyncFixture() {
     @Test
     fun aPrivateClubShowsOutsidersOnlyItsHandle() = testApplication {
         application { appView(config, db, verifier) }
-        club(CLUB, "Secret Squad", metaPublic = false, memberships = mapOf(alice to listOf("owner", "member")))
+        club(
+            CLUB,
+            "Secret Squad",
+            joinPolicy = JoinPolicy.OPEN,
+            metaPublic = false,
+            membersPublic = true,
+            memberships = mapOf(alice to listOf("owner", "member")),
+        )
 
         val outsider = client.page(CLUB, bob)
         assertEquals("club.clubs.test", outsider.basic.displayName)
+        // Nothing the club holds: its join policy reads as invite-only and its member list as members-only.
+        assertEquals(JoinPolicy.INVITE, outsider.basic.joinPolicy)
+        assertEquals(ClubMemberListVisibility.MEMBERS, outsider.memberListVisibility)
+        assertEquals(JoinPolicy.OPEN, client.page(CLUB, alice).basic.joinPolicy)
         assertEquals(ClubVisibility.PRIVATE, outsider.basic.visibility)
         assertEquals(0, outsider.basic.memberCount)
         assertEquals("Secret Squad", client.page(CLUB, alice).basic.displayName)

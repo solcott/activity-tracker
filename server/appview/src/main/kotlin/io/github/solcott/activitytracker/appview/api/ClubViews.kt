@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.location.TrackMath
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -130,12 +131,17 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
     suspend fun members(viewer: Did?, params: GetMembers.Params): GetMembers.Output = db.tx {
         val row = clubRow(params.club.value) ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: ${params.club}")
         if (!readsMembers(row, viewer)) throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, "Members aren't shown to you")
+        val actors = params.actors?.map { it.value }
+        if (actors != null && actors.size > GetMembers.MAX_ACTORS) {
+            throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "At most ${GetMembers.MAX_ACTORS} actors")
+        }
         val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val limit = Paging.clamp(params.limit)
         val rows =
             ClubMembers.selectAll()
                 .where {
                     (ClubMembers.clubDid eq params.club.value) and
+                        (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
                         confirmedMember() and
                         (ClubMembers.memberDid neq serviceDid.value) and
                         notBlocked(viewer, ClubMembers.memberDid)
@@ -167,7 +173,8 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     private fun JdbcTransaction.clubView(row: ResultRow, viewer: Did?): ClubView {
         val basic = basic(row, viewer)
-        if (!seesClub(row, viewer)) return ClubView(basic, memberListVisibilityOf(row), emptyList())
+        // A Private club shows a non-member nothing it holds, not even who may see its members.
+        if (!seesClub(row, viewer)) return ClubView(basic, ClubMemberListVisibility.MEMBERS, emptyList())
         val rules =
             if (readsMembers(row, viewer)) {
                 ClubRules.selectAll()
@@ -196,7 +203,10 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         )
     }
 
-    /** A row of [row]'s club as [viewer] may see it; a Private club a non-member sees is only its DID and handle. */
+    /**
+     * A row of [row]'s club as [viewer] may see it. A Private club a non-member sees is only its DID and handle: its kind reads as a club
+     * and its join policy as invite-only, the one way such a reader joins it.
+     */
     private fun JdbcTransaction.basic(row: ResultRow, viewer: Did?, count: Int? = null): ClubViewBasic {
         val did = row[Clubs.did]
         val viewerRow = viewer?.let {
@@ -224,8 +234,8 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             handle = Handle(row[Clubs.handle]),
             displayName = if (seen) row[Clubs.displayName] ?: row[Clubs.handle] else row[Clubs.handle],
             sports = if (seen) sportsOf(did) else emptyList(),
-            kind = ClubKind.of(row[Clubs.kind]),
-            joinPolicy = joinPolicyOf(row),
+            kind = kindShown(row, seen),
+            joinPolicy = joinPolicyShown(row, seen),
             visibility = visibility,
             memberCount = if (seen) count ?: memberCounts(listOf(did))[did] ?: 0 else 0,
             access = if (seen) row[Clubs.access] else ClubAccess.UNAVAILABLE,
@@ -234,6 +244,12 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             viewer = state,
         )
     }
+
+    /** [row]'s kind, or a club's to a reader who can't see it. */
+    private fun kindShown(row: ResultRow, seen: Boolean) = if (seen) ClubKind.of(row[Clubs.kind]) else ClubKind.CLUB
+
+    /** [row]'s join policy, or invite-only, the one way in, to a reader who can't see it. */
+    private fun joinPolicyShown(row: ResultRow, seen: Boolean) = if (seen) joinPolicyOf(row) else JoinPolicy.INVITE
 
     private fun JdbcTransaction.seesClub(row: ResultRow, viewer: Did?) = row[Clubs.metaPublic] || hasMembership(row, viewer)
 
