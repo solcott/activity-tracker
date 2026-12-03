@@ -246,7 +246,7 @@ Most pages are a column of cards, some under a section heading.
 - **Tiles inside a card:** one tonal step up from the card (`AppCardColors.tile`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
 
 ### Wide windows
-Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. Map pages (trails, segments, dive sites) follow map browse's own split instead.
+Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. A pane is never set beside an empty area: once a page knows nothing will fill its content side (an activity with no charts, segments or lifts), it lays out as one readable column instead, deciding only after its loads end so a full page never flips. Map pages (trails, segments, dive sites) follow map browse's own split instead.
 
 ## Elevation & Depth
 
