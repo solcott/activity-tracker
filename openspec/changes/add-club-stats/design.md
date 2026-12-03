@@ -130,7 +130,7 @@ They are refused, as the feed is, for a club taken down, Limited or Unavailable.
 - **Routes** share the feed's admission check (D6).
 
 ### D8. Client data
-- **`ClubRepository`** gains `clubStats(club, sport, period)` returning `Outcome<ClubStats>`, and `clubLeaderboardPage(club, sport, period, rankBy, cursor)` returning `Outcome<Page<ClubLeaderEntry, ClubOwnPlace?>>`. The board's own place rides in the page's metadata, as segment boards carry theirs.
+- **`ClubStatsRepository`** (a repository of its own beside `ClubRepository`, `data/clubs`) has `clubStats(club, sport, period)` returning `Outcome<ClubStats>`, and `clubLeaderboardPage(club, sport, period, rankBy, cursor)` returning `Outcome<Page<ClubLeaderEntry, ClubOwnPlace?>>`. The board's own place rides in the page's metadata, as segment boards carry theirs.
 - **`ClubPrefsRepository`** gains `setStatsHidden(all)` and `setClubStatsHidden(club, hidden)`. They write `clubPrefs` whole through `writeSelfRecord`, as the feed choices do.
 
 ### D9. The Stats view (design brief, from the impeccable shape pass)
@@ -162,6 +162,7 @@ They are refused, as the feed is, for a club taken down, Limited or Unavailable.
    - A row opens the member's profile.
    
    The board pages with `LoadMoreAtEnd` / iOS `PagedList`, 50 at a time.
+   In Compose the rows are list rows with hairlines, as the segment board draws them, since a lazy list can't wrap paged items in one card; iOS's `PagedList` section draws them as a card.
 5. **Own place.** When the viewer's row isn't among the rows shown, their place pins under the board (`YourPlace` on iOS; Compose as the segment board pins it). An unlisted member sees "You're not listed in this club's stats" there, with a text button "List me" that sends the per-club choice. A non-member sees nothing there.
 6. **Footer.** Under the board, an `AppSectionFooter`, at most two lines:
    - for a member: "Members' Public, Followers and Mutuals activities count. Only me never does." It stays every visit, since the counting is what a member consents to by staying listed.

@@ -426,6 +426,7 @@ A page holding two views of one thing (a profile's Activities and Posts, a club'
 - **On a reading view** (a club's About) the full header stays, mosaic and all, with the control under it.
 - **In a wide window** the identity sits in the side pane and the control heads the content pane.
 - A viewer who can see only one view gets no control: a club's non-member sees About alone.
+- **A totals view** (a club's Stats) is a list view too: the folded header, then the board's choice chips (sport, period, rank by), then one totals card, then the board. The card's title line names the period's span in ink muted ("This week · Dec 1 – 7"), its figures are Stat Blocks in equal thirds, and one muted line under them counts what they sum ("48 activities · 17 members"). It opens nothing, so it takes no highlight. The board follows under a "Leaderboard" heading as rank rows (podium accent on 1–3, the "you" tint on the viewer's own, no crowns), the viewer's place pinned under it or why they aren't listed with a text button, and a section footer saying what counts. A period with nothing reads as zeros and one muted line, never a blank page; changing a chip keeps the old figures under the refresh status until the new ones arrive.
 
 ### Feed card
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
@@ -493,6 +494,7 @@ A map line or swatch drawn in trail-sign colours on a contrasting casing: white 
 A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.
 - **Order:** the value over its label, everywhere: the hero, an open card's headline, profile counts, segment figures, a feed card's stats, overview tiles. A strip's single line reads value then label.
 - **Drawing:** one component per platform (`AppStat`; iOS `StatBlock`), with tabular figures so columns of numbers line up.
+- **A totals card** (a club's Stats) holds two or three Stat Blocks in equal thirds under a muted title line, never a figure strip: it doesn't open.
 - **Tables are the exception:** in a label-and-value table (a card's other figures, threshold rows), the label leads on the left and the value sits on the right, at body size and medium weight.
 
 ## Do's and Don'ts
