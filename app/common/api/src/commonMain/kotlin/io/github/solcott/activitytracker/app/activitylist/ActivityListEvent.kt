@@ -13,5 +13,8 @@ sealed interface ActivityListEvent {
     /** Opens [activity]'s media full screen at [index]. */
     data class OpenMedia(val activity: ActivityView, val index: Int) : ActivityListEvent
 
+    /** Opens [activity]'s Comments screen, from its card's comment count (feed/feed-cards). */
+    data class OpenComments(val activity: ActivityView) : ActivityListEvent
+
     data class ToggleLike(val activity: ActivityView) : ActivityListEvent
 }

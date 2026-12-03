@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.post.PostQuotesEvent
 import io.github.solcott.activitytracker.app.post.PostQuotesPresenter
 import io.github.solcott.activitytracker.app.post.PostQuotesScreen
@@ -31,8 +32,8 @@ class PostQuotesPresenterTest : ActivityTestBase() {
             """{"${'$'}type":"${Nsid.FEED_DEFS}#quotedPostUnavailable","uri":"$postUri"}},""" +
             """"createdAt":"2026-11-07T10:00:00Z","indexedAt":"2026-11-07T10:00:00Z"}"""
 
-    private fun presenterOf(r: Repos): @Composable () -> PostQuotesState = {
-        PostQuotesPresenter(screen, FakeNavigator(screen), r.feed, r.activities, r.profiles, r.names, r.blocks, r.reports, r.quotes)
+    private fun presenterOf(r: Repos, navigator: FakeNavigator = FakeNavigator(screen)): @Composable () -> PostQuotesState = {
+        PostQuotesPresenter(screen, navigator, r.feed, r.activities, r.profiles, r.names, r.blocks, r.reports, r.quotes)
     }
 
     @Test
@@ -44,6 +45,20 @@ class PostQuotesPresenterTest : ActivityTestBase() {
             first.eventSink(PostQuotesEvent.LoadMore)
             val all = awaitUntil { it.quotes.items.size == 3 }
             assertEquals(listOf("3kq1", "3kq2", "3kq3"), all.quotes.items.map { it.uri.rkey })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aQuotesCommentCountOpensItsCommentsScreen() = runTest {
+        quotesFromAppView = listOf(quote("3kq1"))
+        val r = repos()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf(presenterOf(r, navigator)) {
+            val loaded = awaitUntil { it.quotes.items.size == 1 }
+            val quote = loaded.quotes.items.single()
+            loaded.eventSink(PostQuotesEvent.Post(PostEvent.OpenComments(quote)))
+            assertEquals(CommentsScreen(quote.uri.value), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -12,6 +12,7 @@ import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.feed.FeedEvent
 import io.github.solcott.activitytracker.app.feed.FeedPresenter
 import io.github.solcott.activitytracker.app.feed.FeedScope
@@ -630,6 +631,19 @@ class FeedPresenterTest {
             assertEquals(listOf(LocalDate(2026, 3, 1).atStartOfDayIn(zone).toString()), params["since"])
             assertEquals(listOf(LocalDate(2026, 4, 1).atStartOfDayIn(zone).toString()), params["until"], "the last day is included")
             assertEquals(1, queries.size - 1, "a filter change refreshes once")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCardsCommentCountOpensItsCommentsScreen() = runTest {
+        val navigator = FakeNavigator(FeedScreen)
+        presenterTest(navigator, FakeLocationTracker()) {
+            val state = awaitItem()
+            state.eventSink(FeedEvent.Activity(ActivityListEvent.OpenComments(bobsFollowersRun)))
+            assertEquals(CommentsScreen(bobsFollowersRun.uri.value), navigator.awaitNextScreen())
+            state.eventSink(FeedEvent.Post(PostEvent.OpenComments(bobsFollowersPost)))
+            assertEquals(CommentsScreen(bobsFollowersPost.uri.value), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.interactionErrorOf
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.post.PostPageScreen
@@ -54,6 +55,8 @@ fun rememberPostEventSink(
                 }
 
                 is PostEvent.OpenPost -> navigator.goTo(PostPageScreen(event.post.uri.value))
+
+                is PostEvent.OpenComments -> navigator.goTo(CommentsScreen(event.post.uri.value))
 
                 is PostEvent.OpenAuthor -> navigator.goTo(ProfileScreen(event.post.author.did.value))
 

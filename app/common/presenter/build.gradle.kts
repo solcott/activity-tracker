@@ -15,6 +15,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.appCommonApi)
+            // Both sinks open the Comments screen from a card's comment count (feed/feed-cards).
+            api(projects.featureCommentsApi)
             // The activity-list sink opens the activity, the gallery and profiles.
             api(projects.featureDetailApi)
             api(projects.featureDivesiteApi)

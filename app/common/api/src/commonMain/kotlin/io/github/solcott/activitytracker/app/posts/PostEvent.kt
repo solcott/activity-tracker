@@ -14,6 +14,9 @@ sealed interface PostEvent {
     /** Opens the post page (feed/post-page): its comments and who liked it. */
     data class OpenPost(val post: PostView) : PostEvent
 
+    /** Opens the post's Comments screen, from its card's comment count (feed/feed-cards). */
+    data class OpenComments(val post: PostView) : PostEvent
+
     /** Gives or takes back the viewer's like of someone else's post. */
     data class Like(val post: PostView) : PostEvent
 

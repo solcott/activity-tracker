@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
@@ -18,8 +19,9 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.uistate.circuit.Paging
 
 /**
- * Handles [ActivityListEvent]s for a host presenter: opens navigate, and like toggles once per activity at a time. A like the session can't
- * give goes to [onError] ([interactionErrorOf]). A list that isn't cached (a paged one) lays a queued like over its item in [onLike].
+ * Handles [ActivityListEvent]s for a host presenter: opens navigate (the comment count to the Comments screen), and like toggles once per
+ * activity at a time. A like the session can't give goes to [onError] ([interactionErrorOf]). A list that isn't cached (a paged one) lays a
+ * queued like over its item in [onLike].
  */
 @Composable
 fun rememberActivityListEventSink(
@@ -44,6 +46,10 @@ fun rememberActivityListEventSink(
 
                 is ActivityListEvent.OpenMedia -> {
                     navigator.goTo(MediaGalleryScreen(event.activity.uri.value, event.index))
+                }
+
+                is ActivityListEvent.OpenComments -> {
+                    navigator.goTo(CommentsScreen(event.activity.uri.value))
                 }
 
                 is ActivityListEvent.ToggleLike -> {

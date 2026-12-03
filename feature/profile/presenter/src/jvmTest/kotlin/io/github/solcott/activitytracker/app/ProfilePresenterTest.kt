@@ -11,6 +11,7 @@ import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
@@ -536,6 +537,19 @@ class ProfilePresenterTest {
         presenterTestOf(presenter()) {
             awaitItem().eventSink(ProfileEvent.Activity(ActivityListEvent.Open(bobsRide)))
             assertEquals(ActivityDetailScreen(bobsRide.uri.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCardsCommentCountOpensItsCommentsScreen() = runTest {
+        presenterTestOf(presenter()) {
+            val state = awaitItem()
+            state.eventSink(ProfileEvent.Activity(ActivityListEvent.OpenComments(bobsRide)))
+            assertEquals(CommentsScreen(bobsRide.uri.value), navigator.awaitNextScreen())
+            val post = postBy(Did("did:plc:bob"), Visibility.PUBLIC)
+            state.eventSink(ProfileEvent.Post(PostEvent.OpenComments(post)))
+            assertEquals(CommentsScreen(post.uri.value), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }
