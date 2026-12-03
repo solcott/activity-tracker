@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
+import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
@@ -35,10 +36,11 @@ class SpaceBackfillTest : SpaceSyncFixture() {
         pds.put(aliceSelf, Nsid.ACTOR_SEGMENT_PREFS, "self", record(Nsid.ACTOR_SEGMENT_PREFS, """"matching":true"""))
         pds.put(aliceSelf, Nsid.ACTOR_GROUP_PREFS, "self", record(Nsid.ACTOR_GROUP_PREFS, """"mode":"connected""""))
         pds.put(aliceSelf, Nsid.ACTOR_LEADERBOARD_BRACKETS, "self", record(Nsid.ACTOR_LEADERBOARD_BRACKETS, null))
+        pds.put(aliceSelf, Nsid.ACTOR_CLUB_PREFS, "self", record(Nsid.ACTOR_CLUB_PREFS, """"hideByDefault":true"""))
         pds.put(aliceSelf, Nsid.FEED_ACTIVITY_INVITE, inviteRkey, invite())
         client.notifySpace(aliceSelf)
         runDue()
-        assertEquals(SelfRows(tracks = 1, segmentPrefs = 1, groupPrefs = 1, brackets = 1, invites = 1), selfRows())
+        assertEquals(SelfRows(tracks = 1, segmentPrefs = 1, groupPrefs = 1, brackets = 1, invites = 1, clubPrefs = 1), selfRows())
 
         // While the AppView is away, all of them but the activity are deleted and the op log compacted past the deletes.
         for (collection in SELF_ONLY) pds.delete(aliceSelf, collection, if (collection == Nsid.FEED_SEGMENT_TRACK) "3kf1" else "self")
@@ -88,6 +90,7 @@ class SpaceBackfillTest : SpaceSyncFixture() {
         val groupPrefs: Long = 0,
         val brackets: Long = 0,
         val invites: Long = 0,
+        val clubPrefs: Long = 0,
     )
 
     private fun selfRows() =
@@ -98,6 +101,7 @@ class SpaceBackfillTest : SpaceSyncFixture() {
                 GroupPrefs.selectAll().count(),
                 LeaderboardBrackets.selectAll().count(),
                 ActivityInvites.selectAll().count(),
+                ClubPrefs.selectAll().count(),
             )
         }
 
@@ -121,6 +125,13 @@ class SpaceBackfillTest : SpaceSyncFixture() {
             """"cid":"bafyreihwzzyxpay7qndclffr6usq5te3of4fra7yucklue2b5ckxhq7aeq"},"direction":"up","createdAt":"2026-10-14T08:00:00Z"}"""
 
     private companion object {
-        val SELF_ONLY = listOf(Nsid.FEED_SEGMENT_TRACK, Nsid.ACTOR_SEGMENT_PREFS, Nsid.ACTOR_GROUP_PREFS, Nsid.ACTOR_LEADERBOARD_BRACKETS)
+        val SELF_ONLY =
+            listOf(
+                Nsid.FEED_SEGMENT_TRACK,
+                Nsid.ACTOR_SEGMENT_PREFS,
+                Nsid.ACTOR_GROUP_PREFS,
+                Nsid.ACTOR_LEADERBOARD_BRACKETS,
+                Nsid.ACTOR_CLUB_PREFS,
+            )
     }
 }
