@@ -4,7 +4,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexAlignItems
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -316,7 +318,12 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, faces
                         Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     members?.let { MemberCount(it.string(), faces) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlexBox(
+                        config = {
+                            wrap(FlexWrap.Wrap)
+                            gap(6.dp)
+                        },
+                    ) {
                         role?.let { MarkBadge(it.string()) }
                         MarkBadge(ClubTexts.joinPolicy(basic).string())
                         ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
@@ -330,10 +337,13 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, faces
 /** The member count with the first [faces], up to five, overlapping beside it. The faces are decorative: the count says it. */
 @Composable
 private fun MemberCount(count: String, faces: ImmutableList<ClubMemberView>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            alignItems(FlexAlignItems.Center)
+            columnGap(8.dp)
+            rowGap(4.dp)
+        },
     ) {
         if (faces.isNotEmpty()) {
             Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(-FACE_TUCK)) {

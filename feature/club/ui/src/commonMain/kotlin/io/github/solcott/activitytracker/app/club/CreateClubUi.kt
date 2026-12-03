@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -147,7 +148,12 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
                     open == SPORTS,
                     { toggle(SPORTS) },
                 ) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlexBox(
+                        config = {
+                            wrap(FlexWrap.Wrap)
+                            gap(8.dp)
+                        },
+                    ) {
                         state.sportOptions.forEach { sport ->
                             AppFilterChip(
                                 selected = state.isChosen(sport),

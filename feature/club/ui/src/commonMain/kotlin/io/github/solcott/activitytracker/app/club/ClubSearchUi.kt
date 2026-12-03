@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,9 +70,12 @@ fun ClubSearchUi(state: ClubSearchState, modifier: Modifier = Modifier) {
                 Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 autoFocus = true,
             )
-            FlowRow(
+            FlexBox(
                 Modifier.readableWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    columnGap(8.dp)
+                },
             ) {
                 if (state.offersNearMe) {
                     AppFilterChip(

@@ -3,8 +3,10 @@ package io.github.solcott.activitytracker.app.login
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexAlignItems
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexJustifyContent
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -121,7 +123,6 @@ private fun Promises() {
 }
 
 /** The bottom of sign-in: the field, its failure, Sign in or the waiting line with Cancel, then Create an account. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SignInControls(state: LoginState) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -164,10 +165,13 @@ private fun SignInControls(state: LoginState) {
         // Kept in the layout while it's withdrawn, so waiting for the browser doesn't move the field. One centred line that wraps as a
         // sentence: the link drops under the question when large text leaves no room.
         val offered = state.offersCreateAccount
-        FlowRow(
+        FlexBox(
             Modifier.fillMaxWidth().alpha(if (offered) 1f else 0f).then(if (offered) Modifier else Modifier.clearAndSetSemantics {}),
-            horizontalArrangement = Arrangement.Center,
-            itemVerticalAlignment = Alignment.CenterVertically,
+            config = {
+                wrap(FlexWrap.Wrap)
+                justifyContent(FlexJustifyContent.Center)
+                alignItems(FlexAlignItems.Center)
+            },
         ) {
             Text(
                 LoginTexts.newToAtproto.string(),

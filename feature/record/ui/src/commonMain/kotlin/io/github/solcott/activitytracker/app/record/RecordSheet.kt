@@ -3,7 +3,8 @@ package io.github.solcott.activitytracker.app.record
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -103,15 +104,23 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
 @Composable
 internal fun Figures(figures: ImmutableList<LabeledText>, modifier: Modifier = Modifier) {
     val perRow = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else figures.size.coerceAtLeast(1)
-    FlowRow(
+    FlexBox(
         modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        maxItemsInEachRow = perRow,
+        config = {
+            wrap(FlexWrap.Wrap)
+            maxItemsInEachLine(perRow)
+            columnGap(16.dp)
+            rowGap(12.dp)
+        },
     ) {
-        figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+        // Each an equal share of its line.
+        val share = Modifier.flex {
+            basis(0.dp)
+            grow(1f)
+        }
+        figures.forEach { AppStat(it.value.string(), it.label.string(), share) }
         // Keeps the last row's figures the width of the ones above.
-        repeat((perRow - figures.size % perRow) % perRow) { Spacer(Modifier.weight(1f)) }
+        repeat((perRow - figures.size % perRow) % perRow) { Spacer(share) }
     }
 }
 
@@ -234,15 +243,22 @@ internal fun FinishSheet(state: RecordState, modifier: Modifier = Modifier) {
 @Composable
 internal fun Tiles(state: RecordState) {
     val units = LocalUnitSystem.current
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(TILE_GAP),
-        verticalArrangement = Arrangement.spacedBy(TILE_GAP),
-        maxItemsInEachRow = 2,
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            maxItemsInEachLine(2)
+            gap(TILE_GAP)
+        },
     ) {
         state.tiles.forEachIndexed { index, tile ->
             var choosing by remember { mutableStateOf(false) }
             val figure = RecordTexts.tile(tile.kind, state, units)
-            Box(Modifier.weight(1f)) {
+            Box(
+                Modifier.flex {
+                    basis(0.dp)
+                    grow(1f)
+                },
+            ) {
                 AppCard(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
                     AppStat(figure.value.string(), figure.label.string(), Modifier.padding(12.dp))
                 }
