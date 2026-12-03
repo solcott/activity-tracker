@@ -140,7 +140,7 @@ struct ClubSettingsView: View {
                     ChoiceStripRow(
                         title: Text(.clubSettingsVisibility),
                         summary: Text(CreateClubTexts.shared.visibility(visibility: state.visibility)),
-                        options: texts.visibilityOptions.elements(as: ChoiceOption.self), selected: state.visibility, enabled: !busy,
+                        options: state.visibilityOptions.elements(as: ChoiceOption.self), selected: state.visibility, enabled: !busy,
                         isOpen: .strip("visibility", of: $open)
                     ) { send(ClubSettingsEvent.VisibilityChanged(visibility: $0)) }
                     ChoiceStripRow(

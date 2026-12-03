@@ -616,13 +616,19 @@ class ClubRepository(
 
     /**
      * Takes [visibility] (a [ClubVisibility] value; design D7): Public and Unlisted have `meta` and the club space read by anyone, Private
-     * by the club's roles only, and the profile's `unlisted` tells Public from Unlisted. Each space keeps its other grants.
+     * by the club's roles only, with its members space closed to outsiders too, and the profile's `unlisted` tells Public from Unlisted.
+     * Each space keeps its other grants.
      */
     suspend fun saveVisibility(club: Did, visibility: String) {
         val public = visibility != ClubVisibility.PRIVATE
+        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        // Unlisted is marked on the profile: without one the club would be public and listed, so nothing is changed (Settings offers it
+        // only with a profile).
+        require(profile != null || visibility != ClubVisibility.UNLISTED) { "$club has no profile to mark Unlisted" }
         setPublicRead(club, spaceOf(club, Nsid.ATGRP_META), public)
         setPublicRead(club, spaceOf(club, Nsid.SPACE_CLUB), public)
-        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        // A Private club shows no one outside it who its members are: its members space closes too (Show members to anyone goes off).
+        if (!public) setMembersPublic(club, false)
         if (profile != null) setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }))
         notifyAppView(club)
     }

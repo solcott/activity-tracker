@@ -189,7 +189,7 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
                     { toggle(VISIBILITY) },
                 ) {
                     ChoiceOptions(
-                        ClubSettingsTexts.visibilityOptions,
+                        state.visibilityOptions,
                         state.visibility,
                         enabled = enabled,
                         onSelect = { state.eventSink(ClubSettingsEvent.VisibilityChanged(it)) },
