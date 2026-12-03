@@ -125,10 +125,14 @@ data class SpaceIndexRecord(
 data class InviteRecord(
     val createdAt: Instant,
     val expiresAt: Instant? = null,
-    /** At most 2000 graphemes. */
+    /** At most [MAX_MESSAGE_GRAPHEMES] graphemes. */
     val message: String? = null,
     @SerialName("\$type") val type: String = Nsid.ATGRP_INVITE,
-)
+) {
+    companion object {
+        const val MAX_MESSAGE_GRAPHEMES = 2000
+    }
+}
 
 /**
  * `org.atgrp.policy`: a group space's policy, given to `com.atproto.space.createSpace` and `updateSpace`. The host publishes it in the

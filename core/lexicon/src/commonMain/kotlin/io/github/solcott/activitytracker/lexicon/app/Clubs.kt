@@ -241,16 +241,21 @@ object SearchClubs {
 
 /** A club's confirmed members, to a viewer its members space admits (`NotAllowed` otherwise). */
 object GetMembers {
-    @Serializable data class Params(val club: Did, val limit: Int? = null, val cursor: String? = null)
+    /** [actors]: only those of these athletes who are members, at most [MAX_ACTORS]. */
+    @Serializable data class Params(val club: Did, val limit: Int? = null, val cursor: String? = null, val actors: List<Did>? = null)
 
     @Serializable data class Output(val members: List<ClubMemberView>, val cursor: String? = null)
+
+    /** [Params.actors]' `maxLength`. */
+    const val MAX_ACTORS = 25
 
     val method = XrpcQuery(Nsid.CLUB_GET_MEMBERS, Params.serializer(), Output.serializer())
 }
 
 /** A club exists or changed, so the AppView syncs it and asks to join as a reader. Harmless to repeat. */
 object NotifyClub {
-    @Serializable data class Input(val club: Did)
+    /** [join]: ask to join [club] again, as when an owner turns the app's access back on; otherwise only a club new to the AppView. */
+    @Serializable data class Input(val club: Did, val join: Boolean? = null)
 
     val method = XrpcProcedure(Nsid.CLUB_NOTIFY_CLUB, Input.serializer(), JsonObject.serializer())
 }

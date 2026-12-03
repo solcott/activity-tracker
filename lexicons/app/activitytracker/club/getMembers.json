@@ -12,6 +12,15 @@
             "type": "string",
             "format": "did"
           },
+          "actors": {
+            "type": "array",
+            "maxLength": 25,
+            "items": {
+              "type": "string",
+              "format": "did"
+            },
+            "description": "Only these athletes: those of them who are members, as when Invite people leaves members out of its search."
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
