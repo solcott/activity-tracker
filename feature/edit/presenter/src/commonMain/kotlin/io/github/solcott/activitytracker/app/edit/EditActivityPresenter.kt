@@ -127,7 +127,7 @@ fun EditActivityPresenter(
                     if (form.photosChanged) add(EditPart.Photos)
                     if (gearEdit != null) add(EditPart.Gear)
                     if (shown.record.sport == Sport.DIVE && form.diveSiteChanged) add(EditPart.DiveSite)
-                    if (visibility.changed != null) add(EditPart.Visibility)
+                    if (visibility.changed != null || visibility.clubsHiddenChanged != null) add(EditPart.Visibility)
                     if (exclusion.changed) add(EditPart.Leaderboards)
                 }
             },
@@ -145,6 +145,7 @@ fun EditActivityPresenter(
                     media = form.mediaEdits(),
                     cardPreview = form.savedCardPreview(),
                     type = type.selected.takeIf { it != current.record.activityType },
+                    clubsHidden = visibility.clubsHiddenChanged,
                 )
             // An activity from before categories keeps its core charts with its one streams record; saving moves them to the
             // activity's tier, so a wider one is the athlete's call.
@@ -329,6 +330,7 @@ private fun EditHolders.unsaved(view: ActivityView, exclusion: LeaderboardExclus
     title.text.toString() != view.record.title.orEmpty() ||
         form.isChanged ||
         visibility.changed != null ||
+        visibility.clubsHiddenChanged != null ||
         exclusion.changed ||
         gear.changedFrom(view.effectiveRecord().gear.orEmpty()) != null ||
         type.selected != view.record.activityType

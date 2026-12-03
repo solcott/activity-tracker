@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
 import io.github.solcott.activitytracker.lexicon.app.GetGear
@@ -175,6 +176,16 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val (views, cursor) =
             activityPage((Activities.authorDid eq did) and filter, params.limit, params.cursor, viewer, Activities.startedAt)
         GetAuthorActivities.Output(views, cursor)
+    }
+
+    /**
+     * [GetClubFeed]: the activities of [members] (a club's, as [ClubViews.feedAuthors] gives them) the viewer may see, newest started
+     * first, less those kept off club feeds and from athletes the viewer muted (clubs/club-feed).
+     */
+    suspend fun clubFeed(viewer: Did, params: GetClubFeed.Params, members: JdbcTransaction.() -> Op<Boolean>): GetClubFeed.Output = db.tx {
+        val filter = members() and (Activities.clubsHidden eq false) and notMuted(viewer, Activities.authorDid)
+        val (views, cursor) = activityPage(filter, params.limit, params.cursor, viewer, Activities.startedAt)
+        GetClubFeed.Output(views, cursor)
     }
 
     /** [GetImportBatch]: an athlete's activities from one batch the viewer may see, newest started first (feed/import-cards). */

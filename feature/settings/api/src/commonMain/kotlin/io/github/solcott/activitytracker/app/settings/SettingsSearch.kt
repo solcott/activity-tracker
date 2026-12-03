@@ -18,6 +18,7 @@ enum class SettingsSearchPage(val title: AppText) {
     ACTIVITY_DEFAULTS(AppText.named("settings_activity_defaults")),
     PRIVACY_ZONES(AppText.named("settings_privacy_zones")),
     SEGMENTS_AND_GROUPS(AppText.named("settings_segments_and_groups")),
+    CLUBS(AppText.named("settings_clubs")),
     TRAINING_ZONES(AppText.named("settings_zones")),
     GEAR(AppText.named("settings_gear")),
     BLOCKED(AppText.named("settings_blocked_accounts")),
@@ -78,6 +79,7 @@ object SettingsIndex {
         const val LEADERBOARDS = "segments.leaderboards"
         const val BRACKETS = "segments.brackets"
         const val GROUPS = "segments.groups"
+        const val CLUBS = "clubs"
         const val TRAINING_ZONES = "trainingZones"
         const val HEART_RATE_ZONES = "trainingZones.heartRate"
         const val POWER_ZONES = "trainingZones.power"
@@ -127,6 +129,7 @@ object SettingsIndex {
         add(Keys.LEADERBOARDS, segments, SettingKind.TOGGLE, "settings_segments_leaderboards")
         add(Keys.BRACKETS, segments, SettingKind.TOGGLE, "settings_segments_brackets", "settings_segments_brackets_line")
         add(Keys.GROUPS, segments, SettingKind.CHOICE, "settings_groups_heading", "settings_groups_line")
+        add(Keys.CLUBS, SettingsSearchPage.CLUBS, SettingKind.PAGE, "settings_clubs", "settings_search_clubs_keywords")
         val training = SettingsSearchPage.TRAINING_ZONES
         add(Keys.TRAINING_ZONES, training, SettingKind.PAGE, "settings_zones", "settings_search_training_keywords")
         add(Keys.HEART_RATE_ZONES, training, SettingKind.PAGE, "zones_heart_rate_heading", "settings_search_heart_keywords")

@@ -151,8 +151,41 @@ class ClubUiTest {
     @Test
     fun aClubPageListsItsFirstMembersWithTheirRoles() =
         show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Moderator"))
             onNodeWithText("Members").assertExists()
             onNodeWithText("Moderator").assertExists()
+        }
+
+    @Test
+    fun aMemberLandsOnTheFeedWithTheFeedAndAboutControl() =
+        show({ ClubUi(ClubSamples.feed.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("Feed").assertExists()
+            onNodeWithText("About").assertExists()
+            onNodeWithText("Dawn loop on Ghost Falls").assertExists()
+            // The folded header: no rules or members on Feed.
+            onNodeWithText("No drop", substring = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun anEmptyFeedSaysSo() =
+        show({ ClubUi(ClubSamples.feed.getValue(SampleKind.EMPTY)) }) { onNodeWithText("No activities you can see yet").assertExists() }
+
+    @Test
+    fun aMembersOnlyClubOffersNoFeedToAnOutsider() =
+        show({ ClubUi(ClubSamples.variants.getValue("request")) }) { onNodeWithText("Feed").assertDoesNotExist() }
+
+    @Test
+    fun anOutsiderOfAnOpenClubLandsOnAboutWithFeedOffered() =
+        show({ ClubUi(ClubSamples.variants.getValue("outsiderOpenFeed")) }) {
+            onNodeWithText("Feed").assertExists()
+            onNodeWithText("Join").assertExists()
+        }
+
+    @Test
+    fun theMemberMenuOffersShowMyActivitiesHere() =
+        show({ ClubUi(ClubSamples.feed.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("Member").performClick()
+            onNodeWithText("Show my activities here").assertExists()
         }
 
     @Test

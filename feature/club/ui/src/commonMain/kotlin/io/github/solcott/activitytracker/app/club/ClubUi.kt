@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
+import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -92,9 +94,10 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A club's page (clubs/club-page, design D9): who it is and its one main action, then About, Rules and Members, as cards 12dp apart. From
- * 840dp the identity and the action stay in a 400dp side pane beside the rest, as on the activity page. Laid out as the page's Overview, so
- * later tabs go above it without moving it.
+ * A club's page (clubs/club-page, clubs/club-feed, design D9): who it is and its one main action, then the Feed and About control and the
+ * chosen tab. About holds About, Rules and Members as cards 12dp apart; Feed holds the members' activities the viewer may see. On Feed a
+ * narrow window folds the header into one identity row so the feed starts high, and the control stays pinned under the bar as the list
+ * scrolls. From 840dp the full header and the action stay in a 400dp side pane, and the control heads the content pane beside it.
  */
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
@@ -103,10 +106,12 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     var confirmingLeave by rememberSaveable { mutableStateOf(false) }
     // The list that holds the header: the whole page, or the side pane from 840dp.
     val identityList = rememberLazyListState()
+    // The list that holds the tab's content: the whole page again, or the content pane from 840dp.
+    val contentList = rememberLazyListState()
     val headerGone by remember(identityList) { derivedStateOf { identityList.headerScrolledAway() } }
     AppScaffold(
         topBar = {
-            // The name is the header card's; the bar takes it only once that card has scrolled away.
+            // The name is the header's; the bar takes it only once the header has scrolled away.
             val name = state.view?.basic?.displayName
             AppTopBar(
                 title =
@@ -124,7 +129,8 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
             if (club != null) {
                 WithWindowWidth(Modifier.fillMaxSize()) { width ->
                     val leave = { confirmingLeave = true }
-                    if (width == WindowWidth.Expanded) {
+                    val wide = width == WindowWidth.Expanded
+                    if (wide) {
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                             LazyColumn(
                                 Modifier.width(SidePaneWidth).fillMaxHeight(),
@@ -135,16 +141,22 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                             }
                             LazyColumn(
                                 Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
+                                state = contentList,
                                 contentPadding = padding + PAGE_PADDING,
                             ) {
-                                details(state, club)
+                                tabs(state)
+                                tabContent(state, club)
                             }
                         }
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), state = identityList, contentPadding = padding + PAGE_PADDING) {
-                            identity(state, club, retry, leave)
-                            details(state, club)
+                            if (state.tab == ClubTab.Feed) compactIdentity(state, retry, leave) else identity(state, club, retry, leave)
+                            tabs(state)
+                            tabContent(state, club)
                         }
+                    }
+                    LoadMoreAtEnd(if (wide) contentList else identityList, state.tab == ClubTab.Feed && state.feed.canLoadMore) {
+                        state.eventSink(ClubEvent.LoadMoreFeed)
                     }
                 }
             }
@@ -178,7 +190,7 @@ private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -
 }
 
 /** About, Rules and the first members. */
-private fun LazyListScope.details(state: ClubState, club: ClubView) {
+internal fun LazyListScope.details(state: ClubState, club: ClubView) {
     club.description
         ?.takeIf { it.isNotBlank() }
         ?.let { about ->
@@ -222,7 +234,7 @@ private fun LazyListScope.details(state: ClubState, club: ClubView) {
  * invite-only club; Accept invite and Decline; or, for a member, a quiet Member menu holding Leave.
  */
 @Composable
-private fun MainAction(state: ClubState, leave: () -> Unit) {
+internal fun MainAction(state: ClubState, leave: () -> Unit) {
     val send = state.eventSink
     val enabled = !state.acting
     Column(
@@ -270,9 +282,9 @@ private fun MainAction(state: ClubState, leave: () -> Unit) {
     }
 }
 
-/** The quiet "Member ▾" menu a member's page leads with. */
+/** The quiet "Member ▾" menu a member's page leads with: Invite people and Manage club for managers, Show my activities here, Leave. */
 @Composable
-private fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
+internal fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
         AppSecondaryButton(onClick = { open = true }, enabled = enabled) {
@@ -287,6 +299,13 @@ private fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
                         add(AppMenuItem(stringResource(Res.string.club_invite_people)) { state.eventSink(ClubEvent.InvitePeople) })
                     }
                     if (state.canManage) add(AppMenuItem(stringResource(Res.string.club_manage)) { state.eventSink(ClubEvent.Manage) })
+                    state.shownHere?.let { shown ->
+                        add(
+                            AppMenuItem(ClubPageTexts.showMineHere.string(), checked = shown) {
+                                state.eventSink(ClubEvent.SetShownHere(!shown))
+                            },
+                        )
+                    }
                     add(AppMenuItem(stringResource(Res.string.club_leave), destructive = true, onClick = leave))
                 }
                     .toImmutableList(),
@@ -368,7 +387,7 @@ private fun LazyListState.headerScrolledAway(): Boolean {
     return header.offset + header.size <= 0
 }
 
-private const val HEADER_KEY = "header"
+internal const val HEADER_KEY = "header"
 private const val MAX_FACES = 5
 private val FACE_SIZE = 28.dp
 private val FACE_TUCK = 6.dp

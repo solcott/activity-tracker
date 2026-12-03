@@ -90,3 +90,20 @@ object ClubRules : Table("club_rules") {
     val ord = integer("ord").nullable()
     override val primaryKey = PrimaryKey(clubDid, rkey)
 }
+
+/**
+ * An athlete's club feed choices (`actor.clubPrefs`, clubs/club-feed), from their `self` space: one row while the record exists, its hidden
+ * clubs in [ClubPrefsHidden]. Its default is the client's to apply, so it isn't kept. Never served.
+ */
+object ClubPrefs : Table("club_prefs") {
+    val did = varchar("did", 255)
+    val updatedAt = long("updated_at")
+    override val primaryKey = PrimaryKey(did)
+}
+
+/** A club whose feed shows none of [did]'s activities (`actor.clubPrefs#hiddenClubs`). */
+object ClubPrefsHidden : Table("club_prefs_hidden") {
+    val did = varchar("did", 255)
+    val clubDid = varchar("club_did", 255)
+    override val primaryKey = PrimaryKey(did, clubDid)
+}

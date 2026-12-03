@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.moderation.ModerationScreen
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.GrantStatus
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
@@ -32,6 +33,7 @@ fun SettingsPresenter(
     sources: SettingsSources,
     moderation: ModerationRepository,
     profiles: ProfileRepository,
+    clubPrefs: ClubPrefsRepository,
 ): SettingsState {
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
@@ -43,6 +45,8 @@ fun SettingsPresenter(
     LaunchedEffect(Unit) { sources.privacy.refresh() }
     val segments by sources.segmentPrefs.current.collectAsState()
     LaunchedEffect(Unit) { runSuspendCatching { sources.segmentPrefs.refresh() } }
+    val clubChoices by clubPrefs.current.collectAsState()
+    LaunchedEffect(Unit) { runSuspendCatching { clubPrefs.refresh() } }
     // Asked once a session; an AppView that can't say leaves the entry out.
     var canModerate by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { canModerate = runSuspendCatching { moderation.canModerate() }.getOrDefault(false) }
@@ -71,6 +75,7 @@ fun SettingsPresenter(
             privacyZoneCount = privacySettings?.zones?.size,
             hidesRouteEnds = (privacySettings?.hideEndsMeters ?: 0) > 0,
             segmentMatching = segments?.isOn,
+            clubsShownByDefault = clubChoices?.let { !it.hideByDefault },
             canModerate = canModerate,
             displayName = profile?.displayName,
             avatar = profile?.avatar,

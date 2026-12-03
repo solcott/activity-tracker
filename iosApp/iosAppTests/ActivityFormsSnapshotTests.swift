@@ -71,6 +71,14 @@ struct ActivityFormsSnapshotTests {
             of: GearFieldSheet(field: state.gear), size: CGSize(width: 393, height: 500), named: "full")
     }
 
+    /// Who sees it opened, with Show in club feeds under the categories (clubs/club-feed), which a closed strip hides.
+    @Test func visibilityStripOpen() throws {
+        let state = try #require(Samples.manualActivityVariants["full"])
+        assertAppSnapshot(
+            of: Form { ActivityFormVisibilityStrip(fields: state.visibility, isOpen: .constant(true)) },
+            size: CGSize(width: 393, height: 700), named: "full")
+    }
+
     @Test(arguments: ["", "gravel", "zzz"])
     func typeSheet(query: String) throws {
         let state = try #require(Samples.manualActivityVariants["full"])

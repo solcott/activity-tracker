@@ -29,8 +29,13 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.activity.ActivityPlaces
+import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.PrivacyZones
+import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.GroupSessions
@@ -42,6 +47,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
+import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -84,6 +90,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
 /** The Clubs tab and a club's page, loaded from the AppView (clubs/club-page). */
+@Suppress("LargeClass") // One test per part of the Clubs tab and a club's page, over the same fake PDS and AppView.
 class ClubPresenterTest {
     private var failing = false
 
@@ -233,6 +240,12 @@ class ClubPresenterTest {
 
     private lateinit var feed: FeedRepository
 
+    /** The club feed's taps (likes, opening an activity); built with [clubs]. */
+    private lateinit var activities: ActivityRepository
+
+    /** The viewer's club feed choices (clubs/club-feed); built with [clubs]. */
+    private lateinit var prefs: ClubPrefsRepository
+
     private lateinit var signIn: ClubSignIn
 
     /** URLs the app opened in the browser. */
@@ -259,7 +272,33 @@ class ClubPresenterTest {
                 testDataExports(test.db),
                 testClubSessions(test.db),
             )
-        feed = FeedRepository(test.db, test.clients, LocalLikes(), Logger)
+        val likes = LocalLikes()
+        feed = FeedRepository(test.db, test.clients, likes, Logger)
+        val zones = TestZones(test.db, test.clients)
+        val privacy = PrivacyZones(test.clients, Clock.System, Logger)
+        val segments = testSegments(test.db, test.clients, zones.writer, zones.outbox, privacy, zones.tracks)
+        activities =
+            ActivityRepository(
+                test.db,
+                test.clients,
+                zones.outbox,
+                zones.writer,
+                zones.streams,
+                zones.tracks,
+                zones.sources,
+                zones.devices,
+                zones.store,
+                ActivityPlaces(test.clients, Clock.System, Logger),
+                privacy,
+                RouteTrimmer(test.db, test.clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
+                feed,
+                likes,
+                RecentActivityTypes(test.db, test.clients, feed),
+                Clock.System,
+                segments.tracks,
+                segments.sweeper,
+            )
+        prefs = ClubPrefsRepository(test.clients, Clock.System)
         val config =
             AtprotoConfig(
                 "http://plc.test",
@@ -459,7 +498,7 @@ class ClubPresenterTest {
     fun aClubPageLoadsAndGoesBack() = runTest {
         val repository = clubs()
         val navigator = FakeNavigator(ClubScreen("did:plc:lonepeak"))
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), navigator, repository, auth) }) {
+        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), navigator, repository, auth, feed, activities, prefs) }) {
             val loaded = awaitUntil { it.view != null }
             assertEquals(listOf("No drop", "Lights after dusk"), loaded.rules.map { it.title })
             loaded.eventSink(ClubEvent.Back)
@@ -471,7 +510,9 @@ class ClubPresenterTest {
     fun aSessionFromBeforeClubsIsAskedToSignInAgainRatherThanJoin() = runTest {
         club = fakeClubView(policy = "open")
         val repository = clubs(scope = "atproto transition:generic")
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             val loaded = awaitUntil { it.view != null }
             assertEquals(ClubAction.SignInAgain, loaded.action)
             assertNotNull(loaded.signInNotice?.takeIf { it.offersSignInAgain })
@@ -485,7 +526,9 @@ class ClubPresenterTest {
         club = fakeClubView(policy = "open")
         joinAnswer = "admitted"
         val repository = clubs()
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             val loaded = awaitUntil { it.view != null }
             assertEquals(ClubAction.Join, loaded.action)
             loaded.eventSink(ClubEvent.Join)
@@ -500,7 +543,9 @@ class ClubPresenterTest {
     @Test
     fun anApprovalClubIsRequestedUntilCancelled() = runTest {
         val repository = clubs()
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
             assertEquals(ClubAction.Request, loaded.action)
             assertEquals(listOf("Bob"), loaded.members.map { it.actor.displayName })
@@ -518,12 +563,16 @@ class ClubPresenterTest {
     @Test
     fun aRequestOutlivesThePage() = runTest {
         val repository = clubs()
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
             awaitUntil { it.action == ClubAction.Requested }
             cancelAndIgnoreRemainingEvents()
         }
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
             cancelAndIgnoreRemainingEvents()
         }
@@ -533,7 +582,9 @@ class ClubPresenterTest {
     fun anInviteOnlyClubOffersNothingWithoutAnInvite() = runTest {
         club = fakeClubView(policy = "invite")
         val repository = clubs()
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
             cancelAndIgnoreRemainingEvents()
         }
@@ -543,7 +594,9 @@ class ClubPresenterTest {
     fun aMemberLeaves() = runTest {
         club = fakeClubView(roles = listOf("moderator", "member"))
         val repository = clubs()
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             val loaded = awaitUntil { it.view != null }
             assertEquals(ClubAction.Member, loaded.action)
             assertTrue(loaded.canManage, "a moderator manages")
@@ -561,7 +614,9 @@ class ClubPresenterTest {
         club = fakeClubView(policy = "open")
         failingHost = true
         val repository = clubs()
-        presenterTestOf({ ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth) }) {
+        presenterTestOf({
+            ClubPresenter(ClubScreen("did:plc:lonepeak"), FakeNavigator(ClubScreen("x")), repository, auth, feed, activities, prefs)
+        }) {
             val loaded = awaitUntil { it.view != null }
             loaded.eventSink(ClubEvent.Join)
             val failed = awaitUntil { it.error != null }

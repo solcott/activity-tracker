@@ -31,6 +31,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -272,6 +274,17 @@ fun ActivityFormVisibilityStrip(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Only for an athlete in a club (clubs/club-feed): it changes where the activity is listed, never who may see it.
+        fields.clubsShown?.let { shown ->
+            AppSwitchRow(
+                ActivityFormTexts.clubsShownTitle.string(),
+                shown,
+                onCheckedChange = { fields.eventSink(VisibilityEvent.ClubsShownChanged(it)) },
+                summary = ActivityFormTexts.clubsShownHelp.string(),
+                enabled = enabled,
+                placement = HighlightPlacement.Bleed,
+            )
+        }
     }
 }
 

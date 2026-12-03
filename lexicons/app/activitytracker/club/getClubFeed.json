@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubFeed",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's feed (clubs/club-feed): its confirmed members' activities, newest first by start time, each only when the viewer may already see it, leaving out athletes the viewer muted or is in a block with, activities kept off club feeds and members who turned this club off. Served to a viewer the club's members space admits: anyone when the club shows members to anyone, else its confirmed members. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "club": { "type": "string", "format": "did" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        },
+        "required": ["club"]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["activities"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "activities": {
+              "type": "array",
+              "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityView" }
+            }
+          }
+        }
+      },
+      "errors": [{ "name": "ClubNotFound" }, { "name": "NotAllowed" }]
+    }
+  }
+}

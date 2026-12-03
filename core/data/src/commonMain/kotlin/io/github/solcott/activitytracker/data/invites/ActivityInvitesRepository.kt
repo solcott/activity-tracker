@@ -154,8 +154,8 @@ class ActivityInvitesRepository(
      * Accepts [invite]: publishes the athlete's own copy of what it lets them copy ([copyOf]) at [choice], titled [title], naming the
      * original in `copyOf`, through the outbox like any new activity, and forgets any decline of it. Returns the copy's URI.
      */
-    suspend fun accept(invite: GetActivityInvite.Output, choice: VisibilityChoice, title: String?): AtUri {
-        val uri = activities.publish(copyOf(invite, title).withVisibility(choice))
+    suspend fun accept(invite: GetActivityInvite.Output, choice: VisibilityChoice, title: String?, clubsHidden: Boolean = false): AtUri {
+        val uri = activities.publish(copyOf(invite, title).withVisibility(choice).copy(clubsHidden = clubsHidden))
         answered.update { it.copy(accepted = it.accepted + invite.invite.uri, declined = it.declined - invite.invite.uri) }
         if (canDecline) {
             runSuspendCatching { undecline(invite.invite.uri) }.onFailure { e -> logger.w(e) { "Couldn't clear a decline" } }

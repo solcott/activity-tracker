@@ -312,6 +312,8 @@ internal class BatchChoices(
     val visibility: VisibilityChoice,
     val gear: List<AtUri>,
     val zoneOf: (Int) -> TimeZone,
+    /** Whether the batch's activities are kept off club feeds: the athlete's default (clubs/club-feed). */
+    val clubsHidden: Boolean = false,
     /** The save's [ActivityDraft.importBatch], new for each save and shared by every activity it publishes (feed/batch-import). */
     val importBatch: String = Tid.next(),
 )

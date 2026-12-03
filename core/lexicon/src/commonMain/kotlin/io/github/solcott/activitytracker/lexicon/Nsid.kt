@@ -36,6 +36,11 @@ object Nsid {
      * other athletes'. Indexed from `self` only, through the space, never from the firehose.
      */
     const val ACTOR_GROUP_PREFS = "$NAMESPACE.actor.groupPrefs"
+    /**
+     * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether club feeds show their activities by default, and the
+     * clubs whose feeds leave them out. Indexed from `self` only, through the space, never from the firehose.
+     */
+    const val ACTOR_CLUB_PREFS ="$NAMESPACE.actor.clubPrefs"
     const val ACTOR_GET_PROFILE = "$NAMESPACE.actor.getProfile"
     const val ACTOR_SEARCH_ACTORS = "$NAMESPACE.actor.searchActors"
 
@@ -238,6 +243,7 @@ object Nsid {
     const val CLUB_GET_CLUB_VIEWS = "$NAMESPACE.club.getClubViews"
     const val CLUB_SEARCH_CLUBS = "$NAMESPACE.club.searchClubs"
     const val CLUB_GET_MEMBERS = "$NAMESPACE.club.getMembers"
+    const val CLUB_GET_CLUB_FEED = "$NAMESPACE.club.getClubFeed"
     /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
     const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */

@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
@@ -221,6 +222,12 @@ class FeedRepository(
     /** A page of [actor]'s activities from import [batch] after [cursor] (feed/import-cards), for a paged list. */
     suspend fun importBatchPage(actor: String, batch: String, cursor: String?): Outcome<Page<ActivityView, Unit>> = outcomeOf {
         val output = clients.appView.query(GetImportBatch.method, GetImportBatch.Params(actor, batch, cursor = cursor))
+        pageOf(deletes.filter(output.activities).map(shownInFeed), output.cursor)
+    }
+
+    /** A page of [club]'s feed after [cursor] (clubs/club-feed), for a paged list. */
+    suspend fun clubFeedPage(club: Did, cursor: String?): Outcome<Page<ActivityView, Unit>> = outcomeOf {
+        val output = clients.appView.query(GetClubFeed.method, GetClubFeed.Params(club, cursor = cursor))
         pageOf(deletes.filter(output.activities).map(shownInFeed), output.cursor)
     }
 

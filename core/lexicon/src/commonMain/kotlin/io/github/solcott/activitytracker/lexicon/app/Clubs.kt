@@ -252,6 +252,18 @@ object GetMembers {
     val method = XrpcQuery(Nsid.CLUB_GET_MEMBERS, Params.serializer(), Output.serializer())
 }
 
+/**
+ * A club's feed (clubs/club-feed): its confirmed members' activities the viewer may already see, newest first by start time, less those
+ * kept off club feeds. `NotAllowed` to a viewer the club's members space doesn't admit.
+ */
+object GetClubFeed {
+    @Serializable data class Params(val club: Did, val limit: Int? = null, val cursor: String? = null)
+
+    @Serializable data class Output(val activities: List<ActivityView>, val cursor: String? = null)
+
+    val method = XrpcQuery(Nsid.CLUB_GET_CLUB_FEED, Params.serializer(), Output.serializer())
+}
+
 /** A club exists or changed, so the AppView syncs it and asks to join as a reader. Harmless to repeat. */
 object NotifyClub {
     /** [join]: ask to join [club] again, as when an owner turns the app's access back on; otherwise only a club new to the AppView. */

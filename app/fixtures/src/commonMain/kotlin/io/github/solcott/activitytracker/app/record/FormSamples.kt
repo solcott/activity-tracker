@@ -41,11 +41,12 @@ object FormSamples {
                 collections = persistentListOf(GearCollectionOption("race", "Race day", 3)),
             )
 
-    /** A Followers activity whose heart rate is Only me. */
+    /** A Followers activity whose heart rate is Only me, shown in club feeds (an athlete in a club). */
     val visibility: VisibilityFields
         get() =
             VisibilityFields(
                 activity = Visibility.FOLLOWERS,
+                clubsShown = true,
                 categories =
                     persistentListOf(
                         CategoryVisibility(DetailCategory.START_TIME, Visibility.FOLLOWERS),

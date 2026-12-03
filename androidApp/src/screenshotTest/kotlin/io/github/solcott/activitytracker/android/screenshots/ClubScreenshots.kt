@@ -23,3 +23,21 @@ private fun ClubStates(@PreviewParameter(ClubStates::class) state: ClubState) {
 }
 
 class ClubStates : OtherSamples<ClubState>(ClubSamples.all + ClubSamples.variants)
+
+/** A member on the club's Feed (clubs/club-feed): the folded header and the pinned Feed and About control, and the side pane when wide. */
+@PreviewTest
+@PreviewScreenSizes
+@PreviewScreenVariants
+@Composable
+private fun ClubFeedLoaded() {
+    ScreenPreview { ClubUi(ClubSamples.feed.loaded()) }
+}
+
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun ClubFeedStates(@PreviewParameter(ClubFeedStates::class) state: ClubState) {
+    ScreenPreview { ClubUi(state) }
+}
+
+class ClubFeedStates : OtherSamples<ClubState>(ClubSamples.feed)

@@ -29,13 +29,12 @@ import io.ktor.http.headersOf
 import java.util.Base64
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** A fake PDS, AppView and group host for club writes as the athlete and as the club, and a [ClubRepository] over them. */
-abstract class ClubRepositoryFixture {
+open class ClubRepositoryFixture {
     protected val alice = Did("did:plc:alice")
     protected val club = Did("did:plc:club")
     protected val appView = "did:web:appview.test"

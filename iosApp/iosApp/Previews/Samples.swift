@@ -23,6 +23,8 @@
         /// Activity defaults and Segments & groups, the settings pages drawn natively.
         static var activityDefaults: [String: ActivityDefaultsState] { SettingsPackage.ActivityDefaultsSamples.shared.all }
         static var segmentsAndGroups: [String: SegmentsAndGroupsState] { SettingsPackage.SegmentsAndGroupsSamples.shared.all }
+        static var clubsSettings: [String: ClubsSettingsState] { SettingsPackage.ClubsSettingsSamples.shared.all }
+        static var clubsSettingsVariants: [String: ClubsSettingsState] { SettingsPackage.ClubsSettingsSamples.shared.variants }
         static var account: [String: AccountState] { SettingsPackage.AccountSamples.shared.all }
         static var accountVariants: [String: AccountState] { SettingsPackage.AccountSamples.shared.variants }
         static var leave: [String: LeaveState] { SettingsPackage.LeaveSamples.shared.all }
@@ -58,6 +60,7 @@
         static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
         static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
         static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
+        static var clubFeed: [String: ClubState] { ClubPackage.ClubSamples.shared.feed }
         static var clubInvitePeople: [String: ClubInvitePeopleState] { ClubPackage.ClubInvitePeopleSamples.shared.all }
         static var clubSettings: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.all }
         static var clubSettingsVariants: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.variants }

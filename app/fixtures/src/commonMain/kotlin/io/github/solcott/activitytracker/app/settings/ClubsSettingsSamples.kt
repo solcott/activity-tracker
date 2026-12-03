@@ -1,0 +1,39 @@
+package io.github.solcott.activitytracker.app.settings
+
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.fixtures.ContentStates
+import io.github.solcott.activitytracker.app.fixtures.contentSamples
+import io.github.solcott.dataresult.DataError
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+/** Settings → Clubs (clubs/club-feed): shown by default, in three clubs with one turned off. */
+object ClubsSettingsSamples {
+    private val clubs: ImmutableList<ClubFeedChoiceRow> =
+        persistentListOf(
+            ClubFeedChoiceRow("did:plc:lonepeak", "Lone Peak Runners", null, shown = true),
+            ClubFeedChoiceRow("did:plc:wasatch", "Wasatch Gravel Collective", null, shown = false),
+            ClubFeedChoiceRow("did:plc:nordic", "Solitude Nordic Club", null, shown = true),
+        )
+
+    val all: Map<String, ClubsSettingsState>
+        get() =
+            contentSamples<ImmutableList<ClubFeedChoiceRow>, ClubsSettingsState>(persistentListOf(), clubs) {
+                ClubsSettingsState(it, showByDefault = true)
+            }
+
+    /** Beyond [all]: in no club, kept off by default, a save that failed, and a session that must sign in again. */
+    val variants: Map<String, ClubsSettingsState>
+        get() =
+            mapOf(
+                "noClubs" to ClubsSettingsState(ContentStates.loaded(persistentListOf()), showByDefault = true),
+                "keptOffByDefault" to ClubsSettingsState(ContentStates.loaded(clubs), showByDefault = false),
+                "saveFailed" to
+                    ClubsSettingsState(
+                        ContentStates.loaded(clubs),
+                        showByDefault = true,
+                        error = UiError(UiError.Kind.SaveClubFeedChoice, DataError.Network),
+                    ),
+                "signInAgain" to ClubsSettingsState(ContentStates.loaded(clubs), canUse = false),
+            )
+}

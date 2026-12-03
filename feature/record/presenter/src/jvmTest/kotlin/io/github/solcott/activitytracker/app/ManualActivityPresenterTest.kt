@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityPresenter
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
+import io.github.solcott.activitytracker.app.record.ManualActivityState
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -534,5 +535,61 @@ class ManualActivityPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(listOf(tarmac.value), fixture.putRecords.single().getValue("gear").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    /** clubs/club-feed, Not in a club: Who sees it offers no club feed switch, and the activity isn't kept off. */
+    @Test
+    fun outsideAClubNoClubSwitchIsOffered() = runTest {
+        val saved = saveManual { state -> assertEquals(null, state.visibility.clubsShown) }
+        assertFalse("clubsHidden" in saved)
+    }
+
+    /** clubs/club-feed, Default off: the switch starts off, and saving as it is keeps the activity off club feeds. */
+    @Test
+    fun theSwitchStartsFromTheDefault() = runTest {
+        fixture.inAClub = true
+        fixture.clubPrefs = """{"${'$'}type":"${Nsid.ACTOR_CLUB_PREFS}","updatedAt":"2026-12-03T12:00:00Z","hideByDefault":true}"""
+        val saved = saveManual(until = { it.visibility.clubsShown == false })
+        assertEquals(true, saved.getValue("clubsHidden").jsonPrimitive.content.toBoolean())
+    }
+
+    /** clubs/club-feed, Kept off: an athlete in a club turns the switch off, and the activity is kept off club feeds. */
+    @Test
+    fun turningTheSwitchOffKeepsTheActivityOffClubFeeds() = runTest {
+        fixture.inAClub = true
+        val saved =
+            saveManual(until = { it.visibility.clubsShown == true }) { state ->
+                state.visibility.eventSink(VisibilityEvent.ClubsShownChanged(false))
+            }
+        assertEquals(true, saved.getValue("clubsHidden").jsonPrimitive.content.toBoolean())
+    }
+
+    /** Saves a 30-minute activity entered by hand once a state matches [until], after [before] acts on it, and returns the record. */
+    private suspend fun saveManual(
+        until: (ManualActivityState) -> Boolean = { true },
+        before: (ManualActivityState) -> Unit = {},
+    ): JsonObject {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf({
+            ManualActivityPresenter(
+                navigator,
+                repos.activities,
+                repos.units,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                Clock.System,
+            )
+        }) {
+            val ready = awaitUntil(until)
+            before(ready)
+            ready.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            // The switch is the presenter's own state, so Save reads it as [before] left it.
+            awaitUntil { it.durationEntered }.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        return fixture.putRecords.single()
     }
 }

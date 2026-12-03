@@ -42,6 +42,8 @@ internal constructor(private val defaults: ActivityDefaults, private val flights
                 // The defaults are what those apply, so the defaults page offers neither.
                 VisibilityEvent.MatchActivity,
                 VisibilityEvent.UseDefaults -> shown
+                // The defaults page offers no club feed switch; Settings → Clubs holds that default.
+                is VisibilityEvent.ClubsShownChanged -> shown
             },
         )
     }

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
@@ -90,6 +91,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * A signed-in session for Alice against a fake PDS that records every `putRecord`, and a fake AppView that serves her profile as indexed
  * before any of those writes.
  */
+@Suppress("LargeClass") // One fake PDS and AppView for every presenter test, so it answers every route they call.
 class SessionTestFixture {
     val did = Did("did:plc:alice")
     var failWrites = false
@@ -238,6 +240,12 @@ class SessionTestFixture {
 
     /** Alice's `actor.leaderboardBrackets` record in her `self` space, as JSON; null for none. Deleting it clears this. */
     var leaderboardBrackets: String? = null
+
+    /** Alice's `actor.clubPrefs` record in `self` as JSON (clubs/club-feed); null when she has none. */
+    var clubPrefs: String? = null
+
+    /** Whether the AppView lists Alice in a club (`club.getClubs`), which offers Show in club feeds. */
+    var inAClub = false
 
     /** Reads of her privacy zones fail, as offline. */
     var failZoneReads = false
@@ -427,6 +435,14 @@ class SessionTestFixture {
                                 headers = json,
                             )
                         }
+                        if (request.url.parameters["collection"] == Nsid.ACTOR_CLUB_PREFS) {
+                            val value =
+                                clubPrefs ?: return@MockEngine respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                            return@MockEngine respond(
+                                """{"uri":"at://$did/${Nsid.ACTOR_CLUB_PREFS}/self","cid":"bafyrec","value":$value}""",
+                                headers = json,
+                            )
+                        }
                         if (request.url.parameters["collection"] == Nsid.ACTOR_ACTIVITY_DEFAULTS) {
                             val value =
                                 activityDefaults
@@ -465,6 +481,7 @@ class SessionTestFixture {
                             if (collection == Nsid.ACTOR_GROUP_PREFS) groupPrefs = record?.toString()
                             if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) leaderboardBrackets = record?.toString()
                             if (collection == Nsid.GEAR_AUTO_ASSIGN) gearAutoAssign = record?.toString()
+                            if (collection == Nsid.ACTOR_CLUB_PREFS) clubPrefs = record?.toString()
                             if (collection == Nsid.FEED_ACTIVITY_DEVICES) {
                                 val rkey = input.getValue("rkey").jsonPrimitive.content
                                 if (record == null) activityDevices.remove(rkey) else activityDevices[rkey] = record
@@ -533,6 +550,13 @@ class SessionTestFixture {
                             AtJson.encodeToString(GetActivityInvitees.Output.serializer(), GetActivityInvitees.Output(inviteesServed)),
                             headers = json,
                         )
+                    }
+
+                    "/xrpc/${Nsid.CLUB_GET_CLUBS}" -> {
+                        val club =
+                            """{"did":"did:plc:lonepeak","handle":"lonepeak.test","displayName":"Lone Peak Runners","sports":["run"],""" +
+                                """"kind":"club","joinPolicy":"open","visibility":"public","memberCount":12,"access":"full"}"""
+                        respond("""{"clubs":[${if (inAClub) club else ""}]}""", headers = json)
                     }
 
                     "/xrpc/${Nsid.GRAPH_GET_FOLLOWERS}" -> {
@@ -706,6 +730,8 @@ class SessionTestFixture {
         val figureTiles: RecordFigureTiles,
         /** Alice's clubs and club invites (clubs/club-invites), against a group host at `host.test` the fake services don't serve. */
         val clubs: ClubRepository,
+        /** Alice's club feed choices (clubs/club-feed), over [clubPrefs], which [defaults] reads too. */
+        val clubPrefs: ClubPrefsRepository,
     ) {
         /** Alice's follow requests and their answers (graph/follow-requests), over [followRequestsServed] and [followDeclines]. */
         val followRequests: FollowRequestsRepository by lazy { FollowRequestsRepository(clients, Clock.System, Logger) }
@@ -778,6 +804,7 @@ class SessionTestFixture {
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
         val auth = AuthRepository(manager, db, http, recorder, saves, exports, testClubSessions(db))
         val marks = AccountMarks(db)
+        val clubPrefs = ClubPrefsRepository(clients, Clock.System)
         return Repos(
             activities,
             profiles,
@@ -785,7 +812,7 @@ class SessionTestFixture {
             auth,
             recentTypes,
             feed,
-            ActivityDefaults(clients),
+            ActivityDefaults(clients, clubPrefs),
             privacy,
             activityManager,
             CombineSuggestions(db, clients, feed, zones.tracks, suggestionClock),
@@ -819,6 +846,7 @@ class SessionTestFixture {
             recorder,
             RecordFigureTiles(db),
             testClubRepository(session, http),
+            clubPrefs,
         )
     }
 }

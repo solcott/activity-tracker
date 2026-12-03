@@ -24,6 +24,7 @@ object AthleteSpaceDeclaration {
             Nsid.ACTOR_SEGMENT_PREFS,
             Nsid.ACTOR_LEADERBOARD_BRACKETS,
             Nsid.ACTOR_GROUP_PREFS,
+            Nsid.ACTOR_CLUB_PREFS,
             Nsid.FEED_SEGMENT_TRACK,
             Nsid.FEED_SEGMENT_STAR,
             Nsid.FEED_ACTIVITY_INVITE,

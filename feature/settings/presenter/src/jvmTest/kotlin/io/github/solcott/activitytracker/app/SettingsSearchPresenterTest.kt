@@ -38,7 +38,7 @@ class SettingsSearchPresenterTest {
     ) {
         val repos = repos()
         val moderation = moderation()
-        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), moderation, repos.profiles) }) {
+        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), moderation, repos.profiles, repos.clubPrefs) }) {
             val first = awaitItem()
             field = first.search
             first.eventSink(SettingsEvent.SearchWords(englishWords))

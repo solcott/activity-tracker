@@ -58,9 +58,12 @@ class PlannedInto(val uri: AtUri, val cid: Cid?, val record: ActivityRecord, val
     }
 }
 
-/** What every activity of a save shares (`import_save.choicesJson`): the athlete's training, for zones, and the gear chosen. */
+/**
+ * What every activity of a save shares (`import_save.choicesJson`): the athlete's training, for zones, the gear chosen, and whether they're
+ * kept off club feeds, from the athlete's default when the save was planned (clubs/club-feed).
+ */
 @Serializable
-class PlannedChoices(val training: TrainingDetails? = null, val gear: List<AtUri> = emptyList()) {
+class PlannedChoices(val training: TrainingDetails? = null, val gear: List<AtUri> = emptyList(), val clubsHidden: Boolean = false) {
     fun encode(): String = AtJson.encodeToString(serializer(), this)
 
     companion object {

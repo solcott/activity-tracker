@@ -392,7 +392,7 @@ One form for every way an activity comes in: the Save step after a recording, Ma
 2. Photos, with Add up to the activity's limit.
 3. Strips for Sport (the sport's icon trailing, ink muted), Title and description, Gear, and Who sees it, each summarising its value on one line.
 
-A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
+Who sees it ends with "Show in club feeds", a switch row offered only to an athlete in a club (clubs/club-feed): it changes where the activity is listed, never who may see it, so it's never locked with the audience, and the strip's summary adds "Not in clubs" when it's off. A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
 
 Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
@@ -419,6 +419,13 @@ An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-u
 - **Heading a card** (Feed card): square tiles 4px apart, flush to the card's top and sides, so the card's own corners round the picture.
 - **One shape:** a tile's corner comes from one place per platform (`MOSAIC_TILE_SHAPE`, `RectangleShape` for a card's head; iOS `MediaMosaicLayout.tile(corner:)`), never a rounded rectangle drawn again beside it.
 - **A club's header** (`ClubHeaderMosaic`, both platforms) is the page form with the club's pieces: its cover photo as the large tile and its home area's map beside it, either alone filling the width, 180px tall; with neither, a plain header card. The map is static, marks no start or end, and outlines the area dashed in ink, as a privacy zone's ring, never violet. It is decorative: the club's name always follows under it.
+
+### A page's views
+A page holding two views of one thing (a profile's Activities and Posts, a club's Feed and About) switches them with a segmented control on every platform (`AppSegmentedControl`; iOS a segmented `Picker`), never underline tabs.
+- **On a list view** (a club's Feed) the header folds into one identity row: a 40px avatar, the name over its place and member count, and the main action trailing. The control follows that row and pins under the bar once the cards scroll it away, on the page's background (iOS: a copy in the bar material over the list's top, so nothing moves).
+- **On a reading view** (a club's About) the full header stays, mosaic and all, with the control under it.
+- **In a wide window** the identity sits in the side pane and the control heads the content pane.
+- A viewer who can see only one view gets no control: a club's non-member sees About alone.
 
 ### Feed card
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:

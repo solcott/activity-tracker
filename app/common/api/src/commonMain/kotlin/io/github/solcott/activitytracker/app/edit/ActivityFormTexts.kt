@@ -47,9 +47,17 @@ object ActivityFormTexts {
     fun visibilitySummary(fields: VisibilityFields): AppText {
         val audience = LabelText.visibility(fields.activity)
         val narrower = fields.categories.count { Visibility.known(it.visibility) != Visibility.known(fields.activity) }
-        if (narrower == 0) return audience
-        return AppText.named("activity_form_line", audience, AppText.count("activity_form_narrower", narrower))
+        val line =
+            if (narrower == 0) audience
+            else AppText.named("activity_form_line", audience, AppText.count("activity_form_narrower", narrower))
+        // Kept off club feeds (clubs/club-feed): said last, since it changes no one's view of the activity.
+        return if (fields.clubsShown == false) AppText.named("activity_form_line", line, AppText.named("activity_form_not_in_clubs"))
+        else line
     }
+
+    /** The Show in club feeds switch's title and the line under it (clubs/club-feed). */
+    val clubsShownTitle: AppText = AppText.named("activity_form_clubs_shown")
+    val clubsShownHelp: AppText = AppText.named("activity_form_clubs_shown_help")
 
     /** The Photos card's count, "2 of 10 photos". */
     fun photosSummary(fields: ActivityDetailsFields): AppText = DetailsFormTexts.photosCount(fields)

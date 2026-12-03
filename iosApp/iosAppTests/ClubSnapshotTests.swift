@@ -12,6 +12,10 @@ struct ClubSnapshotTests {
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
         "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
+        "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed",
+    ]
+    nonisolated private static let feedSamples = [
+        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let invitePeopleSamples = ["blank", "loaded", "none", "noInbox", "noSession"]
     nonisolated private static let settingsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
@@ -33,6 +37,12 @@ struct ClubSnapshotTests {
     @Test(arguments: clubSamples + clubVariants)
     func club(sample: String) throws {
         let state = try #require(Samples.club[sample] ?? Samples.clubVariants[sample])
+        assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }, named: sample)
+    }
+
+    @Test(arguments: feedSamples)
+    func clubFeed(sample: String) throws {
+        let state = try #require(Samples.clubFeed[sample])
         assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }, named: sample)
     }
 
@@ -64,6 +74,7 @@ struct ClubSnapshotTests {
         #expect(Set(Samples.clubsHome.keys) == Set(Self.homeSamples))
         #expect(Set(Samples.club.keys) == Set(Self.clubSamples))
         #expect(Set(Samples.clubVariants.keys) == Set(Self.clubVariants))
+        #expect(Set(Samples.clubFeed.keys) == Set(Self.feedSamples))
         #expect(Set(Samples.clubSearch.keys) == Set(Self.searchSamples))
         #expect(Set(Samples.clubSearchVariants.keys) == Set(Self.searchVariants))
         #expect(Set(Samples.createClub.keys) == Set(Self.createSamples))

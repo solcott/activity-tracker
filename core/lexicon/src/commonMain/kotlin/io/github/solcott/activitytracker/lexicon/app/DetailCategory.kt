@@ -226,6 +226,7 @@ object DetailCategory {
             "dive",
             "recordingOf",
             "copyOf",
+            "clubsHidden",
             "combined",
             "media",
             "frontShifts",
