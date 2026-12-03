@@ -93,11 +93,15 @@ At creation, the AppView SHALL ask to join the club with its own service auth, a
 - **THEN** the AppView is admitted with `app`, and the club's join policy is invite only once it is
 
 ### Requirement: Owners choose whether the app reads the club
-An owner SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the owner turns it off, that the club's members and private details will stop showing in the app. Turning it on SHALL admit the AppView with `app` under any join policy. Only turning it on SHALL make the AppView ask to join a club it already knows.
+An owner SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the owner turns it off, that the club's members and private details will stop showing in the app. Turning it on SHALL admit the AppView with `app` under any join policy. Only creating the club and turning access on SHALL make the AppView ask to join a club it already knows (it may have seen the club's declaration on Jetstream first): the app SHALL send those `notifyClub`s with `join` and service auth the club's own account mints at its host, and the AppView SHALL ask to join a club it knows only when the caller is the club itself, treating anyone else's request to join again as a plain notice.
 
 #### Scenario: Access turned off
 - **WHEN** an owner turns off "Show this club in Activity Tracker"
 - **THEN** the AppView's membership is deleted, and after its last sync expires the club shows as limited or unavailable
+
+#### Scenario: A member can't bring the AppView back
+- **WHEN** an owner turned access off and a member sends `notifyClub` naming the club with `join`
+- **THEN** the AppView doesn't ask the club's host to join, so an open club doesn't admit it again
 
 ### Requirement: Admins act as the club through a group session
 Writes made as the club, such as roles, memberships, rules, `about`, `config` and the club profile, SHALL use a session for the club's account. They SHALL NOT use the admin's own session or the AppView. The creator SHALL get that session at creation. Any other owner, admin or moderator SHALL get it by signing in to the club's account through its host, which checks their roles.

@@ -18,6 +18,9 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -235,13 +238,13 @@ class ClubSyncTest : SpaceSyncFixture() {
     @Test
     fun notifyClubAsksToJoinAndIgnoresAccountsThatArentGroups() {
         // Not a group: the host answers GroupNotFound, and nothing is synced.
-        assertFalse(runBlocking { discovery.notified(Did(bob)) })
+        assertFalse(runBlocking { discovery.notified(Did(bob), Did(bob)) })
         assertTrue(transaction(db) { SpaceSync.selectAll().empty() })
         assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
 
         pds.joinAnswers[club] = null
         seedClub()
-        assertTrue(runBlocking { discovery.notified(club) })
+        assertTrue(runBlocking { discovery.notified(club, Did(bob)) })
         val (issuer, audience) = pds.joinRequests.last()
         assertEquals(Did(service), issuer, "the AppView asks as itself")
         assertEquals("did:web:clubpds.test", audience, "for the host's DID")
@@ -251,14 +254,17 @@ class ClubSyncTest : SpaceSyncFixture() {
         // A repeated notice is harmless: the same three spaces, still one club, and no new request, so a member's notice never undoes an
         // owner turning the app's access off.
         val asked = pds.joinRequests.size
-        assertTrue(runBlocking { discovery.notified(club) })
+        assertTrue(runBlocking { discovery.notified(club, Did(bob)) })
         syncClubs()
         assertEquals(3, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
         assertEquals(1, transaction(db) { Clubs.selectAll().count() })
         assertEquals(asked, pds.joinRequests.size)
 
-        // Turning it back on asks again.
-        assertTrue(runBlocking { discovery.notified(club, join = true) })
+        // Only the club itself asks again: a member's join notice is a plain notice, and the owner turning access back on (as the club)
+        // asks.
+        assertTrue(runBlocking { discovery.notified(club, Did(bob), join = true) })
+        assertEquals(asked, pds.joinRequests.size)
+        assertTrue(runBlocking { discovery.notified(club, club, join = true) })
         assertEquals(asked + 1, pds.joinRequests.size)
     }
 
@@ -266,7 +272,7 @@ class ClubSyncTest : SpaceSyncFixture() {
     fun anAccountWhoseHostFailsTheJoinIsntAClub() {
         // A PDS that isn't a group host answers requestJoin some other way: nothing is kept until a notice finds a group.
         pds.joinAnswers[Did(bob)] = "MethodNotImplemented"
-        assertFalse(runBlocking { discovery.notified(Did(bob)) })
+        assertFalse(runBlocking { discovery.notified(Did(bob), Did(bob)) })
         assertTrue(transaction(db) { SpaceSync.selectAll().empty() })
         assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
     }
@@ -275,9 +281,31 @@ class ClubSyncTest : SpaceSyncFixture() {
     fun anInviteOnlyClubIsStillSynced() {
         pds.joinAnswers[club] = "JoinClosed"
         seedClub()
-        assertTrue(runBlocking { discovery.notified(club) })
+        assertTrue(runBlocking { discovery.notified(club, Did(bob)) })
         syncClubs()
         assertEquals("Lone Péak Riders", clubRow()!![Clubs.displayName])
+    }
+
+    @Test
+    fun aHostThatCantBeReachedIsAskedAgainLater() {
+        val offline =
+            ClubJoiner(
+                HttpClient(MockEngine { throw IOException("Connection refused") }),
+                PdsLookup { "http://clubpds.test" },
+                Did(service),
+                key.jwtAlg,
+                key::sign,
+            )
+        val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, offline, clock)
+        assertFalse(runBlocking { discovery.notified(club, Did(bob)) })
+        assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
+    }
+
+    @Test
+    fun withoutASigningKeyANewAccountIsntAClub() {
+        val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "bob.test" }, joiner = null, clock = clock)
+        assertFalse(runBlocking { discovery.notified(Did(bob), Did(bob)) })
+        assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
     }
 
     /** Every club space due now. */

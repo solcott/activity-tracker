@@ -659,7 +659,7 @@ class ClubRepository(
         val switch = joinPolicy != JoinPolicy.APPROVAL
         if (switch) setConfig(club, ConfigRecord(JoinPolicy.APPROVAL))
         try {
-            admitAppView(club, again = true)
+            admitAppView(club)
         } finally {
             if (switch) setConfig(club, ConfigRecord(joinPolicy))
         }
@@ -799,11 +799,16 @@ class ClubRepository(
     private suspend fun setMembersPublic(club: Did, public: Boolean) = setPublicRead(club, spaceOf(club, Nsid.ATGRP_MEMBERS), public)
 
     /**
-     * Tells the AppView of [club], which asks to join it as reader (design D2), then admits that request with `app` and `member`. [again]
-     * asks a club the AppView already knows, as turning its access back on does; otherwise it asks only a club new to it.
+     * Has the AppView ask to join [club] as reader (design D2), then admits that request with `app` and `member`: at creation, and when its
+     * access is turned back on. The notice carries the club's own service auth and asks to join whether or not the AppView knows the club,
+     * since only the club itself has it ask (clubs/club-hosting) and it may already have seen the club's declaration on Jetstream.
      */
-    private suspend fun admitAppView(club: Did, again: Boolean = false) {
-        clients.appView.procedure(NotifyClub.method, NotifyClub.Input(club, join = again.takeIf { it }))
+    private suspend fun admitAppView(club: Did) {
+        val serviceAuth =
+            sessions.call(club) {
+                it.query(GetServiceAuth.method, GetServiceAuth.Params(clients.appViewDid, lxm = NotifyClub.method.nsid)).token
+            }
+        clients.appViewAs(serviceAuth).procedure(NotifyClub.method, NotifyClub.Input(club, join = true))
         val appView = Did(clients.managingApp().substringBefore('#'))
         if (joinRequests(club).any { it.member == appView }) setMembership(club, appView, listOf(ClubRole.APP))
     }
