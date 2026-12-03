@@ -560,7 +560,7 @@ private struct RecordSaveStep: View {
             FormErrorSection(state.error)
             ActivityFormSections(
                 title: state.title, titleHint: nil, details: state.details,
-                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected)),
+                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected), type: state.type.selected),
                 figures: texts.finishSummary(state: state, units: stats.units), gear: state.gear, visibility: state.visibility,
                 enabled: !state.saving
             ) {

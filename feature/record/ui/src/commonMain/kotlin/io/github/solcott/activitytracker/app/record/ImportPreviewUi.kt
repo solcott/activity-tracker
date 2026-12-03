@@ -80,7 +80,10 @@ internal fun ImportForm(state: ImportActivityState, preview: ImportPreview) {
         title = state.title,
         titlePlaceholder = state.defaultTitle?.let(ImportActivityTexts::defaultTitle),
         details = details,
-        sport = ActivityFormSport(LabelText.activityType(state.type.selected)) { ActivityTypePicker(state.type, enabled = !state.saving) },
+        sport =
+            ActivityFormSport(LabelText.activityType(state.type.selected), type = state.type.selected) {
+                ActivityTypePicker(state.type, enabled = !state.saving)
+            },
         map = preview.polyline?.let { line -> { ActivityMap(line, gaps = preview.polylineGaps, highlight = kept, cut = kept != null) } },
         figureFields = state.page?.hero?.takeIf { it.isNotEmpty() }?.let { hero -> { HeroRow(hero) } },
         gear = state.gear,

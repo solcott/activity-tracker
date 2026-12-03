@@ -53,4 +53,8 @@ object ActivityFormTexts {
 
     /** The Photos card's count, "2 of 10 photos". */
     fun photosSummary(fields: ActivityDetailsFields): AppText = DetailsFormTexts.photosCount(fields)
+
+    /** The Dive site strip's line: the site, or "Not named" while it's blank. */
+    fun diveSiteSummary(site: String): AppText =
+        site.trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: AppText.named("activity_form_no_dive_site")
 }

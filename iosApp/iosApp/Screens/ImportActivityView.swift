@@ -315,7 +315,7 @@ struct ImportFormSections: View {
         if let details = state.details {
             ActivityFormSections(
                 title: state.title, titleHint: hint, details: details,
-                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected)) {
+                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected), type: state.type.selected) {
                     ActivityTypeRow(field: state.type, enabled: enabled)
                 },
                 gear: state.gear, visibility: state.addsRecording ? nil : state.visibility, enabled: enabled

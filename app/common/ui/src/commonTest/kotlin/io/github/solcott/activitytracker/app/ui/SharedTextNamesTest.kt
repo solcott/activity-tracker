@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.detail.StreamUnits
 import io.github.solcott.activitytracker.app.detail.ZoneRows
 import io.github.solcott.activitytracker.app.detail.ZoneTime
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
 import io.github.solcott.activitytracker.app.gear.GearTexts
@@ -300,6 +301,8 @@ class SharedTextNamesTest {
                 GearFieldTexts.notAdded(field),
                 DetailsFormTexts.photosCount(ActivityDetailsFields(textFieldStateOf(), null, persistentListOf(), 4, {})),
                 ActivityTextLimits.titleCounter("x".repeat(ActivityTextLimits.TITLE)),
+                ActivityFormTexts.diveSiteSummary(""),
+                ActivityFormTexts.photosTitle,
             )
         assertAllExist(texts)
     }

@@ -26,7 +26,7 @@ struct ManualActivityView: View {
             // The shared activity form (ui/card-pages): the typed figures in its figures card, then Photos and the strips.
             ActivityFormSections(
                 title: state.title, titleHint: nil, details: state.details,
-                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected)) {
+                sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected), type: state.type.selected) {
                     ActivityTypeRow(field: state.type, enabled: enabled)
                 },
                 gear: state.gear, visibility: state.visibility, enabled: enabled

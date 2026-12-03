@@ -87,6 +87,18 @@ class DetailsForm internal constructor() {
     val isChanged: Boolean
         get() = Seed(description.text.toString(), diveSite.text.toString(), media, cardPreview) != seeded
 
+    /** The description changed since [seed]. */
+    val descriptionChanged: Boolean
+        get() = description.text.toString() != seeded.description
+
+    /** The dive site changed since [seed]. */
+    val diveSiteChanged: Boolean
+        get() = diveSite.text.toString() != seeded.diveSite
+
+    /** The photos, or what the feed card shows, changed since [seed]. */
+    val photosChanged: Boolean
+        get() = media != seeded.media || cardPreview != seeded.cardPreview
+
     /** The media in order, for [io.github.solcott.activitytracker.data.activity.ActivityManager.edit]. */
     fun mediaEdits(): List<MediaEdit> = media.map {
         when (it) {

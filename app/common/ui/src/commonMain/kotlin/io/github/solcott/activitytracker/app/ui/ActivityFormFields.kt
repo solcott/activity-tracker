@@ -36,14 +36,12 @@ import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.CardPreviewField
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
-import io.github.solcott.activitytracker.app.edit.DetailsFormTexts
 import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
@@ -54,35 +52,10 @@ import io.github.solcott.activitytracker.composeApp.resources.details_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_description_label
 import io.github.solcott.activitytracker.composeApp.resources.details_description_placeholder
 import io.github.solcott.activitytracker.composeApp.resources.details_dive_site_label
-import io.github.solcott.activitytracker.composeApp.resources.details_photos_heading
-import io.github.solcott.activitytracker.composeApp.resources.details_preparing_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo
-import io.github.solcott.activitytracker.composeApp.resources.details_title_label
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * What an athlete writes about an activity on Edit activity, until it moves onto [ActivityForm] (DESIGN.md "Activity form"): its [title]
- * (blank saves as [titlePlaceholder]), then [fields]' dive site, description and photos, each compressed here ([compressPhoto]) as it's
- * picked. Its dive site and photos are the shared [DiveSiteField] and [PhotoTilesRow].
- */
-@Composable
-fun ActivityDetailsForm(
-    title: TextFieldState,
-    titlePlaceholder: String?,
-    fields: ActivityDetailsFields,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = titlePlaceholder, enabled = enabled)
-        fields.diveSite?.let { DiveSiteField(it, enabled = enabled) }
-        ActivityDescriptionField(fields.description, enabled = enabled)
-        PhotoGrid(fields, enabled)
-        fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
-    }
-}
 
 /** What the activity's feed card shows (feed/feed-cards): automatic, or a preview the activity has something for. */
 @Composable
@@ -151,27 +124,6 @@ fun ActivityDescriptionField(state: TextFieldState, modifier: Modifier = Modifie
     )
 }
 
-/** The photos, each with a remove button, and a tile to pick more. */
-@Composable
-private fun PhotoGrid(fields: ActivityDetailsFields, enabled: Boolean, modifier: Modifier = Modifier) {
-    val remaining = fields.maxMedia - fields.media.size
-    val picks = rememberPhotoPicks(remaining) { fields.eventSink(DetailsEvent.PhotosPicked(it)) }
-    val preparing = picks.preparing
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.details_photos_heading), inset = 0.dp) {
-            Text(
-                DetailsFormTexts.photosCount(fields).string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        PhotoTilesRow(fields, picks, enabled, wraps = true)
-        if (preparing) {
-            Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
 /** A dive's site on an activity form, as one line with the location icon leading. */
 @Composable
 fun DiveSiteField(site: TextFieldState, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -233,15 +185,7 @@ internal fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean)
     RemovablePhotoTile(stringResource(Res.string.details_remove_photo), onRemove, enabled = enabled) {
         // Previews and screenshots draw the tile alone: a picked photo decodes off the main thread, after the frame is taken.
         if (LocalInspectionMode.current) return@RemovablePhotoTile
-        val model: Any =
-            when (media) {
-                is EditMedia.Existing ->
-                    when (val item = media.item) {
-                        is MediaItem.Photo -> item.url
-                    }
-                is EditMedia.Picked -> remember(media) { media.photo.bytes.toByteArray() }
-            }
-        AsyncImage(model, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        AsyncImage(photoModel(media), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
@@ -298,6 +242,29 @@ fun AddPhotosTile(
         }
     }
 }
+
+/** A small square of [media] for a strip's line, decorative: the strip says how many. */
+@Composable
+internal fun PhotoThumbnail(media: EditMedia, modifier: Modifier = Modifier) {
+    Box(modifier.size(THUMBNAIL_SIZE).clip(THUMBNAIL_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        if (LocalInspectionMode.current) return@Box
+        AsyncImage(photoModel(media), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+/** What Coil loads for [media]: a saved photo's URL, or a picked one's bytes. */
+@Composable
+private fun photoModel(media: EditMedia): Any =
+    when (media) {
+        is EditMedia.Existing ->
+            when (val item = media.item) {
+                is MediaItem.Photo -> item.url
+            }
+        is EditMedia.Picked -> remember(media) { media.photo.bytes.toByteArray() }
+    }
+
+private val THUMBNAIL_SIZE = 28.dp
+private val THUMBNAIL_SHAPE = RoundedCornerShape(4.dp)
 
 /** The side of a form's photo tiles. */
 val PHOTO_TILE_SIZE = 96.dp

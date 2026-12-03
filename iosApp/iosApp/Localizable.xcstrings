@@ -738,6 +738,17 @@
         }
       }
     },
+    "activity_form_no_dive_site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not named"
+          }
+        }
+      }
+    },
     "activity_form_sport" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1134,13 +1145,46 @@
         }
       }
     },
+    "add_people_no_match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No followers match “%1$@”"
+          }
+        }
+      }
+    },
     "add_people_notice" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "People you add can see this activity's start time, route and speed, even where you've hidden them, so they can save their own copy."
+            "value" : "People you add can see this activity's start time, route and speed."
+          }
+        }
+      }
+    },
+    "add_people_notice_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They see them even where you've hidden them, so they can save their own copy."
+          }
+        }
+      }
+    },
+    "add_people_on_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this activity"
           }
         }
       }
@@ -1163,6 +1207,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
+          }
+        }
+      }
+    },
+    "add_people_search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search your followers"
           }
         }
       }
@@ -3675,6 +3730,17 @@
         }
       }
     },
+    "combine_ends_before" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends %1$@ before this one starts"
+          }
+        }
+      }
+    },
     "combine_explained" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3682,6 +3748,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pick another recording of this activity, from a second device or after a break. Your feed then shows them as one activity, and each stays viewable on its own."
+          }
+        }
+      }
+    },
+    "combine_explained_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show another recording of this activity as one with it."
           }
         }
       }
@@ -3697,6 +3774,28 @@
         }
       }
     },
+    "combine_overlaps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlaps %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "combine_pick_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combine"
+          }
+        }
+      }
+    },
     "combine_row" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3704,6 +3803,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "combine_starts_after" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts %1$@ after this one ends"
           }
         }
       }
@@ -7679,6 +7789,17 @@
         }
       }
     },
+    "edit_about_it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About it"
+          }
+        }
+      }
+    },
     "edit_activity_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7686,6 +7807,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit activity"
+          }
+        }
+      }
+    },
+    "edit_audience_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The activity"
+          }
+        }
+      }
+    },
+    "edit_audience_capped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wider than the activity"
+          }
+        }
+      }
+    },
+    "edit_change_dive_site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive site"
+          }
+        }
+      }
+    },
+    "edit_change_gear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gear"
+          }
+        }
+      }
+    },
+    "edit_change_leaderboards" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaderboards"
+          }
+        }
+      }
+    },
+    "edit_change_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "edit_change_sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        }
+      }
+    },
+    "edit_change_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
+    "edit_change_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who sees it"
+          }
+        }
+      }
+    },
+    "edit_changes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ change"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ changes"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -7763,6 +8016,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "For a group ride or a stretch in a car. The activity keeps its segment efforts. No one else sees this choice."
+          }
+        }
+      }
+    },
+    "edit_no_changes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No changes"
+          }
+        }
+      }
+    },
+    "edit_nothing_to_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to save yet"
+          }
+        }
+      }
+    },
+    "edit_people_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one added"
+          }
+        }
+      }
+    },
+    "edit_preview_followers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As followers see it"
+          }
+        }
+      }
+    },
+    "edit_preview_mutuals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As mutuals see it"
+          }
+        }
+      }
+    },
+    "edit_preview_public" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As everyone sees it"
+          }
+        }
+      }
+    },
+    "edit_preview_self" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As only you see it"
           }
         }
       }
@@ -8148,6 +8478,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weight (lb)"
+          }
+        }
+      }
+    },
+    "edit_recordings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ recording"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ recordings"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "edit_row_combine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combine"
+          }
+        }
+      }
+    },
+    "edit_row_people" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
+    "edit_row_trim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trim"
+          }
+        }
+      }
+    },
+    "edit_save_first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save your changes first"
+          }
+        }
+      }
+    },
+    "edit_the_recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recording"
           }
         }
       }
@@ -32044,6 +32462,17 @@
         }
       }
     },
+    "trim_before_after" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
     "trim_confirm_both" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32106,6 +32535,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing cut"
+          }
+        }
+      }
+    },
+    "trim_cut_summary_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "trim_cut_summary_effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your %1$@ effort"
+          }
+        }
+      }
+    },
+    "trim_cut_summary_efforts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ segment effort"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ segment efforts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trim_cut_summary_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes %1$@"
+          }
+        }
+      }
+    },
+    "trim_cut_summary_with" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@"
           }
         }
       }

@@ -23,13 +23,14 @@ internal constructor(
     private val chosen: MutableState<ActivityType>,
     private val quickTypes: ImmutableList<ActivityType>,
     private val usage: SportUsage,
+    private val dives: DiveTypes,
 ) {
     val selected: ActivityType
         get() = chosen.value
 
     /** What the picker shows. */
     val field: ActivityTypeField
-        get() = ActivityTypeField(selected, quickTypes, ::onEvent, usage)
+        get() = ActivityTypeField(selected, quickTypes, ::onEvent, usage, dives)
 
     fun select(type: ActivityType) {
         chosen.value = type
@@ -48,12 +49,12 @@ internal constructor(
  */
 @Inject
 class ActivityTypeChoices(private val recentTypes: RecentActivityTypes) {
-    /** Starts at [initial]. [outdoorOnly] leaves types that can't use GPS out of the quick row. */
+    /** Starts at [initial]. [outdoorOnly] leaves types that can't use GPS out of the quick row; [dives] narrows the types offered. */
     @Composable
-    fun produce(initial: ActivityType, outdoorOnly: Boolean = false): ActivityTypeChoice {
+    fun produce(initial: ActivityType, outdoorOnly: Boolean = false, dives: DiveTypes = DiveTypes.Any): ActivityTypeChoice {
         val chosen = rememberSaveable(stateSaver = ActivityTypeSaver) { mutableStateOf(initial) }
         val quickTypes = quickActivityTypes(recentTypes, outdoorOnly)
         val usage by recentTypes.usage.collectAsState(SportUsage.None)
-        return remember(chosen, quickTypes, usage) { ActivityTypeChoice(chosen, quickTypes, usage) }
+        return remember(chosen, quickTypes, usage, dives) { ActivityTypeChoice(chosen, quickTypes, usage, dives) }
     }
 }

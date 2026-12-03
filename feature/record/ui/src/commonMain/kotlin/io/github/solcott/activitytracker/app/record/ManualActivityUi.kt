@@ -50,7 +50,7 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
                 titlePlaceholder = null,
                 details = state.details,
                 sport =
-                    ActivityFormSport(LabelText.activityType(state.type.selected)) {
+                    ActivityFormSport(LabelText.activityType(state.type.selected), type = state.type.selected) {
                         ActivityTypePicker(state.type, enabled = !state.saving)
                     },
                 gear = state.gear,

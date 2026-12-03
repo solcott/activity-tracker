@@ -233,7 +233,7 @@ internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
                 title = state.title,
                 titlePlaceholder = null,
                 details = state.details,
-                sport = ActivityFormSport(LabelText.activityType(state.type.selected), locked = true),
+                sport = ActivityFormSport(LabelText.activityType(state.type.selected), locked = true, type = state.type.selected),
                 figures = RecordTexts.finishSummary(state, units).toImmutableList(),
                 map =
                     state.route?.let { route ->

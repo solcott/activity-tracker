@@ -91,7 +91,7 @@ object VisibilityTexts {
      * Only me for an unknown tier. The profile's About card and edit profile's detail strips show it.
      */
     fun mark(visibility: String): AppText =
-        if (Visibility.known(visibility) == Visibility.PUBLIC) {
+        if (isPublic(visibility)) {
             AppText.named("visibility_public")
         } else {
             badge(visibility) ?: AppText.named("activity_visibility_badge_self")
@@ -103,6 +103,9 @@ object VisibilityTexts {
      */
     val marks: List<AppText>
         get() = Visibility.all.map(::mark)
+
+    /** Whether [visibility] is Public, which [mark] draws beside a globe rather than a lock. */
+    fun isPublic(visibility: String): Boolean = Visibility.known(visibility) == Visibility.PUBLIC
 
     /** What a screen reader says for [mark] ("Visible to: Public"). */
     fun markDescription(visibility: String): AppText = AppText.named("activity_visibility_badge_description", mark(visibility))

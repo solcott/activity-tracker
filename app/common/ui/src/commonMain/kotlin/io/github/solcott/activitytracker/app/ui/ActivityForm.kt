@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +35,10 @@ import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.details_dive_site_label
 import io.github.solcott.activitytracker.composeApp.resources.details_preparing_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_title_label
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -50,6 +53,7 @@ object ActivityFormTags {
     const val TITLE = "activity_form_title"
     const val GEAR = "activity_form_gear"
     const val VISIBILITY = "activity_form_visibility"
+    const val DIVE_SITE = "activity_form_dive_site"
 }
 
 /**
@@ -57,11 +61,18 @@ object ActivityFormTags {
  * picker, since the type picker belongs to the feature that offers it). [locked] shows the line without opening, as on a recording, whose
  * sport is fixed once it starts.
  */
-@Immutable class ActivityFormSport(val summary: AppText, val locked: Boolean = false, val content: @Composable ColumnScope.() -> Unit = {})
+@Immutable
+class ActivityFormSport(
+    val summary: AppText,
+    val locked: Boolean = false,
+    /** The sport chosen, whose icon marks the strip. */
+    val type: ActivityType? = null,
+    val content: @Composable ColumnScope.() -> Unit = {},
+)
 
 /**
  * One activity form for the ways an activity comes in (DESIGN.md "Activity form"; ui/card-pages): the Save step after a recording, Manual
- * activity and a single-file import. Edit activity still lays out [ActivityDetailsForm] until it is redesigned onto this one. In order:
+ * activity and a single-file import. Edit activity groups the same strips (its parts, `ActivityForm*Strip`) by what they change. In order:
  * 1. a card of the activity's [map] over its [figures] (figures only when it has no route);
  * 2. Photos, from [details], with Add up to the activity's limit;
  * 3. strips for the [sport], the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]),
@@ -96,16 +107,28 @@ fun ActivityForm(
             open = if (open == strip) null else strip
         }
         AppStripCard {
-            sport?.let { SportStrip(it, open == ActivityFormTags.SPORT) { toggle(ActivityFormTags.SPORT) } }
+            sport?.let { ActivityFormSportStrip(it, open == ActivityFormTags.SPORT, onToggle = { toggle(ActivityFormTags.SPORT) }) }
             if (sport != null) AppStripDivider()
-            TitleStrip(title, titlePlaceholder, details, open == ActivityFormTags.TITLE, enabled) { toggle(ActivityFormTags.TITLE) }
+            ActivityFormTitleStrip(
+                title,
+                titlePlaceholder,
+                details,
+                open == ActivityFormTags.TITLE,
+                enabled,
+                onToggle = { toggle(ActivityFormTags.TITLE) },
+            )
             gear?.let {
                 AppStripDivider()
-                GearStrip(it, enabled)
+                ActivityFormGearStrip(it, enabled)
             }
             visibility?.let {
                 AppStripDivider()
-                VisibilityStrip(it, open == ActivityFormTags.VISIBILITY, enabled) { toggle(ActivityFormTags.VISIBILITY) }
+                ActivityFormVisibilityStrip(
+                    it,
+                    open == ActivityFormTags.VISIBILITY,
+                    enabled,
+                    onToggle = { toggle(ActivityFormTags.VISIBILITY) },
+                )
             }
         }
     }
@@ -153,26 +176,36 @@ private fun PhotosCard(fields: ActivityDetailsFields, enabled: Boolean) {
     }
 }
 
+/** The form's Sport strip: [sport]'s choice on its line, opening to the host's picker unless it's locked. */
 @Composable
-private fun SportStrip(sport: ActivityFormSport, isOpen: Boolean, onToggle: () -> Unit) {
+fun ActivityFormSportStrip(sport: ActivityFormSport, isOpen: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     AppSummaryStrip(
         ActivityFormTexts.sportTitle.string(),
         sport.summary.string(),
         isOpen = isOpen && !sport.locked,
         onToggle = { if (!sport.locked) onToggle() },
+        modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormTags.SPORT),
+        trailing =
+            sport.type?.let { type -> { ActivityTypeIcon(type, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
         content = if (sport.locked) null else sport.content,
     )
 }
 
+/**
+ * The form's Title strip: the title and, with [fields], the description and the card's preview, and the dive site unless [withDiveSite] is
+ * off (Edit gives it a strip of its own, [ActivityFormDiveSiteStrip]).
+ */
 @Composable
-private fun TitleStrip(
+fun ActivityFormTitleStrip(
     title: TextFieldState,
     placeholder: AppText?,
     fields: ActivityDetailsFields?,
     isOpen: Boolean,
     enabled: Boolean,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    withDiveSite: Boolean = true,
 ) {
     val placeholderText = placeholder?.string()
     val summary =
@@ -183,37 +216,47 @@ private fun TitleStrip(
         summary.string(),
         isOpen = isOpen,
         onToggle = onToggle,
+        modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormTags.TITLE),
     ) {
         ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = placeholderText, enabled = enabled)
         if (fields == null) return@AppSummaryStrip
         ActivityDescriptionField(fields.description, enabled = enabled)
-        fields.diveSite?.let { DiveSiteField(it, enabled = enabled) }
+        if (withDiveSite) fields.diveSite?.let { DiveSiteField(it, enabled = enabled) }
         fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
     }
 }
 
 /** Gear opens the athlete's items in a sheet rather than in place: a long list of checkboxes would push the rest of the form away. */
 @Composable
-private fun GearStrip(field: GearField, enabled: Boolean) {
+fun ActivityFormGearStrip(field: GearField, enabled: Boolean, modifier: Modifier = Modifier) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     AppSummaryStrip(
         ActivityFormTexts.gearTitle.string(),
         GearFieldTexts.summary(field).string(),
         isOpen = choosing,
         onToggle = { if (enabled) choosing = true },
+        modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormTags.GEAR),
     )
     if (choosing) GearSheet(field, onDismiss = { choosing = false })
 }
 
+/** The form's Who sees it strip: the audience, then each detail category's, and the cap's note. */
 @Composable
-private fun VisibilityStrip(fields: VisibilityFields, isOpen: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+fun ActivityFormVisibilityStrip(
+    fields: VisibilityFields,
+    isOpen: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AppSummaryStrip(
         ActivityFormTexts.visibilityTitle.string(),
         ActivityFormTexts.visibilitySummary(fields).string(),
         isOpen = isOpen,
         onToggle = onToggle,
+        modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormTags.VISIBILITY),
     ) {
         VisibilityPicker(
@@ -231,5 +274,59 @@ private fun VisibilityStrip(fields: VisibilityFields, isOpen: Boolean, enabled: 
         )
     }
 }
+
+/**
+ * Photos as a strip, for a form that groups its strips (Edit activity): the count on its line ("3 of 10") with the first few photos
+ * trailing, opening to the tiles with Add.
+ */
+@Composable
+fun ActivityFormPhotosStrip(
+    fields: ActivityDetailsFields,
+    isOpen: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val picks = rememberPhotoPicks(fields.maxMedia - fields.media.size) { fields.eventSink(DetailsEvent.PhotosPicked(it)) }
+    AppSummaryStrip(
+        ActivityFormTexts.photosTitle.string(),
+        ActivityFormTexts.photosSummary(fields).string(),
+        isOpen = isOpen,
+        onToggle = onToggle,
+        modifier = modifier,
+        rowModifier = Modifier.testTag(ActivityFormTags.PHOTOS),
+        trailing =
+            if (fields.media.isEmpty() || isOpen) null
+            else {
+                { fields.media.take(STRIP_THUMBNAILS).forEach { PhotoThumbnail(it) } }
+            },
+    ) {
+        PhotoTilesRow(fields, picks, enabled, addModifier = Modifier.testTag(ActivityFormTags.ADD_PHOTOS))
+        if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A dive's site as a strip of its own: the name on its line, opening to the field. */
+@Composable
+fun ActivityFormDiveSiteStrip(
+    site: TextFieldState,
+    isOpen: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AppSummaryStrip(
+        stringResource(Res.string.details_dive_site_label),
+        ActivityFormTexts.diveSiteSummary(site.text.toString()).string(),
+        isOpen = isOpen,
+        onToggle = onToggle,
+        modifier = modifier,
+        rowModifier = Modifier.testTag(ActivityFormTags.DIVE_SITE),
+    ) {
+        DiveSiteField(site, enabled = enabled)
+    }
+}
+
+private const val STRIP_THUMBNAILS = 3
 
 private val CARD_GAP = 12.dp

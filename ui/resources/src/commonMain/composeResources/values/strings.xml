@@ -91,9 +91,13 @@
     <string name="accept_invite_joining">Joining…</string>
     <string name="accept_invite_decline">Decline</string>
     <string name="add_people_title">Add people</string>
-    <string name="add_people_notice">People you add can see this activity's start time, route and speed, even where you've hidden them, so they can save their own copy.</string>
+    <string name="add_people_notice">People you add can see this activity's start time, route and speed.</string>
+    <string name="add_people_notice_more">They see them even where you've hidden them, so they can save their own copy.</string>
     <string name="add_people_added">Added</string>
     <string name="add_people_followers">Your followers</string>
+    <string name="add_people_on_activity">On this activity</string>
+    <string name="add_people_search">Search your followers</string>
+    <string name="add_people_no_match">No followers match “%1$s”</string>
     <string name="add_people_pending">Pending</string>
     <string name="add_people_joined">Joined</string>
     <string name="add_people_add">Add</string>
@@ -1952,6 +1956,7 @@
     <string name="activity_form_visibility">Who sees it</string>
     <string name="activity_form_untitled">No title</string>
     <string name="activity_form_no_description">No description</string>
+    <string name="activity_form_no_dive_site">Not named</string>
     <string name="activity_form_line">%1$s · %2$s</string>
     <plurals name="activity_form_narrower">
         <item quantity="one">%1$d detail narrower</item>
@@ -1975,6 +1980,36 @@
     <string name="edit_discard_title">Discard your changes?</string>
     <string name="edit_leaderboard_exclusion">Leave out of segment leaderboards</string>
     <string name="edit_leaderboard_exclusion_help">For a group ride or a stretch in a car. The activity keeps its segment efforts. No one else sees this choice.</string>
+    <string name="edit_change_sport">Sport</string>
+    <string name="edit_change_title">Title</string>
+    <string name="edit_change_photos">Photos</string>
+    <string name="edit_change_gear">Gear</string>
+    <string name="edit_change_dive_site">Dive site</string>
+    <string name="edit_change_visibility">Who sees it</string>
+    <string name="edit_change_leaderboards">Leaderboards</string>
+    <plurals name="edit_changes">
+        <item quantity="one">%1$d change</item>
+        <item quantity="other">%1$d changes</item>
+    </plurals>
+    <string name="edit_no_changes">No changes</string>
+    <string name="edit_nothing_to_save">Nothing to save yet</string>
+    <string name="edit_about_it">About it</string>
+    <string name="edit_the_recording">The recording</string>
+    <string name="edit_audience_activity">The activity</string>
+    <string name="edit_audience_capped">Wider than the activity</string>
+    <string name="edit_row_trim">Trim</string>
+    <string name="edit_row_combine">Combine</string>
+    <string name="edit_row_people">People</string>
+    <string name="edit_save_first">Save your changes first</string>
+    <plurals name="edit_recordings">
+        <item quantity="one">%1$d recording</item>
+        <item quantity="other">%1$d recordings</item>
+    </plurals>
+    <string name="edit_people_none">No one added</string>
+    <string name="edit_preview_public">As everyone sees it</string>
+    <string name="edit_preview_followers">As followers see it</string>
+    <string name="edit_preview_mutuals">As mutuals see it</string>
+    <string name="edit_preview_self">As only you see it</string>
     <string name="edit_discard_message">What you changed here won't be saved.</string>
     <string name="edit_discard">Discard</string>
     <string name="import_dives_details_hint">To add a description or photos to an activity, open it once it's imported and choose Edit.</string>
@@ -2558,7 +2593,12 @@
     <string name="split_activity_title">Split this activity?</string>
     <string name="split_activity_message">The combined activity is deleted, with its likes and comments. Each recording it was built from stays as an activity of its own.</string>
     <string name="combine_title">Combine with</string>
+    <string name="combine_explained_line">Show another recording of this activity as one with it.</string>
+    <string name="combine_pick_action">Combine</string>
     <string name="combine_explained">Pick another recording of this activity, from a second device or after a break. Your feed then shows them as one activity, and each stays viewable on its own.</string>
+    <string name="combine_overlaps">Overlaps %1$s to %2$s</string>
+    <string name="combine_starts_after">Starts %1$s after this one ends</string>
+    <string name="combine_ends_before">Ends %1$s before this one starts</string>
     <string name="combine_none">No other activities within 12 hours of this one.</string>
     <string name="combine_row">%1$s · %2$s</string>
     <!-- A suggested activity: its title, then when it started and how long it lasted in parentheses. -->
@@ -3411,6 +3451,15 @@
     <string name="trim_cut_time">Cuts %1$s</string>
     <string name="trim_cut_distance">Cuts %1$s · %2$s</string>
     <string name="trim_cut_none">Nothing cut</string>
+    <string name="trim_cut_summary_time">Removes %1$s</string>
+    <string name="trim_cut_summary_distance">Removes %1$s · %2$s</string>
+    <string name="trim_cut_summary_with">%1$s and %2$s</string>
+    <string name="trim_cut_summary_effort">your %1$s effort</string>
+    <plurals name="trim_cut_summary_efforts">
+        <item quantity="one">%1$d segment effort</item>
+        <item quantity="other">%1$d segment efforts</item>
+    </plurals>
+    <string name="trim_before_after">%1$s → %2$s</string>
     <string name="trim_was">was %1$s</string>
     <string name="trim_total_gain">Elevation gain</string>
     <string name="trim_effort_removed">Your effort on %1$s will be removed.</string>

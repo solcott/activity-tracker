@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -22,9 +23,21 @@ data class ActivityTypeField(
     val eventSink: (ActivityTypeEvent) -> Unit = {},
     /** How often the athlete tracked each type lately, which orders [groups]. */
     val usage: SportUsage = SportUsage.None,
+    /** Which dive types are offered: Edit keeps a dive a dive and never makes anything else one. */
+    val dives: DiveTypes = DiveTypes.Any,
 ) {
+    /** Whether the picker offers [type] at all, by [dives]. */
+    fun offers(type: ActivityType): Boolean =
+        when (dives) {
+            DiveTypes.Any -> true
+            DiveTypes.Only -> type.sport == Sport.DIVE
+            DiveTypes.None -> type.sport != Sport.DIVE
+        }
+
     /** The quick row as the picker offers it: [outdoorOnly] leaves out types that can't use GPS, for recording. */
-    fun offeredQuickTypes(outdoorOnly: Boolean): List<ActivityType> = quickTypes.filter { !(outdoorOnly && SportCatalog.isIndoor(it)) }
+    fun offeredQuickTypes(outdoorOnly: Boolean): List<ActivityType> = quickTypes.filter {
+        offers(it) && !(outdoorOnly && SportCatalog.isIndoor(it))
+    }
 
     /**
      * The few chips Record's Ready step offers ([count], most recent first, [outdoorOnly] as for [offeredQuickTypes]), with the full picker
@@ -37,14 +50,26 @@ data class ActivityTypeField(
 
     /** The categories the picker lists, the athlete's most tracked first, with the types [matches] keeps ([SportTypeGroups.matching]). */
     fun groups(outdoorOnly: Boolean, matches: (ActivityType) -> Boolean): ImmutableList<SportTypeGroup> =
-        SportTypeGroups.matching(outdoorOnly, usage, matches)
+        SportTypeGroups.matching(outdoorOnly, usage) { offers(it) && matches(it) }
 
     /** [groups] for [query] ([SportTypeSearch.matches], the labels read by [source]): every type while nothing is typed. */
     fun groups(query: String, source: TextSource, outdoorOnly: Boolean): ImmutableList<SportTypeGroup> =
-        SportTypeGroups.matching(query, source, outdoorOnly, usage)
+        groups(outdoorOnly) { SportTypeSearch.matches(it, query, source) }
 }
 
 private const val RECENT_CHOICES = 4
+
+/** Which dive types a type picker offers ([ActivityTypeField.dives]). */
+enum class DiveTypes {
+    /** Every type, dives among them. */
+    Any,
+
+    /** Dive types alone. */
+    Only,
+
+    /** Every type but dives. */
+    None,
+}
 
 sealed interface ActivityTypeEvent {
     data class Select(val type: ActivityType) : ActivityTypeEvent

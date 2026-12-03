@@ -4,13 +4,15 @@ import SwiftUI
 /// passes `locked`, since its sport is fixed once it starts, and the line then opens nothing.
 struct ActivityFormSport<Picker: View> {
     let summary: any AppText
+    /// The sport chosen, whose icon marks the strip.
+    var type: KotlinActivityType?
     var locked = false
     @ViewBuilder let picker: () -> Picker
 }
 
 extension ActivityFormSport where Picker == EmptyView {
-    init(summary: any AppText) {
-        self.init(summary: summary, locked: true) { EmptyView() }
+    init(summary: any AppText, type: KotlinActivityType? = nil) {
+        self.init(summary: summary, type: type, locked: true) { EmptyView() }
     }
 }
 
@@ -39,11 +41,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
     @ViewBuilder let map: () -> Map
     @ViewBuilder let more: () -> More
 
-    @State private var titleModel: TextFieldModel
-    @State private var aboutModel: TextFieldModel?
-    @State private var diveSite: TextFieldModel?
     @State private var open: Strip?
-    @State private var choosingGear = false
 
     private enum Strip { case sport, title, visibility }
 
@@ -62,9 +60,6 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
         self.enabled = enabled
         self.map = map
         self.more = more
-        _titleModel = State(initialValue: TextFieldModel(title))
-        _aboutModel = State(initialValue: details.map { TextFieldModel($0.about) })
-        _diveSite = State(initialValue: details?.diveSite.map { TextFieldModel($0) })
     }
 
     var body: some View {
@@ -86,88 +81,14 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
             ActivityPhotosSection(fields: details, enabled: enabled)
         }
         Section {
-            if let sport { sportStrip(sport) }
-            titleStrip
-            if let gear { gearStrip(gear) }
-            if let visibility { visibilityStrip(visibility) }
+            if let sport { ActivityFormSportStrip(sport: sport, isOpen: binding(.sport), enabled: enabled) }
+            ActivityFormTitleStrip(title: title, titleHint: titleHint, details: details, isOpen: binding(.title), enabled: enabled)
+            if let gear { ActivityFormGearStrip(gear: gear, enabled: enabled) }
+            if let visibility { ActivityFormVisibilityStrip(fields: visibility, isOpen: binding(.visibility), enabled: enabled) }
         }
         .stripMotion(open)
         if More.self != EmptyView.self {
             Section { more() }.disabled(!enabled)
-        }
-    }
-
-    @ViewBuilder private func sportStrip(_ sport: ActivityFormSport<SportPicker>) -> some View {
-        let label = StripLabel(Text(ActivityFormTexts.shared.sportTitle), summary: Text(sport.summary))
-        if sport.locked {
-            label.accessibilityElement(children: .combine)
-        } else {
-            DisclosureGroup(isExpanded: binding(.sport)) {
-                sport.picker().disabled(!enabled)
-            } label: {
-                label
-            }
-        }
-    }
-
-    private var titleStrip: some View {
-        DisclosureGroup(isExpanded: binding(.title)) {
-            ActivityTitleField(label: .detailsTitleLabel, model: titleModel, state: title, hint: titleHint.map { Text($0) })
-            if let details, let aboutModel {
-                AppTextField(
-                    label: .detailsDescriptionLabel, model: aboutModel, state: details.about, layout: .multiline,
-                    hint: Text(.detailsDescriptionPlaceholder),
-                    supportingText: ActivityTextLimits.shared.descriptionCounter(text: aboutModel.text).map { AppStrings.string($0) },
-                    isError: !ActivityTextLimits.shared.descriptionFits(text: aboutModel.text))
-                if let diveSite, let site = details.diveSite {
-                    AppTextField(label: .detailsDiveSiteLabel, model: diveSite, state: site, layout: .row)
-                }
-            }
-        } label: {
-            StripLabel(
-                Text(aboutModel == nil ? ActivityFormTexts.shared.titleOnlyTitle : ActivityFormTexts.shared.titleTitle),
-                summary: Text(titleSummary))
-        }
-        .disabled(!enabled)
-    }
-
-    /// The title strip's line: the title and the description's first line, or the title alone in a form with no description.
-    private var titleSummary: any AppText {
-        if let aboutModel {
-            ActivityFormTexts.shared.titleSummary(title: titleModel.text, placeholder: titleHint, description: aboutModel.text)
-        } else {
-            ActivityFormTexts.shared.titleSummary(title: titleModel.text, placeholder: titleHint)
-        }
-    }
-
-    private func gearStrip(_ gear: GearField) -> some View {
-        Button {
-            choosingGear = true
-        } label: {
-            HStack(spacing: 8) {
-                StripLabel(Text(ActivityFormTexts.shared.gearTitle), summary: Text(GearFieldTexts.shared.summary(field: gear)))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                DisclosureMark()
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .sheet(isPresented: $choosingGear) {
-            GearFieldSheet(field: gear)
-        }
-    }
-
-    private func visibilityStrip(_ fields: VisibilityFields) -> some View {
-        let rows = VisibilityRows(fields: fields)
-        return DisclosureGroup(isExpanded: binding(.visibility)) {
-            let label = String(localized: .activityVisibilityHeading)
-            rows.activityPicker(Text(verbatim: label), name: label).disabled(!(enabled && fields.canChoose))
-            rows.categoryPickers.disabled(!enabled)
-            Text(VisibilityTexts.shared.activityNote(fields: fields)).font(.footnote).foregroundStyle(.secondary)
-        } label: {
-            StripLabel(
-                Text(ActivityFormTexts.shared.visibilityTitle), summary: Text(ActivityFormTexts.shared.visibilitySummary(fields: fields)))
         }
     }
 
@@ -184,5 +105,196 @@ extension ActivityFormSections where Map == EmptyView, More == EmptyView {
         self.init(
             title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, gear: gear, visibility: visibility,
             enabled: enabled, map: { EmptyView() }, more: { EmptyView() })
+    }
+}
+
+/// The form's Sport strip (the shared `ActivityFormSportStrip`): the sport chosen on its line, opening to the page's picker unless the
+/// sport is locked.
+struct ActivityFormSportStrip<Picker: View>: View {
+    let sport: ActivityFormSport<Picker>
+    @Binding var isOpen: Bool
+    var enabled = true
+
+    var body: some View {
+        let label = StripLabel(Text(ActivityFormTexts.shared.sportTitle), summary: Text(sport.summary)) {
+            if let type = sport.type { SportIcon(type).foregroundStyle(.secondary).accessibilityHidden(true) }
+        }
+        if sport.locked {
+            label.accessibilityElement(children: .combine)
+        } else {
+            DisclosureGroup(isExpanded: $isOpen) {
+                sport.picker().disabled(!enabled)
+            } label: {
+                label
+            }
+        }
+    }
+}
+
+/// The form's Title strip (the shared `ActivityFormTitleStrip`): the title and, with `details`, the description, the dive site unless
+/// `withDiveSite` is off (Edit gives it a strip of its own, `ActivityFormDiveSiteStrip`) and the card's preview. Its line is the title
+/// and the description's first line, or the title alone in a form with no description. Its fields follow their Kotlin states.
+struct ActivityFormTitleStrip: View {
+    let title: KotlinTextFieldState
+    /// What a blank title saves as, shown while it is blank: the activity's type.
+    let titleHint: (any AppText)?
+    let details: ActivityDetailsFields?
+    @Binding var isOpen: Bool
+    var enabled = true
+    var withDiveSite = true
+
+    @State private var titleModel: TextFieldModel
+    @State private var aboutModel: TextFieldModel?
+    @State private var diveSite: TextFieldModel?
+
+    init(
+        title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, isOpen: Binding<Bool>,
+        enabled: Bool = true,
+        withDiveSite: Bool = true
+    ) {
+        self.title = title
+        self.titleHint = titleHint
+        self.details = details
+        _isOpen = isOpen
+        self.enabled = enabled
+        self.withDiveSite = withDiveSite
+        _titleModel = State(initialValue: TextFieldModel(title))
+        _aboutModel = State(initialValue: details.map { TextFieldModel($0.about) })
+        _diveSite = State(initialValue: withDiveSite ? details?.diveSite.map { TextFieldModel($0) } : nil)
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isOpen) {
+            ActivityTitleField(label: .detailsTitleLabel, model: titleModel, state: title, hint: titleHint.map { Text($0) })
+            if let details, let aboutModel {
+                AppTextField(
+                    label: .detailsDescriptionLabel, model: aboutModel, state: details.about, layout: .multiline,
+                    hint: Text(.detailsDescriptionPlaceholder),
+                    supportingText: ActivityTextLimits.shared.descriptionCounter(text: aboutModel.text).map { AppStrings.string($0) },
+                    isError: !ActivityTextLimits.shared.descriptionFits(text: aboutModel.text))
+                if let diveSite, let site = details.diveSite {
+                    AppTextField(label: .detailsDiveSiteLabel, model: diveSite, state: site, layout: .row)
+                }
+                if let preview = details.cardPreview {
+                    CardPreviewRow(field: preview, send: { details.eventSink($0) })
+                }
+            }
+        } label: {
+            StripLabel(
+                Text(aboutModel == nil ? ActivityFormTexts.shared.titleOnlyTitle : ActivityFormTexts.shared.titleTitle),
+                summary: Text(summary))
+        }
+        .disabled(!enabled)
+    }
+
+    private var summary: any AppText {
+        if let aboutModel {
+            ActivityFormTexts.shared.titleSummary(title: titleModel.text, placeholder: titleHint, description: aboutModel.text)
+        } else {
+            ActivityFormTexts.shared.titleSummary(title: titleModel.text, placeholder: titleHint)
+        }
+    }
+}
+
+/// The form's Gear strip (the shared `ActivityFormGearStrip`): the items chosen on its line, opening the athlete's items in a sheet
+/// rather than in place, since a long list of checkboxes would push the rest of the form away.
+struct ActivityFormGearStrip: View {
+    let gear: GearField
+    var enabled = true
+    @State private var choosing = false
+
+    var body: some View {
+        Button {
+            choosing = true
+        } label: {
+            HStack(spacing: 8) {
+                StripLabel(Text(ActivityFormTexts.shared.gearTitle), summary: Text(GearFieldTexts.shared.summary(field: gear)))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                DisclosureMark()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .sheet(isPresented: $choosing) {
+            GearFieldSheet(field: gear)
+        }
+    }
+}
+
+/// The form's Who sees it strip (the shared `ActivityFormVisibilityStrip`): the activity's audience, then each detail category's, and
+/// the cap's note.
+struct ActivityFormVisibilityStrip: View {
+    let fields: VisibilityFields
+    @Binding var isOpen: Bool
+    var enabled = true
+
+    var body: some View {
+        let rows = VisibilityRows(fields: fields)
+        DisclosureGroup(isExpanded: $isOpen) {
+            let label = String(localized: .activityVisibilityHeading)
+            rows.activityPicker(Text(verbatim: label), name: label).disabled(!(enabled && fields.canChoose))
+            rows.categoryPickers.disabled(!enabled)
+            Text(VisibilityTexts.shared.activityNote(fields: fields)).font(.footnote).foregroundStyle(.secondary)
+        } label: {
+            StripLabel(
+                Text(ActivityFormTexts.shared.visibilityTitle), summary: Text(ActivityFormTexts.shared.visibilitySummary(fields: fields)))
+        }
+    }
+}
+
+/// Photos as a strip, for a form that groups its strips (Edit activity; the shared `ActivityFormPhotosStrip`): the count on its line
+/// ("3 of 10") with the first few photos trailing while it is closed, opening to the tiles with Add.
+struct ActivityFormPhotosStrip: View {
+    let fields: ActivityDetailsFields
+    @Binding var isOpen: Bool
+    var enabled = true
+    @State private var preparing = false
+
+    private static let thumbnails = 3
+
+    var body: some View {
+        let media = fields.media.elements(as: (any EditMedia).self)
+        DisclosureGroup(isExpanded: $isOpen) {
+            ActivityPhotoTiles(fields: fields, enabled: enabled, preparing: $preparing)
+            if preparing {
+                Text(.detailsPreparingPhotos).font(.footnote).foregroundStyle(.secondary)
+            }
+        } label: {
+            StripLabel(Text(ActivityFormTexts.shared.photosTitle), summary: Text(ActivityFormTexts.shared.photosSummary(fields: fields))) {
+                if !isOpen && !media.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(Array(media.prefix(Self.thumbnails).enumerated()), id: \.offset) { _, item in
+                            PhotoPicture(media: item, size: 28).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
+/// A dive's site as a strip of its own (the shared `ActivityFormDiveSiteStrip`): the name on its line, opening to the field.
+struct ActivityFormDiveSiteStrip: View {
+    let site: KotlinTextFieldState
+    @Binding var isOpen: Bool
+    var enabled = true
+    @State private var model: TextFieldModel
+
+    init(site: KotlinTextFieldState, isOpen: Binding<Bool>, enabled: Bool = true) {
+        self.site = site
+        _isOpen = isOpen
+        self.enabled = enabled
+        _model = State(initialValue: TextFieldModel(site))
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isOpen) {
+            AppTextField(label: .detailsDiveSiteLabel, model: model, state: site, layout: .row)
+        } label: {
+            StripLabel(Text(.detailsDiveSiteLabel), summary: Text(ActivityFormTexts.shared.diveSiteSummary(site: model.text)))
+        }
+        .disabled(!enabled)
     }
 }

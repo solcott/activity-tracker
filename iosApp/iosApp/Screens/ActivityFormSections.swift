@@ -2,90 +2,22 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// What an athlete writes about an activity, as sections of a grouped form (the shared `ActivityDetailsForm`): the title, a dive's
-/// site, the description, then the photos, each removable, with Add photos while the activity has room. Picked photos go through
-/// the photo compression (`PhotoPick`) and are sent together, as the shared form sends them. What follows a rule is Kotlin's
-/// (`DetailsFormTexts`). Its fields follow their Kotlin states, which exist once the form shows, so a page places it after loading.
-struct ActivityDetailsSections: View {
-    let title: KotlinTextFieldState
-    /// What a blank title saves as, shown while it is blank: the activity's type.
-    let titleHint: (any AppText)?
-    let fields: ActivityDetailsFields
-    var enabled = true
-
-    @State private var titleModel: TextFieldModel
-    @State private var diveSite: TextFieldModel?
-
-    init(title: KotlinTextFieldState, titleHint: (any AppText)?, fields: ActivityDetailsFields, enabled: Bool = true) {
-        self.title = title
-        self.titleHint = titleHint
-        self.fields = fields
-        self.enabled = enabled
-        _titleModel = State(initialValue: TextFieldModel(title))
-        _diveSite = State(initialValue: fields.diveSite.map { TextFieldModel($0) })
-    }
-
-    var body: some View {
-        Section {
-            ActivityTitleField(label: .detailsTitleLabel, model: titleModel, state: title, hint: titleHint.map { Text($0) })
-            if let diveSite, let site = fields.diveSite {
-                AppTextField(label: .detailsDiveSiteLabel, model: diveSite, state: site, layout: .row)
-            }
-        }
-        .disabled(!enabled)
-        ActivityDescriptionSection(state: fields.about, enabled: enabled)
-        ActivityPhotosSection(fields: fields, enabled: enabled)
-        if let preview = fields.cardPreview {
-            CardPreviewSection(field: preview, send: { fields.eventSink($0) })
-                .disabled(!enabled)
-        }
-    }
-}
-
-/// What the activity's feed card shows (feed/feed-cards), as the shared form's picker: automatic, or each preview the activity has
-/// something for, Kotlin's `CardPreviewField`, with what it does in the section's footer.
-struct CardPreviewSection: View {
+/// What the activity's feed card shows (feed/feed-cards), as the shared form's picker, a row in the Title strip: automatic, or each
+/// preview the activity has something for, Kotlin's `CardPreviewField`, with what it does under it.
+struct CardPreviewRow: View {
     let field: CardPreviewField
     let send: (any DetailsEvent) -> Void
 
     var body: some View {
         let options = field.options.elements(as: CardPreviewOption.self)
-        Section {
+        VStack(alignment: .leading, spacing: 4) {
             AppPickerRow(
                 String(localized: .cardPreviewTitle),
                 selection: Binding(get: { Int(field.chosenIndex) }, set: { send(field.choose(index: Int32($0))) }),
                 options: Array(options.indices),
                 optionLabel: { options.indices.contains($0) ? AppStrings.string(options[$0].label) : "" })
-        } footer: {
-            Text(.cardPreviewHelp)
+            Text(.cardPreviewHelp).font(.footnote).foregroundStyle(.secondary)
         }
-    }
-}
-
-/// What the athlete writes about an activity, a multi-line field in a section of its own (the shared `ActivityDescriptionField`): the
-/// details form's description, also on manual entry and Record. Its field follows its Kotlin state, with a counter as `ActivityTitleField`
-/// has.
-struct ActivityDescriptionSection: View {
-    let state: KotlinTextFieldState
-    var enabled = true
-
-    @State private var model: TextFieldModel
-
-    init(state: KotlinTextFieldState, enabled: Bool = true) {
-        self.state = state
-        self.enabled = enabled
-        _model = State(initialValue: TextFieldModel(state))
-    }
-
-    var body: some View {
-        Section {
-            AppTextField(
-                label: .detailsDescriptionLabel, model: model, state: state, layout: .multiline,
-                hint: Text(.detailsDescriptionPlaceholder),
-                supportingText: ActivityTextLimits.shared.descriptionCounter(text: model.text).map { AppStrings.string($0) },
-                isError: !ActivityTextLimits.shared.descriptionFits(text: model.text))
-        }
-        .disabled(!enabled)
     }
 }
 
@@ -106,38 +38,16 @@ struct ActivityTitleField: View {
     }
 }
 
-/// The form's photos: a tile each, the saved ones from their URLs and the picked ones from their bytes, with Remove on each, and a tile
-/// to pick more from the library while the activity can hold them.
+/// The form's photos as a section of their own (Save after a recording, Manual, a single import), headed with their count: the tiles
+/// (`ActivityPhotoTiles`), and a note while picked photos are being prepared.
 struct ActivityPhotosSection: View {
     let fields: ActivityDetailsFields
     var enabled = true
-    @State private var picked: [PhotosPickerItem] = []
     @State private var preparing = false
 
-    private static let tile: CGFloat = 88
-
     var body: some View {
-        let media = fields.media.elements(as: (any EditMedia).self)
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tile), spacing: 8)], alignment: .leading, spacing: 8) {
-                ForEach(media.indices, id: \.self) { index in
-                    PhotoTile(media: media[index]) {
-                        fields.eventSink(DetailsEvent.RemoveMedia(index: Int32(index)))
-                    }
-                    .disabled(!enabled)
-                }
-                if fields.canAddMedia {
-                    PhotosPicker(
-                        selection: $picked, maxSelectionCount: max(Int(fields.maxMedia) - media.count, 1), matching: .images,
-                        preferredItemEncoding: .current
-                    ) {
-                        addTile
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!enabled || preparing)
-                }
-            }
-            .padding(.vertical, 4)
+            ActivityPhotoTiles(fields: fields, enabled: enabled, preparing: $preparing)
         } header: {
             HStack {
                 Text(.detailsPhotosHeading)
@@ -147,6 +57,41 @@ struct ActivityPhotosSection: View {
         } footer: {
             if preparing { Text(.detailsPreparingPhotos) }
         }
+    }
+}
+
+/// The form's photo tiles: a tile each, the saved ones from their URLs and the picked ones from their bytes, with Remove on each, and a
+/// tile to pick more from the library while the activity can hold them. Picked photos go through the photo compression (`PhotoPick`)
+/// and are sent together, as the shared form sends them; `preparing` is true meanwhile.
+struct ActivityPhotoTiles: View {
+    let fields: ActivityDetailsFields
+    var enabled = true
+    @Binding var preparing: Bool
+    @State private var picked: [PhotosPickerItem] = []
+
+    private static let tile: CGFloat = 88
+
+    var body: some View {
+        let media = fields.media.elements(as: (any EditMedia).self)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tile), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(media.indices, id: \.self) { index in
+                PhotoTile(media: media[index]) {
+                    fields.eventSink(DetailsEvent.RemoveMedia(index: Int32(index)))
+                }
+                .disabled(!enabled)
+            }
+            if fields.canAddMedia {
+                PhotosPicker(
+                    selection: $picked, maxSelectionCount: max(Int(fields.maxMedia) - media.count, 1), matching: .images,
+                    preferredItemEncoding: .current
+                ) {
+                    addTile
+                }
+                .buttonStyle(.plain)
+                .disabled(!enabled || preparing)
+            }
+        }
+        .padding(.vertical, 4)
         .photosPicked($picked, preparing: $preparing) { fields.eventSink(DetailsEvent.PhotosPicked(photos: $0)) }
     }
 
@@ -179,15 +124,25 @@ private struct PhotoTile: View {
 
     var body: some View {
         RemovablePhotoTile(size: 88, label: Text(.detailsPhoto), removeLabel: Text(.detailsRemovePhoto), remove: remove) {
-            picture
+            PhotoPicture(media: media, size: 88)
         }
+    }
+}
+
+/// One of the form's photos at `size`: a saved one from its URL, a picked one from its bytes, a grey square while either loads.
+struct PhotoPicture: View {
+    let media: any EditMedia
+    let size: CGFloat
+
+    var body: some View {
+        picture.frame(width: size, height: size).clipped()
     }
 
     @ViewBuilder private var picture: some View {
         if let existing = media as? EditMedia.Existing, let photo = existing.item as? MediaPhoto {
-            RemoteImage(photo.url, maxSize: CGSize(width: 88, height: 88)) { placeholder }
+            RemoteImage(photo.url, maxSize: CGSize(width: size, height: size)) { placeholder }
         } else if let picked = media as? EditMedia.Picked {
-            PickedPhotoThumbnail(bytes: picked.photo.bytes, size: 88) { placeholder }
+            PickedPhotoThumbnail(bytes: picked.photo.bytes, size: size) { placeholder }
         } else {
             placeholder
         }

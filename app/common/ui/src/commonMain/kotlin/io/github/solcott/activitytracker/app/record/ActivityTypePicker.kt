@@ -46,7 +46,6 @@ import io.github.solcott.activitytracker.composeApp.resources.sport_picker_label
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_no_matches
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_quick
 import io.github.solcott.activitytracker.composeApp.resources.sport_picker_search
-import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlinx.collections.immutable.toImmutableList
@@ -162,7 +161,6 @@ private fun ActivityTypeSheet(
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
 
-    val offered = { type: ActivityType -> !(outdoorOnly && SportCatalog.isIndoor(type)) }
     val needle = query.text.trim().toString()
     val matches = activityTypeMatcher(needle)
     val groups = field.groups(outdoorOnly, matches)
@@ -179,7 +177,7 @@ private fun ActivityTypeSheet(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val quick = field.quickTypes.filter(offered).toImmutableList()
+            val quick = field.offeredQuickTypes(outdoorOnly).toImmutableList()
             if (needle.isEmpty() && quick.isNotEmpty()) {
                 AppSectionHeader(stringResource(Res.string.sport_picker_quick), inset = 0.dp)
                 QuickTypeChips(quick, isSelected = { it == selected }, onClick = choose)
