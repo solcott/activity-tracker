@@ -322,6 +322,22 @@ class ClubViewsTest : SpaceSyncFixture() {
         assertEquals(listOf(OTHER), mine.clubs.map { it.did.value })
     }
 
+    @Test
+    fun appHalvesCountInNeitherTheCountNorTheList() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersPublic = true,
+            memberships = mapOf(alice to listOf("owner", "member"), carol to listOf("member", "app"), bob to listOf("member")),
+        )
+
+        val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", bob).bodyAsText(), GetMembers.Output.serializer())
+        assertEquals(listOf(alice, bob), members.members.map { it.actor.did.value })
+        assertEquals(2, client.page(CLUB, bob).basic.memberCount)
+    }
+
     private fun label(uri: String, value: String) = runBlocking {
         LabelSources.trusted = listOf(LABELER)
         LabelStore(db, LABELER, null).apply(LABELER, 1, listOf(testLabel(LABELER, uri, value)))

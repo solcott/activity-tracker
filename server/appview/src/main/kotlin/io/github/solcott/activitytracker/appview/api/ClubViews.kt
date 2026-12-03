@@ -147,7 +147,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                         notBlocked(viewer, ClubMembers.memberDid)
                 }
                 .map { it[ClubMembers.memberDid] to rolesOf(it) }
-                .filterNot { (_, roles) -> roles == listOf(ClubRole.APP) || ClubRole.APP in roles && ClubRole.MEMBER !in roles }
+                .filterNot { (_, roles) -> isAppReader(roles) }
                 .sortedWith(compareBy<Pair<String, List<String>>> { rank(it.second) }.thenBy { it.first })
         val page = rows.drop(offset).take(limit)
         val profiles = basicProfiles(page.map { it.first }, avatars)
@@ -282,7 +282,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             ClubMembers.select(ClubMembers.clubDid, ClubMembers.roles)
                 .where { (ClubMembers.clubDid inList clubs) and confirmedMember() and (ClubMembers.memberDid neq serviceDid.value) }
                 .map { it[ClubMembers.clubDid] to rolesOf(it) }
-                .filterNot { (_, roles) -> ClubRole.APP in roles && roles.all { it == ClubRole.APP || it == ClubRole.MEMBER } }
+                .filterNot { (_, roles) -> isAppReader(roles) }
                 .groupingBy { it.first }
                 .eachCount()
 
@@ -340,6 +340,12 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         const val E7 = 10_000_000.0
         val SHOWN_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
         val RANKED = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
+
+        /**
+         * An app reading the club rather than a person in it: `app` with at most `member` beside it. Left out of the member count and list
+         * alike (clubs/club-hosting).
+         */
+        fun isAppReader(roles: List<String>) = ClubRole.APP in roles && roles.all { it == ClubRole.APP || it == ClubRole.MEMBER }
 
         fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
 
