@@ -33,9 +33,22 @@ struct GpsStatus: View {
         if let height { _height = ScaledMetric(wrappedValue: height, relativeTo: .body) }
     }
 
+    // Shapes, not a Canvas: a Canvas is one recorded drawing, and at an accessibility size its curves' edges came out a level or
+    // three apart depending on what the process had drawn before, where shapes draw the same every time (dev/ios-snapshot-tests).
     var body: some View {
-        Canvas { context, size in
-            draw(in: &context, size: size)
+        ZStack {
+            // The target: a ring, dashed while searching, with a dot at its centre once there is a fix.
+            GlyphPart.ring.stroke(colour, style: StrokeStyle(lineWidth: height * GlyphPart.stroke, dash: dash))
+            if state != .searching {
+                GlyphPart.dot.fill(colour)
+            }
+            // The bars, rising after the target: the lit ones in the glyph's colour, the rest faint.
+            ForEach(0..<GlyphPart.bars, id: \.self) { index in
+                GlyphPart.bar(index).fill(index < lit ? colour : Color(.separator))
+            }
+            if state == .lost {
+                GlyphPart.slash.stroke(colour, style: StrokeStyle(lineWidth: height * GlyphPart.stroke, lineCap: .round))
+            }
         }
         .frame(width: height * Self.widthRatio, height: height)
         .accessibilityElement()
@@ -54,42 +67,51 @@ struct GpsStatus: View {
         switch state {
         case .searching, .lost: 0
         case .weak: 1
-        case .good: Self.bars
+        case .good: GlyphPart.bars
         }
     }
 
-    private func draw(in context: inout GraphicsContext, size: CGSize) {
-        let side = size.height
-        let stroke = side * 0.11
-        let colour = GraphicsContext.Shading.color(colour)
-        // The target: a ring, dashed while searching, with a dot at its centre once there is a fix.
-        let ring = Path(ellipseIn: CGRect(x: stroke, y: stroke, width: side - stroke * 2, height: side - stroke * 2))
-        let dash: [CGFloat] = state == .searching ? [side * 0.16, side * 0.16] : []
-        context.stroke(ring, with: colour, style: StrokeStyle(lineWidth: stroke, dash: dash))
-        if state != .searching {
-            let dot = side * 0.14
-            context.fill(Path(ellipseIn: CGRect(x: side / 2 - dot, y: side / 2 - dot, width: dot * 2, height: dot * 2)), with: colour)
-        }
-        // The bars, rising after the target: the lit ones in the glyph's colour, the rest faint.
-        let barWidth = side * 0.16
-        let gap = side * 0.1
-        for index in 0..<Self.bars {
-            let barHeight = side * CGFloat(index + 1) / CGFloat(Self.bars)
-            let rect = CGRect(
-                x: side + gap * 2 + CGFloat(index) * (barWidth + gap), y: side - barHeight, width: barWidth, height: barHeight)
-            let shading = index < lit ? colour : GraphicsContext.Shading.color(Color(.separator))
-            context.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: shading)
-        }
-        if state == .lost {
-            var slash = Path()
-            slash.move(to: CGPoint(x: stroke, y: side - stroke))
-            slash.addLine(to: CGPoint(x: size.width - stroke, y: stroke))
-            context.stroke(slash, with: colour, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-        }
+    private var dash: [CGFloat] {
+        state == .searching ? [height * 0.16, height * 0.16] : []
     }
 
-    private static let bars = 3
     private static let widthRatio: CGFloat = 1.9
+}
+
+/// One part of the GPS glyph, laid out in the glyph's whole frame from its height.
+nonisolated private enum GlyphPart: Shape {
+    case ring
+    case dot
+    case bar(Int)
+    case slash
+
+    static let bars = 3
+    /// The ring's and the slash's line width, as a share of the height.
+    static let stroke: CGFloat = 0.11
+
+    func path(in rect: CGRect) -> Path {
+        let side = rect.height
+        let inset = side * Self.stroke
+        switch self {
+        case .ring:
+            return Path(ellipseIn: CGRect(x: inset, y: inset, width: side - inset * 2, height: side - inset * 2))
+        case .dot:
+            let radius = side * 0.14
+            return Path(ellipseIn: CGRect(x: side / 2 - radius, y: side / 2 - radius, width: radius * 2, height: radius * 2))
+        case .bar(let index):
+            let barWidth = side * 0.16
+            let gap = side * 0.1
+            let barHeight = side * CGFloat(index + 1) / CGFloat(Self.bars)
+            let bar = CGRect(
+                x: side + gap * 2 + CGFloat(index) * (barWidth + gap), y: side - barHeight, width: barWidth, height: barHeight)
+            return Path(roundedRect: bar, cornerRadius: barWidth / 2)
+        case .slash:
+            var slash = Path()
+            slash.move(to: CGPoint(x: inset, y: side - inset))
+            slash.addLine(to: CGPoint(x: rect.width - inset, y: inset))
+            return slash
+        }
+    }
 }
 
 /// The capsule that floats over a live map's top edge holding statuses (DESIGN.md "Live capture"): the GPS glyph first, then any sensor
