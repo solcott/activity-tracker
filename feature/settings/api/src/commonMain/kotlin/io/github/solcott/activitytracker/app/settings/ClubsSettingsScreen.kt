@@ -45,9 +45,12 @@ data class ClubsSettingsState(
     val canChangeDefault: Boolean
         get() = canUse && showByDefault != null && !saving
 
-    /** Whether a club's switch can be changed now. */
+    /**
+     * Whether a club's switch can be changed now: as [canChangeDefault]. Until the choices are read, a switch shows on whatever another
+     * device saved, so it isn't offered.
+     */
     val canChangeClubs: Boolean
-        get() = canUse && !saving
+        get() = canChangeDefault
 }
 
 sealed interface ClubsSettingsEvent {

@@ -50,6 +50,8 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
         }
 
     fun save(next: ClubFeedChoices, write: suspend () -> Unit) {
+        // One save at a time: a change made meanwhile would show, then be dropped with the flight it couldn't start.
+        if (flights.isRunning(SAVE)) return
         error = null
         pending = next
         flights.launchAction(SAVE, UiError.Kind.SaveClubFeedChoice, { error = it }) {
@@ -79,12 +81,13 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
                 choices?.let { current ->
                     save(current.copy(hideByDefault = !event.show)) { prefs.setShowByDefault(event.show) }
                 }
-            is ClubsSettingsEvent.ClubShownChanged -> {
-                val current = choices ?: ClubFeedChoices.DEFAULT
-                val club = Did(event.club)
-                val hidden = if (event.show) current.hiddenClubs - club else current.hiddenClubs + club
-                save(current.copy(hiddenClubs = hidden)) { prefs.setShownIn(club, event.show) }
-            }
+            // Only once the choices are read (canChangeClubs): before that a row's switch doesn't show what's stored.
+            is ClubsSettingsEvent.ClubShownChanged ->
+                choices?.let { current ->
+                    val club = Did(event.club)
+                    val hidden = if (event.show) current.hiddenClubs - club else current.hiddenClubs + club
+                    save(current.copy(hiddenClubs = hidden)) { prefs.setShownIn(club, event.show) }
+                }
         }
     }
 }

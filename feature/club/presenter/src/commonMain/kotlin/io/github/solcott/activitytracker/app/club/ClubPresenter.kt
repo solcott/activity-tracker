@@ -178,7 +178,8 @@ fun ClubPresenter(
             is ClubEvent.Activity -> activityEvents(event.event)
             is ClubEvent.SetShownHere -> {
                 val did = club?.basic?.did
-                if (did != null && shownHere != null) {
+                // One save at a time: a switch made meanwhile would show, then be dropped with the flight it couldn't start.
+                if (did != null && shownHere != null && !flights.isRunning(ShownHereSave)) {
                     shownOverride = event.show
                     error = null
                     flights.launchAction(
