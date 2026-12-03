@@ -98,6 +98,8 @@ object ClubRules : Table("club_rules") {
 object ClubPrefs : Table("club_prefs") {
     val did = varchar("did", 255)
     val updatedAt = long("updated_at")
+    /** `actor.clubPrefs#statsHidden`: listed in no club's stats (clubs/club-stats). */
+    val statsHidden = bool("stats_hidden").default(false)
     override val primaryKey = PrimaryKey(did)
 }
 
@@ -106,4 +108,48 @@ object ClubPrefsHidden : Table("club_prefs_hidden") {
     val did = varchar("did", 255)
     val clubDid = varchar("club_did", 255)
     override val primaryKey = PrimaryKey(did, clubDid)
+}
+
+/** A club whose stats leave [did] out (`actor.clubPrefs#statsHiddenClubs`, clubs/club-stats). */
+object ClubPrefsStatsHidden : Table("club_prefs_stats_hidden") {
+    val did = varchar("did", 255)
+    val clubDid = varchar("club_did", 255)
+    override val primaryKey = PrimaryKey(did, clubDid)
+}
+
+/**
+ * An athlete's totals of the activities that count in club stats (clubs/club-stats, `index/ClubStatTotals.kt`) for one club sport and one
+ * local [day] (epoch day): derived from [Activities], recomputed whenever theirs change, and served only summed with others' or as their
+ * own board entry. Not who saw what, and not per club: membership and the stats choices apply when read.
+ */
+object AthleteDayTotals : Table("athlete_day_totals") {
+    val did = varchar("did", 255)
+    val sport = varchar("sport", 16)
+    val day = long("epoch_day")
+    /** Meters. */
+    val distance = long("distance")
+    /** Seconds. */
+    val movingTime = long("moving_time")
+    /** Meters. */
+    val elevationGain = long("elevation_gain")
+    val count = integer("activity_count")
+    override val primaryKey = PrimaryKey(did, sport, day)
+}
+
+/** [AthleteDayTotals] summed per month, keyed by the epoch day of the month's first day, for the long periods. */
+object AthleteMonthTotals : Table("athlete_month_totals") {
+    val did = varchar("did", 255)
+    val sport = varchar("sport", 16)
+    val month = long("month_day")
+    val distance = long("distance")
+    val movingTime = long("moving_time")
+    val elevationGain = long("elevation_gain")
+    val count = integer("activity_count")
+    override val primaryKey = PrimaryKey(did, sport, month)
+}
+
+/** The athletes whose stats totals were built once from all their activities, so the backfill skips them. */
+object AthleteStatTotalsBuilt : Table("athlete_stat_totals_built") {
+    val did = varchar("did", 255)
+    override val primaryKey = PrimaryKey(did)
 }

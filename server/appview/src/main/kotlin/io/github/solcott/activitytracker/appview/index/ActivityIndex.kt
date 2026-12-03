@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -211,6 +212,7 @@ private fun JdbcTransaction.upsertActivity(
                 ?.takeIf { of -> of.length <= MAX_URI_LENGTH }
         it[Activities.copyOf] = copyOf
         it[clubsHidden] = record.clubsHidden == true
+        it[statSport] = ClubStatSport.of(record.sport, record.subSport)
     }
     ActivityMediaBlobs.deleteWhere { activityUri eq uri.value }
     ActivityMediaBlobs.batchInsert(photos.orEmpty().withIndex()) { (position, photo) ->

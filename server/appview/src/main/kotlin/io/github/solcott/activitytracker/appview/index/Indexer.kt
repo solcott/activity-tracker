@@ -14,11 +14,15 @@ import io.github.solcott.activitytracker.appview.db.ActivityStreamFetchFailures
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
+import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
+import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
@@ -400,8 +404,10 @@ class Indexer(
                     } else {
                         val activity = effortActivity(collection, uri)
                         val before = activity?.let { matchInputs(it) }
+                        val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
                         upsert(collection, author, uri, cid, record, placement)
                         if (activity != null) activityChanged(activity, before, segmentJobs, now)
+                        if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
                     }
                 }
                 RepoWriteResult.WRITTEN
@@ -561,8 +567,11 @@ class Indexer(
         if (collection in SEGMENT_COLLECTIONS) return deleteSegments(collection, uri)
         val activity = effortActivity(collection, uri)
         val before = activity?.let { matchInputs(it) }
+        val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
         deleteRecord(collection, uri, placement)
         if (activity != null) activityChanged(activity, before, segmentJobs, clock.now().toEpochMilliseconds())
+        // A promoted shadow may sit on another day; a combined activity's members count again once it's gone.
+        if (statDays != null) recomputeStatTotals(uri.authority, statDays + statDaysOf(uri.value))
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod") // A branch per indexed collection.
@@ -788,6 +797,10 @@ class Indexer(
                 AccountRows(GroupPrefs, GroupPrefs.did),
                 AccountRows(ClubPrefs, ClubPrefs.did),
                 AccountRows(ClubPrefsHidden, ClubPrefsHidden.did),
+                AccountRows(ClubPrefsStatsHidden, ClubPrefsStatsHidden.did),
+                AccountRows(AthleteDayTotals, AthleteDayTotals.did),
+                AccountRows(AthleteMonthTotals, AthleteMonthTotals.did),
+                AccountRows(AthleteStatTotalsBuilt, AthleteStatTotalsBuilt.did),
                 AccountRows(LeaderboardBrackets, LeaderboardBrackets.did),
                 AccountRows(SegmentCreations, SegmentCreations.authorDid),
                 AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),

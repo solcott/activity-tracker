@@ -3,8 +3,11 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
@@ -158,6 +161,46 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         return (Activities.authorDid inSubQuery ClubMembers.select(ClubMembers.memberDid).where { people }) and
             (Activities.authorDid notInList appReaders) and
             (Activities.authorDid notInSubQuery ClubPrefsHidden.select(ClubPrefsHidden.did).where { ClubPrefsHidden.clubDid eq club.value })
+    }
+
+    /**
+     * Who [club]'s stats count for [viewer] (clubs/club-stats): its confirmed people less the AppView and app halves, whose accounts are
+     * served and who haven't left club stats or this club's. Refused exactly as [feedAuthors] is. [viewerMember] says whether the viewer is
+     * one of the club's confirmed people, listed or not.
+     */
+    internal fun JdbcTransaction.statsScope(club: Did, viewer: Did): StatsScope {
+        val row = clubRow(club.value) ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")
+        if (row[Clubs.access] != ClubAccess.FULL || !readsMembers(row, viewer)) {
+            throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, "This club's stats aren't shown to you")
+        }
+        val people =
+            ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
+                .where { (ClubMembers.clubDid eq club.value) and confirmedMember() and (ClubMembers.memberDid neq serviceDid.value) }
+                .filterNot { isAppReader(rolesOf(it)) }
+                .map { it[ClubMembers.memberDid] }
+        val unlisted =
+            if (people.isEmpty()) {
+                emptySet()
+            } else {
+                val optedOut =
+                    ClubPrefs.select(ClubPrefs.did)
+                        .where { (ClubPrefs.did inList people) and (ClubPrefs.statsHidden eq true) }
+                        .map {
+                            it[ClubPrefs.did]
+                        } +
+                        ClubPrefsStatsHidden.select(ClubPrefsStatsHidden.did)
+                            .where { (ClubPrefsStatsHidden.did inList people) and (ClubPrefsStatsHidden.clubDid eq club.value) }
+                            .map { it[ClubPrefsStatsHidden.did] }
+                val notServed =
+                    Actors.select(Actors.did).where { (Actors.did inList people) and not(accountServed(Actors.did)) }.map { it[Actors.did] }
+                (optedOut + notServed).toSet()
+            }
+        return StatsScope(
+            listed = people.filterNot { it in unlisted },
+            viewerMember = viewer.value in people,
+            viewerListed = viewer.value in people && viewer.value !in unlisted,
+            clubSports = ClubSports.select(ClubSports.sport).where { ClubSports.clubDid eq club.value }.map { it[ClubSports.sport] },
+        )
     }
 
     /** A club's confirmed members, owners first, to a viewer its members space admits. */
@@ -435,3 +478,14 @@ class ClubImageUrls(private val publicUrl: String) {
         const val PATH = "/img/club"
     }
 }
+
+/**
+ * Who a club's stats count (clubs/club-stats): its [listed] members' DIDs; whether the viewer is a confirmed member ([viewerMember]) and
+ * listed ([viewerListed]); and the club's own sports, in its profile's order.
+ */
+internal data class StatsScope(
+    val listed: List<String>,
+    val viewerMember: Boolean,
+    val viewerListed: Boolean,
+    val clubSports: List<String>,
+)

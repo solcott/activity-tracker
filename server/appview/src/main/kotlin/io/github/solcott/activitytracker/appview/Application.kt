@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.api.ActivityStreamsViews
 import io.github.solcott.activitytracker.appview.api.ActorSearch
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
+import io.github.solcott.activitytracker.appview.api.ClubStatsViews
 import io.github.solcott.activitytracker.appview.api.ClubViews
 import io.github.solcott.activitytracker.appview.api.DiveSiteViews
 import io.github.solcott.activitytracker.appview.api.GraphViews
@@ -55,6 +56,7 @@ import io.github.solcott.activitytracker.appview.index.IdentityChanges
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
 import io.github.solcott.activitytracker.appview.index.assignMissingGroups
+import io.github.solcott.activitytracker.appview.index.backfillStatTotals
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
 import io.github.solcott.activitytracker.appview.labels.LabelVerifier
@@ -107,6 +109,7 @@ import io.ktor.server.routing.routing
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import java.io.File
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
@@ -290,6 +293,13 @@ private fun startWorkers(supervisor: WorkerSupervisor, inputs: WorkerInputs): St
             if (given > 0) log.info("Gave {} segments their groups", given)
             it.success()
         }
+        // Activities indexed before club stats get their club sport and their athletes' totals (clubs/club-stats); indexing keeps them
+        // true.
+        supervisor.oneOff(WorkerNames.CLUB_STATS_BACKFILL) {
+            val built = backfillStatTotals(db)
+            if (built > 0) log.info("Built club stats totals for {} athletes", built)
+            it.success()
+        }
         if (syncer != null) supervisor.loop(WorkerNames.SPACE_SYNCER) { syncer.run(supervisor.scope, it) }
         else registry.disabled(WorkerNames.SPACE_SYNCER, WorkerKind.LOOP, NO_SIGNING_KEY)
         // Segment tracks live in athletes' `self` spaces, so matching needs the AppView's member credential, as syncing does.
@@ -373,6 +383,8 @@ fun Application.appView(
     readiness: Readiness = Readiness(db),
     /** Times requests into the metrics, when the metrics port is configured. */
     metrics: AppViewMetrics? = null,
+    /** Today's date for club stats' periods (clubs/club-stats). */
+    clock: Clock = Clock.System,
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = listOfNotNull(config.labeler?.did, config.bskyLabeler?.did)
@@ -424,6 +436,7 @@ fun Application.appView(
                 registrations,
                 clubs,
                 places,
+                clock,
             )
         }
     }
@@ -454,6 +467,7 @@ private fun Route.publicRoutes(
     registrations: SyncRegistrations?,
     clubs: ClubDiscovery?,
     places: PlaceSearchViews,
+    clock: Clock,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
@@ -487,7 +501,8 @@ private fun Route.publicRoutes(
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
-    clubRoutes(ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid)), views, verifier)
+    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid))
+    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, verifier)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
 }

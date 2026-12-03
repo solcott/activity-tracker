@@ -1,0 +1,265 @@
+package io.github.solcott.activitytracker.appview.api
+
+import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
+import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
+import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
+import io.github.solcott.activitytracker.appview.index.Totals
+import io.github.solcott.activitytracker.appview.index.countsInStats
+import io.github.solcott.activitytracker.appview.index.monthOf
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
+import io.github.solcott.activitytracker.lexicon.app.ClubOwnPlace
+import io.github.solcott.activitytracker.lexicon.app.ClubRankBy
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
+import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+import io.github.solcott.activitytracker.lexicon.app.GetClubStats
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.time.Clock
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.stringParam
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+
+/**
+ * A club's stats (clubs/club-stats): its listed members' totals per club sport and period, and its leaderboard. Built from each athlete's
+ * day and month totals (`index/ClubStatTotals.kt`) with membership, the stats choices and takedowns applied here, when read; served only to
+ * the viewers the club's feed is ([ClubViews.statsScope]), and never an activity, its start or its own figures.
+ */
+class ClubStatsViews(
+    private val db: Database,
+    private val clubs: ClubViews,
+    private val avatars: AvatarUrls,
+    private val clock: Clock = Clock.System,
+) {
+    suspend fun stats(viewer: Did, params: GetClubStats.Params): GetClubStats.Output = db.tx {
+        val scope = with(clubs) { statsScope(params.club, viewer) }
+        val period = periodOf(params.period)
+        val window = windowOf(period)
+        val bySport = sportTotals(scope.listed, window)
+        val sports = bySport.entries.filter { it.value.count > 0 }.sortedByDescending { it.value.count }.map { it.key }
+        val sport =
+            params.sport?.also(::requireSport)
+                ?: ClubStatSport.all.firstOrNull { it in sports && it in scope.clubSports.map { s -> ClubStatSport.of(s, null) } }
+                ?: sports.firstOrNull()
+                ?: scope.clubSports.firstOrNull()?.let { ClubStatSport.of(it, null) }
+                ?: ClubStatSport.RIDE
+        val members = memberTotals(scope.listed, sport, window).filterValues { it.count > 0 }
+        val total = members.values.fold(Totals.ZERO, Totals::plus)
+        GetClubStats.Output(
+            sport = sport,
+            period = period,
+            total = ClubStatsTotal(total.distance, total.movingTime, total.elevationGain, total.count, members.size),
+            sports = sports,
+            everCounted = sports.isNotEmpty() || everCounted(scope.listed),
+        )
+    }
+
+    suspend fun leaderboard(viewer: Did, params: GetClubLeaderboard.Params): GetClubLeaderboard.Output = db.tx {
+        val scope = with(clubs) { statsScope(params.club, viewer) }
+        requireSport(params.sport)
+        val period = periodOf(params.period)
+        val rankBy = params.rankBy ?: ClubStatSport.rankings(params.sport).first()
+        if (rankBy !in ClubStatSport.rankings(params.sport)) invalidRequest("A ${params.sport} board doesn't rank by $rankBy")
+        val shown = shownTo(viewer, scope.listed)
+        val ranked =
+            memberTotals(scope.listed.filter { it in shown }, params.sport, windowOf(period))
+                .filterValues { it.count > 0 }
+                .entries
+                .sortedWith(compareByDescending<Map.Entry<String, Totals>> { metricOf(it.value, rankBy) }.thenBy { it.key })
+        val page = offsetPage(ranked, params.limit, params.cursor)
+        val ownIndex = ranked.indexOfFirst { it.key == viewer.value }
+        val profiles = basicProfiles(page.items.map { it.key } + listOfNotNull(viewer.value.takeIf { ownIndex >= 0 }), avatars)
+        fun entryOf(index: Int, entry: Map.Entry<String, Totals>) =
+            ClubLeaderEntry(
+                rank = index + 1,
+                actor = profiles[entry.key] ?: ProfileViewBasic(Did(entry.key), Handle(INVALID_HANDLE)),
+                distance = entry.value.distance,
+                movingTime = entry.value.movingTime,
+                elevationGain = entry.value.elevationGain,
+                count = entry.value.count,
+            )
+        val offset = offsetOf(params.cursor)
+        val own =
+            when {
+                !scope.viewerMember -> null
+                !scope.viewerListed -> ClubOwnPlace(listed = false)
+                else -> ClubOwnPlace(listed = true, entry = ownIndex.takeIf { it >= 0 }?.let { entryOf(it, ranked[it]) })
+            }
+        GetClubLeaderboard.Output(page.items.mapIndexed { i, entry -> entryOf(offset + i, entry) }, page.cursor, own)
+    }
+
+    /** [members] the board may show [viewer]: in no block with them either way, and without `!hide` (the viewer always sees themselves). */
+    private fun JdbcTransaction.shownTo(viewer: Did, members: List<String>): Set<String> =
+        if (members.isEmpty()) {
+            emptySet()
+        } else {
+            val hidden =
+                Actors.select(Actors.did)
+                    .where {
+                        (Actors.did inList members) and
+                            ((blocked(stringParam(viewer.value), Actors.did)) or labelled(Actors.did, LabelValues.HIDE)) and
+                            not(Actors.did eq viewer.value)
+                    }
+                    .map { it[Actors.did] }
+                    .toSet()
+            members.toSet() - hidden
+        }
+
+    /** Each club sport's totals over [members] in [window]. */
+    private fun JdbcTransaction.sportTotals(members: List<String>, window: DayWindow): Map<String, Totals> {
+        if (members.isEmpty()) return emptyMap()
+        val rows = totalsRows(members, null, window)
+        val takenDown = takenDownRows(members, null, window)
+        return (rows.keys + takenDown.keys)
+            .map { it.second }
+            .toSet()
+            .associateWith { sport ->
+                rows.filterKeys { it.second == sport }.values.fold(Totals.ZERO, Totals::plus) -
+                    takenDown.filterKeys { it.second == sport }.values.fold(Totals.ZERO, Totals::plus)
+            }
+    }
+
+    /** Each of [members]' totals in [sport] over [window], less their taken-down activities. */
+    private fun JdbcTransaction.memberTotals(members: List<String>, sport: String, window: DayWindow): Map<String, Totals> {
+        if (members.isEmpty()) return emptyMap()
+        val rows = totalsRows(members, sport, window).mapKeys { it.key.first }
+        val takenDown = takenDownRows(members, sport, window).mapKeys { it.key.first }
+        return rows.mapValues { (did, totals) -> takenDown[did]?.let { totals - it } ?: totals }
+    }
+
+    /** Totals by (member, sport) from the month rows when [window] covers whole months, else the day rows. */
+    private fun JdbcTransaction.totalsRows(members: List<String>, sport: String?, window: DayWindow): Map<Pair<String, String>, Totals> =
+        if (window.wholeMonths) {
+            sum(AthleteMonthTotals.did, AthleteMonthTotals.sport, AthleteMonthTotals.month, members, sport, window) {
+                Totals(
+                    it[AthleteMonthTotals.distance],
+                    it[AthleteMonthTotals.movingTime],
+                    it[AthleteMonthTotals.elevationGain],
+                    it[AthleteMonthTotals.count],
+                )
+            }
+        } else {
+            sum(AthleteDayTotals.did, AthleteDayTotals.sport, AthleteDayTotals.day, members, sport, window) {
+                Totals(
+                    it[AthleteDayTotals.distance],
+                    it[AthleteDayTotals.movingTime],
+                    it[AthleteDayTotals.elevationGain],
+                    it[AthleteDayTotals.count],
+                )
+            }
+        }
+
+    @Suppress("LongParameterList") // One table's key columns, and what to read.
+    private fun JdbcTransaction.sum(
+        did: Column<String>,
+        sport: Column<String>,
+        day: Column<Long>,
+        members: List<String>,
+        only: String?,
+        window: DayWindow,
+        totals: (org.jetbrains.exposed.v1.core.ResultRow) -> Totals,
+    ): Map<Pair<String, String>, Totals> =
+        did.table
+            .selectAll()
+            .where {
+                (did inList members) and
+                    (if (only != null) sport eq only else Op.TRUE) and
+                    (window.since?.let { day greaterEq it } ?: Op.TRUE) and
+                    (window.until?.let { day less it } ?: Op.TRUE)
+            }
+            .groupBy({ it[did] to it[sport] }, totals)
+            .mapValues { (_, all) -> all.fold(Totals.ZERO, Totals::plus) }
+
+    /**
+     * The counted activities a `!takedown` label holds back, by (member, sport): the totals count them, since a label's effect can lapse
+     * without any write, so they're taken out here instead.
+     */
+    private fun JdbcTransaction.takenDownRows(members: List<String>, sport: String?, window: DayWindow): Map<Pair<String, String>, Totals> =
+        Activities.select(
+                Activities.authorDid,
+                Activities.statSport,
+                Activities.distance,
+                Activities.movingTime,
+                Activities.elapsedTime,
+                Activities.elevationGain,
+            )
+            .where {
+                (Activities.authorDid inList members) and
+                    countsInStats() and
+                    labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid) and
+                    (if (sport != null) Activities.statSport eq sport else Op.TRUE) and
+                    (window.since?.let { Activities.startedOn greaterEq it } ?: Op.TRUE) and
+                    (window.until?.let { Activities.startedOn less it } ?: Op.TRUE)
+            }
+            .groupBy({ it[Activities.authorDid] to it[Activities.statSport]!! }) {
+                Totals(
+                    it[Activities.distance] ?: 0,
+                    it[Activities.movingTime] ?: it[Activities.elapsedTime] ?: 0,
+                    it[Activities.elevationGain] ?: 0,
+                    1,
+                )
+            }
+            .mapValues { (_, all) -> all.fold(Totals.ZERO, Totals::plus) }
+
+    private fun JdbcTransaction.everCounted(members: List<String>): Boolean =
+        members.isNotEmpty() &&
+            !AthleteMonthTotals.select(AthleteMonthTotals.did).where { AthleteMonthTotals.did inList members }.limit(1).empty()
+
+    private fun windowOf(period: String): DayWindow {
+        val window =
+            boardWindow(period, LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC))
+        val since = window.since?.let { LocalDate.parse(it).toEpochDay() }
+        val until = window.until?.let { LocalDate.parse(it).toEpochDay() }
+        return DayWindow(since, until)
+    }
+
+    private companion object {
+        fun periodOf(period: String?): String =
+            (period ?: ClubStatsPeriod.THIS_WEEK).also { if (it !in ClubStatsPeriod.all) invalidRequest("Unknown period: $it") }
+
+        fun requireSport(sport: String) {
+            if (sport !in ClubStatSport.all) invalidRequest("Unknown club sport: $sport")
+        }
+
+        fun metricOf(totals: Totals, rankBy: String): Long =
+            when (rankBy) {
+                ClubRankBy.MOVING_TIME -> totals.movingTime
+                ClubRankBy.ELEVATION_GAIN -> totals.elevationGain
+                ClubRankBy.COUNT -> totals.count.toLong()
+                else -> totals.distance
+            }
+    }
+}
+
+/** A period's local days, [since] inclusive and [until] exclusive, each null when unbounded. */
+internal data class DayWindow(val since: Long?, val until: Long?) {
+    /** Whether the window starts and ends on month boundaries, so the month totals answer it. */
+    val wholeMonths: Boolean
+        get() = (since == null || monthOf(since) == since) && (until == null || monthOf(until) == until)
+}
+
+private operator fun Totals.minus(other: Totals) =
+    Totals(
+        (distance - other.distance).coerceAtLeast(0),
+        (movingTime - other.movingTime).coerceAtLeast(0),
+        (elevationGain - other.elevationGain).coerceAtLeast(0),
+        (count - other.count).coerceAtLeast(0),
+    )

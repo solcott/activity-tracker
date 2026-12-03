@@ -8,6 +8,7 @@ object WorkerNames {
     const val BSKY_BLOCK_BACKFILL = "bsky-block-backfill"
     const val HANDLE_SWEEP = "handle-sweep"
     const val SEGMENT_GROUPS_BACKFILL = "segment-groups-backfill"
+    const val CLUB_STATS_BACKFILL = "club-stats-backfill"
     const val LABEL_SWEEP = "label-sweep"
     const val MODERATION_ACCESS_LOG = "moderation-access-log"
     const val REPO_REINDEXER = "repo-reindexer"

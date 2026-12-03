@@ -84,6 +84,8 @@ object Activities : Table("activities") {
     val startedOn = long("started_on").nullable()
     /** The year of [startedOn]. */
     val startedYear = integer("started_year").nullable()
+    /** Its club sport (`ClubStatSport`, clubs/club-stats), from [sport] and [subSport]; null only until the stats backfill fills it. */
+    val statSport = varchar("stat_sport", 16).nullable()
     override val primaryKey = PrimaryKey(uri)
 }
 
