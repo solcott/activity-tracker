@@ -5,8 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -145,12 +145,16 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TagGroup(title: String, tags: ImmutableList<TagToggle>, send: (ReportEvent) -> Unit) {
     Column {
         AppSectionHeader(title, inset = 0.dp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlexBox(
+            config = {
+                wrap(FlexWrap.Wrap)
+                columnGap(8.dp)
+            },
+        ) {
             tags.forEach { tag ->
                 val warn = MaterialTheme.colorScheme.error
                 AppFilterChip(
@@ -165,10 +169,14 @@ private fun TagGroup(title: String, tags: ImmutableList<TagToggle>, send: (Repor
 }
 
 /** The photos the report will carry, each with a remove button, and a tile opening the add-photos screen while there's room. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PickedPhotos(sheet: ReportSheet, send: (ReportEvent) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            gap(8.dp)
+        },
+    ) {
         sheet.photos.forEach { photo ->
             RemovablePhotoTile(
                 stringResource(Res.string.trail_report_remove_picked),
@@ -188,7 +196,6 @@ private fun PickedPhotos(sheet: ReportSheet, send: (ReportEvent) -> Unit) {
  * The add-photos screen, in the sheet's place: Take photo (where there's a camera) and Choose from library, which add straight to the
  * report; then the viewer's own rides that passed the segment, each with its visibility, whose photos are ticked and added together.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportEvent) -> Unit) {
     val room = (TrailReportRecord.MAX_IMAGES - add.picked).coerceAtLeast(1)
@@ -229,7 +236,12 @@ private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportE
                         Text(ride.title.string(), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
                         VisibilityTag(ride.visibility.string())
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlexBox(
+                        config = {
+                            wrap(FlexWrap.Wrap)
+                            gap(8.dp)
+                        },
+                    ) {
                         ride.photos.forEach { photo -> RidePhotoTile(photo, onToggle = { send(ReportEvent.TogglePhoto(photo.key)) }) }
                     }
                 }

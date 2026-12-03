@@ -38,8 +38,9 @@ internal fun RouteLayers(
         source = routeSource,
         color = const(color),
         width = const(3.dp),
-        // MapLibre measures dashes in line widths: short dashes with room between, as a trim's cut parts are drawn.
-        dasharray = if (dashed) const(listOf(CUT_DASH, CUT_SPACE)) else const(emptyList<Number>()),
+        // MapLibre measures dashes in line widths: short dashes with room between, as a trim's cut parts are drawn. A solid line has no
+        // dash array at all: MapLibre GL JS (the web) draws nothing for an empty one, where MapLibre Native draws it solid.
+        dasharray = if (dashed) const(listOf(CUT_DASH, CUT_SPACE)) else null,
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )

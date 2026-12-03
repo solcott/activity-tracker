@@ -7,18 +7,18 @@ import coil3.memory.MemoryCache
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okio.FileSystem
 import okio.Path
 
 /**
  * The image loader for feed cards' map images, apart from the photos' singleton so that signing out can drop every map image (some show
- * routes that aren't public) without touching photos: Coil's disk cache can't clear entries by kind.
+ * routes that aren't public) without touching photos: Coil's disk cache can't clear entries by kind. With no [directory] (the web, which
+ * has no file system) the images are kept in memory only.
  */
-internal class RouteImageStore(private val directory: Path, private val dispatcher: CoroutineDispatcher = Dispatchers.Default) {
+internal class RouteImageStore(private val directory: Path?, private val dispatcher: CoroutineDispatcher = Dispatchers.Default) {
     private var loader: ImageLoader? = null
 
     /** Built without a context, so a start signed out can clear it before any card asks for the loader. */
-    private val diskCache by lazy { DiskCache.Builder().directory(directory).maxSizeBytes(DISK_BYTES).build() }
+    private val diskCache: DiskCache? by lazy { directory?.let { DiskCache.Builder().directory(it).maxSizeBytes(DISK_BYTES).build() } }
 
     private var sessionKnown = false
     private var sessionDid: String? = null
@@ -28,7 +28,7 @@ internal class RouteImageStore(private val directory: Path, private val dispatch
         loader
             ?: ImageLoader.Builder(context)
                 .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build() }
-                .diskCache { diskCache }
+                .apply { diskCache?.let { cache -> diskCache { cache } } }
                 .components {
                     add(RouteSnapshotKeyer())
                     add(RouteSnapshotFetcher.Factory())
@@ -51,7 +51,7 @@ internal class RouteImageStore(private val directory: Path, private val dispatch
 
     private suspend fun clear() {
         loader?.memoryCache?.clear()
-        withContext(dispatcher) { diskCache.clear() }
+        diskCache?.let { withContext(dispatcher) { it.clear() } }
     }
 
     private companion object {
@@ -60,5 +60,8 @@ internal class RouteImageStore(private val directory: Path, private val dispatch
     }
 }
 
-/** The process's [RouteImageStore], in the cache directory Coil uses for its own. */
-internal val RouteImages = RouteImageStore(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "route-maps")
+/** The process's [RouteImageStore], in [routeImageDirectory]. */
+internal val RouteImages = RouteImageStore(routeImageDirectory)
+
+/** Where the feed's map images are kept on disk: the system's temporary directory, or null on the web, which has no file system. */
+internal expect val routeImageDirectory: Path?

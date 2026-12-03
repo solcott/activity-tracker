@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,7 +21,6 @@ import kotlinx.collections.immutable.ImmutableList
  * action runs it alone, so it must close the dialog itself (its event clears what shows it); Cancel, a tap outside and Back call
  * [onDismiss]. Never both: a dismiss that clears what the action acts on would leave the action nothing to do.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppAlertDialog(
     title: String,

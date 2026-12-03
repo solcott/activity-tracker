@@ -2,7 +2,8 @@ package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -86,7 +87,13 @@ fun ActivityTypePicker(field: ActivityTypeField, modifier: Modifier = Modifier, 
 fun RecentSportChips(field: ActivityTypeField, more: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val onSelect: (ActivityType) -> Unit = { field.eventSink(ActivityTypeEvent.Select(it)) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlexBox(
+        modifier,
+        config = {
+            wrap(FlexWrap.Wrap)
+            gap(8.dp)
+        },
+    ) {
         field.recentChoices(outdoorOnly = true).forEach { type ->
             val chosen = type == field.selected
             AppFilterChip(
@@ -122,7 +129,12 @@ fun RecentSportChips(field: ActivityTypeField, more: String, modifier: Modifier 
 private fun SubSportChips(selected: ActivityType, onSelect: (ActivityType) -> Unit, enabled: Boolean, outdoorOnly: Boolean) {
     val types = SportTypeGroups.subSportChoices(selected, outdoorOnly)
     if (types.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            gap(8.dp)
+        },
+    ) {
         types.forEach { type ->
             AppFilterChip(
                 selected = type == selected,

@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Where the athlete is, read once to choose where a map opens (segments/segment-browse), never to record. Phones read it from their GPS
- * ([TrackerPlaceLocator]); the desktop app asks its operating system and replaces that binding; web, with no map, has none.
+ * ([TrackerPlaceLocator]); the desktop app asks its operating system and replaces that binding; web has none, so its map browse opens
+ * without a place.
  */
 interface PlaceLocator {
     /** How long a map holds its first view for [here] before opening at its fallback instead, and moving later if [here] still answers. */

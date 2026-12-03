@@ -36,6 +36,7 @@ scripts/ci-code-changed.sh <base> <head>          # CI's build gate: false when 
 ./gradlew :desktopApp:hotRun --auto               # desktop app with Compose Hot Reload (reloads on save); :desktopApp:run without
 ./gradlew :desktopApp:buildMacLocationHelper     # macOS only: the helper app map browse asks for the location (run and hotRun build it)
 ./gradlew :androidApp:installDebug
+scripts/compose-trace.sh -t 10                    # Perfetto trace of the debug app with composables and the state writes behind each recomposition (API 29+)
 ./gradlew :server-appview:run                     # AppView on :8081; defaults target the docker stack; METRICS_PORT=9464 adds Prometheus /metrics there (loopback)
 scripts/run-appview.sh                            # the same AppView as a plain JVM, so no Gradle daemon stays busy while it runs (scripts/dev.sh uses it)
 ./gradlew :server-segment-importer:run --args="extract region.osm.pbf --agency usfs=build/usfs.geojsonl --region us-vermont --out build/us-vermont.ndjson"   # OSM and agency trails -> candidate segments

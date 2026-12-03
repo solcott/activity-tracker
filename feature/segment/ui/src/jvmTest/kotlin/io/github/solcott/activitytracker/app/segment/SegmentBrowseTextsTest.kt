@@ -31,12 +31,11 @@ class SegmentBrowseTextsTest {
 
     @Test
     fun theListShowsWhatTheBrowseStateCallsFor() {
-        assertEquals(BrowseList.Area, SegmentBrowseSamples.loaded.browse.listShows(mapSupported = true))
-        assertEquals(BrowseList.WebPrompt, SegmentBrowseSamples.loaded.browse.listShows(mapSupported = false))
-        assertEquals(BrowseList.Names, SegmentBrowseSamples.nameResults.browse.listShows(mapSupported = false))
-        assertEquals(BrowseList.Locating, SegmentBrowseSamples.locating.browse.listShows(mapSupported = true))
-        assertEquals(BrowseList.Nowhere, SegmentBrowseSamples.nowhere.browse.listShows(mapSupported = true))
-        assertEquals(BrowseList.TooWide, SegmentBrowseSamples.tooWide.browse.listShows(mapSupported = true))
+        assertEquals(BrowseList.Area, SegmentBrowseSamples.loaded.browse.listShows())
+        assertEquals(BrowseList.Names, SegmentBrowseSamples.nameResults.browse.listShows())
+        assertEquals(BrowseList.Locating, SegmentBrowseSamples.locating.browse.listShows())
+        assertEquals(BrowseList.Nowhere, SegmentBrowseSamples.nowhere.browse.listShows())
+        assertEquals(BrowseList.TooWide, SegmentBrowseSamples.tooWide.browse.listShows())
         assertNull(SegmentBrowseTexts.message(BrowseList.Area))
         assertEquals(AppText.named("segment_browse_zoom_in"), SegmentBrowseTexts.message(BrowseList.TooWide))
     }

@@ -91,13 +91,6 @@ If the segment can't be loaded, the enlarged map SHALL show an error in place of
 - **WHEN** the enlarged map opens and the segment fails to load
 - **THEN** it shows a load error and back still works
 
-### Requirement: No enlarged segment map on web
-The web app SHALL keep the segment screen's static line preview, with no expand button and no tap target, until it can draw a real map.
-
-#### Scenario: Web segment screen
-- **WHEN** a viewer taps the line on a segment's screen in the web app
-- **THEN** nothing opens
-
 ### Requirement: The enlarged segment map is native on iOS
 On iOS the enlarged segment map SHALL be drawn natively under the system's navigation bar titled with the segment's current name: the
 segment's line on the native route map filling the page, panned and zoomed north-up with Recenter, its data credit over the map's

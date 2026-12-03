@@ -28,12 +28,8 @@ Non-public profile details live in each athlete's `app.activitytracker.space.ath
 
 ## Show activities on real maps
 
-The activity detail screen shows the route on a MapLibre map (`ActivityMap`) on Android, iOS and desktop. Web still draws the Canvas `RoutePreview`. What's left:
+The activity detail screen shows the route on a MapLibre map (`ActivityMap`) on Android and desktop (iOS draws MapKit natively), and on web from MapLibre Compose 0.21.0 (its wasmJs target, drawn through Compose 1.13's `WebGLRenderTarget`; `installMaplibreCompose()` in `:webApp`'s `main`). What's left:
 
-- **Web map (blocked upstream).** MapLibre Compose 0.19.0 has no wasmJs target, only Kotlin/JS. Adding one is [maplibre/maplibre-compose#209](https://github.com/maplibre/maplibre-compose/issues/209), labelled `blocked-upstream`: it needs Compose Multiplatform 1.13, which has the API for compositing a WebGL map into Compose UI. That works in CMP 1.13 prereleases (maplibre-compose PR #1081). Once a MapLibre Compose release ships wasmJs, and we're on CMP 1.13:
-  - Move `libs.maplibre.compose` from `nonWebMain` to `commonMain` in `composeApp`.
-  - Merge `ActivityMap.nonWeb.kt` into `commonMain` and delete the wasmJs actual.
-  - Follow the release's web setup steps in `:webApp` (e.g. `installMapLibreCompose()` before `ComposeViewport`).
 - **Renderer notes.** Every MapLibre Compose target is still alpha or beta, so MapLibre's API stays inside `ActivityMap`. Keep `RoutePreview` as the fallback. The track is a GeoJSON line layer, so it can later be coloured by speed, HR or elevation. The map's pan and zoom stay off inside the detail list; tapping it (or its expand button) opens `RouteMapScreen`, the full-screen map that pans and zooms (`feed/route-map-viewer`).
 - **Android renderer: Vulkan.** Android uses `maplibre-compose-runtime-vulkan-android` (`android-maplibre-vulkan`). It was tested on:
   - the arm64 emulator (SwiftShader), in debug
@@ -44,7 +40,7 @@ The activity detail screen shows the route on a MapLibre map (`ActivityMap`) on 
   It costs about 3 MB more per ABI than OpenGL (release APK 53.5 to 61.7 MB universal, about +11.5% for an arm64-only download), mostly the glslang shader compiler. No older Mali or Adreno phone has been tried. Go back to OpenGL (`maplibre-compose-runtime-opengl-android`) if a device-specific rendering bug shows up, or if APK size becomes a constraint.
 - **Tiles.** Use OpenFreeMap (no key, no limits) by default and in dev. Use MapTiler Outdoor/Topo or Stadia Outdoors for a trail and contour style. Self-hosted Protomaps PMTiles on S3 or R2 behind a CDN is the cost-control option. Keep the style URL in config so providers can change without a release.
 - **Avoid.** Google Maps SDK (no wasmJs or desktop target, Google tiles only, billed per load). Mapbox v2+ (proprietary licence, billed per active user). `tile.openstreetmap.org` (its usage policy forbids app traffic). MapKit (iOS only).
-- **Feed vs detail.** Use the interactive map only on the activity detail screen. Feed cards show a static map image instead, drawn on the viewer's device by MapLibre's offscreen snapshotter from the route they were served, cached by its own Coil loader and dropped at sign-out (`RouteMapTile`, `feed/feed-route-map`). It falls back to the Canvas polyline while drawing, when it can't draw, and on web.
+- **Feed vs detail.** Use the interactive map only on the activity detail screen. Feed cards show a static map image instead, drawn on the viewer's device by MapLibre's offscreen snapshotter from the route they were served, cached by its own Coil loader and dropped at sign-out (`RouteMapTile`, `feed/feed-route-map`). It falls back to the Canvas polyline while drawing and when it can't draw. On web the images are kept in memory only, since the browser has no file system for Coil's disk cache.
 - **Android Vulkan renderer.** Android ships MapLibre's OpenGL runtime. The Vulkan one draws the same maps and the snapshotter would prefer it, but both runtimes package `libmaplibre-native-c.so` under the same name, so an APK can carry only one and can't choose per device; the Vulkan library is also about 2.5 MB larger per ABI. Switching is a one-line dependency change that needs its own device and emulator testing, or upstream support for one library with both backends.
 - **Attribution.** Every OSM-based provider requires "© OpenStreetMap contributors" plus the provider's own credit to be visible. Keep MapLibre's attribution control on, and the credit over each feed map image.
 

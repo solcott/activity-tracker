@@ -231,6 +231,16 @@ and `REINDEX_PARALLELISM` bound it; `docker/.env.example` lists their defaults.
   PDS identifies itself as `http://localhost:2583` (in DID docs and as the OAuth issuer), which a phone can't
   reach, and iOS has no `adb reverse`.
 
+### Tracing recompositions (Android)
+
+Debug builds of `:androidApp` carry `androidx.compose.runtime:runtime-tracing`, so a system trace shows each composable
+as a slice and links every state write to the recomposition it caused. Release builds don't: the library's broadcast
+receiver is exported without a permission. To see why a screen recomposes, install the debug app on an API 29+ device
+or emulator, open the screen, then run `scripts/compose-trace.sh -t 10` (or stop it with Ctrl+C) while you use it. Open
+the zip it writes to `build/compose-trace/` in [Perfetto](https://ui.perfetto.dev). Recomposition tracing slows
+composition, so use the trace to find causes, not to time them. Android Studio's profiler (CPU timeline, then System
+Trace) shows the composables too. Find unstable parameters first with `./gradlew composeStabilityCheck`.
+
 ## Layout
 
 | Path | What |
@@ -264,7 +274,6 @@ and `REINDEX_PARALLELISM` bound it; `docker/.env.example` lists their defaults.
 
 - A recording goes on with the screen off or the app in the background, but if the system kills the app it doesn't restart on its own: the next launch offers it back to resume, save or discard. Restarting by itself would need "Allow all the time" location access, which the app doesn't ask for.
 - The recording notification on Android shows distance in the device region's units, not the athlete's chosen ones.
-- On the web, route maps are a static canvas preview with no enlarged map. Android, iOS and desktop draw them with MapLibre.
 
 ## License
 

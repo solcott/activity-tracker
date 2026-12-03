@@ -25,7 +25,6 @@ object DiveSiteBrowseTexts {
     /** What the list says in place of sites or results ([BrowseList.Names] and [BrowseList.Area] show those); null for those two. */
     fun message(list: BrowseList): AppText? =
         when (list) {
-            BrowseList.WebPrompt -> AppText.named("dive_site_browse_web_prompt")
             BrowseList.Locating -> MapBrowseTexts.locating
             BrowseList.Nowhere -> AppText.named("dive_site_browse_nowhere")
             BrowseList.TooWide -> AppText.named("dive_site_browse_zoom_in")

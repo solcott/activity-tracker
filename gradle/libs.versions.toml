@@ -1,13 +1,14 @@
 [versions]
 # Toolchain. Kotlin 2.5 for Swift export (Beta from 2.5; dev/ios-swift-interop). Circuit 0.39 is built with Kotlin 2.4.20 and
-# needs Compose Multiplatform 1.12.x; Metro supports 2.5.0 from 1.6.0.
+# Compose Multiplatform 1.12.1, and runs on 1.13; Metro supports 2.5.0 from 1.6.0.
 kotlin = "2.5.0"
 # JDK used for every compile/test/run toolchain (Amazon Corretto, provisioned via foojay).
 #noinspection UnusedVersionCatalogEntry
 jdk = "25"
 agp = "9.5.1"
 ksp = "2.3.14"
-composeMultiplatform = "1.12.2"
+# Compose Multiplatform. Its material3 shares this version (from 1.13, on Jetpack Material3 1.5).
+composeMultiplatform = "1.13.0"
 metro = "1.6.0"
 detekt = "2.0.0-alpha.6"
 composeRules = "0.6.8"
@@ -20,7 +21,7 @@ pmd = "7.30.0"
 cpd = "3.5"
 
 #noinspection UnusedVersionCatalogEntry
-android-compileSdk = "37"
+android-compileSdk = "37.2"
 
 #noinspection UnusedVersionCatalogEntry
 android-minSdk = "29"
@@ -28,9 +29,7 @@ android-minSdk = "29"
 android-targetSdk = "37"
 
 circuit = "0.39.0"
-# Adaptive (UIKit on iOS, Material elsewhere) dialogs, sheets, pickers, menus and the tab bar. Pinned to our Kotlin/CMP pair.
 coil = "3.6.3"
-# Backdrop blur for the Compose-drawn iOS navigation bar (Compose can only blur its own content, not what's behind it).
 # Charts (line/area/column, axes, markers) on every client target.
 vico = "2.5.2"
 kotlinxCoroutines = "1.11.0"
@@ -43,10 +42,10 @@ cryptography = "0.6.0"
 multibase = "1.4.1"
 # Desktop OAuth key in the OS credential store (macOS Keychain, Windows Credential Manager, freedesktop Secret Service).
 javaKeyring = "1.0.4"
-material3 = "1.12.0-alpha03"
 # Material 3 adaptive, for Settings' ListDetailPaneScaffold. Its own version line: it doesn't track composeMultiplatform. The
 # androidx.compose.material3.adaptive coordinates are Android-only, so commonMain can't use them; JetBrains' repackage publishes android,
-# jvm, iOS and wasmJs. It needs compose 1.10.0 and depends on no material3, so it can't drag material3 backwards.
+# jvm, iOS and wasmJs. It needs compose 1.10.0 and depends on no material3, so it can't drag material3 backwards. material3 itself
+# reaches only adaptive 1.2.0 (through its navigation suite), which this pin outranks.
 material3Adaptive = "1.3.0"
 materialIcons = "1.7.3"
 kotlinxBrowser = "0.6.1"
@@ -63,7 +62,7 @@ kotlinRetry = "2.0.2"
 # Unicode normalization on every target, for stripping diacritics in search (data/text/Diacritics.kt).
 normalize = "1.4.0"
 kmpZlib = "2.1.0"
-maplibreCompose = "0.20.0"
+maplibreCompose = "0.21.0"
 filekit = "0.17.1"
 # ZoomImage: pinch, double-tap, wheel and keyboard zoom for Coil images on every client target (the media gallery).
 zoomimage = "1.7.0"
@@ -75,7 +74,10 @@ spatialk = "0.8.0"
 # CSV parsing (Strava export activities.csv, core/activityfile).
 kotlinCsv = "2.1.0"
 # androidx artifact that Compose Multiplatform's runtime already resolves to; @Immutable/@Stable for modules without Compose.
-composeRuntimeAnnotation = "1.12.1"
+composeRuntimeAnnotation = "1.13.0"
+# Compose composition and recomposition tracing in system traces (debug builds of :androidApp only, scripts/compose-trace.sh). Android-only
+# androidx artifact, so its own line; 1.13.0+ adds recomposition tracing (state reads and writes) through androidx.tracing:tracing-wire.
+composeRuntimeTracing = "1.13.0"
 # Outcome / ContentState for loading screens (github.com/solcott/kmp-dataresult, Maven Central; -SNAPSHOTs from the Central
 # snapshot repository). A local checkout replaces it when the dataresult.dir Gradle property is set (settings.gradle.kts).
 dataresult = "0.1.0"
@@ -184,6 +186,7 @@ coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.r
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-runtime-annotation = { module = "androidx.compose.runtime:runtime-annotation", version.ref = "composeRuntimeAnnotation" }
+compose-runtime-tracing = { module = "androidx.compose.runtime:runtime-tracing", version.ref = "composeRuntimeTracing" }
 compose-runtime-saveable = { module = "org.jetbrains.compose.runtime:runtime-saveable", version.ref = "composeMultiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
@@ -191,7 +194,7 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMul
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 #noinspection UnusedVersionCatalogEntry
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatform" }
 # The two-pane list/detail layout. Deliberately without `adaptive-navigation`: its ThreePaneScaffoldNavigator would be a second
 # navigation state competing with Circuit's back stack.
 compose-material3-adaptive = { module = "org.jetbrains.compose.material3.adaptive:adaptive", version.ref = "material3Adaptive" }

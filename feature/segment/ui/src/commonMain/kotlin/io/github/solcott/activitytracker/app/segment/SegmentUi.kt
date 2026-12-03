@@ -2,15 +2,15 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexAlignItems
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -97,12 +97,16 @@ fun SegmentUi(state: SegmentState, modifier: Modifier = Modifier) {
  * The segment group's sport groups and the shown group's directions (segments/segment-groups), as chips; choosing one replaces the page
  * with that segment's. A one-way sport group's one direction shows as a disabled chip ("Uphill only").
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupChoices(group: GroupSwitcher, eventSink: (SegmentEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (group.showsSports) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    columnGap(8.dp)
+                },
+            ) {
                 group.sports.forEach { sport ->
                     AppFilterChip(
                         selected = sport == group.currentSport,
@@ -122,7 +126,12 @@ private fun GroupChoices(group: GroupSwitcher, eventSink: (SegmentEvent) -> Unit
                 label = { Text(GroupSwitcherTexts.oneWay(directions.single()).string()) },
             )
         } else if (directions.size > 1) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    columnGap(8.dp)
+                },
+            ) {
                 directions.forEach { direction ->
                     AppFilterChip(
                         selected = group.isCurrent(direction),
@@ -200,7 +209,6 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
  * The heading (segments/segment-page): what it is and its status, with the ski icon the activity page shows, its current name, its original
  * name when renamed, and the trails it lies on, each opening its Trail page.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Heading(state: SegmentState, segment: SegmentView) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -215,7 +223,12 @@ private fun Heading(state: SegmentState, segment: SegmentView) {
         Text(segment.currentName, style = MaterialTheme.typography.headlineSmall)
         state.originalName?.let { OriginalName(it) }
         if (state.trails.isNotEmpty()) {
-            FlowRow(verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    alignItems(FlexAlignItems.Center)
+                },
+            ) {
                 Text(SegmentPageTexts.onTrails.string(), style = MaterialTheme.typography.bodyMedium)
                 state.trails.forEach { trail ->
                     AppTextButton(onClick = { state.eventSink(SegmentEvent.OpenTrail(trail.uri)) }) { Text(trail.name) }
@@ -267,11 +280,21 @@ private fun ProfileCard(profile: SegmentProfile) {
  * The boards row (segments/segment-page): the Leaderboard card and the Mayor card side by side, one under the other when the page is too
  * narrow for both, and the Leaderboard card across the row when the Mayor isn't shown.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Boards(state: SegmentState) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2) {
-        val card = Modifier.weight(1f).widthIn(min = BOARD_CARD_MIN_WIDTH)
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            maxItemsInEachLine(2)
+            gap(12.dp)
+        },
+    ) {
+        // Each card at least BOARD_CARD_MIN_WIDTH and sharing what's left; two that don't fit wrap rather than shrink.
+        val card = Modifier.flex {
+            basis(BOARD_CARD_MIN_WIDTH)
+            grow(1f)
+            shrink(0f)
+        }
         LeaderboardCard(state.leaderboard, onClick = { state.eventSink(SegmentEvent.OpenLeaderboard) }, card)
         state.mayor?.let { mayor -> MayorCard(mayor, onClick = { state.eventSink(SegmentEvent.OpenMayors) }, card, stacked = true) }
     }

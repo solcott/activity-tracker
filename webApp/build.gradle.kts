@@ -79,6 +79,8 @@ kotlin {
             implementation(libs.compose.components.resources)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
+            // Route maps (ActivityMap and the others in :app-common-ui), drawn by MapLibre GL JS through Compose's WebGL target.
+            implementation(libs.maplibre.compose)
         }
     }
 }

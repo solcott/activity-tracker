@@ -6,8 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -39,8 +39,9 @@ import kotlin.math.abs
  * With [precision], a drag slows as the pointer moves below the track (feed/activity-trim): [precision] gives the share of full speed for
  * the distance below the track's centre, and [onPrecisionChange] hears each new share while it changes and null when the drag ends. A drag
  * that starts on neither thumb and goes mostly up or down is left to the page, so it still scrolls.
+ *
+ * Controlled, like [AppSlider]: the thumbs show [value], and a drag only reaches [onValueChange].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRangeSlider(
     value: ClosedFloatingPointRange<Float>,
@@ -53,11 +54,14 @@ fun AppRangeSlider(
     precision: ((below: Dp) -> Float)? = null,
     onPrecisionChange: (Float?) -> Unit = {},
 ) {
+    // Controlled: Material's state-taking slider only reports a drag through onValueChange, so the state follows value.
+    val state = remember(valueRange) { RangeSliderState(value.start, value.endInclusive, trackRange = valueRange) }
+    state.startValue = value.start
+    state.endValue = value.endInclusive
     if (labels == null && precision == null) {
         RangeSlider(
-            value = value,
+            state = state,
             onValueChange = onValueChange,
-            valueRange = valueRange,
             modifier = modifier,
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
@@ -69,14 +73,13 @@ fun AppRangeSlider(
         val thumbWidth = remember { mutableIntStateOf(0) }
         val startInteractions = remember { MutableInteractionSource() }
         RangeSlider(
-            value = value,
+            state = state,
             onValueChange = onValueChange,
-            valueRange = valueRange,
             // Material's thumbs read as "Range start" with a percentage; the two nodes below say what they are instead.
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
-            startInteractionSource = startInteractions,
+            startThumbInteractionSource = startInteractions,
             startThumb = {
                 SliderDefaults.Thumb(
                     interactionSource = startInteractions,

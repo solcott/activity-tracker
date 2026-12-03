@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -106,14 +106,14 @@ private fun CollectionForm(state: EditGearCollectionState, modifier: Modifier = 
             isError = state.nameMissing,
             supportingText = if (state.nameMissing) stringResource(Res.string.gear_collection_name_required) else null,
             lineLimits = TextFieldLineLimits.SingleLine,
-            inputTransformation = InputTransformation.maxLength(EditGearLimits.collectionName),
+            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.collectionName),
         )
         AppTextField(
             state.notes,
             Modifier.fillMaxWidth(),
             label = stringResource(Res.string.gear_collection_notes),
             enabled = enabled,
-            inputTransformation = InputTransformation.maxLength(EditGearLimits.collectionNotes),
+            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.collectionNotes),
         )
         Text(
             stringResource(Res.string.gear_collections_help),

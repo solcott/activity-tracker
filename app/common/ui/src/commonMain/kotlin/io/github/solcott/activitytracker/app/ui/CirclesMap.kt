@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -28,20 +32,71 @@ import io.github.solcott.activitytracker.app.MapBounds
 import io.github.solcott.activitytracker.app.MapCircle
 import io.github.solcott.activitytracker.app.MapFrame
 import kotlinx.collections.immutable.ImmutableList
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.value.LineCap
+import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.rememberGeoJsonSource
 
 /**
  * [circles] on a static map fitted to [bounds], each a dashed ink ring with its label at its centre (privacy zones, profile/privacy-zones).
- * Android and desktop draw it over MapLibre's tiles; previews, tests and the web draw [CirclesPreview] on a plain ground instead, since
- * MapLibre has no wasmJs target and inspection loads no tiles. [description] is what a screen reader calls the map.
+ * It is drawn over MapLibre's tiles; previews and tests draw [CirclesPreview] on a plain ground instead, since inspection loads no tiles.
+ * [description] is what a screen reader calls the map.
  */
 @Composable
-expect fun CirclesMap(
+fun CirclesMap(
     circles: ImmutableList<MapCircle>,
     bounds: MapBounds,
     description: String,
     modifier: Modifier = Modifier,
     height: Dp = 200.dp,
-)
+) {
+    // Previews, tests and screenshot tools draw the circles without MapLibre, its native view or a remote style.
+    if (LocalInspectionMode.current) {
+        CirclesPreview(circles, bounds, description, modifier, height)
+        return
+    }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val rings = remember(circles) { lineGeoJson(circles.map { it.ring() }) }
+    val style = rememberAppMapStyle()
+    val mapState =
+        rememberMapState(baseStyle = style) {
+            val source = rememberGeoJsonSource(rings)
+            LineLayer(
+                id = "circles",
+                source = source,
+                color = const(ink),
+                width = const(2.dp),
+                // MapLibre measures dashes in line widths.
+                dasharray = const(listOf(MAP_DASH, MAP_GAP)),
+                cap = const(LineCap.Butt),
+                join = const(LineJoin.Round),
+            )
+        }
+    val measured = rememberMapSize()
+    val size = measured.value
+    val frame = size?.let { MapFrame.fit(bounds, it.width.value.toDouble(), it.height.value.toDouble()) }
+    FrameCamera(mapState, size, key1 = frame) { frame }
+    Box(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+        // Static: a drag scrolls the page. With no gesture to move the camera, the attribution collapses on its own (RouteMapOverlay).
+        MaplibreMap(
+            Modifier.fillMaxWidth().height(height).mapSize(measured),
+            state = mapState,
+            interactions = MapInteractions.None,
+            overlay = { RouteMapOverlay(mapState) },
+        )
+        val shown = size
+        if (frame != null && shown != null) {
+            CircleLabels(circles, frame, shown.width.value.toDouble(), shown.height.value.toDouble(), ink)
+        }
+    }
+}
+
+private const val MAP_DASH = 3
+private const val MAP_GAP = 2
 
 /** [circles] drawn on a plain ground where no tiles load: each ring dashed in ink, framed as the map frames them, and its label. */
 @Composable

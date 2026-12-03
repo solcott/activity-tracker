@@ -76,13 +76,6 @@ If the activity can't be loaded, the enlarged map SHALL show an error in place o
 - **WHEN** the enlarged map opens and the activity fails to load
 - **THEN** it shows a load error and back still works
 
-### Requirement: Not on web
-The web app SHALL keep the detail page's static route preview, with no expand button and no tap target, until it can draw a real map.
-
-#### Scenario: Web detail page
-- **WHEN** a viewer taps the route on an activity's detail page in the web app
-- **THEN** nothing opens
-
 ### Requirement: The enlarged map is native on iOS
 On iOS the enlarged route map SHALL be drawn with the system's map filling the page under the system's bar, titled with the activity's title or type, panned and zoomed north up with Recenter, showing the route as the detail page's map shows it, its loading and failures as `ui/content-loading` says.
 

@@ -6,7 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -110,10 +111,12 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
                 )
             }
             if (state.followsYou || state.approvesFollowers) {
-                FlowRow(
+                FlexBox(
                     Modifier.padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    config = {
+                        wrap(FlexWrap.Wrap)
+                        gap(6.dp)
+                    },
                 ) {
                     if (state.followsYou) Badge(ProfileTexts.followsYou.string())
                     if (state.approvesFollowers) Badge(ProfileTexts.approvesFollowers.string(), AppIcon.Lock)
@@ -157,7 +160,12 @@ private fun Sports(sports: ImmutableList<ProfileSport>, onAdd: (() -> Unit)?) {
         }
         return
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlexBox(
+        config = {
+            wrap(FlexWrap.Wrap)
+            gap(8.dp)
+        },
+    ) {
         sports.forEach { sport ->
             SportPill(sport.label.string(), { ActivityTypeIcon(sport.type, it, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
         }

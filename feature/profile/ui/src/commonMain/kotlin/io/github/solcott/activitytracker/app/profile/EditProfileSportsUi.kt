@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,7 +37,6 @@ import org.jetbrains.compose.resources.stringResource
  * The sports listed on the profile, as the profile shows them: a pill each, then Add. Any of them opens a sheet of each category's sports
  * to tick. A note says everyone sees them.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier) {
     // The list the sheet opened on, so Cancel can put it back (each tick applies at once); null while the sheet is closed.
@@ -45,7 +44,12 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
     val choosing = opened != null
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(EditProfileTexts.sportsLabel.string(), style = MaterialTheme.typography.bodyLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlexBox(
+            config = {
+                wrap(FlexWrap.Wrap)
+                gap(8.dp)
+            },
+        ) {
             EditProfileTexts.sportPills(state).forEach { sport ->
                 SportPill(
                     sport.label.string(),

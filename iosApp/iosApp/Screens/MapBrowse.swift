@@ -271,7 +271,7 @@ struct MapBrowseList<Names: View, Area: View>: View {
     @ViewBuilder let area: Area
 
     var body: some View {
-        let shows = browse.listShows(mapSupported: true)
+        let shows = browse.listShows()
         ScrollViewReader { proxy in
             Group {
                 switch shows {

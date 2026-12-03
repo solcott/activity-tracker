@@ -112,11 +112,6 @@ kotlin {
             // about 3 MB more per ABI than OpenGL, mostly the glslang shader compiler (see BACKLOG.md).
             runtimeOnly(libs.maplibre.compose.runtime.vulkan.android)
         }
-        // MapLibre Compose has no wasmJs target yet (maplibre/maplibre-compose#209, needs CMP 1.13), so the web app keeps the Canvas
-        // RoutePreview (see ActivityMap and BACKLOG.md). On each non-web target rather than nonWebMain: this module has no nonWebMain
-        // sources, so the convention doesn't declare that group here.
-        // Desktop's native runtime is picked per OS in :desktopApp.
-        jvmMain.dependencies { implementation(libs.maplibre.compose) }
         wasmJsMain.dependencies { implementation(libs.kotlinx.browser) }
         jvmTest.dependencies {
             // FeedFilterThroughHostTest runs the real filter bar over the shared session fixture.

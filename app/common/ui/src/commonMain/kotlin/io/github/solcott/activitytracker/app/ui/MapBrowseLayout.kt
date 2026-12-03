@@ -49,11 +49,6 @@ fun MapBrowseLayout(
 ) {
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         when {
-            !interactiveMapSupported ->
-                Column(Modifier.fillMaxSize()) {
-                    header()
-                    rows(Modifier.weight(1f))
-                }
             width == WindowWidth.Compact ->
                 Column(Modifier.fillMaxSize()) {
                     header()
@@ -75,7 +70,7 @@ fun MapBrowseLayout(
 /** Asks for the location permission once [browse] asks, where there's a map to place, and sends the answer. */
 @Composable
 fun MapBrowseLocationRequest(browse: MapBrowseState) {
-    if (browse.askLocation && interactiveMapSupported) {
+    if (browse.askLocation) {
         val request = rememberLocationPermissionRequest { browse.eventSink(MapBrowseEvent.PermissionResult(it)) }
         SideEffect(Unit) { request() }
     }
@@ -143,7 +138,7 @@ fun MapBrowseRows(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        when (val shows = browse.listShows(interactiveMapSupported)) {
+        when (val shows = browse.listShows()) {
             BrowseList.Names -> names()
             BrowseList.Locating -> Locating()
             BrowseList.Area -> area()

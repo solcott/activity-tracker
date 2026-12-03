@@ -58,7 +58,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
-import io.github.solcott.activitytracker.app.ui.interactiveMapSupported
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
@@ -106,10 +105,9 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
             WithWindowWidth(Modifier.fillMaxSize().padding(padding)) { width ->
                 val map = @Composable { m: Modifier, covered: Dp -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) }
                 // The profile (segments/path-profile): docked under the map beside the list when wide, else the list's first row, so
-                // everything under a phone's map scrolls together (and on the web, which draws no map).
+                // everything under a phone's map scrolls together.
                 val profile = @Composable { PathProfileChart(state, hover, onScrub = { scrubbed = it }) }
                 when {
-                    !interactiveMapSupported -> PathList(state, listState, hover, Modifier.fillMaxSize(), profile)
                     width == WindowWidth.Compact ->
                         MapSheetLayout(
                             map = { covered -> map(Modifier.fillMaxSize(), covered) },

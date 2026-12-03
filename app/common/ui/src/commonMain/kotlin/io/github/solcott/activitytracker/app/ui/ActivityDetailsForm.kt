@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -213,7 +214,15 @@ fun PhotoTilesRow(
     }
     val gap = Arrangement.spacedBy(8.dp)
     if (wraps) {
-        FlowRow(modifier, horizontalArrangement = gap, verticalArrangement = gap) { tiles() }
+        FlexBox(
+            modifier,
+            config = {
+                wrap(FlexWrap.Wrap)
+                gap(8.dp)
+            },
+        ) {
+            tiles()
+        }
     } else {
         Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = gap) { tiles() }
     }

@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.web
 
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -17,12 +16,12 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.configureWebResources
 import org.jetbrains.compose.resources.getString
+import org.maplibre.compose.browser.installMaplibreCompose
 import org.w3c.dom.events.Event
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalWasmJsInterop::class, ExperimentalResourceApi::class)
+@OptIn(ExperimentalWasmJsInterop::class)
 fun main() {
     // The OAuth loopback client only allows 127.0.0.1 redirect URIs.
     if (window.location.hostname == "localhost") {
@@ -31,6 +30,8 @@ fun main() {
     }
     // Resources load from the site's root, not the page's path, so a link's nested URL finds them (ui/web-history).
     configureWebResources { resourcePathMapping { path -> "/$path" } }
+    // Points MapLibre GL JS at its worker, bundled with MapLibre Compose, before any map is made.
+    installMaplibreCompose()
     val graph = createGraph<WebAppGraph>()
 
     // Returning from the authorization server: finish sign-in, then strip the params from the URL, and open the link the page was
@@ -55,7 +56,9 @@ fun main() {
 
     // index.html's <title> only covers loading; the shared string takes over once the app starts.
     MainScope().launch { document.title = getString(Res.string.app_name) }
-    ComposeViewport(document.body!!) {
+    // The browser's safe areas and on-screen keyboard reach the shared UI as WindowInsets, as Android's do; index.html's
+    // viewport-fit=cover lets the page draw under them.
+    ComposeViewport(document.body!!, configure = { enableBrowserWindowInsets = true }) {
         // Uploads go on only while the tab is open: closing it mid-import asks first, unless the athlete paused imports
         // (data/upload-queue).
         App(

@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -249,12 +249,16 @@ internal fun QuickCheckCard(check: QuickCheck, send: (TrailEvent) -> Unit, modif
  * The regular's ways to add details: the invitation in place of the cards when the segment has none ([invite]), else an "Add a missing
  * detail" control under them, each missing detail a chip that opens its picker.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MissingDetails(fields: TrailFields, invite: Boolean, modifier: Modifier = Modifier) {
     if (fields.missing.isEmpty()) return
     val chips: @Composable () -> Unit = {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlexBox(
+            config = {
+                wrap(FlexWrap.Wrap)
+                gap(8.dp)
+            },
+        ) {
             fields.missing.forEach { detail ->
                 AppFilterChip(
                     selected = false,

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -258,29 +259,37 @@ internal fun ZoneList(model: ZoneModel, zones: ImmutableList<Zone>?, modifier: M
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            zones.forEachIndexed { index, zone -> ZoneRow(zone, range(zone), zoneColor(index, zones.size)) }
+            // A row per zone; the columns are shared, so a long label moves every name over, not just its own.
+            Grid(
+                config = {
+                    column(GridTrackSize.Auto)
+                    column(1.fr)
+                    column(GridTrackSize.Auto)
+                    columnGap(12.dp)
+                    rowGap(8.dp)
+                },
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            ) {
+                zones.forEachIndexed { index, zone ->
+                    // The zone's palette colour as a swatch beside its label, never as the label's own colour: a yellow label wouldn't
+                    // read.
+                    Row(
+                        Modifier.widthIn(min = ZONE_LABEL_WIDTH).gridItem(alignment = Alignment.CenterStart),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(ZONE_SWATCH).background(zoneColor(index, zones.size), CircleShape))
+                        Text(ZoneTexts.label(zone).string(), style = MaterialTheme.typography.labelLarge)
+                    }
+                    Text(
+                        ZoneTexts.name(zone).string(),
+                        Modifier.gridItem(alignment = Alignment.CenterStart),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(range(zone), Modifier.gridItem(alignment = Alignment.CenterEnd), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
-    }
-}
-
-@Composable
-private fun ZoneRow(zone: Zone, range: String, color: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The zone's palette colour as a swatch beside its label, never as the label's own colour: a yellow label wouldn't read.
-        Row(
-            Modifier.widthIn(min = ZONE_LABEL_WIDTH),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(ZONE_SWATCH).background(color, CircleShape))
-            Text(ZoneTexts.label(zone).string(), style = MaterialTheme.typography.labelLarge)
-        }
-        Text(ZoneTexts.name(zone).string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(range, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
