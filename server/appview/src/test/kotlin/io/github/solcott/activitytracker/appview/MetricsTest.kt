@@ -147,7 +147,7 @@ class MetricsTest {
     @Test
     fun jetstreamLagIsSecondsSinceTheLastEvent() {
         val http = HttpClient(MockEngine { respondError(HttpStatusCode.NotFound) })
-        val jetstream = JetstreamConsumer(http, "ws://jetstream.test", db, Indexer(db, { "x.test" }))
+        val jetstream = JetstreamConsumer(http, "ws://jetstream.test", db, Indexer(db, handles = { "x.test" }))
         metrics.bindJetstream(jetstream)
         jetstream.lastEventUs.set((clock.now.toEpochMilliseconds() - 120_000) * 1_000)
         assertEquals(120.0, scrape().sample("appview_jetstream_lag_seconds"))

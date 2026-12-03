@@ -42,7 +42,10 @@ class AccountSummaryTest {
     @AfterTest fun dropDatabase() = h2.close()
 
     private val indexer =
-        Indexer(db, { did -> if (did.value == "did:plc:carol") "handle.invalid" else did.value.substringAfterLast(':') + ".test" })
+        Indexer(
+            db,
+            handles = { did -> if (did.value == "did:plc:carol") "handle.invalid" else did.value.substringAfterLast(':') + ".test" },
+        )
     private val followers = SpaceUri.of(Did(bob), Nsid.SPACE_ATHLETE, AthleteSpace.FOLLOWERS)
     private val mutuals = SpaceUri.of(Did(bob), Nsid.SPACE_ATHLETE, AthleteSpace.MUTUALS)
 

@@ -55,7 +55,7 @@ class HealthPageTest : AdminTestBase() {
     private val supervisor = WorkerSupervisor(app, registry)
     private val connections = CopyOnWriteArrayList<String>()
     private val consumer =
-        JetstreamConsumer("ws://jetstream.test", db, Indexer(db, { "x.test" })) { url, _ ->
+        JetstreamConsumer("ws://jetstream.test", db, Indexer(db, handles = { "x.test" })) { url, _ ->
             connections += url
             awaitCancellation()
         }

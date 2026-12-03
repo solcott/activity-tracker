@@ -74,7 +74,7 @@ class AdminPrivacyTest : AdminTestBase() {
     @AfterTest fun forgetLabels() = segments.forgetLabels()
 
     private val spaceSecret = "NOTIFY-SECRET-91c2"
-    private val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" })
+    private val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
     private val unusedHttp = HttpClient(MockEngine { respond("unused", HttpStatusCode.NotFound) })
     private val reindexer = RepoReindexer(db, indexer, unusedHttp, { error("not resolved") }, null)
 
