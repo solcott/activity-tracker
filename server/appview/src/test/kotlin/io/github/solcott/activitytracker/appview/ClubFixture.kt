@@ -25,7 +25,7 @@ import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Clubs seeded as their spaces would be, their members' activities and choices, and queries as a viewer: shared by the club tests. */
-abstract class ClubFixture : SpaceSyncFixture() {
+open class ClubFixture : SpaceSyncFixture() {
     protected val now = clock.now.toEpochMilliseconds()
 
     /** Seeds a club as its spaces would: about, config, policies, profile, and memberships with confirmations for [confirmed]. */

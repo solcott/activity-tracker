@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
+import io.github.solcott.activitytracker.appview.index.STAT_SPORT_REQUIRED
 import io.github.solcott.activitytracker.appview.index.Totals
 import io.github.solcott.activitytracker.appview.index.countsInStats
 import io.github.solcott.activitytracker.appview.index.monthOf
@@ -209,7 +210,7 @@ class ClubStatsViews(
                     (window.since?.let { Activities.startedOn greaterEq it } ?: Op.TRUE) and
                     (window.until?.let { Activities.startedOn less it } ?: Op.TRUE)
             }
-            .groupBy({ it[Activities.authorDid] to it[Activities.statSport]!! }) {
+            .groupBy({ it[Activities.authorDid] to checkNotNull(it[Activities.statSport]) { STAT_SPORT_REQUIRED } }) {
                 Totals(
                     it[Activities.distance] ?: 0,
                     it[Activities.movingTime] ?: it[Activities.elapsedTime] ?: 0,

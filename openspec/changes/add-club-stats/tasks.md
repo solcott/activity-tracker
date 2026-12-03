@@ -64,4 +64,4 @@
 
 - [x] 6.1 Impeccable pass over the Stats view and Settings → Clubs against the club surface brief and D9. Record the Stats view's totals card and board in DESIGN.md (under "A page's views" and Stat Block).
 - [x] 6.2 CLAUDE.md's data-flow paragraph says the AppView serves club totals and ranks, built from Public, Followers and Mutuals activities, to a club's stats readers, and nothing else of those activities. It also lists the stats choices among what it stores.
-- [ ] 6.3 `./gradlew format` and `./gradlew check`.
+- [x] 6.3 `./gradlew format` and `./gradlew check`.

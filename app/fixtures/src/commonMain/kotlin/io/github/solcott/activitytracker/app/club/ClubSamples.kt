@@ -249,6 +249,7 @@ object ClubSamples {
     private fun statsContent(sport: String = ClubStatSport.RUN, total: ClubStatsTotal = runTotal, everCounted: Boolean = true) =
         ClubStatsContent(sport, ClubStatsPeriod.THIS_WEEK, total, persistentListOf(ClubStatSport.RUN, ClubStatSport.RIDE), everCounted)
 
+    @Suppress("LongParameterList") // A board row's figures, as the lexicon lists them.
     private fun leader(rank: Int, who: Did, km: Long, minutes: Long, climb: Long, count: Int) =
         ClubLeaderEntry(rank, fakeProfileBasic(who), km * METERS_PER_KM, minutes * SECONDS_PER_MINUTE, climb, count)
 

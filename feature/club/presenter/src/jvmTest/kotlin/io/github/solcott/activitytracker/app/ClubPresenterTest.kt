@@ -94,7 +94,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 /** The Clubs tab and a club's page, loaded from the AppView (clubs/club-page). */

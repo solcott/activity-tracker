@@ -43,6 +43,10 @@ internal val STAT_TIERS = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibi
  * The current [Activities] row counts in club stats, apart from takedowns: a Public, Followers or Mutuals primary activity (not a second
  * recording, not a valid member of a combined one) with a club sport and a local date, and an average speed within its sport's cap.
  */
+/** What a row read under [countsInStats] always has. */
+internal const val STAT_SPORT_REQUIRED = "countsInStats admits only rows with a stat sport"
+private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a start day"
+
 internal fun countsInStats(): Op<Boolean> =
     (Activities.visibility inList STAT_TIERS) and
         Activities.recordingOf.isNull() and
@@ -97,7 +101,10 @@ internal fun JdbcTransaction.recomputeStatTotals(author: String, days: Set<Long>
             )
             .where { (Activities.authorDid eq author) and countsInStats() }
             .apply { if (days != null) andWhere { Activities.startedOn inList days } }
-            .groupBy({ it[Activities.statSport]!! to it[Activities.startedOn]!! }) {
+            .groupBy({
+                checkNotNull(it[Activities.statSport]) { STAT_SPORT_REQUIRED } to
+                    checkNotNull(it[Activities.startedOn]) { STARTED_ON_REQUIRED }
+            }) {
                 Totals(
                     distance = it[Activities.distance] ?: 0,
                     movingTime = it[Activities.movingTime] ?: it[Activities.elapsedTime] ?: 0,

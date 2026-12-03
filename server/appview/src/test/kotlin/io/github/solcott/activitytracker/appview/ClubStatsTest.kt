@@ -49,6 +49,7 @@ class ClubStatsTest : ClubFixture() {
             memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member")),
         )
 
+    @Suppress("LongParameterList") // An activity's few figures that matter to totals, each with a default.
     private fun run(
         author: String,
         rkey: String,

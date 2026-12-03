@@ -36,7 +36,8 @@ class ClubStatsRecordsTest {
     @Test
     fun statsOutputDecodes() {
         val text =
-            """{"sport":"ride","period":"thisWeek","total":{"distance":120000,"movingTime":18000,"elevationGain":900,"count":4,"members":3},""" +
+            """{"sport":"ride","period":"thisWeek",""" +
+                """"total":{"distance":120000,"movingTime":18000,"elevationGain":900,"count":4,"members":3},""" +
                 """"sports":["ride","run"]}"""
         val out = AtJson.decodeFromString(GetClubStats.Output.serializer(), text)
         assertEquals(120_000L, out.total.distance)
