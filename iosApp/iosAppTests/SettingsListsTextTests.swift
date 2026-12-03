@@ -28,7 +28,7 @@ struct SettingsListsTextTests {
         #expect(try read(GearListTexts.shared.total(row: row("Helmet"), units: metric)) == "120 h")
         // Totals not yet read: no figure.
         #expect(try read(GearListTexts.shared.total(row: row("Old road bike"), units: metric)) == nil)
-        #expect(try read(GearListTexts.shared.detail(row: row("Old road bike"), showRetired: true)) == "Bike · Public · Retired")
+        #expect(try read(GearListTexts.shared.detail(row: row("Old road bike"), showRetired: true)) == "Road · Public · Retired")
     }
 
     @Test func theGroupsAreNamedByType() throws {
