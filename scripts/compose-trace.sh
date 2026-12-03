@@ -30,7 +30,7 @@ adb get-state >/dev/null 2>&1 || {
   echo "No device or emulator attached (adb devices)" >&2
   exit 1
 }
-adb shell pm list packages "$package" | grep -qx "package:$package" ||
+grep -qx "package:$package" <<<"$(adb shell pm list packages "$package")" ||
   {
     echo "Install the debug app first: ./gradlew :androidApp:installDebug" >&2
     exit 1

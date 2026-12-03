@@ -390,7 +390,7 @@ tunnel_alive() { [[ $(tunnel_http_code "$1" / 10) != 000 ]]; }
 # Whether the cloudflared on this metrics port holds at least one edge connection (it logs
 # "Registered tunnel connection" at the same time). Before that, the hostname can't answer.
 tunnel_registered() {
-  curl -s -m 2 "http://127.0.0.1:$1/metrics" 2>/dev/null | grep -qE '^cloudflared_tunnel_ha_connections [1-9]'
+  grep -qE '^cloudflared_tunnel_ha_connections [1-9]' <<<"$(curl -s -m 2 "http://127.0.0.1:$1/metrics" 2>/dev/null)"
 }
 
 ensure_tunnel() {
@@ -532,7 +532,7 @@ cmd_device_setup() {
   # Exactly one level: Cloudflare's free certificate covers *.zone, not *.dev.zone, so the host's parent must be the zone.
   [[ -n $(dig +noall +answer SOA "$zone" @1.1.1.1 | awk -v z="$zone." '$1 == z && $4 == "SOA"') ]] ||
     die "$zone isn't a DNS zone: $DEVICE_HOST_KEY must be exactly one label below the zone you added to Cloudflare"
-  dig +short NS "$zone" @1.1.1.1 | grep -q '\.ns\.cloudflare\.com\.$' ||
+  grep -q '\.ns\.cloudflare\.com\.$' <<<"$(dig +short NS "$zone" @1.1.1.1)" ||
     die "$zone isn't on Cloudflare's nameservers yet (dig NS $zone): add it to Cloudflare and switch its nameservers first"
   ok "$zone is on Cloudflare"
   step "Tunnel $DEVICE_TUNNEL"
@@ -736,7 +736,7 @@ ensure_android() {
   for serial in $devices; do
     local added=()
     for port in "${ADB_PORTS[@]}"; do
-      if ! adb -s "$serial" reverse --list | grep -q "tcp:$port tcp:$port"; then
+      if ! grep -q "tcp:$port tcp:$port" <<<"$(adb -s "$serial" reverse --list)"; then
         adb -s "$serial" reverse "tcp:$port" "tcp:$port" >/dev/null
         added+=("$port")
       fi

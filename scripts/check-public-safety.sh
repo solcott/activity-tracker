@@ -14,7 +14,7 @@ SELF="scripts/check-public-safety.sh"
 # 1. Activity files need a license or source note in the same directory.
 while IFS= read -r -d '' file; do
   dir="$(dirname "$file")"
-  if ! git ls-files -- "$dir" | grep -qiE "^$(printf '%s' "$dir" | sed 's/[][\.*^$]/\\&/g')/(LICENSE|README)[^/]*$"; then
+  if ! grep -qiE "^$(printf '%s' "$dir" | sed 's/[][\.*^$]/\\&/g')/(LICENSE|README)[^/]*$" <<<"$(git ls-files -- "$dir")"; then
     echo "$file: activity file with no LICENSE or README beside it"
     FAILED=1
   fi

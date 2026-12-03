@@ -45,7 +45,7 @@ done
   exit 1
 }
 for _ in $(seq 30); do
-  curl -s -m 2 "http://127.0.0.1:$metrics_port/metrics" 2>/dev/null | grep -qE '^cloudflared_tunnel_ha_connections [1-9]' && break
+  grep -qE '^cloudflared_tunnel_ha_connections [1-9]' <<<"$(curl -s -m 2 "http://127.0.0.1:$metrics_port/metrics" 2>/dev/null)" && break
   sleep 1
 done
 # Wait for the hostname to resolve publicly before anything (the PDS included) looks it up, so no resolver caches an NXDOMAIN.
