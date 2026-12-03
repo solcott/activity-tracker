@@ -38,7 +38,7 @@
 **1. The card opens with its picture.**
 - **Head:** the mosaic sits flush to the card's top and sides, clipped by the card's 16dp corner (iOS 12pt continuous), with no inner padding.
 - **Its parts:** the activity page's: the route the large tile, two photos stacked, "+N" on the last.
-- **Height:** 200dp in Compact, 280dp from Medium. That replaces `CARD_MOSAIC_HEIGHT`, so a wide card's picture isn't a thin band.
+- **Height:** 200dp, and 280dp once the card is at least 480dp wide (a rule of the card's width, which both platforms can ask). That replaces `CARD_MOSAIC_HEIGHT`, so a wide card's picture isn't a thin band.
 - **No route or photos:** the card's preview chart (splits or depth) moves up to be the head, on a Surface Container tile with its title and summary at its top. Otherwise the card opens with its author line.
 - **The rule lives in Kotlin:** `ActivityCardContent` says which head a card has and whether the preview still shows under the figures. It's a new `head` value (mosaic, chart, none). Both UIs ask it, so they never decide it twice.
 - *Alternative:* keep the card text-first and enlarge the map. Rejected: the round chose the picture as the card's first read.

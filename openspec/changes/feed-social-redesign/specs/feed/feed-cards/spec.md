@@ -12,7 +12,7 @@ An activity card SHALL open with its picture, flush to the card's top and sides 
 - with neither, and a chart the card previews (a run's splits, a dive's depth), that chart on a tonal tile with its title and summary at its top;
 - with none of these, no picture: the card opens with its author line.
 
-The mosaic SHALL be 200dp tall (200pt on iOS) in a Compact window and 280dp from Medium. Blurred photos, their reveal and a taken-down activity's placeholders SHALL work in the picture as they do on the activity's page.
+The mosaic SHALL be 200dp tall (200pt on iOS) and 280dp (280pt) once the card is at least 480dp wide. Blurred photos, their reveal and a taken-down activity's placeholders SHALL work in the picture as they do on the activity's page.
 
 #### Scenario: Ride with photos
 - **WHEN** bob's feed shows alice's ride with a route and three photos
@@ -27,7 +27,7 @@ The mosaic SHALL be 200dp tall (200pt on iOS) in a Compact window and 280dp from
 - **THEN** the card opens with the author line, with no empty picture
 
 #### Scenario: Wide window
-- **WHEN** the same ride's card is drawn in an Expanded window
+- **WHEN** the same ride's card is drawn 720dp wide in an Expanded window
 - **THEN** its mosaic is 280dp tall
 
 ### Requirement: An activity card's words and figures follow its picture
@@ -59,7 +59,7 @@ A card SHALL end in one row of actions, each an icon and its count:
 - on either, the comment count opens the subject's Comments screen;
 - a trailing menu with what the card offers beyond these (Report on someone else's post, Delete on the viewer's own quote).
 
-A non-public activity SHALL show no like or comment counts on its card, as today. No action SHALL be a filled button.
+A non-public activity SHALL show Like and its counts as a public one does (`feed/activity-visibility`). No action SHALL be a filled button.
 
 #### Scenario: Liked ride
 - **WHEN** bob's feed shows alice's ride with 5 likes, one of them his, and 2 comments
@@ -74,8 +74,8 @@ A non-public activity SHALL show no like or comment counts on its card, as today
 - **THEN** its row shows the like count without a Like button
 
 ### Requirement: A post card nests what it carries
-A post card SHALL have no picture head. It SHALL show the author line, the post's text and what it embeds as an inset tonal tile:
-- a name proposal: the place's sport icon, "Name for segment Dog Hill", the proposed name, its status and totals, and the vote buttons;
+A post card SHALL have no picture head. It SHALL show the author line (the name, then muted when it was written, "Today at 7:12 AM", and the visibility badge when it isn't public, as an activity card's), the post's text and what it embeds as an inset tonal tile:
+- a name proposal: the place's sport icon, "Name for segment Dog Hill", the proposed name, its status and totals, and the vote buttons (Vote for outlined, Against a text button: no action on a card is a filled button);
 - a quote: the quoted post as an inset card with its own author line, or "Post unavailable" as `feed/quote-posts` says.
 
 A post in the timeline through a repost SHALL say "Reposted by" and the reposter in a muted line above its author line.

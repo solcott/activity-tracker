@@ -30,3 +30,14 @@ Mockups (working material, not committed): `.impeccable/mocks/decision/feed-mapl
 Adaptations decided at the lock:
 - The sketch's segment thumbnail in a post's proposal tile is left out: the post view carries no segment line, and adding one is a lexicon change outside this change. The tile leads with the place's sport icon instead.
 - The post page keeps its order (post card, social card); the sketch's Quotes section under it is not added, since the quote count already opens the quotes.
+
+Finish review (2026-12-02): disposition fix, fixes applied. The first review found eight material issues against `feed-mapled.html` and `feed-mapled-wide-one.html`, using the Android references and iOS 26.0 snapshots as evidence. Seven were fixed in this build and re-recorded on both platforms:
+- the iOS mosaic is clipped to the card's top corners;
+- a post's author line gives its time, with the audience as a badge only when it isn't public;
+- Vote for is outlined;
+- the gap from the filters to the first day heading is about 12, and from heading to card 8;
+- the iOS dive-site row uses a pin 4 from the name;
+- the device is gone from the activity author line;
+- the figures sit in equal thirds.
+
+The eighth (Compose cards a grey step darker than Card White) is the design system's `AppCard`, so it was done apart, on branch `claude/quirky-roentgen-c871e8`. Accepted deviations: the mosaic is 280 tall from a 480-wide card (not by window class, which iOS doesn't have); an own post shows its repost count with no action; comment avatars blur under media labels on iOS as in Compose. Not verified by the reviewer: the FORM seed (its tool was unavailable).

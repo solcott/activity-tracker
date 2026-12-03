@@ -398,10 +398,10 @@ Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a tit
 
 ### Feed card
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
-- **The picture first:** the activity page's mosaic flush to the card's top and sides (200dp on a phone, 280dp from Medium), or, with no route or photos, its preview chart on a tonal tile; with neither, the card opens with its author line.
-- **Then the words:** a 32px avatar, the name and "Today at 7:12 AM · with Carol" in ink muted; the sport icon and title; three figures, value over label.
+- **The picture first:** the activity page's mosaic flush to the card's top and sides, clipped by its corners (200dp tall, 280dp once the card is 480dp wide), or, with no route or photos, its preview chart on a tonal tile; with neither, the card opens with its author line.
+- **Then the words:** a 32px avatar, the name and "Today at 7:12 AM · with Carol" in ink muted (never the device), and the visibility badge when it isn't public; the sport icon and title; three figures, value over label, in equal thirds.
 - **One quiet action row:** each action an icon with its count (Like, comments, a post's Repost and Quote), amber only on a given like or repost, a trailing ⋯ for the rest. The comment count opens the Comments screen. Never a filled button.
-- **A post** has no picture: what it carries (a name proposal, a quoted post) sits in an inset tonal tile, and "Reposted by" leads it in a muted line.
+- **A post** has no picture: its author line gives when it was posted, with the badge as an activity's. What it carries sits inset: a name proposal in a tonal tile led by the place's sport icon, with Vote for outlined and Against as text, and a quoted post in an outlined card. "Reposted by" leads it in a muted line.
 - **One column:** cards list in one readable column (720dp) at every width, under day headings outside the cards. Never side by side.
 
 ### Badges and audience
