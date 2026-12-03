@@ -5523,17 +5523,6 @@
         }
       }
     },
-    "dive_site_browse_web_prompt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search dive sites by name."
-          }
-        }
-      }
-    },
     "dive_site_browse_zoom_in" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21205,17 +21194,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unpaved"
-          }
-        }
-      }
-    },
-    "segment_browse_web_prompt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search trails and roads by name."
           }
         }
       }

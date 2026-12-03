@@ -95,7 +95,6 @@ object SegmentBrowseTexts {
     /** What the list says in place of runs or results ([BrowseList.Names] and [BrowseList.Area] show those); null for those two. */
     fun message(list: BrowseList): AppText? =
         when (list) {
-            BrowseList.WebPrompt -> AppText.named("segment_browse_web_prompt")
             BrowseList.Locating -> MapBrowseTexts.locating
             BrowseList.Nowhere -> AppText.named("segment_browse_nowhere")
             BrowseList.TooWide -> AppText.named("segment_browse_zoom_in")

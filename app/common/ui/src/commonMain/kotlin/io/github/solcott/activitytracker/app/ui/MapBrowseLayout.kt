@@ -138,7 +138,7 @@ fun MapBrowseRows(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        when (val shows = browse.listShows(mapSupported = true)) {
+        when (val shows = browse.listShows()) {
             BrowseList.Names -> names()
             BrowseList.Locating -> Locating()
             BrowseList.Area -> area()

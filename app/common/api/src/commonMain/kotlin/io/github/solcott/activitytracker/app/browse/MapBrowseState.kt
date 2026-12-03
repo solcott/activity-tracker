@@ -33,9 +33,6 @@ enum class BrowseList {
     /** A name is searched: its results. */
     Names,
 
-    /** No map on this platform (web): a prompt to search by name. */
-    WebPrompt,
-
     /** Finding where to open. */
     Locating,
 
@@ -97,11 +94,10 @@ data class MapBrowseState(
     val offersSearchEverywhere: Boolean
         get() = hasArea && scope == NameScope.ThisArea && !tooWide
 
-    /** What the list shows, on a platform with a map ([mapSupported]) or without one (web). */
-    fun listShows(mapSupported: Boolean): BrowseList =
+    /** What the list shows. */
+    fun listShows(): BrowseList =
         when {
             searchingNames -> BrowseList.Names
-            !mapSupported -> BrowseList.WebPrompt
             start == BrowseStart.Locating -> BrowseList.Locating
             start == BrowseStart.Nowhere -> BrowseList.Nowhere
             tooWide -> BrowseList.TooWide

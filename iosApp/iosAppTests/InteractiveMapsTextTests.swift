@@ -27,7 +27,7 @@ struct InteractiveMapsTextTests {
 
     @Test func browseListsTheSamplesRowsWithTheirDetails() throws {
         let state = try #require(Samples.segmentBrowse["loaded"])
-        #expect(state.browse.listShows(mapSupported: true) == .Area)
+        #expect(state.browse.listShows() == .Area)
         // Two segments on no path, the road Pine St, a third segment, then the trail Ann's (segments/segment-paths).
         #expect(state.areaRows.count == 5)
         let details = AppStrings.string(SegmentBrowseTexts.shared.details(run: state.areaRows[0], units: .Metric))
@@ -83,7 +83,7 @@ struct InteractiveMapsTextTests {
 
     @Test func siteBrowseListsTheSamplesSitesWithTheirDetails() throws {
         let state = try #require(Samples.diveSiteBrowse["loaded"])
-        #expect(state.browse.listShows(mapSupported: true) == .Area)
+        #expect(state.browse.listShows() == .Area)
         #expect(state.areaSites.count == 3)
         let details = AppStrings.string(DiveSiteBrowseTexts.shared.details(browsed: state.areaSites[0], units: .Metric))
         #expect(details.hasSuffix("away"))

@@ -1219,7 +1219,6 @@
     <string name="segment_browse_surface_unpaved">Unpaved</string>
     <string name="segment_browse_locating">Finding where you are…</string>
     <string name="segment_browse_nowhere">Move the map to a place, or search trails and roads by name.</string>
-    <string name="segment_browse_web_prompt">Search trails and roads by name.</string>
     <string name="segment_browse_zoom_in">Zoom in to see trails and roads</string>
     <string name="segment_browse_none_here">No trails or roads with segments here yet</string>
     <string name="segment_browse_capped">More here than shown. Zoom in to see it all.</string>
@@ -1569,7 +1568,6 @@
     <string name="trail_season_only_wet_season">Wet season only</string>
     <string name="dive_site_browse_search_label">Dive site name</string>
     <string name="dive_site_browse_nowhere">Move the map to a place, or search dive sites by name.</string>
-    <string name="dive_site_browse_web_prompt">Search dive sites by name.</string>
     <string name="dive_site_browse_zoom_in">Zoom in to see dive sites</string>
     <string name="dive_site_browse_none_here">No dive sites here yet</string>
     <string name="dive_site_browse_capped">More dive sites here than shown. Zoom in to see them all.</string>
