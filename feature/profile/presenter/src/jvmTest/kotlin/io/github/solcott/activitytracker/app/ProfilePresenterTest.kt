@@ -65,6 +65,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
+import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -108,6 +109,9 @@ class ProfilePresenterTest {
 
     /** Completes on the first `com.atproto.space.putRecord`. */
     private val spacePut = CompletableDeferred<Unit>()
+
+    /** Whether a club has left one live invite in Alice's inbox. */
+    private var clubInvite = false
 
     private val http =
         HttpClient(
@@ -157,7 +161,49 @@ class ProfilePresenterTest {
                     }
 
                     "/xrpc/com.atproto.space.listRecords" -> {
-                        respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                        if (clubInvite && Nsid.ATGRP_INBOX in request.url.parameters["space"].orEmpty()) {
+                            respond(
+                                """{"records":[{"collection":"${Nsid.ATGRP_INVITE}","rkey":"live","cid":"bafy",""" +
+                                    """"value":{"${'$'}type":"${Nsid.ATGRP_INVITE}","createdAt":"2026-12-01T10:00:00Z"}}]}""",
+                                headers = json,
+                            )
+                        } else {
+                            respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                        }
+                    }
+
+                    "/$alice",
+                    "/$CLUB" -> {
+                        val did = request.url.encodedPath.removePrefix("/")
+                        respond(
+                            """{"id":"$did","alsoKnownAs":[],"verificationMethod":[],"service":[{"id":"#atproto_pds",""" +
+                                """"type":"AtprotoPersonalDataServer","serviceEndpoint":"http://pds.test"}]}""",
+                            headers = json,
+                        )
+                    }
+
+                    "/xrpc/com.atproto.space.listWriters" -> {
+                        respond(
+                            """{"repos":[{"${'$'}type":"com.atproto.space.defs#repoWrite","repo":"$CLUB","repoRev":"r","spaceRev":"s"}]}"""
+                                .takeIf { clubInvite } ?: """{"repos":[]}""",
+                            headers = json,
+                        )
+                    }
+
+                    "/xrpc/com.atproto.space.getDelegationToken" -> {
+                        respond("""{"token":"delegation"}""", headers = json)
+                    }
+
+                    "/xrpc/com.atproto.space.authorizeSpaceSync" -> {
+                        respond("""{"credential":"${credential()}"}""", headers = json)
+                    }
+
+                    "/xrpc/${Nsid.CLUB_GET_CLUB_VIEWS}" -> {
+                        respond(
+                            """{"clubs":[{"did":"$CLUB","handle":"lonepeak.clubs.test","displayName":"Lone Peak Riders","sports":[],""" +
+                                """"kind":"club","joinPolicy":"invite","visibility":"public","memberCount":3,"access":"full"}]}""",
+                            headers = json,
+                        )
                     }
 
                     "/.well-known/did.json" -> {
@@ -538,6 +584,26 @@ class ProfilePresenterTest {
     }
 
     @Test
+    fun aClubInviteCountsInTheInbox() = runTest {
+        clubInvite = true
+        presenterTestOf(presenter(actor = alice.value)) {
+            val loaded = awaitUntil { it.followRequestCount != null && it.inboxCount == 3 }
+            assertEquals(3, loaded.inboxCount, "the two requests and the club's invite")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A space credential that is good for a minute, as the host mints one. */
+    private fun credential(): String {
+        val b64 = Base64.getUrlEncoder().withoutPadding()
+        val now = Clock.System.now().epochSeconds
+        return b64.encodeToString("""{"alg":"ES256K"}""".toByteArray()) +
+            "." +
+            b64.encodeToString("""{"iat":$now,"exp":${now + 60}}""".toByteArray()) +
+            ".c2ln"
+    }
+
+    @Test
     fun anotherAthletesProfileHasNoRequests() = runTest {
         presenterTestOf(presenter()) {
             val other = awaitUntil { it.profile != null }
@@ -664,4 +730,8 @@ class ProfilePresenterTest {
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),
         )
+
+    private companion object {
+        const val CLUB = "did:plc:lonepeak"
+    }
 }

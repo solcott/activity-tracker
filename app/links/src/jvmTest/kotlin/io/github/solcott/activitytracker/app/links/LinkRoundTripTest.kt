@@ -137,4 +137,10 @@ class LinkRoundTripTest {
         assertEquals("/you/inbox", AppLinkRoutes.linkOf(InboxScreen)?.path)
         assertNull(open("/you"))
     }
+
+    @Test
+    fun theOldClubInvitesPathOpensTheInboxOverTheClubsTab() = runTest {
+        assertEquals(LinkPlan(LinkTab.Clubs, listOf(InboxScreen)), open("/clubs/invites"))
+        assertNull(open("/clubs/invites/more"))
+    }
 }
