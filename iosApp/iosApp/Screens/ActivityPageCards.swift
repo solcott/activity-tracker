@@ -149,33 +149,6 @@ struct HeroFigures: View {
     }
 }
 
-/// Cells side by side in equal columns, as the shared hero's weighted row lays them out. Its ideal width is the widest cell's times the
-/// number of columns, so a `ViewThatFits` takes it only when every cell fits its equal share.
-private struct EqualColumns: Layout {
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard !subviews.isEmpty else { return .zero }
-        let count = CGFloat(subviews.count)
-        let gaps = spacing * (count - 1)
-        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let width = proposal.width ?? widest * count + gaps
-        let column = (width - gaps) / count
-        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let count = CGFloat(subviews.count)
-        let column = (bounds.width - spacing * (count - 1)) / count
-        for (index, subview) in subviews.enumerated() {
-            subview.place(
-                at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.minY), anchor: .topLeading,
-                proposal: ProposedViewSize(width: column, height: nil))
-        }
-    }
-}
-
 /// One metric's card as a section with its title as the header, as an import's preview shows it, everything showing (`MetricCardRows`).
 struct MetricCardSection: View {
     let card: MetricCard
