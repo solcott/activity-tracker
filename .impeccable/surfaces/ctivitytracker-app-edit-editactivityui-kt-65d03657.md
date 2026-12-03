@@ -26,3 +26,21 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: the save bar names what changed ("2 changes · Title, Who sees it") and updates as each strip's value changes, and undoing a change takes it back off the count. Motion grammar: the shared strip spring (`StripMotion`, iOS `stripMotion`) for every fold; the save bar's text changes in place with no animation of its own; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/edit-groups.html`, `edit-groups-wide.html`, `edit-groups-trim.html`, `edit-groups-combine.html`, `edit-groups-people.html`; all three directions side by side in `edit-compare.html`.
+
+## Finish review (2026-12-03)
+
+Verdict: ship after fixes. Structure matches the contract on both platforms: three headed cards, folded strips, audience marks, the recording rows under "Save your changes first", the save bar naming what changed, the wide pane with "As followers see it", Trim's map, profile, tiles, banner and bar, Combine's lanes.
+
+Applied:
+- Sport strip carries the sport's icon (trailing, ink muted) on both platforms and in every activity form (`ActivityFormSport.type`).
+- Add is outlined like Remove: Compose drops Add's violet label, iOS uses `AppSecondaryButton` instead of the filled `AppButton`.
+- Add people opens with one line and More (`add_people_notice` + `add_people_notice_more`), aligned with the headings.
+- Combine's candidate card keeps the page's 16dp margin (it was inset twice, 32dp).
+
+Kept, with reason:
+- iOS section headings in the system grouped-list header colour: DESIGN.md "Section headings" chooses that for iOS.
+- iOS `AppSecondaryButton` tinted, and the system's dimmed disabled `borderedProminent` for Save and Trim: the iOS design system's button rules (`AppButton.swift`), shared by every screen.
+- iOS fold chevrons (`DisclosureGroup`) versus the muted link chevron (`DisclosureMark`) on Gear and the recording rows: the system's distinction between opening in place and opening a sheet or page.
+- Trim's totals card: both platforms list Distance, Moving time and Elapsed time (`TrimUi.kt`, `TrimActivityView.swift`); not iOS-only.
+
+Open (own decision, shared component): `AudienceMark` uses a lock for every non-public tier; a Followers or Mutuals icon would read less locked down.

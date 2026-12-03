@@ -390,7 +390,7 @@ A read view and its edit form use the same anatomy, so a detail is in the same p
 One form for every way an activity comes in: the Save step after a recording, Manual activity and a single-file import. Edit activity uses the same strips, arranged by what they change (below). In order:
 1. A card of the map and figures (figures only when there's no route).
 2. Photos, with Add up to the activity's limit.
-3. Strips for Sport, Title and description, Gear, and Who sees it, each summarising its value on one line.
+3. Strips for Sport (the sport's icon trailing, ink muted), Title and description, Gear, and Who sees it, each summarising its value on one line.
 
 A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
 
@@ -405,7 +405,7 @@ Changing a saved activity is three headed cards of folded strips and rows, by wh
 No map and figures card: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
 
 ### Save bar
-A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. Cancel leads the bar and asks before dropping changes. Used by Edit activity; other edit forms take it when they're redesigned.
+A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. The top bar keeps only the way out (Back; Cancel on iOS), which asks before dropping changes; Save is never in the top bar too. Used by Edit activity; other edit forms take it when they're redesigned.
 
 ### Media mosaic
 An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-ui`; iOS `MediaMosaicView`): the route map as the large tile, two thirds wide, with up to two photos stacked beside it, the last saying how many more over a dark scrim (with no route, the first photo takes the large tile); one tile alone fills the width. Two forms, the same tiles:
