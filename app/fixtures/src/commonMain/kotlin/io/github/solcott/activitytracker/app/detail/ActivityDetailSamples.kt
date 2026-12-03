@@ -32,6 +32,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -609,13 +611,41 @@ object CombinePickerSamples {
                     CombinePickerState(
                         ContentStates.loaded((candidates + candidates2).toImmutableList()),
                         combining = candidates.first().uri,
+                        span = span,
                     ),
                 "combineFailed" to
                     CombinePickerState(
                         ContentStates.loaded(candidates),
                         error = UiError(UiError.Kind.CombineActivity),
+                        span = span,
                     ),
+                "lanes" to CombinePickerState(ContentStates.loaded(lanes), span = span),
             )
+
+    /** The ride the picker was opened from. */
+    private val own = FeedSamples.activities.first().record
+
+    private val span = ActivitySpan.of(own)
+
+    /** One recording overlapping the ride, from a watch, and a cool-down that starts 20 minutes after it ends. */
+    private val lanes: ImmutableList<ActivityView> =
+        persistentListOf(
+            fakeActivity(
+                "3kactivity5",
+                fakeProfileBasic(),
+                own.copy(title = "Ride (watch)", startedAt = own.startedAt + 4.minutes, device = "Forerunner 965"),
+            ),
+            fakeActivity(
+                "3kactivity6",
+                fakeProfileBasic(),
+                own.copy(
+                    title = "Cool-down",
+                    startedAt = own.startedAt + own.elapsedTime.seconds + 20.minutes,
+                    elapsedTime = 900,
+                    distance = 2_400,
+                ),
+            ),
+        )
 
     private val candidates2: ImmutableList<ActivityView> =
         persistentListOf(
@@ -633,6 +663,7 @@ object CombinePickerSamples {
 
     val all: Map<String, CombinePickerState>
         get() =
-            contentSamples<ImmutableList<ActivityView>, CombinePickerState>(persistentListOf(), candidates) { CombinePickerState(it) } +
-                (SampleKind.EMPTY to CombinePickerState(ContentStates.loaded<ImmutableList<ActivityView>>(persistentListOf())))
+            contentSamples<ImmutableList<ActivityView>, CombinePickerState>(persistentListOf(), candidates) {
+                CombinePickerState(it, span = span)
+            } + (SampleKind.EMPTY to CombinePickerState(ContentStates.loaded<ImmutableList<ActivityView>>(persistentListOf())))
 }

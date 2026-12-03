@@ -17,7 +17,10 @@ struct EditCombinationSheet: View {
                 Section {
                     ForEach(Array((page.activity.members ?? []).enumerated()), id: \.offset) { _, member in
                         HStack(spacing: 12) {
-                            Text(RecordingTexts.shared.memberName(member: member)).frame(maxWidth: .infinity, alignment: .leading)
+                            // As the combine picker's rows: the name in the rows' heading weight.
+                            Text(RecordingTexts.shared.memberName(member: member))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             Button(role: .destructive) {
                                 removing = member
                             } label: {
@@ -26,6 +29,7 @@ struct EditCombinationSheet: View {
                             .buttonStyle(.borderless)
                             .accessibilityLabel(Text(texts.remove(member: member)))
                         }
+                        .padding(.vertical, 4)
                     }
                 } header: {
                     SectionHeader(Text(texts.members))

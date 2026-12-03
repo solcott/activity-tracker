@@ -16,7 +16,7 @@ struct ActivityRestSnapshotTests {
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "report", "zoomed", "blurred", "takenDown",
     ]
     nonisolated private static let pickers = [
-        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "combining", "combineFailed",
+        "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "combining", "combineFailed", "lanes",
     ]
     private static let tall = CGSize(width: 393, height: 2_600)
 

@@ -5,7 +5,7 @@ The combine picker SHALL draw each candidate with a two-lane time bar on one axi
 
 #### Scenario: A watch recording of the same ride
 - **WHEN** alice opens Combine on her 7:12 to 8:31 AM ride and her watch recorded 7:10 to 8:15 AM
-- **THEN** the watch's row shows the two lanes overlapping and reads "Overlaps 7:12 to 8:15 AM"
+- **THEN** the watch's row shows the two lanes overlapping and reads "Overlaps 7:12 AM to 8:15 AM"
 
 #### Scenario: A walk after the ride
 - **WHEN** her walk started at 9:02 AM

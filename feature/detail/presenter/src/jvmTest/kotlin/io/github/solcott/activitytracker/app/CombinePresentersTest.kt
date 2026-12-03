@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerEvent
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerState
+import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -22,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -91,7 +93,8 @@ class CombinePresentersTest : CombineTestBase() {
     fun pickingCombinesOnceAndOpensTheCombinedActivity() = runTest {
         day()
         gate = CompletableDeferred()
-        val navigator = FakeNavigator(ActivityDetailScreen(uri("3kwatch")), CombinePickerScreen(uri("3kwatch")))
+        val navigator =
+            FakeNavigator(ActivityDetailScreen(uri("3kparent")), ActivityDetailScreen(uri("3kwatch")), CombinePickerScreen(uri("3kwatch")))
         presenterTestOf(picker(uri("3kwatch"), navigator)) {
             val loaded = awaitUntil { it.content.hasLoaded }
             loaded.eventSink(CombinePickerEvent.Pick(AtUri(uri("3kedge"))))
@@ -99,12 +102,38 @@ class CombinePresentersTest : CombineTestBase() {
             loaded.eventSink(CombinePickerEvent.Pick(AtUri(uri("3kedge"))))
             gate.complete(Unit)
 
-            navigator.awaitPop()
-            navigator.awaitPop()
+            assertIs<CombinePickerScreen>(navigator.awaitPop().poppedScreen)
+            assertEquals(ActivityDetailScreen(uri("3kwatch")), navigator.awaitPop().poppedScreen)
             val opened = assertIs<ActivityDetailScreen>(navigator.awaitNextScreen())
             val combined = opened.uri.substringAfterLast('/')
             assertEquals(setOf(uri("3kwatch"), uri("3kedge")), records.getValue(combined).membersOf().toSet())
             assertEquals(1, writes.count { it == "put ${Nsid.FEED_ACTIVITY}/$combined" }, "a second tap does nothing")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun combiningFromEditLandsOnTheCombinedPageWithTheSameWayBack() = runTest {
+        day()
+        val feed = ActivityDetailScreen(uri("3kparent"))
+        val navigator =
+            FakeNavigator(
+                feed,
+                ActivityDetailScreen(uri("3kwatch")),
+                EditActivityScreen(uri("3kwatch")),
+                CombinePickerScreen(uri("3kwatch")),
+            )
+        presenterTestOf(picker(uri("3kwatch"), navigator)) {
+            val loaded = awaitUntil { it.content.hasLoaded }
+            assertNotNull(loaded.span, "the picker knows when this one ran")
+            loaded.eventSink(CombinePickerEvent.Pick(AtUri(uri("3kedge"))))
+
+            // Past the picker, Edit and the activity's page, which now shows a member, to the combined activity's over what was under it.
+            assertIs<CombinePickerScreen>(navigator.awaitPop().poppedScreen)
+            assertIs<EditActivityScreen>(navigator.awaitPop().poppedScreen)
+            assertEquals(ActivityDetailScreen(uri("3kwatch")), navigator.awaitPop().poppedScreen)
+            val opened = assertIs<ActivityDetailScreen>(navigator.awaitNextScreen())
+            assertEquals(listOf(opened, feed), navigator.peekBackStack().toList())
             cancelAndIgnoreRemainingEvents()
         }
     }

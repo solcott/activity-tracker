@@ -22,4 +22,4 @@ private fun CombinePickerStates(@PreviewParameter(CombinePickerStates::class) st
     ScreenPreview { CombinePickerUi(state) }
 }
 
-class CombinePickerStates : OtherSamples<CombinePickerState>(CombinePickerSamples.all)
+class CombinePickerStates : OtherSamples<CombinePickerState>(CombinePickerSamples.all + CombinePickerSamples.variants)

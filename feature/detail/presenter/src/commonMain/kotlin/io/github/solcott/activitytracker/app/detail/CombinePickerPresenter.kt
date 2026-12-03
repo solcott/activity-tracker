@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
+import com.slack.circuit.runtime.popUntil
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
@@ -53,6 +54,7 @@ fun CombinePickerPresenter(
         content = loaded.mapContent { it?.candidates ?: persistentListOf() },
         combining = combining.takeIf { flights.isRunning(pick) },
         error = error,
+        span = loaded.data?.into?.record?.let(ActivitySpan::of),
     ) { event ->
         when (event) {
             CombinePickerEvent.Back -> navigator.pop()
@@ -65,8 +67,9 @@ fun CombinePickerPresenter(
                         error = null
                         combining = other.uri
                         val combined = manager.combine(into, other)
-                        // Back past this activity's page, which now shows a member, to the combined activity's.
-                        navigator.pop()
+                        // Back past this activity's page, which now shows a member, and anything over it (Edit), to the combined
+                        // activity's.
+                        navigator.popUntil { it is ActivityDetailScreen && it.uri == screen.uri }
                         navigator.pop()
                         navigator.goTo(ActivityDetailScreen(combined.value))
                     }

@@ -730,6 +730,7 @@ typealias CombinePickerScreen = DetailPackage.CombinePickerScreen
 typealias CombinePickerState = DetailPackage.CombinePickerState
 typealias CombinePickerEvent = DetailPackage.CombinePickerEvent
 typealias CombinePickerTexts = DetailPackage.CombinePickerTexts
+typealias CombineLane = DetailPackage.CombineLane
 typealias RouteMapScreen = AppPackage.map.RouteMapScreen
 typealias RouteMapState = AppPackage.map.RouteMapState
 typealias RouteMapContent = AppPackage.map.RouteMapContent

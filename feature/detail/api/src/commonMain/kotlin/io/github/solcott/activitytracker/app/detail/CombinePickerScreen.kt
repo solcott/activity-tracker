@@ -26,6 +26,8 @@ data class CombinePickerState(
     val combining: AtUri? = null,
     /** Why combining failed; loading failures are [content]'s. */
     val error: UiError? = null,
+    /** When this activity ran, which each candidate's lanes and overlap are drawn against; null until it loads. */
+    val span: ActivitySpan? = null,
     val eventSink: (CombinePickerEvent) -> Unit = {},
 ) : CircuitUiState {
     val candidates: ImmutableList<ActivityView>
