@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.CARD_PADDING
@@ -74,16 +73,14 @@ fun CommentsUi(state: CommentsScreenState, modifier: Modifier = Modifier) {
 private fun Composer(page: CommentsPage, focusOnOpen: Boolean) {
     val focusRequester = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
-    // Never in a preview: focusing opens the keyboard, which layoutlib's screenshots can't show and now and then crash on.
-    val inPreview = LocalInspectionMode.current
     SideEffect(Unit) {
-        if (focusOnOpen && !focused && !inPreview) {
+        if (focusOnOpen && !focused) {
             focused = true
             focusRequester.requestFocus()
         }
     }
     val replyingTo = page.comments.replyingTo?.uri
-    SideEffect(replyingTo) { if (replyingTo != null && !inPreview) focusRequester.requestFocus() }
+    SideEffect(replyingTo) { if (replyingTo != null) focusRequester.requestFocus() }
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
