@@ -40,16 +40,20 @@ import io.github.solcott.activitytracker.location.TrackMath
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -91,36 +95,39 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         GetClubViews.Output(rows.map { basic(it, viewer) })
     }
 
-    /** Public clubs only: matched by folded name, filtered by sport, ranked by distance when a point is given, else by size. */
+    /**
+     * Public clubs only: matched by folded name, filtered by sport, ranked by distance when a point is given (clubs with no home after, by
+     * size), else by size. The database orders the [SEARCH_CANDIDATES] it hands over the same way, so the cap keeps the best of them.
+     */
     suspend fun search(viewer: Did?, params: SearchClubs.Params): SearchClubs.Output = db.tx {
         val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val limit = Paging.clamp(params.limit)
         val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_QUERY_LENGTH)?.takeIf { it.isNotEmpty() }
         val sports = params.sports.orEmpty().take(MAX_SPORT_FILTERS)
-        var condition =
-            (Clubs.metaPublic eq true) and
-                (Clubs.unlisted eq false) and
-                (Clubs.access eq ClubAccess.FULL) and
-                not(labelled(Clubs.did, LabelValues.TAKEDOWN))
+        var condition = (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL) and notTakenDown()
         if (query != null) condition = condition and (Clubs.searchName like "%${likeLiteral(ClubSearchText.fold(query))}%")
-        val candidates =
-            Clubs.selectAll()
-                .where { condition }
-                .limit(SEARCH_CANDIDATES)
-                .toList()
-                .filter { sports.isEmpty() || it[Clubs.did] in clubsPlaying(sports) }
-                .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsHiddenFromSearch(viewer, rows) } }
+        if (sports.isNotEmpty()) {
+            condition = condition and (Clubs.did inSubQuery ClubSports.select(ClubSports.clubDid).where { ClubSports.sport inList sports })
+        }
         val lat = params.lat
         val lng = params.lng
         val point = if (lat != null && lng != null) lat to lng else null
+        val candidates =
+            Clubs.selectAll()
+                .where { condition }
+                .apply { if (point != null) orderBy(distanceOrder(point), SortOrder.ASC_NULLS_LAST) }
+                .orderBy(sizeOrder() to SortOrder.DESC, Clubs.did to SortOrder.ASC)
+                .limit(SEARCH_CANDIDATES)
+                .toList()
+                .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsHiddenFromSearch(viewer, rows) } }
         val counts = memberCounts(candidates.map { it[Clubs.did] })
+        val bySize = compareByDescending<ResultRow> { counts[it[Clubs.did]] ?: 0 }.thenBy { it[Clubs.did] }
         val ranked =
             if (point != null) {
-                candidates.mapNotNull { row -> distanceTo(row, point)?.let { row to it } }.sortedBy { it.second }
+                val (homed, homeless) = candidates.map { row -> row to distanceTo(row, point) }.partition { it.second != null }
+                homed.sortedBy { it.second } + homeless.sortedWith(compareBy(bySize) { it.first })
             } else {
-                candidates.sortedWith(compareByDescending<ResultRow> { counts[it[Clubs.did]] ?: 0 }.thenBy { it[Clubs.did] }).map {
-                    it to null
-                }
+                candidates.sortedWith(bySize).map { it to null }
             }
         val page = ranked.drop(offset).take(limit)
         val views = page.map { (row, distance) -> basic(row, viewer, counts[row[Clubs.did]] ?: 0).copy(distance = distance) }
@@ -255,6 +262,20 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
     /** [row]'s join policy, or invite-only, the one way in, to a reader who can't see it. */
     private fun joinPolicyShown(row: ResultRow, seen: Boolean) = if (seen) joinPolicyOf(row) else JoinPolicy.INVITE
 
+    /** How near a club's home is to [point], for ordering in the database; null, ordered last, without a home. */
+    @Suppress("UNCHECKED_CAST") // A null home reads as NULL in the expression.
+    private fun distanceOrder(point: Pair<Int, Int>): Expression<Long> {
+        val homeLat = Clubs.homeLat as Expression<Int>
+        val homeLng = Clubs.homeLng as Expression<Int>
+        return BoxDistance(point.first, point.second, homeLat, homeLat, homeLng, homeLng)
+    }
+
+    /** A club's confirmed memberships, for ordering in the database; [memberCounts] gives the exact count shown. */
+    private fun sizeOrder(): Expression<Long?> =
+        wrapAsExpression<Long>(
+            ClubMembers.select(ClubMembers.memberDid.count()).where { (ClubMembers.clubDid eq Clubs.did) and confirmedMember() },
+        )
+
     private fun JdbcTransaction.seesClub(row: ResultRow, viewer: Did?) = row[Clubs.metaPublic] || hasMembership(row, viewer)
 
     /** Whether the club's members space admits [viewer]: anyone when public, else confirmed members. */
@@ -325,9 +346,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     private fun JdbcTransaction.sportsOf(club: String): List<String> =
         ClubSports.select(ClubSports.sport).where { ClubSports.clubDid eq club }.map { it[ClubSports.sport] }.sorted()
-
-    private fun JdbcTransaction.clubsPlaying(sports: List<String>): Set<String> =
-        ClubSports.select(ClubSports.clubDid).where { ClubSports.sport inList sports }.map { it[ClubSports.clubDid] }.toSet()
 
     private fun imageOf(row: ResultRow, cid: String?): String? =
         cid?.takeIf { row[Clubs.metaPublic] }?.let { images.url(row[Clubs.did], it) }

@@ -53,6 +53,8 @@ class ClubViewsTest : SpaceSyncFixture() {
         home: Pair<Int, Int>? = null,
         memberships: Map<String, List<String>> = emptyMap(),
         confirmed: Set<String> = memberships.keys,
+        withProfile: Boolean = true,
+        membersSynced: Boolean = true,
     ) =
         transaction(db) {
             val club = Did(did)
@@ -65,16 +67,18 @@ class ClubViewsTest : SpaceSyncFixture() {
             upsertClubRecord(meta, POLICY, "self", policy(metaPublic), now)
             upsertClubRecord(members, POLICY, "self", policy(membersPublic), now)
             val homeJson = home?.let { (lat, lng) -> ""","homeLocation":{"lat":$lat,"lng":$lng,"name":"Somewhere"}""" }.orEmpty()
-            upsertClubRecord(
-                clubSpace,
-                Nsid.CLUB_PROFILE,
-                "self",
-                json(
-                    """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":[${sports.joinToString { "\"$it\"" }}],""" +
-                        """"createdAt":"2026-10-14T07:00:00Z","unlisted":$unlisted$homeJson}""",
-                ),
-                now,
-            )
+            if (withProfile) {
+                upsertClubRecord(
+                    clubSpace,
+                    Nsid.CLUB_PROFILE,
+                    "self",
+                    json(
+                        """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":[${sports.joinToString { "\"$it\"" }}],""" +
+                            """"createdAt":"2026-10-14T07:00:00Z","unlisted":$unlisted$homeJson}""",
+                    ),
+                    now,
+                )
+            }
             upsertClubRecord(
                 members,
                 Nsid.ATGRP_RULE,
@@ -95,7 +99,7 @@ class ClubViewsTest : SpaceSyncFixture() {
                 )
             }
             confirmed.forEach { setConfirmation(club, Did(it), "3m1", present = true, now = now) }
-            updateClubAccess(club, members, synced = true, now = now)
+            updateClubAccess(club, members, synced = membersSynced, now = now)
         }
 
     private fun json(text: String) = AtJson.parseToJsonElement(text).jsonObject
@@ -310,16 +314,34 @@ class ClubViewsTest : SpaceSyncFixture() {
     }
 
     @Test
-    fun aTakenDownClubIsServedNowhere() = testApplication {
+    fun aClubWithNoProfileStillShowsAndRanksAfterHomedClubs() = testApplication {
         application { appView(config, db, verifier) }
-        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
-        club(OTHER, "Draper Dirt", memberships = mapOf(alice to listOf("member")))
-        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", alice).status)
-        label(CLUB, "!takedown")
+        club(CLUB, "Lone Peak Riders", withProfile = false, memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Lone Peak Rollers", home = 405_200_000 to -1_118_600_000)
 
-        assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", alice).status)
-        val mine = decode(client.query(Nsid.CLUB_GET_CLUBS, "", alice).bodyAsText(), GetClubs.Output.serializer())
-        assertEquals(listOf(OTHER), mine.clubs.map { it.did.value })
+        val page = client.page(CLUB, bob)
+        assertEquals("Lone Peak Riders", page.basic.displayName)
+        assertTrue(page.basic.sports.isEmpty())
+        assertNull(page.basic.homeLocation)
+        val near =
+            decode(
+                    client.query(Nsid.CLUB_SEARCH_CLUBS, "q=lone%20peak&lat=407600000&lng=-1118900000", bob).bodyAsText(),
+                    SearchClubs.Output.serializer(),
+                )
+                .clubs
+        assertEquals(listOf(OTHER, CLUB), near.map { it.did.value }, "a club with no home follows the ones near the point")
+        assertNull(near.last().distance)
+    }
+
+    @Test
+    fun aLimitedClubIsLeftOutOfSearch() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", membersSynced = false, memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Lone Peak Rollers")
+
+        assertEquals(ClubAccess.LIMITED, client.page(CLUB, bob).basic.access)
+        val found = decode(client.query(Nsid.CLUB_SEARCH_CLUBS, "q=lone%20peak", bob).bodyAsText(), SearchClubs.Output.serializer())
+        assertEquals(listOf(OTHER), found.clubs.map { it.did.value })
     }
 
     @Test
@@ -336,6 +358,19 @@ class ClubViewsTest : SpaceSyncFixture() {
         val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", bob).bodyAsText(), GetMembers.Output.serializer())
         assertEquals(listOf(alice, bob), members.members.map { it.actor.did.value })
         assertEquals(2, client.page(CLUB, bob).basic.memberCount)
+    }
+
+    @Test
+    fun aTakenDownClubIsServedNowhere() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Draper Dirt", memberships = mapOf(alice to listOf("member")))
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", alice).status)
+        label(CLUB, "!takedown")
+
+        assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", alice).status)
+        val mine = decode(client.query(Nsid.CLUB_GET_CLUBS, "", alice).bodyAsText(), GetClubs.Output.serializer())
+        assertEquals(listOf(OTHER), mine.clubs.map { it.did.value })
     }
 
     private fun label(uri: String, value: String) = runBlocking {
