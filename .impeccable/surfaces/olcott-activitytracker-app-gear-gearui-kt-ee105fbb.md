@@ -42,6 +42,7 @@ Kept, with reason:
 - No sample shows a selected year. Selection is UI state (`rememberSaveable`, iOS `@State`), not presenter state, so no `GearState` sample can hold it. `GearUiTest.selectingAYearNamesItsShareUntilTappedAgain` and the iOS `theLedgerLeadsWithTheHeroAndNamesASelectedYearsShare` cover it instead.
 
 Left for their own change (shared pieces, used beyond Gear):
-- `SectionHeader` help on iOS dims twice (`.secondary` inside a secondary header), so a collection's notes under Items are faint. Fix it in `Design/SectionHeader.swift` and re-record every page that uses help.
-- Compose `MarkBadge` (Retired) fills with `secondaryContainer`, a lavender tint, against DESIGN.md "Small badges … never amber or violet". Fix it in the shared badge and re-record its users.
-- The FORM line's `seed:377ccf8dca54f917` isn't recognised by `impeccable concept-seed --check-seed`. Check it against the decision round's roll.
+- `SectionHeader` help on iOS dims twice (`.secondary` inside a secondary header), so a collection's notes under Items are faint. Fixed 2026-12-03: the help is the secondary label colour itself, and every page with help was re-recorded.
+- Compose `MarkBadge` (Retired) fills with `secondaryContainer`, a lavender tint, against DESIGN.md "Small badges … never amber or violet". Fixed 2026-12-03: the badge is `surfaceContainerHighest` with `onSurfaceVariant`, and its users were re-recorded.
+
+Seed checked (2026-12-03): `impeccable concept-seed --check-seed seed:377ccf8dca54f917` exits 0 with SEED KNOWN in the worktree that ran the decision round (a surface-scope, operate-mode roll). Roll records are kept per worktree under `.impeccable/questions/seeds/`, so the check reports it unknown from any other checkout, as it does every other surface's seed.
