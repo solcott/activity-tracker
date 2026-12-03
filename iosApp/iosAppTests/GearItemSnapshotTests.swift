@@ -13,10 +13,12 @@ struct GearItemSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "linked"]
     nonisolated private static let variants = [
         "linked", "loadingMore", "follower", "components", "componentsFollower", "chain", "replacing", "mountingNone", "unmounting",
-        "mountFailed", "mountSaving", "notFound",
+        "mountFailed", "mountSaving", "notFound", "mountedChain", "skis", "shoes",
     ]
     /// Tall enough for the owner's whole page down to its cards.
     private static let tall = CGSize(width: 393, height: 2_000)
+    /// A 13-inch iPad's width, upright: wide enough for the 400-point pane beside the ledger.
+    private static let iPad = CGSize(width: 1_032, height: 1_200)
 
     private func page(_ state: GearState) -> some View {
         NavigationStack { GearItemView(state: state) }.environment(\.clock, Samples.clock)
@@ -32,6 +34,13 @@ struct GearItemSnapshotTests {
     func gearVariant(sample: String) throws {
         let state = try #require(Samples.gearVariants[sample])
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
+    }
+
+    /// From a regular width of 840 points: identity, By sport, On it now and Yours only in the pane beside the ledger and activities.
+    @Test(arguments: ["loaded", "components"])
+    func gearOnIPad(sample: String) throws {
+        let state = try #require(Samples.gear[sample] ?? Samples.gearVariants[sample])
+        assertAppSnapshot(of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "\(sample)-iPad")
     }
 
     @Test(arguments: ["replacing", "mountingNone"])

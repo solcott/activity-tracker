@@ -1,17 +1,26 @@
+import Charts
 import SwiftUI
 
-/// A gear item's page (gear/gear-usage, gear/gear-components, gear/gear-sensors), drawn from the states `GearPresenter` publishes: its
-/// photo and details, the owner's collections ticked in place, its components with the owner's Replace and Unmount and Mount a
-/// component, what was mounted before and what it was mounted on, its linked devices and profiles with Unlink, its totals with any
-/// starting usage, its breakdowns by activity type and by year, then the activities counted, newest first, page by page, as native
-/// cards. Edit is in the bar on the owner's page. Every line and condition is Kotlin's (`GearPageTexts`, `LinkedSensorTexts`, getters on
-/// `GearState`), shared with the Compose page. The mount sheet and the unmount calendar present over it (`GearItemSheets.swift`).
+/// A gear item's page (gear/gear-usage, gear/gear-components, gear/gear-sensors, gear-redesign), drawn from the states `GearPresenter`
+/// publishes: who it is, the ledger led by its main total (`GearLedger`: the hero over its note, three figures, the rest as rows), its
+/// years as bars (Swift Charts) whose selection names a year's share in the hero's note, its sports, On it now with the owner's menus,
+/// Mount a component and Previous, what it is mounted on, the owner's collections and links under Yours only, then the activities
+/// counted, newest first, page by page, as native cards. From a regular width of 840 points the identity, By sport, On it now and Yours
+/// only stand in a 400-point pane beside the ledger, the years and the activities, as the shared page lays it out. Edit is in the bar on
+/// the owner's page. Every line and condition is Kotlin's (`GearLedger`, `GearPageTexts`, `LinkedSensorTexts`, getters on `GearState`).
+/// The mount sheet and the unmount calendar present over it (`GearItemSheets.swift`).
 ///
 /// The view is `GearItemView` because `GearView` is the lexicon class it shows.
 struct GearItemView: View {
     let state: GearState
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The year whose share the hero's note names, by its index in `GearLedger.years`; UI state, never saved.
+    @State private var selectedYear: Int?
+    @State private var previousOpen = false
+    @State private var collectionsOpen = false
+    @State private var linksOpen = false
 
     var body: some View {
         content
@@ -56,26 +65,52 @@ struct GearItemView: View {
         }
     }
 
-    private func loaded(_ page: GearPage) -> some View {
+    @ViewBuilder private func loaded(_ page: GearPage) -> some View {
+        let ledger = GearLedger.Companion.shared.of(page: page, units: stats.units)
+        GeometryReader { geometry in
+            if sizeClass == .regular && geometry.size.width >= 840 && Self.hasPaneContent(page) {
+                HStack(spacing: 0) {
+                    List {
+                        Section { GearIdentity(page: page, wide: true) }
+                        paneSections(page, ledger)
+                    }
+                    .listStyle(.insetGrouped)
+                    .cardSpacing()
+                    .frame(width: 400)
+                    Divider()
+                    activities(page, ledger, paned: true).frame(maxWidth: 720)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                activities(page, ledger, paned: false)
+            }
+        }
+    }
+
+    /// Whether the item has anything for a pane beside its ledger, as the shared page asks.
+    private static func hasPaneContent(_ page: GearPage) -> Bool {
+        page.usage.totals.activities > 0 || page.usage.starting != nil || !page.components.elements(as: GearComponent.self).isEmpty
+            || !page.mounts.elements(as: GearMountView.self).isEmpty
+    }
+
+    /// The paged list: the ledger and the years (and on a phone everything else) over the activity cards.
+    private func activities(_ page: GearPage, _ ledger: GearLedger, paned: Bool) -> some View {
         PagedList(
             state.activities, of: ActivityView.self, errorKind: .LoadGearActivities, id: { $0.uri.value }, keepsTop: true,
             sections: { activities in PagedSection.each(activities) { $0.uri.value } }, retry: retry,
             loadMore: { send(GearEvent.LoadMore.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadGearItem, retry: retry).listStatusRow()
-            Section { GearHeader(page: page) }
-            if state.showsCollections {
-                collections
+            if !paned {
+                Section { GearIdentity(page: page, wide: false) }
             }
-            if state.showsComponents {
-                components(page)
+            ledgerSection(ledger)
+            if ledger.showsYears {
+                years(ledger)
             }
-            mounts(page)
-            linkedSensors
-            linkedProfiles
-            totals(page)
-            breakdown(.gearPageBySport, GearPageTexts.shared.bySport(page: page, units: stats.units))
-            breakdown(.gearPageByYear, GearPageTexts.shared.byYear(page: page, units: stats.units))
+            if !paned {
+                paneSections(page, ledger)
+            }
             // The activities' heading, with why the last action failed (a like, a collection change, an unlink) under it.
             Section {
                 if let error = state.activitiesError {
@@ -91,23 +126,141 @@ struct GearItemView: View {
         }
     }
 
-    /// The athlete's collections, each ticked when the item is in it; a tap adds or removes it at once.
-    private var collections: some View {
-        GearCollectionsSection(choices: state.collections.elements(as: GearCollectionChoice.self)) {
-            send(GearEvent.ToggleCollection(rkey: $0.rkey))
+    /// By sport, On it now (or Mounted on) and Yours only: the pane's sections in a wide window, under the years on a phone.
+    @ViewBuilder private func paneSections(_ page: GearPage, _ ledger: GearLedger) -> some View {
+        if ledger.showsSports {
+            sports(ledger)
+        }
+        if state.showsComponents {
+            components(page)
+        }
+        mounts(page)
+        yoursOnly
+    }
+
+    /// The ledger, with no heading: the hero at display size over its note (the selected year's share while one is), the three
+    /// figures in thirds, then the rest as label-and-value rows.
+    private func ledgerSection(_ ledger: GearLedger) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 16) {
+                StatBlock(
+                    value: Text(ledger.hero),
+                    label: Text(ledger.yearNoteAt(index: Int32(selectedYear ?? -1))),
+                    alignment: .leading, font: .largeTitle)
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(Array(ledger.figures.elements(as: GearFigure.self).enumerated()), id: \.offset) { _, figure in
+                        StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+            ForEach(Array(ledger.table.elements(as: GearFigure.self).enumerated()), id: \.offset) { _, figure in
+                // DESIGN.md "Stat Block": a table's value in ink at body size and medium weight, not LabeledContent's muted value.
+                LabeledContent {
+                    Text(figure.value).fontWeight(.medium).monospacedDigit().foregroundStyle(.primary)
+                } label: {
+                    Text(figure.label)
+                }
+            }
         }
     }
 
-    /// What is mounted on the item now, a failed mount change, Mount a component, and what was mounted before.
+    /// By year (DESIGN.md "Year bars"): a violet bar per year sized against the busiest, the year and its value under it; a tap names
+    /// that year's share under the hero until it is tapped again. VoiceOver reads each bar as one button.
+    private func years(_ ledger: GearLedger) -> some View {
+        let bars = ledger.years.elements(as: GearYearBar.self)
+        return Section {
+            VStack(spacing: 6) {
+                // One category a bar (its index as text), so `.ratio` sizes each bar against its own band.
+                Chart(Array(bars.enumerated()), id: \.offset) { index, bar in
+                    BarMark(x: .value("Year", String(index)), y: .value("Share", max(Double(bar.fraction), 0.04)), width: .ratio(0.7))
+                        .foregroundStyle(Color.accentColor)
+                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
+                }
+                .chartXScale(domain: bars.indices.map { String($0) })
+                .chartYScale(domain: 0...1)
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .frame(height: 112)
+                .chartOverlay { proxy in
+                    GeometryReader { geometry in
+                        Rectangle().fill(.clear).contentShape(Rectangle())
+                            .onTapGesture { location in
+                                guard let plot = proxy.plotFrame else { return }
+                                let x = location.x - geometry[plot].origin.x
+                                if let value: String = proxy.value(atX: x), let index = Int(value) {
+                                    select(index, of: bars.count)
+                                }
+                            }
+                    }
+                }
+                HStack(spacing: 8) {
+                    ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
+                        VStack(spacing: 0) {
+                            Text(bar.label).font(.caption)
+                            Text(bar.value).font(.caption2)
+                        }
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            selectedYear == index ? Color(.tertiarySystemFill) : .clear, in: RoundedRectangle(cornerRadius: 6)
+                        )
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                        .onTapGesture { select(index, of: bars.count) }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+            .accessibilityRepresentation {
+                HStack {
+                    ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
+                        Button(AppStrings.string(bar.spoken)) { select(index, of: bars.count) }
+                            .accessibilityAddTraits(selectedYear == index ? .isSelected : [])
+                    }
+                }
+            }
+        } header: {
+            SectionHeader(Text(.gearPageByYear))
+        }
+    }
+
+    private func select(_ index: Int, of count: Int) {
+        guard index >= 0 && index < count else { return }
+        selectedYear = selectedYear == index ? nil : index
+    }
+
+    /// By sport: each activity type with its total over its activity count, trailing.
+    private func sports(_ ledger: GearLedger) -> some View {
+        Section {
+            ForEach(Array(ledger.sports.elements(as: GearSportRow.self).enumerated()), id: \.offset) { _, row in
+                HStack {
+                    Text(row.label)
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(row.value).font(.headline).monospacedDigit()
+                        Text(row.count).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            SectionHeader(Text(.gearLedgerBySport))
+        }
+    }
+
+    /// On it now: what is mounted on the item, a failed mount change, Mount a component, and Previous, opening to what was mounted
+    /// before.
     @ViewBuilder private func components(_ page: GearPage) -> some View {
         Section {
             ForEach(page.components.elements(as: GearComponent.self), id: \.gear.uri.value) { component in
                 AppItemRow(
-                    Text(verbatim: component.gear.name),
-                    lines: [
-                        Text(GearPageTexts.shared.componentLine(component: component, units: stats.units)),
-                        Text(GearPageTexts.shared.componentDates(component: component, zone: clock.kotlinZone)),
-                    ],
+                    Text(verbatim: component.gear.name).fontWeight(.semibold),
+                    lines: componentLines(component),
                     opens: { send(GearEvent.OpenGear(uri: component.gear.uri.value)) }
                 ) {
                     EmptyView()
@@ -121,27 +274,39 @@ struct GearItemView: View {
                 ErrorMessage(error, layout: .row).listStatusRow()
             }
             if state.managesComponents {
-                Button(.gearComponentsMount) { send(GearEvent.Mount.shared) }
-                    .disabled(!state.mountEnabled)
+                Button {
+                    send(GearEvent.Mount.shared)
+                } label: {
+                    Label {
+                        Text(.gearComponentsMount)
+                    } icon: {
+                        Image(.add)
+                    }
+                }
+                .disabled(!state.mountEnabled)
+            }
+            let previous = page.previous.elements(as: GearComponent.self)
+            if !previous.isEmpty {
+                DisclosureGroup(isExpanded: $previousOpen) {
+                    ForEach(Array(previous.enumerated()), id: \.offset) { _, component in
+                        gearRow(component.gear, lines: componentLines(component))
+                    }
+                } label: {
+                    StripLabel(
+                        Text(.gearComponentsPrevious),
+                        summary: Text(GearPageTexts.shared.previousSummary(previous: page.previous.elements(as: GearComponent.self))))
+                }
             }
         } header: {
-            SectionHeader(Text(.gearComponents))
+            SectionHeader(Text(.gearLedgerOnIt))
         }
-        let previous = page.previous.elements(as: GearComponent.self)
-        if !previous.isEmpty {
-            Section {
-                ForEach(Array(previous.enumerated()), id: \.offset) { _, component in
-                    gearRow(
-                        component.gear,
-                        lines: [
-                            Text(GearPageTexts.shared.componentLine(component: component, units: stats.units)),
-                            Text(GearPageTexts.shared.componentDates(component: component, zone: clock.kotlinZone)),
-                        ])
-                }
-            } header: {
-                SectionHeader(Text(.gearComponentsPrevious))
-            }
-        }
+    }
+
+    private func componentLines(_ component: GearComponent) -> [Text] {
+        [
+            Text(GearPageTexts.shared.componentLine(component: component, units: stats.units)),
+            Text(GearPageTexts.shared.componentDates(component: component, zone: clock.kotlinZone)),
+        ]
     }
 
     /// What the item itself was mounted on, oldest first.
@@ -165,7 +330,8 @@ struct GearItemView: View {
 
     /// Another item, opened by a tap.
     private func gearRow(_ gear: LexiconGearView, lines: [Text]) -> some View {
-        AppItemRow(Text(verbatim: gear.name), lines: lines, opens: { send(GearEvent.OpenGear(uri: gear.uri.value)) }) {
+        AppItemRow(Text(verbatim: gear.name).fontWeight(.semibold), lines: lines, opens: { send(GearEvent.OpenGear(uri: gear.uri.value)) })
+        {
             EmptyView()
         }
     }
@@ -183,71 +349,57 @@ struct GearItemView: View {
         .disabled(!state.mountEnabled)
     }
 
-    /// The devices linked to the item, each with Unlink; only on the owner's page.
-    @ViewBuilder private var linkedSensors: some View {
+    /// Yours only (the owner's page): Collections, opening to the athlete's collections ticked in place, and the linked devices and
+    /// profiles, opening to their rows with Unlink. Only the athlete sees these.
+    @ViewBuilder private var yoursOnly: some View {
         let sensors = state.linkedSensors.elements(as: LinkedSensor.self)
-        if !sensors.isEmpty {
-            Section {
-                ForEach(sensors, id: \.id) { sensor in
-                    LinkedSensorRow(sensor: sensor, action: .gearUnlink, actionLabel: LinkedSensorTexts.shared.unlink(sensor: sensor)) {
-                        send(GearEvent.UnlinkSensor(id: sensor.id))
-                    }
-                }
-            } header: {
-                SectionHeader(Text(.gearLinkedSensors))
-            }
-        }
-    }
-
-    /// The activity profiles linked to the item, each with Unlink; only on the owner's page.
-    @ViewBuilder private var linkedProfiles: some View {
         let profiles = state.linkedProfiles.elements(as: String.self)
-        if !profiles.isEmpty {
+        let links = GearPageTexts.shared.linksSummary(
+            sensors: state.linkedSensors.elements(as: LinkedSensor.self), profiles: state.linkedProfiles.elements(as: String.self))
+        if state.showsCollections || links != nil {
             Section {
-                ForEach(profiles, id: \.self) { name in
-                    AppItemRow(Text(verbatim: name)) {
-                        EmptyView()
-                    } trailing: {
-                        AppSecondaryButton(.gearUnlink, small: true) { send(GearEvent.UnlinkProfile(name: name)) }
-                            .accessibilityLabel(Text(.gearUnlinkNamed(name)))
+                if state.showsCollections {
+                    DisclosureGroup(isExpanded: $collectionsOpen) {
+                        ForEach(state.collections.elements(as: GearCollectionChoice.self), id: \.rkey) { choice in
+                            AppCheckRow(checked: choice.member) {
+                                send(GearEvent.ToggleCollection(rkey: choice.rkey))
+                            } label: {
+                                Text(verbatim: choice.name)
+                            }
+                        }
+                    } label: {
+                        StripLabel(
+                            Text(.gearCollections),
+                            summary: Text(
+                                GearPageTexts.shared.collectionsSummary(
+                                    collections: state.collections.elements(as: GearCollectionChoice.self))))
+                    }
+                }
+                if let links {
+                    DisclosureGroup(isExpanded: $linksOpen) {
+                        ForEach(sensors, id: \.id) { sensor in
+                            LinkedSensorRow(
+                                sensor: sensor, action: .gearUnlink, actionLabel: LinkedSensorTexts.shared.unlink(sensor: sensor)
+                            ) {
+                                send(GearEvent.UnlinkSensor(id: sensor.id))
+                            }
+                        }
+                        ForEach(profiles, id: \.self) { name in
+                            AppItemRow(Text(verbatim: name)) {
+                                EmptyView()
+                            } trailing: {
+                                AppSecondaryButton(.gearUnlink, small: true) { send(GearEvent.UnlinkProfile(name: name)) }
+                                    .accessibilityLabel(Text(.gearUnlinkNamed(name)))
+                            }
+                        }
+                    } label: {
+                        StripLabel(Text(.gearLinkedSensors), summary: Text(links))
                     }
                 }
             } header: {
-                SectionHeader(Text(.gearLinkedProfiles))
-            }
-        }
-    }
-
-    /// Every total that applies to the item's type, and the starting usage they include.
-    private func totals(_ page: GearPage) -> some View {
-        Section {
-            figures(GearPageTexts.shared.figures(page: page, units: stats.units))
-        } header: {
-            SectionHeader(Text(.gearPageTotals))
-        } footer: {
-            if let starting = GearPageTexts.shared.starting(starting: page.usage.starting, units: stats.units) {
-                Text(starting)
-            }
-        }
-    }
-
-    /// A breakdown under its heading; none when Kotlin gives no rows (an item of one activity type, or of one year).
-    @ViewBuilder private func breakdown(_ title: LocalizedStringResource, _ rows: [GearFigure]) -> some View {
-        if !rows.isEmpty {
-            Section {
-                figures(rows)
-            } header: {
-                SectionHeader(Text(title))
-            }
-        }
-    }
-
-    private func figures(_ figures: [GearFigure]) -> some View {
-        ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
-            LabeledContent {
-                Text(figure.value)
-            } label: {
-                Text(figure.label)
+                SectionHeader(Text(.gearLedgerYoursOnly))
+            } footer: {
+                Text(.gearLedgerYoursOnlyFooter)
             }
         }
     }
@@ -270,26 +422,63 @@ struct GearItemView: View {
     }
 }
 
-/// The item's photo beside its name, kind, brand and model, and the owner's visibility and Retired notes.
-private struct GearHeader: View {
+/// Who the item is: its 96-point photo (the pane's width in a wide window) or its type's tile, its name, maker · kind, and the owner's
+/// audience mark with Retired as a small badge.
+private struct GearIdentity: View {
     let page: GearPage
+    let wide: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
-            Thumbnail(url: page.gear.photo, size: 88)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: page.gear.name).font(.title3.weight(.semibold))
-                Text(GearPageTexts.shared.kindLine(gear: page.gear)).font(.subheadline)
-                if let maker = GearPageTexts.shared.maker(gear: page.gear) {
-                    Text(maker).font(.subheadline).foregroundStyle(.secondary)
-                }
-                if let notes = GearPageTexts.shared.notes(page: page) {
-                    Text(notes).font(.footnote).foregroundStyle(.tint)
+        // The pane leads with the photo at its width; with none, the type's tile stays beside the name, as on a phone.
+        if wide && page.gear.photo != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                photo
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(4 / 3, contentMode: .fit)
+                lines
+            }
+            .padding(.vertical, 4)
+        } else {
+            HStack(spacing: 16) {
+                photo.frame(width: 96, height: 96)
+                lines.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    @ViewBuilder private var photo: some View {
+        if let url = page.gear.photo {
+            RemoteImage(url, maxSize: CGSize(width: 400, height: 300)) { Color(.secondarySystemFill) }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+        } else {
+            SportIcon(KotlinActivityType(sport: GearTexts.shared.iconSport(type: page.gear.type), subSport: nil), size: 36)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: page.gear.name).font(.title2.weight(.semibold))
+            Text(GearPageTexts.shared.identityLine(gear: page.gear)).font(.subheadline).foregroundStyle(.secondary)
+            if (page.isOwner && page.visibility != nil) || page.retired {
+                HStack(spacing: 8) {
+                    if page.isOwner, let visibility = page.visibility {
+                        AudienceMark(
+                            audience: VisibilityTexts.shared.mark(visibility: visibility),
+                            description: VisibilityTexts.shared.markDescription(visibility: visibility),
+                            icon: VisibilityTexts.shared.markIcon(visibility: visibility))
+                    }
+                    if page.retired {
+                        MarkBadge(.gearRetired)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 }

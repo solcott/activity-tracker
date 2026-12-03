@@ -22,4 +22,7 @@ private fun GearStates(@PreviewParameter(GearStates::class) state: GearState) {
     ScreenPreview { GearUi(state) }
 }
 
-class GearStates : OtherSamples<GearState>(GearSamples.all + mapOf("components" to GearSamples.components, "chain" to GearSamples.chain))
+class GearStates : OtherSamples<GearState>(GearSamples.all + GearSamples.variants.filterKeys { it in SHOWN_VARIANTS })
+
+/** The variants with a layout of their own: the components card, a component's Mounted on, skis led by vertical, and a thin ledger. */
+private val SHOWN_VARIANTS = setOf("components", "chain", "mountedChain", "skis", "shoes")

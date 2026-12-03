@@ -10,6 +10,10 @@ object LinkedSensorTexts {
     /** Its maker and model ([deviceName]): "Garmin Edge 840", or "Shearwater Perdix AI" for a model that names its maker. */
     fun name(sensor: LinkedSensor): AppText = AppText.written(deviceName(sensor.manufacturer, sensor.model))
 
+    /** Its name with the end of its serial, "Garmin Edge 840 ··4821", or its name alone without one: a strip's summary. */
+    fun short(sensor: LinkedSensor): AppText =
+        sensor.serialTail?.let { AppText.named("gear_sensor_short", name(sensor), AppText.written(it)) } ?: name(sensor)
+
     /** "Serial …2071", or that it may match other units when it is known only by its model; null when neither. */
     fun detail(sensor: LinkedSensor): AppText? =
         sensor.serialTail?.let { AppText.named("new_device_serial", AppText.written(it)) }

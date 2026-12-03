@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// The collection form (ui/settings-layout), drawn from the states `EditGearCollectionPresenter` publishes: its name and notes, then its
-/// items in order, dragged to reorder and removed in place, and Add items. The form keeps the system's edit mode on, so each item has its
-/// handle and its delete control; VoiceOver also has Move up, Move down and Remove in the shared form's words. What it says and offers is
-/// Kotlin's (`EditGearCollectionState`'s getters, `EditGearTexts`, `EditGearLimits`, `GearListTexts`), shared with the Compose form. Save
-/// is in the bar, and a failed save shows at the top.
+/// The collection form (ui/settings-layout, gear-redesign), drawn from the states `EditGearCollectionPresenter` publishes, as the
+/// Compose form's cards: About it (a Name and notes strip, open for a new collection or when the name is missing) and Items, in order,
+/// dragged to reorder and removed in place, then Add items. The form keeps the system's edit mode on, so each item has its handle and
+/// its delete control; VoiceOver also has Move up, Move down and Remove in the shared form's words. What it says and offers is Kotlin's
+/// (`EditGearCollectionState`'s getters, `EditGearTexts`, `EditGearLimits`, `GearListTexts`), shared with the Compose form. Save sits in
+/// `SaveBar`, naming what changed, at the bottom, and Cancel leads the bar, since leaving asks first when something changed.
 struct EditGearCollectionView: View {
     let state: EditGearCollectionState
+    @Environment(\.stats) private var stats
 
     @State private var name: TextFieldModel
     @State private var notes: TextFieldModel
+    @State private var nameOpen: Bool
     @State private var adding = false
 
     init(state: EditGearCollectionState) {
@@ -17,16 +20,40 @@ struct EditGearCollectionView: View {
         let limits = EditGearLimits.shared
         _name = State(initialValue: TextFieldModel(state.name, rules: TextFieldRules(maxLength: Int(limits.collectionName))))
         _notes = State(initialValue: TextFieldModel(state.notes, rules: TextFieldRules(maxLength: Int(limits.collectionNotes))))
+        _nameOpen = State(initialValue: state.opensName)
     }
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadGearCollection, retry: { send(EditGearCollectionEvent.Retry.shared) }) {
             form
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if state.showsSave {
+                        SaveBar(
+                            title: Text(state.changesTitle), line: Text(state.changesLine),
+                            saveLabel: LabelText.shared.save(saving: state.saving), enabled: state.canSave
+                        ) {
+                            send(EditGearCollectionEvent.Save.shared)
+                        }
+                    }
+                }
         }
-        .pageTitle(Text(state.title)) {
-            if state.showsSave {
-                AppBarAction(.gearCollectionSave, enabled: state.enabled) { send(EditGearCollectionEvent.Save.shared) }
+        .pageTitle(Text(state.title), canGoBack: false)
+        .appToolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(.actionCancel) { send(EditGearCollectionEvent.Back.shared) }
             }
+        }
+        .onChange(of: state.nameMissing) { _, missing in
+            if missing { nameOpen = true }
+        }
+        .alert(
+            Text(.editDiscardTitle),
+            isPresented: .shown(state.confirmDiscard) { send(EditGearCollectionEvent.KeepEditing.shared) }
+        ) {
+            Button(.editDiscard, role: .destructive) { send(EditGearCollectionEvent.Discard.shared) }
+            Button(.actionCancel, role: .cancel) {}
+        } message: {
+            Text(.editDiscardMessage)
         }
         .sheet(isPresented: $adding) {
             AddItemsSheet(others: state.others.elements(as: GearRow.self)) { rkeys in
@@ -40,10 +67,17 @@ struct EditGearCollectionView: View {
         return Form {
             FormErrorSection(state.error)
             Section {
-                AppTextField(
-                    label: .gearCollectionName, model: name, state: state.name, layout: .row,
-                    supportingText: state.nameMissing ? String(localized: .gearCollectionNameRequired) : nil, isError: state.nameMissing)
-                AppTextField(label: .gearCollectionNotes, model: notes, state: state.notes, layout: .multiline)
+                DisclosureGroup(isExpanded: $nameOpen) {
+                    AppTextField(
+                        label: .gearCollectionName, model: name, state: state.name, layout: .row,
+                        supportingText: state.nameMissing ? String(localized: .gearCollectionNameRequired) : nil, isError: state.nameMissing
+                    )
+                    AppTextField(label: .gearCollectionNotes, model: notes, state: state.notes, layout: .multiline)
+                } label: {
+                    StripLabel(Text(.gearChangeName), summary: Text(EditGearTexts.shared.nameSummary(name: name.text, notes: notes.text)))
+                }
+            } header: {
+                SectionHeader(Text(EditGearTexts.shared.aboutTitle))
             } footer: {
                 Text(.gearCollectionsHelp)
             }
@@ -64,15 +98,21 @@ struct EditGearCollectionView: View {
                         send(EditGearCollectionEvent.Remove(rkey: rkey))
                     }
                 }
+                if state.canAdd {
+                    Button {
+                        adding = true
+                    } label: {
+                        Label {
+                            Text(.gearCollectionAddItems)
+                        } icon: {
+                            Image(.add)
+                        }
+                    }
+                } else {
+                    Text(.gearCollectionFull).foregroundStyle(.secondary)
+                }
             } header: {
                 SectionHeader(Text(.gearCollectionItems))
-            } footer: {
-                if !state.canAdd { Text(.gearCollectionFull) }
-            }
-            if state.canAdd {
-                Section {
-                    Button(.gearCollectionAddItems) { adding = true }
-                }
             }
         }
         .environment(\.editMode, .constant(state.enabled ? .active : .inactive))
@@ -80,22 +120,20 @@ struct EditGearCollectionView: View {
     }
 
     private func member(_ row: GearRow, at index: Int, of count: Int) -> some View {
-        AppItemRow(Text(verbatim: row.name), lines: [Text(GearListTexts.shared.detail(row: row, showRetired: true))]) {
-            Thumbnail(url: row.photoUrl)
-        }
-        .accessibilityActions {
-            if index > 0 {
-                Button(.gearCollectionMoveUp(row.name)) {
-                    send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index - 1)))
+        GearListRow(row: row, showRetired: true, units: stats.units)
+            .accessibilityActions {
+                if index > 0 {
+                    Button(.gearCollectionMoveUp(row.name)) {
+                        send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index - 1)))
+                    }
                 }
-            }
-            if index < count - 1 {
-                Button(.gearCollectionMoveDown(row.name)) {
-                    send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index + 1)))
+                if index < count - 1 {
+                    Button(.gearCollectionMoveDown(row.name)) {
+                        send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index + 1)))
+                    }
                 }
+                Button(.gearCollectionRemove(row.name)) { send(EditGearCollectionEvent.Remove(rkey: row.rkey)) }
             }
-            Button(.gearCollectionRemove(row.name)) { send(EditGearCollectionEvent.Remove(rkey: row.rkey)) }
-        }
     }
 
     private func send(_ event: any EditGearCollectionEvent) {

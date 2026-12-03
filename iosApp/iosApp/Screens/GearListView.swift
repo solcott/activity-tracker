@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The athlete's gear (ui/settings-layout), drawn from the states `GearListPresenter` publishes: their collections, then their active
-/// items by type, then the retired ones, each item with its photo, kind, who may see it and its one total in their units. The words, the
-/// figures and when the collections show are Kotlin's (`GearTexts`, `GearListTexts`, `GearLists`), shared with the Compose page.
+/// The athlete's gear (ui/settings-layout, gear-redesign), drawn from the states `GearListPresenter` publishes: their collections with
+/// New collection, then their active items by type as `GearItemRow`s (thumbnail, name, kind and audience, the main total as value over
+/// unit), then More: Retired, a row naming the retired items that opens to them in place, and Ignored devices with its count. The words,
+/// the figures and when the collections show are Kotlin's (`GearTexts`, `GearListTexts`, `GearLists`), shared with the Compose page.
 /// Everything it opens (an item, a collection, a new one, Ignored devices) opens full width over Settings.
 struct GearListView: View {
     let state: GearListState
     @Environment(\.stats) private var stats
+    @State private var retiredOpen = false
 
     var body: some View {
         ContentStateView(state.content, as: GearLists.self, errorKind: .LoadGear, retry: { send(GearListEvent.Retry.shared) }) { lists in
@@ -21,35 +23,29 @@ struct GearListView: View {
             if lists.isEmpty {
                 VStack(spacing: 16) {
                     Text(.gearEmpty).multilineTextAlignment(.center)
-                    AppButton(.gearAdd) { send(GearListEvent.Add.shared) }
+                    AppSecondaryButton(.gearAdd) { send(GearListEvent.Add.shared) }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
                 .listStatusRow()
-            }
-            if lists.showsCollections {
-                collections(lists)
-            }
-            ForEach(lists.active.elements(as: GearGroup.self), id: \.type) { group in
-                Section {
-                    items(group.items.elements(as: GearRow.self))
-                } header: {
-                    SectionHeader(Text(GearListTexts.shared.section(type: group.type)))
+            } else {
+                if lists.showsCollections {
+                    collections(lists)
                 }
-            }
-            let retired = lists.retired.elements(as: GearRow.self)
-            if !retired.isEmpty {
-                Section {
-                    items(retired)
-                } header: {
-                    SectionHeader(Text(GearListTexts.shared.section(type: nil)))
+                ForEach(lists.active.elements(as: GearGroup.self), id: \.type) { group in
+                    Section {
+                        items(group.items.elements(as: GearRow.self), showRetired: false)
+                    } header: {
+                        SectionHeader(Text(GearListTexts.shared.section(type: group.type)))
+                    }
                 }
+                more(lists)
             }
         }
         .listStyle(.insetGrouped)
     }
 
-    /// The athlete's collections with their counts, then New collection; while there are none, what collections are.
+    /// The athlete's collections with their counts, then New collection as an action; while there are none, what collections are.
     private func collections(_ lists: GearLists) -> some View {
         Section {
             ForEach(lists.collections.elements(as: GearCollectionRow.self), id: \.rkey) { row in
@@ -60,7 +56,11 @@ struct GearListView: View {
             Button {
                 send(GearListEvent.AddCollection.shared)
             } label: {
-                Text(.gearCollectionNew)
+                Label {
+                    Text(.gearCollectionNew)
+                } icon: {
+                    Image(.add)
+                }
             }
         } header: {
             SectionHeader(Text(.gearCollections))
@@ -71,36 +71,62 @@ struct GearListView: View {
         }
     }
 
-    private func items(_ rows: [GearRow]) -> some View {
-        ForEach(rows, id: \.rkey) { row in
-            AppItemRow(
-                Text(verbatim: row.name),
-                lines: [Text(GearListTexts.shared.detail(row: row, showRetired: false))],
-                summary: GearListTexts.shared.total(row: row, units: stats.units).map { Text($0) },
-                opens: { send(GearListEvent.Open(rkey: row.rkey)) }
-            ) {
-                Thumbnail(url: row.photoUrl)
+    /// Retired, naming the retired items and opening to them in place, and Ignored devices with its count.
+    private func more(_ lists: GearLists) -> some View {
+        Section {
+            let retired = lists.retired.elements(as: GearRow.self)
+            if let summary = GearListTexts.shared.retiredSummary(retired: lists.retired.elements(as: GearRow.self)) {
+                DisclosureGroup(isExpanded: $retiredOpen) {
+                    items(retired, showRetired: true)
+                } label: {
+                    StripLabel(Text(.gearRetired), summary: Text(summary))
+                }
             }
+            AppListRow(
+                Text(.gearIgnoredSensors),
+                summary: GearListTexts.shared.ignoredCount(count: lists.ignoredSensors).map { Text($0) },
+                opens: { send(GearListEvent.OpenIgnoredSensors.shared) })
+        } header: {
+            SectionHeader(Text(.gearMore))
         }
     }
 
-    /// Add, and a menu holding Ignored devices, as the shared page's bar has them.
+    private func items(_ rows: [GearRow], showRetired: Bool) -> some View {
+        ForEach(rows, id: \.rkey) { row in
+            GearListRow(row: row, showRetired: showRetired, units: stats.units) { send(GearListEvent.Open(rkey: row.rkey)) }
+        }
+    }
+
+    /// Add, as the shared page's bar has it.
     @ViewBuilder private var actions: some View {
         AppIconButton(.add, label: .gearAdd) { send(GearListEvent.Add.shared) }
-        Menu {
-            Button {
-                send(GearListEvent.OpenIgnoredSensors.shared)
-            } label: {
-                Text(.gearIgnoredSensors)
-            }
-        } label: {
-            AppIconLabel(.more)
-        }
-        .accessibilityLabel(Text(.gearMore))
     }
 
     private func send(_ event: any GearListEvent) {
         state.eventSink(event)
+    }
+}
+
+/// A `GearRow` as a `GearItemRow`: its kind, audience and main total in the athlete's units, from `GearListTexts`.
+struct GearListRow<Trailing: View>: View {
+    let row: GearRow
+    var showRetired = false
+    let units: UnitSystem
+    var opens: (() -> Void)?
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        let total = GearListTexts.shared.totalParts(row: row, units: units)
+        GearItemRow(
+            name: row.name, type: row.type, kind: Text(GearListTexts.shared.kind(row: row)), photoUrl: row.photoUrl,
+            visibility: row.visibility, retired: showRetired && row.retired,
+            total: total.map { (value: Text($0.value), unit: Text($0.unit)) }, opens: opens, trailing: trailing)
+    }
+}
+
+extension GearListRow where Trailing == EmptyView {
+    init(row: GearRow, showRetired: Bool = false, units: UnitSystem, opens: (() -> Void)? = nil) {
+        self.init(row: row, showRetired: showRetired, units: units, opens: opens) { EmptyView() }
     }
 }
 

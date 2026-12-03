@@ -22,4 +22,4 @@ private fun EditGearStates(@PreviewParameter(EditGearStates::class) state: EditG
     ScreenPreview { EditGearUi(state) }
 }
 
-class EditGearStates : OtherSamples<EditGearState>(EditGearSamples.all)
+class EditGearStates : OtherSamples<EditGearState>(EditGearSamples.all + EditGearSamples.variants.filterKeys { it == "confirmDiscard" })

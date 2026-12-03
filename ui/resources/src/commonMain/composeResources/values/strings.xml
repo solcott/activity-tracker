@@ -3157,6 +3157,41 @@
         <item quantity="one">%1$s activity</item>
         <item quantity="other">%1$s activities</item>
     </plurals>
+    <plurals name="gear_unit_dives">
+        <item quantity="one">dive</item>
+        <item quantity="other">dives</item>
+    </plurals>
+    <string name="gear_unit_hours">h</string>
+    <string name="gear_ledger_starting">includes %1$s before tracking</string>
+    <string name="gear_ledger_year_note">%1$s · %2$s of %3$s</string>
+    <string name="gear_ledger_earlier">Earlier</string>
+    <string name="gear_ledger_year_description">%1$s, %2$s, %3$s</string>
+    <string name="gear_ledger_by_sport">By sport</string>
+    <string name="gear_ledger_on_it">On it now</string>
+    <string name="gear_ledger_yours_only">Yours only</string>
+    <string name="gear_ledger_yours_only_footer">Only you see these.</string>
+    <plurals name="gear_previous_count">
+        <item quantity="one">%1$s earlier</item>
+        <item quantity="other">%1$s earlier</item>
+    </plurals>
+    <string name="gear_collections_none">In no collection</string>
+    <string name="gear_sensor_short">%1$s ··%2$s</string>
+    <string name="gear_name_summary_none">No name yet</string>
+    <string name="gear_maker_summary_none">No brand or model</string>
+    <string name="gear_photo_summary_none">No photo</string>
+    <string name="gear_photo_summary_added">Added</string>
+    <string name="gear_starting_summary_none">Nothing before tracking</string>
+    <string name="gear_acquired_on">acquired %1$s</string>
+    <string name="gear_new_item">New item</string>
+    <string name="gear_name_to_save">Name it to save</string>
+    <string name="gear_change_name">Name and notes</string>
+    <string name="gear_change_maker">Brand, model and weight</string>
+    <string name="gear_change_defaults">Use by default for</string>
+    <string name="gear_change_starting">Before tracking</string>
+    <string name="gear_edit_usage">Its usage</string>
+    <string name="gear_edit_life">Its life</string>
+    <string name="gear_edit_item">Gear item</string>
+    <string name="gear_collections_private">Only you see your collections.</string>
     <string name="error_save_gear">Couldn't save your gear</string>
     <string name="error_delete_gear">Couldn't delete your gear</string>
     <string name="error_load_gear_collection">Couldn't load this collection</string>
@@ -3243,6 +3278,8 @@
     <string name="gear_unlink_named">Unlink %1$s</string>
     <string name="gear_ignored_sensors">Ignored devices</string>
     <string name="gear_ignored_empty">No ignored devices. Devices you mark as not gear when importing are listed here.</string>
+    <string name="gear_ignored_line">Imports won't offer these as gear.</string>
+    <string name="gear_ignored_more">When a file you import names one of these devices, it isn't offered as new gear or linked to any. Un-ignore one to be offered it again.</string>
     <string name="gear_unignore">Un-ignore</string>
     <string name="gear_unignore_named">Un-ignore %1$s</string>
     <string name="gear_more">More</string>

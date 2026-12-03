@@ -12,7 +12,9 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListEvent
 import io.github.solcott.activitytracker.app.gear.GearListPresenter
 import io.github.solcott.activitytracker.app.gear.GearListScreen
+import io.github.solcott.activitytracker.app.gear.GearPart
 import io.github.solcott.activitytracker.app.gear.GearScreen
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -67,7 +69,7 @@ class GearCollectionPresenterTest {
         collection("3winter", "Winter training", "3reg")
         val repos = fixture.repos()
         val navigator = FakeNavigator(GearListScreen)
-        presenterTestOf({ GearListPresenter(navigator, repos.gear, repos.gearCollections) }) {
+        presenterTestOf({ GearListPresenter(navigator, repos.gear, repos.gearCollections, repos.gearDefaults) }) {
             val lists = awaitUntil { it.content.hasLoaded && it.content.data.collections.isNotEmpty() }
             assertEquals(
                 listOf(GearCollectionRow("3dive", "Dive kit", 3), GearCollectionRow("3winter", "Winter training", 1)),
@@ -188,5 +190,44 @@ class GearCollectionPresenterTest {
         assertEquals("Cold water kit", saved.name)
         assertEquals(listOf(uri("3reg"), uri("3suit")), saved.items)
         assertNull(saved.notes)
+    }
+
+    @Test
+    fun aReorderIsCountedAsItems() = runTest {
+        diveKit()
+        val repos = fixture.repos()
+        val screen = EditGearCollectionScreen("3dive")
+        presenterTestOf({ EditGearCollectionPresenter(screen, FakeNavigator(screen), repos.gear, repos.gearCollections, Clock.System) }) {
+            val form = awaitUntil { it.content.hasLoaded && it.members.isNotEmpty() }
+            assertTrue(form.changes.isEmpty())
+            assertFalse(form.canSave)
+            form.eventSink(EditGearCollectionEvent.Move(from = 2, to = 0))
+            val moved = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(GearPart.Items), moved.changes.map { it.part })
+            assertEquals(AppText.count("edit_changes", 1), moved.changesTitle)
+            assertEquals(AppText.named("gear_collection_items"), moved.changesLine)
+            assertTrue(moved.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRenameUndoneLeavesNothingToSave() = runTest {
+        diveKit()
+        val repos = fixture.repos()
+        val screen = EditGearCollectionScreen("3dive")
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ EditGearCollectionPresenter(screen, navigator, repos.gear, repos.gearCollections, Clock.System) }) {
+            val form = awaitUntil { it.content.hasLoaded && it.members.isNotEmpty() }
+            form.name.setTextAndPlaceCursorAtEnd("Cold water kit")
+            val renamed = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(GearPart.NameAndNotes), renamed.changes.map { it.part })
+            renamed.name.setTextAndPlaceCursorAtEnd("Dive kit")
+            val undone = awaitUntil { it.changes.isEmpty() }
+            // With nothing unsaved, Back leaves without asking.
+            undone.eventSink(EditGearCollectionEvent.Back)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

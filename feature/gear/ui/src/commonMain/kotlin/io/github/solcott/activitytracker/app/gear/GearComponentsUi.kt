@@ -7,100 +7,192 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
-import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.gear_collections
 import io.github.solcott.activitytracker.composeApp.resources.gear_component_replace
 import io.github.solcott.activitytracker.composeApp.resources.gear_component_unmount
-import io.github.solcott.activitytracker.composeApp.resources.gear_components
 import io.github.solcott.activitytracker.composeApp.resources.gear_components_mount
 import io.github.solcott.activitytracker.composeApp.resources.gear_components_previous
+import io.github.solcott.activitytracker.composeApp.resources.gear_ledger_on_it
+import io.github.solcott.activitytracker.composeApp.resources.gear_ledger_yours_only
+import io.github.solcott.activitytracker.composeApp.resources.gear_ledger_yours_only_footer
+import io.github.solcott.activitytracker.composeApp.resources.gear_linked_sensors
 import io.github.solcott.activitytracker.composeApp.resources.gear_mount_new
 import io.github.solcott.activitytracker.composeApp.resources.gear_mount_none
 import io.github.solcott.activitytracker.composeApp.resources.gear_mounted_on
+import io.github.solcott.activitytracker.composeApp.resources.gear_unlink
 import io.github.solcott.activitytracker.lexicon.app.GearComponent
 import io.github.solcott.activitytracker.lexicon.app.GearView
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
-// The gear page's Components section, its mount history, and the owner's mount picker and unmount date (gear/gear-components).
+// The gear page's On it now, Mounted on and Yours only cards, and the owner's mount picker and unmount date (gear/gear-components).
 
 /**
- * Components: what's mounted on the item now, each with its main total, then what was mounted before with its dates; the owner can unmount
- * or replace each one and mount another. Then what the item itself was mounted on, oldest first.
+ * On it now: what's mounted on the item, each with its kind, main total and since date, opening its page; the owner gets each one's ⋯ menu
+ * (Replace, Unmount) and Mount a component at the card's end, then Previous, a strip opening to what was mounted before. Mounted on, a
+ * component's own page: what it was mounted on, oldest first.
  */
-internal fun LazyListScope.componentItems(state: GearState, page: GearPage, section: @Composable (String) -> Unit) {
+@Composable
+internal fun ComponentCards(state: GearState, page: GearPage) {
     if (state.showsComponents) {
-        item(key = "components-header") { section(stringResource(Res.string.gear_components)) }
-        items(page.components, key = { "component/${it.gear.uri.value}" }) { component ->
-            ComponentEntry(
-                component,
-                send = state.eventSink,
-                actions =
-                    if (state.managesComponents) ({ ComponentMenu(component, enabled = state.mountEnabled, send = state.eventSink) })
-                    else null,
-            )
-        }
-        errorItem(state.componentsError, key = "components-error")
-        if (state.managesComponents) {
-            item(key = "components-mount") {
-                AppTextButton(onClick = { state.eventSink(GearEvent.Mount) }, enabled = state.mountEnabled) {
-                    Text(stringResource(Res.string.gear_components_mount))
+        var previousOpen by rememberSaveable { mutableStateOf(false) }
+        HeadedCard(stringResource(Res.string.gear_ledger_on_it)) {
+            page.components.forEach { component ->
+                ComponentEntry(
+                    component,
+                    send = state.eventSink,
+                    actions =
+                        if (state.managesComponents) ({ ComponentMenu(component, enabled = state.mountEnabled, send = state.eventSink) })
+                        else null,
+                )
+                AppStripDivider()
+            }
+            if (state.managesComponents) {
+                ActionRow(
+                    stringResource(Res.string.gear_components_mount),
+                    onClick = { state.eventSink(GearEvent.Mount) },
+                    enabled = state.mountEnabled,
+                )
+            }
+            if (page.previous.isNotEmpty()) {
+                if (state.managesComponents) AppStripDivider()
+                AppSummaryStrip(
+                    stringResource(Res.string.gear_components_previous),
+                    GearPageTexts.previousSummary(page.previous).string(),
+                    isOpen = previousOpen,
+                    onToggle = { previousOpen = !previousOpen },
+                ) {
+                    page.previous.forEach { component ->
+                        AppStripDivider()
+                        ComponentEntry(component, send = state.eventSink)
+                    }
                 }
-            }
-        }
-        if (page.previous.isNotEmpty()) {
-            item(key = "components-previous") {
-                AppSectionHeader(stringResource(Res.string.gear_components_previous), Modifier.padding(top = 8.dp), inset = 0.dp)
-            }
-            items(page.previous, key = { "previous/${it.gear.uri.value}/${it.from}" }) { component ->
-                ComponentEntry(component, send = state.eventSink)
             }
         }
     }
     if (page.mounts.isNotEmpty()) {
-        item(key = "mounts-header") { section(stringResource(Res.string.gear_mounted_on)) }
-        items(page.mounts, key = { "mount/${it.parent.uri.value}/${it.from}" }) { mount ->
-            ComponentRow(
-                mount.parent,
-                line = GearPageTexts.kindLine(mount.parent).string(),
-                dates = GearPageTexts.mountDates(mount, LocalTimeZone.current).string(),
-                onClick = { state.eventSink(GearEvent.OpenGear(mount.parent.uri.value)) },
-            )
+        HeadedCard(stringResource(Res.string.gear_mounted_on)) {
+            page.mounts.forEachIndexed { index, mount ->
+                if (index > 0) AppStripDivider()
+                ComponentRow(
+                    mount.parent,
+                    line = GearPageTexts.kindLine(mount.parent).string(),
+                    dates = GearPageTexts.mountDates(mount, LocalTimeZone.current).string(),
+                    onClick = { state.eventSink(GearEvent.OpenGear(mount.parent.uri.value)) },
+                )
+            }
         }
+    }
+}
+
+/**
+ * Yours only (owner only, since links and collections are private): Collections, a strip naming the item's collections that opens to the
+ * athlete's collections as checked rows, saving at once; and the linked devices and profiles, a strip opening to rows with Unlink.
+ */
+@Composable
+internal fun YoursOnlyCard(state: GearState) {
+    val links = GearPageTexts.linksSummary(state.linkedSensors, state.linkedProfiles)
+    if (!state.showsCollections && links == null) return
+    var collectionsOpen by rememberSaveable { mutableStateOf(false) }
+    var linksOpen by rememberSaveable { mutableStateOf(false) }
+    HeadedCard(
+        stringResource(Res.string.gear_ledger_yours_only),
+        footer = stringResource(Res.string.gear_ledger_yours_only_footer),
+    ) {
+        if (state.showsCollections) {
+            AppSummaryStrip(
+                stringResource(Res.string.gear_collections),
+                GearPageTexts.collectionsSummary(state.collections).string(),
+                isOpen = collectionsOpen,
+                onToggle = { collectionsOpen = !collectionsOpen },
+            ) {
+                state.collections.forEach { collection ->
+                    AppStripDivider()
+                    CollectionCheckRow(collection) { state.eventSink(GearEvent.ToggleCollection(collection.rkey)) }
+                }
+            }
+        }
+        if (links != null) {
+            if (state.showsCollections) AppStripDivider()
+            AppSummaryStrip(
+                stringResource(Res.string.gear_linked_sensors),
+                links.string(),
+                isOpen = linksOpen,
+                onToggle = { linksOpen = !linksOpen },
+            ) {
+                val unlink = stringResource(Res.string.gear_unlink)
+                state.linkedSensors.forEach { sensor ->
+                    AppStripDivider()
+                    LinkedSensorRow(
+                        sensor,
+                        unlink,
+                        LinkedSensorTexts.unlink(sensor).string(),
+                        { state.eventSink(GearEvent.UnlinkSensor(sensor.id)) },
+                    )
+                }
+                state.linkedProfiles.forEach { name ->
+                    AppStripDivider()
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        AppTextButton(onClick = { state.eventSink(GearEvent.UnlinkProfile(name)) }) { Text(unlink) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One of the athlete's collections as a checked row of an open strip, the whole row toggling it. */
+@Composable
+internal fun CollectionCheckRow(collection: GearCollectionChoice, enabled: Boolean = true, onToggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Fill)
+            .toggleable(collection.member, enabled = enabled, role = Role.Checkbox) { onToggle() }
+            .highlightInset(placement = HighlightPlacement.Fill),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(collection.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        AppCheckbox(collection.member, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -133,13 +225,13 @@ private fun ComponentRow(
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Bleed)
+            .highlight(placement = HighlightPlacement.Fill)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(),
+            .highlightInset(placement = HighlightPlacement.Fill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(gear.name, style = MaterialTheme.typography.bodyLarge)
+            Text(gear.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 line,
                 style = MaterialTheme.typography.bodyMedium,

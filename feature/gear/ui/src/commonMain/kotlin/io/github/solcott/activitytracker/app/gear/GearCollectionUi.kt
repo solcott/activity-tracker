@@ -1,10 +1,9 @@
 package io.github.solcott.activitytracker.app.gear
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,13 +11,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -26,13 +27,17 @@ import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete_message
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete_title
-import io.github.solcott.activitytracker.composeApp.resources.gear_collection_edit
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_empty
+import io.github.solcott.activitytracker.composeApp.resources.gear_collection_items
+import io.github.solcott.activitytracker.composeApp.resources.gear_page_edit
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
-/** A gear collection: its notes, then its members in order, retired ones marked. Edit and Delete are in the bar. */
+/**
+ * A gear collection (gear-redesign): the name as the title, its notes under an Items heading, then a card of its items in the athlete's
+ * order, retired ones badged; Edit in the bar and Delete collection, outlined, at the end.
+ */
 @CircuitInject(GearCollectionScreen::class, SessionScope::class)
 @Composable
 fun GearCollectionUi(state: GearCollectionState, modifier: Modifier = Modifier) {
@@ -45,37 +50,44 @@ fun GearCollectionUi(state: GearCollectionState, modifier: Modifier = Modifier) 
         errorKind = UiError.Kind.LoadGearCollection,
         onRetry = retry,
         modifier = modifier,
-        edgeToEdge = true,
         actions = {
             if (state.showsActions) {
-                AppIconButton(
-                    AppIcon.ManualEntry,
-                    stringResource(Res.string.gear_collection_edit),
-                    { state.eventSink(GearCollectionEvent.Edit) },
-                    enabled = enabled,
-                )
-                AppIconButton(
-                    AppIcon.Delete,
-                    stringResource(Res.string.gear_collection_delete),
-                    { state.eventSink(GearCollectionEvent.Delete) },
-                    enabled = enabled,
-                )
+                AppTextButton(onClick = { state.eventSink(GearCollectionEvent.Edit) }, enabled = enabled) {
+                    Text(stringResource(Res.string.gear_page_edit))
+                }
             }
         },
     ) { detail ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadGearCollection, onRetry = retry) }
         errorItem(state.error)
-        detail.notes?.let { notes ->
-            item(key = "notes") { Text(notes, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
-        }
-        if (detail.members.isEmpty()) {
-            item(key = "empty") {
-                EmptyListText(stringResource(Res.string.gear_collection_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        item(key = "items") {
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                AppSectionHeader(stringResource(Res.string.gear_collection_items), help = detail.notes)
+                AppStripCard {
+                    if (detail.members.isEmpty()) {
+                        Text(
+                            stringResource(Res.string.gear_collection_empty),
+                            Modifier.padding(vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    detail.members.forEachIndexed { index, row ->
+                        if (index > 0) AppStripDivider()
+                        GearRowItem(row, onOpen = { state.eventSink(GearCollectionEvent.Open(row.rkey)) }, showRetired = true)
+                    }
+                }
             }
         }
-        itemsIndexed(detail.members, key = { _, row -> row.rkey }) { _, row ->
-            GearRowItem(row, onOpen = { state.eventSink(GearCollectionEvent.Open(row.rkey)) }, showRetired = true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (state.showsActions) {
+            item(key = "delete") {
+                AppDestructiveButton(
+                    onClick = { state.eventSink(GearCollectionEvent.Delete) },
+                    Modifier.padding(top = 24.dp),
+                    enabled = enabled,
+                ) {
+                    Text(stringResource(Res.string.gear_collection_delete))
+                }
+            }
         }
     }
     if (state.confirmingDelete) {

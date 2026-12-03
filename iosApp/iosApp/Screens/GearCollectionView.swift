@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// One of the athlete's gear collections (ui/settings-layout), drawn from the states `GearCollectionPresenter` publishes: its notes, then
-/// its items in the athlete's order, each with its photo, kind, who may see it and Retired where it is, and its one total. Edit and
-/// Delete are in the bar, and Delete asks first in the system's alert. The title, the lines and when Edit and Delete show and can be
+/// One of the athlete's gear collections (ui/settings-layout, gear-redesign), drawn from the states `GearCollectionPresenter` publishes:
+/// its notes under the Items heading, then its items in the athlete's order as `GearItemRow`s, retired ones badged. Edit is in the bar
+/// and Delete collection, outlined in red (`AppDestructiveButton`), at the end, asking first in the system's alert. The title, the lines and when Edit and Delete show and can be
 /// used are Kotlin's (`GearCollectionState`, `GearListTexts`), shared with the Compose page. It opens full width over Settings, and so
 /// does an item opened from it.
 struct GearCollectionView: View {
@@ -35,39 +35,40 @@ struct GearCollectionView: View {
             if let error = state.error {
                 ErrorMessage(error, layout: .row).listStatusRow()
             }
-            if let notes = detail.notes {
-                Section {
-                    Text(verbatim: notes).textSelection(.enabled)
+            let members = detail.members.elements(as: GearRow.self)
+            Section {
+                if members.isEmpty {
+                    Text(.gearCollectionEmpty).foregroundStyle(.secondary)
+                }
+                ForEach(members, id: \.rkey) { row in
+                    GearListRow(row: row, showRetired: true, units: stats.units, opens: { send(GearCollectionEvent.Open(rkey: row.rkey)) })
+                }
+            } header: {
+                if let notes = detail.notes {
+                    SectionHeader(Text(.gearCollectionItems)) {
+                        Text(verbatim: notes).textSelection(.enabled)
+                    }
+                } else {
+                    SectionHeader(Text(.gearCollectionItems))
                 }
             }
-            let members = detail.members.elements(as: GearRow.self)
-            if members.isEmpty {
-                EmptyMessage(.gearCollectionEmpty).listStatusRow()
-            } else {
+            if state.showsActions {
                 Section {
-                    ForEach(members, id: \.rkey) { row in
-                        AppItemRow(
-                            Text(verbatim: row.name),
-                            lines: [Text(GearListTexts.shared.detail(row: row, showRetired: true))],
-                            summary: GearListTexts.shared.total(row: row, units: stats.units).map { Text($0) },
-                            opens: { send(GearCollectionEvent.Open(rkey: row.rkey)) }
-                        ) {
-                            Thumbnail(url: row.photoUrl)
-                        }
-                    }
+                    AppDestructiveButton(.gearCollectionDelete) { send(GearCollectionEvent.Delete.shared) }
+                        .disabled(!state.actionsEnabled)
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
         }
         .listStyle(.insetGrouped)
     }
 
-    /// Edit and Delete, as the shared page's bar has them, once the collection's name is known; neither while it is being deleted.
+    /// Edit, as the shared page's bar has it, once the collection's name is known; not while it is being deleted. Delete collection is
+    /// at the end of the list.
     @ViewBuilder private var actions: some View {
         if state.showsActions {
-            AppIconButton(.manualEntry, label: .gearCollectionEdit) { send(GearCollectionEvent.Edit.shared) }
-                .disabled(!state.actionsEnabled)
-            AppIconButton(.delete, label: .gearCollectionDelete) { send(GearCollectionEvent.Delete.shared) }
-                .disabled(!state.actionsEnabled)
+            AppBarAction(.gearPageEdit, enabled: state.actionsEnabled) { send(GearCollectionEvent.Edit.shared) }
         }
     }
 

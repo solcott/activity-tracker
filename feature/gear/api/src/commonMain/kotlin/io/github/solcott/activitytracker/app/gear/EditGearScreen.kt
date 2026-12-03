@@ -92,6 +92,12 @@ data class EditGearState(
     val error: UiError?,
     /** How often the athlete tracked each type lately, which orders the sports and default-for sheets. */
     val sportUsage: SportUsage = SportUsage.None,
+    /** What's unsaved, by strip, in the form's order, against the item as read (or a new item's blank form): the save bar names them. */
+    val changes: ImmutableList<GearChange> = persistentListOf(),
+    /** Asking whether to drop [changes] before leaving. */
+    val confirmDiscard: Boolean = false,
+    /** Whether the name field holds a name, which a new item's save bar asks; the presenter reads it as typed, so a native bar follows. */
+    val named: Boolean = true,
     val eventSink: (EditGearEvent) -> Unit,
 ) : CircuitUiState {
     // What both UIs show and decide, from the fields above (dev/shared-display-text).
@@ -107,6 +113,42 @@ data class EditGearState(
     /** Whether Save is offered: once what the form edits has loaded, as the shared form shows its Save only with the form. */
     val showsSave: Boolean
         get() = content.hasLoaded
+
+    /** Save can be pressed: once loaded, not while saving, and for a saved item only with something changed. */
+    val canSave: Boolean
+        get() = showsSave && !saving && (isNew || changes.isNotEmpty())
+
+    /** The save bar's first line ([EditGearTexts.changesTitle]). */
+    val changesTitle: AppText
+        get() = EditGearTexts.changesTitle(changes, isNew)
+
+    /** The save bar's second line ([EditGearTexts.changesLine]). */
+    val changesLine: AppText
+        get() = EditGearTexts.changesLine(changes, isNew, named)
+
+    /** Whether Retire or Put back in use can be pressed: they save at once, so only with nothing else unsaved. */
+    val canRetire: Boolean
+        get() = enabled && changes.isEmpty()
+
+    /** Why Retire waits ("Save your changes first"); null while it can be pressed for that. */
+    val retireNote: AppText?
+        get() = EditGearTexts.saveFirst.takeIf { changes.isNotEmpty() }
+
+    /** Whether Name and notes opens by itself: on a new item, and after a save refused for want of a name. */
+    val opensName: Boolean
+        get() = isNew || nameMissing
+
+    /** The Type strip's summary, "Bike · Gravel". */
+    val typeSummary: AppText
+        get() = EditGearTexts.typeSummary(type, kind)
+
+    /** The Photo strip's summary. */
+    val photoSummary: AppText
+        get() = EditGearTexts.photoSummary(photo)
+
+    /** The Collections strip's summary: the collections it's in, or "In no collection". */
+    val collectionsSummary: AppText
+        get() = GearPageTexts.collectionsSummary(collections)
 
     /** Whether the type has kinds to choose from. */
     val showsKind: Boolean
@@ -177,6 +219,7 @@ data class EditGearState(
 }
 
 sealed interface EditGearEvent {
+    /** Leaves, or asks first ([EditGearState.confirmDiscard]) when there are unsaved changes. */
     data object Back : EditGearEvent
 
     data object Retry : EditGearEvent
@@ -204,10 +247,10 @@ sealed interface EditGearEvent {
 
     data object Save : EditGearEvent
 
-    /** Saves the item retired today. */
+    /** Saves the item retired today; refused while there are unsaved changes ([EditGearState.canRetire]). */
     data object Retire : EditGearEvent
 
-    /** Saves the item back in use. */
+    /** Saves the item back in use; refused while there are unsaved changes. */
     data object Unretire : EditGearEvent
 
     /** Asks to delete ([EditGearState.confirmingDelete]). */
@@ -219,4 +262,10 @@ sealed interface EditGearEvent {
 
     /** Opens the gear page of the item it's mounted on. */
     data object OpenMountedOn : EditGearEvent
+
+    /** Leaves without saving, from [EditGearState.confirmDiscard]. */
+    data object Discard : EditGearEvent
+
+    /** Back to the form, from [EditGearState.confirmDiscard]. */
+    data object KeepEditing : EditGearEvent
 }

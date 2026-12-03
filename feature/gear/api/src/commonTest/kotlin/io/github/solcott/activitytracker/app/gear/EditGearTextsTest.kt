@@ -4,7 +4,10 @@ import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.formatDecimal
+import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -200,4 +203,80 @@ class EditGearTextsTest {
     }
 
     @Test fun aJoinedListOfNoneIsNull() = assertNull(AppText.joined(persistentListOf()))
+
+    @Test
+    fun theStripsSummariseTheirValues() {
+        assertEquals(
+            AppText.named("gear_total_joined", GearTexts.type(GearType.BIKE), GearTexts.kind(GearType.BIKE, "gravel")),
+            EditGearTexts.typeSummary(GearType.BIKE, "gravel"),
+        )
+        assertEquals(GearTexts.type(GearType.HELMET), EditGearTexts.typeSummary(GearType.HELMET, null))
+        assertEquals(AppText.written("Gravel bike"), EditGearTexts.nameSummary(" Gravel bike ", ""))
+        assertEquals(
+            AppText.named("gear_total_joined", AppText.named("gear_name_summary_none"), AppText.written("Bought used")),
+            EditGearTexts.nameSummary("", "Bought used"),
+        )
+        assertEquals(
+            AppText.named("gear_total_joined", AppText.written("Rivendell Appaloosa"), StatText.weight(11_200, UnitSystem.Metric)),
+            EditGearTexts.makerSummary("Rivendell", "Appaloosa", "11200", UnitSystem.Metric),
+        )
+        assertEquals(
+            AppText.named("unit_weight_lb", AppText.written(formatDecimal(24.7, 1))),
+            EditGearTexts.makerSummary("", "", "11200", UnitSystem.Imperial),
+            "a weight in pounds for imperial units",
+        )
+        assertEquals(AppText.named("gear_maker_summary_none"), EditGearTexts.makerSummary(" ", "", "", UnitSystem.Metric))
+        assertEquals(AppText.named("gear_photo_summary_none"), EditGearTexts.photoSummary(null))
+        assertEquals(AppText.named("gear_photo_summary_added"), EditGearTexts.photoSummary(GearPhoto.Saved("https://x/p.webp")))
+    }
+
+    @Test
+    fun beforeTrackingSummarisesTheStartingUsageAndTheAcquiredDate() {
+        val acquired = LocalDate(2024, 3, 2)
+        assertEquals(
+            AppText.named(
+                "gear_total_joined",
+                AppText.named("unit_distance_km", AppText.written(formatWhole(2_000))),
+                AppText.named("gear_acquired_on", DateText.of(acquired)),
+            ),
+            EditGearTexts.startingSummary("2000", "", acquired, UnitSystem.Metric),
+        )
+        assertEquals(
+            AppText.named("gear_total_hours", AppText.written(formatDecimal(12.5, 1, trimZeros = true))),
+            EditGearTexts.startingSummary("", "12.5", null, UnitSystem.Imperial),
+        )
+        assertEquals(AppText.named("gear_starting_summary_none"), EditGearTexts.startingSummary("0", "", null, UnitSystem.Metric))
+    }
+
+    @Test
+    fun theSaveBarCountsAndNamesTheChangedStrips() {
+        val changes = GearChange.of(setOf(GearPart.Sports, GearPart.NameAndNotes))
+        assertEquals(listOf(GearPart.NameAndNotes, GearPart.Sports), changes.map { it.part }, "in the form's order")
+        assertEquals(AppText.count("edit_changes", 2), EditGearTexts.changesTitle(changes))
+        assertEquals(
+            AppText.joined(listOf(AppText.named("gear_change_name"), AppText.named("gear_sports"))),
+            EditGearTexts.changesLine(changes),
+        )
+        assertEquals(AppText.named("edit_no_changes"), EditGearTexts.changesTitle(emptyList()))
+        assertEquals(AppText.named("edit_nothing_to_save"), EditGearTexts.changesLine(emptyList()))
+        assertEquals(AppText.named("gear_new_item"), EditGearTexts.changesTitle(emptyList(), isNew = true))
+        assertEquals(AppText.named("gear_collection_new"), EditGearTexts.changesTitle(emptyList(), isNew = true, collection = true))
+        assertEquals(AppText.named("gear_name_to_save"), EditGearTexts.changesLine(emptyList(), isNew = true, named = false))
+    }
+
+    @Test
+    fun saveAndRetireFollowTheChanges() {
+        assertFalse(base.canSave, "nothing changed")
+        val changed = base.copy(changes = GearChange.of(setOf(GearPart.Sports)))
+        assertTrue(changed.canSave)
+        assertFalse(changed.copy(saving = true).canSave)
+        assertTrue(base.copy(isNew = true).canSave, "a new item's save asks for a name when pressed")
+        assertTrue(base.canRetire)
+        assertNull(base.retireNote)
+        assertFalse(changed.canRetire)
+        assertEquals(EditGearTexts.saveFirst, changed.retireNote)
+        assertTrue(base.copy(isNew = true).opensName)
+        assertTrue(base.copy(nameMissing = true).opensName)
+        assertFalse(base.opensName)
+    }
 }

@@ -11859,6 +11859,17 @@
         }
       }
     },
+    "gear_acquired_on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "acquired %1$@"
+          }
+        }
+      }
+    },
     "gear_add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11877,6 +11888,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brand"
+          }
+        }
+      }
+    },
+    "gear_change_defaults" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use by default for"
+          }
+        }
+      }
+    },
+    "gear_change_maker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brand, model and weight"
+          }
+        }
+      }
+    },
+    "gear_change_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name and notes"
+          }
+        }
+      }
+    },
+    "gear_change_starting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before tracking"
           }
         }
       }
@@ -12156,6 +12211,28 @@
         }
       }
     },
+    "gear_collections_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In no collection"
+          }
+        }
+      }
+    },
+    "gear_collections_private" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you see your collections."
+          }
+        }
+      }
+    },
     "gear_collections_remove_from" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12332,6 +12409,28 @@
         }
       }
     },
+    "gear_edit_item" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gear item"
+          }
+        }
+      }
+    },
+    "gear_edit_life" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its life"
+          }
+        }
+      }
+    },
     "gear_edit_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12339,6 +12438,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit gear"
+          }
+        }
+      }
+    },
+    "gear_edit_usage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its usage"
           }
         }
       }
@@ -12482,6 +12592,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No ignored devices. Devices you mark as not gear when importing are listed here."
+          }
+        }
+      }
+    },
+    "gear_ignored_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imports won't offer these as gear."
+          }
+        }
+      }
+    },
+    "gear_ignored_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a file you import names one of these devices, it isn't offered as new gear or linked to any. Un-ignore one to be offered it again."
           }
         }
       }
@@ -13663,6 +13795,94 @@
         }
       }
     },
+    "gear_ledger_by_sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By sport"
+          }
+        }
+      }
+    },
+    "gear_ledger_earlier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier"
+          }
+        }
+      }
+    },
+    "gear_ledger_on_it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On it now"
+          }
+        }
+      }
+    },
+    "gear_ledger_starting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "includes %1$@ before tracking"
+          }
+        }
+      }
+    },
+    "gear_ledger_year_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "gear_ledger_year_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ of %3$@"
+          }
+        }
+      }
+    },
+    "gear_ledger_yours_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yours only"
+          }
+        }
+      }
+    },
+    "gear_ledger_yours_only_footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you see these."
+          }
+        }
+      }
+    },
     "gear_linked_profiles" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13681,6 +13901,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Linked devices"
+          }
+        }
+      }
+    },
+    "gear_maker_summary_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No brand or model"
           }
         }
       }
@@ -13791,6 +14022,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give your gear a name"
+          }
+        }
+      }
+    },
+    "gear_name_summary_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No name yet"
+          }
+        }
+      }
+    },
+    "gear_name_to_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name it to save"
+          }
+        }
+      }
+    },
+    "gear_new_item" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New item"
           }
         }
       }
@@ -14037,6 +14301,61 @@
         }
       }
     },
+    "gear_photo_summary_added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        }
+      }
+    },
+    "gear_photo_summary_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photo"
+          }
+        }
+      }
+    },
+    "gear_previous_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ earlier"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ earlier"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "gear_retire" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14077,6 +14396,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        }
+      }
+    },
+    "gear_sensor_short" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ··%2$@"
           }
         }
       }
@@ -14154,6 +14484,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use before you tracked it here, such as a bike bought used. It's added to its totals."
+          }
+        }
+      }
+    },
+    "gear_starting_summary_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing before tracking"
           }
         }
       }
@@ -14572,6 +14913,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un-ignore %1$@"
+          }
+        }
+      }
+    },
+    "gear_unit_dives" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "dive"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "dives"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gear_unit_hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
           }
         }
       }

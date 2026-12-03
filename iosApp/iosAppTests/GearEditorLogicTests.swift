@@ -56,6 +56,32 @@ struct MemberMoveTests {
     }
 }
 
+/// What the gear forms open with and when Retire waits (gear-redesign): Kotlin's getters, read in Swift as both forms ask them.
+@MainActor
+struct GearFormStripsTests {
+    private func read(_ text: (any AppText)?) -> String? { text.map { AppStrings.string($0) } }
+
+    @Test func aNewItemOpensItsNameAndASavedOneOpensNothing() throws {
+        #expect(try #require(Samples.editGear["new"] ?? Samples.editGearVariants["new"]).opensName)
+        #expect(!(try #require(Samples.editGear["loaded"])).opensName)
+        #expect(try #require(Samples.editGearCollection["new"] ?? Samples.editGearCollectionVariants["new"]).opensName)
+    }
+
+    @Test func theSaveBarNamesTheOneChange() throws {
+        let state = try #require(Samples.editGear["oneChange"])
+        #expect(read(state.changesTitle) == "1 change")
+        #expect(state.canSave)
+        #expect(read((try #require(Samples.editGear["loaded"])).changesTitle) == "No changes")
+    }
+
+    @Test func retireWaitsWhileAChangeIsUnsaved() throws {
+        let waiting = try #require(Samples.editGearVariants["retireWaits"])
+        #expect(!waiting.canRetire)
+        #expect(read(waiting.retireNote) == "Save your changes first")
+        #expect(try #require(Samples.editGear["loaded"]).canRetire)
+    }
+}
+
 /// The order Add items adds in.
 struct TickedItemsTests {
     @Test func itemsAreAddedInTheOrderTicked() {

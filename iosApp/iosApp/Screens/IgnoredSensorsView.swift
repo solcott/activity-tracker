@@ -22,6 +22,7 @@ struct IgnoredSensorsView: View {
             if let error = state.error {
                 ErrorMessage(error, layout: .row).listStatusRow()
             }
+            Explanation(state.explanation).listStatusRow()
             if sensors.isEmpty {
                 EmptyMessage(.gearIgnoredEmpty)
                     .listStatusRow()

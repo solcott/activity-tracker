@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlin.time.Clock
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 
@@ -37,6 +38,7 @@ private data class Loaded(val collection: GearCollection?, val members: List<Str
  * Creates or edits a gear collection. Saving is a direct call ([GearCollections.save]) that goes back when it's done and keeps the form as
  * filled in when it fails. Members of deleted items are dropped from the record on save.
  */
+@Suppress("CyclomaticComplexMethod") // One form's events and the changes it counts.
 @CircuitInject(EditGearCollectionScreen::class, SessionScope::class)
 @Composable
 fun EditGearCollectionPresenter(
@@ -69,6 +71,19 @@ fun EditGearCollectionPresenter(
             notes.setTextAndPlaceCursorAtEnd(read.collection?.record?.notes.orEmpty())
             members = read.members
         }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    // Counted against the collection as read, or a new one's blank form.
+    val changes =
+        GearChange.of(
+            buildSet {
+                val seededName = seed?.collection?.record?.name.orEmpty()
+                val seededNotes = seed?.collection?.record?.notes.orEmpty()
+                if (name.text.trim().toString() != seededName.trim() || notes.text.trim().toString() != seededNotes.trim()) {
+                    add(GearPart.NameAndNotes)
+                }
+                if (members != seed?.members.orEmpty()) add(GearPart.Items)
+            },
+        )
     val items = seed?.items.orEmpty()
     val byRkey = items.associateBy { it.rkey }
 
@@ -105,9 +120,18 @@ fun EditGearCollectionPresenter(
         nameMissing = nameMissing && name.text.isBlank(),
         saving = flights.isRunning(EditGearCollectionEvent.Save),
         error = error,
+        changes = if (rkey == null || seed != null) changes else persistentListOf(),
+        confirmDiscard = confirmDiscard,
+        named = name.text.isNotBlank(),
     ) { event ->
         when (event) {
-            EditGearCollectionEvent.Back -> navigator.pop()
+            EditGearCollectionEvent.Back ->
+                if (changes.isEmpty() || flights.isRunning(EditGearCollectionEvent.Save)) navigator.pop() else confirmDiscard = true
+            EditGearCollectionEvent.Discard -> {
+                confirmDiscard = false
+                navigator.pop()
+            }
+            EditGearCollectionEvent.KeepEditing -> confirmDiscard = false
             EditGearCollectionEvent.Retry -> reload.retry()
             is EditGearCollectionEvent.Add ->
                 members = (members + event.rkeys.filter { it !in members && it in byRkey }).take(GearCollectionRecord.MAX_ITEMS)

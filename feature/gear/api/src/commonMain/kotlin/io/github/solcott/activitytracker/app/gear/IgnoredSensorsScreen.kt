@@ -5,6 +5,8 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
@@ -27,6 +29,10 @@ data class IgnoredSensorsState(
      */
     val sensors: ImmutableList<LinkedSensor>
         get() = content.data
+
+    /** What the page is (DESIGN.md "Explanations"): imports won't offer these as gear, with the rest under More. */
+    val explanation: ExplanationText
+        get() = ExplanationText(AppText.named("gear_ignored_line"), AppText.named("gear_ignored_more"))
 }
 
 sealed interface IgnoredSensorsEvent {

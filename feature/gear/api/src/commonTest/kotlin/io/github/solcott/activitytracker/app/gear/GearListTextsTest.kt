@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.gear
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -74,5 +75,43 @@ class GearListTextsTest {
         val collected = gear.copy(collections = persistentListOf(GearCollectionRow("c", "Race kit", 1)))
         assertTrue(collected.showsCollections)
         assertFalse(collected.explainsCollections)
+    }
+
+    @Test
+    fun theTotalSplitsIntoValueOverUnit() {
+        assertNull(GearListTexts.totalParts(bike, UnitSystem.Metric))
+        assertEquals(
+            GearTotalParts(AppText.whole(3_200), AppText.named("unit_symbol_km")),
+            GearListTexts.totalParts(bike.copy(totals = totals), UnitSystem.Metric),
+        )
+        assertEquals(
+            GearTotalParts(AppText.whole(1_988), AppText.named("unit_symbol_mi")),
+            GearListTexts.totalParts(bike.copy(totals = totals), UnitSystem.Imperial),
+        )
+        val snow = totals.copy(days = 14, elevationLoss = 41_000)
+        assertEquals(
+            GearTotalParts(AppText.whole(41_000), AppText.named("unit_symbol_m")),
+            GearListTexts.totalParts(GearMainTotal.DAYS_AND_VERTICAL, snow, UnitSystem.Metric),
+            "vertical, as the gear page leads with",
+        )
+        assertEquals(
+            GearTotalParts(AppText.whole(12), AppText.Plural("gear_unit_dives", 12, persistentListOf())),
+            GearListTexts.totalParts(GearMainTotal.DIVES, totals.copy(dives = 12), UnitSystem.Metric),
+        )
+        assertEquals(
+            GearTotalParts(AppText.whole(120), AppText.named("gear_unit_hours")),
+            GearListTexts.totalParts(GearMainTotal.TIME, totals.copy(movingTime = 432_000), UnitSystem.Metric),
+        )
+    }
+
+    @Test
+    fun theRetiredStripNamesTheRetiredItems() {
+        assertNull(GearListTexts.retiredSummary(emptyList()))
+        assertEquals(
+            AppText.joined(listOf(AppText.written("Old road bike"), AppText.written("Race flats"))),
+            GearListTexts.retiredSummary(listOf(bike.copy(name = "Old road bike"), bike.copy(name = "Race flats"))),
+        )
+        assertNull(GearListTexts.ignoredCount(0))
+        assertEquals(AppText.whole(2), GearListTexts.ignoredCount(2))
     }
 }

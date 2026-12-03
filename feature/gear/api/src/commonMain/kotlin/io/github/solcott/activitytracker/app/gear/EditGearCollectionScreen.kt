@@ -34,6 +34,12 @@ data class EditGearCollectionState(
     val nameMissing: Boolean = false,
     val saving: Boolean = false,
     val error: UiError? = null,
+    /** What's unsaved: Name and notes, Items. */
+    val changes: ImmutableList<GearChange> = persistentListOf(),
+    /** Asking whether to drop [changes] before leaving. */
+    val confirmDiscard: Boolean = false,
+    /** Whether the name field holds a name, as typed. */
+    val named: Boolean = true,
     val eventSink: (EditGearCollectionEvent) -> Unit,
 ) : CircuitUiState {
     /** "New collection" or "Edit collection". */
@@ -48,13 +54,34 @@ data class EditGearCollectionState(
     val showsSave: Boolean
         get() = content.hasLoaded
 
+    /** Save can be pressed: once loaded, not while saving, and for a saved collection only with something changed. */
+    val canSave: Boolean
+        get() = showsSave && !saving && (isNew || changes.isNotEmpty())
+
+    /** The save bar's first line. */
+    val changesTitle: AppText
+        get() = EditGearTexts.changesTitle(changes, isNew, collection = true)
+
+    /** The save bar's second line. */
+    val changesLine: AppText
+        get() = EditGearTexts.changesLine(changes, isNew, named)
+
+    /** Whether Name and notes opens by itself: on a new collection, and after a save refused for want of a name. */
+    val opensName: Boolean
+        get() = isNew || nameMissing
+
     /** Whether Add items is offered: while the collection has room. */
     val canAdd: Boolean
         get() = !full
 }
 
 sealed interface EditGearCollectionEvent {
+    /** Leaves, or asks first ([EditGearCollectionState.confirmDiscard]) when there are unsaved changes. */
     data object Back : EditGearCollectionEvent
+
+    data object Discard : EditGearCollectionEvent
+
+    data object KeepEditing : EditGearCollectionEvent
 
     data object Retry : EditGearCollectionEvent
 

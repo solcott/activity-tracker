@@ -7,11 +7,14 @@ import io.github.solcott.activitytracker.app.settings.SettingsPage
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.uistate.ContentState
+import kotlin.math.roundToLong
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -48,6 +51,8 @@ data class GearLists(
     val active: ImmutableList<GearGroup> = persistentListOf(),
     val retired: ImmutableList<GearRow> = persistentListOf(),
     val collections: ImmutableList<GearCollectionRow> = persistentListOf(),
+    /** How many devices the athlete marked as not gear, which the More card's Ignored devices row counts. */
+    val ignoredSensors: Int = 0,
 ) {
     val isEmpty: Boolean
         get() = active.isEmpty() && retired.isEmpty() && collections.isEmpty()
@@ -82,6 +87,9 @@ sealed interface GearListEvent {
     data object OpenIgnoredSensors : GearListEvent
 }
 
+/** An item's main total split for a trailing stat: [value] over [unit] ([GearListTexts.totalParts]). */
+@Immutable data class GearTotalParts(val value: AppText, val unit: AppText)
+
 /** What the gear list says that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text). */
 object GearListTexts {
     /**
@@ -97,11 +105,53 @@ object GearListTexts {
         return if (showRetired && row.retired) AppText.named("gear_total_joined", detail, AppText.named("gear_retired")) else detail
     }
 
+    /** The row's kind line: its kind within its type, or its type when it has none, "Gravel", "Helmet". */
+    fun kind(row: GearRow): AppText = row.kind?.let { GearTexts.kind(row.type, it) } ?: GearTexts.type(row.type)
+
     /** A section's header: the gear [type]'s name, or Retired for the section of retired items, whose type is null. */
     fun section(type: String?): AppText = type?.let(GearTexts::type) ?: AppText.named("gear_retired")
 
     /** The item's one total in [units], or null while its totals are unknown, when the row shows none. */
     fun total(row: GearRow, units: UnitSystem): AppText? = row.totals?.let { GearTexts.mainTotal(row.mainTotal, it, units) }
+
+    /**
+     * The item's one total split for the row's trailing stat, value over unit: "3,200" over "km", "41,000" over "m" (vertical, which the
+     * gear page leads with too), "12" over "dives", "120" over "h"; null while its totals are unknown, when the row shows none.
+     */
+    fun totalParts(row: GearRow, units: UnitSystem): GearTotalParts? = row.totals?.let { totalParts(row.mainTotal, it, units) }
+
+    /** [totalParts] of [totals] for an item whose main total is [main]. */
+    fun totalParts(main: GearMainTotal, totals: GearTotals, units: UnitSystem): GearTotalParts =
+        when (main) {
+            GearMainTotal.DISTANCE ->
+                GearTotalParts(
+                    AppText.whole(UnitConversions.toDistanceUnit(totals.distance.toDouble(), units).roundToLong()),
+                    AppText.named(if (units == UnitSystem.Metric) "unit_symbol_km" else "unit_symbol_mi"),
+                )
+            GearMainTotal.DAYS_AND_VERTICAL ->
+                GearTotalParts(
+                    AppText.whole(UnitConversions.toElevationUnit(totals.elevationLoss.toDouble(), units).roundToLong()),
+                    AppText.named(if (units == UnitSystem.Metric) "unit_symbol_m" else "unit_symbol_ft"),
+                )
+            GearMainTotal.DIVES -> {
+                val dives = totals.dives ?: 0
+                GearTotalParts(
+                    AppText.whole(dives),
+                    AppText.Plural("gear_unit_dives", dives.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), persistentListOf()),
+                )
+            }
+            GearMainTotal.TIME ->
+                GearTotalParts(
+                    AppText.whole((totals.movingTime.toDouble() / SECONDS_PER_HOUR).roundToLong()),
+                    AppText.named("gear_unit_hours"),
+                )
+        }
+
+    /** The More card's Retired strip: the retired items' names, "Old road bike, Race flats"; null with none. */
+    fun retiredSummary(retired: List<GearRow>): AppText? = AppText.joined(retired.map { AppText.written(it.name) })
+
+    /** How many devices the athlete ignored, trailing the Ignored devices row: "2"; null with none. */
+    fun ignoredCount(count: Int): AppText? = count.takeIf { it > 0 }?.let(AppText::whole)
 
     /** How many of a collection's items still exist: "4 items". */
     fun collectionCount(row: GearCollectionRow): AppText = AppText.count("gear_collection_count", row.count)

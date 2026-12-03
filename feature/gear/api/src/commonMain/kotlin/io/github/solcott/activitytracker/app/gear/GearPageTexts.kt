@@ -39,6 +39,10 @@ object GearPageTexts {
     /** The brand and model, "Rivendell Appaloosa"; null when it has neither. */
     fun maker(gear: GearView): AppText? = listOfNotNull(gear.brand, gear.model).joinToString(" ").ifEmpty { null }?.let(AppText::written)
 
+    /** The identity line under the item's name: "Salsa Cutthroat · Gravel", or its kind alone with no brand or model. */
+    fun identityLine(gear: GearView): AppText =
+        maker(gear)?.let { AppText.named("gear_total_joined", it, kindLine(gear)) } ?: kindLine(gear)
+
     /** Who may see the item (the owner's page only) and Retired, "Public · Retired"; null when neither shows. */
     fun notes(page: GearPage): AppText? {
         val notes = listOfNotNull(page.visibility?.let(LabelText::visibility), AppText.named("gear_retired").takeIf { page.retired })
@@ -108,6 +112,22 @@ object GearPageTexts {
 
     /** A component's menu read aloud: "Actions for Chain #4". */
     fun componentActions(component: GearComponent): AppText = AppText.named("gear_component_actions", AppText.written(component.gear.name))
+
+    /** The Previous strip's summary: how many came off and their names, newest first, "2 earlier · Chain #3, Chain #2". */
+    fun previousSummary(previous: List<GearComponent>): AppText =
+        AppText.named(
+            "gear_total_joined",
+            AppText.count("gear_previous_count", previous.size),
+            AppText.joined(previous.map { AppText.written(it.gear.name) }) ?: AppText.written(""),
+        )
+
+    /** The Collections strip's summary: the collections the item is in, "Race kit, Dive kit", or "In no collection". */
+    fun collectionsSummary(collections: List<GearCollectionChoice>): AppText =
+        AppText.joined(collections.filter { it.member }.map { AppText.written(it.name) }) ?: AppText.named("gear_collections_none")
+
+    /** The linked devices strip's summary: each device short ("Garmin Edge 840 ··4821"), then each profile, "MOUNTAIN"; null with none. */
+    fun linksSummary(sensors: List<LinkedSensor>, profiles: List<String>): AppText? =
+        AppText.joined(sensors.map(LinkedSensorTexts::short) + profiles.map(AppText::written))
 
     /** The mount sheet's title: "Replace Chain #4", or "Mount on this item". */
     fun pickerTitle(picker: GearMountPicker): AppText =

@@ -56,6 +56,16 @@ class GearPageTextsTest {
     }
 
     @Test
+    fun theIdentityLineIsTheMakerThenTheKind() {
+        val kind = GearTexts.kind(GearType.BIKE, "gravel")
+        assertEquals(kind, GearPageTexts.identityLine(bike))
+        assertEquals(
+            joined(AppText.written("Salsa Cutthroat"), kind),
+            GearPageTexts.identityLine(bike.copy(brand = "Salsa", model = "Cutthroat")),
+        )
+    }
+
+    @Test
     fun theMakerIsTheBrandAndModel() {
         assertNull(GearPageTexts.maker(bike))
         assertEquals(AppText.written("Rivendell Appaloosa"), GearPageTexts.maker(bike.copy(brand = "Rivendell", model = "Appaloosa")))
@@ -237,5 +247,53 @@ class GearPageTextsTest {
         assertEquals(LocalDate(2026, 11, 11), mounted.unmountInitialDay(Instant.parse("2026-11-11T12:00:00Z"), zone))
         // Mounted today: the first day it can end is tomorrow, which shows.
         assertEquals(LocalDate(2026, 7, 2), mounted.unmountInitialDay(Instant.parse("2026-07-01T12:00:00Z"), zone))
+    }
+
+    @Test
+    fun thePreviousStripCountsAndNamesWhatCameOff() {
+        val three = GearComponent(chain.copy(name = "Chain #3"), Instant.parse("2025-03-01T00:00:00Z"), totals)
+        val two = GearComponent(chain.copy(name = "Chain #2"), Instant.parse("2024-03-01T00:00:00Z"), totals)
+        assertEquals(
+            joined(
+                AppText.Plural("gear_previous_count", 2, persistentListOf(AppText.whole(2))),
+                AppText.joined(listOf(AppText.written("Chain #3"), AppText.written("Chain #2")))!!,
+            ),
+            GearPageTexts.previousSummary(listOf(three, two)),
+        )
+    }
+
+    @Test
+    fun theCollectionsStripNamesTheItemsCollections() {
+        assertEquals(
+            AppText.named("gear_collections_none"),
+            GearPageTexts.collectionsSummary(listOf(GearCollectionChoice("r", "Race kit", member = false))),
+        )
+        assertEquals(
+            AppText.joined(listOf(AppText.written("Race kit"), AppText.written("Dive kit"))),
+            GearPageTexts.collectionsSummary(
+                listOf(
+                    GearCollectionChoice("r", "Race kit", member = true),
+                    GearCollectionChoice("s", "Spares", member = false),
+                    GearCollectionChoice("d", "Dive kit", member = true),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun theLinksStripNamesEachDeviceShortThenEachProfile() {
+        assertNull(GearPageTexts.linksSummary(emptyList(), emptyList()))
+        val edge = LinkedSensor("e", "Garmin", "Edge 840", serialTail = "4821")
+        val pm = LinkedSensor("p", "SRAM", "Rival AXS", weak = true)
+        assertEquals(
+            AppText.joined(
+                listOf(
+                    AppText.named("gear_sensor_short", AppText.written("Garmin Edge 840"), AppText.written("4821")),
+                    AppText.written("SRAM Rival AXS"),
+                    AppText.written("MOUNTAIN"),
+                ),
+            ),
+            GearPageTexts.linksSummary(listOf(edge, pm), listOf("MOUNTAIN")),
+        )
     }
 }

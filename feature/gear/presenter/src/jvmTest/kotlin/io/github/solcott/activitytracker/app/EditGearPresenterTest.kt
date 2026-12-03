@@ -10,7 +10,9 @@ import io.github.solcott.activitytracker.app.gear.EditGearScreen
 import io.github.solcott.activitytracker.app.gear.EditGearState
 import io.github.solcott.activitytracker.app.gear.GearCollectionChoice
 import io.github.solcott.activitytracker.app.gear.GearMountedOn
+import io.github.solcott.activitytracker.app.gear.GearPart
 import io.github.solcott.activitytracker.app.gear.GearScreen
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -28,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -215,6 +218,77 @@ class EditGearPresenterTest {
 
     private companion object {
         const val pdsRepo = "repo"
+    }
+
+    @Test
+    fun aRenameIsCountedAndUndoingItLeavesNothingToSave() = runTest {
+        store(pdsRepo, "3bike", bike)
+        test(EditGearScreen("3bike")) {
+            val form = awaitUntil { it.content.hasLoaded && it.name.text.isNotEmpty() }
+            assertTrue(form.changes.isEmpty())
+            assertFalse(form.canSave)
+            form.name.setTextAndPlaceCursorAtEnd("Appaloosa")
+            val renamed = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(GearPart.NameAndNotes), renamed.changes.map { it.part })
+            assertEquals(AppText.count("edit_changes", 1), renamed.changesTitle)
+            assertEquals(AppText.named("gear_change_name"), renamed.changesLine)
+            assertTrue(renamed.canSave)
+            renamed.name.setTextAndPlaceCursorAtEnd("Stumpjumper ")
+            val undone = awaitUntil { it.changes.isEmpty() }
+            assertFalse(undone.canSave)
+            assertEquals(AppText.named("edit_nothing_to_save"), undone.changesLine)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun retireWaitsWhileAChangeIsUnsaved() = runTest {
+        store(pdsRepo, "3bike", bike)
+        val navigator = FakeNavigator(EditGearScreen("3bike"))
+        test(EditGearScreen("3bike"), navigator) {
+            val form = awaitUntil { it.content.hasLoaded && it.name.text.isNotEmpty() }
+            form.eventSink(EditGearEvent.ToggleSport(Sport.RIDE))
+            val changed = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(GearPart.Sports), changed.changes.map { it.part })
+            assertFalse(changed.canRetire)
+            changed.eventSink(EditGearEvent.Retire)
+            // Leaving asks first while the change is unsaved.
+            changed.eventSink(EditGearEvent.Back)
+            val asking = awaitUntil { it.confirmDiscard }
+            assertFalse(asking.saving)
+            asking.eventSink(EditGearEvent.KeepEditing)
+            awaitUntil { !it.confirmDiscard }.eventSink(EditGearEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(EditGearEvent.Discard)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertNull(assertNotNull(stored(pdsRepo, "3bike")).retiredAt, "refused while the sport was unsaved")
+    }
+
+    @Test
+    fun aNewItemsBarAsksForANameAndARefusedSaveOpensIt() = runTest {
+        test(EditGearScreen()) {
+            val form = awaitUntil { it.content.hasLoaded }
+            assertTrue(form.opensName)
+            assertFalse(form.named)
+            assertEquals(AppText.named("gear_new_item"), form.changesTitle)
+            assertEquals(AppText.named("gear_name_to_save"), form.changesLine)
+            form.eventSink(EditGearEvent.TypeChanged(GearType.SHOES))
+            val typed = awaitUntil { it.type == GearType.SHOES }
+            assertEquals(listOf(GearPart.ItemType), typed.changes.map { it.part })
+            typed.eventSink(EditGearEvent.Save)
+            val refused = awaitUntil { it.nameMissing }
+            assertTrue(refused.opensName)
+            refused.name.setTextAndPlaceCursorAtEnd("Speedgoat 5")
+            val named = awaitUntil { it.named }
+            assertFalse(named.nameMissing)
+            assertEquals(
+                AppText.joined(listOf(AppText.named("gear_type"), AppText.named("gear_change_name"))),
+                named.changesLine,
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(fixture.gear.isEmpty())
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.gear.GearCollection
 import io.github.solcott.activitytracker.data.gear.GearCollections
+import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearItem
 import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.lexicon.Did
@@ -31,7 +33,12 @@ import kotlinx.coroutines.flow.map
  */
 @CircuitInject(GearListScreen::class, SessionScope::class)
 @Composable
-fun GearListPresenter(navigator: Navigator, gear: GearRepository, collections: GearCollections): GearListState {
+fun GearListPresenter(
+    navigator: Navigator,
+    gear: GearRepository,
+    collections: GearCollections,
+    defaults: GearDefaults,
+): GearListState {
     val reload = rememberReload()
     val changes by gear.changes.collectAsState()
     val collectionChanges by collections.changes.collectAsState()
@@ -43,7 +50,14 @@ fun GearListPresenter(navigator: Navigator, gear: GearRepository, collections: G
         produceRetainedContentState(LoadedGear(), reload.key, changes, collectionChanges) {
             gear.gearAndCollectionsOutcome().map { outcome -> outcome.mapData { LoadedGear(it.items, it.collections) } }
         }
-    val lists = remember(content, totals) { content.mapContent { listsOf(it.items, gear.did, totals, it.collections) } }
+    // The More card counts the ignored devices: read once per session, and kept current by un-ignoring.
+    LaunchedEffect(defaults) { runSuspendCatching { defaults.load() } }
+    val links by defaults.current.collectAsState()
+    val ignored = links?.ignored.orEmpty().size
+    val lists =
+        remember(content, totals, ignored) {
+            content.mapContent { listsOf(it.items, gear.did, totals, it.collections).copy(ignoredSensors = ignored) }
+        }
     return GearListState(lists) { event ->
         when (event) {
             GearListEvent.Back -> navigator.pop()

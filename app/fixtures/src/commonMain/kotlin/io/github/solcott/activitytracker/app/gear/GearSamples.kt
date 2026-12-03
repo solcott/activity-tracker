@@ -90,17 +90,38 @@ object GearListSamples {
                         ),
                     ),
                 ),
-            retired = persistentListOf(GearRow("3kgear3", "Old road bike", GearType.BIKE, null, Visibility.PUBLIC, null, retired = true)),
+            retired =
+                persistentListOf(
+                    GearRow("3kgear3", "Old road bike", GearType.BIKE, "road", Visibility.PUBLIC, null, retired = true),
+                    GearRow("3kgear6", "Race flats", GearType.SHOES, null, Visibility.SELF, null, retired = true),
+                ),
             collections = persistentListOf(GearCollectionRow("3kcol1", "Race kit", 4), GearCollectionRow("3kcol2", "Dive kit", 3)),
+            ignoredSensors = 2,
         )
 
     val all: Map<String, GearListState>
         get() =
             contentSamples(GearLists(), lists) { GearListState(it, eventSink = {}) } +
                 (SampleKind.EMPTY to GearListState(ContentStates.loaded(GearLists()), eventSink = {}))
+
+    /** States the native list is checked in beyond [all]: gear with no collections yet, nothing retired and nothing ignored. */
+    val variants: Map<String, GearListState>
+        get() =
+            mapOf(
+                "noCollections" to
+                    GearListState(
+                        ContentStates.loaded(
+                            lists.copy(collections = persistentListOf(), retired = persistentListOf(), ignoredSensors = 0),
+                        ),
+                        eventSink = {},
+                    ),
+            )
 }
 
 object EditGearSamples {
+    /** The day the sample bike was bought, before its first tracked ride. */
+    private val acquired = LocalDate(2024, 3, 2)
+
     private fun state(content: ContentState<Unit>, name: String = "Gravel bike", isNew: Boolean = false) =
         EditGearState(
             content = content,
@@ -108,18 +129,18 @@ object EditGearSamples {
             name = textFieldStateOf(name),
             brand = textFieldStateOf("Rivendell"),
             model = textFieldStateOf("Appaloosa"),
-            weight = textFieldStateOf("11.2"),
+            weight = textFieldStateOf("11200"),
             startingDistance = textFieldStateOf("2000"),
             startingTime = textFieldStateOf(),
             units = UnitSystem.Metric,
             notes = textFieldStateOf(),
             type = GearType.BIKE,
             types = GearType.all.toImmutableList(),
-            kind = null,
+            kind = "gravel",
             kinds = GearType.kinds(GearType.BIKE).toImmutableList(),
             sports = persistentListOf(Sport.RIDE),
             visibility = Visibility.PUBLIC,
-            acquiredOn = null,
+            acquiredOn = acquired,
             retiredOn = null,
             photo = null,
             nameMissing = name.isBlank(),
@@ -154,13 +175,17 @@ object EditGearSamples {
                 SampleKind.FAILED to state(ContentStates.failed(Unit), name = ""),
                 SampleKind.LOADED to state(ContentStates.loaded(Unit)),
                 SampleKind.INVALID to state(ContentStates.loaded(Unit), name = ""),
-                "new" to state(ContentStates.loaded(Unit), name = "", isNew = true).copy(nameMissing = false),
+                "new" to
+                    state(ContentStates.loaded(Unit), name = "", isNew = true)
+                        .copy(nameMissing = false, named = false, changes = GearChange.of(setOf(GearPart.Maker, GearPart.Starting))),
+                "oneChange" to
+                    state(ContentStates.loaded(Unit), name = "Appaloosa").copy(changes = GearChange.of(setOf(GearPart.NameAndNotes))),
             )
 
     /**
-     * States the native form is checked in beyond [all], kept apart so the shared screenshot set stays as it is: [mounted] retired with a
-     * saved photo, an athlete on imperial units, saving, a save that failed because the server couldn't be reached, and the question before
-     * deleting.
+     * States the form is checked in beyond [all]: [mounted] retired with a saved photo, a retired item, an athlete on imperial units,
+     * saving and a save that failed because the server couldn't be reached (each with a rename unsaved), Retire waiting on an unsaved
+     * change, the question before dropping it, and the question before deleting.
      */
     val variants: Map<String, EditGearState>
         get() =
@@ -172,9 +197,20 @@ object EditGearSamples {
                         photo = GearPhoto.Saved("https://example.com/chain.webp"),
                         visibility = Visibility.FOLLOWERS,
                     ),
+                "retired" to state(ContentStates.loaded(Unit)).copy(retiredOn = LocalDate(2026, 9, 1)),
                 "imperial" to state(ContentStates.loaded(Unit)).copy(units = UnitSystem.Imperial),
-                "saving" to state(ContentStates.loaded(Unit)).copy(saving = true),
-                "saveFailed" to state(ContentStates.loaded(Unit)).copy(error = UiError(UiError.Kind.SaveGear, DataError.Network)),
+                "saving" to
+                    state(ContentStates.loaded(Unit), name = "Appaloosa")
+                        .copy(saving = true, changes = GearChange.of(setOf(GearPart.NameAndNotes))),
+                "saveFailed" to
+                    state(ContentStates.loaded(Unit), name = "Appaloosa")
+                        .copy(
+                            error = UiError(UiError.Kind.SaveGear, DataError.Network),
+                            changes = GearChange.of(setOf(GearPart.NameAndNotes)),
+                        ),
+                "retireWaits" to state(ContentStates.loaded(Unit)).copy(changes = GearChange.of(setOf(GearPart.Sports))),
+                "confirmDiscard" to
+                    state(ContentStates.loaded(Unit)).copy(changes = GearChange.of(setOf(GearPart.Sports)), confirmDiscard = true),
                 "confirmingDelete" to state(ContentStates.loaded(Unit)).copy(confirmingDelete = true),
             )
 }
@@ -185,9 +221,22 @@ object GearSamples {
     private val chain4 = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kchain4"), "Chain #4", GearType.COMPONENT, kind = "chain")
 
     private val totals =
-        GearTotals(activities = 2, movingTime = 7_200, distance = 64_800, elevationGain = 820, elevationLoss = 800, days = 2)
+        GearTotals(activities = 42, movingTime = 180_000, distance = 1_200_000, elevationGain = 14_200, elevationLoss = 13_900, days = 38)
 
-    /** Alice's gravel bike, bought used with 2,000 km on it, over two rides: a road ride in 2025 and a gravel ride in 2026. */
+    private fun share(activities: Long, km: Long, days: Long) =
+        totals.copy(
+            activities = activities,
+            movingTime = totals.movingTime * activities / totals.activities,
+            distance = km * 1_000,
+            elevationGain = totals.elevationGain * activities / totals.activities,
+            elevationLoss = totals.elevationLoss * activities / totals.activities,
+            days = days,
+        )
+
+    /**
+     * Alice's gravel bike, bought used with 2,000 km on it, then 1,200 km over 42 rides from 2024 to 2026, on gravel and road: 3,200 km in
+     * all (the ledger's spec scenario).
+     */
     val page =
         GearPage(
             gear = GearView(uri, "Gravel bike", GearType.BIKE, kind = "gravel", brand = "Rivendell", model = "Appaloosa"),
@@ -196,13 +245,14 @@ object GearSamples {
                     totals = totals.copy(distance = totals.distance + 2_000_000),
                     bySport =
                         listOf(
-                            GearSportTotals(Sport.RIDE, totals.copy(activities = 1, distance = 32_400, days = 1), subSport = "gravel"),
-                            GearSportTotals(Sport.RIDE, totals.copy(activities = 1, distance = 32_400, days = 1), subSport = "road"),
+                            GearSportTotals(Sport.RIDE, share(activities = 30, km = 840, days = 28), subSport = "gravel"),
+                            GearSportTotals(Sport.RIDE, share(activities = 12, km = 360, days = 10), subSport = "road"),
                         ),
                     byYear =
                         listOf(
-                            GearYearTotals(2026, totals.copy(activities = 1, distance = 32_400, days = 1)),
-                            GearYearTotals(2025, totals.copy(activities = 1, distance = 32_400, days = 1)),
+                            GearYearTotals(2026, share(activities = 15, km = 440, days = 14)),
+                            GearYearTotals(2025, share(activities = 17, km = 480, days = 15)),
+                            GearYearTotals(2024, share(activities = 10, km = 280, days = 9)),
                         ),
                     starting = GearStarting(distance = 2_000_000),
                 ),
@@ -217,18 +267,14 @@ object GearSamples {
             page.copy(
                 components =
                     persistentListOf(
-                        GearComponent(
-                            chain4,
-                            Instant.parse("2026-07-01T00:00:00Z"),
-                            totals.copy(activities = 1, distance = 32_400, days = 1),
-                        ),
+                        GearComponent(chain4, Instant.parse("2026-07-01T00:00:00Z"), share(activities = 8, km = 220, days = 8)),
                     ),
                 previous =
                     persistentListOf(
                         GearComponent(
                             chain3,
                             Instant.parse("2025-03-01T00:00:00Z"),
-                            totals.copy(activities = 1, distance = 32_400, days = 1),
+                            share(activities = 24, km = 700, days = 22),
                             to = Instant.parse("2026-07-01T00:00:00Z"),
                         ),
                     ),
@@ -239,7 +285,7 @@ object GearSamples {
         get() =
             page.copy(
                 gear = chain3,
-                usage = GearUsage(totals.copy(activities = 1, distance = 32_400, days = 1), emptyList(), emptyList()),
+                usage = GearUsage(share(activities = 24, km = 700, days = 22), emptyList(), emptyList()),
                 components = persistentListOf(),
                 previous = persistentListOf(),
                 mounts =
@@ -247,6 +293,55 @@ object GearSamples {
                         GearMountView(page.gear, Instant.parse("2025-03-01T00:00:00Z"), Instant.parse("2026-07-01T00:00:00Z")),
                     ),
             )
+
+    /** Chain #4's page: mounted on the bike since 1 July. */
+    val mountedChainPage: GearPage
+        get() =
+            page.copy(
+                gear = chain4,
+                usage = GearUsage(share(activities = 8, km = 220, days = 8), emptyList(), emptyList()),
+                mounts = persistentListOf(GearMountView(page.gear, Instant.parse("2026-07-01T00:00:00Z"))),
+            )
+
+    /** Powder skis: 41,000 m of vertical over 14 days in two seasons, which the ledger leads with. */
+    val skisPage: GearPage
+        get() {
+            val day = GearTotals(activities = 1, movingTime = 18_000, distance = 15_000, elevationGain = 0, elevationLoss = 2_900, days = 1)
+            fun days(n: Long) =
+                day.copy(
+                    activities = n,
+                    movingTime = day.movingTime * n,
+                    distance = day.distance * n,
+                    elevationLoss = 41_000 * n / 14,
+                    days = n,
+                )
+            return GearPage(
+                gear = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear4"), "Powder skis", GearType.SKI, brand = "Black Crows"),
+                usage =
+                    GearUsage(
+                        totals = days(14).copy(elevationLoss = 41_000),
+                        bySport = listOf(GearSportTotals(Sport.SKI, days(14).copy(elevationLoss = 41_000))),
+                        byYear = listOf(GearYearTotals(2026, days(9)), GearYearTotals(2025, days(5))),
+                    ),
+                retired = false,
+                isOwner = true,
+                visibility = Visibility.PUBLIC,
+            )
+        }
+
+    /** Trail shoes run in only in 2026: no year bars and no sport rows. */
+    val shoesPage: GearPage
+        get() {
+            val runs =
+                GearTotals(activities = 9, movingTime = 32_400, distance = 86_000, elevationGain = 1_900, elevationLoss = 1_900, days = 9)
+            return GearPage(
+                gear = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear2"), "Trail shoes", GearType.SHOES, kind = "trail"),
+                usage = GearUsage(runs, listOf(GearSportTotals(Sport.RUN, runs)), listOf(GearYearTotals(2026, runs))),
+                retired = false,
+                isOwner = true,
+                visibility = Visibility.SELF,
+            )
+        }
 
     /** [page] without breakdowns, so a page of activities and its footer fit on screen. */
     private val compact: GearPage
@@ -277,7 +372,7 @@ object GearSamples {
 
     val all: Map<String, GearState>
         get() =
-            contentSamples<GearPage?, GearState>(null, page) {
+            contentSamples<GearPage?, GearState>(null, pageWithParts) {
                 state(it, if (it.data == null) PagedStates.loading() else PagedStates.end(activities, Unit))
             } +
                 (SampleKind.EMPTY to
@@ -306,6 +401,18 @@ object GearSamples {
      */
     val loadingMore: GearState
         get() = state(ContentStates.loaded(compact), PagedStates.loadingMore(activities.take(1), Unit))
+
+    /** Skis, led by their vertical. */
+    val skis: GearState
+        get() = state(ContentStates.loaded(skisPage), PagedStates.end(emptyList(), Unit))
+
+    /** Shoes with one year and one sport: the hero and figures alone. */
+    val shoes: GearState
+        get() = state(ContentStates.loaded(shoesPage), PagedStates.end(emptyList(), Unit))
+
+    /** Chain #4's page, naming the bike it's on now. */
+    val mountedChain: GearState
+        get() = state(ContentStates.loaded(mountedChainPage), PagedStates.end(emptyList(), Unit))
 
     /** A follower's view of the bike: no Edit, no visibility. */
     val follower: GearState
@@ -363,6 +470,9 @@ object GearSamples {
         get() =
             mapOf(
                 "linked" to linked,
+                "skis" to skis,
+                "shoes" to shoes,
+                "mountedChain" to mountedChain,
                 "loadingMore" to loadingMore,
                 "follower" to follower,
                 "components" to components,
@@ -437,7 +547,8 @@ object EditGearCollectionSamples {
                 SampleKind.FAILED to state(ContentStates.failed(Unit), name = "", withMembers = false),
                 SampleKind.LOADED to state(ContentStates.loaded(Unit)),
                 SampleKind.INVALID to state(ContentStates.loaded(Unit), name = ""),
-                "new" to state(ContentStates.loaded(Unit), name = "", withMembers = false, isNew = true),
+                "new" to state(ContentStates.loaded(Unit), name = "", withMembers = false, isNew = true).copy(named = false),
+                "reordered" to state(ContentStates.loaded(Unit)).copy(changes = GearChange.of(setOf(GearPart.Items))),
             )
 
     /**

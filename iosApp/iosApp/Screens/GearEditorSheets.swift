@@ -88,21 +88,23 @@ struct TypeChoiceList: View {
     }
 }
 
-/// The gear form's photo at 72 points: the saved photo from its URL, the picked one from its bytes, or the placeholder.
+/// The gear form's photo at `size` points (72 by default): the saved photo from its URL, the picked one from its bytes, or the
+/// placeholder.
 struct GearPhotoView: View {
     let photo: (any GearPhoto)?
+    var size: CGFloat = 72
 
     var body: some View {
         Group {
             if let saved = photo as? GearPhoto.Saved {
-                RemoteImage(saved.url, maxSize: CGSize(width: 72, height: 72)) { placeholder }
+                RemoteImage(saved.url, maxSize: CGSize(width: size, height: size)) { placeholder }
             } else if let picked = photo as? GearPhoto.Picked {
-                PickedPhotoThumbnail(bytes: picked.photo.bytes, size: 72) { placeholder }
+                PickedPhotoThumbnail(bytes: picked.photo.bytes, size: size) { placeholder }
             } else {
                 placeholder
             }
         }
-        .frame(width: 72, height: 72)
+        .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityLabel(Text(.gearPhoto))
     }

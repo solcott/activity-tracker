@@ -19,8 +19,9 @@ class GearSensorsUiTest {
         val events = mutableListOf<GearEvent>()
         val state = GearSamples.linked.copy(eventSink = { events += it })
         setContent { AppPreview { GearUi(state) } }
-        onNodeWithText("Linked devices").performScrollTo()
-        onNodeWithText("SRAM 1052").assertExists()
+        onNodeWithText("Linked devices").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("SRAM 1052").performScrollTo().assertExists()
         onNodeWithText("Serial …3426").assertExists()
         onNodeWithContentDescription("Unlink SRAM 1052").performScrollTo().performClick()
         onNodeWithText("ROAD").performScrollTo().assertExists()
@@ -38,12 +39,17 @@ class GearSensorsUiTest {
     }
 
     @Test
-    fun theGearListOpensIgnoredDevicesFromItsMenu() = runComposeUiTest {
+    fun anIgnoredDeviceExplainsTheList() = runComposeUiTest {
+        setContent { AppPreview { IgnoredSensorsUi(IgnoredSensorsSamples.all.getValue(SampleKind.LOADED)) } }
+        onNodeWithText("Imports won't offer these as gear.").assertExists()
+    }
+
+    @Test
+    fun theGearListOpensIgnoredDevicesFromItsMoreCard() = runComposeUiTest {
         val events = mutableListOf<GearListEvent>()
         val state = GearListSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
         setContent { AppPreview { GearListUi(state) } }
-        onNodeWithContentDescription("More").performClick()
-        onNodeWithText("Ignored devices").performClick()
+        onNodeWithText("Ignored devices").performScrollTo().performClick()
         assertEquals(listOf<GearListEvent>(GearListEvent.OpenIgnoredSensors), events)
     }
 }

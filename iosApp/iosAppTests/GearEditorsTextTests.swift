@@ -20,7 +20,7 @@ struct GearEditorsTextTests {
     @Test func aSavedItemIsEditGearWithItsChoices() throws {
         let state = try #require(Samples.editGear["loaded"])
         #expect(read(state.title) == "Edit gear")
-        #expect(read(state.kindLabel) == "None")
+        #expect(read(state.kindLabel) == "Gravel")
         #expect(read(state.sportsLabel) == "Ride")
         #expect(read(state.defaultForLabel) == "No activity types")
         #expect(read(state.startingDistanceLabel) == "Starting distance (km)")

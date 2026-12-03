@@ -2,21 +2,29 @@ package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** A gear item's page (gear/gear-usage): its totals with starting usage, breakdowns, activities, and Edit for the owner. */
+/**
+ * A gear item's page (gear/gear-usage, gear-redesign): the ledger led by the main total, the year bars and their selection, On it now with
+ * the owner's menus, Yours only, the activities, and Edit for the owner.
+ */
 @OptIn(ExperimentalTestApi::class)
 class GearUiTest {
     private fun show(state: GearState, units: UnitSystem = UnitSystem.Metric, checks: ComposeUiTest.() -> Unit) = runComposeUiTest {
@@ -24,58 +32,90 @@ class GearUiTest {
         checks()
     }
 
+    private fun ComposeUiTest.scrollTo(text: String) = onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true))
+
     @Test
-    fun theOwnersPageShowsTotalsStartingUsageBreakdownsAndEdit() =
+    fun theOwnersPageLeadsWithTheMainTotalAndItsStartingUsage() =
         show(GearSamples.all.getValue("loaded")) {
             onNodeWithText("Edit").assertExists()
-            onNodeWithText("2,065 km").assertExists()
-            onNodeWithText("Includes 2,000 km before tracking").assertExists()
-            onNodeWithText("By activity type").assertExists()
-            onNodeWithText("By year").assertExists()
+            onNodeWithText("3,200 km").assertExists()
+            onNodeWithText("Distance · includes 2,000 km before tracking").assertExists()
+            onAllNodesWithText("Public", useUnmergedTree = true)[0].assertExists()
+            scrollTo("By year")
             onNodeWithText("2025").assertExists()
-            onNodeWithText("Public", substring = true).assertExists()
         }
 
     @Test
-    fun aFollowerSeesNoEdit() =
+    fun selectingAYearNamesItsShareUntilTappedAgain() =
+        show(GearSamples.all.getValue("loaded")) {
+            val note = "Distance · includes 2,000 km before tracking"
+            val bar = hasContentDescription("2025", substring = true) and hasClickAction()
+            onNode(hasScrollToNodeAction()).performScrollToNode(bar)
+            onNode(bar).performClick()
+            onNodeWithText("2025 · 480 km of 3,200 km").assertExists()
+            onNodeWithText(note).assertDoesNotExist()
+            onNode(bar).performClick()
+            onNodeWithText(note).assertExists()
+        }
+
+    @Test
+    fun aFollowerSeesNoEditAndNoAudience() =
         show(GearSamples.follower) {
             onNodeWithText("Edit").assertDoesNotExist()
-            onNodeWithText("Gravel loop").assertExists()
+            onAllNodesWithText("Public", useUnmergedTree = true).assertCountEquals(0)
+            scrollTo("Gravel loop")
+            onNodeWithText("Gravel loop", substring = true).assertExists()
         }
 
     @Test
-    fun milesInImperial() = show(GearSamples.all.getValue("loaded"), UnitSystem.Imperial) { onNodeWithText("1,283 mi").assertExists() }
+    fun milesInImperial() = show(GearSamples.all.getValue("loaded"), UnitSystem.Imperial) { onNodeWithText("1,988 mi").assertExists() }
 
     @Test
     fun anItemTheViewerMayNotSeeSaysSo() =
         show(GearSamples.notFound) { onNodeWithText("This gear isn't available", substring = true).assertExists() }
 
     @Test
-    fun aBikeListsItsComponentsNowAndBeforeWithMountForTheOwner() =
+    fun onItNowListsTheComponentsWithMenusAndMountForTheOwner() =
         show(GearSamples.components) {
-            onNodeWithText("Components").assertExists()
+            scrollTo("On it now")
             onNodeWithText("Chain #4").assertExists()
             onNodeWithText("Since Jul 1, 2026").assertExists()
-            onNodeWithText("Previous").assertExists()
-            onNodeWithText("Mar 1, 2025 – Jul 1, 2026").assertExists()
-            onNodeWithText("Mount a component").assertExists()
             onNodeWithContentDescription("Actions for Chain #4").assertExists()
+            scrollTo("Mount a component")
+            onNodeWithText("Mount a component").assertExists()
+            scrollTo("Previous")
+            onNodeWithText("Chain #3", substring = true).assertExists()
         }
 
     @Test
-    fun aFollowerCannotManageComponents() =
+    fun aFollowerSeesNoComponentMenus() =
         show(GearSamples.componentsFollower) {
+            scrollTo("Chain #4")
             onNodeWithText("Chain #4").assertExists()
             onNodeWithText("Mount a component").assertDoesNotExist()
             onNodeWithContentDescription("Actions for Chain #4").assertDoesNotExist()
+            onNodeWithText("Yours only").assertDoesNotExist()
         }
 
     @Test
     fun aChainShowsTheBikeItWasMountedOn() =
         show(GearSamples.chain) {
+            scrollTo("Mounted on")
             onNodeWithText("Mounted on").assertExists()
             onNodeWithText("Gravel bike").assertExists()
         }
+
+    @Test
+    fun unlinkingADeviceSendsItsEvent() {
+        val events = mutableListOf<GearEvent>()
+        show(GearSamples.linked.copy(eventSink = { events += it })) {
+            scrollTo("Linked devices")
+            onNodeWithText("Linked devices").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("Unlink SRAM 1052", substring = true).performClick()
+            assertEquals(GearEvent.UnlinkSensor("meter"), events.last())
+        }
+    }
 
     @Test
     fun replacingAChainOffersTheOwnersOtherParts() =
@@ -89,7 +129,7 @@ class GearUiTest {
     fun activityCardsAreSpacedApart() =
         show(GearSamples.follower) {
             fun card(title: String) = onNode(hasClickAction() and hasText(title, substring = true))
-            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Morning Ride", substring = true))
+            scrollTo("Morning Ride")
             val first = card("Gravel loop").getUnclippedBoundsInRoot()
             val second = card("Morning Ride").getUnclippedBoundsInRoot()
             assertTrue(second.top - first.bottom >= 12.dp, "gap ${second.top - first.bottom}")

@@ -1,0 +1,56 @@
+package io.github.solcott.activitytracker.app.gear
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import kotlin.test.Test
+
+/** Edit gear (gear-redesign): headed cards of strips, the save bar naming what changed, and Retire waiting while a change is unsaved. */
+@OptIn(ExperimentalTestApi::class)
+class EditGearUiTest {
+    @Test
+    fun theSaveBarNamesTheOneChange() = runComposeUiTest {
+        setContent { AppPreview { EditGearUi(EditGearSamples.all.getValue("oneChange")) } }
+        onNodeWithText("1 change").assertExists()
+        onAllNodesWithText("Name and notes").assertCountEquals(2)
+        onNode(hasText("Save") and hasClickAction()).assertIsEnabled()
+    }
+
+    @Test
+    fun withNothingChangedSaveWaits() = runComposeUiTest {
+        setContent { AppPreview { EditGearUi(EditGearSamples.all.getValue("loaded")) } }
+        onNodeWithText("No changes").assertExists()
+        onNode(hasText("Save") and hasClickAction()).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theTypeStripShowsTheTypesIcon() = runComposeUiTest {
+        setContent { AppPreview { EditGearUi(EditGearSamples.all.getValue("loaded")) } }
+        onNodeWithTag(EditGearTags.TYPE_ICON, useUnmergedTree = true).assertExists()
+        onNodeWithText("Bike · Gravel").assertExists()
+    }
+
+    @Test
+    fun retireWaitsWhileAChangeIsUnsaved() = runComposeUiTest {
+        setContent { AppPreview { EditGearUi(EditGearSamples.variants.getValue("retireWaits")) } }
+        onNodeWithText("Save your changes first").performScrollTo().assertExists()
+        onNode(hasText("Retire") and hasClickAction()).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aNewItemOpensNameAndAsksForOne() = runComposeUiTest {
+        setContent { AppPreview { EditGearUi(EditGearSamples.all.getValue("new")) } }
+        onNodeWithText("New item").assertExists()
+        onNodeWithText("Name it to save").assertExists()
+        onNodeWithText("Notes").assertExists()
+    }
+}

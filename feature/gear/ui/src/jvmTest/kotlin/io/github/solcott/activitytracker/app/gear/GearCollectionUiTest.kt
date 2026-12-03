@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.record.GearCollectionOption
@@ -40,6 +43,23 @@ class GearCollectionUiTest {
         onNodeWithText("Cold water setup").assertExists()
         onNodeWithText("Wetsuit").assertExists()
         onNodeWithText("Retired", substring = true).assertExists()
+    }
+
+    @Test
+    fun deleteCollectionIsAnActionAtTheEnd() = runComposeUiTest {
+        val events = mutableListOf<GearCollectionEvent>()
+        val state = GearCollectionSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
+        setContent { AppPreview { GearCollectionUi(state) } }
+        onNodeWithText("Edit").assertExists()
+        onNodeWithText("Delete collection").performScrollTo().performClick()
+        assertEquals(GearCollectionEvent.Delete, events.last())
+    }
+
+    @Test
+    fun theEditorsBarNamesAReorder() = runComposeUiTest {
+        setContent { AppPreview { EditGearCollectionUi(EditGearCollectionSamples.all.getValue("reordered")) } }
+        onNodeWithText("1 change").assertExists()
+        onAllNodesWithText("Items").assertCountEquals(2)
     }
 
     @Test

@@ -143,6 +143,28 @@ fun EditGearPresenter(
     }
     val shownCollections = inCollections ?: savedCollections.orEmpty()
 
+    var confirmDiscard by remember { mutableStateOf(false) }
+
+    fun values() =
+        FormValues(
+            type = type,
+            kind = GearType.knownKind(type, kind),
+            name = name.text.trim().toString(),
+            notes = notes.text.trim().toString(),
+            brand = brand.text.trim().toString(),
+            model = model.text.trim().toString(),
+            weight = weight.text.trim().toString(),
+            sports = sports.toSet(),
+            startingDistance = startingDistance.text.trim().toString(),
+            startingTime = startingTime.text.trim().toString(),
+            acquiredOn = acquiredOn,
+            visibility = visibility,
+            photo = photo,
+        )
+    // What the changes are counted against: the item as read once seeded, or a new item's blank form as first composed.
+    var seedValues by rememberRetained { mutableStateOf<FormValues?>(null) }
+    val blank = rememberRetained { values() }
+
     val seed =
         rememberFormSeed(loaded) { item ->
             val record = item.record
@@ -163,7 +185,16 @@ fun EditGearPresenter(
             acquiredOn = record.acquiredAt?.toLocalDateTime(TimeZone.UTC)?.date
             retiredAt = record.retiredAt
             photo = item.photoUrl?.let(GearPhoto::Saved)
+            seedValues = values()
         }
+    val changes =
+        GearChange.of(
+            buildSet {
+                (if (rkey == null) blank else seedValues)?.let { addAll(it.changedParts(values())) }
+                if (defaultFor != null && defaultFor.orEmpty().toSet() != savedDefaults.orEmpty().toSet()) add(GearPart.Defaults)
+                if (inCollections != null && inCollections != savedCollections.orEmpty()) add(GearPart.Collections)
+            },
+        )
 
     fun save(retired: Instant?) {
         val trimmed = name.text.trim().toString()
@@ -247,9 +278,17 @@ fun EditGearPresenter(
         confirmingDelete = confirmingDelete,
         approvesFollowers = approvesFollowers,
         error = error,
+        changes = changes,
+        confirmDiscard = confirmDiscard,
+        named = name.text.isNotBlank(),
     ) { event ->
         when (event) {
-            EditGearEvent.Back -> navigator.pop()
+            EditGearEvent.Back -> if (changes.isEmpty() || flights.isRunning(SAVE)) navigator.pop() else confirmDiscard = true
+            EditGearEvent.Discard -> {
+                confirmDiscard = false
+                navigator.pop()
+            }
+            EditGearEvent.KeepEditing -> confirmDiscard = false
             EditGearEvent.Retry -> reload.retry()
             is EditGearEvent.TypeChanged -> {
                 if (event.type != type) kind = null
@@ -273,11 +312,13 @@ fun EditGearPresenter(
                 photoEdit = GearPhotoEdit.Remove
             }
             EditGearEvent.Save -> save(retiredAt)
-            EditGearEvent.Retire -> {
-                confirmingDelete = false
-                save(clock.now())
-            }
-            EditGearEvent.Unretire -> save(null)
+            // Retiring saves at once, so it waits while anything else is unsaved, which it would save too.
+            EditGearEvent.Retire ->
+                if (changes.isEmpty()) {
+                    confirmingDelete = false
+                    save(clock.now())
+                }
+            EditGearEvent.Unretire -> if (changes.isEmpty()) save(null)
             EditGearEvent.Delete -> confirmingDelete = true
             EditGearEvent.DismissDelete -> confirmingDelete = false
             EditGearEvent.OpenMountedOn -> openMount?.let { navigator.goTo(GearScreen(it.parent.value)) }
@@ -291,6 +332,36 @@ fun EditGearPresenter(
                 }
             }
         }
+    }
+}
+
+/** What the form holds, by strip, compared with the item as read to name what changed. Text is trimmed, as it's saved. */
+private data class FormValues(
+    val type: String,
+    val kind: String?,
+    val name: String,
+    val notes: String,
+    val brand: String,
+    val model: String,
+    val weight: String,
+    val sports: Set<String>,
+    val startingDistance: String,
+    val startingTime: String,
+    val acquiredOn: LocalDate?,
+    val visibility: String,
+    val photo: GearPhoto?,
+) {
+    /** The strips whose values differ in [now]. */
+    fun changedParts(now: FormValues): Set<GearPart> = buildSet {
+        if (type != now.type || kind != now.kind) add(GearPart.ItemType)
+        if (name != now.name || notes != now.notes) add(GearPart.NameAndNotes)
+        if (brand != now.brand || model != now.model || weight != now.weight) add(GearPart.Maker)
+        if (photo != now.photo) add(GearPart.Photo)
+        if (sports != now.sports) add(GearPart.Sports)
+        if (startingDistance != now.startingDistance || startingTime != now.startingTime || acquiredOn != now.acquiredOn) {
+            add(GearPart.Starting)
+        }
+        if (visibility != now.visibility) add(GearPart.Visibility)
     }
 }
 

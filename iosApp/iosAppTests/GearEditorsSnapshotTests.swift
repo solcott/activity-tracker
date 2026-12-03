@@ -10,9 +10,11 @@ import Testing
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct GearEditorsSnapshotTests {
-    nonisolated private static let gearSamples = ["loading", "failed", "loaded", "invalid", "new"]
-    nonisolated private static let gearVariants = ["mountedRetired", "imperial", "saving", "saveFailed", "confirmingDelete"]
-    nonisolated private static let collectionSamples = ["loading", "failed", "loaded", "invalid", "new"]
+    nonisolated private static let gearSamples = ["loading", "failed", "loaded", "invalid", "new", "oneChange"]
+    nonisolated private static let gearVariants = [
+        "mountedRetired", "imperial", "saving", "saveFailed", "confirmingDelete", "retired", "retireWaits", "confirmDiscard",
+    ]
+    nonisolated private static let collectionSamples = ["loading", "failed", "loaded", "invalid", "new", "reordered"]
     nonisolated private static let collectionVariants = ["full", "nothingToAdd", "saving", "saveFailed"]
 
     private static let gearSize = CGSize(width: 393, height: 1_850)
