@@ -22,10 +22,19 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Whether the athlete's activities show in club feeds (clubs/club-feed): [hideByDefault] starts each new activity kept off them, and
- * [hiddenClubs]' feeds show none of their activities.
+ * [hiddenClubs]' feeds show none of their activities. And whether they're in club stats (clubs/club-stats): [statsHidden] leaves every
+ * club's totals and boards, and [statsHiddenClubs] those clubs'.
  */
-data class ClubFeedChoices(val hideByDefault: Boolean = false, val hiddenClubs: Set<Did> = emptySet()) {
+data class ClubFeedChoices(
+    val hideByDefault: Boolean = false,
+    val hiddenClubs: Set<Did> = emptySet(),
+    val statsHidden: Boolean = false,
+    val statsHiddenClubs: Set<Did> = emptySet(),
+) {
     fun shownIn(club: Did): Boolean = club !in hiddenClubs
+
+    /** Whether [club]'s stats list the athlete: neither left for every club nor for it. */
+    fun listedInStats(club: Did): Boolean = !statsHidden && club !in statsHiddenClubs
 
     companion object {
         /** No record: every club's feed shows their activities. */
@@ -84,16 +93,26 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
         it.copy(hiddenClubs = if (show) it.hiddenClubs - club else it.hiddenClubs + club)
     }
 
+    /** Saves whether every club's stats leave the athlete out. Throws if it can't be saved, keeping the earlier choice. */
+    suspend fun setStatsHidden(hidden: Boolean): ClubFeedChoices = save { it.copy(statsHidden = hidden) }
+
+    /** Saves whether [club]'s stats list the athlete. Throws if it can't be saved, keeping the earlier choice. */
+    suspend fun setClubStatsHidden(club: Did, hidden: Boolean): ClubFeedChoices = save {
+        it.copy(statsHiddenClubs = if (hidden) it.statsHiddenClubs + club else it.statsHiddenClubs - club)
+    }
+
     private suspend fun save(change: (ClubFeedChoices) -> ClubFeedChoices): ClubFeedChoices = mutex.withLock {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_CLUB_PREFS)
         // Read first, so a choice another device saved since isn't dropped.
-        val before = read() ?: current.value ?: error("Club feed choices can't be read now")
+        val before = read() ?: current.value ?: error("Club choices can't be read now")
         val choices = change(before)
         val record =
             ClubPrefsRecord(
                 updatedAt = clock.now(),
                 hideByDefault = choices.hideByDefault.takeIf { it },
                 hiddenClubs = choices.hiddenClubs.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).sortedBy { it.value }.ifEmpty { null },
+                statsHidden = choices.statsHidden.takeIf { it },
+                statsHiddenClubs = choices.statsHiddenClubs.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).sortedBy { it.value }.ifEmpty { null },
             )
         clients.writeSelfRecord(Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY, ClubPrefsRecord.serializer(), record)
         current.value = choices
@@ -109,7 +128,14 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
             .getOrNull()
         return when (read) {
             is SpaceRead.Found ->
-                read.value?.let { ClubFeedChoices(it.hideByDefault == true, it.hiddenClubs.orEmpty().toSet()) } ?: ClubFeedChoices.DEFAULT
+                read.value?.let {
+                    ClubFeedChoices(
+                        hideByDefault = it.hideByDefault == true,
+                        hiddenClubs = it.hiddenClubs.orEmpty().toSet(),
+                        statsHidden = it.statsHidden == true,
+                        statsHiddenClubs = it.statsHiddenClubs.orEmpty().toSet(),
+                    )
+                } ?: ClubFeedChoices.DEFAULT
             SpaceRead.NotFound -> ClubFeedChoices.DEFAULT
             SpaceRead.NoAccess,
             null -> null

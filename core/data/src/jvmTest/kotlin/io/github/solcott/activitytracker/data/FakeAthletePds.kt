@@ -193,6 +193,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     var failReadsOf: String? = null
 
     /** Called with each record put, as `collection/rkey`, after it's stored. */
+    /** Canned AppView answers by NSID, as JSON, for queries with no fake of their own; each query's path and query is in [appViewAsked]. */
+    val appViewAnswers = mutableMapOf<String, String>()
+    val appViewAsked = mutableListOf<String>()
+
     var onPut: ((key: String, record: JsonObject) -> Unit)? = null
 
     /** The `uris` of each `getComments` lookup, in order. */
@@ -460,6 +464,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     authorActivities?.let {
                                         json(AtJson.encodeToString(GetAuthorActivities.Output.serializer(), GetAuthorActivities.Output(it)))
                                     } ?: error("InternalServerError", HttpStatusCode.InternalServerError)
+                                path.removePrefix("/xrpc/") in appViewAnswers -> {
+                                    appViewAsked += request.url.encodedPathAndQuery
+                                    json(appViewAnswers.getValue(path.removePrefix("/xrpc/")))
+                                }
                                 path == "/xrpc/${Nsid.GEAR_GET_GEAR}" -> {
                                     gearQueries += request.url.encodedPathAndQuery
                                     gearUsage[request.url.parameters["uri"]]?.let {

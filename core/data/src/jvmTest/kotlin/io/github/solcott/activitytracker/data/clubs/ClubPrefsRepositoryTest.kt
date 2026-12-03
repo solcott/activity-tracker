@@ -79,6 +79,38 @@ class ClubPrefsRepositoryTest {
     }
 
     @Test
+    fun leavingStatsIsSavedBesideTheFeedChoices() = runTest {
+        val repo = prefs()
+        repo.setShownIn(nordic, false)
+        repo.setClubStatsHidden(lonePeak, true)
+
+        assertEquals(listOf(lonePeak), stored()?.statsHiddenClubs)
+        assertEquals(listOf(nordic), stored()?.hiddenClubs, "the feed choice stays")
+        assertFalse(prefs().load().listedInStats(lonePeak))
+        assertTrue(prefs().load().listedInStats(nordic))
+
+        repo.setStatsHidden(true)
+        assertEquals(true, stored()?.statsHidden)
+        assertFalse(prefs().load().listedInStats(nordic), "off for every club")
+
+        repo.setStatsHidden(false)
+        repo.setClubStatsHidden(lonePeak, false)
+        assertNull(stored()?.statsHidden, "back on leaves no flag")
+        assertNull(stored()?.statsHiddenClubs)
+        assertEquals(listOf(nordic), stored()?.hiddenClubs)
+    }
+
+    @Test
+    fun aFeedSaveKeepsStatsChoicesFromAnotherDevice() = runTest {
+        val here = prefs()
+        here.load()
+        prefs().setStatsHidden(true)
+
+        here.setShownIn(lonePeak, false)
+        assertEquals(true, stored()?.statsHidden)
+    }
+
+    @Test
     fun aGrantWithoutTheRecordCantUseIt() = runTest {
         val scope = "atproto transition:generic space:${Nsid.SPACE_ATHLETE}?collection=${Nsid.ACTOR_SEGMENT_PREFS}"
         val repo = prefs(scope)

@@ -1,0 +1,25 @@
+package io.github.solcott.activitytracker.data.sport
+
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.SegmentSport
+import kotlin.test.Test
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+/** Every activity type the catalog offers belongs to one club sport, and every type that can match segments to a sport of its own. */
+class ClubStatSportCatalogTest {
+    private val types =
+        SportCatalog.sports.flatMap { info -> listOf<String?>(null).plus(info.subSports.map { it.subSport }).map { info.sport to it } }
+
+    @Test
+    fun everyTypeHasAClubSport() {
+        types.forEach { (sport, sub) -> assertTrue(ClubStatSport.of(sport, sub) in ClubStatSport.all, "$sport/$sub") }
+    }
+
+    @Test
+    fun segmentTypesAreNotOther() {
+        types
+            .filter { (sport, sub) -> SegmentSport.of(sport, sub) != null }
+            .forEach { (sport, sub) -> assertNotEquals(ClubStatSport.OTHER, ClubStatSport.of(sport, sub), "$sport/$sub") }
+    }
+}
