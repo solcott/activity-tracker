@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.fakeActivity
+import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
@@ -12,6 +14,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
@@ -26,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
@@ -199,15 +203,38 @@ object ClubSamples {
                 ClubMemberView(fakeProfileBasic(Fixed.CAROL), listOf(ClubRole.MEMBER)),
             )
 
+    /** The club loading, on About: what the page shows of the club itself (clubs/club-page). */
     val all: Map<String, ClubState>
         get() =
             mapOf(
                 SampleKind.LOADING to ClubState(CLUB, ContentStates.loading(null)),
                 SampleKind.FAILED to ClubState(CLUB, ContentStates.failed(null)),
-                SampleKind.LOADED to ClubState(CLUB, ContentStates.loaded(club), members),
-                SampleKind.REFRESHING to ClubState(CLUB, ContentStates.refreshing(club), members),
-                SampleKind.REFRESH_FAILED to ClubState(CLUB, ContentStates.refreshFailed(club), members),
+                SampleKind.LOADED to ClubState(CLUB, ContentStates.loaded(club), members, chosenTab = ClubTab.About),
+                SampleKind.REFRESHING to ClubState(CLUB, ContentStates.refreshing(club), members, chosenTab = ClubTab.About),
+                SampleKind.REFRESH_FAILED to ClubState(CLUB, ContentStates.refreshFailed(club), members, chosenTab = ClubTab.About),
             )
+
+    /** Members' rides and runs from the last few days, as the club's feed lists them. */
+    private val feedItems: ImmutableList<ActivityView> =
+        persistentListOf(
+            feedActivity(0, Fixed.BOB, "Dawn loop on Ghost Falls", Sport.RIDE),
+            feedActivity(1, Fixed.CAROL, "Corner Canyon tempo", Sport.RUN),
+            feedActivity(2, Fixed.ALICE, "Saturday group ride", Sport.RIDE),
+        )
+
+    private fun feedActivity(daysAgo: Int, who: Did, title: String, sport: String): ActivityView =
+        fakeActivity(
+            rkey = "3kclubfeed$daysAgo",
+            author = fakeProfileBasic(who),
+            record = fakeActivityRecord(title = title, sport = sport, startedAt = Fixed.NOW - (daysAgo + 1).days),
+        )
+
+    /** A member on Feed, with the feed in each loading state (clubs/club-feed). */
+    val feed: Map<String, ClubState>
+        get() =
+            pagedSamples(feedItems, Unit) {
+                ClubState(CLUB, ContentStates.loaded(club), members, feed = it, viewerDid = Fixed.ALICE.value, shownHere = true)
+            }
 
     /** A club the viewer isn't in, under [joinPolicy]. */
     private fun outsider(joinPolicy: String) = fakeClubView(fakeClub(joinPolicy = joinPolicy, roles = null))
@@ -229,7 +256,45 @@ object ClubSamples {
                         ContentStates.loaded(outsider(JoinPolicy.INVITE)),
                         invite = fakeClubInvite(fakeClub(joinPolicy = JoinPolicy.INVITE, roles = null)),
                     ),
-                "member" to ClubState(CLUB, ContentStates.loaded(fakeClubView(fakeClub(roles = listOf(ClubRole.MEMBER)))), members),
+                "member" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(fakeClubView(fakeClub(roles = listOf(ClubRole.MEMBER)))),
+                        members,
+                        chosenTab = ClubTab.About,
+                    ),
+                // A non-member of a club that lists its members to anyone: Feed is offered, and they land on About.
+                "outsiderOpenFeed" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null))
+                                .copy(memberListVisibility = ClubMemberListVisibility.ANYONE),
+                        ),
+                        members,
+                    ),
+                // The same outsider having picked Feed: the folded header keeps Join under it.
+                "outsiderOnFeed" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null))
+                                .copy(memberListVisibility = ClubMemberListVisibility.ANYONE),
+                        ),
+                        members,
+                        chosenTab = ClubTab.Feed,
+                        feed = PagedStates.loaded(feedItems),
+                    ),
+                "shownHereFailed" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(club),
+                        members,
+                        error = UiError(UiError.Kind.SaveClubFeedChoice, DataError.Network),
+                        feed = PagedStates.loaded(feedItems),
+                        viewerDid = Fixed.ALICE.value,
+                        shownHere = true,
+                    ),
                 // A session from before clubs, on an open club: Sign in again in Join's place.
                 "signInAgain" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.OPEN)), members, needsSignIn = true),
                 "joinFailed" to

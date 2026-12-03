@@ -58,6 +58,7 @@
         static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
         static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
         static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
+        static var clubFeed: [String: ClubState] { ClubPackage.ClubSamples.shared.feed }
         static var clubInvitePeople: [String: ClubInvitePeopleState] { ClubPackage.ClubInvitePeopleSamples.shared.all }
         static var clubSettings: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.all }
         static var clubSettingsVariants: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.variants }

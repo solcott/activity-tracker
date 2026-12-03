@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,33 +10,53 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.activitylist.showLocalLike
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.flow
 
 /**
  * A club's page (clubs/club-page, clubs/club-membership): the club, its first members, and the one main action the viewer's membership
  * gives. Joining, requests, invites and leaving go straight to the club's host, one at a time; the page shows their outcome at once, ahead
- * of the AppView. A viewer the club admitted whose confirmation is missing has it written when the page loads.
+ * of the AppView. A viewer the club admitted whose confirmation is missing has it written when the page loads. Members land on the club's
+ * feed (clubs/club-feed), loaded only while Feed is shown, and the Member menu's Show my activities here saves at once.
  */
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
-@Suppress("CyclomaticComplexMethod") // One event per membership action, each with what it changes on the page.
-fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepository, auth: AuthRepository): ClubState {
+// One event per membership action, each with what it changes on the page; and the club, its feed, the feed's taps and the viewer's club
+// feed choice each have their own repository.
+@Suppress("CyclomaticComplexMethod", "LongParameterList", "LongMethod")
+fun ClubPresenter(
+    screen: ClubScreen,
+    navigator: Navigator,
+    clubs: ClubRepository,
+    auth: AuthRepository,
+    feed: FeedRepository,
+    activities: ActivityRepository,
+    prefs: ClubPrefsRepository,
+): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
     val club = content.data
@@ -45,6 +66,10 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
     var joined by rememberRetained { mutableStateOf<Boolean?>(null) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
+    var chosenTab by rememberRetained { mutableStateOf<ClubTab?>(null) }
+    // Show my activities here as switched on this page, ahead of the save; null goes by the stored choice.
+    var shownOverride by rememberRetained { mutableStateOf<Boolean?>(null) }
+    val choices by prefs.current.collectAsState()
 
     // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
     LaunchedEffect(club?.basic?.did, reload.key) {
@@ -59,6 +84,24 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
             if (basic.joinPolicy != JoinPolicy.OPEN) invite = runSuspendCatching { clubs.inviteFrom(basic.did) }.getOrNull()
         }
     }
+
+    val shell =
+        ClubState(
+            club = screen.club,
+            content = content,
+            joined = joined,
+            chosenTab = chosenTab,
+        )
+    // The feed loads only while Feed is shown, so a non-member on About asks for nothing.
+    val feedFor = club?.basic?.did?.takeIf { shell.tab == ClubTab.Feed }
+    val page =
+        rememberRetainedPaging(screen, reload.key, idOf = ActivityView::uri, enabled = feedFor != null) { cursor ->
+            flow { feedFor?.let { emit(feed.clubFeedPage(it, cursor)) } }
+        }
+    // The pages aren't cached, so a like is laid over the listed activity once it's queued.
+    val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
+    LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
+    val shownHere = club?.basic?.did?.takeIf { shell.isMember && prefs.canUse }?.let { did -> shownOverride ?: choices?.shownIn(did) }
 
     fun act(kind: UiError.Kind, block: suspend (Did) -> Unit) {
         val did = club?.basic?.did ?: return
@@ -76,6 +119,11 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
         acting = flights.isRunning(ACT),
         error = error,
         needsSignIn = clubs.needsSignIn,
+        chosenTab = chosenTab,
+        feed = page.state,
+        viewerDid = clubs.athlete.value,
+        revealed = rememberRevealed(),
+        shownHere = shownHere,
     ) { event ->
         when (event) {
             ClubEvent.Back -> navigator.pop()
@@ -124,6 +172,25 @@ fun ClubPresenter(screen: ClubScreen, navigator: Navigator, clubs: ClubRepositor
             is ClubEvent.OpenMember -> navigator.goTo(ProfileScreen(event.did))
             ClubEvent.DismissError -> error = null
             ClubEvent.SignInAgain -> flights.launch(ClubEvent.SignInAgain) { auth.signInAgain() }
+            is ClubEvent.SelectTab -> chosenTab = event.tab
+            ClubEvent.LoadMoreFeed -> page.loadMore()
+            ClubEvent.RetryFeed -> page.retry()
+            is ClubEvent.Activity -> activityEvents(event.event)
+            is ClubEvent.SetShownHere -> {
+                val did = club?.basic?.did
+                if (did != null && shownHere != null) {
+                    shownOverride = event.show
+                    error = null
+                    flights.launchAction(SHOWN_HERE, UiError.Kind.SaveClubFeedChoice, {
+                        // The earlier value comes back with what failed (clubs/club-feed).
+                        shownOverride = null
+                        error = it
+                    }) {
+                        prefs.setShownIn(did, event.show)
+                        shownOverride = null
+                    }
+                }
+            }
         }
     }
 }
@@ -133,3 +200,6 @@ private const val MEMBERS_SHOWN = 8
 
 /** The one membership action in flight. */
 private object ACT
+
+/** The Show my activities here save in flight. */
+private object SHOWN_HERE

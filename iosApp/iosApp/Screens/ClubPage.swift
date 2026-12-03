@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// A club's page (clubs/club-page), drawn from the states `ClubPresenter` publishes: its cover and home-area mosaic, then its avatar, name, sports and place, member count with faces
-/// and how to join, then About and Rules as cards, as the shared page lays them out (design D9). A club the AppView reads only in part
-/// says so. What it says is Kotlin's (`ClubTexts`, `ClubState.accessNote`).
+/// A club's page (clubs/club-page, clubs/club-feed), drawn from the states `ClubPresenter` publishes, as the shared page lays it out
+/// (design D9). About: its cover and home-area mosaic, then its avatar, name, sports and place, member count with faces and how to join,
+/// then About, Rules and Members as cards. Feed, where members land: the header folded into one identity row, the Feed and About picker
+/// pinned under the bar, and the members' activities the viewer may see as native cards a page at a time. A club the AppView reads only
+/// in part says so. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
     let state: ClubState
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -13,7 +15,11 @@ struct ClubPage: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
             if let club = state.view {
-                page(club)
+                if state.tab == .Feed {
+                    feedPage(club)
+                } else {
+                    page(club)
+                }
             }
         }
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
@@ -41,6 +47,96 @@ struct ClubPage: View {
         return headerGone ? name : ""
     }
 
+    /// Feed: a list of the members' activities under the folded header, the picker pinned under the bar; on a wide window the full
+    /// identity stays in a 400-point pane beside it, as on About.
+    @ViewBuilder
+    private func feedPage(_ club: ClubView) -> some View {
+        if sizeClass == .regular {
+            HStack(alignment: .top, spacing: 8) {
+                ScrollView { identity(club).padding(16) }.frame(width: 400)
+                feedList(compact: false).frame(maxWidth: 640)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Color(.systemGroupedBackground))
+        } else {
+            feedList(compact: true)
+        }
+    }
+
+    private func feedList(compact: Bool) -> some View {
+        PagedList(
+            state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value },
+            retry: { send(ClubEvent.RetryFeed.shared) }, loadMore: { send(ClubEvent.LoadMoreFeed.shared) }
+        ) {
+            if compact {
+                compactHeader.listStatusRow()
+                if state.action != .Member {
+                    mainAction.listStatusRow()
+                }
+                if let error = state.error {
+                    ErrorMessage(error, layout: .row).listStatusRow()
+                }
+                if let note = state.accessNote {
+                    Text(note).font(.footnote).foregroundStyle(.secondary).listStatusRow()
+                }
+            } else if let error = state.error {
+                ErrorMessage(error, layout: .row).listStatusRow()
+            }
+        } row: { activity in
+            ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
+                send(ClubEvent.Activity(event: $0))
+            }
+        } after: {
+            EmptyView()
+        } empty: {
+            EmptyMessage(ClubPageTexts.shared.feedEmpty)
+        }
+        .cardSpacing()
+        // Pinned under the bar while the feed scrolls.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            tabPicker
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.bar)
+        }
+    }
+
+    /// The header folded for Feed: the avatar, the name and the place with the member count on one row, the Member menu at its end.
+    private var compactHeader: some View {
+        HStack(spacing: 12) {
+            if let basic = state.view?.basic {
+                Avatar(url: basic.avatar, name: basic.displayName, size: Self.compactAvatarSize)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(basic.displayName).font(.headline).lineLimit(2)
+                    if let line = ClubPageTexts.shared.compactLine(state: state) {
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                if state.action == .Member {
+                    mainAction
+                }
+            }
+        }
+        // The bar takes the name once this row has scrolled out of view.
+        .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
+    }
+
+    /// The Feed and About choice, a segmented picker as the profile's; none when Feed isn't offered.
+    @ViewBuilder
+    private var tabPicker: some View {
+        if state.canReadFeed {
+            Picker(selection: Binding(get: { state.tab }, set: { send(ClubEvent.SelectTab(tab: $0)) })) {
+                ForEach([ClubTab.Feed, ClubTab.About], id: \.self) { tab in
+                    Text(ClubPageTexts.shared.tab(tab: tab)).tag(tab)
+                }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
     /// One column, or on a wide window the identity and main action in a 400-point pane beside About, Rules and Members, as the shared
     /// page lays them out.
     @ViewBuilder
@@ -48,7 +144,14 @@ struct ClubPage: View {
         if sizeClass == .regular {
             HStack(alignment: .top, spacing: 8) {
                 ScrollView { identity(club).padding(16) }.frame(width: 400)
-                ScrollView { details.padding(16) }.frame(maxWidth: 640)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        tabPicker
+                        details
+                    }
+                    .padding(16)
+                }
+                .frame(maxWidth: 640)
             }
             .frame(maxWidth: .infinity)
             .background(Color(.systemGroupedBackground))
@@ -56,6 +159,7 @@ struct ClubPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     identity(club)
+                    tabPicker
                     details
                 }
                 .padding(16)
@@ -182,6 +286,12 @@ struct ClubPage: View {
                         Text(.clubManage)
                     }
                 }
+                // Whether this club's feed shows the member's activities, saved at once (clubs/club-feed).
+                if let shown = state.shownHere {
+                    Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownHere(show: $0)) })) {
+                        Text(ClubPageTexts.shared.showMineHere)
+                    }
+                }
                 Button(role: .destructive) {
                     confirmingLeave = true
                 } label: {
@@ -257,6 +367,7 @@ struct ClubPage: View {
     private static let faceSize: CGFloat = 28
     private static let faceTuck: CGFloat = 6
     private static let avatarSize: CGFloat = 64
+    private static let compactAvatarSize: CGFloat = 40
 
     private func send(_ event: any ClubEvent) {
         state.eventSink(event)
@@ -266,6 +377,11 @@ struct ClubPage: View {
 #if DEBUG
     #Preview("Club") {
         SamplePages(Samples.club) { state in NavigationStack { ClubPage(state: state) } }
+    }
+
+    #Preview("Feed") {
+        SamplePages(Samples.clubFeed) { state in NavigationStack { ClubPage(state: state) } }
+            .environment(\.clock, Samples.clock)
     }
 
     #Preview("Limited and private") {

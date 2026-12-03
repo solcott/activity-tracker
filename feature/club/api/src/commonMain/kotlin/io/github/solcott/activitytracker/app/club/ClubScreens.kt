@@ -6,9 +6,14 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
@@ -16,6 +21,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.PagedState
+import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -120,6 +127,37 @@ enum class ClubAction {
     Member,
 }
 
+/** The club page's two views (clubs/club-feed): its members' activities, and About with its rules and members. */
+enum class ClubTab {
+    Feed,
+    About,
+}
+
+/** The club page's own text (clubs/club-feed), for the shared and the native UI. */
+object ClubPageTexts {
+    /** A tab's label on the Feed and About control. */
+    fun tab(tab: ClubTab): AppText =
+        AppText.named(
+            when (tab) {
+                ClubTab.Feed -> "club_tab_feed"
+                ClubTab.About -> "club_tab_about"
+            },
+        )
+
+    /** The compact identity row's line on Feed: the club's place and member count, or the count alone. */
+    fun compactLine(state: ClubState): AppText? {
+        val members = state.membersText ?: return null
+        val place = state.view?.basic?.let(ClubTexts::place) ?: return members
+        return AppText.named("club_summary_pair", place, members)
+    }
+
+    /** What the feed says with nothing in it. */
+    val feedEmpty: AppText = AppText.named("club_feed_empty")
+
+    /** The Member menu's switch for this club's feed. */
+    val showMineHere: AppText = AppText.named("club_show_mine_here")
+}
+
 @Immutable
 data class ClubState(
     val club: String,
@@ -139,6 +177,19 @@ data class ClubState(
     val error: UiError? = null,
     /** Whether the session predates clubs (spaces/client-protocol), so joining, accepting and inviting wait for signing in again. */
     val needsSignIn: Boolean = false,
+    /** The tab the viewer picked on this page, or null for the one they land on (Feed for members, About for anyone else). */
+    val chosenTab: ClubTab? = null,
+    /** The members' activities the viewer may see, newest started first (clubs/club-feed); loaded only while Feed is shown. */
+    val feed: PagedState<ActivityView, Unit> = pagedStateOf(),
+    /** The signed-in athlete, so the feed leaves likes off their own activities. */
+    val viewerDid: String = "",
+    /** Labeled photos the viewer revealed in the feed. */
+    val revealed: Revealed = Revealed(),
+    /**
+     * Whether this club's feed shows the viewer's activities (the Member menu's Show my activities here), or null when it isn't offered:
+     * not a member, or their choices can't be read or written now.
+     */
+    val shownHere: Boolean? = null,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -214,6 +265,33 @@ data class ClubState(
     val signInNotice: SignInAgainNotice?
         get() = SignInAgainNotice.of(null, action == ClubAction.SignInAgain, UiError.Kind.ClubSignInAgain)
 
+    /**
+     * Whether the viewer may read the club's feed: the AppView reads the club in full, and they're a member or it lists its members to
+     * anyone.
+     */
+    val canReadFeed: Boolean
+        get() {
+            val club = content.data ?: return false
+            return club.basic.access == ClubAccess.FULL &&
+                (isMember || club.memberListVisibility == ClubMemberListVisibility.ANYONE)
+        }
+
+    /** The Feed and About choice, or empty when Feed isn't offered and the page is About alone. */
+    val tabs: ImmutableList<ClubTab>
+        get() = if (canReadFeed) ClubTab.entries.toImmutableList() else persistentListOf()
+
+    /** The tab shown: About until the club loads and whenever Feed isn't offered. */
+    val tab: ClubTab
+        get() =
+            when {
+                !canReadFeed -> ClubTab.About
+                else -> chosenTab ?: if (isMember) ClubTab.Feed else ClubTab.About
+            }
+
+    /** The feed's loaded activities, a copy Swift can read. */
+    val feedItems: List<ActivityView>
+        get() = feed.items.toList()
+
     /** Each listed member's role label (Owner, Admin, Moderator), or null for a plain member, in [members]' order. */
     fun memberRole(member: ClubMemberView): AppText? = ClubTexts.role(member.roles)
 }
@@ -247,4 +325,19 @@ sealed interface ClubEvent {
     data object DismissError : ClubEvent
 
     data object SignInAgain : ClubEvent
+
+    /** Feed or About picked on the segmented control. */
+    data class SelectTab(val tab: ClubTab) : ClubEvent
+
+    /** Loads the feed's next page; ignored while a page loads, after a failed page, or at the end. */
+    data object LoadMoreFeed : ClubEvent
+
+    /** Loads again what failed in the feed: its first page, or the page that failed. */
+    data object RetryFeed : ClubEvent
+
+    /** A tap on one of [ClubState.feed]'s activities. */
+    data class Activity(val event: ActivityListEvent) : ClubEvent
+
+    /** Show my activities here, turned on or off from the Member menu; saved at once. */
+    data class SetShownHere(val show: Boolean) : ClubEvent
 }

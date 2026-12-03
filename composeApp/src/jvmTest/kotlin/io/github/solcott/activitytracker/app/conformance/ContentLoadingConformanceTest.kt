@@ -176,6 +176,7 @@ class ContentLoadingConformanceTest {
             entry({ InboxSamples.all }, "Carol") { InboxUi(it) },
             entry({ ClubsHomeSamples.all }, "Lone Peak Riders") { ClubsHomeUi(it) },
             entry({ ClubSamples.all }, "No drop") { ClubUi(it) },
+            entry({ ClubSamples.feed }, "Dawn loop on Ghost Falls") { ClubUi(it) },
             entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
             entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },
             entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },

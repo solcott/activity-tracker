@@ -112,6 +112,7 @@
     <string name="error_load_activity_invites">Couldn't load activity invites</string>
     <string name="error_load_clubs">Couldn't load your clubs</string>
     <string name="error_load_club">Couldn't load this club</string>
+    <string name="error_load_club_feed">Couldn't load the club's activities</string>
     <string name="error_create_club">Couldn't create the club</string>
     <string name="error_search_places">Couldn't search places</string>
     <string name="error_search_clubs">Couldn't search clubs</string>
@@ -123,6 +124,7 @@
     <string name="error_invite_to_club">Couldn't send the invite</string>
     <string name="error_revoke_club_invite">Couldn't revoke the invite</string>
     <string name="error_save_club">Couldn't save the club</string>
+    <string name="error_save_club_feed_choice">Couldn't save where your activities show</string>
     <string name="error_load_join_requests">Couldn't load join requests</string>
     <string name="error_answer_join_request">Couldn't answer the request</string>
     <string name="error_change_club_role">Couldn't change the member's role</string>
@@ -3059,6 +3061,10 @@
     <string name="club_visibility_private">Private</string>
     <string name="club_about">About</string>
     <string name="club_rules">Rules</string>
+    <string name="club_tab_feed">Feed</string>
+    <string name="club_tab_about">About</string>
+    <string name="club_feed_empty">No activities you can see yet</string>
+    <string name="club_show_mine_here">Show my activities here</string>
     <string name="club_access_limited">This club doesn't share its members with Activity Tracker.</string>
     <string name="club_access_unavailable">This club is unavailable in Activity Tracker.</string>
     <string name="club_join">Join</string>
