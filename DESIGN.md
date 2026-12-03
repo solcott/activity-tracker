@@ -387,7 +387,7 @@ The list's main action then says what it will do in counts ("13 to save · 11 ne
 A read view and its edit form use the same anatomy, so a detail is in the same place in both. The read view's rows are the edit strips' title and summary without the fold: About on the profile mirrors Edit profile's strips, and Training zones mirrors the zone pages. On their own page, an owner whose detail or sports are empty sees an "Add…" row that opens the edit form; other viewers see nothing there. A read view's value wraps to the same two lines as the strip's summary.
 
 ### Activity form
-One form for every way an activity comes in: the Save step after a recording, Manual activity, a single-file import, and, once it is redesigned, Edit activity, which still lays out the older `ActivityDetailsForm` (sharing its dive-site field and photo tiles, `DiveSiteField` and `PhotoTilesRow`). In order:
+One form for every way an activity comes in: the Save step after a recording, Manual activity and a single-file import. Edit activity uses the same strips, arranged by what they change (below). In order:
 1. A card of the map and figures (figures only when there's no route).
 2. Photos, with Add up to the activity's limit.
 3. Strips for Sport, Title and description, Gear, and Who sees it, each summarising its value on one line.
@@ -395,6 +395,17 @@ One form for every way an activity comes in: the Save step after a recording, Ma
 A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
 
 Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
+
+### Edit activity
+Changing a saved activity is three headed cards of folded strips and rows, by what each changes, never a wall of open fields:
+- **About it:** the activity form's Sport, Title and description and Gear strips, with Photos as a strip (thumbnails trailing, "3 of 10") and a dive's Dive site, in the order the activity page shows them.
+- **Who sees it:** the activity's audience, then a row per detail category with its audience mark, each opening to its choices; the cap's note under the card.
+- **The recording:** rows that open Trim, Combine and People, each with its state on one line, and the leaderboards switch. While anything is unsaved the three rows wait under "Save your changes first", since they rebuild the activity from what's stored.
+
+No map and figures card: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
+
+### Save bar
+A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. Cancel leads the bar and asks before dropping changes. Used by Edit activity; other edit forms take it when they're redesigned.
 
 ### Media mosaic
 An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-ui`; iOS `MediaMosaicView`): the route map as the large tile, two thirds wide, with up to two photos stacked beside it, the last saying how many more over a dark scrim (with no route, the first photo takes the large tile); one tile alone fills the width. Two forms, the same tiles:
@@ -486,7 +497,8 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** keep cards 12px apart with 16px padding, and a heading 8px above what it names.
 - **Do** draw zones in the training-zone palette, wherever they appear.
 - **Do** add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.
-- **Do** build Save, Manual activity, a single import and Edit activity from the one activity form.
+- **Do** build Save, Manual activity and a single import from the one activity form, and Edit activity from its strips grouped by what they change.
+- **Do** put Save for an edit of something saved in the save bar, naming what changed.
 - **Do** draw every listed activity or post with the feed card: picture first, one quiet action row, one column.
 - **Do** put items that need a decision first, with a count and a filter to them.
 - **Do** draw a status as an ink icon, and say it in words when it changes.
