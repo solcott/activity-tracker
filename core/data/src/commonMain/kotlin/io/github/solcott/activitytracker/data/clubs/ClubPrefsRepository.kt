@@ -59,15 +59,17 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     /** The choices, read once per session; the defaults when they can't be read now. */
     suspend fun load(): ClubFeedChoices = mutex.withLock { current.value ?: read()?.also { current.value = it } } ?: ClubFeedChoices.DEFAULT
 
-    /** Whether the athlete is in a club, asked of the AppView once per session (again after a failed ask, which counts as no). */
+    /**
+     * Whether the athlete is in a club, asked of the AppView until it says yes (a failed ask counts as no): one who joins their first club
+     * this session is offered the choice on their next activity.
+     */
     suspend fun inAnyClub(): Boolean =
-        inClub
-            ?: runSuspendCatching { clients.appView.query(GetClubs.method, GetClubs.Params(limit = 1)).clubs.isNotEmpty() }
-                .getOrNull()
-                ?.also { inClub = it }
-            ?: false
+        inClub ||
+            (runSuspendCatching { clients.appView.query(GetClubs.method, GetClubs.Params(limit = 1)).clubs.isNotEmpty() }.getOrNull()
+                    ?: false)
+                .also { inClub = it }
 
-    private var inClub: Boolean? = null
+    private var inClub = false
 
     /** How a new activity's Show in club feeds starts: offered in a club, and from the default. */
     suspend fun startForNewActivity(): ClubFeedStart = ClubFeedStart(offered = inAnyClub(), hidden = load().hideByDefault)
@@ -88,12 +90,17 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_CLUB_PREFS)
         // Read first, so a choice another device saved since isn't dropped.
         val before = read() ?: current.value ?: error("Club feed choices can't be read now")
-        val choices = change(before)
+        val changed = change(before)
+        // Past the record's limit a newly hidden club couldn't be stored, so the change is refused rather than shown as saved.
+        require(changed.hiddenClubs.size <= ClubPrefsRecord.MAX_HIDDEN_CLUBS || changed.hiddenClubs.size <= before.hiddenClubs.size) {
+            "At most ${ClubPrefsRecord.MAX_HIDDEN_CLUBS} clubs can be turned off"
+        }
+        val choices = changed.copy(hiddenClubs = changed.hiddenClubs.sortedBy { it.value }.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).toSet())
         val record =
             ClubPrefsRecord(
                 updatedAt = clock.now(),
                 hideByDefault = choices.hideByDefault.takeIf { it },
-                hiddenClubs = choices.hiddenClubs.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).sortedBy { it.value }.ifEmpty { null },
+                hiddenClubs = choices.hiddenClubs.toList().ifEmpty { null },
             )
         clients.writeSelfRecord(Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY, ClubPrefsRecord.serializer(), record)
         current.value = choices
