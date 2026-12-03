@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
+import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -20,7 +21,8 @@ import kotlinx.collections.immutable.toImmutableList
  * The visibility choice of a form for a new activity (record, manual entry, import). It starts at the athlete's defaults once they load,
  * unless the athlete chose already, and narrowing the activity's visibility narrows wider categories with it. Changing it affects only this
  * activity (or import), never the defaults. Only the categories the activity has data in are [offered]; the others keep their tier in
- * [current], so one offered again shows as the athlete left it, and publish nothing.
+ * [current], so one offered again shows as the athlete left it, and publish nothing. Show in club feeds (clubs/club-feed) starts from the
+ * athlete's club feed default and is offered only to an athlete in a club; [applyTo] puts both on a draft.
  */
 @Stable
 class NewActivityVisibility
@@ -37,6 +39,22 @@ internal constructor(
     /** The athlete's defaults once loaded, which "Use my defaults" applies; null before. */
     internal var defaults by mutableStateOf<VisibilityChoice?>(null)
 
+    /** Whether the activity is kept off club feeds: the default until the athlete switches it. */
+    internal var clubsHidden by mutableStateOf(false)
+
+    /** Whether the activity is to be kept off club feeds, for a save that builds its own draft ([applyTo] otherwise). */
+    val clubsHiddenNow: Boolean
+        get() = clubsHidden
+
+    internal var clubsChosen by mutableStateOf(false)
+
+    /** Whether Show in club feeds is offered: the athlete is in a club. */
+    internal var clubsOffered by mutableStateOf(false)
+
+    /** Whether the athlete keeps new activities off club feeds by default, which a batch import takes. */
+    var clubsDefault by mutableStateOf(false)
+        internal set
+
     /** What the form shows. */
     val fields: VisibilityFields
         get() =
@@ -44,18 +62,36 @@ internal constructor(
                 .filter { it in offered() }
                 .let { shown ->
                     fieldsOf(choice, canChoose, ::onEvent, approvesFollowers(), shown)
-                        .copy(runningForm = runningForm(), spacesUnsupported = spacesUnsupported, defaults = defaults.defaultsFor(shown))
+                        .copy(
+                            runningForm = runningForm(),
+                            spacesUnsupported = spacesUnsupported,
+                            defaults = defaults.defaultsFor(shown),
+                            clubsShown = (!clubsHidden).takeIf { clubsOffered },
+                        )
                 }
 
     /** What to publish with. */
     val current: VisibilityChoice
         get() = choice
 
+    /** [draft] with this choice: its visibility and categories, and whether it's kept off club feeds. */
+    fun applyTo(draft: ActivityDraft): ActivityDraft = draft.withVisibility(choice).copy(clubsHidden = clubsHidden)
+
     fun onEvent(event: VisibilityEvent) {
-        if (!canChoose) return
-        if (event is VisibilityEvent.CategoryChanged && event.category !in offered()) return
-        chosen = true
-        choice = choice.after(event, offered(), defaults)
+        when {
+            // Where club feeds list it changes no one's view of it, so it's offered whether or not the athlete can choose an audience.
+            event is VisibilityEvent.ClubsShownChanged ->
+                if (clubsOffered) {
+                    clubsChosen = true
+                    clubsHidden = !event.shown
+                }
+            !canChoose -> Unit
+            event is VisibilityEvent.CategoryChanged && event.category !in offered() -> Unit
+            else -> {
+                chosen = true
+                choice = choice.after(event, offered(), defaults)
+            }
+        }
     }
 }
 
@@ -79,6 +115,10 @@ fun rememberNewActivityVisibility(
         val loaded = defaults.load()
         state.defaults = loaded
         if (!state.chosen) state.choice = loaded
+        val clubs = defaults.clubFeed()
+        state.clubsOffered = clubs.offered
+        state.clubsDefault = clubs.hidden
+        if (!state.clubsChosen) state.clubsHidden = clubs.hidden
     }
     return state
 }
@@ -118,4 +158,6 @@ fun VisibilityChoice.after(event: VisibilityEvent, offered: Collection<String>, 
         is VisibilityEvent.CategoryChanged -> withCategory(event.category, event.visibility)
         VisibilityEvent.MatchActivity -> matchingActivity(offered)
         VisibilityEvent.UseDefaults -> defaults?.let { withDefaultsFor(offered, it) } ?: this
+        // Not part of who may see it: its holder keeps it.
+        is VisibilityEvent.ClubsShownChanged -> this
     }

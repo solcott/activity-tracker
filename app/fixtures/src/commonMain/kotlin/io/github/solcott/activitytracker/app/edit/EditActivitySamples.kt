@@ -42,7 +42,7 @@ object EditActivitySamples {
             saving = false,
             error = null,
             confirmDiscard = false,
-            visibility = if (loaded) VisibilityFields() else null,
+            visibility = if (loaded) VisibilityFields(clubsShown = false) else null,
             eventSink = {},
         )
 

@@ -181,6 +181,14 @@ private struct EditActivityForm: View {
                     }
                 }
             }
+            // Offered to an athlete in a club, or while the activity is kept off (clubs/club-feed); saved with the rest.
+            if let shown = fields.clubsShown {
+                Toggle(isOn: Binding(get: { shown }, set: { fields.eventSink(VisibilityEvent.ClubsShownChanged(shown: $0)) })) {
+                    Text(ActivityFormTexts.shared.clubsShownTitle)
+                    Text(ActivityFormTexts.shared.clubsShownHelp)
+                }
+                .disabled(!enabled)
+            }
         } header: {
             SectionHeader(Text(texts.audienceTitle))
         } footer: {

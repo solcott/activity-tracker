@@ -630,6 +630,17 @@
     <string name="settings_segments_brackets_help">Shares only your age group, weight class and gender with the app's server, never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on.</string>
     <string name="settings_segments_help">Shares a copy of your routes, with your privacy zones and hidden starts and ends removed, with the app's server so it can find the segments you've done. No one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies.</string>
     <string name="settings_segments_sign_in_again">Sign in again to use segments.</string>
+    <string name="settings_clubs">Clubs</string>
+    <string name="settings_clubs_default">Show my activities in club feeds</string>
+    <string name="settings_clubs_default_line">New activities start shown to club members who can already see them.</string>
+    <string name="settings_clubs_default_more">A club feed never shows an activity to anyone who couldn't see it on your profile. You can change it on each activity, in Who sees it.</string>
+    <string name="settings_clubs_yours">Your clubs</string>
+    <string name="settings_clubs_yours_note">Turning a club off hides all your activities from its feed, past and future.</string>
+    <string name="settings_clubs_none">You're not in a club yet.</string>
+    <string name="settings_clubs_sign_in_again">Sign in again to choose where your activities show.</string>
+    <string name="settings_clubs_summary_shown">Shown in club feeds</string>
+    <string name="settings_clubs_summary_hidden">Kept off club feeds</string>
+    <string name="settings_search_clubs_keywords">club feed members</string>
     <string name="settings_groups_heading">Group activities</string>
     <string name="settings_groups_off">Off</string>
     <string name="settings_groups_connected">People I follow</string>
@@ -1956,6 +1967,9 @@
     <string name="activity_form_title">Title and description</string>
     <string name="activity_form_gear">Gear</string>
     <string name="activity_form_visibility">Who sees it</string>
+    <string name="activity_form_clubs_shown">Show in club feeds</string>
+    <string name="activity_form_clubs_shown_help">Members of your clubs who can already see it find it in the club's feed.</string>
+    <string name="activity_form_not_in_clubs">Not in clubs</string>
     <string name="activity_form_untitled">No title</string>
     <string name="activity_form_no_description">No description</string>
     <string name="activity_form_no_dive_site">Not named</string>

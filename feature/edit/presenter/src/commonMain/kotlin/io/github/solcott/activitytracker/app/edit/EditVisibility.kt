@@ -23,7 +23,8 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 
 /**
  * Who may see an activity being edited: as saved ([saved], once [seed]ed) and as the athlete has it now ([choice]), each category capped at
- * the activity. Only the categories it has data in are offered, and Gear while the form lists gear ([listsGear]).
+ * the activity. Only the categories it has data in are offered, and Gear while the form lists gear ([listsGear]). Show in club feeds
+ * (clubs/club-feed) is offered to an athlete in a club and saved with the activity's other fields ([clubsHiddenChanged]).
  */
 @Stable
 class EditVisibility
@@ -41,6 +42,16 @@ internal constructor(
     /** The athlete's defaults once loaded, which "Use my defaults" applies to the categories; null before. */
     internal var defaults by mutableStateOf<VisibilityChoice?>(null)
 
+    private var savedClubsHidden by mutableStateOf(false)
+    private var clubsHidden by mutableStateOf(false)
+
+    /** Whether Show in club feeds is offered: the athlete is in a club. */
+    internal var clubsOffered by mutableStateOf(false)
+
+    /** Whether the activity is to be kept off club feeds, if the athlete changed it; null otherwise. */
+    val clubsHiddenChanged: Boolean?
+        get() = clubsHidden.takeIf { it != savedClubsHidden }
+
     /**
      * [view] as loaded, with its [streams] (null when it has none or they can't load): each category with data at the tier it's served at
      * now, read from where it appears ([DetailCategory.currentTiers]).
@@ -50,6 +61,8 @@ internal constructor(
         val tiers = DetailCategory.currentTiers(visibility, view, streams)
         saved = VisibilityChoice(visibility, tiers)
         choice = saved
+        savedClubsHidden = view.record.clubsHidden == true
+        clubsHidden = savedClubsHidden
         offered = DetailCategory.all.filter { it in tiers }
         runningForm = streams?.channels.orEmpty().any { it in DetailCategory.RUNNING_FORM_CHANNELS }
     }
@@ -62,7 +75,13 @@ internal constructor(
     val fields: VisibilityFields?
         get() = choice?.let {
             fieldsOf(it, canChoose, ::onEvent, approvesFollowers(), offeredNow)
-                .copy(runningForm = runningForm, spacesUnsupported = spacesUnsupported, defaults = defaults.defaultsFor(offeredNow))
+                .copy(
+                    runningForm = runningForm,
+                    spacesUnsupported = spacesUnsupported,
+                    defaults = defaults.defaultsFor(offeredNow),
+                    // An activity already kept off shows the switch even outside clubs, so it can be put back.
+                    clubsShown = (!clubsHidden).takeIf { clubsOffered || savedClubsHidden },
+                )
         }
 
     /** The choice as the athlete has it now; null until loaded. */
@@ -118,9 +137,12 @@ internal constructor(
     }
 
     fun onEvent(event: VisibilityEvent) {
-        if (!canChoose) return
-        if (event is VisibilityEvent.CategoryChanged && event.category !in offeredNow) return
-        choice = choice?.after(event, offeredNow, defaults)
+        when {
+            event is VisibilityEvent.ClubsShownChanged -> clubsHidden = !event.shown
+            !canChoose -> Unit
+            event is VisibilityEvent.CategoryChanged && event.category !in offeredNow -> Unit
+            else -> choice = choice?.after(event, offeredNow, defaults)
+        }
     }
 }
 
@@ -132,6 +154,9 @@ internal fun rememberEditVisibility(
     listsGear: () -> Boolean = { false },
 ): EditVisibility {
     val state = remember { EditVisibility(defaults.canChoose, approvesFollowers, listsGear, defaults.spacesUnsupported) }
-    LaunchedEffect(state) { state.defaults = runSuspendCatching { defaults.load() }.getOrNull() }
+    LaunchedEffect(state) {
+        state.defaults = runSuspendCatching { defaults.load() }.getOrNull()
+        state.clubsOffered = defaults.clubFeed().offered
+    }
     return state
 }

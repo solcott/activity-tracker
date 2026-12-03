@@ -454,7 +454,8 @@ fun ImportActivityPresenter(
         saving = saving,
         error = error,
         thresholdChanges = thresholdChanges,
-        visibility = visibility.fields,
+        // Show in club feeds is a single activity's choice (clubs/club-feed): a batch keeps each activity's from the default.
+        visibility = if (scanned != null) visibility.fields.copy(clubsShown = null) else visibility.fields,
         batch = batch,
         readProgress = readProgress,
         duplicateCheck = own.check,
@@ -582,7 +583,15 @@ fun ImportActivityPresenter(
                                     return@launch
                                 }
                     runSuspendCatching {
-                        val choices = BatchChoices(training, visibility.current, linked.gear, zoneOf, importBatch = again ?: Tid.next())
+                        val choices =
+                            BatchChoices(
+                                training,
+                                visibility.current,
+                                linked.gear,
+                                zoneOf,
+                                visibility.clubsDefault,
+                                importBatch = again ?: Tid.next(),
+                            )
                         val plan = batchPlan(scan.items.size, matches, selection)
                         val first = again?.let { saveStore.nextPosition(it) } ?: 0
                         // An activity a failed run may have queued already keeps its record key, so it isn't queued twice.
@@ -628,7 +637,7 @@ fun ImportActivityPresenter(
                                 )
                                 .withDetails(details, isDive = type.sport == Sport.DIVE)
                                 .copy(gear = linked.gear)
-                                .withVisibility(visibility.current)
+                                .let(visibility::applyTo)
                         val saved = saveSingle(activities, manager, draft, adding.into(combineTarget(match, selection.action(0, match))))
                         drafts.drop(IMPORT_DRAFT)
                         updateThresholds(profiles, activity, type.sport, previewed = thresholdChanges)

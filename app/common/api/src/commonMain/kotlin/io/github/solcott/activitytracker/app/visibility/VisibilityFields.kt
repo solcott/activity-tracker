@@ -31,6 +31,11 @@ data class VisibilityFields(
      * ([VisibilityEvent.UseDefaults]) applies; null where there are none to apply, as on the defaults themselves.
      */
     val defaults: ImmutableList<CategoryVisibility>? = null,
+    /**
+     * Show in club feeds (clubs/club-feed): whether club feeds may list the activity, or null when the switch isn't offered (an athlete in
+     * no club, or the defaults page).
+     */
+    val clubsShown: Boolean? = null,
     val eventSink: (VisibilityEvent) -> Unit = {},
 ) {
     /** What the activity may be shown to: every visibility, widest first. */
@@ -78,4 +83,7 @@ sealed interface VisibilityEvent {
      * Every one of [VisibilityFields.categories] at its default ([VisibilityFields.defaults]), capped at the activity; the activity stays.
      */
     data object UseDefaults : VisibilityEvent
+
+    /** Show in club feeds turned on or off; only the activity's place in club feeds changes, never who may see it. */
+    data class ClubsShownChanged(val shown: Boolean) : VisibilityEvent
 }

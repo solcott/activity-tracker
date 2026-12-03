@@ -74,7 +74,7 @@ fun AcceptInvitePresenter(
                 if (current != null)
                     flights.launchAction(AcceptInviteEvent.Accept, UiError.Kind.AnswerActivityInvite, { error = it }) {
                         error = null
-                        invites.accept(current, visibility.current, title.text.toString())
+                        invites.accept(current, visibility.current, title.text.toString(), visibility.clubsHiddenNow)
                         navigator.pop()
                     }
             }

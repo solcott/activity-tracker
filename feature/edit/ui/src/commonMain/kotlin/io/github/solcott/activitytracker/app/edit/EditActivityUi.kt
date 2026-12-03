@@ -60,6 +60,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -259,6 +260,18 @@ private fun Audience(fields: VisibilityFields, enabled: Boolean, open: String?, 
                         enabled = canChoose,
                     )
                 }
+            }
+            // Offered to an athlete in a club, or while the activity is kept off (clubs/club-feed); saved with the rest.
+            fields.clubsShown?.let { shown ->
+                AppStripDivider()
+                AppSwitchRow(
+                    ActivityFormTexts.clubsShownTitle.string(),
+                    shown,
+                    onCheckedChange = { fields.eventSink(VisibilityEvent.ClubsShownChanged(it)) },
+                    summary = ActivityFormTexts.clubsShownHelp.string(),
+                    enabled = enabled,
+                    placement = HighlightPlacement.Fill,
+                )
             }
         }
         AppSectionFooter(VisibilityTexts.activityNote(fields).string(), Modifier.padding(top = 8.dp))

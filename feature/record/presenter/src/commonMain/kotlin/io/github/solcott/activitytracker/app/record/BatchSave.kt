@@ -104,7 +104,7 @@ internal fun newBatchSave(
         source = source,
         sources = sources,
         items = items,
-        choicesJson = PlannedChoices(choices.training, choices.gear).encode(),
+        choicesJson = PlannedChoices(choices.training, choices.gear, choices.clubsHidden).encode(),
     )
 }
 
@@ -337,7 +337,13 @@ internal class PlanDrafting(
             )
             // A file's own notes (a logbook's) are personal and the batch never shows them; an account export's description is the
             // athlete's own words, which they wrote to share.
-            .copy(description = plan.description, gear = choices.gear, importBatch = batchId, rkey = item.rkey)
+            .copy(
+                description = plan.description,
+                gear = choices.gear,
+                importBatch = batchId,
+                rkey = item.rkey,
+                clubsHidden = choices.clubsHidden,
+            )
             .withVisibility(plan.visibilityChoice)
     }
 }

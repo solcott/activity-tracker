@@ -672,6 +672,28 @@
         }
       }
     },
+    "activity_form_clubs_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in club feeds"
+          }
+        }
+      }
+    },
+    "activity_form_clubs_shown_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members of your clubs who can already see it find it in the club's feed."
+          }
+        }
+      }
+    },
     "activity_form_gear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -745,6 +767,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not named"
+          }
+        }
+      }
+    },
+    "activity_form_not_in_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in clubs"
           }
         }
       }
@@ -2597,6 +2630,17 @@
         }
       }
     },
+    "club_feed_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activities you can see yet"
+          }
+        }
+      }
+    },
     "club_hand_over_body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3510,6 +3554,17 @@
         }
       }
     },
+    "club_show_mine_here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show my activities here"
+          }
+        }
+      }
+    },
     "club_sign_in_as" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3539,6 +3594,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "club_tab_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "club_tab_feed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed"
           }
         }
       }
@@ -9120,6 +9197,17 @@
         }
       }
     },
+    "error_load_club_feed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the club's activities"
+          }
+        }
+      }
+    },
     "error_load_club_invites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9820,6 +9908,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the club"
+          }
+        }
+      }
+    },
+    "error_save_club_feed_choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save where your activities show"
           }
         }
       }
@@ -25279,6 +25378,116 @@
         }
       }
     },
+    "settings_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clubs"
+          }
+        }
+      }
+    },
+    "settings_clubs_default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show my activities in club feeds"
+          }
+        }
+      }
+    },
+    "settings_clubs_default_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New activities start shown to club members who can already see them."
+          }
+        }
+      }
+    },
+    "settings_clubs_default_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A club feed never shows an activity to anyone who couldn't see it on your profile. You can change it on each activity, in Who sees it."
+          }
+        }
+      }
+    },
+    "settings_clubs_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're not in a club yet."
+          }
+        }
+      }
+    },
+    "settings_clubs_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to choose where your activities show."
+          }
+        }
+      }
+    },
+    "settings_clubs_summary_hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept off club feeds"
+          }
+        }
+      }
+    },
+    "settings_clubs_summary_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown in club feeds"
+          }
+        }
+      }
+    },
+    "settings_clubs_yours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your clubs"
+          }
+        }
+      }
+    },
+    "settings_clubs_yours_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning a club off hides all your activities from its feed, past and future."
+          }
+        }
+      }
+    },
     "settings_defaults_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25572,6 +25781,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear search"
+          }
+        }
+      }
+    },
+    "settings_search_clubs_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "club feed members"
           }
         }
       }

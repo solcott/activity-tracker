@@ -346,7 +346,7 @@ fun RecordPresenter(
                                         ),
                                     )
                                     .copy(gear = gear.selected, photos = taken + form.newPhotos())
-                                    .withVisibility(visibility.current),
+                                    .let(visibility::applyTo),
                             )
                         drafts.drop(RECORDING_DRAFT)
                         recorder.finished()

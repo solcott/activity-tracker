@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.cid
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -136,6 +137,9 @@ class EditActivityPresenterTest {
         } else {
             respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, headersOf("Content-Type", "application/json"))
         }
+
+    /** Whether the AppView lists Alice in a club, which offers Show in club feeds (clubs/club-feed). */
+    private var inAClub = false
 
     /** Segment matching is on, and the activity has a segment track in `self`, excluded from leaderboards when [trackExcluded]. */
     private var segmentTrack = false
@@ -246,6 +250,12 @@ class EditActivityPresenterTest {
                     }
 
                     "/xrpc/${Nsid.SPACE_NOTIFY_SPACE}" -> respond("{}", headers = json)
+                    "/xrpc/${Nsid.CLUB_GET_CLUBS}" -> {
+                        val club =
+                            """{"did":"did:plc:lonepeak","handle":"lonepeak.test","displayName":"Lone Peak Runners","sports":["run"],""" +
+                                """"kind":"club","joinPolicy":"open","visibility":"public","memberCount":12,"access":"full"}"""
+                        respond("""{"clubs":[${if (inAClub) club else ""}]}""", headers = json)
+                    }
 
                     "/xrpc/com.atproto.space.putRecord",
                     "/xrpc/com.atproto.space.deleteRecord",
@@ -333,7 +343,7 @@ class EditActivityPresenterTest {
                 activities,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
             )
-        val defaults = ActivityDefaults(clients)
+        val defaults = ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System))
         val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
         val segments = testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks)
         val gearCollections = GearCollections(clients, Clock.System)
@@ -791,6 +801,39 @@ class EditActivityPresenterTest {
             assertEquals(1500, caughtUp.recording?.elapsedSeconds)
             assertEquals("Blue Hole trimmed", caughtUp.title.text.toString(), "never back to the untrimmed activity")
             assertTrue(caughtUp.changes.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** clubs/club-feed, Kept off: Edit offers Show in club feeds to an athlete in a club and saves it with the rest. */
+    @Test
+    fun keepingAnActivityOffClubFeedsIsSavedAsAChange() = runTest {
+        inAClub = true
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val offered = awaitUntil { it.visibility?.clubsShown == true }
+            assertTrue(offered.changes.isEmpty())
+            assertNotNull(offered.visibility).eventSink(VisibilityEvent.ClubsShownChanged(false))
+            val changed = awaitUntil { it.visibility?.clubsShown == false }
+            assertEquals(listOf(EditPart.Visibility), changed.changes.map { it.part })
+            changed.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            assertEquals(true, putRecords.single().clubsHidden)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** clubs/club-feed: an activity already kept off shows the switch outside clubs too, so it can be put back. */
+    @Test
+    fun anActivityKeptOffCanBePutBackOutsideClubs() = runTest {
+        record = record.dropLast(1) + ""","clubsHidden":true}"""
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.visibility?.clubsShown == false }
+            assertNotNull(loaded.visibility).eventSink(VisibilityEvent.ClubsShownChanged(true))
+            awaitUntil { it.visibility?.clubsShown == true }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            assertNull(putRecords.single().clubsHidden, "back on leaves the field out")
             cancelAndIgnoreRemainingEvents()
         }
     }

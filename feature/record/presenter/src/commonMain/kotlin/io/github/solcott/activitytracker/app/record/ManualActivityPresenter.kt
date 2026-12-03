@@ -95,13 +95,14 @@ fun ManualActivityPresenter(
                 flights.launchAction(ManualActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
                     val saved =
                         activities.publish(
-                            manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
-                                .copy(
-                                    gear = gear.selected,
-                                    description = description.text.toString().trim().ifEmpty { null },
-                                    photos = form.newPhotos(),
-                                )
-                                .withVisibility(visibility.current),
+                            visibility.applyTo(
+                                manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
+                                    .copy(
+                                        gear = gear.selected,
+                                        description = description.text.toString().trim().ifEmpty { null },
+                                        photos = form.newPhotos(),
+                                    ),
+                            ),
                         )
                     // The saved activity opens, asking whether to combine it with another of the athlete's.
                     navigator.pop()
