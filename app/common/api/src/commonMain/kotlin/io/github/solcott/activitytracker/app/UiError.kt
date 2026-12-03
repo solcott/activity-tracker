@@ -109,6 +109,8 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadClubs,
         LoadClub,
         LoadClubFeed,
+        LoadClubStats,
+        LoadClubLeaderboard,
         SearchClubs,
         CreateClub,
         SearchPlaces,
@@ -122,6 +124,7 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SaveClub,
         /** Show my activities here, or a club's switch in Settings → Clubs (clubs/club-feed). */
         SaveClubFeedChoice,
+        SaveClubStatsChoice,
         LoadJoinRequests,
         AnswerJoinRequest,
         ChangeClubRole,

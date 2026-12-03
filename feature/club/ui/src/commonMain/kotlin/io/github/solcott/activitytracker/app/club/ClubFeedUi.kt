@@ -36,8 +36,8 @@ import kotlinx.collections.immutable.toImmutableList
 // The club page's Feed (clubs/club-feed): the folded header, the Feed and About control, and the members' activities.
 
 /**
- * The header folded for Feed in a narrow window: the avatar, the name, and the place with the member count on one row, with the Member menu
- * at its end; any other action stays full width under it, since joining is the one thing a non-member does here.
+ * The header folded for Feed and Stats in a narrow window: the avatar, the name, and the place with the member count on one row, with the
+ * Member menu at its end; any other action stays full width under it, since joining is the one thing a non-member does here.
  */
 internal fun LazyListScope.compactIdentity(state: ClubState, retry: () -> Unit, leave: () -> Unit) {
     item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
@@ -86,6 +86,7 @@ internal fun LazyListScope.tabs(state: ClubState) {
 internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
     when (state.tab) {
         ClubTab.Feed -> feed(state)
+        ClubTab.Stats -> stats(state)
         ClubTab.About -> details(state, club)
     }
 }

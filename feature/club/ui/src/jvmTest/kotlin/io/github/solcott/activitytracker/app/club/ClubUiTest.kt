@@ -263,4 +263,48 @@ class ClubUiTest {
             onNodeWithText("Invite").assertExists()
             onNodeWithText("2 invites sent").assertExists()
         }
+
+    @Test
+    fun statsShowTheWeeksTotalsAndTheBoardWithTheViewerPinnedUnderIt() =
+        show({ ClubUi(ClubSamples.stats.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("Stats").assertExists()
+            onNodeWithText("48 activities · 17 members").assertExists()
+            onNodeWithText("413 km", substring = true).assertExists()
+            onNodeWithText("Leaderboard").performScrollTo()
+            onNodeWithText("Bob").assertExists()
+            onNodeWithText("64.0 km", substring = true).assertExists()
+            onAllNodesWithText("Alice").onFirst().performScrollTo()
+            onNodeWithText("Only me never does", substring = true).performScrollTo()
+        }
+
+    @Test
+    fun aMemberLeftOutOfThisClubsStatsIsOfferedListMe() {
+        val events = mutableListOf<ClubEvent>()
+        show({ ClubUi(ClubSamples.statsVariants.getValue("notListed").copy(eventSink = { events += it })) }) {
+            onNodeWithText("You're not listed in this club's stats").performScrollTo()
+            onNodeWithText("List me").performClick()
+        }
+        assertEquals(listOf<ClubEvent>(ClubEvent.SetListedHere(true)), events)
+    }
+
+    @Test
+    fun aMemberLeftOutOfEveryClubsStatsIsNotOfferedListMeHere() =
+        show({ ClubUi(ClubSamples.statsVariants.getValue("hiddenEverywhere")) }) {
+            onNodeWithText("You're not listed in this club's stats").performScrollTo()
+            onNodeWithText("List me").assertDoesNotExist()
+        }
+
+    @Test
+    fun aClubThatNeverCountedAnActivitySaysSoInsteadOfABoard() =
+        show({ ClubUi(ClubSamples.statsVariants.getValue("never")) }) {
+            onNodeWithText("Stats appear once members record activities").assertExists()
+            onNodeWithText("Leaderboard").assertDoesNotExist()
+        }
+
+    @Test
+    fun theMemberMenuOffersListMeInThisClubsStats() =
+        show({ ClubUi(ClubSamples.stats.getValue(SampleKind.LOADED)) }) {
+            onNodeWithText("Member").performClick()
+            onNodeWithText("List me in this club's stats").assertExists()
+        }
 }

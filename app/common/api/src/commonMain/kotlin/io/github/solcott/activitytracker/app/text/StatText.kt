@@ -23,6 +23,7 @@ private const val MIN_PACE_DISTANCE_M = 10
  * keeps it. The one place these rules are written: the shared UI's `Format` and the native iOS UI both resolve what this returns. Numbers
  * are formatted here, by `formatDecimal` and `formatWhole`, so ui/number-format holds wherever the text is shown.
  */
+@Suppress("TooManyFunctions") // One per kind of figure, so both UIs format each the same.
 object StatText {
     private const val DISTANCE_DECIMALS = 2
     private const val SPEED_DECIMALS = 1
@@ -33,9 +34,12 @@ object StatText {
     /** What a stat with no value shows. */
     val missing: AppText = AppText.named("value_missing")
 
-    fun distance(meters: Double?, units: UnitSystem): AppText {
+    fun distance(meters: Double?, units: UnitSystem): AppText = distance(meters, units, DISTANCE_DECIMALS)
+
+    /** [distance] to [decimals] places, for a total where hundredths mean nothing (a club's week). */
+    fun distance(meters: Double?, units: UnitSystem, decimals: Int): AppText {
         if (meters == null) return missing
-        val value = formatDecimal(UnitConversions.toDistanceUnit(meters, units), DISTANCE_DECIMALS)
+        val value = formatDecimal(UnitConversions.toDistanceUnit(meters, units), decimals)
         return unit(units, "unit_distance_km", "unit_distance_mi", value)
     }
 

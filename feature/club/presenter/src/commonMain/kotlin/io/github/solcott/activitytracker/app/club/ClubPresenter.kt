@@ -23,19 +23,27 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubStats
+import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
+import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 /**
  * A club's page (clubs/club-page, clubs/club-membership): the club, its first members, and the one main action the viewer's membership
@@ -56,6 +64,7 @@ fun ClubPresenter(
     feed: FeedRepository,
     activities: ActivityRepository,
     prefs: ClubPrefsRepository,
+    statsRepo: ClubStatsRepository,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -70,6 +79,12 @@ fun ClubPresenter(
     // Show my activities here as switched on this page, ahead of the save; null goes by the stored choice.
     var shownOverride by rememberRetained { mutableStateOf<Boolean?>(null) }
     val choices by prefs.current.collectAsState()
+    // Stats choices (clubs/club-stats): the sport picked (null: the AppView's), the period and the ranking (null: the sport's default).
+    var statsSport by rememberRetained { mutableStateOf<String?>(null) }
+    var statsPeriod by rememberRetained { mutableStateOf(ClubStatsPeriod.THIS_WEEK) }
+    var chosenRankBy by rememberRetained { mutableStateOf<String?>(null) }
+    var listedOverride by rememberRetained { mutableStateOf<Boolean?>(null) }
+    val statsReload = rememberReload()
 
     // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
     LaunchedEffect(club?.basic?.did, reload.key) {
@@ -98,10 +113,46 @@ fun ClubPresenter(
         rememberRetainedPaging(screen, reload.key, idOf = ActivityView::uri, enabled = feedFor != null) { cursor ->
             flow { feedFor?.let { emit(feed.clubFeedPage(it, cursor)) } }
         }
+    // Stats and the board load only while Stats is shown; a new choice keeps the old ones on screen until the new ones arrive.
+    val statsFor = club?.basic?.did?.takeIf { shell.tab == ClubTab.Stats }
+    val stats =
+        produceRetainedContentState<ClubStatsContent?>(null, statsFor, statsSport, statsPeriod, reload.key, statsReload.key) {
+            statsFor?.let { did -> statsRepo.clubStats(did, statsSport, statsPeriod).map { outcome -> outcome.mapData { it.toContent() } } }
+                ?: emptyFlow()
+        }
+    val boardSport = statsSport ?: stats.data?.sport
+    val rankings = ClubStatSport.rankings(boardSport ?: ClubStatSport.RIDE)
+    val rankBy = chosenRankBy?.takeIf { it in rankings } ?: rankings.first()
+    val board =
+        rememberRetainedPaging(
+            screen,
+            statsFor,
+            boardSport,
+            statsPeriod,
+            rankBy,
+            reload.key,
+            statsReload.key,
+            idOf = { entry: ClubLeaderEntry -> entry.actor.did.value },
+            enabled = statsFor != null && boardSport != null,
+        ) { cursor ->
+            flow {
+                if (statsFor != null && boardSport != null) {
+                    emit(statsRepo.clubLeaderboardPage(statsFor, boardSport, statsPeriod, rankBy, cursor))
+                }
+            }
+        }
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
     val shownHere = club?.basic?.did?.takeIf { shell.isMember && prefs.canUse }?.let { did -> shownOverride ?: choices?.shownIn(did) }
+    val listedHere =
+        club
+            ?.basic
+            ?.did
+            ?.takeIf { shell.isMember && prefs.canUse }
+            ?.let { did ->
+                listedOverride ?: choices?.let { did !in it.statsHiddenClubs }
+            }
 
     fun act(kind: UiError.Kind, block: suspend (Did) -> Unit) {
         val did = club?.basic?.did ?: return
@@ -124,6 +175,12 @@ fun ClubPresenter(
         viewerDid = clubs.athlete.value,
         revealed = rememberRevealed(),
         shownHere = shownHere,
+        stats = stats,
+        board = board.state,
+        statsPeriod = statsPeriod,
+        chosenRankBy = chosenRankBy,
+        listedHere = listedHere,
+        statsHiddenEverywhere = choices?.statsHidden == true,
     ) { event ->
         when (event) {
             ClubEvent.Back -> navigator.pop()
@@ -195,6 +252,32 @@ fun ClubPresenter(
                     }
                 }
             }
+            is ClubEvent.SelectStatsSport -> statsSport = event.sport
+            is ClubEvent.SelectStatsPeriod -> event.period?.let { statsPeriod = it }
+            is ClubEvent.SelectRankBy -> chosenRankBy = event.rankBy
+            ClubEvent.LoadMoreBoard -> board.loadMore()
+            ClubEvent.RetryStats -> statsReload.retry()
+            ClubEvent.RetryBoard -> board.retry()
+            is ClubEvent.SetListedHere -> {
+                val did = club?.basic?.did
+                if (did != null && listedHere != null) {
+                    listedOverride = event.listed
+                    error = null
+                    flights.launchAction(
+                        ListedHereSave,
+                        UiError.Kind.SaveClubStatsChoice,
+                        {
+                            listedOverride = null
+                            error = it
+                        },
+                    ) {
+                        prefs.setClubStatsHidden(did, !event.listed)
+                        listedOverride = null
+                        // The totals and the viewer's own place follow the choice when read again.
+                        statsReload.retry()
+                    }
+                }
+            }
         }
     }
 }
@@ -207,3 +290,8 @@ private object ACT
 
 /** The Show my activities here save in flight. */
 private object ShownHereSave
+
+/** The List me in this club's stats save in flight. */
+private object ListedHereSave
+
+private fun ClubStats.toContent() = ClubStatsContent(sport, period, total, sports.toImmutableList(), everCounted)

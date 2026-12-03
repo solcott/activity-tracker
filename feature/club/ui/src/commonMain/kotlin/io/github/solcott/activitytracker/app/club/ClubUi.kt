@@ -150,13 +150,13 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                         }
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), state = identityList, contentPadding = padding + PAGE_PADDING) {
-                            if (state.tab == ClubTab.Feed) compactIdentity(state, retry, leave) else identity(state, club, retry, leave)
+                            if (state.tab != ClubTab.About) compactIdentity(state, retry, leave) else identity(state, club, retry, leave)
                             tabs(state)
                             tabContent(state, club)
                         }
                     }
-                    LoadMoreAtEnd(if (wide) contentList else identityList, state.tab == ClubTab.Feed && state.feed.canLoadMore) {
-                        state.eventSink(ClubEvent.LoadMoreFeed)
+                    LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {
+                        state.eventSink(if (state.tab == ClubTab.Stats) ClubEvent.LoadMoreBoard else ClubEvent.LoadMoreFeed)
                     }
                 }
             }
@@ -303,6 +303,13 @@ internal fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
                         add(
                             AppMenuItem(ClubPageTexts.showMineHere.string(), checked = shown) {
                                 state.eventSink(ClubEvent.SetShownHere(!shown))
+                            },
+                        )
+                    }
+                    state.listedHere?.let { listed ->
+                        add(
+                            AppMenuItem(ClubStatsTexts.listMeHere.string(), checked = listed) {
+                                state.eventSink(ClubEvent.SetListedHere(!listed))
                             },
                         )
                     }

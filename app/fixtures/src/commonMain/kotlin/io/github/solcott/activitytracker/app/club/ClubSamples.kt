@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
+import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
@@ -18,11 +19,16 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubOwnPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
@@ -34,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.PagedState
 import kotlin.time.Duration.Companion.days
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -235,6 +242,103 @@ object ClubSamples {
             pagedSamples(feedItems, Unit) {
                 ClubState(CLUB, ContentStates.loaded(club), members, feed = it, viewerDid = Fixed.ALICE.value, shownHere = true)
             }
+
+    /** This week's run totals: 48 activities by 17 members. */
+    private val runTotal = ClubStatsTotal(distance = 412_600, movingTime = 141_300, elevationGain = 6_840, count = 48, members = 17)
+
+    private fun statsContent(sport: String = ClubStatSport.RUN, total: ClubStatsTotal = runTotal, everCounted: Boolean = true) =
+        ClubStatsContent(sport, ClubStatsPeriod.THIS_WEEK, total, persistentListOf(ClubStatSport.RUN, ClubStatSport.RIDE), everCounted)
+
+    private fun leader(rank: Int, who: Did, km: Long, minutes: Long, climb: Long, count: Int) =
+        ClubLeaderEntry(rank, fakeProfileBasic(who), km * METERS_PER_KM, minutes * SECONDS_PER_MINUTE, climb, count)
+
+    /** The week's run board: Bob, Carol and Erin on the podium, then Dave. */
+    private val leaders: ImmutableList<ClubLeaderEntry> =
+        persistentListOf(
+            leader(1, Fixed.BOB, 64, 330, 980, 6),
+            leader(2, Fixed.CAROL, 51, 282, 1_120, 5),
+            leader(3, People.ERIN, 42, 236, 610, 4),
+            leader(4, People.DAVE, 38, 215, 540, 4),
+        )
+
+    /** Alice, the viewer, sixth: below the rows loaded, so pinned under them. */
+    private val ownPlace: ClubOwnPlace? = ClubOwnPlace(listed = true, entry = leader(6, Fixed.ALICE, 27, 158, 310, 3))
+
+    private fun onStats(
+        stats: ContentState<ClubStatsContent?> = ContentStates.loaded(statsContent()),
+        board: PagedState<ClubLeaderEntry, ClubOwnPlace?> = PagedStates.loaded(leaders, ownPlace),
+        club: ClubView = this.club,
+        listedHere: Boolean? = true,
+        statsHiddenEverywhere: Boolean = false,
+    ) =
+        ClubState(
+            CLUB,
+            ContentStates.loaded(club),
+            members,
+            chosenTab = ClubTab.Stats,
+            viewerDid = Fixed.ALICE.value,
+            shownHere = true,
+            stats = stats,
+            board = board,
+            listedHere = listedHere,
+            statsHiddenEverywhere = statsHiddenEverywhere,
+        )
+
+    /** A member on Stats, with the totals in each loading state (clubs/club-stats). */
+    val stats: Map<String, ClubState>
+        get() =
+            mapOf(
+                SampleKind.LOADING to
+                    onStats(stats = ContentStates.loading(null), board = PagedStates.loading<ClubLeaderEntry, ClubOwnPlace?>()),
+                SampleKind.FAILED to
+                    onStats(stats = ContentStates.failed(null), board = PagedStates.loading<ClubLeaderEntry, ClubOwnPlace?>()),
+                SampleKind.LOADED to onStats(),
+                SampleKind.REFRESHING to onStats(stats = ContentStates.refreshing(statsContent())),
+                SampleKind.REFRESH_FAILED to onStats(stats = ContentStates.refreshFailed(statsContent())),
+            )
+
+    /** A member on Stats, with the leaderboard in each loading state. */
+    val board: Map<String, ClubState>
+        get() = pagedSamples(leaders, ownPlace) { onStats(board = it) }
+
+    /**
+     * What [stats] and [board] don't show: an Other board ranked by time, a week nobody counted in, a club that has never counted any
+     * activity, a member who left this club's stats (and one who left every club's), and a non-member.
+     */
+    val statsVariants: Map<String, ClubState>
+        get() =
+            mapOf(
+                "other" to
+                    onStats(
+                        stats = ContentStates.loaded(statsContent(ClubStatSport.OTHER, runTotal.copy(count = 9, members = 6))),
+                        board = PagedStates.loaded(leaders.take(2), ownPlace),
+                    ),
+                "emptyWeek" to
+                    onStats(
+                        stats = ContentStates.loaded(statsContent(total = ClubStatsTotal(0, 0, 0, 0, 0))),
+                        board = PagedStates.loaded(emptyList(), ClubOwnPlace(listed = true)),
+                    ),
+                "never" to
+                    onStats(
+                        stats = ContentStates.loaded(statsContent(total = ClubStatsTotal(0, 0, 0, 0, 0), everCounted = false)),
+                        board = PagedStates.loading(),
+                    ),
+                "notListed" to onStats(board = PagedStates.loaded(leaders, ClubOwnPlace(listed = false)), listedHere = false),
+                "hiddenEverywhere" to
+                    onStats(
+                        board = PagedStates.loaded(leaders, ClubOwnPlace(listed = false)),
+                        listedHere = false,
+                        statsHiddenEverywhere = true,
+                    ),
+                "nonMember" to
+                    onStats(
+                        board = PagedStates.loaded<ClubLeaderEntry, ClubOwnPlace?>(leaders, null),
+                        club =
+                            fakeClubView(fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null))
+                                .copy(memberListVisibility = ClubMemberListVisibility.ANYONE),
+                        listedHere = null,
+                    ),
+            )
 
     /** A club the viewer isn't in, under [joinPolicy]. */
     private fun outsider(joinPolicy: String) = fakeClubView(fakeClub(joinPolicy = joinPolicy, roles = null))
@@ -510,3 +614,6 @@ object ClubSettingsSamples {
                 "handOver" to state(owner) { ContentStates.loaded(it) }.let { it.copy(handOverTo = it.members[2]) },
             )
 }
+
+private const val METERS_PER_KM = 1_000L
+private const val SECONDS_PER_MINUTE = 60L

@@ -7,16 +7,22 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubOwnPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
@@ -127,9 +133,13 @@ enum class ClubAction {
     Member,
 }
 
-/** The club page's two views (clubs/club-feed): its members' activities, and About with its rules and members. */
+/**
+ * The club page's views (clubs/club-feed, clubs/club-stats): its members' activities, the club's totals and leaderboard, and About with its
+ * rules and members.
+ */
 enum class ClubTab {
     Feed,
+    Stats,
     About,
 }
 
@@ -140,6 +150,7 @@ object ClubPageTexts {
         AppText.named(
             when (tab) {
                 ClubTab.Feed -> "club_tab_feed"
+                ClubTab.Stats -> "club_tab_stats"
                 ClubTab.About -> "club_tab_about"
             },
         )
@@ -156,6 +167,18 @@ object ClubPageTexts {
     /** The Member menu's switch for this club's feed. */
     val showMineHere: AppText = AppText.named("club_show_mine_here")
 }
+
+/** A club's totals for one club sport and period, as loaded (clubs/club-stats). */
+@Immutable
+data class ClubStatsContent(
+    val sport: String,
+    val period: String,
+    val total: ClubStatsTotal,
+    /** The club sports with activity in [period], busiest first. */
+    val sports: ImmutableList<String>,
+    /** Whether the club has ever had an activity count; with none, the view says so instead of its chips and board. */
+    val everCounted: Boolean,
+)
 
 @Immutable
 data class ClubState(
@@ -189,6 +212,21 @@ data class ClubState(
      * not a member, or their choices can't be read or written now.
      */
     val shownHere: Boolean? = null,
+    /** The club's totals for the chosen sport and period (clubs/club-stats); loaded only while Stats is shown. */
+    val stats: ContentState<ClubStatsContent?> = ContentState(null),
+    /** The leaderboard for the shown sport, period and ranking, with the viewer's own place as its meta (null for a non-member). */
+    val board: PagedState<ClubLeaderEntry, ClubOwnPlace?> = pagedStateOf(),
+    /** The chosen `ClubStatsPeriod`. */
+    val statsPeriod: String = ClubStatsPeriod.THIS_WEEK,
+    /** The chosen `ClubRankBy`, or null for the sport's default. */
+    val chosenRankBy: String? = null,
+    /**
+     * Whether this club's stats list the viewer (the Member menu's List me in this club's stats), or null when it isn't offered: not a
+     * member, or their choices can't be read or written now.
+     */
+    val listedHere: Boolean? = null,
+    /** Whether the viewer left every club's stats, so this club's choice can't list them. */
+    val statsHiddenEverywhere: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -274,7 +312,7 @@ data class ClubState(
             return club.basic.access == ClubAccess.FULL && (isMember || club.memberListVisibility == ClubMemberListVisibility.ANYONE)
         }
 
-    /** The Feed and About choice, or empty when Feed isn't offered and the page is About alone. */
+    /** The Feed, Stats and About choice, or empty when Feed and Stats aren't offered and the page is About alone. */
     val tabs: ImmutableList<ClubTab>
         get() = if (canReadFeed) ClubTab.entries.toImmutableList() else persistentListOf()
 
@@ -289,6 +327,67 @@ data class ClubState(
     /** The feed's loaded activities, a copy Swift can read. */
     val feedItems: List<ActivityView>
         get() = feed.items.toList()
+
+    /** The loaded stats, typed for Swift. */
+    val statsContent: ClubStatsContent?
+        get() = stats.data
+
+    /** The sport shown, or null until stats load. */
+    val statsSport: String?
+        get() = stats.data?.sport
+
+    /** What the board ranks by: the chosen ranking when the sport offers it, else the sport's default. */
+    val rankBy: String
+        get() {
+            val offered = ClubStatSport.rankings(statsSport ?: ClubStatSport.RIDE)
+            return chosenRankBy?.takeIf { it in offered } ?: offered.first()
+        }
+
+    /** The sport, period and Rank by chips, or empty while stats haven't loaded or the club has never had an activity count. */
+    val statsChoices: ImmutableList<BoardChoice>
+        get() {
+            val content = stats.data?.takeIf { it.everCounted } ?: return persistentListOf()
+            return persistentListOf(
+                ClubStatsTexts.sportChoice(content.sports, content.sport),
+                ClubStatsTexts.periodChoice(statsPeriod),
+                ClubStatsTexts.rankByChoice(content.sport, rankBy),
+            )
+        }
+
+    /** The board's loaded entries, a copy Swift can read. */
+    val boardItems: List<ClubLeaderEntry>
+        get() = board.items.toList()
+
+    /** The viewer's place as the board's first page gave it; null for a non-member or before it loads. */
+    val ownPlace: ClubOwnPlace?
+        get() = board.meta
+
+    /**
+     * The viewer's own row to pin under the board: their entry while it isn't among the rows loaded, or null (also when they're not listed,
+     * which [notListed] says instead).
+     */
+    val pinnedOwnEntry: ClubLeaderEntry?
+        get() = ownPlace?.entry?.takeIf { own -> board.items.none { it.actor.did == own.actor.did } }
+
+    /** Whether the viewer is a member this club's stats leave out, so the board's foot says so and offers List me. */
+    val notListed: Boolean
+        get() = ownPlace?.listed == false
+
+    /** Whether List me can list the viewer here: not while they've left every club's stats, which Settings changes. */
+    val canListHere: Boolean
+        get() = notListed && !statsHiddenEverywhere && listedHere != null
+
+    /** Whether the shown view's list has another page to load: the feed's on Feed, the board's on Stats. */
+    val canLoadMoreHere: Boolean
+        get() =
+            when (tab) {
+                ClubTab.Feed -> feed.canLoadMore
+                ClubTab.Stats -> statsContent?.everCounted == true && board.canLoadMore
+                ClubTab.About -> false
+            }
+
+    /** Whether [entry] is the viewer's own. */
+    fun isOwn(entry: ClubLeaderEntry): Boolean = entry.actor.did.value == viewerDid
 
     /** Each listed member's role label (Owner, Admin, Moderator), or null for a plain member, in [members]' order. */
     fun memberRole(member: ClubMemberView): AppText? = ClubTexts.role(member.roles)
@@ -338,4 +437,25 @@ sealed interface ClubEvent {
 
     /** Show my activities here, turned on or off from the Member menu; saved at once. */
     data class SetShownHere(val show: Boolean) : ClubEvent
+
+    /** A stats chip's choice: a club sport, null for the AppView's default. */
+    data class SelectStatsSport(val sport: String?) : ClubEvent
+
+    /** A stats chip's choice: a `ClubStatsPeriod`. */
+    data class SelectStatsPeriod(val period: String?) : ClubEvent
+
+    /** A stats chip's choice: a `ClubRankBy`. */
+    data class SelectRankBy(val rankBy: String?) : ClubEvent
+
+    /** Loads the board's next page; ignored while a page loads, after a failed page, or at the end. */
+    data object LoadMoreBoard : ClubEvent
+
+    /** Loads the stats again after they failed. */
+    data object RetryStats : ClubEvent
+
+    /** Loads again what failed on the board. */
+    data object RetryBoard : ClubEvent
+
+    /** List me in this club's stats, turned on or off from the Member menu or the board's List me; saved at once. */
+    data class SetListedHere(val listed: Boolean) : ClubEvent
 }

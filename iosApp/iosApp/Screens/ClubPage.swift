@@ -8,6 +8,8 @@ import SwiftUI
 struct ClubPage: View {
     let state: ClubState
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.stats) private var shownStats
+    @Environment(\.clock) private var clock
     @State private var confirmingLeave = false
     /// Whether the header card has scrolled out of view, when the bar takes the club's name.
     @State private var headerGone = false
@@ -17,8 +19,8 @@ struct ClubPage: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
             if let club = state.view {
-                if state.tab == .Feed {
-                    feedPage(club)
+                if state.tab != .About {
+                    listPage(club)
                 } else {
                     page(club)
                 }
@@ -49,55 +51,32 @@ struct ClubPage: View {
         return headerGone ? name : ""
     }
 
-    /// Feed: a list of the members' activities under the folded header, the picker pinned under the bar; on a wide window the full
-    /// identity stays in a 400-point pane beside it, as on About.
+    /// Feed and Stats: a list under the folded header, the picker pinned under the bar; on a wide window the full identity stays in a
+    /// 400-point pane beside it, as on About.
     @ViewBuilder
-    private func feedPage(_ club: ClubView) -> some View {
+    private func listPage(_ club: ClubView) -> some View {
         if sizeClass == .regular {
             HStack(alignment: .top, spacing: 8) {
                 ScrollView { identity(club).padding(16) }.frame(width: 400)
-                feedList(compact: false).frame(maxWidth: 640)
+                tabList(compact: false).frame(maxWidth: 640)
             }
             .frame(maxWidth: .infinity)
             .background(Color(.systemGroupedBackground))
         } else {
-            feedList(compact: true)
+            tabList(compact: true)
         }
     }
 
-    private func feedList(compact: Bool) -> some View {
-        PagedList(
-            // The identity row and the picker stay over a first load or failure, so About is always one tap away.
-            state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value }, keepsTop: true,
-            retry: { send(ClubEvent.RetryFeed.shared) }, loadMore: { send(ClubEvent.LoadMoreFeed.shared) }
-        ) {
-            if compact {
-                compactHeader.listStatusRow()
-                tabPicker
-                    .onScrollVisibilityChange(threshold: 0.99) { visible in pickerGone = !visible }
-                    .listStatusRow()
-                if state.action != .Member {
-                    mainAction.listStatusRow()
-                }
-                if let error = state.error {
-                    ErrorMessage(error, layout: .row).listStatusRow()
-                }
-                if let note = state.accessNote {
-                    Text(note).font(.footnote).foregroundStyle(.secondary).listStatusRow()
-                }
-            } else if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
+    /// The shown view's list, with the picker pinned under the bar beside the identity pane, or once its own row has scrolled away.
+    @ViewBuilder
+    private func tabList(compact: Bool) -> some View {
+        Group {
+            if state.tab == .Stats {
+                statsList(compact: compact)
+            } else {
+                feedList(compact: compact)
             }
-        } row: { activity in
-            ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
-                send(ClubEvent.Activity(event: $0))
-            }
-        } after: {
-            EmptyView()
-        } empty: {
-            EmptyMessage(ClubPageTexts.shared.feedEmpty)
         }
-        .cardSpacing()
         // Beside the identity pane the picker heads the list; folded, it follows the identity row and a copy pins under the bar once it
         // scrolls away, over the list so nothing moves.
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -110,6 +89,47 @@ struct ClubPage: View {
                 pinnedPicker
             }
         }
+    }
+
+    /// The rows over either list: folded, the identity row, the picker, the main action, what failed and the access note.
+    @ViewBuilder
+    private func topRows(compact: Bool) -> some View {
+        if compact {
+            compactHeader.listStatusRow()
+            tabPicker
+                .onScrollVisibilityChange(threshold: 0.99) { visible in pickerGone = !visible }
+                .listStatusRow()
+            if state.action != .Member {
+                mainAction.listStatusRow()
+            }
+            if let error = state.error {
+                ErrorMessage(error, layout: .row).listStatusRow()
+            }
+            if let note = state.accessNote {
+                Text(note).font(.footnote).foregroundStyle(.secondary).listStatusRow()
+            }
+        } else if let error = state.error {
+            ErrorMessage(error, layout: .row).listStatusRow()
+        }
+    }
+
+    private func feedList(compact: Bool) -> some View {
+        PagedList(
+            // The identity row and the picker stay over a first load or failure, so About is always one tap away.
+            state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value }, keepsTop: true,
+            retry: { send(ClubEvent.RetryFeed.shared) }, loadMore: { send(ClubEvent.LoadMoreFeed.shared) }
+        ) {
+            topRows(compact: compact)
+        } row: { activity in
+            ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
+                send(ClubEvent.Activity(event: $0))
+            }
+        } after: {
+            EmptyView()
+        } empty: {
+            EmptyMessage(ClubPageTexts.shared.feedEmpty)
+        }
+        .cardSpacing()
     }
 
     private var pinnedPicker: some View {
@@ -143,12 +163,12 @@ struct ClubPage: View {
         .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
     }
 
-    /// The Feed and About choice, a segmented picker as the profile's; none when Feed isn't offered.
+    /// The Feed, Stats and About choice, a segmented picker as the profile's; none when Feed isn't offered.
     @ViewBuilder
     private var tabPicker: some View {
         if state.canReadFeed {
             Picker(selection: Binding(get: { state.tab }, set: { send(ClubEvent.SelectTab(tab: $0)) })) {
-                ForEach([ClubTab.Feed, ClubTab.About], id: \.self) { tab in
+                ForEach([ClubTab.Feed, ClubTab.Stats, ClubTab.About], id: \.self) { tab in
                     Text(ClubPageTexts.shared.tab(tab: tab)).tag(tab)
                 }
             } label: {
@@ -298,6 +318,12 @@ struct ClubPage: View {
                         Text(ClubPageTexts.shared.showMineHere)
                     }
                 }
+                // Whether this club's stats list the member, saved at once (clubs/club-stats).
+                if let listed = state.listedHere {
+                    Toggle(isOn: Binding(get: { listed }, set: { send(ClubEvent.SetListedHere(listed: $0)) })) {
+                        Text(ClubStatsTexts.shared.listMeHere)
+                    }
+                }
                 Button(role: .destructive) {
                     confirmingLeave = true
                 } label: {
@@ -379,6 +405,129 @@ struct ClubPage: View {
     }
 }
 
+// The club's Stats (clubs/club-stats, design D9): the sport, period and ranking menus, the totals card, and the leaderboard as one
+// card of rows with the viewer's own place under it, as the shared view lays them out. What it says is Kotlin's (`ClubStatsTexts`).
+extension ClubPage {
+    /// The board under the stats once the club has counted an activity; before that, the stats' first load or why the view is empty.
+    @ViewBuilder
+    fileprivate func statsList(compact: Bool) -> some View {
+        if let content = state.statsContent, content.everCounted {
+            PagedList(
+                state.board, of: ClubLeaderEntry.self, errorKind: .LoadClubLeaderboard, id: { $0.actor.did.value }, keepsTop: true,
+                sections: { [PagedSection(id: "board", title: Text(ClubStatsTexts.shared.leaderboard), items: $0)] },
+                retry: { send(ClubEvent.RetryBoard.shared) }, loadMore: { send(ClubEvent.LoadMoreBoard.shared) }
+            ) {
+                topRows(compact: compact)
+                statsHead(content)
+            } row: { entry in
+                boardRow(entry, sport: content.sport)
+            } after: {
+                boardFoot
+            } empty: {
+                EmptyMessage(ClubStatsTexts.shared.empty(period: state.statsPeriod))
+            }
+            .cardSpacing()
+        } else {
+            List {
+                topRows(compact: compact)
+                statsStatus
+            }
+            .listStyle(.insetGrouped)
+        }
+    }
+
+    /// Until the stats first load, their progress or failure; loaded with nothing ever counted, the line saying so.
+    @ViewBuilder
+    private var statsStatus: some View {
+        let retry = { send(ClubEvent.RetryStats.shared) }
+        switch ContentShown.Companion.shared.of(state: state.stats, errorKind: .LoadClubStats).sealedType() {
+        case .progress:
+            FirstLoadStatus(error: nil, inList: true, retry: retry)
+        case .failure(let failure):
+            FirstLoadStatus(error: failure.value.error, inList: true, retry: retry)
+        case .content:
+            RefreshStatusView(state: state.stats, errorKind: .LoadClubStats, retry: retry).listStatusRow()
+            EmptyMessage(ClubStatsTexts.shared.never).listStatusRow()
+        }
+    }
+
+    /// The menus in a row that wraps, then the totals card: the period and its days, the sport's figures, and who counted.
+    @ViewBuilder
+    private func statsHead(_ content: ClubStatsContent) -> some View {
+        RefreshStatusView(state: state.stats, errorKind: .LoadClubStats) { send(ClubEvent.RetryStats.shared) }.listStatusRow()
+        BoardFilters {
+            EmptyView()
+        } menus: {
+            let choices = state.statsChoices.elements(as: BoardChoice.self)
+            ForEach(choices.indices, id: \.self) { index in
+                BoardMenu(choices[index]) { send(statsEvent(index, $0)) }
+            }
+        }
+        Section {
+            let figures = ClubStatsTexts.shared.figures(total: content.total, sport: content.sport, units: shownStats.units)
+                .elements(as: ClubFigure.self)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(
+                    ClubStatsTexts.shared.spanAt(
+                        period: state.statsPeriod, epochSeconds: Int64(clock.date.timeIntervalSince1970), zone: clock.zone.identifier)
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(figures.indices, id: \.self) { index in
+                        StatBlock(value: Text(figures[index].value), label: Text(figures[index].label), alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                Text(ClubStatsTexts.shared.summary(total: content.total)).font(.footnote).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    /// The chip at `index` (sport, period, then ranking) choosing `value`.
+    private func statsEvent(_ index: Int, _ value: String?) -> any ClubEvent {
+        switch index {
+        case 0: ClubEvent.SelectStatsSport(sport: value)
+        case 1: ClubEvent.SelectStatsPeriod(period: value)
+        default: ClubEvent.SelectRankBy(rankBy: value)
+        }
+    }
+
+    private func boardRow(_ entry: ClubLeaderEntry, sport: String) -> some View {
+        let texts = ClubStatsTexts.shared
+        return RankRow(
+            rank: texts.rank(entry: entry), accented: texts.isPodium(entry: entry), athlete: entry.actor,
+            detail: texts.entryDetail(entry: entry, sport: sport, rankBy: state.rankBy, units: shownStats.units),
+            value: AppStrings.string(texts.entryValue(entry: entry, rankBy: state.rankBy, units: shownStats.units)),
+            own: state.isOwn(entry: entry), opens: { send(ClubEvent.OpenMember(did: entry.actor.did.value)) })
+    }
+
+    /// Under the board: the viewer's own row while it isn't among the rows loaded, or that they aren't listed (with List me when it
+    /// can), then what counts.
+    @ViewBuilder
+    private var boardFoot: some View {
+        if let own = state.pinnedOwnEntry, let sport = state.statsSport {
+            Section {
+                boardRow(own, sport: sport)
+            } header: {
+                Text(.leaderboardYourPlace)
+            }
+        }
+        if state.notListed {
+            HStack {
+                Text(ClubStatsTexts.shared.notListed).foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                if state.canListHere {
+                    AppTextButton(ClubStatsTexts.shared.listMe) { send(ClubEvent.SetListedHere(listed: true)) }
+                }
+            }
+            .listStatusRow()
+        }
+        Text(ClubStatsTexts.shared.footer(member: state.isMember)).font(.footnote).foregroundStyle(.secondary).listStatusRow()
+    }
+}
+
 #if DEBUG
     #Preview("Club") {
         SamplePages(Samples.club) { state in NavigationStack { ClubPage(state: state) } }
@@ -387,6 +536,13 @@ struct ClubPage: View {
     #Preview("Feed") {
         SamplePages(Samples.clubFeed) { state in NavigationStack { ClubPage(state: state) } }
             .environment(\.clock, Samples.clock)
+    }
+
+    #Preview("Stats") {
+        SamplePages(Samples.clubStats.merging(Samples.clubBoard) { a, _ in a }.merging(Samples.clubStatsVariants) { a, _ in a }) { state in
+            NavigationStack { ClubPage(state: state) }
+        }
+        .environment(\.clock, Samples.clock)
     }
 
     #Preview("Limited and private") {
