@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
-# The atproto Spaces alpha PDS, patched for the local stack.
+# The atproto PDS with Spaces (the Spaces beta), patched for the local stack.
 #
-# Image: ghcr.io/bluesky-social/atproto:pds-spaces-alpha, built 2026-11-24 (atproto 1f510f8e on permissioned-data-alpha,
-# the 0.0.0-spaces-alpha-20261124235736 release). It speaks only `at:space/` space URIs, and migrates its own databases on start
-# (account manager 013, actor stores 010 and 011 when first opened). Pinned by digest because the alpha ships breaking changes
-# under the same tag; bump deliberately and re-run docker/scripts/spaces-smoke.sh. It is amd64-only, so compose runs it with
-# `platform: linux/amd64` (Rosetta on Apple Silicon).
-# From the Nov 12 alpha it's built from the monorepo's root Dockerfile like the pds distribution image: the server runs from
-# /app/services/pds, and packages live under its node_modules/.pnpm.
+# Image: ghcr.io/bluesky-social/pds 0.4.600, built 2026-11-30 from bluesky-social/pds f3ce8887 on @atproto/pds 0.6.0, the first
+# release with spaces in atproto main (bluesky-social/atproto#6031). It's the ordinary PDS distribution, so its CHANGELOG
+# (packages/pds/CHANGELOG.md) is where spaces changes are announced now; there are no alpha migration guides any more. Multi-arch
+# (amd64 and arm64), Alpine, runs as root from /app, with @atproto/pds at /app/node_modules/@atproto/pds and every package under
+# /app/node_modules/.pnpm. Its databases don't migrate from the Spaces alpha's (upstream squashed those migrations), so a stack
+# made under the alpha image needs `scripts/dev.sh --reset`. Pinned by digest; bump deliberately and re-run
+# docker/scripts/spaces-smoke.sh and syncer-smoke.sh.
 #
 # The OAuth sign-in page sets its CSRF cookie with `Secure` and its JS echoes the cookie back as a
 # header. The local PDS serves plain http://localhost:2583: Chrome treats localhost as a secure
@@ -16,9 +16,7 @@
 # cookies were never Secure. Upstream notes the CSRF cookie is redundant with SameSite sessions.
 # The find must match exactly one file, and the grep fails the build if the line has drifted.
 
-FROM ghcr.io/bluesky-social/atproto:pds-spaces-alpha@sha256:7edcfdfe1c6e2638de00b1d718d8702bce321389595711aab9f8008b3e269350
-# The image runs as `node`, which can't write under /app; patch as root, then drop back.
-USER root
+FROM ghcr.io/bluesky-social/pds:0.4.600@sha256:56a265473c54e76aa69902f73a6ec6eb44d90b49a40526a725bcf69ec3e22f93
 # The one pipe counts the find's lines inside a substitution, whose status the test after it doesn't use.
 # hadolint ignore=DL4006
 RUN set -e; \
@@ -26,6 +24,5 @@ RUN set -e; \
     if [ "$(printf '%s' "$f" | grep -c .)" -ne 1 ]; then echo "expected exactly one oauth-provider csrf.js, found: '$f'" >&2; exit 1; fi; \
     sed -i 's/^    secure: true,$/    secure: false, \/\/ local stack: WebKit drops Secure cookies on http:\/\/localhost/' "$f"; \
     grep -q 'secure: false, // local stack' "$f"
-# PDS_DATA_DIRECTORY. A new named volume copies this directory's ownership, so `node` can write its SQLite files and blobs.
-RUN mkdir -p /pds && chown node:node /pds
-USER node
+# PDS_DATA_DIRECTORY, so a new named volume starts from an existing directory.
+RUN mkdir -p /pds
