@@ -3,12 +3,12 @@ package io.github.solcott.activitytracker.appview.places
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
+import io.github.solcott.activitytracker.location.toE7
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
-import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
@@ -80,10 +80,7 @@ class PhotonPlaceSearch(private val http: HttpClient, baseUrl: String, private v
 
     private fun JsonArray.numbers(): List<Double> = mapNotNull { runCatching { it.jsonPrimitive.double }.getOrNull() }
 
-    private fun Double.toE7(): Int = (this * E7).roundToInt()
-
     private companion object {
-        const val E7 = 1e7
         const val EXTENT_SIZE = 4
         const val WEST = 0
         const val NORTH = 1
