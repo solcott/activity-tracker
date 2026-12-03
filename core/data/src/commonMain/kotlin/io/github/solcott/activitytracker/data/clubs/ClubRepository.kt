@@ -10,10 +10,13 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.atproto.space.OwnSpaces
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
+import io.github.solcott.activitytracker.atproto.xrpc.CursorPage
 import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.atproto.xrpc.collectPages
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -66,7 +69,6 @@ import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy as GroupPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
 import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth
-import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
@@ -472,13 +474,9 @@ class ClubRepository(
     /** Every pending join request, read live from the host: the AppView never stores them. */
     suspend fun joinRequests(club: Did): List<JoinRequest> =
         sessions.call(club) { client ->
-            buildList {
-                var cursor: String? = null
-                do {
-                    val page = client.query(ListJoinRequests.method, ListJoinRequests.Params(ListJoinRequests.MAX_LIMIT, cursor))
-                    addAll(page.requests)
-                    cursor = page.cursor?.takeIf { page.requests.isNotEmpty() }
-                } while (cursor != null)
+            collectPages { cursor ->
+                val page = client.query(ListJoinRequests.method, ListJoinRequests.Params(ListJoinRequests.MAX_LIMIT, cursor))
+                CursorPage(page.requests, page.cursor)
             }
         }
 
@@ -782,11 +780,7 @@ class ClubRepository(
                     ),
                 publicRead = draft.metaPublic.takeIf { it },
             )
-        try {
-            sessions.call(club) { it.procedure(Space.CreateSpace.method, Space.CreateSpace.Input(Nsid.SPACE_CLUB, SELF, policyOf(policy))) }
-        } catch (e: XrpcException) {
-            if (e.error != SpaceErrors.SPACE_ALREADY_EXISTS) throw e
-        }
+        asClub(club) { it.createSpace(Nsid.SPACE_CLUB, SELF, policyOf(policy)) }
     }
 
     /** Shows the members space to anyone or to its roles only, keeping every grant the host or an owner gave it. */
@@ -830,37 +824,34 @@ class ClubRepository(
     @Suppress("LongParameterList") // A space record's address, and its value with how to write it.
     private suspend fun <T> putAsClub(club: Did, space: SpaceUri, collection: String, rkey: String, serializer: KSerializer<T>, value: T) {
         val record = AtJson.encodeToJsonElement(serializer, value)
-        sessions.call(club) { it.procedure(Space.PutRecord.method, Space.PutRecord.Input(space, club, collection, rkey, record)) }
+        asClub(club) { it.putRecord(space, collection, rkey, record) }
     }
 
     /** [club]'s own `self` record in [collection] of [space], read through its session; null when there is none. */
     private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
-        val record =
-            try {
-                sessions.call(club) { it.query(Space.GetRecord.method, Space.GetRecord.Params(space, club, collection, SELF)) }
-            } catch (e: XrpcException) {
-                if (e.error != SpaceErrors.RECORD_NOT_FOUND) throw e
-                return null
-            }
+        val record = asClub(club) { it.getRecord(space, collection, SELF) } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)
     }
 
     /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
     private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) {
-        sessions.call(club) { xrpc ->
-            val current = xrpc.query(Space.GetSpace.method, Space.GetSpace.Params(space)).policy
+        asClub(club) { spaces ->
+            val current = spaces.getSpace(space)?.policy
             val json = (current as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
             val updated = buildJsonObject {
                 json.forEach { (key, value) -> if (key != PUBLIC_READ) put(key, value) }
                 if (public) put(PUBLIC_READ, true)
             }
-            xrpc.procedure(Space.UpdateSpace.method, Space.UpdateSpace.Input(space, SpacePolicy.Unknown(updated)))
+            spaces.updateSpace(space, SpacePolicy.Unknown(updated))
         }
     }
 
     private suspend fun deleteAsClub(club: Did, space: SpaceUri, collection: String, rkey: String) {
-        sessions.call(club) { it.procedure(Space.DeleteRecord.method, Space.DeleteRecord.Input(space, club, collection, rkey)) }
+        asClub(club) { it.deleteRecord(space, collection, rkey) }
     }
+
+    /** Runs [block] with [club]'s own spaces and records, through its session ([GroupSessions.call]). */
+    private suspend fun <T> asClub(club: Did, block: suspend (OwnSpaces) -> T): T = sessions.call(club) { block(OwnSpaces(club, it)) }
 
     /** Runs [call] at [club]'s host as the athlete, with their PDS's service auth for the host, minted per method. */
     private suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {
