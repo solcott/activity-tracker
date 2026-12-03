@@ -139,7 +139,7 @@ class ActivityStreamsSerializationTest {
         val tokens = ActivityStreamData.INT_CHANNELS.map { it.token }
         assertEquals(tokens.distinct(), tokens)
         val full = ActivityStreamData.INT_CHANNELS.fold(ActivityStreamData(time = listOf(0))) { d, c -> c.with(d, listOf(1)) }
-        assertTrue(ActivityStreamData.INT_CHANNELS.all { it.get(full) == listOf(1) })
+        assertTrue(ActivityStreamData.INT_CHANNELS.all { it.read(full) == listOf(1) })
         assertTrue(full.channels.size <= ActivityStreamsRecord.MAX_CHANNELS)
         val json = AtJson.encodeToJsonElement(ActivityStreamData.serializer(), full).jsonObject
         assertEquals(tokens.toSet() + "time", json.keys, "each token is its field's JSON name")

@@ -173,7 +173,7 @@ internal object CombinedSummary {
 
     /** [token]'s samples as one value per second recorded, so irregular sampling doesn't skew an average. */
     private fun channel(data: ActivityStreamData, token: String): List<Int>? =
-        ActivityStreamData.INT_CHANNELS.first { it.token == token }.get(data)?.let { StreamAnalytics.perSecond(data.time, it) }
+        ActivityStreamData.INT_CHANNELS.first { it.token == token }.read(data)?.let { StreamAnalytics.perSecond(data.time, it) }
 
     /** Average cadence while pedalling or stepping: devices leave out the zeros of coasting and standing. */
     private fun cadence(streams: ActivityStreamData?): Int? =
