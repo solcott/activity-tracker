@@ -273,6 +273,9 @@ object Nsid {
 
     /** group-host's own check that an address under its handle domain is free for a new group (`atgrp.CheckAddress`). */
     const val ATGRP_CHECK_ADDRESS = "org.atgrp.internal.checkAddress"
+
+    /** group-host's own (0.10.0): redeem an invite code to become one of the founders it starts groups for (`atgrp.RedeemInviteCode`). */
+    const val ATGRP_REDEEM_INVITE_CODE = "org.atgrp.internal.redeemInviteCode"
     const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
     const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
     const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"

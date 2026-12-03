@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.DeclarationRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InviteRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.RedeemInviteCode
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
@@ -101,5 +102,15 @@ class AtgrpSerializationTest {
             )
         assertEquals(RequestJoin.Status.ADMITTED, output.status)
         assertEquals(uri, output.membership?.uri)
+    }
+
+    @Test
+    fun redeemingAnInviteCodeSendsOnlyTheCode() {
+        // group-host 0.10.0's redeemInviteCode: the host admits the caller as a founder and answers an empty object.
+        assertEquals(
+            """{"code":"clubs-example-com-k3j9x-a8q2m"}""",
+            AtJson.encodeToString(RedeemInviteCode.Input.serializer(), RedeemInviteCode.Input("clubs-example-com-k3j9x-a8q2m")),
+        )
+        assertEquals("org.atgrp.internal.redeemInviteCode", RedeemInviteCode.method.nsid)
     }
 }
