@@ -50,6 +50,7 @@ enum AppIcon: CaseIterable {
     case photos
     case ride
     case people
+    case mutuals
     case filter
     case crown
     case repost
@@ -110,6 +111,7 @@ enum AppIcon: CaseIterable {
         case .photos: "photo.on.rectangle"
         case .ride: "bicycle"
         case .people: "person.2.fill"
+        case .mutuals: "person.line.dotted.person.fill"
         case .filter: "line.3.horizontal.decrease.circle"
         case .crown: "crown.fill"
         case .repost: "arrow.2.squarepath"

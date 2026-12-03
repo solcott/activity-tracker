@@ -103,8 +103,13 @@ enum class AppIcon(
     Photos(MaterialIcons.PhotoLibrary, "photo.on.rectangle"),
     /** Photos from the athlete's own rides. */
     Ride(MaterialIcons.DirectionsBike, "bicycle"),
-    /** What riders chose together, such as a trail detail they agreed on. */
+    /** What riders chose together, such as a trail detail they agreed on, and a detail only followers may see. */
     People(MaterialIcons.People, "person.2.fill"),
+    /**
+     * A detail only mutuals may see: two people trading arrows, drawn here; SF Symbols has no such glyph, so iOS links the two people
+     * instead.
+     */
+    Mutuals(MaterialIcons.Mutuals, "person.line.dotted.person.fill"),
     /** A list's filters, filled while any narrows it. */
     Filter(
         MaterialIcons.FilterList,

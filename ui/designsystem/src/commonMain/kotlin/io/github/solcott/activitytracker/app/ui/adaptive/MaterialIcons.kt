@@ -372,6 +372,24 @@ internal object MaterialIcons {
             )
         }
 
+    /** Two people trading arrows on Material's 24-unit grid, for a detail only mutuals may see; Material has no such icon. */
+    val Mutuals: ImageVector =
+        materialIcon("Filled.Mutuals") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M4.5,5.5a2.5,2.5 0,1 0,0 5a2.5,2.5 0,1 0,0 -5z" +
+                            "M0.5,19v-1.5c0,-2 2.5,-3.5 4,-3.5s4,1.5 4,3.5V19z" +
+                            "M19.5,5.5a2.5,2.5 0,1 0,0 5a2.5,2.5 0,1 0,0 -5z" +
+                            "M15.5,19v-1.5c0,-2 2.5,-3.5 4,-3.5s4,1.5 4,3.5V19z" +
+                            "M9.5,7H12.5V5.75L14.5,7.5L12.5,9.25V8H9.5z" +
+                            "M14.5,11H11.5V9.75L9.5,11.5L11.5,13.25V12H14.5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     /** People outlined (Material's PeopleOutline), the Clubs tab. */
     val PeopleOutline: ImageVector =
         materialIcon("Outlined.PeopleOutline") {
