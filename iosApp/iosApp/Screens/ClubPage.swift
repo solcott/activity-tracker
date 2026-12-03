@@ -3,14 +3,16 @@ import SwiftUI
 /// A club's page (clubs/club-page, clubs/club-feed), drawn from the states `ClubPresenter` publishes, as the shared page lays it out
 /// (design D9). About: its cover and home-area mosaic, then its avatar, name, sports and place, member count with faces and how to join,
 /// then About, Rules and Members as cards. Feed, where members land: the header folded into one identity row, the Feed and About picker
-/// pinned under the bar, and the members' activities the viewer may see as native cards a page at a time. A club the AppView reads only
-/// in part says so. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`, `ClubState.accessNote`).
+/// under it (pinning under the bar once scrolled away), and the members' activities the viewer may see as native cards a page at a
+/// time. A club the AppView reads only in part says so. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
     let state: ClubState
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var confirmingLeave = false
     /// Whether the header card has scrolled out of view, when the bar takes the club's name.
     @State private var headerGone = false
+    /// Whether Feed's own Feed and About row has scrolled away, when a copy pins under the bar.
+    @State private var pickerGone = false
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
@@ -65,11 +67,15 @@ struct ClubPage: View {
 
     private func feedList(compact: Bool) -> some View {
         PagedList(
-            state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value },
+            // The identity row and the picker stay over a first load or failure, so About is always one tap away.
+            state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value }, keepsTop: true,
             retry: { send(ClubEvent.RetryFeed.shared) }, loadMore: { send(ClubEvent.LoadMoreFeed.shared) }
         ) {
             if compact {
                 compactHeader.listStatusRow()
+                tabPicker
+                    .onScrollVisibilityChange(threshold: 0.99) { visible in pickerGone = !visible }
+                    .listStatusRow()
                 if state.action != .Member {
                     mainAction.listStatusRow()
                 }
@@ -92,13 +98,26 @@ struct ClubPage: View {
             EmptyMessage(ClubPageTexts.shared.feedEmpty)
         }
         .cardSpacing()
-        // Pinned under the bar while the feed scrolls.
+        // Beside the identity pane the picker heads the list; folded, it follows the identity row and a copy pins under the bar once it
+        // scrolls away, over the list so nothing moves.
         .safeAreaInset(edge: .top, spacing: 0) {
-            tabPicker
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(.bar)
+            if !compact {
+                pinnedPicker
+            }
         }
+        .overlay(alignment: .top) {
+            if compact && pickerGone {
+                pinnedPicker
+            }
+        }
+    }
+
+    private var pinnedPicker: some View {
+        tabPicker
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
     }
 
     /// The header folded for Feed: the avatar, the name and the place with the member count on one row, the Member menu at its end.
@@ -113,8 +132,8 @@ struct ClubPage: View {
                     }
                 }
                 // The name and its line take the room first; the menu stays one compact line at the trailing edge.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
-                Spacer(minLength: 0)
                 if state.action == .Member {
                     mainAction.controlSize(.small).fixedSize()
                 }
@@ -285,12 +304,11 @@ struct ClubPage: View {
                     Text(.clubLeave)
                 }
             } label: {
-                Label {
+                // The title then a small chevron, as the shared menu button reads, so the folded identity row keeps its room.
+                HStack(spacing: 4) {
                     Text(.clubMember)
-                } icon: {
-                    Image(.chevronDown)
+                    Image(.chevronDown).imageScale(.small).accessibilityHidden(true)
                 }
-                .labelStyle(.titleAndIcon)
             }
             .buttonStyle(.bordered)
             .disabled(busy)

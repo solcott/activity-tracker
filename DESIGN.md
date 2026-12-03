@@ -422,7 +422,7 @@ An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-u
 
 ### A page's views
 A page holding two views of one thing (a profile's Activities and Posts, a club's Feed and About) switches them with a segmented control on every platform (`AppSegmentedControl`; iOS a segmented `Picker`), never underline tabs.
-- **On a list view** (a club's Feed) the header folds into one identity row: a 40px avatar, the name over its place and member count, and the main action trailing. The control pins under the bar as the cards scroll, on the page's background (iOS: the bar material in a top `safeAreaInset`).
+- **On a list view** (a club's Feed) the header folds into one identity row: a 40px avatar, the name over its place and member count, and the main action trailing. The control follows that row and pins under the bar once the cards scroll it away, on the page's background (iOS: a copy in the bar material over the list's top, so nothing moves).
 - **On a reading view** (a club's About) the full header stays, mosaic and all, with the control under it.
 - **In a wide window** the identity sits in the side pane and the control heads the content pane.
 - A viewer who can see only one view gets no control: a club's non-member sees About alone.
