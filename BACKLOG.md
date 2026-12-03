@@ -30,10 +30,10 @@ Non-public profile details live in each athlete's `app.activitytracker.space.ath
 
 The activity detail screen shows the route on a MapLibre map (`ActivityMap`) on Android, iOS and desktop. Web still draws the Canvas `RoutePreview`. What's left:
 
-- **Web map (blocked upstream).** MapLibre Compose 0.19.0 has no wasmJs target, only Kotlin/JS. Adding one is [maplibre/maplibre-compose#209](https://github.com/maplibre/maplibre-compose/issues/209), labelled `blocked-upstream`: it needs Compose Multiplatform 1.13, which has the API for compositing a WebGL map into Compose UI. That works in CMP 1.13 prereleases (maplibre-compose PR #1081). Once a MapLibre Compose release ships wasmJs, and we're on CMP 1.13:
+- **Web map (unblocked on compose-1.13).** MapLibre Compose 0.21.0 publishes wasmJs, drawing through Compose 1.13's `WebGLRenderTarget`; it needs CMP 1.13, so it lands with that move. Then:
   - Move `libs.maplibre.compose` from `nonWebMain` to `commonMain` in `composeApp`.
   - Merge `ActivityMap.nonWeb.kt` into `commonMain` and delete the wasmJs actual.
-  - Follow the release's web setup steps in `:webApp` (e.g. `installMapLibreCompose()` before `ComposeViewport`).
+  - Follow the release's web setup steps in `:webApp` (`installMaplibreCompose()` before the first map; no npm package).
 - **Renderer notes.** Every MapLibre Compose target is still alpha or beta, so MapLibre's API stays inside `ActivityMap`. Keep `RoutePreview` as the fallback. The track is a GeoJSON line layer, so it can later be coloured by speed, HR or elevation. The map's pan and zoom stay off inside the detail list; tapping it (or its expand button) opens `RouteMapScreen`, the full-screen map that pans and zooms (`feed/route-map-viewer`).
 - **Android renderer: Vulkan.** Android uses `maplibre-compose-runtime-vulkan-android` (`android-maplibre-vulkan`). It was tested on:
   - the arm64 emulator (SwiftShader), in debug

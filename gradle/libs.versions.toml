@@ -21,7 +21,7 @@ pmd = "7.30.0"
 cpd = "3.5"
 
 #noinspection UnusedVersionCatalogEntry
-android-compileSdk = "37.1"
+android-compileSdk = "37.2"
 
 #noinspection UnusedVersionCatalogEntry
 android-minSdk = "29"
@@ -62,7 +62,7 @@ kotlinRetry = "2.0.2"
 # Unicode normalization on every target, for stripping diacritics in search (data/text/Diacritics.kt).
 normalize = "1.4.0"
 kmpZlib = "2.1.0"
-maplibreCompose = "0.20.0"
+maplibreCompose = "0.21.0"
 filekit = "0.17.1"
 # ZoomImage: pinch, double-tap, wheel and keyboard zoom for Coil images on every client target (the media gallery).
 zoomimage = "1.7.0"

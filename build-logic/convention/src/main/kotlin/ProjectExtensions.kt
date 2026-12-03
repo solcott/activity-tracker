@@ -15,8 +15,8 @@ internal val Project.libs: VersionCatalog
 internal fun VersionCatalog.version(alias: String): String = findVersion(alias).get().requiredVersion
 
 /**
- * Sets the catalog's `android-compileSdk`, which may name a minor release (`37.1`: Compose 1.13's libraries need it), so it can't be read
- * as a whole number.
+ * Sets the catalog's `android-compileSdk`, which may name a minor release (`37.2`: MapLibre Compose 0.21 needs it), so it can't be read as
+ * a whole number.
  */
 internal fun CompileSdkSpec.fromCatalog(project: Project) {
     val (major, minor) = project.libs.version("android-compileSdk").split('.').map(String::toInt).let { it[0] to it.getOrNull(1) }

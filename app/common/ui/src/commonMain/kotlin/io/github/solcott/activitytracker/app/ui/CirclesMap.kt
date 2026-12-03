@@ -31,8 +31,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * [circles] on a static map fitted to [bounds], each a dashed ink ring with its label at its centre (privacy zones, profile/privacy-zones).
- * Android and desktop draw it over MapLibre's tiles; previews, tests and the web draw [CirclesPreview] on a plain ground instead, since
- * MapLibre has no wasmJs target and inspection loads no tiles. [description] is what a screen reader calls the map.
+ * Android and desktop draw it over MapLibre's tiles; previews, tests and the web draw [CirclesPreview] on a plain ground instead, since the
+ * web doesn't use MapLibre yet and inspection loads no tiles. [description] is what a screen reader calls the map.
  */
 @Composable
 expect fun CirclesMap(

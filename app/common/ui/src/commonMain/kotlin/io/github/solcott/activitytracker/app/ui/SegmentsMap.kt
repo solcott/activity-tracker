@@ -13,8 +13,8 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 
 /**
- * Whether this platform draws [SegmentsMap]. MapLibre Compose has no wasmJs target yet (see [ActivityMap]), so the web leaves the map out
- * and browses segments by name only (segments/segment-browse).
+ * Whether this platform draws [SegmentsMap]. The web doesn't use MapLibre yet (see [ActivityMap]), so the web leaves the map out and
+ * browses segments by name only (segments/segment-browse).
  */
 expect val interactiveMapSupported: Boolean
 

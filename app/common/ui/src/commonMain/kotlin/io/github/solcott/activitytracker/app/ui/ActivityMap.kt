@@ -8,9 +8,9 @@ import io.github.solcott.activitytracker.app.RouteEnds
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * An activity's route on a map, framed to fit the whole track. Android and desktop use MapLibre; MapLibre Compose has no wasmJs target yet
- * (maplibre/maplibre-compose#209, waiting on Compose Multiplatform 1.13; see BACKLOG.md), so web falls back to [RoutePreview]. Keep
- * MapLibre's pre-1.0 API inside the nonWeb actual so its churn stays in one file.
+ * An activity's route on a map, framed to fit the whole track. Android and desktop use MapLibre; the web doesn't use MapLibre Compose's
+ * wasmJs target (from 0.21) yet (see BACKLOG.md), so it falls back to [RoutePreview]. Keep MapLibre's pre-1.0 API inside the nonWeb actual
+ * so its churn stays in one file.
  */
 /**
  * The route on a map, with its [RouteMarkers]; [gaps] are where the line breaks (`feed.activity#polylineGaps`), and [ends] where its start

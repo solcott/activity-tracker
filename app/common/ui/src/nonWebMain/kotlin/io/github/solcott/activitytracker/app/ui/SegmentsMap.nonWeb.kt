@@ -329,7 +329,7 @@ internal suspend fun MapState.zoomBy(steps: Double) {
 
 /** The box the map shows and its centre, in 1e-7 degrees; null while it has no viewport. */
 private fun MapState.viewportNow(): MapViewport? {
-    val bounds = getVisibleBounds() ?: return null
+    val bounds = viewport?.visibleBounds ?: return null
     val target = cameraPosition.center
     return MapViewport.ofDegrees(
         south = bounds.south,

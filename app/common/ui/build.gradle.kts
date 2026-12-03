@@ -29,7 +29,7 @@ kotlin {
         }
         // Activity-result launchers for the location permission request.
         androidMain.dependencies { implementation(libs.androidx.activity.compose) }
-        // MapLibre Compose has no wasmJs target yet (maplibre/maplibre-compose#209), so the web keeps the Canvas RoutePreview.
+        // MapLibre Compose has a wasmJs target from 0.21, but the web doesn't use it yet (BACKLOG.md), so it keeps the Canvas RoutePreview.
         nonWebMain.dependencies { implementation(libs.maplibre.compose) }
         jvmTest.dependencies { implementation(projects.appFixtures) }
     }
