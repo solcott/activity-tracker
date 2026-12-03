@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
@@ -23,7 +24,6 @@ import io.github.solcott.uistate.circuit.Paging
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.async
@@ -32,9 +32,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** How long typing must pause before a browse screen's name search runs, so each keystroke isn't a request. */
-val NAME_SEARCH_DEBOUNCE = 300.milliseconds
 
 /**
  * How long after opening a location may still arrive and move the map (segments/segment-browse), once browsing opened at the latest
@@ -226,10 +223,10 @@ fun <T> MapBrowse.areaContent(
 
 /**
  * A browse screen's name results for [query], while it isn't blank: a new query keeps the last results until it answers, a new
- * [MapBrowse.scope] or one of [keys] restarts them. The first page waits for typing to pause ([NAME_SEARCH_DEBOUNCE]) and then reads the
- * map's area and centre ([MapBrowse.nameViewport]), so moving the map doesn't restart a search; later pages, whose cursor is an offset into
- * the first page's query, search the same. [load] gets the box searched ([MapBrowse.nameBox], null for everywhere), the viewport to order
- * by, and the cursor.
+ * [MapBrowse.scope] or one of [keys] restarts them. The first page waits for typing to pause ([SEARCH_DEBOUNCE]) and then reads the map's
+ * area and centre ([MapBrowse.nameViewport]), so moving the map doesn't restart a search; later pages, whose cursor is an offset into the
+ * first page's query, search the same. [load] gets the box searched ([MapBrowse.nameBox], null for everywhere), the viewport to order by,
+ * and the cursor.
  */
 @Composable
 fun <T, M> MapBrowse.nameResults(
@@ -243,7 +240,7 @@ fun <T, M> MapBrowse.nameResults(
         cursor ->
         flow {
             if (cursor == null) {
-                delay(NAME_SEARCH_DEBOUNCE)
+                delay(SEARCH_DEBOUNCE)
                 nameViewport = currentViewport
             }
             emit(load(nameBox(nameViewport), nameViewport, cursor))

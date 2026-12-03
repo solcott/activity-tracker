@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.produceRetainedState
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -16,12 +17,8 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.OnKeyChange
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
-
-/** How long typing must pause before a search runs. */
-internal val CLUB_SEARCH_DEBOUNCE = 300.milliseconds
 
 /**
  * Club search (clubs/club-search): by name, narrowed to one sport, and nearest first with Near me, which ranks from where the athlete's
@@ -46,7 +43,7 @@ fun ClubSearchPresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedR
             enabled = enabled,
         ) { cursor ->
             flow {
-                if (cursor == null && trimmed.isNotEmpty()) delay(CLUB_SEARCH_DEBOUNCE)
+                if (cursor == null && trimmed.isNotEmpty()) delay(SEARCH_DEBOUNCE)
                 emit(clubs.searchPage(trimmed, sport, near, cursor))
             }
         }

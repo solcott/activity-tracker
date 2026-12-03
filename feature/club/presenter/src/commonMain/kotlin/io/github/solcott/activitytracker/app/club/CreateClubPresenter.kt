@@ -10,6 +10,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.produceRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -38,9 +39,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.io.bytestring.ByteString
-
-/** How long typing in the place search must pause before it runs. */
-internal val PLACE_SEARCH_DEBOUNCE = 300.milliseconds
 
 /** How long the handle rests before the host is asked whether it's free. */
 internal val HANDLE_CHECK_DEBOUNCE = 400.milliseconds
@@ -117,7 +115,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             places = emptyList()
             return@LaunchedEffect
         }
-        delay(PLACE_SEARCH_DEBOUNCE)
+        delay(SEARCH_DEBOUNCE)
         searchingPlaces = true
         runSuspendCatching { clubs.searchPlaces(query) }
             .onSuccess {

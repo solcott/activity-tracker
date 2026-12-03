@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.rememberRowFollows
@@ -25,7 +26,6 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.OnKeyChange
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -35,9 +35,6 @@ private data class RecordKey(val did: Did)
 
 /** A recent search's removal, keyed by account apart from its write, so a remove isn't dropped while the write runs. */
 private data class RemoveKey(val did: Did)
-
-/** How long typing must pause before a search runs, so each keystroke isn't a request. */
-internal val SEARCH_DEBOUNCE = 300.milliseconds
 
 @CircuitInject(AthleteSearchScreen::class, SessionScope::class)
 @Composable
