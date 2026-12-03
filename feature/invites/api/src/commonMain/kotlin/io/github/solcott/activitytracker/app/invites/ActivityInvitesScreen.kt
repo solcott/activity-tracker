@@ -7,6 +7,7 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.people.PeopleSearch
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
 import io.github.solcott.activitytracker.app.shownName
@@ -32,6 +33,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 
 // Activity invites (feed/activity-invites): accepting one (its list is the Inbox's, graph/people-inbox), and the owner adding people to an
 // activity.
@@ -155,6 +157,10 @@ data class AddPeopleState(
     val busy: ImmutableSet<Did> = persistentSetOf(),
     /** Why adding or removing failed; loading failures are [content]'s. */
     val error: UiError? = null,
+    /** The search over the followers, owned by the presenter. */
+    val query: TextFieldState = textFieldStateOf(""),
+    /** [query]'s text as the presenter last read it, so a native view redraws as it's typed. */
+    val searched: String = "",
     val eventSink: (AddPeopleEvent) -> Unit = {},
 ) : CircuitUiState {
     val invitees: ImmutableList<InviteeView>
@@ -162,6 +168,14 @@ data class AddPeopleState(
 
     val followers: ImmutableList<ProfileViewBasic>
         get() = content.data.followers
+
+    /** The followers [searched] finds ([PeopleSearch.matches]): all of them while it's blank. */
+    val shownFollowers: ImmutableList<ProfileViewBasic>
+        get() = followers.filter { PeopleSearch.matches(it, searched) }.toImmutableList()
+
+    /** A search found none of the followers there are. */
+    val noMatch: Boolean
+        get() = followers.isNotEmpty() && shownFollowers.isEmpty()
 
     /** No one more can be added. */
     val full: Boolean
@@ -183,6 +197,9 @@ object AddPeopleTexts {
     /** Whether [invitee] joined or is still pending, a declined invite included. */
     fun status(invitee: InviteeView): AppText =
         AppText.named(if (invitee.status == InviteStatus.JOINED) "add_people_joined" else "add_people_pending")
+
+    /** When a search finds none of the followers: "No followers match “zed”". */
+    fun noMatch(searched: String): AppText = AppText.named("add_people_no_match", AppText.written(searched.trim()))
 
     /** [invitee]'s button: Remove from the group once joined, Cancel the invite before. */
     fun remove(invitee: InviteeView): AppText =

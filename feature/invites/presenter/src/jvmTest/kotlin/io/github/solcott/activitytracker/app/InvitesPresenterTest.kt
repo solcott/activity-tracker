@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.invites.AcceptInviteEvent
 import io.github.solcott.activitytracker.app.invites.AcceptInvitePresenter
@@ -20,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -96,6 +98,52 @@ class InvitesPresenterTest {
             added.eventSink(AddPeopleEvent.Remove(added.content.data.invitees.single()))
             val removed = awaitUntil { it.content.data.invitees.isEmpty() }
             assertEquals(listOf(Did("did:plc:carol")), removed.content.data.followers.map { it.did })
+        }
+    }
+
+    @Test
+    fun typingNarrowsTheFollowersByWordStarts() = runTest {
+        fixture.followers = listOf("did:plc:carol", "did:plc:dave", "did:plc:caroline")
+        val repos = fixture.repos()
+        val screen = AddPeopleScreen(ownRide.value)
+        presenterTestOf({ AddPeoplePresenter(screen, FakeNavigator(screen), repos.invites, repos.auth) }) {
+            val loaded = awaitUntil { it.followers.size == 3 }
+            assertEquals(3, loaded.shownFollowers.size, "a blank search shows everyone")
+            loaded.query.setTextAndPlaceCursorAtEnd("CAR")
+            val narrowed = awaitUntil { it.searched == "CAR" }
+            assertEquals(listOf(Did("did:plc:carol"), Did("did:plc:caroline")), narrowed.shownFollowers.map { it.did })
+            assertFalse(narrowed.noMatch)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSearchThatFindsNoOneSaysSo() = runTest {
+        fixture.followers = listOf("did:plc:carol")
+        val repos = fixture.repos()
+        val screen = AddPeopleScreen(ownRide.value)
+        presenterTestOf({ AddPeoplePresenter(screen, FakeNavigator(screen), repos.invites, repos.auth) }) {
+            awaitUntil { it.followers.size == 1 }.query.setTextAndPlaceCursorAtEnd("zed")
+            val none = awaitUntil { it.searched == "zed" }
+            assertTrue(none.shownFollowers.isEmpty())
+            assertTrue(none.noMatch)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun addingFromANarrowedListKeepsTheSearch() = runTest {
+        fixture.followers = listOf("did:plc:carol", "did:plc:caroline", "did:plc:dave")
+        val repos = fixture.repos()
+        val screen = AddPeopleScreen(ownRide.value)
+        presenterTestOf({ AddPeoplePresenter(screen, FakeNavigator(screen), repos.invites, repos.auth) }) {
+            awaitUntil { it.followers.size == 3 }.query.setTextAndPlaceCursorAtEnd("car")
+            awaitUntil { it.searched == "car" }.eventSink(AddPeopleEvent.Add(Did("did:plc:caroline")))
+            val added = awaitUntil { it.invitees.isNotEmpty() }
+            assertEquals(Did("did:plc:caroline"), added.invitees.single().invitee.did)
+            assertEquals("car", added.searched)
+            assertEquals(listOf(Did("did:plc:carol")), added.shownFollowers.map { it.did })
+            cancelAndIgnoreRemainingEvents()
         }
     }
 }

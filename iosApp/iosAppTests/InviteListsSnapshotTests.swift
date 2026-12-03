@@ -9,7 +9,7 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct InviteListsSnapshotTests {
     nonisolated private static let contentSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let peopleVariants = ["pending", "removing", "full", "noFollowers", "needsSignIn"]
+    nonisolated private static let peopleVariants = ["pending", "removing", "full", "noFollowers", "needsSignIn", "search", "noMatch"]
 
     @Test(arguments: contentSamples + peopleVariants)
     func addPeople(sample: String) throws {

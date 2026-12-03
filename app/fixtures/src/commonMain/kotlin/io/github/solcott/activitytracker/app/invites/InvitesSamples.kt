@@ -128,7 +128,24 @@ object AddPeopleSamples {
                     ),
                 "noFollowers" to AddPeopleState(content = ContentStates.loaded(content.copy(followers = persistentListOf()))),
                 "needsSignIn" to AddPeopleState(content = ContentStates.loaded(content), canInvite = false),
+                "search" to searching("car"),
+                "noMatch" to searching("zed"),
             )
+
+    /** Three followers searched for [typed]: "car" finds Carol and Caroline, "zed" no one. */
+    private fun searching(typed: String) =
+        AddPeopleState(
+            content =
+                ContentStates.loaded(
+                    content.copy(
+                        followers = persistentListOf(fakeProfileBasic(Fixed.CAROL), fakeProfileBasic(CAROLINE), fakeProfileBasic(DAVE)),
+                    ),
+                ),
+            query = textFieldStateOf(typed),
+            searched = typed,
+        )
+
+    private val CAROLINE = Did("did:plc:caroline")
 
     private val DAVE = Did("did:plc:dave")
 }

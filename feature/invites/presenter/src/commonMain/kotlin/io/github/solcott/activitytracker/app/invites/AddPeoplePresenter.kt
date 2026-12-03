@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.invites.People
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.toImmutableList
 
@@ -39,6 +40,7 @@ fun AddPeoplePresenter(
     var removed by rememberRetained { mutableStateOf(emptySet<Did>()) }
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
+    val query = rememberTextFieldState()
 
     val addedDids = added.map { it.invitee.did }.toSet()
     val invitees =
@@ -52,6 +54,9 @@ fun AddPeoplePresenter(
         canInvite = invites.canInvite,
         busy = flights.runningAmong(invited + followers.map { it.did }),
         error = error,
+        query = query,
+        // Read in composition, so typing publishes a new state for the native view.
+        searched = query.text.toString(),
     ) { event ->
         when (event) {
             AddPeopleEvent.Back -> {

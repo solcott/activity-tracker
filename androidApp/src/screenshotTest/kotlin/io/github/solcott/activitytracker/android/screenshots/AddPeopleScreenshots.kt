@@ -22,4 +22,4 @@ private fun AddPeopleStates(@PreviewParameter(AddPeopleStates::class) state: Add
     ScreenPreview { AddPeopleUi(state) }
 }
 
-class AddPeopleStates : OtherSamples<AddPeopleState>(AddPeopleSamples.all)
+class AddPeopleStates : OtherSamples<AddPeopleState>(AddPeopleSamples.all + AddPeopleSamples.variants)

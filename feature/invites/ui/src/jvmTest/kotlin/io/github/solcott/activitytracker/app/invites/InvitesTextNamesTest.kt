@@ -26,7 +26,7 @@ class InvitesTextNamesTest {
                 ) +
                 listOf(InviteStatus.PENDING, InviteStatus.JOINED).flatMap {
                     val invitee = fakeInvitee(status = it)
-                    listOf(AddPeopleTexts.status(invitee), AddPeopleTexts.remove(invitee))
+                    listOf(AddPeopleTexts.status(invitee), AddPeopleTexts.remove(invitee), AddPeopleTexts.noMatch("zed"))
                 }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
@@ -57,6 +58,34 @@ class InvitesUiTest {
             onNodeWithText("Add").performClick()
         }
         assertEquals(AddPeopleEvent.Add(state.content.data.followers[0].did), events.last())
+    }
+
+    @Test
+    fun typingSearchesTheFollowers() {
+        val state = AddPeopleSamples.all.getValue(SampleKind.LOADED)
+        show({ AddPeopleUi(state) }) {
+            onNodeWithText("Search your followers").performTextInput("car")
+            waitForIdle()
+        }
+        assertEquals("car", state.query.text.toString())
+    }
+
+    @Test
+    fun aSearchShowsOnlyWhoItFinds() =
+        show({ AddPeopleUi(AddPeopleSamples.variants.getValue("search")) }) {
+            onNodeWithText("On this activity").assertExists()
+            onNodeWithText("Dave", substring = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun aSearchThatFindsNoOneOffersToClearIt() {
+        val state = AddPeopleSamples.variants.getValue("noMatch")
+        show({ AddPeopleUi(state) }) {
+            onNodeWithText("No followers match “zed”").assertExists()
+            onNodeWithText("Clear search").performClick()
+            waitForIdle()
+        }
+        assertEquals("", state.query.text.toString())
     }
 
     @Test

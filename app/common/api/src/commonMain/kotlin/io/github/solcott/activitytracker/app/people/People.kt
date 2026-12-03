@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.data.text.searchKey
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
@@ -152,6 +153,35 @@ data class RowFollows(
 sealed interface RowFollowEvent {
     /** Follows [account], or unfollows them, or cancels the request, as the profile's button does. */
     data class Toggle(val account: ProfileViewBasic) : RowFollowEvent
+}
+
+/** Finding people in a list as a query is typed (feed/activity-invites' follower search). */
+object PeopleSearch {
+    /**
+     * Whether [profile] is found by [query], as a list of people narrows while it's typed: every word typed starts a word of their name or
+     * handle, ignoring case and accents. A blank query finds everyone.
+     */
+    fun matches(profile: ProfileViewBasic, query: String): Boolean {
+        val typed = wordsOf(query)
+        if (typed.isEmpty()) return true
+        val shown = wordsOf(listOfNotNull(profile.displayName, profile.handle.value).joinToString(" "))
+        return typed.all { word -> shown.any { it.startsWith(word) } }
+    }
+
+    private fun wordsOf(text: String): List<String> {
+        val words = mutableListOf<String>()
+        val word = StringBuilder()
+        for (c in searchKey(text)) {
+            if (c.isLetterOrDigit()) {
+                word.append(c)
+            } else if (word.isNotEmpty()) {
+                words += word.toString()
+                word.clear()
+            }
+        }
+        if (word.isNotEmpty()) words += word.toString()
+        return words
+    }
 }
 
 /** What a person row and a list of people say (graph/people-lists), for the shared and the native UI. */
