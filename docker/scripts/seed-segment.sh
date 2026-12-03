@@ -49,9 +49,9 @@ json_field() { sed -nE "s/.*\"$1\":\"([^\"]+)\".*/\1/p"; }
 
 session=$(curl -sSf -X POST "$pds/xrpc/com.atproto.server.createSession" -H 'Content-Type: application/json' \
   -d "{\"identifier\":\"$name.test\",\"password\":\"$TEST_ACCOUNT_PASSWORD\"}") || {
-  echo "FAIL createSession as $name.test" >&2
-  exit 1
-}
+    echo "FAIL createSession as $name.test" >&2
+    exit 1
+  }
 did=$(json_field did <<<"$session")
 token=$(json_field accessJwt <<<"$session")
 

@@ -77,10 +77,10 @@ for id in $DATASETS; do
       ;;
     socrata)
       [[ "$(jq -r '.service.host // ""' "$mapping")" =~ ^[a-z0-9.-]+\.[a-z]+$ &&
-      "$(jq -r '.service.dataset // ""' "$mapping")" =~ ^[a-z0-9]{4}-[a-z0-9]{4}$ ]] || {
-        echo "$mapping: a socrata service needs a host and a dataset id (xxxx-xxxx)" >&2
-        exit 2
-      }
+        "$(jq -r '.service.dataset // ""' "$mapping")" =~ ^[a-z0-9]{4}-[a-z0-9]{4}$ ]] || {
+          echo "$mapping: a socrata service needs a host and a dataset id (xxxx-xxxx)" >&2
+          exit 2
+        }
       ;;
     *)
       echo "$mapping: service.type must be arcgis or socrata" >&2
