@@ -45,7 +45,7 @@ class OwnActivitySearchTest {
     private val queried = mutableListOf<Pair<Instant, Instant>>()
 
     /** The AppView's index of the athlete's log; [pageSize] activities a page, the cursor an offset. */
-    private var log = listOf<ActivityView>()
+    private var log = emptyList<ActivityView>()
     private var pageSize = 100
     private var failFrom: Instant? = null
 

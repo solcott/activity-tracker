@@ -57,7 +57,7 @@ class TerrainTiles(private val dir: File, private val zoom: Int) {
     /** [columns] merged into rectangles of tiles and turned into degrees, rounded outwards. */
     private fun areasOf(columns: Map<Int, List<IntRange>>): List<TerrainArea> {
         // Rectangles still growing eastwards, by their run of y, as the first x they span.
-        var open = mapOf<IntRange, Int>()
+        var open = emptyMap<IntRange, Int>()
         val areas = mutableListOf<TerrainArea>()
         fun close(ys: IntRange, firstX: Int, lastX: Int) {
             areas +=

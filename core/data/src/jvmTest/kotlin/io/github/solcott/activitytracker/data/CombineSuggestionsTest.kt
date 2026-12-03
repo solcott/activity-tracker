@@ -49,7 +49,7 @@ class CombineSuggestionsTest {
     private val today = Instant.parse("2026-10-19T09:00:00Z")
 
     /** What the AppView serves for the athlete's activities by start. */
-    private var served = listOf<ActivityView>()
+    private var served = emptyList<ActivityView>()
 
     /** The athlete's own tracks, by activity. */
     private val ownTracks = mutableMapOf<AtUri, List<LocationSample>>()

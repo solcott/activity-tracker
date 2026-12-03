@@ -100,7 +100,7 @@ class SessionTestFixture {
     var inviteesServed: List<InviteeView> = emptyList()
 
     /** Fail every space put of these collections, while set. */
-    var failSpacePutsOf = setOf<String>()
+    var failSpacePutsOf = emptySet<String>()
 
     /** Alice's `feed.activityDevices` records in `self`, by rkey, as imports queued them or a test stored them. */
     val activityDevices = mutableMapOf<String, JsonObject>()
@@ -118,7 +118,7 @@ class SessionTestFixture {
     val servedProfiles = mutableMapOf<String, String>()
 
     /** Alice's followers as the AppView lists them. */
-    var followers = listOf<String>()
+    var followers = emptyList<String>()
 
     /** The athlete's own segments in their repo, by record key, with the status the AppView serves for each (auth/leaving). */
     val ownSegments = mutableMapOf<String, String>()

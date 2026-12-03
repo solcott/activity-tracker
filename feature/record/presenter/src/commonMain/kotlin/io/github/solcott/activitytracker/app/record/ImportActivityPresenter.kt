@@ -117,7 +117,7 @@ fun ImportActivityPresenter(
     var readProgress by rememberRetained { mutableStateOf<ReadProgress?>(null) }
     var readJob by rememberRetained { mutableStateOf<Job?>(null) }
     // Where each of a batch's zone-less files was, by file; this device's zone until the athlete says.
-    var fileZones by rememberRetained { mutableStateOf(mapOf<Int, String>()) }
+    var fileZones by rememberRetained { mutableStateOf(emptyMap<Int, String>()) }
     var filter by rememberRetained { mutableStateOf(BatchFilter.All) }
     // The month grid's range and month (feed/batch-import): they narrow what's shown, never what's saved.
     var pick by rememberRetained { mutableStateOf(RangePick.None) }

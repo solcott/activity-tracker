@@ -99,7 +99,7 @@ class ProfilePresenterTest {
     private var failRequests = false
 
     /** Bob's activities as `getAuthorActivities` serves them, and the actor each request named. */
-    private var served = listOf<ActivityView>()
+    private var served = emptyList<ActivityView>()
     private val activityRequests = mutableListOf<String?>()
 
     /** Reads of Alice's own profile record, which only her own profile's About marks ask for. */
