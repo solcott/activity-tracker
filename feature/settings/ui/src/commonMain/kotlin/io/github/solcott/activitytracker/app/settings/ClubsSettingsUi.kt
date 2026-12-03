@@ -40,7 +40,7 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
             SettingsCard(null, Modifier.padding(bottom = 12.dp)) {
                 SettingSwitch(
                     ClubsSettingsTexts.defaultTitle.string(),
-                    state.showByDefault != false,
+                    state.defaultSwitchOn,
                     state.canChangeDefault,
                     { state.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(it)) },
                     ClubsSettingsTexts.defaultExplanation,

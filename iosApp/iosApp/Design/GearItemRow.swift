@@ -42,10 +42,7 @@ struct GearItemRow<Trailing: View>: View {
                 HStack(spacing: 8) {
                     kind.font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     if let visibility {
-                        AudienceMark(
-                            audience: VisibilityTexts.shared.mark(visibility: visibility),
-                            description: VisibilityTexts.shared.markDescription(visibility: visibility),
-                            icon: VisibilityTexts.shared.markIcon(visibility: visibility))
+                        AudienceMark(visibility: visibility)
                     }
                 }
             }

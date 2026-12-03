@@ -163,10 +163,7 @@ private struct EditActivityForm: View {
                     }
                 } label: {
                     StripLabel(Text(name), summary: nil) {
-                        AudienceMark(
-                            audience: VisibilityTexts.shared.mark(visibility: category.visibility),
-                            description: VisibilityTexts.shared.markDescription(visibility: category.visibility),
-                            icon: VisibilityTexts.shared.markIcon(visibility: category.visibility))
+                        AudienceMark(visibility: category.visibility)
                     }
                 }
             }

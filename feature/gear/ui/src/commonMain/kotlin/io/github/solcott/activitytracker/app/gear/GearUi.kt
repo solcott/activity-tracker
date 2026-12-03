@@ -83,7 +83,7 @@ fun GearUi(state: GearState, modifier: Modifier = Modifier) {
     // The year whose share the hero's note names (DESIGN.md "Year bars"): UI state, never saved; -1 while none is.
     var selectedYear by rememberSaveable(state.page?.gear?.uri?.value) { mutableIntStateOf(NO_YEAR) }
     WithWindowWidth(modifier) { width ->
-        val paned = width == WindowWidth.Expanded && state.page?.let(::hasPaneContent) == true
+        val paned = width == WindowWidth.Expanded && state.page?.hasPaneContent == true
         ListScreen(
             title = state.title,
             onBack = { state.eventSink(GearEvent.Back) },
@@ -108,10 +108,6 @@ fun GearUi(state: GearState, modifier: Modifier = Modifier) {
 }
 
 private const val NO_YEAR = -1
-
-/** Whether the item has anything for a side pane beside its ledger: usage, or something mounted on it or it on something. */
-private fun hasPaneContent(page: GearPage): Boolean =
-    page.usage.totals.activities > 0 || page.usage.starting != null || page.components.isNotEmpty() || page.mounts.isNotEmpty()
 
 @Suppress("LongParameterList") // The page, whether it has a pane, and the selected year with its toggle and Retry.
 private fun LazyListScope.pageItems(

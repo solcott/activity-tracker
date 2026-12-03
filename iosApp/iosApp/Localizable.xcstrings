@@ -3158,6 +3158,17 @@
         }
       }
     },
+    "club_rule_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
     "club_rules" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -45,7 +45,11 @@ data class GearPage(
     val components: ImmutableList<GearComponent> = persistentListOf(),
     val previous: ImmutableList<GearComponent> = persistentListOf(),
     val mounts: ImmutableList<GearMountView> = persistentListOf(),
-)
+) {
+    /** Whether a wide page has anything for a side pane beside its ledger: usage, or something mounted on it or it on something. */
+    val hasPaneContent: Boolean
+        get() = usage.totals.activities > 0 || usage.starting != null || components.isNotEmpty() || mounts.isNotEmpty()
+}
 
 /**
  * A device linked to the item (gear/gear-sensors), by its maker, model and the last characters of its serial ([serialTail]). A [weak] one

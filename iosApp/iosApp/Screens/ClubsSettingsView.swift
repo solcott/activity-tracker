@@ -21,7 +21,7 @@ struct ClubsSettingsView: View {
                 .listStatusRow()
             Section {
                 SettingSwitchRow(
-                    title: Text(texts.defaultTitle), isOn: state.showByDefault != false, enabled: state.canChangeDefault,
+                    title: Text(texts.defaultTitle), isOn: state.defaultSwitchOn, enabled: state.canChangeDefault,
                     explanation: texts.defaultExplanation, note: texts.status(state: state)
                 ) { send(ClubsSettingsEvent.ShowByDefaultChanged(show: $0)) }
             }

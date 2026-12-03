@@ -478,7 +478,7 @@ private fun Dialogs(state: EditGearState) {
         AppAlertDialog(
             title = stringResource(Res.string.gear_delete_title),
             message = stringResource(Res.string.gear_delete_message),
-            actions = if (state.canRetire && !state.isRetired) persistentListOf(retire, delete) else persistentListOf(delete),
+            actions = if (state.offersRetireOnDelete) persistentListOf(retire, delete) else persistentListOf(delete),
             cancelLabel = stringResource(Res.string.action_cancel),
             onDismiss = { state.eventSink(EditGearEvent.DismissDelete) },
         )

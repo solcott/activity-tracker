@@ -32,6 +32,16 @@ struct AudienceMark: View {
     }
 }
 
+extension AudienceMark {
+    /// The mark of a stored [visibility] ("public", "followers"…), its word, description and icon as `VisibilityTexts` gives them.
+    init(visibility: String) {
+        let texts = VisibilityTexts.shared
+        self.init(
+            audience: texts.mark(visibility: visibility), description: texts.markDescription(visibility: visibility),
+            icon: texts.markIcon(visibility: visibility))
+    }
+}
+
 extension AudienceIcon {
     /// The app's icon for this tier's mark. SF Symbols has no two people trading arrows, so Mutuals links the two people instead.
     var appIcon: AppIcon {

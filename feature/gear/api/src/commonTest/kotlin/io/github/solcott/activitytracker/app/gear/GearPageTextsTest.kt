@@ -77,6 +77,14 @@ class GearPageTextsTest {
     }
 
     @Test
+    fun aWidePagesPaneWaitsForUsageOrParts() {
+        val unused = page.copy(usage = GearUsage(totals.copy(activities = 0), emptyList(), emptyList()))
+        assertFalse(unused.hasPaneContent)
+        assertTrue(page.hasPaneContent)
+        assertTrue(unused.copy(mounts = persistentListOf(GearMountView(bike, Instant.DISTANT_PAST))).hasPaneContent)
+    }
+
+    @Test
     fun aComponentReadsItsKindTotalAndDates() {
         val from = Instant.parse("2025-03-01T00:00:00Z")
         val to = Instant.parse("2026-07-01T00:00:00Z")

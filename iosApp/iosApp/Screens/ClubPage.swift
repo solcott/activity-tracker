@@ -13,6 +13,11 @@ struct ClubPage: View {
     @State private var headerGone = false
     /// Whether Feed's own Feed and About row has scrolled away, when a copy pins under the bar.
     @State private var pickerGone = false
+    /// The page's width, for the 840-point breakpoint the shared page lays out by.
+    @State private var width: CGFloat = 0
+
+    /// Whether the identity shows in a pane beside the page: a regular width of 840 points or more, as the shared page's Expanded.
+    private var wide: Bool { sizeClass == .regular && width >= 840 }
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
@@ -23,6 +28,11 @@ struct ClubPage: View {
                     page(club)
                 }
             }
+        }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
         }
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
@@ -53,7 +63,7 @@ struct ClubPage: View {
     /// identity stays in a 400-point pane beside it, as on About.
     @ViewBuilder
     private func feedPage(_ club: ClubView) -> some View {
-        if sizeClass == .regular {
+        if wide {
             HStack(alignment: .top, spacing: 8) {
                 ScrollView { identity(club).padding(16) }.frame(width: 400)
                 feedList(compact: false).frame(maxWidth: 640)
@@ -162,7 +172,7 @@ struct ClubPage: View {
     /// page lays them out.
     @ViewBuilder
     private func page(_ club: ClubView) -> some View {
-        if sizeClass == .regular {
+        if wide {
             HStack(alignment: .top, spacing: 8) {
                 ScrollView { identity(club).padding(16) }.frame(width: 400)
                 ScrollView {
@@ -217,7 +227,8 @@ struct ClubPage: View {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: "\(index + 1). \(rule.title)").font(.subheadline.weight(.semibold))
+                                Text(ClubPageTexts.shared.ruleHeading(index: Int32(index), title: rule.title)).font(
+                                    .subheadline.weight(.semibold))
                                 Text(rule.text).foregroundStyle(.secondary)
                             }
                         }

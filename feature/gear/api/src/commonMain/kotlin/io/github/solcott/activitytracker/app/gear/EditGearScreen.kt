@@ -130,6 +130,10 @@ data class EditGearState(
     val canRetire: Boolean
         get() = enabled && changes.isEmpty()
 
+    /** Whether Delete's question offers Retire instead: it can be retired now and isn't already. */
+    val offersRetireOnDelete: Boolean
+        get() = canRetire && !isRetired
+
     /** Why Retire waits ("Save your changes first"); null while it can be pressed for that. */
     val retireNote: AppText?
         get() = EditGearTexts.saveFirst.takeIf { changes.isNotEmpty() }

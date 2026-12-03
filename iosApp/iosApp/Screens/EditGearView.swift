@@ -71,7 +71,7 @@ struct EditGearView: View {
             Text(.gearDeleteTitle),
             isPresented: .shown(state.confirmingDelete) { send(EditGearEvent.DismissDelete.shared) }
         ) {
-            if state.canRetire && !state.isRetired {
+            if state.offersRetireOnDelete {
                 Button(.gearRetire) { send(EditGearEvent.Retire.shared) }
             }
             Button(.gearDelete, role: .destructive) { send(EditGearEvent.ConfirmDelete.shared) }
@@ -201,10 +201,7 @@ struct EditGearView: View {
                 }
             } label: {
                 StripLabel(Text(.gearEditItem), summary: nil) {
-                    AudienceMark(
-                        audience: VisibilityTexts.shared.mark(visibility: state.visibility),
-                        description: VisibilityTexts.shared.markDescription(visibility: state.visibility),
-                        icon: VisibilityTexts.shared.markIcon(visibility: state.visibility))
+                    AudienceMark(visibility: state.visibility)
                 }
             }
             let choices = state.collections.elements(as: GearCollectionChoice.self)
