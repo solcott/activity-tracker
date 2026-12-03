@@ -549,6 +549,22 @@
 
         private static func written(_ text: String) -> any AppText { AppText.Companion.shared.written(text: text) }
 
+        /// Save bars (DESIGN.md "Save bar"): two changes named under their count, nothing to save with Save off, and the pane card a wide
+        /// page puts at the top of its side pane.
+        static var saveBars: some View {
+            VStack(spacing: 16) {
+                SaveBar(title: Text(verbatim: "2 changes"), line: Text(verbatim: "Title, Who sees it"), saveLabel: written("Save")) {}
+                SaveBar(
+                    title: Text(verbatim: "No changes"), line: Text(verbatim: "Nothing to save yet"), saveLabel: written("Save"),
+                    enabled: false
+                ) {}
+                SaveBar(title: Text(verbatim: "1 change"), line: Text(verbatim: "Sport"), saveLabel: written("Save"), inPane: true) {}
+                    .padding(.horizontal, 16)
+            }
+            .padding(.vertical, 16)
+            .background(Color(.systemGroupedBackground))
+        }
+
         /// Notices (DESIGN.md "Notices"): one alone, one with More and an action, numbered rows on their grey discs, and Done beside a
         /// destructive Block, outlined in red.
         static var notices: some View {
@@ -896,6 +912,7 @@
 
     #Preview("Buttons") { DesignGallery.buttons }
     #Preview("Notices") { DesignGallery.notices }
+    #Preview("Save bars") { DesignGallery.saveBars }
     #Preview("GPS status") { DesignGallery.gpsStatus }
     #Preview("Activity form") { DesignGallery.activityForm }
     #Preview("Choice buttons") { DesignGallery.choiceButtons }

@@ -91,7 +91,7 @@ fun AppStripDivider(modifier: Modifier = Modifier) {
 @Composable
 fun AppSummaryStrip(
     title: String,
-    summary: String,
+    summary: String?,
     isOpen: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -113,13 +113,15 @@ fun AppSummaryStrip(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                summary?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             trailing?.invoke(this)
             AppStripChevron(isOpen)

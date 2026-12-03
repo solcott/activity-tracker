@@ -19,6 +19,8 @@ struct DesignSnapshotTests {
             named: "noticesAccessibility")
     }
 
+    @Test func saveBars() { assertAppSnapshot(of: DesignGallery.saveBars, size: CGSize(width: 393, height: 340), named: "saveBars") }
+
     @Test func choiceButtons() { assertAppSnapshot(of: DesignGallery.choiceButtons, size: panel, named: "choiceButtons") }
 
     @Test func fields() { assertAppSnapshot(of: DesignGallery.fields, size: panel, named: "fields") }
