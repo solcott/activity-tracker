@@ -158,7 +158,12 @@ private fun LoadedContent(
         return
     }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
-        if (width == WindowWidth.Expanded) PanedPage(state, content, contentPadding) else ColumnPage(state, content, contentPadding, width)
+        when {
+            width != WindowWidth.Expanded -> ColumnPage(state, content, contentPadding, width)
+            state.panesCards -> PanedPage(state, content, contentPadding)
+            // Nothing will fill a cards column, so the summary is the page: the medium layout, centred at a readable width.
+            else -> ColumnPage(state, content, contentPadding, WindowWidth.Medium)
+        }
     }
     state.combineSuggestion?.takeIf { it.asPrompt }?.let { CombineSuggestionPrompt(it, state.eventSink) }
 }
@@ -167,7 +172,8 @@ private fun LoadedContent(
  * Under 840dp: one list (feed/activity-page-layout). Compact windows stack the mosaic, header, hero, likes and comments card, training
  * load, the cards in the sport's order (the lead open, the rest as strips, tables five rows long), segments, lifts and the All data row;
  * medium ones put the mosaic and the hero side by side and set the strips two to a row. Once the mosaic scrolls away, chips for the page's
- * sections stick under the bar.
+ * sections stick under the bar. A wider window lays out the medium page too, in a centred readable column, once it knows it has no charts,
+ * segments or lifts to set beside a pane ([ActivityDetailPage.panesCards]).
  */
 @Composable
 private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, contentPadding: PaddingValues, width: WindowWidth) {
@@ -241,7 +247,7 @@ private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, cont
 /**
  * From 840dp: a side pane with the mosaic, header, hero, likes and comments card, Together with, training load and the All data row (or All
  * data itself, once opened there), scrolling on its own so it stays in view, beside the cards, their strips two to a row once their pane
- * has room.
+ * has room. Only while it has cards or may still get them ([ActivityDetailPage.panesCards]).
  */
 @Composable
 private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, contentPadding: PaddingValues) {
