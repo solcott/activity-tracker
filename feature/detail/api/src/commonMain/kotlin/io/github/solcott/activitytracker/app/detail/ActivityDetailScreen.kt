@@ -112,6 +112,10 @@ data class ActivityDetailPage(
      * when they failed.
      */
     val segments: ImmutableList<SegmentEffortGroup> = persistentListOf(),
+    /**
+     * Whether the charts' and the segments' loads have both ended (answered or failed), so [panesCards] knows whether cards may still come.
+     */
+    val cardsSettled: Boolean = false,
     /** The ski lifts it rode that the viewer may see ([liftRidesOf]), apart from its runs; empty as [segments] is. */
     val lifts: ImmutableList<LiftRides> = persistentListOf(),
     /**
@@ -159,6 +163,14 @@ data class ActivityDetailPage(
     /** Whether the page has a Together with section: partners, or something for the owner to do about them. */
     val showsGroup: Boolean
         get() = partners.isNotEmpty() || ownGroup != null || canAddPeople || isOwnCopy
+
+    /**
+     * Whether a wide window sets the page's summary in a side pane beside its cards (feed/activity-page-layout): while it has charts,
+     * segments or lifts, or they may still come. Once their loads have ended with none, the pane would sit beside an empty column, so the
+     * page is one centred column instead. Until then it assumes cards, so a page with charts never flips.
+     */
+    val panesCards: Boolean
+        get() = !cardsSettled || charts != null && page.cards.isNotEmpty() || segments.isNotEmpty() || lifts.isNotEmpty()
 
     /** Whether [card] shows open rather than as a strip; a table always shows open. */
     fun isOpen(card: MetricCard): Boolean = card.section.isTable || (openCards?.contains(card.section) ?: (card.section == lead))
