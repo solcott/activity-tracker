@@ -34,8 +34,7 @@ private const val MAX_REVISION_LENGTH = 32
 
 /**
  * A put of a segment track, the segment matching setting, the grouping choice, the leaderboard brackets or the club feed choices, from
- * [author]'s `self` space.
- * The first three queue the tracks they make matchable; the matcher itself checks the settings
+ * [author]'s `self` space. The first three queue the tracks they make matchable; the matcher itself checks the settings
  * ([usableSegmentTracks][io.github.solcott.activitytracker.appview.db.usableSegmentTracks],
  * [groupableTracks][io.github.solcott.activitytracker.appview.db.groupableTracks]).
  */

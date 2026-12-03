@@ -1,32 +1,28 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.LabelSources
+import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
 import io.github.solcott.activitytracker.appview.index.ensureClub
 import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.and
-import io.github.solcott.activitytracker.lexicon.app.Visibility
-import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
-import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
-import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
-import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
@@ -44,6 +40,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Club pages, member lists, My clubs and search (clubs/club-membership, clubs/club-search, clubs/club-page), served per viewer. */
@@ -398,7 +398,12 @@ class ClubViewsTest : SpaceSyncFixture() {
     }
 
     private fun follow(author: String, subject: String) =
-        commit(author, Nsid.GRAPH_FOLLOW, "3kf${author.last()}${subject.last()}", """{"subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""")
+        commit(
+            author,
+            Nsid.GRAPH_FOLLOW,
+            "3kf${author.last()}${subject.last()}",
+            """{"subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""",
+        )
 
     private fun mute(author: String, subject: String) =
         selfWrite(
@@ -471,7 +476,12 @@ class ClubViewsTest : SpaceSyncFixture() {
             CLUB,
             "Lone Peak Riders",
             memberships =
-                mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member"), DAVE to listOf("member", "app")),
+                mapOf(
+                    alice to listOf("owner", "member"),
+                    bob to listOf("member"),
+                    carol to listOf("member"),
+                    DAVE to listOf("member", "app"),
+                ),
         )
         post(alice, "3ka1", day = 1)
         post(bob, "3kb1", day = 2)

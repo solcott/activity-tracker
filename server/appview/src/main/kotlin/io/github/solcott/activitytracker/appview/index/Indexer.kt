@@ -17,6 +17,8 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubPrefs
+import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
@@ -30,8 +32,6 @@ import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
-import io.github.solcott.activitytracker.appview.db.ClubPrefs
-import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.Likes
@@ -862,12 +862,12 @@ class Indexer(
          * segment name votes from the interactions space, and activities, their details, streams and zones and gear items from a tier (an
          * unknown key is a tier only the athlete sees), plus posts from the other tiers (`upsertPost` ignores one at an unknown key), plus
          * from `self` the segment matching setting, the grouping choice and segment tracks (zone-trimmed copies of tracks, used for each
-         * purpose only while it's on and never served), the leaderboard brackets (used only to filter leaderboards, never served), the
-         * club feed choices (used only to leave activities out of club feeds, never served) and activity invites (served only to the inviter and the invitee). Private details, follow declines, invite declines
-         * (`feed.activityInviteDecline`), defaults, full tracks, imported files and their devices (`feed.activityTrack`,
-         * `feed.activitySource`, `feed.activityDevices`, in `self`), privacy zones and their trim marker (`actor.privacyZones`,
-         * `actor.routeTrim`, in `self`), stars on segments (`feed.segmentStar`, in `self`) and gear collections (`gear.collection`, in
-         * `self`) are never stored.
+         * purpose only while it's on and never served), the leaderboard brackets (used only to filter leaderboards, never served), the club
+         * feed choices (used only to leave activities out of club feeds, never served) and activity invites (served only to the inviter and
+         * the invitee). Private details, follow declines, invite declines (`feed.activityInviteDecline`), defaults, full tracks, imported
+         * files and their devices (`feed.activityTrack`, `feed.activitySource`, `feed.activityDevices`, in `self`), privacy zones and their
+         * trim marker (`actor.privacyZones`, `actor.routeTrim`, in `self`), stars on segments (`feed.segmentStar`, in `self`) and gear
+         * collections (`gear.collection`, in `self`) are never stored.
          */
         fun spaceCollections(skey: String): Set<String> =
             when (skey) {

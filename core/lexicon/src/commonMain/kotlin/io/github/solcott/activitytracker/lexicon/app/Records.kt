@@ -274,9 +274,7 @@ data class ActivityRecord(
      * a snapshot, never updated from the original. The AppView pairs the two only when that invite named this activity's author.
      */
     val copyOf: AtUri? = null,
-    /**
-     * Kept off every club feed (clubs/club-feed). It only narrows: the activity's visibility still decides who sees it everywhere else.
-     */
+    /** Kept off every club feed (clubs/club-feed). It only narrows: the activity's visibility still decides who sees it everywhere else. */
     val clubsHidden: Boolean? = null,
     /** Photos, in the athlete's order. At most [ActivityMedia.MAX]. */
     val media: List<ActivityMedia>? = null,

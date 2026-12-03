@@ -92,8 +92,8 @@ object ClubRules : Table("club_rules") {
 }
 
 /**
- * An athlete's club feed choices (`actor.clubPrefs`, clubs/club-feed), from their `self` space: one row while the record exists, its
- * hidden clubs in [ClubPrefsHidden]. Its default is the client's to apply, so it isn't kept. Never served.
+ * An athlete's club feed choices (`actor.clubPrefs`, clubs/club-feed), from their `self` space: one row while the record exists, its hidden
+ * clubs in [ClubPrefsHidden]. Its default is the client's to apply, so it isn't kept. Never served.
  */
 object ClubPrefs : Table("club_prefs") {
     val did = varchar("did", 255)

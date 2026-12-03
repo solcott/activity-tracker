@@ -43,6 +43,9 @@ class ClubFeedRecordsTest {
         assertNull(absent.clubsHidden)
         assertFalse("clubsHidden" in AtJson.encodeToJsonElement(ActivityRecord.serializer(), absent).jsonObject)
         val hidden = absent.copy(clubsHidden = true)
-        assertEquals(hidden, AtJson.decodeFromJsonElement(ActivityRecord.serializer(), AtJson.encodeToJsonElement(ActivityRecord.serializer(), hidden)))
+        assertEquals(
+            hidden,
+            AtJson.decodeFromJsonElement(ActivityRecord.serializer(), AtJson.encodeToJsonElement(ActivityRecord.serializer(), hidden)),
+        )
     }
 }
