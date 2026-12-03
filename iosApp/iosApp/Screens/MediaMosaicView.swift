@@ -78,4 +78,6 @@ enum MediaMosaicLayout {
     static let cardGap: CGFloat = 4
     static let gap: CGFloat = 8
     static let corner: CGFloat = 16
+    /// A page mosaic's tile shape, which a club's header mosaic clips its cover and map to as well.
+    static let tile = RoundedRectangle(cornerRadius: corner, style: .continuous)
 }
