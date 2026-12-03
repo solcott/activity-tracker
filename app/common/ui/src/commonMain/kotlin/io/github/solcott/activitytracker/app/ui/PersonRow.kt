@@ -4,9 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlexAlignItems
-import androidx.compose.foundation.layout.FlexBox
-import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,14 +71,12 @@ fun PersonRow(
     ) {
         Avatar(account.avatar, name, PersonAvatar)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // The badge goes under a long name rather than squeezing it.
-            FlexBox(
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    alignItems(FlexAlignItems.Center)
-                    columnGap(8.dp)
-                    rowGap(2.dp)
-                },
+            // The badge goes under a long name rather than squeezing it. FlowRow, not FlexBox: a FlexBox item never shrinks below its
+            // longest word, so a long name would run under the trailing button instead of ending in an ellipsis.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     name,
@@ -100,13 +96,10 @@ fun PersonRow(
             )
             if (sports.isNotEmpty() || activity != null) {
                 // The activity line wraps whole under the icons rather than in a narrow column beside them.
-                FlexBox(
-                    config = {
-                        wrap(FlexWrap.Wrap)
-                        alignItems(FlexAlignItems.Center)
-                        columnGap(6.dp)
-                        rowGap(2.dp)
-                    },
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     sports.forEach { sport ->
                         ActivityTypeIcon(
