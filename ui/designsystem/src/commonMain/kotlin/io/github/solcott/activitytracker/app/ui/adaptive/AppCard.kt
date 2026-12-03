@@ -7,9 +7,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 
 /**
  * A surface for one group of content, like a metric's card on an activity's page: an outlined Material card. It fills the width and clips
@@ -21,7 +24,7 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
         modifier.fillMaxWidth(),
         shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         content = content,
     )
@@ -36,10 +39,26 @@ fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, onClickLabel: St
     Surface(
         modifier.fillMaxWidth().clip(CardShape).clickable(onClickLabel = onClickLabel, onClick = onClick).handCursor(),
         shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         content = content,
     )
+}
+
+/**
+ * A card's colours (DESIGN.md Colors): [container] is Card White on light (the lowest surface container) and Night Container on dark (the
+ * middle one, a step above the ground), and [tile] is one step up from either, for a tile drawn inside a card.
+ */
+object AppCardColors {
+    val container: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalDarkTheme.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
+
+    val tile: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalDarkTheme.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
 }
 
 private val CardShape = RoundedCornerShape(16.dp)
