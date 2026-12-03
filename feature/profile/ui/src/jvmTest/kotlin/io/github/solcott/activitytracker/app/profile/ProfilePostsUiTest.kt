@@ -28,10 +28,10 @@ class ProfilePostsUiTest {
         setContent { AppPreview { ProfileUi(ProfileSamples.posts) } }
         // The header comes first, so the list scrolls to each post.
         val list = onAllNodes(hasScrollAction()).onFirst()
-        list.performScrollToNode(hasText("Proposes “Wiggly Woods”"))
-        onNodeWithText("Proposes “Wiggly Woods”").assertExists()
-        list.performScrollToNode(hasText("Proposes “Rooty Run”"))
-        onNodeWithText("Proposes “Rooty Run”").assertExists()
+        list.performScrollToNode(hasText("Wiggly Woods"))
+        onNodeWithText("Wiggly Woods").assertExists()
+        list.performScrollToNode(hasText("Rooty Run"))
+        onNodeWithText("Rooty Run").assertExists()
     }
 
     @Test

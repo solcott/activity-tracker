@@ -12,6 +12,9 @@ struct CardRouteTile: View {
             RouteMapImage(map: map)
         } else {
             RouteSketch { size in content.routeShape(width: size.width, height: size.height, pad: 12) }
+                // A shade deeper than the sketch's own fill, so the card's rounded top shows against a light page's grouped
+                // background, which the sketch's fill alone all but matches.
+                .background(Color(.quaternarySystemFill))
         }
     }
 }

@@ -409,8 +409,8 @@
         <item quantity="one">%1$d comment</item>
         <item quantity="other">%1$d comments</item>
     </plurals>
-    <string name="activity_card_counts">%1$s · %2$s</string>
-    <string name="card_start_device">%1$s · %2$s</string>
+    <string name="card_open_comments">Show comments</string>
+    <string name="card_after_author">· %1$s</string>
     <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
@@ -2778,7 +2778,6 @@
     <string name="segment_name_edit_warning">Editing the name clears every vote it has.</string>
     <string name="post_card_more">More for this post</string>
     <string name="post_card_open">Open the post</string>
-    <string name="post_card_counts">%1$s · %2$s · %3$s · %4$s</string>
     <string name="repost_content_description">Repost</string>
     <string name="undo_repost_content_description">Undo repost</string>
     <plurals name="repost_count">

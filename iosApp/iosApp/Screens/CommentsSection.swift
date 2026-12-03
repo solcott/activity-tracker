@@ -1,23 +1,28 @@
 import SwiftUI
 
 /// A subject's comments (feed/comments) as sections of a native `List`, in the order and words of the shared list, all Kotlin's
-/// (`CommentsTexts.rows`): the count, each thread's comment or "Comment unavailable" with its replies indented under it, the viewer's
-/// just-sent replies and comments, "View n more replies", hidden comments dimmed with their note, Reply, and a menu whose Delete and
-/// Block author ask first; then the next page's progress or failure. The field is `CommentComposer`, at the Comments screen's foot.
+/// (`CommentsTexts.rows`): the count, then each thread a section of the inset grouped list, so the system draws it as the shared list's
+/// thread card: its comment or "Comment unavailable", its replies indented past the comment's avatar with hairlines from there, the
+/// viewer's just-sent replies and "View n more replies"; the viewer's just-sent comments, each a section of its own; hidden comments
+/// dimmed with their note, Reply, the like, and a menu whose Delete and Block author ask first; then the next page's progress or failure.
+/// The field is `CommentComposer`, at the Comments screen's foot. It is the screen's whole `List`, with the screen's own `top` rows over
+/// the count, so its paging and confirmations hang on the list rather than on a section that may be empty or scrolled away.
 ///
 /// It asks for the next page once a row of one of the last five threads, a just-sent comment or the rows after them shows, as the shared
 /// list does. Given the page's `Reporting`, others' comments offer Report where a labeler is configured, sending the comment's
 /// `ReportingEvent.Open` that Kotlin builds (`Reporting.reportComment`); the page shows the sheet (`reporting(_:)`). Without one they
 /// offer no Report.
-struct CommentsSection: View {
+struct CommentsSection<Top: View>: View {
     let state: CommentsState
     let reporting: Reporting?
+    @ViewBuilder let top: () -> Top
     @State private var onScreen: Set<String> = []
     @State private var confirming: Confirmation?
 
-    init(state: CommentsState, reporting: Reporting? = nil) {
+    init(state: CommentsState, reporting: Reporting? = nil, @ViewBuilder top: @escaping () -> Top) {
         self.state = state
         self.reporting = reporting
+        self.top = top
     }
 
     /// A chosen item that asks first, with what it asks (`CommentsTexts.confirmation`).
@@ -29,20 +34,31 @@ struct CommentsSection: View {
     var body: some View {
         let rows = CommentsTexts.shared.rows(state: state, reportAvailable: reporting?.available ?? false).elements(as: CommentRow.self)
         let wantsMore = CommentsTexts.shared.wantsMore(shown: Array(onScreen), state: state)
-        Section {
-            ForEach(rows, id: \.key) { row in
-                CommentRowView(row: row, send: send) { item, author in choose(item, row: row, author: author) }
-                    .padding(.leading, row.isReply ? 32 : 0)
-                    .onAppear { onScreen.insert(row.key) }
-                    .onDisappear { onScreen.remove(row.key) }
+        List {
+            top()
+            // The screen's bar already says they're comments; the header over the threads counts them.
+            Section {
+            } header: {
+                SectionHeader(CommentsTexts.shared.count(state: state))
+            }
+            ForEach(CommentThreads.of(rows), id: \.key) { thread in
+                Section {
+                    ForEach(thread.rows, id: \.key) { row in
+                        CommentRowView(row: row, send: send) { item, author in choose(item, row: row, author: author) }
+                            .padding(.leading, row.isReply ? CommentThreads.replyIndent : 0)
+                            // The hairlines between a thread's rows start where its replies do.
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in CommentThreads.replyIndent }
+                            .onAppear { onScreen.insert(row.key) }
+                            .onDisappear { onScreen.remove(row.key) }
+                    }
+                }
             }
             loading
                 .onAppear { onScreen.insert(CommentsTexts.shared.LOADING_KEY) }
                 .onDisappear { onScreen.remove(CommentsTexts.shared.LOADING_KEY) }
-        } header: {
-            // The screen's bar already says they're comments; the header counts them.
-            SectionHeader(CommentsTexts.shared.count(state: state))
         }
+        .listStyle(.insetGrouped)
+        .cardSpacing()
         .onChange(of: wantsMore, initial: true) { _, wants in
             if wants { send(CommentEvent.LoadMore.shared) }
         }
@@ -98,6 +114,28 @@ struct CommentsSection: View {
     }
 }
 
+/// The comment list's rows grouped as the shared list's thread cards: a top-level row (a comment, its placeholder or a just-sent comment)
+/// starts a thread, and the replies, just-sent replies and More replies under it join it.
+struct CommentThreads {
+    let key: String
+    let rows: [CommentRow]
+
+    /// How far replies are indented under their thread's comment: past its avatar, so they start in line with its text.
+    nonisolated static let replyIndent: CGFloat = 40
+
+    static func of(_ rows: [CommentRow]) -> [CommentThreads] {
+        var threads: [CommentThreads] = []
+        for row in rows {
+            if row.isReply, let last = threads.popLast() {
+                threads.append(CommentThreads(key: last.key, rows: last.rows + [row]))
+            } else {
+                threads.append(CommentThreads(key: row.key, rows: [row]))
+            }
+        }
+        return threads
+    }
+}
+
 /// One row of the comment list: a comment with its author, notices, text, hidden note, Reply and menu; the placeholder for one that
 /// isn't listed; or a thread's "View more replies", its progress or why its replies couldn't load.
 struct CommentRowView: View {
@@ -130,6 +168,10 @@ struct CommentRowView: View {
     private var comment: some View {
         let author = row.author ?? AppText.Companion.shared.written(text: "")
         return HStack(alignment: .top, spacing: 8) {
+            Avatar(url: row.comment?.author.avatar, name: AppStrings.string(author), size: row.isReply ? 24 : 32)
+                .blur(radius: Self.avatarBlurred(row) ? 6 : 0)
+                .opacity(row.hidden ? 0.55 : 1)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 CommentAuthorLine(author: Text(author)) { row.posted(now: $0.now, zone: $0.kotlinZone) }
                 notices
@@ -173,6 +215,12 @@ struct CommentRowView: View {
             }
         }
         .font(.footnote)
+    }
+
+    /// The author's labels blur their avatar, as everywhere it shows.
+    private static func avatarBlurred(_ row: CommentRow) -> Bool {
+        guard let author = row.comment?.author else { return false }
+        return ModerationDecision.Companion.shared.mediaOf(labels: nil, authorLabels: author.labels) != nil
     }
 
     @ViewBuilder private var notices: some View {

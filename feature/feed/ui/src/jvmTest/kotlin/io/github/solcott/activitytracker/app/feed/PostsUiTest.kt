@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app.feed
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -41,7 +45,7 @@ class PostsUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview { FeedUi(FeedSamples.posts.copy(eventSink = { events += it })) } }
         onNodeWithText("Everyone at the trailhead already calls it this.").assertExists()
-        onNodeWithText("Proposes “Wiggly Woods”").assertExists()
+        onAllNodesWithText("Wiggly Woods").onFirst().assertExists()
         onNodeWithText("Open for votes", substring = true).assertExists()
         onNodeWithTag(TestTags.POST_VOTE_UP, useUnmergedTree = true).performClick()
         val vote = assertIs<PostEvent.Vote>(postEvents(events).last())
@@ -55,7 +59,7 @@ class PostsUiTest {
     fun tappingTheCardOpensThePost() = runComposeUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview { FeedUi(FeedSamples.posts.copy(eventSink = { events += it })) } }
-        onNodeWithText("Proposes “Wiggly Woods”").performClick()
+        onAllNodesWithText("Everyone at the trailhead already calls it this.").onFirst().performClick()
         assertIs<PostEvent.OpenPost>(postEvents(events).last())
     }
 
@@ -72,9 +76,38 @@ class PostsUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview { FeedUi(FeedSamples.reposted.copy(eventSink = { events += it })) } }
         onNodeWithText("Reposted by Bob and 1 other").assertExists()
-        onNodeWithText("3 likes · 1 comment · 2 reposts · 0 quotes").assertExists()
+        // Each count beside its icon, read as the count (feed/feed-cards).
+        mapOf(TestTags.POST_LIKE to "3 likes", TestTags.POST_REPOST to "2 reposts", TestTags.POST_QUOTE to "0 quotes").forEach {
+            (tag, count) ->
+            onNodeWithTag(tag, useUnmergedTree = true).assertContentDescriptionEquals(count)
+        }
+        onAllNodesWithTag(TestTags.CARD_COMMENTS, useUnmergedTree = true).onFirst().assertContentDescriptionEquals("1 comment")
         onNodeWithTag(TestTags.POST_REPOSTED_BY, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(Fixed.BOB, assertIs<PostEvent.OpenReposter>(postEvents(events).last()).reposter.did)
+    }
+
+    @Test
+    fun theCommentCountOpensThePostsComments() = runComposeUiTest {
+        val events = mutableListOf<FeedEvent>()
+        setContent { AppPreview { FeedUi(FeedSamples.reposted.copy(eventSink = { events += it })) } }
+        onAllNodesWithTag(TestTags.CARD_COMMENTS, useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(fakeRepostedPost().post.uri, assertIs<PostEvent.OpenComments>(postEvents(events).last()).post.uri)
+    }
+
+    @Test
+    fun theLikeButtonLikesThePost() = runComposeUiTest {
+        val events = mutableListOf<FeedEvent>()
+        setContent { AppPreview { FeedUi(FeedSamples.reposted.copy(eventSink = { events += it })) } }
+        onNodeWithTag(TestTags.POST_LIKE, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(fakeRepostedPost().post.uri, assertIs<PostEvent.Like>(postEvents(events).last()).post.uri)
+    }
+
+    @Test
+    fun tappingTheAuthorOpensTheirProfile() = runComposeUiTest {
+        val events = mutableListOf<FeedEvent>()
+        setContent { AppPreview { FeedUi(FeedSamples.posts.copy(eventSink = { events += it })) } }
+        onAllNodesWithText("Bob", substring = true).onFirst().performClick()
+        assertIs<PostEvent.OpenAuthor>(postEvents(events).last())
     }
 
     @Test
@@ -86,12 +119,14 @@ class PostsUiTest {
     }
 
     @Test
-    fun theViewersOwnPostHasNoRepostButton() = runComposeUiTest {
+    fun theViewersOwnPostShowsItsRepostsButOffersNoRepost() = runComposeUiTest {
         val own = fakeRepostedPost().let { it.copy(post = it.post.copy(author = fakeProfileBasic(Fixed.ALICE))) }
         val state = FeedSamples.reposted.let { it.copy(content = ContentStates.loaded(persistentListOf(TimelineItem.Repost(own)))) }
         setContent { AppPreview { FeedUi(state) } }
         onNodeWithText("Ledge Line", substring = true).assertExists()
-        onNodeWithTag(TestTags.POST_REPOST, useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithTag(TestTags.POST_REPOST, useUnmergedTree = true)
+            .assertHasNoClickAction()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role)) // read as a count, not a button
     }
 
     @Test

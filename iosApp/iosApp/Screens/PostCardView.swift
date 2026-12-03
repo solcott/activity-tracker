@@ -1,21 +1,26 @@
 import SwiftUI
 
-/// One post as a card (feed/posts, ui/ios-design-system), for any native page that lists posts, drawn from Kotlin's choices for it
-/// (`PostCardContent`, which the shared `PostCard` asks too): who reposted it, the author with its audience, the text, the embed (a
-/// proposal with its place, name, status, totals and votes; a quote's quoted post one level deep, or "Post unavailable"; or the line for
-/// an embed this version can't show), then Like and Repost on someone else's post, Quote on a listed one, and the counts.
+/// One post as a card (feed/posts, feed/feed-cards, ui/ios-design-system), for any native page that lists posts, drawn from Kotlin's
+/// choices for it (`PostCardContent`, which the shared `PostCard` asks too), compact and with no picture: who reposted it in a muted line,
+/// the author with when it was written after the name and a non-public audience's badge beside it, the text, the embed as an inset tile (a proposal led by its place's sport icon, with the
+/// place, the proposed name, its status and totals and the votes; a quote's quoted post one level deep in an outlined card, or "Post
+/// unavailable"; or the line for an embed this version can't show), then one quiet action row: Like, the comment count (which opens the
+/// Comments screen), Repost and Quote, each with its count, Like and Repost buttons only on someone else's post, amber once given, and a
+/// trailing ⋯.
 ///
 /// It is a list row. Tapping it opens the post, which is also its VoiceOver action; the reposted-by and author lines, the place, the
-/// quoted post and its link, the votes and the buttons take their own taps. What a tap does is the host's: the card sends the shared
-/// `PostEvent`s. The menu offers Delete on the viewer's own quote, and Report on someone else's post when the page offers it
+/// quoted post and its link, the votes and the actions take their own taps. What a tap does is the host's: the card sends the shared
+/// `PostEvent`s. The ⋯ menu offers Delete on the viewer's own quote, and Report on someone else's post when the page offers it
 /// (`canReport`), which the host's `Reporting` turns into the native report sheet (`reporting(_:)`, ios-native-post-report).
 struct PostCardView: View {
     let content: PostCardContent
     let send: (any PostEvent) -> Void
-    /// Off on the post page, whose social section has the counts: the buttons stand alone there.
+    /// Off on the post page, whose social section has the counts: the actions' icons stand alone there.
     var showsCounts = true
     /// A labeler is configured (`Reporting.available`), so someone else's post offers Report. Off where the caller doesn't say.
     var canReport = false
+
+    @Environment(\.clock) private var clock
 
     private var post: PostView { content.post }
 
@@ -58,63 +63,54 @@ struct PostCardView: View {
         }
     }
 
+    /// The author line, which opens the author: their name with when it was written after it ("· Today at 7:12 AM"), and a non-public
+    /// audience's badge beside it, as an activity card's.
     private var header: some View {
-        HStack(spacing: 8) {
-            // Plain, so the line keeps its colours rather than the accent's, and only it takes the tap.
-            Button {
-                send(PostEvent.OpenAuthor(post: post))
-            } label: {
-                CardAuthorLine(avatar: post.author.avatar, name: content.author()) {
-                    Text(content.audience())
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+        // Plain, so the line keeps its colours rather than the accent's, and only it takes the tap.
+        Button {
+            send(PostEvent.OpenAuthor(post: post))
+        } label: {
+            CardAuthorHeader(
+                avatar: post.author.avatar, name: content.author(),
+                detail: clock.text(content.authorDetail(now: clock.now, zone: clock.kotlinZone))
+            ) {
+                MarkBadge(text: content.badge(), description: content.badgeDescription())
             }
-            .buttonStyle(.plain)
-            // Delete only on the viewer's own quote (feed/quote-posts), Report only on someone else's post.
-            if content.offersMenu(reportAvailable: canReport) {
-                Menu {
-                    Button(role: content.offersDelete ? .destructive : nil) {
-                        send(content.menuEvent())
-                    } label: {
-                        Text(content.menuItem())
-                    }
-                } label: {
-                    AppIconLabel(.more)
-                }
-                .accessibilityLabel(Text(PostCardContent.Companion.shared.more()))
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
-    /// The proposal as a place card (feed/feed-cards), as the shared card draws it: the place's sport in a tile, the proposed name over the
-    /// place (which opens it) and the status, and, when the viewer may vote, Vote for as the one prominent action beside Against, each
-    /// saying so once it's theirs, a second tap taking it back.
+    /// The proposal as an inset tonal tile (feed/feed-cards), as the shared card draws it: led by its place's sport icon in a square,
+    /// "Name for segment Dog Hill" (which opens the place), the proposed name at title size and the status and totals; when the viewer may
+    /// vote, Vote for outlined beside Against, each saying so once it's theirs, a second tap taking it back.
     @ViewBuilder private var proposal: some View {
-        if let proposes = content.proposes() {
-            VStack(alignment: .leading, spacing: 10) {
+        if let proposal = content.proposal {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     if let type = content.placeType {
                         SportIcon(type)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(.secondary)
                             .frame(width: 40, height: 40)
-                            .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(proposes).font(.headline)
                         if let place = content.place() {
                             Button {
                                 send(PostEvent.Open(post: post))
                             } label: {
-                                Text(place).font(.footnote).multilineTextAlignment(.leading)
+                                Text(place).font(.footnote.weight(.medium)).multilineTextAlignment(.leading)
                             }
                             .buttonStyle(.borderless)
                             .accessibilityHint(Text(PostCardContent.Companion.shared.openPlace()))
                         }
+                        Text(verbatim: proposal.name).font(.headline)
+                        if let status = content.proposalStatus() {
+                            Text(status).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
-                }
-                if let status = content.proposalStatus() {
-                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if content.canVote {
                     HStack(spacing: 8) {
@@ -123,16 +119,18 @@ struct PostCardView: View {
                     }
                 }
             }
-            .insetTile()
+            .padding(12)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 
-    /// Vote for, prominent until it's the viewer's, or Against, plain; each named for VoiceOver with the proposed name.
+    /// Vote for, outlined in every state (no action on a card is a filled button), with a check once it's the viewer's, or Against,
+    /// plain; each named for VoiceOver with the proposed name.
     @ViewBuilder private func voteButton(up: Bool) -> some View {
         let spoken = Text(up ? content.voteUp() : content.voteDown())
         let action = { send(content.vote(up: up)) }
         if up && !content.votedUp {
-            AppButton(content.voteForLabel(), filled: true, action: action)
+            AppButton(content.voteForLabel(), filled: false, action: action)
                 .accessibilityLabel(spoken)
         } else if up {
             AppButton(content.voteForLabel(), filled: false, icon: .check, action: action)
@@ -152,14 +150,18 @@ struct PostCardView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     if let header = content.quotedHeader() {
-                        Text(header).font(.footnote).foregroundStyle(.secondary)
+                        HStack(spacing: 8) {
+                            QuotedAvatar(author: quoted.author)
+                            Text(header).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                     if let text = quoted.text {
                         Text(verbatim: text).font(.subheadline).lineLimit(6).fixedSize(horizontal: false, vertical: true).foregroundStyle(
                             .primary)
                     }
                     if let proposes = content.quotedProposes() {
-                        Text(proposes).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text(proposes).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(.primary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,24 +185,52 @@ struct PostCardView: View {
         }
     }
 
+    /// Like, the comment count, Repost and Quote, each with its count unless `showsCounts` is off; a button only where it's offered (Like
+    /// and Repost on someone else's post, Quote once the post is listed), its count alone otherwise; then ⋯ with Report or Delete.
     private var actions: some View {
-        HStack(spacing: 0) {
-            if content.offersLike {
-                LikeButton(liked: content.liked, label: PostCardContent.Companion.shared.like()) {
-                    send(PostEvent.Like(post: post))
+        let shared = PostCardContent.Companion.shared
+        return CardActionRow {
+            CardAction(
+                icon: .like, count: showsCounts ? content.likes() : nil, label: shared.like(), given: content.liked,
+                action: content.offersLike ? { send(PostEvent.Like(post: post)) } : nil)
+            CardAction(
+                icon: .comment, count: showsCounts ? content.comments() : nil, label: shared.openComments(),
+                action: { send(PostEvent.OpenComments(post: post)) })
+            CardAction(
+                icon: .repost, count: showsCounts ? content.reposts() : nil, label: content.repostLabel(), given: content.reposted,
+                action: content.offersRepost ? { send(PostEvent.Repost(post: post)) } : nil)
+            CardAction(
+                icon: .quote, count: showsCounts ? content.quotes() : nil, label: shared.quote(),
+                action: content.offersQuote ? { send(PostEvent.Quote(post: post)) } : nil)
+            Spacer(minLength: 0)
+            // Delete only on the viewer's own quote (feed/quote-posts), Report only on someone else's post.
+            if content.offersMenu(reportAvailable: canReport) {
+                Menu {
+                    Button(role: content.offersDelete ? .destructive : nil) {
+                        send(content.menuEvent())
+                    } label: {
+                        Text(content.menuItem())
+                    }
+                } label: {
+                    // No taller than the actions beside it, so the row stays quiet.
+                    AppIconLabel(.more, size: 40)
                 }
-            }
-            if content.offersRepost {
-                AppIconButton(.repost, label: content.repostLabel(), filled: content.reposted) { send(PostEvent.Repost(post: post)) }
-                    .likeTint(content.reposted, off: .accentColor)
-            }
-            if content.offersQuote {
-                AppIconButton(.quote, label: PostCardContent.Companion.shared.quote()) { send(PostEvent.Quote(post: post)) }
-            }
-            if showsCounts {
-                Text(content.counts()).font(.footnote)
+                // Quiet, as the row's other actions are.
+                .tint(.secondary)
+                .accessibilityLabel(Text(shared.more()))
             }
         }
+    }
+}
+
+/// The quoted post's author's avatar, small, blurred under their media labels as everywhere it shows.
+private struct QuotedAvatar: View {
+    let author: ProfileViewBasic
+
+    var body: some View {
+        let blurred = ModerationDecision.Companion.shared.mediaOf(labels: nil, authorLabels: author.labels) != nil
+        Avatar(url: author.avatar, name: AppStrings.string(LabelText.shared.shownName(account: author)), size: 24)
+            .blur(radius: blurred ? 4 : 0)
     }
 }
 

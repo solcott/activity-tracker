@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,9 @@ fun MediaMosaicUi(
     revealed: Boolean = false,
     onReveal: () -> Unit = {},
     takenDown: Boolean = false,
+    /** Each tile's corners: rounded on a page, square on a card, whose own corner clips the mosaic flush to its top (feed/feed-cards). */
+    tileShape: Shape = MOSAIC_TILE_SHAPE,
+    gap: Dp = MOSAIC_GAP,
 ) {
     if (mosaic == null) return
     // The count shows over the last photo once it can be seen: a blurred one keeps its reveal.
@@ -52,20 +57,29 @@ fun MediaMosaicUi(
     val tiles = (0 until mosaic.photos).mapNotNull { i -> media.getOrNull(i)?.let { i to it } }
     val last = tiles.lastOrNull()?.first
     Box(modifier.fillMaxWidth().height(height)) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MOSAIC_GAP)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             val large = if (mosaic.beside > 0) Modifier.weight(LARGE_SHARE) else Modifier.weight(1f)
             val stacked = if (mosaic.map) tiles else tiles.drop(1)
             if (mosaic.map) {
-                map?.invoke(large.fillMaxSize().clip(MOSAIC_TILE_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant), height)
+                map?.invoke(large.fillMaxSize().clip(tileShape).background(MaterialTheme.colorScheme.surfaceVariant), height)
             } else {
                 tiles.firstOrNull()?.let { (i, item) ->
-                    MosaicPhoto(item, { onOpen(i) }, more.takeIf { i == last }, large.fillMaxSize(), blur, revealed, onReveal, takenDown)
+                    MosaicPhoto(
+                        item,
+                        { onOpen(i) },
+                        more.takeIf { i == last },
+                        large.fillMaxSize().tile(i, tileShape),
+                        blur,
+                        revealed,
+                        onReveal,
+                        takenDown,
+                    )
                 }
             }
             if (stacked.isNotEmpty()) {
-                Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(MOSAIC_GAP)) {
+                Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                     stacked.forEach { (i, item) ->
-                        val tile = Modifier.weight(1f).fillMaxWidth()
+                        val tile = Modifier.weight(1f).fillMaxWidth().tile(i, tileShape)
                         MosaicPhoto(item, { onOpen(i) }, more.takeIf { i == last }, tile, blur, revealed, onReveal, takenDown)
                     }
                 }
@@ -73,6 +87,9 @@ fun MediaMosaicUi(
         }
     }
 }
+
+/** A photo tile at [index] among the activity's media, cropped to [shape] and tagged for tests. */
+private fun Modifier.tile(index: Int, shape: Shape): Modifier = testTag(TestTags.cardMosaicPhoto(index)).clip(shape)
 
 /** One photo tile of the mosaic, cropped to its shape, with [more] ("+2") over it on a neutral scrim. */
 @Composable
@@ -87,7 +104,7 @@ private fun MosaicPhoto(
     onReveal: () -> Unit = {},
     takenDown: Boolean = false,
 ) {
-    Box(modifier.clip(MOSAIC_TILE_SHAPE)) {
+    Box(modifier) {
         MediaPhoto(item, onClick, Modifier.fillMaxSize(), blur, revealed, onReveal, takenDown)
         if (more != null) {
             Box(Modifier.matchParentSize().background(MORE_SCRIM), contentAlignment = Alignment.Center) {
@@ -100,8 +117,6 @@ private fun MosaicPhoto(
 /** A phone's mosaic height; a wide window's side pane uses the same. */
 val MOSAIC_HEIGHT = 300.dp
 
-/** An activity card's mosaic height (feed/feed-cards), lower than the page's so a card stays a summary. */
-val CARD_MOSAIC_HEIGHT = 200.dp
 private val MOSAIC_GAP = 8.dp
 private val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
 private const val LARGE_SHARE = 2f

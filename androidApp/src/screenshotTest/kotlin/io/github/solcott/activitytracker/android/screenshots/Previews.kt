@@ -58,6 +58,18 @@ annotation class PreviewScreenVariants
 @Preview(name = "dark-large-text", widthDp = 400, heightDp = 480, uiMode = UI_MODE_NIGHT_YES, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
 annotation class PreviewComponentVariants
 
+/**
+ * A card taller than a component's frame (feed/feed-cards): light and dark, each at 1x and 1.5x font scale, on a phone, and light and dark
+ * at the readable list's width (720dp, an Expanded window's column), where a card's mosaic is taller.
+ */
+@Preview(name = "light", widthDp = 400, heightDp = 800, device = SCREENSHOT_DEVICE)
+@Preview(name = "light-large-text", widthDp = 400, heightDp = 960, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 800, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark-large-text", widthDp = 400, heightDp = 960, uiMode = UI_MODE_NIGHT_YES, fontScale = 1.5f, device = SCREENSHOT_DEVICE)
+@Preview(name = "wide", widthDp = 752, heightDp = 800, device = SCREENSHOT_DEVICE)
+@Preview(name = "wide-dark", widthDp = 752, heightDp = 800, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+annotation class PreviewCardVariants
+
 /** [AppPreview] sized by the preview, in the preview's theme. */
 @Composable
 fun ScreenPreview(content: @Composable () -> Unit) {

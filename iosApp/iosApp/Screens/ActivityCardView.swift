@@ -1,12 +1,16 @@
 import SwiftUI
 
-/// One activity as a card (ui/ios-design-system), for any native page that lists activities, drawn from Kotlin's choices for it
-/// (`ActivityCardContent`, which the shared `ActivityCard` asks too): the author line (avatar, name, the badge of a non-public tier, the
-/// start on the activity's own clock, whom it was done with), the labels' notices, the sport's icon and title, a dive's site, two lines
-/// of description, the figures, the owner's locks, the route and photos as the activity page's mosaic, lower, and Like with the counts.
+/// One activity as a card (feed/feed-cards, ui/ios-design-system), for any native page that lists activities, drawn from Kotlin's choices
+/// for it (`ActivityCardContent`, which the shared `ActivityCard` asks too). It opens with its picture (`head`), flush to the card's top and
+/// sides: the route and photos as the activity page's mosaic (200 points tall, 280 once the card is 480 wide), or the preview chart on a
+/// tonal tile, or nothing; a warning's notice goes above it, so it is read first. Then the author line (avatar, name, then muted the start
+/// and whom it was done with, and the badge of a non-public tier), the labels' notices, the sport's icon and title, a dive's site, two lines
+/// of description, the figures, the owner's locks, the preview when the picture didn't take it, and one quiet action row: Like with its
+/// count (amber once given) and the comment count, which opens the Comments screen.
 ///
-/// It is a list row. Tapping it opens the activity, which is also its VoiceOver action; the author line (when the page isn't the
-/// athlete's own), Like and the photos are buttons of their own, which take their own taps. What a tap does is the host's: the card sends
+/// It is a card's rows in a section of their own: the picture a row with no insets, so it meets the section's edges, and the rest a row
+/// under it. Tapping either opens the activity, which is also its VoiceOver action; the author line (when the page isn't the athlete's
+/// own), the actions and the photos are buttons of their own, which take their own taps. What a tap does is the host's: the card sends
 /// the shared `ActivityListEvent`s and asks the host to reveal its photos.
 struct ActivityCardView: View {
     let content: ActivityCardContent
@@ -14,24 +18,32 @@ struct ActivityCardView: View {
     var authorClickable = true
     /// The viewer revealed this card's blurred photos on this page.
     var revealed = false
-    /// False where the page offers no Like on its cards, as the shared page passes none (a dive site's dives).
+    /// False where the page offers no Like on its cards (a dive site's dives, an import batch), as the shared page passes none: the like
+    /// count still shows.
     var likeable = true
     let send: (any ActivityListEvent) -> Void
     var reveal: () -> Void = {}
 
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+    @State private var wide = false
 
     var body: some View {
+        if content.noticesFirst {
+            notices
+                .cardRow(open: open)
+                .listRowSeparator(.hidden)
+        }
+        head
         VStack(alignment: .leading, spacing: 8) {
             author
-            notices
+            if !content.noticesFirst { notices }
             title
             if let site = content.diveSite() {
-                Label {
+                // A small pin close to its words, as the shared card's, not a `Label`, which sets its icon in the list's icon column.
+                HStack(spacing: 4) {
+                    Image(.place)
                     Text(verbatim: site)
-                } icon: {
-                    Image(.location)
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -39,35 +51,59 @@ struct ActivityCardView: View {
             if let about = content.descriptionText() {
                 Text(verbatim: about).font(.subheadline).lineLimit(2)
             }
-            CardStats(stats: content.stats(units: stats.units))
+            CardStats(stats: content.stats(units: stats.units)).padding(.top, 4)
             locks
+            if content.previewBelow {
+                CardPreviewBody(content: content)
+            }
+            actions
+        }
+        .padding(.top, 4)
+        .cardRow(open: open)
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.default, open)
+    }
+
+    private func open() {
+        send(ActivityListEvent.Open(activity: content.activity))
+    }
+
+    /// The card's picture (`ActivityCardContent.head`), a row of its own meeting the section's top and sides.
+    @ViewBuilder private var head: some View {
+        switch content.head {
+        case .Mosaic:
             if let mosaic = content.mosaic {
                 MediaMosaicView(
                     mosaic: mosaic, content: content, revealed: revealed, reveal: reveal,
                     open: { send(ActivityListEvent.OpenMedia(activity: content.activity, index: $0)) },
-                    height: MediaMosaicLayout.cardHeight
+                    height: wide ? MediaMosaicLayout.wideCardHeight : MediaMosaicLayout.cardHeight,
+                    corner: 0, gap: MediaMosaicLayout.cardGap
                 ) {
                     CardRouteTile(content: content)
                 }
+                .onGeometryChange(for: Bool.self) {
+                    $0.size.width >= MediaMosaicLayout.wideCard
+                } action: {
+                    wide = $0
+                }
+                .headRow(open: open)
             }
-            CardPreviewBody(content: content)
-            likes
+        case .Chart:
+            CardPreviewBody(content: content, chartHeight: 120)
+                .padding(16)
+                .background(Color(.tertiarySystemFill))
+                .headRow(open: open)
+        default:
+            EmptyView()
         }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture { send(ActivityListEvent.Open(activity: content.activity)) }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction { send(ActivityListEvent.Open(activity: content.activity)) }
     }
 
     @ViewBuilder private var author: some View {
-        let line = CardAuthorLine(avatar: content.activity.author.avatar, name: content.author(), blurred: content.avatarBlur != nil) {
+        let line = CardAuthorHeader(
+            avatar: content.activity.author.avatar, name: content.author(), blurred: content.avatarBlur != nil,
+            detail: clock.text(content.authorDetail(now: clock.now, zone: clock.kotlinZone))
+        ) {
             MarkBadge(text: content.badge(), description: content.badgeDescription())
-        } lines: {
-            clock.text(content.startLine(now: clock.now, zone: clock.kotlinZone))
-            if let together = content.together() {
-                Text(together)
-            }
         }
         if authorClickable {
             // Plain, so the line keeps its colours rather than the accent's, and only it takes the tap, not the whole row.
@@ -124,23 +160,43 @@ struct ActivityCardView: View {
         }
     }
 
-    private var likes: some View {
-        HStack(spacing: 0) {
-            if likeable && content.offersLike {
-                LikeButton(liked: content.liked, label: .likeContentDescription) {
-                    send(ActivityListEvent.ToggleLike(activity: content.activity))
-                }
-            }
-            Text(content.counts()).font(.footnote)
+    /// Like on someone else's activity where the page offers it, its count alone otherwise, and the comment count opening the comments.
+    private var actions: some View {
+        let likes = likeable && content.offersLike
+        return CardActionRow {
+            CardAction(
+                icon: .like, count: content.likes(), label: PostCardContent.Companion.shared.like(), given: content.liked,
+                action: likes ? { send(ActivityListEvent.ToggleLike(activity: content.activity)) } : nil)
+            CardAction(
+                icon: .comment, count: content.comments(), label: content.openComments(),
+                action: { send(ActivityListEvent.OpenComments(activity: content.activity)) })
         }
     }
 }
 
-/// What the card shows under its map and photos (feed/feed-cards, Kotlin's `ActivityCardContent.preview`), as the shared card draws it: set
-/// apart from them by a hairline, its title ("Splits", "Depth", "Runs") with its summary beside it, then the laps' splits or a dive's
+extension View {
+    /// A card's row that opens what it shows when tapped anywhere its controls don't take.
+    fileprivate func cardRow(open: @escaping () -> Void) -> some View {
+        contentShape(Rectangle()).onTapGesture(perform: open)
+    }
+
+    /// The row of a card's picture: no insets, so it meets the section's top and sides, its top rounded as the card's (the section
+    /// doesn't clip a row drawn to its edges), and no hairline under it.
+    fileprivate func headRow(open: @escaping () -> Void) -> some View {
+        clipShape(CardSpacing.top)
+            .cardRow(open: open)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+    }
+}
+
+/// What the card previews (feed/feed-cards, Kotlin's `ActivityCardContent.preview`), as the shared card draws it, as its picture or under
+/// its figures, set apart from them by a hairline: its title ("Splits", "Depth", "Runs") with its summary beside it, then the laps' splits or a dive's
 /// depth as a sparkline, or a ski day's first runs; nothing when the card shows nothing there.
 struct CardPreviewBody: View {
     let content: ActivityCardContent
+    /// Taller where the chart is the card's picture.
+    var chartHeight: CGFloat = 80
     @Environment(\.stats) private var stats
 
     var body: some View {
@@ -158,7 +214,7 @@ struct CardPreviewBody: View {
                     }
                 }
                 if let chart = content.previewChart(units: stats.units) {
-                    LineChartView(chart: chart, height: 80, interactive: false)
+                    LineChartView(chart: chart, height: chartHeight, interactive: false)
                 }
                 runs
             }
@@ -188,18 +244,15 @@ struct CardPreviewBody: View {
     }
 }
 
-/// A card's figures, each value over its label (`StatBlock`), spread across the card as the shared row spreads them; one under another when they don't
-/// fit side by side (a large text size).
+/// A card's figures, each value over its label (`StatBlock`), in equal left-aligned columns as the shared `StatsRow` lays them out; one
+/// under another when they don't fit side by side (a large text size).
 struct CardStats: View {
     let stats: [LabeledText]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(stats.enumerated()), id: \.offset) { index, stat in
-                    if index > 0 { Spacer(minLength: 12) }
-                    figure(stat)
-                }
+            EqualColumns(columns: 3, spacing: 12) {
+                ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in figure(stat) }
             }
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in figure(stat) }
@@ -243,6 +296,43 @@ extension ActivityCardView {
             send: send,
             reveal: { revealed.eventSink(uri) }
         )
+    }
+}
+
+/// A card's author line as the shared `AuthorHeader` draws it with a detail (an activity's, a post's): the avatar (blurred while a label
+/// hides it), the name, then on the same line, muted and smaller, what the card says after it (`detail`, already starting with "· ": the
+/// start and whom it was done with, a post's audience), wrapping under the name when it doesn't fit, and `badge` beside it (a non-public
+/// tier's).
+struct CardAuthorHeader<Badge: View>: View {
+    let avatar: String?
+    let name: any AppText
+    var blurred = false
+    let detail: Text?
+    var avatarSize: CGFloat = 32
+    @ViewBuilder let badge: () -> Badge
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Avatar(url: avatar, name: AppStrings.string(name), size: avatarSize).blur(radius: blurred ? 6 : 0)
+            HStack(spacing: 8) {
+                line.layoutPriority(1)
+                // Whole on one line: the name and detail wrap instead, never the badge's word letter by letter.
+                badge().fixedSize()
+            }
+        }
+    }
+
+    private var line: Text {
+        let named = Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+        guard let detail else { return named }
+        return named + Text(verbatim: " ") + detail.font(.footnote).foregroundStyle(.secondary)
+    }
+}
+
+extension CardAuthorHeader where Badge == EmptyView {
+    /// An author line with nothing beside it.
+    init(avatar: String?, name: any AppText, blurred: Bool = false, detail: Text?, avatarSize: CGFloat = 32) {
+        self.init(avatar: avatar, name: name, blurred: blurred, detail: detail, avatarSize: avatarSize, badge: { EmptyView() })
     }
 }
 

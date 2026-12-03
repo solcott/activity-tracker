@@ -12,6 +12,10 @@ struct MediaMosaicView<MapTile: View>: View {
     let reveal: () -> Void
     let open: (Int32) -> Void
     var height: CGFloat = MediaMosaicLayout.height
+    /// The tiles' corner and the gap between them: rounded and apart on a page, square and 4 apart where the mosaic heads a card, whose
+    /// own corners clip it (feed/feed-cards).
+    var corner: CGFloat = MediaMosaicLayout.corner
+    var gap: CGFloat = MediaMosaicLayout.gap
     /// The route, drawn at the size the mosaic gives it; used only when `mosaic.map` is set.
     @ViewBuilder let map: () -> MapTile
 
@@ -20,13 +24,13 @@ struct MediaMosaicView<MapTile: View>: View {
         let beside = Int(mosaic.beside)
         let firstBeside = mosaic.map ? 0 : 1
         GeometryReader { geometry in
-            let gap = MediaMosaicLayout.gap
             let largeWidth = beside > 0 ? (geometry.size.width - gap) * 2 / 3 : geometry.size.width
             let sideWidth = geometry.size.width - largeWidth - gap
             let sideHeight = beside > 0 ? (geometry.size.height - gap * CGFloat(beside - 1)) / CGFloat(beside) : 0
             HStack(spacing: gap) {
                 if mosaic.map {
-                    map().frame(width: largeWidth, height: geometry.size.height).clipShape(MediaMosaicLayout.tile)
+                    map().frame(width: largeWidth, height: geometry.size.height)
+                        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                 } else if let first = photos.first {
                     tile(first, index: 0, size: CGSize(width: largeWidth, height: geometry.size.height), last: beside == 0)
                 }
@@ -48,7 +52,7 @@ struct MediaMosaicView<MapTile: View>: View {
     private func tile(_ photo: MediaPhoto, index: Int, size: CGSize, last: Bool) -> some View {
         let more = last ? mosaic.moreText : nil
         return MediaPhotoTile(
-            photo: photo, content: content, size: size, corner: MediaMosaicLayout.corner, revealed: revealed, reveal: reveal,
+            photo: photo, content: content, size: size, corner: corner, revealed: revealed, reveal: reveal,
             open: { open(Int32(index)) }, accessibilityValue: more.map { Text($0) }
         ) {
             if let more {
@@ -65,9 +69,13 @@ struct MediaMosaicView<MapTile: View>: View {
 /// The mosaic's measures, the shared mosaic's.
 enum MediaMosaicLayout {
     static let height: CGFloat = 300
-    /// An activity card's mosaic (feed/feed-cards), as the shared `CARD_MOSAIC_HEIGHT`.
+    /// An activity card's mosaic (feed/feed-cards), as the shared `CARD_MOSAIC_HEIGHT`, and from a card `wideCard` wide, as the shared
+    /// `WIDE_MOSAIC_HEIGHT`, so a wide card's picture isn't a thin band.
     static let cardHeight: CGFloat = 200
+    static let wideCardHeight: CGFloat = 280
+    nonisolated static let wideCard: CGFloat = 480
+    /// Between the tiles of a card's mosaic, which sit flush to its edges.
+    static let cardGap: CGFloat = 4
     static let gap: CGFloat = 8
     static let corner: CGFloat = 16
-    static let tile = RoundedRectangle(cornerRadius: corner, style: .continuous)
 }

@@ -672,17 +672,6 @@
         }
       }
     },
-    "activity_card_counts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "activity_form_gear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1299,6 +1288,17 @@
         }
       }
     },
+    "card_after_author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %1$@"
+          }
+        }
+      }
+    },
     "card_depth_caption" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1317,6 +1317,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lap %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "card_open_comments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show comments"
           }
         }
       }
@@ -1449,17 +1460,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fastest lap %1$@ · slowest %2$@"
-          }
-        }
-      }
-    },
-    "card_start_device" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -18422,17 +18422,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "post_card_counts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ · %3$@ · %4$@"
           }
         }
       }

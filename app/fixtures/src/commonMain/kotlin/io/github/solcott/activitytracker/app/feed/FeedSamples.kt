@@ -168,25 +168,32 @@ object FeedSamples {
         get() = state(ContentStates.loaded(items)).copy(askGroups = true)
 
     /**
-     * The timeline over two days under day headers (feed/feed-cards): a ride, a post and a treadmill run's splits, then a dive's depth the
-     * day before.
+     * The timeline over two days under day headers (feed/feed-cards): today a ride with its route and photos, a proposal post and a
+     * treadmill run's splits; yesterday a dive's depth, then a strength session from a later day (today) that its feed position lists after
+     * the dive, which stays under Yesterday rather than opening a day the list has passed (feed/timeline-order).
      */
     val days: FeedState
         get() =
             state(
-                ContentStates.loaded(
-                    persistentListOf(
-                        TimelineItem.Activity(activities[0]),
-                        TimelineItem.Post(fakePost()),
-                        TimelineItem.Activity(ActivityCardSamples.splits),
-                        TimelineItem.Activity(
-                            ActivityCardSamples.depth.copy(
-                                record = ActivityCardSamples.depth.record.copy(startedAt = Fixed.STARTED_AT - 1.days),
+                    ContentStates.loaded(
+                        persistentListOf(
+                            TimelineItem.Activity(ActivityCardSamples.mosaic),
+                            TimelineItem.Post(fakePost()),
+                            TimelineItem.Activity(ActivityCardSamples.splits),
+                            TimelineItem.Activity(
+                                ActivityCardSamples.depth.copy(
+                                    record = ActivityCardSamples.depth.record.copy(startedAt = Fixed.STARTED_AT - 1.days),
+                                ),
+                            ),
+                            TimelineItem.Activity(
+                                ActivityCardSamples.strength.copy(
+                                    record = ActivityCardSamples.strength.record.copy(startedAt = Fixed.STARTED_AT - 1.hours),
+                                ),
                             ),
                         ),
                     ),
-                ),
-            )
+                )
+                .copy(reporting = Reporting(available = true))
 
     val all: Map<String, FeedState>
         get() =

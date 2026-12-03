@@ -17,16 +17,23 @@ struct PostsTextTests {
         for name in Samples.postCards.keys {
             let content = try card(name)
             #expect(!(read(content.author()) ?? "").isEmpty, "\(name) has no author")
-            #expect(!(read(content.counts()) ?? "").isEmpty, "\(name) has no counts")
+            #expect(!(read(content.likes().spoken) ?? "").isEmpty, "\(name) has no like count")
         }
     }
 
     @Test func aSharedProposal() throws {
         let content = try card("proposal")
-        #expect(read(content.audience()) == "Followers")
+        // When it was written after the name, and its audience as the badge beside it, as an activity card's.
+        let detail = Samples.clock.string(content.authorDetail(now: Samples.clock.now, zone: Samples.clock.kotlinZone))
+        #expect(detail.hasPrefix("· ") && !detail.contains("Followers"))
+        #expect(read(content.badge()) == "Followers")
+        #expect(read(content.badgeDescription()) == "Visible to: Followers")
         #expect(read(content.proposes()) == "Proposes “Wiggly Woods”")
         #expect(read(content.proposalStatus()) == "Open for votes · 4 up · 1 down")
-        #expect(read(content.counts()) == "3 likes · 2 comments · 1 repost · 2 quotes")
+        #expect(read(content.likes().spoken) == "3 likes" && read(content.likes().value) == "3")
+        #expect(read(content.comments().spoken) == "2 comments")
+        #expect(read(content.reposts().spoken) == "1 repost")
+        #expect(read(content.quotes().spoken) == "2 quotes")
         #expect(content.offersLike && content.liked && content.canVote)
     }
 

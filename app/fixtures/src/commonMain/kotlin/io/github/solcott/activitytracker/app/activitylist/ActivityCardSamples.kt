@@ -101,6 +101,29 @@ object ActivityCardSamples {
             )
             .copy(media = listOf(photo(1), photo(2, width = 3, height = 4)))
 
+    /**
+     * Bob's ride done with Carol, its route and three photos (feed/feed-cards): the card opens with the route as the large tile, two photos
+     * stacked beside it and "+1" on the second.
+     */
+    val mosaic: ActivityView =
+        fakeActivity(rkey = "3kcardmosaic", author = bob, likeCount = 5, commentCount = 2)
+            .copy(media = listOf(photo(4), photo(5), photo(6, width = 3, height = 4)), group = listOf(fakeGroupPartner()))
+
+    /**
+     * Bob's ride, seen by Alice as his follower: its Followers badge, and its likes and comments counted as any (feed/activity-visibility).
+     */
+    val followers: ActivityView = fakeActivity(rkey = "3kcardfollowers", author = bob, visibility = Visibility.FOLLOWERS)
+
+    /** Bob's outdoor run with its route and ten laps: the route heads the card and its splits show under the figures (feed/feed-cards). */
+    val routeSplits: ActivityView =
+        fakeActivity(
+            rkey = "3kcardroutesplits",
+            author = bob,
+            record =
+                fakeActivityRecord(sport = Sport.RUN, title = "Tempo run", distance = 10_000, movingTime = 2_900)
+                    .copy(lapSpeeds = listOf(3_356L, 3_390, 3_425, 3_448, 3_460, 3_436, 3_484, 3_472, 3_509, 3_546)),
+        )
+
     /** Bob's ride with photos under a Graphic media label: blurred until revealed. */
     val blurred: ActivityView =
         photos.copy(uri = Fixed.uri(Fixed.BOB, Nsid.FEED_ACTIVITY, "3kcardblurred"), labels = listOf(label("graphic-media")))
@@ -232,6 +255,9 @@ object ActivityCardSamples {
                 "untitled" to untitled,
                 "group" to group,
                 "photos" to photos,
+                "mosaic" to mosaic,
+                "followers" to followers,
+                "routeSplits" to routeSplits,
                 "blurred" to blurred,
                 "own" to own,
                 "warned" to warned,

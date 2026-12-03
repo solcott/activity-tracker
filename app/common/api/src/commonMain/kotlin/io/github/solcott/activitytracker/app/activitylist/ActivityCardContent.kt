@@ -34,6 +34,19 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
 
+/**
+ * What opens an activity card (feed/feed-cards): its [Mosaic] of route and photos, its preview [Chart] on a tonal tile when it has neither,
+ * or [None], when the card opens with its author line.
+ */
+enum class ActivityCardHead {
+    Mosaic,
+    Chart,
+    None,
+}
+
+/** One count in a card's action row: the number beside its icon ("3") and what a screen reader says for it ("3 likes"). */
+@Immutable data class CardCount(val value: AppText, val spoken: AppText)
+
 /** A detail category's lock on the owner's card: its line ("Heart rate · Only me") and what a screen reader says for it. */
 @Immutable data class LockLine(val text: AppText, val spoken: AppText)
 
@@ -88,17 +101,39 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     val mosaic: MediaMosaic? = MediaMosaic.of(record.polyline != null, media.size)
 
     /**
-     * What the card shows under its map and photos ([CardPreviews], feed/feed-cards): a [CardPreview] token, [CardPreview.NONE] for
-     * nothing.
+     * What the card previews ([CardPreviews], feed/feed-cards): a [CardPreview] token, [CardPreview.NONE] for nothing. It heads the card as
+     * its [head] when it's a chart and there's no [mosaic], and shows under the figures otherwise ([previewBelow]).
      */
     val preview: String = CardPreviews.shown(record)
 
-    /** The title over what the card shows under its map and photos ("Splits", "Depth", "Runs"); null when it shows nothing there. */
+    /**
+     * What opens the card, flush to its top and sides: the [mosaic] when there is one, else the preview's chart (a run's splits, a dive's
+     * depth) on a tonal tile, else nothing, and the card opens with its author line.
+     */
+    val head: ActivityCardHead =
+        when {
+            mosaic != null -> ActivityCardHead.Mosaic
+            preview == CardPreview.SPLITS || preview == CardPreview.DEPTH -> ActivityCardHead.Chart
+            else -> ActivityCardHead.None
+        }
+
+    /** Whether the preview shows under the figures: it has one, and it didn't move up to be the [head] (a run's splits under its route). */
+    val previewBelow: Boolean
+        get() = preview != CardPreview.NONE && head != ActivityCardHead.Chart
+
+    /** The preview's title ("Splits", "Depth", "Runs"), over it wherever it shows; null when it shows nothing. */
     fun previewTitle(): AppText? = preview.takeIf { it != CardPreview.NONE }?.let(CardPreviews::label)
 
-    /** Whether a hairline sets the preview apart from the map and photos above it: only when there are both. */
+    /** Whether a hairline sets the preview apart from the figures above it: only when it shows [previewBelow] them. */
     val separatesPreview: Boolean
-        get() = mosaic != null && preview != CardPreview.NONE
+        get() = previewBelow
+
+    /**
+     * Whether its labels' notices show above the [head], before any picture: a warning, which the athlete reads before seeing what it's
+     * about. Other notices follow the author line.
+     */
+    val noticesFirst: Boolean
+        get() = warn != null && head != ActivityCardHead.None
 
     /** The card's sparkline: its laps' splits or a dive's depth; null when it shows neither. */
     fun previewChart(units: UnitSystem): LineChart? =
@@ -142,17 +177,17 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** Its start on its own clock, beside [now]'s day; [zone] is the viewer's, for a start with no offset. */
     fun start(now: Instant, zone: TimeZone): AppText = StartText.of(record, now, zone)
 
-    /** What recorded it, as its record names it (a combined activity's watch or bike computer over the app); null when it names none. */
-    fun device(): AppText? = record.device?.let(AppText::written)
-
-    /** The line under the author: its [start], then its [device] when it names one ("Today at 7:12 AM · Garmin Edge 840"). */
-    fun startLine(now: Instant, zone: TimeZone): AppText {
-        val start = start(now, zone)
-        return device()?.let { AppText.named("card_start_device", start, it) } ?: start
-    }
-
     /** Whom it was done with (feed/group-activities); null for no one. */
     fun together(): AppText? = togetherWith(activity.group.orEmpty())
+
+    /**
+     * What follows the author's name on the card's author line, muted (feed/feed-cards): a separator, its [start], then whom it was done
+     * with when anyone ("· Today at 7:12 AM · with Carol"). What recorded it is the activity page's, not the card's.
+     */
+    fun authorDetail(now: Instant, zone: TimeZone): AppText {
+        val start = start(now, zone)
+        return AppText.named("card_after_author", together()?.let { AppText.named("text_dot_pair", start, it) } ?: start)
+    }
 
     /** The lines its labels show above it (`ModerationTexts.notices`). */
     fun notices(): List<NoticeText> = ModerationTexts.notices(decision, isOwn, warn)
@@ -178,13 +213,14 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** The label its photos are blurred under, as their cover names it; null when they aren't. */
     fun blurLabel(): AppText? = blur?.let(ModerationTexts::blur)
 
-    /** "3 likes · 1 comment". */
-    fun counts(): AppText =
-        AppText.named(
-            "activity_card_counts",
-            AppText.count("like_count", activity.likeCount),
-            AppText.count("comments_count", activity.commentCount),
-        )
+    /** Its likes in the action row, beside Like: "3", read "3 likes". */
+    fun likes(): CardCount = CardCount(AppText.whole(activity.likeCount), AppText.count("like_count", activity.likeCount))
+
+    /** Its comments in the action row, which open its Comments screen: "1", read "1 comment". */
+    fun comments(): CardCount = CardCount(AppText.whole(activity.commentCount), AppText.count("comments_count", activity.commentCount))
+
+    /** What a screen reader says a tap on [comments] does. */
+    fun openComments(): AppText = AppText.named("card_open_comments")
 
     override fun equals(other: Any?): Boolean = other is ActivityCardContent && other.activity == activity && other.isOwn == isOwn
 

@@ -150,7 +150,8 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
                             end = listPadding.calculateEndPadding(layoutDirection),
                         )
                         .readableWidth()
-                        .padding(vertical = 8.dp),
+                        // Nothing under it: the list's first gap (12) parts it from the first heading or card (feed/feed-cards).
+                        .padding(top = 8.dp),
             )
             val refresh = { state.eventSink(FeedEvent.Refresh) }
             ContentStateLayout(state.content, UiError.Kind.LoadFeed, onRetry = refresh, contentPadding = listPadding) {
@@ -187,7 +188,8 @@ private fun Timeline(
     ReadableList(listState, modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             state = listState,
-            contentPadding = listPadding + PaddingValues(vertical = 16.dp),
+            // No top padding: the always-there refresh status row and its 12dp gap already part the list from the filter.
+            contentPadding = listPadding + PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -233,7 +235,13 @@ private fun Timeline(
             state.error?.let { item { ErrorText(it) } }
             if (state.askSegments) item { SegmentsPrompt(state) }
             if (state.askGroups) item { GroupsPrompt(state) }
-            timelineItems(state, headers)
+            val leading =
+                FeedUploadTexts.refused(uploads) != null ||
+                    FeedUploadTexts.uploading(uploads) != null ||
+                    state.error != null ||
+                    state.askSegments ||
+                    state.askGroups
+            timelineItems(state, headers, leading)
             FeedTexts.empty(state)?.let { empty ->
                 item {
                     Column(
@@ -320,19 +328,35 @@ private fun addIcon(kind: FeedAddKind): AppIcon =
         FeedAddKind.Import -> AppIcon.Import
     }
 
-/** The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([headers]). */
-private fun LazyListScope.timelineItems(state: FeedState, headers: Map<String, AppText>) {
-    state.items.forEach { item ->
+/**
+ * The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([headers]): the
+ * heading and that card one item, so the heading sits 8dp over what it names (DESIGN.md "Card pages") while cards stay 12dp apart. A
+ * heading takes 8dp more above it, unless it opens the list (nothing [leading] it), where the filter is already over it.
+ */
+private fun LazyListScope.timelineItems(state: FeedState, headers: Map<String, AppText>, leading: Boolean) {
+    state.items.forEachIndexed { index, item ->
         val key = state.keyOf(item)
-        headers[key]?.let { day -> item(key = "day:$key", contentType = "day") { DayHeader(day.string()) } }
-        item(key = key) { TimelineCard(state, item) }
+        val day = headers[key]
+        if (day == null) {
+            item(key = key) { TimelineCard(state, item) }
+        } else {
+            item(key = key, contentType = "day") {
+                Column(verticalArrangement = Arrangement.spacedBy(HEADING_TO_CARD)) {
+                    DayHeader(day.string(), opensList = index == 0 && !leading)
+                    TimelineCard(state, item)
+                }
+            }
+        }
     }
 }
 
+/** With the header's own 4dp under it, a day's heading sits 8dp over its first card. */
+private val HEADING_TO_CARD = 4.dp
+
 /** A day's header over its first item (feed/feed-cards), in line with the cards' text and a heading for screen readers. */
 @Composable
-private fun DayHeader(text: String, modifier: Modifier = Modifier) {
-    AppSectionHeader(text, modifier.padding(top = 8.dp))
+private fun DayHeader(text: String, opensList: Boolean, modifier: Modifier = Modifier) {
+    AppSectionHeader(text, modifier.padding(top = if (opensList) 0.dp else 8.dp))
 }
 
 @Composable

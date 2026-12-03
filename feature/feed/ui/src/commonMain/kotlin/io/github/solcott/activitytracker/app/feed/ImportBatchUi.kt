@@ -94,6 +94,8 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
                         state.revealed,
                         onEvent = { state.eventSink(ImportBatchEvent.Activity(it)) },
                         modifier = Modifier.padding(bottom = 12.dp),
+                        // An import batch's cards offer no Like (ui/card-pages).
+                        likeable = false,
                     )
                 }
             }

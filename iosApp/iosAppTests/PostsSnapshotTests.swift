@@ -38,6 +38,8 @@ struct PostsSnapshotTests {
             }
         }
         .listStyle(.insetGrouped)
+        // The author line says when the post was written beside the samples' now.
+        .environment(\.clock, Samples.clock)
     }
 
     @Test(arguments: cards)
@@ -77,7 +79,7 @@ struct PostsSnapshotTests {
     @Test(arguments: quotes)
     func postQuotes(sample: String) throws {
         let state = try #require(Samples.postQuotes[sample])
-        assertAppSnapshot(of: NavigationStack { PostQuotesView(state: state) }, named: sample)
+        assertAppSnapshot(of: NavigationStack { PostQuotesView(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
     @Test(arguments: sheets)

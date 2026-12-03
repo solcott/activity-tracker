@@ -326,6 +326,7 @@ typealias ActivityListPackage = AppPackage.activitylist
 typealias ActivityCardContent = ActivityListPackage.ActivityCardContent
 typealias ActivityListEvent = ActivityListPackage.ActivityListEvent
 typealias LockLine = ActivityListPackage.LockLine
+typealias CardCount = ActivityListPackage.CardCount
 typealias CardPreviewOption = ActivityListPackage.CardPreviewOption
 typealias CardRunRow = ActivityListPackage.CardRunRow
 typealias NoticeText = AppPackage.moderation.NoticeText
@@ -394,6 +395,7 @@ typealias ProfileSport = ProfilePackage.ProfileSport
 typealias ProfileView = LexiconAppPackage.ProfileView
 typealias ProfileDetails = LexiconAppPackage.ProfileDetails
 typealias BlurReason = ExportedKotlinPackages.io.github.solcott.activitytracker.data.moderation.BlurReason
+typealias ModerationDecision = ExportedKotlinPackages.io.github.solcott.activitytracker.data.moderation.ModerationDecision
 typealias ModerationTexts = AppPackage.moderation.ModerationTexts
 
 // Posts (ios-native-post-card): the post card's content and events, the quote sheet, the comment list, the post page and the quotes

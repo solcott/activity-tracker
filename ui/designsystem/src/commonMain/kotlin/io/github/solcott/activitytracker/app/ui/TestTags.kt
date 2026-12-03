@@ -21,6 +21,16 @@ object TestTags {
     const val QUOTE_TEXT = "quoteText"
     const val POST_VOTE_DOWN = "postVoteDown"
 
+    /** A card's action row (feed/feed-cards): Like with its count, and the comment count that opens the Comments screen. */
+    const val CARD_LIKE = "cardLike"
+    const val CARD_COMMENTS = "cardComments"
+
+    /** A card's mosaic photo, by its index among the activity's media: [cardMosaicPhoto]. */
+    const val CARD_MOSAIC_PHOTO = "cardMosaicPhoto"
+
+    /** The tag of the mosaic photo at [index]. */
+    fun cardMosaicPhoto(index: Int): String = "$CARD_MOSAIC_PHOTO$index"
+
     /** The first-load spinner: `ContentStateLayout`'s, or a paged list's before it answers. */
     const val LOADING = "loading"
 

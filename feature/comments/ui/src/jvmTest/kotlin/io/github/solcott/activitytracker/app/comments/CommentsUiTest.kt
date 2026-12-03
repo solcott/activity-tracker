@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -71,5 +72,52 @@ class CommentsUiTest {
         setContent { AppPreview { CommentsUi(state.copy(content = state.content.copy(data = page.copy(comments = alices)))) } }
         onNodeWithContentDescription("3 likes").assertExists()
         onAllNodesWithContentDescription("Unlike comment").assertCountEquals(0)
+    }
+
+    private fun withSink(name: String, events: MutableList<CommentEvent>): CommentsScreenState {
+        val state = CommentsSamples.variants.getValue(name)
+        val page = state.page!!
+        return state.copy(content = state.content.copy(data = page.copy(comments = page.comments.copy(eventSink = { events += it }))))
+    }
+
+    @Test
+    fun aReplyInProgressListsTheSentReplyInItsThreadAndTheSentCommentAfter() = runComposeUiTest {
+        setContent { AppPreview { CommentsUi(CommentsSamples.variants.getValue("replying")) } }
+        onNodeWithText("Down the creek.").assertExists()
+        onNodeWithText("Thanks all!").assertExists()
+        onNodeWithText("Replying to", substring = true).assertExists()
+    }
+
+    @Test
+    fun moreRepliesAtTheThreadsEndLoadsThemAndAFailedPageRetries() = runComposeUiTest {
+        val events = mutableListOf<CommentEvent>()
+        val state = withSink("moreReplies", events)
+        val threads = state.page!!.comments.paging.items
+        setContent { AppPreview { CommentsUi(state) } }
+        onNodeWithText("View 3 more replies").performClick()
+        assertEquals(CommentEvent.LoadMoreReplies(threads.first().uri), events.last())
+        onNodeWithText("Comment unavailable").assertExists()
+        onAllNodesWithText("Retry").onFirst().performClick()
+        assertEquals(CommentEvent.LoadMoreReplies(threads.last().uri), events.last())
+    }
+
+    @Test
+    fun aHiddenCommentOnTheirOwnRideSaysSo() = runComposeUiTest {
+        setContent { AppPreview { CommentsUi(CommentsSamples.variants.getValue("ownHidden")) } }
+        onNodeWithText("This route is silly.").assertExists()
+    }
+
+    @Test
+    fun noCommentsKeepsTheField() = runComposeUiTest {
+        setContent { AppPreview { CommentsUi(CommentsSamples.variants.getValue("empty")) } }
+        onNodeWithText("Add a comment").assertExists()
+    }
+
+    @Test
+    fun aFailedPageSaysWhyAndRetries() = runComposeUiTest {
+        val events = mutableListOf<CommentEvent>()
+        setContent { AppPreview { CommentsUi(withSink("commentsFailed", events)) } }
+        onAllNodesWithText("Retry").onFirst().performClick()
+        assertEquals(CommentEvent.Retry, events.last())
     }
 }

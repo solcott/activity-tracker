@@ -471,7 +471,11 @@ class SharedTextNamesTest {
                 } +
                 listOfNotNull(CardPreviewCharts.moreRuns(record)) +
                 // The proposal card's vote buttons (PostCardContent.voteForLabel and voteAgainstLabel), in both states.
-                listOf("post_vote_for", "post_voted_for", "post_vote_against", "post_voted_against").map { AppText.named(it) }
+                listOf("post_vote_for", "post_voted_for", "post_vote_against", "post_voted_against").map { AppText.named(it) } +
+                // The cards' action rows (ActivityCardContent and PostCardContent): each count as read, and what the comment count does.
+                listOf("like_count", "comments_count", "repost_count", "quote_count").map { AppText.count(it, 2) } +
+                AppText.named("card_open_comments") +
+                AppText.named("card_after_author")
         assertAllExist(texts)
     }
 

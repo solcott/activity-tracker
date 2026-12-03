@@ -31,7 +31,10 @@ fun LazyListScope.activityItems(
     }
 }
 
-/** One of [activityItems]' cards, for a lazy list that mixes activities with other items (the timeline's import cards). */
+/**
+ * One of [activityItems]' cards, for a lazy list that mixes activities with other items (the timeline's import cards). Not [likeable] (an
+ * import batch), it offers no Like on anyone's activity (ui/card-pages).
+ */
 @Composable
 @Suppress("LongParameterList") // As activityItems.
 fun ActivityListCard(
@@ -41,13 +44,15 @@ fun ActivityListCard(
     revealed: Revealed,
     onEvent: (ActivityListEvent) -> Unit,
     modifier: Modifier = Modifier,
+    likeable: Boolean = true,
 ) {
     ActivityCard(
         activity = activity,
         onClick = { onEvent(ActivityListEvent.Open(activity)) },
         onAuthorClick = { onEvent(ActivityListEvent.OpenAuthor(activity)) }.takeIf { authorClickable },
         onOpenMedia = { onEvent(ActivityListEvent.OpenMedia(activity, it)) },
-        onLike = { onEvent(ActivityListEvent.ToggleLike(activity)) }.takeUnless { activity.author.did.value == viewerDid },
+        onOpenComments = { onEvent(ActivityListEvent.OpenComments(activity)) },
+        onLike = { onEvent(ActivityListEvent.ToggleLike(activity)) }.takeIf { likeable && activity.author.did.value != viewerDid },
         isOwn = activity.author.did.value == viewerDid,
         revealed = activity.uri.value in revealed,
         onReveal = { revealed.eventSink(activity.uri.value) },

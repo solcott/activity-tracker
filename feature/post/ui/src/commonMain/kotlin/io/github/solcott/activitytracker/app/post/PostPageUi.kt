@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.detail.CARD_PADDING
 import io.github.solcott.activitytracker.app.interactions.CommentCount
 import io.github.solcott.activitytracker.app.interactions.CommentsPreviewBlock
 import io.github.solcott.activitytracker.app.interactions.LikersList
@@ -74,12 +73,11 @@ private fun LazyListScope.pageItems(state: PostPageState, page: PostPage, onRetr
             viewerDid = page.viewerDid.value,
             canReport = page.reporting.available,
             onEvent = { state.eventSink(PostPageEvent.Post(it)) },
-            modifier = Modifier.padding(horizontal = CARD_PADDING),
             showCounts = false,
         )
     }
     errorItem(page.error)
-    item(key = "social") { Social(state, page, Modifier.padding(horizontal = CARD_PADDING).padding(top = 12.dp)) }
+    item(key = "social") { Social(state, page, Modifier.padding(top = 12.dp)) }
 }
 
 /**

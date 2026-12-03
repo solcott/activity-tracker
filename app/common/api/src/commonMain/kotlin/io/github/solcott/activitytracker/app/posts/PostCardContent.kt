@@ -1,9 +1,12 @@
 package io.github.solcott.activitytracker.app.posts
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.feed.isPending
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -17,13 +20,15 @@ import io.github.solcott.activitytracker.lexicon.app.ReasonRepost
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.TimeZone
 
 /**
  * What one post card (feed/posts) shows of [post] for a viewer who wrote it ([isOwn]) or not, in a timeline through [reason]'s repost
- * (feed/reposts) or on its own, chosen once for the shared and the native card (dev/shared-display-text): who reposted it, the author and
- * audience, the embed (a proposal with its votes, or a quote's quoted post, feed/quote-posts), the buttons it offers and the counts. Each
- * UI only lays it out, and builds the [PostEvent]s its taps send.
+ * (feed/reposts) or on its own, chosen once for the shared and the native card (dev/shared-display-text): who reposted it, the author, when
+ * and a non-public audience's badge, the embed (a proposal with its votes, or a quote's quoted post, feed/quote-posts), the buttons it
+ * offers and the counts. Each UI only lays it out, and builds the [PostEvent]s its taps send.
  */
 @Immutable
 @Suppress("TooManyFunctions") // One per line of the card, so both UIs ask the same.
@@ -31,8 +36,18 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     /** The author, by the name the app shows them. */
     fun author(): AppText = AppText.written(post.author.shownName)
 
-    /** Who may see it, beside the author. */
-    fun audience(): AppText = LabelText.visibility(post.visibilityOrPublic)
+    /** Its non-public audience's badge beside the author, as an activity card's (feed/feed-cards); null for a public post. */
+    fun badge(): AppText? = VisibilityTexts.badge(post.visibilityOrPublic)
+
+    /** What a screen reader says for [badge]. */
+    fun badgeDescription(): AppText? = VisibilityTexts.badgeDescription(post.visibilityOrPublic)
+
+    /**
+     * What follows the author's name on the card's author line, muted (feed/feed-cards): a separator and when it was written, beside
+     * [now]'s day in [zone] ("· Today at 7:12 AM").
+     */
+    fun authorDetail(now: Instant, zone: TimeZone): AppText =
+        AppText.named("card_after_author", DayText.dayAndTime(post.createdAt, now, zone))
 
     /** The author's own words, if any. */
     val text: String?
@@ -174,15 +189,17 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     val offersQuote: Boolean
         get() = !post.isPending
 
-    /** "2 likes · 1 comment · 0 reposts · 1 quote". */
-    fun counts(): AppText =
-        AppText.named(
-            "post_card_counts",
-            AppText.count("like_count", post.likeCount),
-            AppText.count("comments_count", post.commentCount),
-            AppText.count("repost_count", post.repostCount),
-            AppText.count("quote_count", post.quoteCount),
-        )
+    /** Its likes in the action row, beside Like: "2", read "2 likes". */
+    fun likes(): CardCount = CardCount(AppText.whole(post.likeCount), AppText.count("like_count", post.likeCount))
+
+    /** Its comments in the action row, which open its Comments screen: "3", read "3 comments". */
+    fun comments(): CardCount = CardCount(AppText.whole(post.commentCount), AppText.count("comments_count", post.commentCount))
+
+    /** Its reposts in the action row, beside Repost: "1", read "1 repost". */
+    fun reposts(): CardCount = CardCount(AppText.whole(post.repostCount), AppText.count("repost_count", post.repostCount))
+
+    /** Its quotes in the action row, beside Quote: "1", read "1 quote". */
+    fun quotes(): CardCount = CardCount(AppText.whole(post.quoteCount), AppText.count("quote_count", post.quoteCount))
 
     /** Delete is offered on the viewer's own quote, after a confirmation (feed/quote-posts). */
     val offersDelete: Boolean
@@ -227,6 +244,9 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
         fun quote(): AppText = AppText.named("quote_content_description")
 
         fun showQuotes(): AppText = AppText.named("post_show_quotes")
+
+        /** What a screen reader says a tap on the comment count does: it opens the post's Comments screen. */
+        fun openComments(): AppText = AppText.named("card_open_comments")
 
         private fun proposesName(name: String): AppText = AppText.named("post_card_proposes", AppText.written(name))
 

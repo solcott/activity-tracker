@@ -20,13 +20,22 @@ struct FeedPage: View {
     var body: some View {
         let shown = ContentShown.Companion.shared.of(state: state.content, errorKind: .LoadFeed)
         List {
-            filterBar.listStatusRow()
-            switch shown.sealedType() {
-            case .progress:
-                FirstLoadStatus(error: nil, inList: true, retry: refresh)
-            case .failure(let failure):
-                FirstLoadStatus(error: failure.value.error, inList: true, retry: refresh)
-            case .content:
+            // The bar and the rows about the load in a section of their own, with no section gap under it: the first day's heading,
+            // which brings the header's own space above it, sits close under the filters (feed/feed-cards), as the shared feed's does.
+            Section {
+                filterBar.listStatusRow()
+                switch shown.sealedType() {
+                case .progress:
+                    FirstLoadStatus(error: nil, inList: true, retry: refresh)
+                case .failure(let failure):
+                    FirstLoadStatus(error: failure.value.error, inList: true, retry: refresh)
+                case .content:
+                    statusRows
+                }
+            }
+            // A prompt's card, which has no heading, keeps the cards' gap.
+            .listSectionSpacing(state.askSegments || state.askGroups ? CardSpacing.gap : 0)
+            if case .content = shown.sealedType() {
                 loaded
             }
         }
@@ -117,13 +126,17 @@ struct FeedPage: View {
 
     // MARK: The list
 
-    @ViewBuilder private var loaded: some View {
+    /// The rows under the filters once the feed has loaded: the uploads, a failed refresh and a failed action.
+    @ViewBuilder private var statusRows: some View {
         FeedUploadRows(uploads: state.uploads) { send(FeedEvent.OpenUploads.shared) }
         // The pull's own spinner shows a refresh running; a failed one says why here, with Retry.
         RefreshStatusView(state: state.content, errorKind: .LoadFeed, showsProgress: false, retry: refresh).listStatusRow()
         if let error = state.error {
             ErrorMessage(error, layout: .row).listStatusRow()
         }
+    }
+
+    @ViewBuilder private var loaded: some View {
         if state.askSegments {
             Section { SegmentsPrompt(send: send) }
         }

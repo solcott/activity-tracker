@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.fakeComment
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -17,14 +18,17 @@ import io.github.solcott.activitytracker.app.posts.PostCardSamples
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteSheetTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.LoadStatus
@@ -35,6 +39,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.TimeZone
 
 /** What a post card, the comment list and the quote sheet show, chosen once for both UIs (dev/shared-display-text). */
 class PostCardContentTest {
@@ -45,11 +50,23 @@ class PostCardContentTest {
     private fun count(name: String, n: Int) = AppText.Plural(name, n, persistentListOf(AppText.written("$n")))
 
     @Test
+    fun aPublicPostHasNoBadge() {
+        val card = card(PostCardSamples.proposal.copy(visibility = Visibility.PUBLIC))
+        assertNull(card.badge())
+        assertNull(card.badgeDescription())
+    }
+
+    @Test
     fun someoneElsesProposal() {
         val card = card(PostCardSamples.proposal)
         assertFalse(card.isOwn)
         assertEquals(AppText.written("Bob"), card.author())
-        assertEquals(named("visibility_followers"), card.audience())
+        assertEquals(named("activity_visibility_badge_followers"), card.badge())
+        assertEquals(
+            named("card_after_author", DayText.dayAndTime(card.post.createdAt, Fixed.NOW, TimeZone.UTC)),
+            card.authorDetail(Fixed.NOW, TimeZone.UTC),
+            "the author line says when, the badge whom",
+        )
         assertEquals(named("post_card_proposes", AppText.written("Wiggly Woods")), card.proposes())
         assertEquals(
             named(
@@ -62,16 +79,11 @@ class PostCardContentTest {
         assertEquals("post_card_segment", (card.place() as AppText.Named).name)
         assertTrue(card.canVote)
         assertTrue(card.offersLike && card.liked && card.offersRepost && !card.reposted && card.offersQuote)
-        assertEquals(
-            named(
-                "post_card_counts",
-                count("like_count", 3),
-                count("comments_count", 2),
-                count("repost_count", 1),
-                count("quote_count", 2),
-            ),
-            card.counts(),
-        )
+        assertEquals(CardCount(AppText.written("3"), count("like_count", 3)), card.likes())
+        assertEquals(CardCount(AppText.written("2"), count("comments_count", 2)), card.comments())
+        assertEquals(CardCount(AppText.written("1"), count("repost_count", 1)), card.reposts())
+        assertEquals(CardCount(AppText.written("2"), count("quote_count", 2)), card.quotes())
+        assertEquals(ActivityType(Sport.RIDE), card.placeType)
         assertFalse(card.offersMenu(reportAvailable = false))
         assertTrue(card.offersMenu(reportAvailable = true))
         assertEquals(named("action_report"), card.menuItem())
@@ -260,6 +272,7 @@ class PostCardContentTest {
                     PostCardContent.like(),
                     PostCardContent.quote(),
                     PostCardContent.showQuotes(),
+                    PostCardContent.openComments(),
                 ) +
                 CommentAction.entries.map(CommentsTexts::label) +
                 listOf(
@@ -300,7 +313,9 @@ class PostCardContentTest {
     private fun cardTexts(card: PostCardContent): List<AppText> =
         listOfNotNull(
             card.author(),
-            card.audience(),
+            card.badge(),
+            card.badgeDescription(),
+            card.authorDetail(Fixed.NOW, TimeZone.UTC),
             card.repostedBy(),
             card.place(),
             card.proposes(),
@@ -314,7 +329,10 @@ class PostCardContentTest {
             card.quotedOpen(),
             card.embedUnknownText(),
             card.repostLabel(),
-            card.counts(),
+            card.likes().spoken,
+            card.comments().spoken,
+            card.reposts().spoken,
+            card.quotes().spoken,
             card.menuItem(),
         )
 

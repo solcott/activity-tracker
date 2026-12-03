@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app.ui
 
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardHead
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -10,6 +13,7 @@ import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,15 +45,96 @@ class ActivityCardContentTest {
         )
         assertTrue(card.hasRoute)
         assertEquals(
-            named(
-                "activity_card_counts",
-                AppText.Plural("like_count", 3, persistentListOf(AppText.written("3"))),
-                AppText.Plural("comments_count", 1, persistentListOf(AppText.written("1"))),
-            ),
-            card.counts(),
+            CardCount(AppText.written("3"), AppText.Plural("like_count", 3, persistentListOf(AppText.written("3")))),
+            card.likes(),
         )
+        assertEquals(
+            CardCount(AppText.written("1"), AppText.Plural("comments_count", 1, persistentListOf(AppText.written("1")))),
+            card.comments(),
+        )
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertFalse(card.previewBelow)
+        assertFalse(card.noticesFirst)
         assertTrue(card.notices().isEmpty())
         assertTrue(card.locks().isEmpty())
+    }
+
+    @Test
+    fun aRideWithPhotosOpensWithItsMosaic() {
+        val card = card(ActivityCardSamples.mosaic)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertEquals(MediaMosaic(map = true, photos = 2, more = 1), card.mosaic)
+        assertFalse(card.previewBelow)
+        assertEquals(AppText.written("5"), card.likes().value)
+        assertEquals(AppText.written("2"), card.comments().value)
+    }
+
+    @Test
+    fun aDiveWithNoRouteOpensWithItsDepthChart() {
+        val card = card(ActivityCardSamples.depth)
+        assertNull(card.mosaic)
+        assertEquals(ActivityCardHead.Chart, card.head)
+        assertEquals(CardPreview.DEPTH, card.preview)
+        assertFalse(card.previewBelow, "the chart moved up to head the card")
+        assertFalse(card.separatesPreview)
+        assertNotNull(card.previewChart(UnitSystem.Metric))
+        assertEquals("card_preview_depth", (card.previewTitle() as AppText.Named).name)
+    }
+
+    @Test
+    fun aRunWithARouteAndSplitsShowsTheSplitsUnderItsFigures() {
+        val card = card(ActivityCardSamples.routeSplits)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertEquals(CardPreview.SPLITS, card.preview)
+        assertTrue(card.previewBelow)
+        assertTrue(card.separatesPreview)
+    }
+
+    @Test
+    fun aStrengthSessionOpensWithItsAuthorLine() {
+        val card = card(ActivityCardSamples.strength)
+        assertEquals(ActivityCardHead.None, card.head)
+        assertFalse(card.previewBelow)
+    }
+
+    @Test
+    fun aResortDaysRunsShowUnderItsMap() {
+        val card = card(ActivityCardSamples.runs)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertTrue(card.previewBelow, "runs are a list, never the head")
+    }
+
+    @Test
+    fun aWarningShowsAboveThePicture() {
+        val card = card(ActivityCardSamples.warned)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertTrue(card.noticesFirst)
+    }
+
+    @Test
+    fun aBlurredActivityKeepsItsMosaicHead() {
+        val card = card(ActivityCardSamples.blurred)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertFalse(card.noticesFirst)
+    }
+
+    @Test
+    fun aTakenDownActivityKeepsItsNoticeAfterTheAuthor() {
+        val card = card(ActivityCardSamples.takenDown)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertFalse(card.noticesFirst, "only a warning goes above the picture")
+    }
+
+    @Test
+    fun aFollowersActivityShowsItsBadgeAndCounts() {
+        // Its likes and comments count whatever its visibility (feed/activity-visibility, feed/comments).
+        val card = card(ActivityCardSamples.followers)
+        assertEquals(named("activity_visibility_badge_followers"), card.badge())
+        assertTrue(card.offersLike)
+        assertEquals(AppText.written("3"), card.likes().value)
+        assertEquals(AppText.written("1"), card.comments().value)
+        assertEquals(named("card_open_comments"), card.openComments())
+        assertTrue("card_open_comments" in Res.allStringResources)
     }
 
     @Test fun likedShowsGiven() = assertTrue(card(ActivityCardSamples.liked).liked)
@@ -135,14 +220,17 @@ class ActivityCardContentTest {
     }
 
     @Test
-    fun theDeviceFollowsTheStart() {
+    fun theAuthorLineSaysTheStartAndNotTheDevice() {
         val ride = card(ActivityCardSamples.ride)
         val start = ride.start(Fixed.NOW, TimeZone.UTC)
-        assertEquals(named("card_start_device", start, AppText.written("Garmin Edge 840")), ride.startLine(Fixed.NOW, TimeZone.UTC))
-        val untitled = card(ActivityCardSamples.untitled)
-        assertNull(untitled.device())
-        assertEquals(untitled.start(Fixed.NOW, TimeZone.UTC), untitled.startLine(Fixed.NOW, TimeZone.UTC), "no device, no separator")
-        assertTrue("card_start_device" in Res.allStringResources)
+        assertEquals(named("card_after_author", start), ride.authorDetail(Fixed.NOW, TimeZone.UTC), "the device is the page's")
+        val mosaic = card(ActivityCardSamples.mosaic)
+        val together = assertNotNull(mosaic.together())
+        assertEquals(
+            named("card_after_author", named("text_dot_pair", mosaic.start(Fixed.NOW, TimeZone.UTC), together)),
+            mosaic.authorDetail(Fixed.NOW, TimeZone.UTC),
+        )
+        assertTrue("card_after_author" in Res.allStringResources)
     }
 
     @Test

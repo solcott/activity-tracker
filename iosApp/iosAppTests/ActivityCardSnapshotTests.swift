@@ -9,7 +9,8 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ActivityCardSnapshotTests {
     nonisolated private static let cards = [
-        "ride", "liked", "untitled", "group", "photos", "blurred", "own", "warned", "takenDown", "dive", "strength", "dateOnly", "broken",
+        "ride", "liked", "untitled", "group", "photos", "mosaic", "followers", "routeSplits", "blurred", "own", "warned", "takenDown",
+        "dive", "strength", "dateOnly", "broken",
         "longTitle", "splits", "depth", "runs",
     ]
     nonisolated private static let pages = [

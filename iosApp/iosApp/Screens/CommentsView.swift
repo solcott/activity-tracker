@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A subject's comments on a screen of their own (feed/comments), drawn from the states `CommentsPresenter` publishes: the count, the
-/// threads a page at a time with their replies and actions (`CommentsSection`), and the field at the foot above the keyboard
+/// threads a page at a time, each a section with its replies and actions (`CommentsSection`), and the field at the foot above the keyboard
 /// (`CommentComposer`). Opened from "Add a comment" the field takes focus once; choosing Reply takes it again. Report on others'
 /// comments opens the native report sheet from the screen's `Reporting` (`reporting(_:)`).
 struct CommentsView: View {
@@ -12,14 +12,12 @@ struct CommentsView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: state.loadError, retry: { state.eventSink(CommentsScreenEvent.Retry.shared) }) {
             if let page = state.page {
-                List {
+                CommentsSection(state: page.comments, reporting: state.reporting) {
                     RefreshStatusView(state: state.content, errorKind: state.loadError) {
                         state.eventSink(CommentsScreenEvent.Retry.shared)
                     }
                     .listStatusRow()
-                    CommentsSection(state: page.comments, reporting: state.reporting)
                 }
-                .listStyle(.insetGrouped)
                 .pageBar(edge: .bottom) {
                     CommentComposer(state: page.comments, focused: $fieldFocused)
                 }

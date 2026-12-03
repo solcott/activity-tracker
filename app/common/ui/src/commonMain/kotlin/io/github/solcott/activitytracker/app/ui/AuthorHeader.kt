@@ -11,6 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -22,7 +26,8 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 /**
  * A feed card's author line (activities, import batches, posts): [author]'s avatar, blurred when their account's labels say so (the card's
  * own labels blur only its media, never the avatar), beside their name, anything [beside] it (a visibility badge), and the lines [below] it
- * (when, and with whom). With [onClick] the line opens the athlete.
+ * (when, and with whom). [detail] instead follows the name on its line, muted and wrapping under it ("· Today at 7:12 AM · with Carol"
+ * after "Bob", feed/feed-cards). With [onClick] the line opens the athlete.
  */
 @Composable
 fun AuthorHeader(
@@ -30,6 +35,7 @@ fun AuthorHeader(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     beside: @Composable RowScope.() -> Unit = {},
+    detail: String? = null,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val name = author.shownName
@@ -45,9 +51,25 @@ fun AuthorHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(author.avatar, name, 32.dp, blur = ModerationDecision.mediaOf(null, author.labels))
-        Column {
+        Column(Modifier.weight(1f, fill = false)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = MaterialTheme.typography.labelLarge)
+                if (detail == null) {
+                    Text(name, style = MaterialTheme.typography.labelLarge)
+                } else {
+                    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                    val small = MaterialTheme.typography.bodySmall
+                    Text(
+                        buildAnnotatedString {
+                            append(name)
+                            withStyle(SpanStyle(color = muted, fontSize = small.fontSize, fontWeight = FontWeight.Normal)) {
+                                append(" ")
+                                append(detail)
+                            }
+                        },
+                        Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
                 beside()
             }
             below()

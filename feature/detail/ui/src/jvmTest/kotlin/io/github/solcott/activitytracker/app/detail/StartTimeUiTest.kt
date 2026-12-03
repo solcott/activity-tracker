@@ -75,7 +75,8 @@ class StartTimeUiTest {
                 ActivityCard(fakeActivity(), onClick = {}, onAuthorClick = null, onLike = null, onOpenMedia = {})
             }
         }
-        onNodeWithText("Yesterday at 1:00 AM").assertExists()
+        // The start follows the author's name on one line (feed/feed-cards).
+        onNodeWithText("Alice · Yesterday at 1:00 AM", substring = true).assertExists()
     }
 
     @Test
@@ -85,7 +86,8 @@ class StartTimeUiTest {
         setContent {
             AppPreview { ActivityCard(fakeActivity(record = record), onClick = {}, onAuthorClick = null, onLike = null, onOpenMedia = {}) }
         }
-        onNodeWithText("Yesterday").assertExists()
+        onNodeWithText("Alice · Yesterday", substring = true).assertExists()
+        onNodeWithText("Alice · Yesterday at", substring = true).assertDoesNotExist()
     }
 
     @Test

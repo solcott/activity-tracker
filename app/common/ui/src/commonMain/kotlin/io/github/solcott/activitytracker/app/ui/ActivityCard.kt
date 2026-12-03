@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,14 +15,21 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardHead
 import io.github.solcott.activitytracker.app.activitylist.CardRunRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -33,13 +42,21 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * An activity in a list (feed/feed-cards), the activity page in brief: its picture flush to the card's top and sides ([ActivityCardHead]:
+ * the mosaic of route and photos, or the preview chart on a tonal tile, or nothing), then the author line, the labels' notices, the sport
+ * icon and title, a dive's site, the description, three figures, the owner's locks, the preview when the picture didn't take it, and one
+ * quiet action row: Like with its count on someone else's activity, the like count alone on the viewer's own, and the comment count, which
+ * opens the Comments screen. A warning's notice goes above the picture, so it's read first.
+ */
 @Composable
+@Suppress("LongParameterList") // What each list varies, and the card's taps.
 fun ActivityCard(
     activity: ActivityView,
     onClick: () -> Unit,
     /** Null leaves the author unclickable, e.g. on their own profile. */
     onAuthorClick: (() -> Unit)?,
-    /** Null hides the like button, e.g. on the viewer's own activities. A non-public activity never shows it, nor any counts. */
+    /** Null leaves Like out (the viewer's own activities, a page without Like): the like count still shows. */
     onLike: (() -> Unit)?,
     /** Opens the activity's media full screen, at an index. */
     onOpenMedia: (Int) -> Unit,
@@ -49,74 +66,156 @@ fun ActivityCard(
     /** The viewer revealed its blurred photos on this screen. */
     revealed: Boolean = false,
     onReveal: () -> Unit = {},
+    /** Opens the activity's Comments screen from the comment count; null leaves the count unclickable. */
+    onOpenComments: (() -> Unit)? = null,
 ) {
     val content = remember(activity, isOwn) { ActivityCardContent(activity, isOwn) }
-    val record = content.record
     val units = LocalUnitSystem.current
     AppCard(onClick, modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // A blurred avatar is revealed on the athlete's profile, which a tap here opens.
-            AuthorHeader(activity.author, onClick = onAuthorClick, beside = { VisibilityBadge(activity.visibilityOrPublic) }) {
-                Text(
-                    content.startLine(LocalClock.current.now(), LocalTimeZone.current).string(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column {
+            if (content.noticesFirst) {
+                ModerationNotice(
+                    content.decision,
+                    isOwn,
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                    content.warn,
                 )
-                content.together()?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            CardHead(content, onOpenMedia, revealed, onReveal)
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // A blurred avatar is revealed on the athlete's profile, which a tap here opens.
+                AuthorHeader(
+                    activity.author,
+                    onClick = onAuthorClick,
+                    beside = { VisibilityBadge(activity.visibilityOrPublic) },
+                    detail = content.authorDetail(LocalClock.current.now(), LocalTimeZone.current).string(),
+                )
+                if (!content.noticesFirst) ModerationNotice(content.decision, isOwn, warn = content.warn)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Untitled cards already show the type as their title, so the icon only needs describing when there's a title.
+                    ActivityTypeIcon(content.type, contentDescription = content.typeDescription()?.string())
+                    Text(content.title().string(), style = MaterialTheme.typography.titleMedium)
                 }
-            }
-            ModerationNotice(content.decision, isOwn, warn = content.warn)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Untitled cards already show the type as their title, so the icon only needs describing when there's a title.
-                ActivityTypeIcon(content.type, contentDescription = content.typeDescription()?.string())
-                Text(content.title().string(), style = MaterialTheme.typography.titleMedium)
-            }
-            content.diveSite()?.let { DiveSite(it) }
-            content.descriptionText()?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            StatsRow(content.stats(units).stats())
-            if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
-            val gaps = remember(record) { record.polylineGaps?.toImmutableList() }
-            MediaMosaicUi(
-                content.mosaic,
-                content.media,
-                onOpen = { onOpenMedia(it) },
-                height = CARD_MOSAIC_HEIGHT,
-                map =
-                    record.polyline?.let { polyline -> { mapModifier, mapHeight -> RouteMapTile(polyline, mapHeight, gaps, mapModifier) } },
-                blur = content.blur,
-                revealed = revealed,
-                onReveal = onReveal,
-                takenDown = content.takenDown,
-            )
-            CardPreviewBody(content)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onLike != null) {
-                    LikeButton(content.liked, stringResource(Res.string.like_content_description), onLike)
+                content.diveSite()?.let { DiveSite(it) }
+                content.descriptionText()?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Text(content.counts().string(), style = MaterialTheme.typography.bodySmall)
+                StatsRow(content.stats(units).stats(), Modifier.padding(top = 4.dp))
+                if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
+                if (content.previewBelow) CardPreviewBody(content)
+            }
+            CardActionRow(Modifier.padding(top = 4.dp)) {
+                CardAction(
+                    AppIcon.Like,
+                    content.likes(),
+                    stringResource(Res.string.like_content_description),
+                    onLike,
+                    Modifier.testTag(TestTags.CARD_LIKE),
+                    given = content.liked,
+                )
+                CardAction(
+                    AppIcon.Comment,
+                    content.comments(),
+                    content.openComments().string(),
+                    onOpenComments,
+                    Modifier.testTag(TestTags.CARD_COMMENTS),
+                )
             }
         }
+    }
+}
+
+/**
+ * The card's picture ([ActivityCardContent.head]), flush to its top and sides: the mosaic, 200dp tall on a phone and 280dp once the card is
+ * as wide as a Medium window's list gives it; or the preview chart on a tonal tile, its title and summary at its top; or nothing.
+ */
+@Composable
+private fun CardHead(content: ActivityCardContent, onOpenMedia: (Int) -> Unit, revealed: Boolean, onReveal: () -> Unit) {
+    when (content.head) {
+        ActivityCardHead.Mosaic -> {
+            val record = content.record
+            val gaps = remember(record) { record.polylineGaps?.toImmutableList() }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val height = if (maxWidth >= WIDE_CARD) WIDE_MOSAIC_HEIGHT else CARD_MOSAIC_HEIGHT
+                MediaMosaicUi(
+                    content.mosaic,
+                    content.media,
+                    onOpen = onOpenMedia,
+                    height = height,
+                    map =
+                        record.polyline?.let { polyline ->
+                            { mapModifier, mapHeight -> RouteMapTile(polyline, mapHeight, gaps, mapModifier) }
+                        },
+                    blur = content.blur,
+                    revealed = revealed,
+                    onReveal = onReveal,
+                    takenDown = content.takenDown,
+                    tileShape = RectangleShape,
+                    gap = HEAD_GAP,
+                )
+            }
+        }
+        ActivityCardHead.Chart ->
+            CardPreviewBody(
+                content,
+                Modifier.background(AppCardColors.tile).padding(16.dp),
+                chartHeight = HEAD_CHART_HEIGHT,
+            )
+        ActivityCardHead.None -> Unit
     }
 }
 
 /** One labelled figure in a [StatsRow]. */
 @Immutable data class Stat(val label: String, val value: String)
 
+/**
+ * A card's figures in equal columns, each value over its label and left-aligned, so they line up from card to card (feed/feed-cards):
+ * thirds, with the columns a card has no figure for left empty. When a figure is wider than its column (a large text size), they spread
+ * across the card at their own widths instead, as the iOS card puts them one under another.
+ */
 @Composable
 fun StatsRow(stats: ImmutableList<Stat>, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        stats.forEach { (label, value) -> AppStat(value, label, valueStyle = MaterialTheme.typography.titleMedium) }
+    Layout(
+        content = { stats.forEach { (label, value) -> AppStat(value, label, valueStyle = MaterialTheme.typography.titleMedium) } },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gap = STAT_GAP.roundToPx()
+        val columns = maxOf(STAT_COLUMNS, measurables.size)
+        val column = ((width - gap * (columns - 1)) / columns).coerceAtLeast(0)
+        val fits = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= column }
+        val placeables =
+            if (fits) {
+                measurables.map { it.measure(Constraints(maxWidth = column)) }
+            } else {
+                var left = width
+                measurables.map { measurable ->
+                    measurable.measure(Constraints(maxWidth = left.coerceAtLeast(0))).also { left -= it.width }
+                }
+            }
+        layout(width, placeables.maxOfOrNull { it.height } ?: 0) {
+            if (fits) {
+                placeables.forEachIndexed { index, placeable -> placeable.placeRelative(index * (column + gap), 0) }
+            } else {
+                val space = if (placeables.size > 1) (width - placeables.sumOf { it.width }).coerceAtLeast(0) / (placeables.size - 1) else 0
+                var x = 0
+                placeables.forEach { placeable ->
+                    placeable.placeRelative(x, 0)
+                    x += placeable.width + space
+                }
+            }
+        }
     }
 }
+
+private const val STAT_COLUMNS = 3
+private val STAT_GAP = 12.dp
 
 /** A dive's site, by name, with a location pin. */
 @Composable
 fun DiveSite(name: String, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        PlatformIcon(AppIcon.Location, contentDescription = null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        PlatformIcon(AppIcon.Place, contentDescription = null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -125,12 +224,12 @@ fun DiveSite(name: String, modifier: Modifier = Modifier) {
 @Composable fun togetherWith(partners: ImmutableList<GroupPartner>): String = ActivityCardContent.togetherWith(partners)?.string().orEmpty()
 
 /**
- * What the card shows under its map and photos (feed/feed-cards, [ActivityCardContent.preview]): set apart from them by a hairline, its
- * title ("Splits", "Depth", "Runs") with its summary beside it, then the laps' splits or a dive's depth as a sparkline, or a ski day's
- * first runs; nothing when the card shows nothing there.
+ * What the card previews (feed/feed-cards, [ActivityCardContent.preview]): its title ("Splits", "Depth", "Runs") with its summary beside
+ * it, then the laps' splits or a dive's depth as a sparkline, or a ski day's first runs; set apart from the figures above it by a hairline
+ * when it shows under them; nothing when the card previews nothing.
  */
 @Composable
-private fun CardPreviewBody(content: ActivityCardContent, modifier: Modifier = Modifier) {
+private fun CardPreviewBody(content: ActivityCardContent, modifier: Modifier = Modifier, chartHeight: Dp = PREVIEW_CHART_HEIGHT) {
     val units = LocalUnitSystem.current
     val title = content.previewTitle() ?: return
     val chart = remember(content, units) { content.previewChart(units) }
@@ -149,7 +248,7 @@ private fun CardPreviewBody(content: ActivityCardContent, modifier: Modifier = M
                 )
             }
         }
-        if (chart != null) LineChartUi(chart, Modifier.fillMaxWidth(), height = PREVIEW_CHART_HEIGHT, interactive = false)
+        if (chart != null) LineChartUi(chart, Modifier.fillMaxWidth(), height = chartHeight, interactive = false)
         if (runs.isNotEmpty()) RunRows(content, runs)
     }
 }
@@ -172,3 +271,21 @@ private fun RunRows(content: ActivityCardContent, runs: ImmutableList<CardRunRow
 }
 
 private val PREVIEW_CHART_HEIGHT = 80.dp
+
+/** The chart that heads a card with no route or photos: taller than under the figures, as it's the card's picture. */
+private val HEAD_CHART_HEIGHT = 120.dp
+
+/** A card's mosaic height in a Compact window (feed/feed-cards), lower than the page's so a card stays a summary. */
+val CARD_MOSAIC_HEIGHT = 200.dp
+
+/** A card's mosaic height from a Medium window, so a wide card's picture isn't a thin band. */
+val WIDE_MOSAIC_HEIGHT = 280.dp
+
+/**
+ * The card width from which it takes [WIDE_MOSAIC_HEIGHT]: wider than any phone's card (a Compact window leaves at most about 400dp on a
+ * phone), and narrower than the list a Medium window gives it beside its rail.
+ */
+private val WIDE_CARD = 480.dp
+
+/** Between the mosaic's tiles on a card, where they sit flush to its edges. */
+private val HEAD_GAP = 4.dp
