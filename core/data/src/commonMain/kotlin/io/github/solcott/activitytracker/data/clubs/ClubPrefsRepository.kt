@@ -3,8 +3,7 @@ package io.github.solcott.activitytracker.data.clubs
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.SpaceRead
-import io.github.solcott.activitytracker.data.activity.readSelfRecord
+import io.github.solcott.activitytracker.data.activity.readSelfSetting
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -108,18 +107,14 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     }
 
     /** The stored choices; null when they can't be read now. No record, or one that doesn't decode, is the defaults. */
-    private suspend fun read(): ClubFeedChoices? {
-        if (!canUse) return null
-        val read = runSuspendCatching {
-            clients.readSelfRecord(Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY, ClubPrefsRecord.serializer())
+    private suspend fun read(): ClubFeedChoices? =
+        clients.readSelfSetting(
+            canUse,
+            Nsid.ACTOR_CLUB_PREFS,
+            ClubPrefsRecord.RKEY,
+            ClubPrefsRecord.serializer(),
+            notFound = ClubFeedChoices.DEFAULT,
+        ) { record ->
+            record?.let { ClubFeedChoices(it.hideByDefault == true, it.hiddenClubs.orEmpty().toSet()) } ?: ClubFeedChoices.DEFAULT
         }
-            .getOrNull()
-        return when (read) {
-            is SpaceRead.Found ->
-                read.value?.let { ClubFeedChoices(it.hideByDefault == true, it.hiddenClubs.orEmpty().toSet()) } ?: ClubFeedChoices.DEFAULT
-            SpaceRead.NotFound -> ClubFeedChoices.DEFAULT
-            SpaceRead.NoAccess,
-            null -> null
-        }
-    }
 }

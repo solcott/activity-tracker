@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.activity
 
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -24,4 +25,26 @@ internal suspend fun <T> SessionClients.readSelfRecord(collection: String, rkey:
 /** Writes [record] as the athlete's [collection]/[rkey] in their `self` space, creating the space if need be. */
 internal suspend fun <T> SessionClients.writeSelfRecord(collection: String, rkey: String, serializer: KSerializer<T>, record: T) {
     spaces.putRecord(tiers.ensure(AthleteSpace.SELF), collection, rkey, AtJson.encodeToJsonElement(serializer, record))
+}
+
+/**
+ * A one-record setting as the session reads it now ([readSelfRecord]): [found] of the record (null when it doesn't decode), or [notFound]
+ * with none; null when it can't be read now: a session that [canUse] says may not, a refusal or a failure. The settings that read their
+ * record once per session ask again after such a null.
+ */
+internal suspend fun <T, V : Any> SessionClients.readSelfSetting(
+    canUse: Boolean,
+    collection: String,
+    rkey: String,
+    serializer: KSerializer<T>,
+    notFound: V,
+    found: (T?) -> V,
+): V? {
+    if (!canUse) return null
+    return when (val read = runSuspendCatching { readSelfRecord(collection, rkey, serializer) }.getOrNull()) {
+        is SpaceRead.Found -> found(read.value)
+        SpaceRead.NotFound -> notFound
+        SpaceRead.NoAccess,
+        null -> null
+    }
 }

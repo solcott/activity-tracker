@@ -2,9 +2,7 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.SpaceRead
-import io.github.solcott.activitytracker.data.activity.readSelfRecord
+import io.github.solcott.activitytracker.data.activity.readSelfSetting
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -132,19 +130,15 @@ class SegmentPrefsRepository(private val clients: SessionClients, private val cl
     private class Read(val matching: SegmentMatching, val hidden: Boolean)
 
     /** The record's settings; null when it can't be read now. A record that doesn't decode counts as off: any client can write it. */
-    private suspend fun read(): Read? {
-        if (!canUse) return null
-        val read = runSuspendCatching {
-            clients.readSelfRecord(Nsid.ACTOR_SEGMENT_PREFS, SegmentPrefsRecord.RKEY, SegmentPrefsRecord.serializer())
+    private suspend fun read(): Read? =
+        clients.readSelfSetting(
+            canUse,
+            Nsid.ACTOR_SEGMENT_PREFS,
+            SegmentPrefsRecord.RKEY,
+            SegmentPrefsRecord.serializer(),
+            notFound = Read(SegmentMatching.NEVER_ASKED, hidden = false),
+        ) { record ->
+            record?.let { Read(if (it.matching) SegmentMatching.ON else SegmentMatching.OFF, it.hideFromLeaderboards == true) }
+                ?: Read(SegmentMatching.OFF, hidden = false)
         }
-            .getOrNull()
-        return when (read) {
-            is SpaceRead.Found ->
-                read.value?.let { Read(if (it.matching) SegmentMatching.ON else SegmentMatching.OFF, it.hideFromLeaderboards == true) }
-                    ?: Read(SegmentMatching.OFF, hidden = false)
-            SpaceRead.NotFound -> Read(SegmentMatching.NEVER_ASKED, hidden = false)
-            SpaceRead.NoAccess,
-            null -> null
-        }
-    }
 }

@@ -4,9 +4,8 @@ import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
-import io.github.solcott.activitytracker.data.activity.readSelfRecord
+import io.github.solcott.activitytracker.data.activity.readSelfSetting
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -136,21 +135,14 @@ class LeaderboardBracketsRepository(
     private class Read(val on: Boolean, val brackets: LeaderboardBrackets?)
 
     /** The record; null when it can't be read now. */
-    private suspend fun read(): Read? {
-        if (!canUse) return null
-        val read = runSuspendCatching {
-            clients.readSelfRecord(Nsid.ACTOR_LEADERBOARD_BRACKETS, LeaderboardBracketsRecord.RKEY, LeaderboardBracketsRecord.serializer())
+    private suspend fun read(): Read? =
+        clients.readSelfSetting(
+            canUse,
+            Nsid.ACTOR_LEADERBOARD_BRACKETS,
+            LeaderboardBracketsRecord.RKEY,
+            LeaderboardBracketsRecord.serializer(),
+            notFound = Read(on = false, brackets = null),
+        ) { record ->
+            Read(on = true, record?.let { LeaderboardBrackets(it.ageGroup, it.weightClass, it.gender) })
         }
-            .getOrNull()
-        return when (read) {
-            is SpaceRead.Found ->
-                Read(
-                    on = true,
-                    read.value?.let { LeaderboardBrackets(it.ageGroup, it.weightClass, it.gender) },
-                )
-            SpaceRead.NotFound -> Read(on = false, brackets = null)
-            SpaceRead.NoAccess,
-            null -> null
-        }
-    }
 }
