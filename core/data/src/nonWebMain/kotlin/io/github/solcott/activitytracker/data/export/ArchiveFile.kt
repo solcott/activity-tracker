@@ -1,3 +1,5 @@
+@file:Suppress("UnusedImport") // kotlinx.coroutines.IO: iOS reaches Dispatchers.IO through it, but detekt reads only the JVM view.
+
 package io.github.solcott.activitytracker.data.export
 
 import io.github.solcott.activitytracker.atproto.runSuspendCatching

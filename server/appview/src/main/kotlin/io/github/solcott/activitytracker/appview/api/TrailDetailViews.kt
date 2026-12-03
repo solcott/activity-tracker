@@ -14,7 +14,6 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailViewerVote
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import kotlin.time.Instant
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 
 /** The most open suggestions `getSegment` lists, as its lexicon caps them. */
