@@ -281,20 +281,27 @@ class OAuthClient(
 
     /**
      * Starts a club at the group host [hostUrl] for the signed-in person and signs this app in to it (`org.atgrp.internal.provisionGroup`,
-     * clubs/club-hosting): [serviceAuth] is their PDS's service auth for the host, naming them as founder, and the app authenticates as its
-     * public client with a DPoP proof by a fresh key, which the returned session is bound to. [request] is the method's input less the
-     * client id, which this adds. A refusal throws [OAuthErrorException] with the host's error name (`HandleTaken`, `UntrustedApp`, …).
+     * clubs/club-hosting): [serviceAuth] mints their PDS's service auth for the host, naming them as founder, once per attempt (a token
+     * carries a `jti` the host may take only once, so a DPoP-nonce retry asks for a new one), and the app authenticates as its public
+     * client with a DPoP proof by a fresh key, which the returned session is bound to. [request] is the method's input less the client id,
+     * which this adds. A refusal throws [OAuthErrorException] with the host's error name (`HandleTaken`, `UntrustedApp`, …).
      */
-    suspend fun provisionGroup(hostUrl: String, serviceAuth: String, request: JsonObject, scope: String): ProvisionedGroup {
+    suspend fun provisionGroup(
+        hostUrl: String,
+        serviceAuth: suspend () -> String,
+        request: JsonObject,
+        scope: String,
+    ): ProvisionedGroup {
         val server = authorizationServerFor(hostUrl)
         val key = DpopKey.generate()
         val url = "${hostUrl.trimEnd('/')}/xrpc/$PROVISION_GROUP"
         val body = JsonObject(request + mapOf("clientId" to JsonPrimitive(config.clientId), "scope" to JsonPrimitive(scope)))
         var nonce: String? = null
         repeat(2) { attempt ->
+            val token = serviceAuth()
             val response =
                 http.post(url) {
-                    header("Authorization", "Bearer $serviceAuth")
+                    header("Authorization", "Bearer $token")
                     header("DPoP", proofs.create(key, "POST", url, nonce))
                     contentType(ContentType.Application.Json)
                     setBody(body.toString())

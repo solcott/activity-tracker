@@ -577,13 +577,16 @@ class ClubRepository(
     /** Admits [member], who asked to join, as a plain member. */
     suspend fun approve(club: Did, member: Did) = setMembership(club, member, emptyList())
 
-    /** Saves the club's name and description in its `org.atgrp.about`, keeping its avatar and website. */
+    /**
+     * Saves the club's name and description in its `org.atgrp.about`, keeping its avatar and website: the record is read as the club holds
+     * it, since a view serves the avatar only as a URL, never its blob.
+     */
     suspend fun saveAbout(club: Did, current: ClubView, name: String, description: String) {
+        val held = getAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, AboutRecord.serializer())
         val about =
-            AboutRecord(
+            (held ?: AboutRecord(displayName = "", website = current.website)).copy(
                 displayName = name.trim(),
                 description = description.trim().ifEmpty { null },
-                website = current.website,
             )
         setAbout(club, about)
         notifyAppView(club)
@@ -703,7 +706,10 @@ class ClubRepository(
 
     private suspend fun provision(hostUrl: String, draft: ClubDraft): Did {
         val host = XrpcClient(http, hostUrl).query(DescribeServer.method, NoParams).did
-        val serviceAuth = clients.pds.query(GetServiceAuth.method, GetServiceAuth.Params(host.value, lxm = PROVISION_GROUP)).token
+        // A fresh token for each attempt: the host may take each one only once.
+        val serviceAuth = suspend {
+            clients.pds.query(GetServiceAuth.method, GetServiceAuth.Params(host.value, lxm = PROVISION_GROUP)).token
+        }
         val request = buildJsonObject {
             put("handle", draft.handle)
             put("displayName", draft.about.displayName)
