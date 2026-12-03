@@ -396,6 +396,13 @@ A detail is in the same place in every one of them. Anything that only one entry
 
 Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
+### Media mosaic
+An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-ui`; iOS `MediaMosaicView`): the route map as the large tile, two thirds wide, with up to two photos stacked beside it, the last saying how many more over a dark scrim (with no route, the first photo takes the large tile); one tile alone fills the width. Two forms, the same tiles:
+- **On a page** (the activity page, a club's header): tiles with 16px corners (16pt continuous on iOS, not a grouped card's 12), 8px apart. 300px tall on a phone's activity page.
+- **Heading a card** (Feed card): square tiles 4px apart, flush to the card's top and sides, so the card's own corners round the picture.
+- **One shape:** a tile's corner comes from one place per platform (`MOSAIC_TILE_SHAPE`, `RectangleShape` for a card's head; iOS `MediaMosaicLayout.tile(corner:)`), never a rounded rectangle drawn again beside it.
+- **A club's header** (`ClubHeaderMosaic`, both platforms) is the page form with the club's pieces: its cover photo as the large tile and its home area's map beside it, either alone filling the width, 180px tall; with neither, a plain header card. The map is static, marks no start or end, and outlines the area dashed in ink, as a privacy zone's ring, never violet. It is decorative: the club's name always follows under it.
+
 ### Feed card
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
 - **The picture first:** the activity page's mosaic flush to the card's top and sides, clipped by its corners (200dp tall, 280dp once the card is 480dp wide), or, with no route or photos, its preview chart on a tonal tile; with neither, the card opens with its author line.
