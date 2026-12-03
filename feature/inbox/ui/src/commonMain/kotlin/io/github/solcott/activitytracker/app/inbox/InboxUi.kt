@@ -81,7 +81,7 @@ fun InboxUi(state: InboxState, modifier: Modifier = Modifier) {
         ) {
             state.eventSink(InboxEvent.SignInAgain)
         }
-        // Neither section answered yet, or both failed: said once for the page (ui/content-loading).
+        // No section answered yet, or all failed: said once for the page (ui/content-loading).
         state.pageShown?.let { page ->
             item(key = "page") { SectionStatus(page, onRetry = { state.eventSink(InboxEvent.Retry) }) }
             return@ListScreen
@@ -96,46 +96,51 @@ fun InboxUi(state: InboxState, modifier: Modifier = Modifier) {
             }
         }
         item(key = "waiting") { WaitingBanner(state) }
-        if (state.showsRequests) {
-            section(
-                key = "requests",
-                title = InboxTexts.requests,
-                shown = state.requestsShown,
-                refreshError = state.sectionRefreshError(state.requestsShown),
-                onRetry = { state.eventSink(InboxEvent.RetryRequests) },
-            ) {
-                if (state.pendingRequests.isEmpty()) {
-                    EmptyListText(InboxTexts.noRequests.string())
-                } else {
-                    state.pendingRequests.forEach { account -> RequestCard(state, account) }
-                }
-                if (state.requests.data.truncated) Note(InboxTexts.truncated)
-            }
-        }
-        if (state.showsInvites) {
-            section(
-                key = "invites",
-                title = InboxTexts.invites,
-                shown = state.invitesShown,
-                refreshError = state.sectionRefreshError(state.invitesShown),
-                onRetry = { state.eventSink(InboxEvent.RetryInvites) },
-            ) {
-                state.pendingInvites.forEach { invite -> InviteCard(state, invite) }
-            }
-        }
-        if (state.showsClubInvites) {
-            section(
-                key = "clubInvites",
-                title = InboxTexts.clubInvitesTitle,
-                shown = state.clubInvitesShown,
-                refreshError = state.sectionRefreshError(state.clubInvitesShown),
-                onRetry = { state.eventSink(InboxEvent.RetryClubInvites) },
-            ) {
-                state.pendingClubInvites.forEach { invite -> ClubInviteCard(state, invite) }
-            }
-        }
+        kinds(state)
         if (state.showsDeclined) {
             item(key = "declined") { Declined(state, declinedOpen, onToggle = { declinedOpen = !declinedOpen }) }
+        }
+    }
+}
+
+/** Each kind's section, in the Inbox's order, while it shows: Follow requests, Activity invites, then Club invites. */
+private fun LazyListScope.kinds(state: InboxState) {
+    if (state.showsRequests) {
+        section(
+            key = "requests",
+            title = InboxTexts.requests,
+            shown = state.requestsShown,
+            refreshError = state.sectionRefreshError(state.requestsShown),
+            onRetry = { state.eventSink(InboxEvent.RetryRequests) },
+        ) {
+            if (state.pendingRequests.isEmpty()) {
+                EmptyListText(InboxTexts.noRequests.string())
+            } else {
+                state.pendingRequests.forEach { account -> RequestCard(state, account) }
+            }
+            if (state.requests.data.truncated) Note(InboxTexts.truncated)
+        }
+    }
+    if (state.showsInvites) {
+        section(
+            key = "invites",
+            title = InboxTexts.invites,
+            shown = state.invitesShown,
+            refreshError = state.sectionRefreshError(state.invitesShown),
+            onRetry = { state.eventSink(InboxEvent.RetryInvites) },
+        ) {
+            state.pendingInvites.forEach { invite -> InviteCard(state, invite) }
+        }
+    }
+    if (state.showsClubInvites) {
+        section(
+            key = "clubInvites",
+            title = InboxTexts.clubInvitesTitle,
+            shown = state.clubInvitesShown,
+            refreshError = state.sectionRefreshError(state.clubInvitesShown),
+            onRetry = { state.eventSink(InboxEvent.RetryClubInvites) },
+        ) {
+            state.pendingClubInvites.forEach { invite -> ClubInviteCard(state, invite) }
         }
     }
 }
@@ -224,10 +229,8 @@ private fun SectionStatus(shown: ContentShown, onRetry: () -> Unit) {
 @Composable
 private fun RequestCard(state: InboxState, account: ProfileViewBasic) {
     DecisionCard(
-        account,
-        onOpen = { state.eventSink(InboxEvent.OpenProfile(account.did)) },
+        lead = { PersonRow(account, onClick = { state.eventSink(InboxEvent.OpenProfile(account.did)) }, badge = state.badge(account)) },
         asks = InboxTexts.wantsToFollow.string(),
-        badge = state.badge(account),
         enabled = state.canAnswer(account),
         decline = { state.eventSink(InboxEvent.DeclineRequest(account.did)) }.takeIf { state.offersDecline },
         primary = InboxTexts.approve,
@@ -239,10 +242,14 @@ private fun RequestCard(state: InboxState, account: ProfileViewBasic) {
 @Composable
 private fun InviteCard(state: InboxState, invite: InviteView) {
     DecisionCard(
-        invite.inviter,
-        onOpen = { state.eventSink(InboxEvent.OpenProfile(invite.inviter.did)) },
+        lead = {
+            PersonRow(
+                invite.inviter,
+                onClick = { state.eventSink(InboxEvent.OpenProfile(invite.inviter.did)) },
+                badge = state.badge(invite.inviter),
+            )
+        },
         asks = InboxTexts.inviteTitle(invite).string(),
-        badge = state.badge(invite.inviter),
         detail = InboxTexts.inviteSummary(invite, LocalUnitSystem.current).string(),
         enabled = state.canAnswer(invite),
         decline = { state.eventSink(InboxEvent.DeclineInvite(invite.uri)) }.takeIf { state.offersDecline },
@@ -272,31 +279,6 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
         decline = { state.eventSink(InboxEvent.DeclineClubInvite(invite.uri)) },
         primary = InboxTexts.accept.takeIf { state.offersClubAccept },
         onPrimary = { state.eventSink(InboxEvent.AcceptClubInvite(invite.uri)) },
-    )
-}
-
-/** A person's decision card: [account]'s person row with its [badge], opening their profile ([onOpen]). */
-@Composable
-@Suppress("LongParameterList") // The card's person, what they ask, and its two actions.
-private fun DecisionCard(
-    account: ProfileViewBasic,
-    onOpen: () -> Unit,
-    asks: String,
-    enabled: Boolean,
-    decline: (() -> Unit)?,
-    primary: AppText,
-    onPrimary: () -> Unit,
-    detail: String? = null,
-    badge: AppText? = null,
-) {
-    DecisionCard(
-        lead = { PersonRow(account, onClick = onOpen, badge = badge) },
-        asks = asks,
-        enabled = enabled,
-        decline = decline,
-        primary = primary,
-        onPrimary = onPrimary,
-        detail = detail,
     )
 }
 

@@ -49,6 +49,7 @@ private data class ClubInviteKey(val uri: String)
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable
+@Suppress("CyclomaticComplexMethod") // One branch per Inbox event; each hands off to a repository or the navigator.
 fun InboxPresenter(
     navigator: Navigator,
     answers: FollowRequestsRepository,
