@@ -26,6 +26,7 @@ import com.slack.circuit.subcircuit.SubCircuitUiState
 import com.slack.circuit.subcircuit.SubPresenter
 import com.slack.circuit.subcircuit.SubScreen
 import com.slack.circuit.subcircuit.SubUi
+import io.github.solcott.activitytracker.app.ui.LocalAutoFocus
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalHourClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -47,8 +48,9 @@ val PreviewNow: Instant = Instant.parse("2026-06-01T12:00:00Z")
  * Renders [content], a screen's UI or part of one, in isolation for tests, previews and screenshot tools (dev/ui-test-harness): with no
  * session, network or local stack, the same on any machine and date. It chooses the [platform] look, [darkTheme], [units], the window
  * [width] (null fills what it's given), the current time ([now], [timeZone]) and the clock style ([use24Hour]), and whether the screen is a
- * tab root ([isNavRoot]). Under its inspection mode maps draw `RoutePreview` and images a flat placeholder. Links open in [uriHandler].
- * Sub-screens render the UIs [subUis] knows, from [subState] or else [subUis]' default state; any other renders nothing.
+ * tab root ([isNavRoot]). With [autoFocus] off, screens don't move focus to a field on their own ([LocalAutoFocus]). Under its inspection
+ * mode maps draw `RoutePreview` and images a flat placeholder. Links open in [uriHandler]. Sub-screens render the UIs [subUis] knows, from
+ * [subState] or else [subUis]' default state; any other renders nothing.
  *
  * Production code: `:androidApp`'s screenshot tests and Compose previews need it. Nothing in the app calls it.
  */
@@ -63,6 +65,7 @@ fun AppPreview(
     timeZone: TimeZone = TimeZone.UTC,
     use24Hour: Boolean = true,
     isNavRoot: Boolean = false,
+    autoFocus: Boolean = true,
     uriHandler: RecordingUriHandler = remember { RecordingUriHandler() },
     subUis: PreviewSubUis = PreviewSubUis.None,
     subState: (SubScreen<*>) -> SubCircuitUiState? = { null },
@@ -79,6 +82,7 @@ fun AppPreview(
         LocalTimeZone provides timeZone,
         LocalHourClock provides use24Hour,
         LocalIsNavRoot provides isNavRoot,
+        LocalAutoFocus provides autoFocus,
         LocalUriHandler provides uriHandler,
         LocalAsyncImagePreviewHandler provides PlaceholderImages,
         LocalSubCircuit provides subCircuit,
