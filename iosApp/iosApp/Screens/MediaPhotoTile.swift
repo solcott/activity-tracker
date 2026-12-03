@@ -17,7 +17,7 @@ struct MediaPhotoTile<Overlay: View>: View {
     @ViewBuilder var overlay: () -> Overlay
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        let shape = MediaMosaicLayout.tile(corner: corner)
         if content.takenDown {
             Text(.labelTakenDownPhoto)
                 .font(.caption)

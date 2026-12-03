@@ -30,7 +30,7 @@ struct MediaMosaicView<MapTile: View>: View {
             HStack(spacing: gap) {
                 if mosaic.map {
                     map().frame(width: largeWidth, height: geometry.size.height)
-                        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                        .clipShape(MediaMosaicLayout.tile(corner: corner))
                 } else if let first = photos.first {
                     tile(first, index: 0, size: CGSize(width: largeWidth, height: geometry.size.height), last: beside == 0)
                 }
@@ -78,6 +78,8 @@ enum MediaMosaicLayout {
     static let cardGap: CGFloat = 4
     static let gap: CGFloat = 8
     static let corner: CGFloat = 16
-    /// A page mosaic's tile shape, which a club's header mosaic clips its cover and map to as well.
-    static let tile = RoundedRectangle(cornerRadius: corner, style: .continuous)
+    /// A mosaic tile's shape: rounded on a page (a club's header mosaic as well), square where the mosaic heads a card.
+    static func tile(corner: CGFloat = MediaMosaicLayout.corner) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: corner, style: .continuous)
+    }
 }

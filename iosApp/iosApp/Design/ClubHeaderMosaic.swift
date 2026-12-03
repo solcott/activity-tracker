@@ -19,12 +19,12 @@ struct ClubHeaderMosaic: View {
                 if let cover = mosaic.cover {
                     RemoteImage(cover) { Color(.secondarySystemFill) }
                         .frame(width: coverWidth, height: geometry.size.height)
-                        .clipShape(MediaMosaicLayout.tile)
+                        .clipShape(MediaMosaicLayout.tile())
                 }
                 if let map = mosaic.map {
                     RouteMapView(map: map, height: geometry.size.height, area: true)
                         .frame(width: mapWidth)
-                        .clipShape(MediaMosaicLayout.tile)
+                        .clipShape(MediaMosaicLayout.tile())
                 }
             }
         }
