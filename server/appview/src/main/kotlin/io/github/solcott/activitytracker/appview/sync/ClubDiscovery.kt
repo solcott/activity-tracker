@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.sync
 import io.github.solcott.activitytracker.appview.Outbound
 import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSightings
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
@@ -29,15 +30,19 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.select
 import org.slf4j.LoggerFactory
 
 /**
  * How the AppView finds clubs (clubs/club-records, design D4):
  * - [sighted]: an `org.atgrp.declaration` in a repo on Jetstream, which a group publishes while its meta is public. Its spaces are synced
  *   as far as they let the AppView read; it never asks to join a club only seen.
- * - [notified]: `club.notifyClub`, from an athlete of this app who made, joined or opened the club. The AppView asks to join it as a reader
- *   ([ClubJoiner]), which also tells a group from any other account: a `GroupNotFound` ends it there, syncing nothing.
+ * - [notified]: `club.notifyClub`, from an athlete of this app who made, joined or opened the club. For a club new to it, the AppView asks
+ *   to join as a reader ([ClubJoiner]), which also tells a group from any other account: only a host that answers as a group's is synced. A
+ *   club it already knows is only synced again, so a member's notice never undoes an owner turning the app's access off; it asks to join
+ *   again only when the notice says `join`, as an owner turning it back on does.
  */
 class ClubDiscovery(
     private val db: Database,
@@ -50,12 +55,16 @@ class ClubDiscovery(
 
     override suspend fun sighted(club: Did) = found(club)
 
-    /** `notifyClub` named [club]. Returns false when it isn't a group, so nothing is synced. */
-    suspend fun notified(club: Did): Boolean {
-        val joined = joiner?.requestJoin(club)
-        if (joined == ClubJoiner.Answer.NOT_A_GROUP) return false
-        found(club)
-        return true
+    /**
+     * `notifyClub` named [club], asking to join again when [join]. Returns false when nothing is synced: it isn't a group, or it's new and
+     * its host couldn't be asked (tried again on the next notice), so an account that isn't a group never gets a club row.
+     */
+    suspend fun notified(club: Did, join: Boolean = false): Boolean {
+        val known = db.tx { !Clubs.select(Clubs.did).where { Clubs.did eq club.value }.empty() }
+        val answer = if (known && !join) null else joiner?.requestJoin(club)
+        val group = answer != ClubJoiner.Answer.NOT_A_GROUP && (known || answer != ClubJoiner.Answer.FAILED)
+        if (group) found(club)
+        return group
     }
 
     companion object {

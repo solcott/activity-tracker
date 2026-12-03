@@ -202,6 +202,37 @@ class ClubSyncTest : SpaceSyncFixture() {
     }
 
     @Test
+    fun anyRefusalLeavesAClubWithinADay() {
+        seedClub()
+        declare()
+        syncClubs()
+        assertEquals(3, memberRows().size)
+
+        // The host refuses the AppView with something other than SpaceNotFound, and a later answer fails another way: one run all the same.
+        pds.credentialErrors[members] = "NotAuthorized"
+        pds.credentialErrors[clubSpace] = "NotAuthorized"
+        clock.now += 15.minutes
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(3, memberRows().size, "kept for now")
+
+        pds.credentialErrors[members] = "UpstreamFailure"
+        clock.now += 23.hours
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertEquals(3, memberRows().size, "still inside the day")
+
+        // The next try is due no later than the day's end, not a backoff past it.
+        clock.now += 1.hours
+        val due = transaction(db) { SpaceSync.selectAll().where { SpaceSync.space eq members.value }.single()[SpaceSync.nextAttemptAt] }
+        assertTrue(due <= clock.now.toEpochMilliseconds())
+        transaction(db) { clubDue() }
+        syncClubs()
+        assertTrue(memberRows().isEmpty())
+        assertEquals(ClubAccess.LIMITED, clubRow()!![Clubs.access])
+    }
+
+    @Test
     fun notifyClubAsksToJoinAndIgnoresAccountsThatArentGroups() {
         // Not a group: the host answers GroupNotFound, and nothing is synced.
         assertFalse(runBlocking { discovery.notified(Did(bob)) })
@@ -217,11 +248,27 @@ class ClubSyncTest : SpaceSyncFixture() {
         syncClubs()
         assertEquals(ClubAccess.FULL, clubRow()!![Clubs.access])
 
-        // A repeated notice is harmless: the same three spaces, still one club.
+        // A repeated notice is harmless: the same three spaces, still one club, and no new request, so a member's notice never undoes an
+        // owner turning the app's access off.
+        val asked = pds.joinRequests.size
         assertTrue(runBlocking { discovery.notified(club) })
         syncClubs()
         assertEquals(3, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
         assertEquals(1, transaction(db) { Clubs.selectAll().count() })
+        assertEquals(asked, pds.joinRequests.size)
+
+        // Turning it back on asks again.
+        assertTrue(runBlocking { discovery.notified(club, join = true) })
+        assertEquals(asked + 1, pds.joinRequests.size)
+    }
+
+    @Test
+    fun anAccountWhoseHostFailsTheJoinIsntAClub() {
+        // A PDS that isn't a group host answers requestJoin some other way: nothing is kept until a notice finds a group.
+        pds.joinAnswers[Did(bob)] = "MethodNotImplemented"
+        assertFalse(runBlocking { discovery.notified(Did(bob)) })
+        assertTrue(transaction(db) { SpaceSync.selectAll().empty() })
+        assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
     }
 
     @Test

@@ -232,7 +232,7 @@ fun Route.spaceSyncRoutes(
     }
     // Any athlete may name a club they made, joined or opened; one that isn't a group is ignored (clubs/club-records).
     xrpcProcedure(NotifyClub.method, verifier) { input, _ ->
-        clubs?.notified(input.club)
+        clubs?.notified(input.club, join = input.join == true)
         JsonObject(emptyMap())
     }
     unauthenticatedProcedure(Space.ConfirmRegistration.method) { input ->

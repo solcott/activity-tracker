@@ -55,8 +55,10 @@ import org.slf4j.LoggerFactory
  *   latest credential (10 minutes), so a sync within [renewalMargin] of its expiry reauthorizes first, which renews it;
  * - a space is dropped only when a sync's authorization is answered `SpaceDeleted`: a `spaceDeleted` notice only makes it due. A sync
  *   answered `SpaceNotFound`, which is also how the authority refuses an account, keeps the space and backs off, and drops it only once
- *   every sync for [notFoundGrace] has been answered so. `RepoTakendown` and `RepoDeactivated` (a suspended authority) and
- *   `UpstreamFailure` (it couldn't reach the managing app) are ordinary failures: the space is kept, backing off, until it resumes.
+ *   every sync for [notFoundGrace] has been answered so. For an athlete's space, `RepoTakendown` and `RepoDeactivated` (a suspended
+ *   authority) and `UpstreamFailure` (it couldn't reach the managing app) are ordinary failures: the space is kept, backing off, until it
+ *   resumes. A club's space ([ClubSpaceTypes]) is dropped after [notFoundGrace] of any failure, since a club refusing the AppView may
+ *   answer otherwise (clubs/club-records).
  *
  * Only the authority writes to an athlete's space, so the authority's repo is the only one synced. Ops go through the [Indexer], which
  * keeps only what [Indexer.spaceCollections] allows for the space's key. A space whose sync fails is retried with backoff; it never holds
@@ -230,12 +232,12 @@ class SpaceSyncer(
                     } catch (e: XrpcException) {
                         when (e.error) {
                             SpaceErrors.SPACE_DELETED -> dropped(space, "was deleted")
-                            SpaceErrors.SPACE_NOT_FOUND -> notFound(space, state, e)
-                            else -> failed(space, state, e)
+                            SpaceErrors.SPACE_NOT_FOUND -> unreadable(space, state, e)
+                            else -> if (ClubSpaceTypes.isClubSpace(space)) unreadable(space, state, e) else failed(space, state, e)
                         }
                     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         // Network, identity resolution or a malformed response: this space's problem only.
-                        failed(space, state, e)
+                        if (ClubSpaceTypes.isClubSpace(space)) unreadable(space, state, e) else failed(space, state, e)
                     }
                 }
         } catch (e: CancellationException) {
@@ -369,14 +371,15 @@ class SpaceSyncer(
     }
 
     /**
-     * A sync answered `SpaceNotFound`: no such space, or the authority refusing the AppView, which looks the same. Keeps what was indexed
-     * and backs off, unless every sync since [notFoundGrace] ago was answered so, which drops it.
+     * A sync that couldn't read [space]: an athlete's answered `SpaceNotFound` (no such space, or the authority refusing the AppView, which
+     * looks the same), or a club's failed in any way, since a club refusing the AppView answers with whatever its host chooses
+     * (clubs/club-records). Keeps what was indexed and backs off, unless every sync since [notFoundGrace] ago failed so, which drops it.
      */
-    private suspend fun notFound(space: SpaceUri, state: ResultRow, e: XrpcException) {
+    private suspend fun unreadable(space: SpaceUri, state: ResultRow, e: Exception) {
         val now = clock.now().toEpochMilliseconds()
         val since = state[SpaceSync.notFoundSince]
         if (since != null && now - since >= notFoundGrace.inWholeMilliseconds) {
-            dropped(space, "has answered SpaceNotFound since ${Instant.fromEpochMilliseconds(since)}")
+            dropped(space, "has been unreadable since ${Instant.fromEpochMilliseconds(since)}")
         } else {
             failed(space, state, e, notFoundSince = since ?: now)
         }
@@ -391,7 +394,10 @@ class SpaceSyncer(
         outcomes.outcome(SyncOutcome.DROPPED)
     }
 
-    /** A failed sync: back off. [notFoundSince] is the `SpaceNotFound` run this failure continues, or null for any other failure. */
+    /**
+     * A failed sync: back off. [notFoundSince] is the unreadable run this failure continues, or null for any other failure; a run's next
+     * try is never later than when it would drop, so a drop lands at [notFoundGrace], not a backoff past it.
+     */
     private suspend fun failed(space: SpaceUri, state: ResultRow, e: Exception, notFoundSince: Long? = null) {
         val failures = state[SpaceSync.failures] + 1
         val delay = minOf(BACKOFF_BASE * (1 shl minOf(failures - 1, BACKOFF_DOUBLINGS)), BACKOFF_MAX)
@@ -403,7 +409,9 @@ class SpaceSyncer(
                 it[SpaceSync.lastError] = ErrorSummary.of(e)
                 it[SpaceSync.lastErrorAt] = now.toEpochMilliseconds()
                 it[SpaceSync.notFoundSince] = notFoundSince
-                it[nextAttemptAt] = (now + delay).toEpochMilliseconds()
+                val next = (now + delay).toEpochMilliseconds()
+                val dropAt = notFoundSince?.plus(notFoundGrace.inWholeMilliseconds)
+                it[nextAttemptAt] = if (dropAt != null && dropAt > now.toEpochMilliseconds()) minOf(next, dropAt) else next
             }
         }
         outcomes.outcome(SyncOutcome.FAILED)
