@@ -105,7 +105,7 @@ class ActivityCombineTest {
 
     private fun streamsOf(uri: AtUri, visibility: String = Visibility.PUBLIC): ActivityStreamData? {
         val record = stored[place(visibility)]?.get("${Nsid.FEED_ACTIVITY_STREAMS}/${uri.rkey}") ?: return null
-        val cid = record["data"].toString().substringAfter("\"\$link\":\"").substringBefore('"')
+        val cid = record["data"].toString().substringAfter($$""""$link":"""").substringBefore('"')
         return AtJson.decodeFromString(ActivityStreamData.serializer(), pds.blobs.getValue(cid).decodeToString())
     }
 
@@ -233,7 +233,7 @@ class ActivityCombineTest {
         assertTrue(kinds.single { it.kind == DataKind.Power }.excluded)
         assertNull(streamsOf(combined)?.power)
         assertNull(view(combined).record.avgPower)
-        assertEquals(listOf(), view(combined).record.combined?.sourcesOf(StreamChannel.POWER))
+        assertEquals(emptyList(), view(combined).record.combined?.sourcesOf(StreamChannel.POWER))
         assertEquals(kinds, s.manager.sources(view(combined)).kinds, "the page reads back what was saved")
         for ((uri, kept) in members) assertEquals(kept, record(uri) to streamsOf(uri), "member $uri is untouched")
 

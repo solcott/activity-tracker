@@ -98,7 +98,7 @@ class NoPairInApiTest {
         assertTrue(isTestSource("/repo/core/data/src/commonTest/kotlin/io/github/x/Code.kt"))
         assertTrue(isTestSource("/repo/server/appview/src/test/kotlin/Code.kt"))
         assertTrue(isTestSource("/repo/androidApp/src/screenshotTestDefaultDebug/kotlin/Code.kt"))
-        assertTrue(isTestSource("C:\\repo\\core\\data\\src\\jvmTest\\kotlin\\Code.kt"))
+        assertTrue(isTestSource("""C:\repo\core\data\src\jvmTest\kotlin\Code.kt"""))
         assertFalse(isTestSource("/repo/core/data/src/commonMain/kotlin/io/github/x/Code.kt"))
         assertTrue(isTestSource("/repo/app/common/presenter-testing/src/jvmMain/kotlin/Code.kt"))
         assertFalse(isTestSource("/repo/app/common/presenter/src/jvmMain/kotlin/Code.kt"))

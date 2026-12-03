@@ -9,7 +9,6 @@ import dev.zacsweers.metro.SingleIn
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.io.files.Path
 
 /** Data exports are staged in `noBackupFilesDir/exports/`, which backups and device transfers never carry: they hold private data. */

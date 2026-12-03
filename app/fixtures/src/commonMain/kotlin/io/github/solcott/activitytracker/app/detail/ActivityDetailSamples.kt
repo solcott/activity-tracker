@@ -525,7 +525,7 @@ object ActivityDetailSamples {
 
     /**
      * States beyond content loading, each on its own: the owner's ride with every card, a run's pace card, the owner missing zones, likes
-     * shown, a combine suggestion, a hidden activity, and a ride with nested segment efforts and lifts.
+     * shown, a combine suggestion, a hidden activity, a ride with nested segment efforts and lifts, and one with no cards at all.
      */
     val variants: Map<String, ActivityDetailState>
         get() {
@@ -590,6 +590,16 @@ object ActivityDetailSamples {
                 "dive" to state(page.copy(page = divePage, partners = persistentListOf())),
                 "structures" to state(page.copy(page = structuresPage, partners = persistentListOf())),
                 "combined" to state(combined),
+                // Its streams and segments answered with nothing: a manual or route-only activity, no cards to set beside a pane.
+                "noCards" to
+                    state(
+                        page.copy(
+                            page = ridePage.copy(cards = persistentListOf()),
+                            segments = persistentListOf(),
+                            partners = persistentListOf(),
+                            cardsSettled = true,
+                        ),
+                    ),
             )
         }
 

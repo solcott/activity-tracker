@@ -26,7 +26,7 @@ internal abstract class AccountJobWorker<P : Any>(
     context: Context,
     params: WorkerParameters,
     /** Runs the signed-in account's job, telling its progress; whether any is left, or null when no one is signed in. */
-    private val run: suspend (onProgress: suspend (P?) -> Unit) -> Boolean?,
+    private val job: suspend (onProgress: suspend (P?) -> Unit) -> Boolean?,
 ) : CoroutineWorker(context, params) {
     /** Runs of one request before a job that keeps failing waits for the app instead. */
     protected abstract val maxAttempts: Int
@@ -50,13 +50,13 @@ internal abstract class AccountJobWorker<P : Any>(
         var last: P? = null
         val left =
             try {
-                run({ progress ->
+                job { progress ->
                     last = progress
                     if (progress != null && shown.let { it == null || it.elapsedNow() >= 1.seconds }) {
                         shown = TimeSource.Monotonic.markNow()
                         foreground(progress)
                     }
-                })
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {

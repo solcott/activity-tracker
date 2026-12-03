@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 class GzipTest {
     @Test
     fun roundTripsThroughGzipAndGunzip() = runTest {
-        val text = buildString { repeat(20_000) { append("<trkpt lat=\"47.$it\" lon=\"-122.3\"/>\n") } }.encodeToByteArray()
+        val text = buildString { repeat(20_000) { appendLine("""<trkpt lat="47.$it" lon="-122.3"/>""") } }.encodeToByteArray()
         val zipped = gzip(text)
         assertTrue(zipped.isGzip())
         assertTrue(zipped.size < text.size / 4, "text compresses")

@@ -414,7 +414,7 @@ class SegmentsTest : SegmentTestBase() {
     @Test
     fun onlyTheImportersSegmentsAreServedOneWay() = testApplication {
         application { appView(config.copy(segmentImporter = Did(importer)), db, verifier) }
-        val oneWay = segmentJson(name = "Clarks", sport = "ride").replace("\"source\":\"athlete\"", "\"source\":\"osm\",\"oneWay\":true")
+        val oneWay = segmentJson(name = "Clarks", sport = "ride").replace(""""source":"athlete"""", """"source":"osm","oneWay":true""")
         commit(importer, Nsid.FEED_SEGMENT, "osm-clarks", oneWay)
         commit(bob, Nsid.FEED_SEGMENT, "3kb", segmentJson(path = listOf(0.0 to 5000.0, 0.0 to 6000.0)).replace("}", ",\"oneWay\":true}"))
         commit(carol, Nsid.FEED_SEGMENT, "3kc", segmentJson(path = listOf(0.0 to 9000.0, 0.0 to 10000.0)))
@@ -432,17 +432,17 @@ class SegmentsTest : SegmentTestBase() {
         application { appView(config.copy(segmentImporter = Did(importer)), db, verifier) }
         val downhill =
             segmentJson(name = "Rush", sport = "ride")
-                .replace("\"source\":\"athlete\"", "\"source\":\"osm\",\"oneWay\":true,\"climb\":\"downhill\"")
+                .replace(""""source":"athlete"""", """"source":"osm","oneWay":true,"climb":"downhill"""")
         commit(importer, Nsid.FEED_SEGMENT, "osm-rush", downhill)
         val sideways =
             segmentJson(path = listOf(0.0 to 9000.0, 0.0 to 10000.0))
-                .replace("\"source\":\"athlete\"", "\"source\":\"osm\",\"climb\":\"sideways\"")
+                .replace(""""source":"athlete"""", """"source":"osm","climb":"sideways"""")
         commit(importer, Nsid.FEED_SEGMENT, "osm-other", sideways)
         commit(
             bob,
             Nsid.FEED_SEGMENT,
             "3kb",
-            segmentJson(path = listOf(0.0 to 5000.0, 0.0 to 6000.0)).replace("}", ",\"climb\":\"uphill\"}"),
+            segmentJson(path = listOf(0.0 to 5000.0, 0.0 to 6000.0)).replace("}", ""","climb":"uphill"}"""),
         )
 
         assertEquals("downhill", client.xrpcOk(GetSegment.method, mapOf("uri" to segmentUri("osm-rush", importer))).segment.climb)

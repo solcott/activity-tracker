@@ -141,7 +141,7 @@ open class AdminTestBase {
 
     /** The session's CSRF token, read from a page's `hx-headers`. */
     protected fun csrfOf(html: String): String =
-        Regex("X-CSRF-Token&quot;:&quot;([^&]+)&quot;|X-CSRF-Token\":\"([^\"]+)\"").find(html)!!.groupValues.drop(1).first {
+        Regex("""X-CSRF-Token&quot;:&quot;([^&]+)&quot;|X-CSRF-Token":"([^"]+)"""").find(html)!!.groupValues.drop(1).first {
             it.isNotEmpty()
         }
 }

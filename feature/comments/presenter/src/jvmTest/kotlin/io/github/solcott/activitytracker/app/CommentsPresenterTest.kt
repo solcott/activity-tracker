@@ -39,7 +39,7 @@ class CommentsPresenterTest : CommentsTestBase() {
             r.db.outbox().count(alice.value).first { it > 0 }
             val queued = r.queuedComments()
             assertEquals(listOf(AthleteSpace.INTERACTIONS), queued.map { it.first }, "one comment, in the interactions space")
-            assertTrue(queued.single().second!!.contains("\"audience\":\"followers\""))
+            assertTrue(queued.single().second!!.contains(""""audience":"followers""""))
             assertEquals("", loaded.draftComment.text.toString())
             cancelAndIgnoreRemainingEvents()
         }

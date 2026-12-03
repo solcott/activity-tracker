@@ -8,7 +8,6 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.data.di.DesktopAppDirs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.io.files.Path
 
 /** Data exports are staged in the app's data folder, beside its database. */

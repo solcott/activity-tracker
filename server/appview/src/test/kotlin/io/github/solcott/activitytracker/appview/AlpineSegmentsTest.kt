@@ -50,7 +50,7 @@ class AlpineSegmentsTest : SegmentTestBase() {
             did,
             Nsid.FEED_SEGMENT,
             rkey,
-            """{"name":"$name","sport":"$sport",${kind?.let { "\"kind\":\"$it\"," }.orEmpty()}"line":"${lineOf(path)}",""" +
+            """{"name":"$name","sport":"$sport",${kind?.let { """"kind":"$it",""" }.orEmpty()}"line":"${lineOf(path)}",""" +
                 """"source":"osm","license":"ODbL-1.0","createdAt":"2026-10-01T00:00:00Z"}""",
         )
 

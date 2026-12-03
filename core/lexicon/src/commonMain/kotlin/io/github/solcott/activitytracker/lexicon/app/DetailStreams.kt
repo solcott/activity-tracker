@@ -11,7 +11,7 @@ fun ActivityStreamData.forTier(categories: Set<String>, core: Boolean): Activity
     val lapFields = categories.flatMap { DetailCategory.LAP_FIELDS[it].orEmpty() }.toSet()
     val ints =
         ActivityStreamData.INT_CHANNELS.fold(ActivityStreamData(time = time)) { d, ch ->
-            if (keeps(ch.token)) ch.with(d, ch.get(this)) else d
+            if (keeps(ch.token)) ch.with(d, ch.read(this)) else d
         }
     val laps = laps?.map { it.only(lapFields, core) }?.takeIf { core || it.any { lap -> lap.hasAny(lapFields) } }
     val legs = legs?.map { it.only(lapFields, core) }?.takeIf { core || it.any { leg -> leg.hasAny(lapFields) } }
@@ -36,7 +36,7 @@ fun ActivityStreamData.forTier(categories: Set<String>, core: Boolean): Activity
 fun ActivityStreamData.overlaid(narrower: ActivityStreamData): ActivityStreamData {
     if (time.isEmpty()) return narrower
     val align: (List<Int?>) -> List<Int?> = if (narrower.time == time) { samples -> samples } else alignTo(narrower.time, time)
-    val ints = ActivityStreamData.INT_CHANNELS.fold(this) { d, ch -> ch.get(narrower)?.let { ch.with(d, align(it)) } ?: d }
+    val ints = ActivityStreamData.INT_CHANNELS.fold(this) { d, ch -> ch.read(narrower)?.let { ch.with(d, align(it)) } ?: d }
     return ints.copy(
         gears = narrower.gears ?: gears,
         gasSwitches = narrower.gasSwitches ?: gasSwitches,

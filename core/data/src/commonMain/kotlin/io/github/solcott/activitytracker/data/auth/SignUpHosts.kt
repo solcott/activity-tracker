@@ -8,7 +8,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.data.di.SpacesSupport
-import io.github.solcott.activitytracker.data.di.describedSpacesSupport
+import io.github.solcott.activitytracker.data.di.probeSpacesSupport
 import io.ktor.client.HttpClient
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
@@ -21,8 +21,9 @@ import kotlinx.coroutines.coroutineScope
 /** The hosts the Create an account page lists. The app runs no PDS: each is someone else's, checked live when the page opens. */
 object SignUpHosts {
     /**
-     * Checked by hand against the real host on 2026-12-01 (recorded in signin-safety-redesign's design.md): `bsky.social` answers
-     * `describeServer` without `spacesAlpha`, so it lists as public only, and its authorization server offers `prompt=create`.
+     * Checked by hand against the real host on 2026-12-03: `bsky.social` is an entryway that answers 401 to every method called without
+     * auth, so its private data shows as unchecked (and the session's own probe decides after sign-in; Bluesky's PDSes behind it serve
+     * Spaces), and its authorization server offers `prompt=create`.
      */
     val listed: List<SignUpHost> = listOf(SignUpHost("Bluesky", "https://bsky.social", "https://bsky.app"))
 
@@ -53,12 +54,12 @@ object SignUpHosts {
 /** What a host's check found. */
 @Immutable data class HostCheck(val privateData: PrivateData, val signUp: SignUpMethod)
 
-/** Whether a host keeps private data: it serves Spaces (`describeServer`'s `spacesAlpha`, as session start reads it). */
+/** Whether a host keeps private data: it serves Spaces (a probe of a space method, as session start asks). */
 enum class PrivateData {
     Kept,
     PublicOnly,
 
-    /** Its `describeServer` didn't answer. */
+    /** Its probe couldn't tell, such as a host that answers only signed-in calls ([probeSpacesSupport]). */
     Unchecked,
 }
 
@@ -87,9 +88,9 @@ class SignUpHostChecker(private val http: HttpClient, private val oauth: OAuthCl
         HostCheck(privateData.await(), signUp.await())
     }
 
-    /** Asked unauthenticated, as a session's start asks its own PDS ([describedSpacesSupport]). */
+    /** Asked unauthenticated, as a session's start asks its own PDS ([probeSpacesSupport]). */
     private suspend fun privateData(url: String): PrivateData =
-        when (XrpcClient(http, url).describedSpacesSupport()) {
+        when (XrpcClient(http, url).probeSpacesSupport()) {
             SpacesSupport.Supported -> PrivateData.Kept
             SpacesSupport.Unsupported -> PrivateData.PublicOnly
             SpacesSupport.Unknown -> PrivateData.Unchecked

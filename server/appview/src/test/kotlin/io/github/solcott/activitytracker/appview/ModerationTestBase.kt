@@ -53,7 +53,7 @@ open class ModerationTestBase {
             DatabaseFactory.migrate(this)
             Database.connect(this)
         }
-    protected val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" })
+    protected val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
     protected val config = AppViewConfig.fromEnv(emptyMap()).copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test"))
     private val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })
     private val labels = LabelStore(db, labeler, null)

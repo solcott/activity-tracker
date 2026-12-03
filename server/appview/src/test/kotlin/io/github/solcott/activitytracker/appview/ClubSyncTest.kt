@@ -287,6 +287,6 @@ class ClubSyncTest : SpaceSyncFixture() {
 
     private companion object {
         const val POLICY = "com.atproto.space.policy"
-        const val CONFIRMATION = "{\"\$type\":\"org.atgrp.confirmation\",\"createdAt\":\"2026-10-14T07:00:00Z\"}"
+        const val CONFIRMATION = $$"""{"$type":"org.atgrp.confirmation","createdAt":"2026-10-14T07:00:00Z"}"""
     }
 }

@@ -42,11 +42,11 @@ internal object CombinedStreams {
 
         val sampled =
             ActivityStreamData.INT_CHANNELS.fold(ActivityStreamData(time = time)) { data, channel ->
-                val sources = ranked(channel.token).filter { channel.get(it.data) != null }
+                val sources = ranked(channel.token).filter { channel.read(it.data) != null }
                 if (sources.isEmpty()) return@fold data
                 val values =
-                    if (channel.token == StreamChannel.DISTANCE) carriedOn(time, sources) { channel.get(it.data) }
-                    else time.map { t -> pick(sources, t) { channel.get(it.data) }?.second }
+                    if (channel.token == StreamChannel.DISTANCE) carriedOn(time, sources) { channel.read(it.data) }
+                    else time.map { t -> pick(sources, t) { channel.read(it.data) }?.second }
                 channel.with(data, values.takeIf { v -> v.any { it != null } })
             }
         // Each group's laps, sets and the like from its best member that has them, only those within the group.

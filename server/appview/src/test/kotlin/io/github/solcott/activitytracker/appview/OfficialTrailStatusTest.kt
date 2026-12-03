@@ -45,7 +45,7 @@ class OfficialTrailStatusTest : SegmentTestBase() {
             importer,
             Nsid.FEED_SEGMENT,
             rkey,
-            segmentJson(path = path).replace("\"source\":\"athlete\"", "\"source\":\"osm\",\"features\":${features(*keys)}"),
+            segmentJson(path = path).replace(""""source":"athlete"""", """"source":"osm","features":${features(*keys)}"""),
         )
 
     /** Draper's dataset, last read [readAgo] ago. */
@@ -145,7 +145,8 @@ class OfficialTrailStatusTest : SegmentTestBase() {
             alice,
             Nsid.FEED_SEGMENT,
             "3ka",
-            segmentJson(path = listOf(0.0 to 1000.0, 0.0 to 2200.0)).replace("\"license\"", "\"features\":${features("TC_7")},\"license\""),
+            segmentJson(path = listOf(0.0 to 1000.0, 0.0 to 2200.0))
+                .replace(""""license"""", """"features":${features("TC_7")},"license""""),
         )
         assertNull(client.statusOf("3ka", did = alice))
         assertEquals(emptyList(), featuresOf(segmentUri("3ka")))

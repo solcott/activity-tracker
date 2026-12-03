@@ -1,11 +1,11 @@
 // Generates fixture-repo.car with the reference @atproto/repo, inside the local PDS image (no account or PDS state involved):
-//   docker run --rm --platform linux/amd64 -v "$PWD":/fixture:ro --entrypoint node -w /app/services/pds <pds image> /fixture/gen-fixture.mjs > out.json
+//   docker run --rm -v "$PWD":/fixture:ro --entrypoint node -w /app <pds image> /fixture/gen-fixture.mjs > out.json
 // then base64-decode out.json's "car" into fixture-repo.car. Its did, key and rev are in RepoFixture.kt. The key is a test-only key.
 const NS = 'app.activitytracker';
 (async () => {
-  const P = '/app/services/pds/node_modules/.pnpm/';
-  const { Repo, MemoryBlockstore, WriteOpAction, getFullRepo } = await import(P + '@atproto+repo@file++++app+packages+repo/node_modules/@atproto/repo/dist/index.js');
-  const { Secp256k1Keypair } = await import(P + '@atproto+crypto@file++++app+packages+crypto/node_modules/@atproto/crypto/dist/index.js');
+  const P = '/app/node_modules/.pnpm/';
+  const { Repo, MemoryBlockstore, WriteOpAction, getFullRepo } = await import(P + '@atproto+repo@0.12.0/node_modules/@atproto/repo/dist/index.js');
+  const { Secp256k1Keypair } = await import(P + '@atproto+crypto@0.5.9/node_modules/@atproto/crypto/dist/index.js');
   const key = await Secp256k1Keypair.import('9085d2bef69286a6cbb51623c8fa258629945cd55ca705cc4e66700396894e0c');
   const did = 'did:plc:reindexfixture0000000000';
   const storage = new MemoryBlockstore();

@@ -54,7 +54,7 @@ class FollowRequestsRepositoryTest {
     private var offline = false
 
     /** Alice's followers as the AppView pages them, and the approvals already in her repo. */
-    private var followerPages = listOf<List<String>>()
+    private var followerPages = emptyList<List<String>>()
     private val approvals = mutableSetOf<String>()
 
     /** Fail every `applyWrites` after this many have succeeded; null never fails. */

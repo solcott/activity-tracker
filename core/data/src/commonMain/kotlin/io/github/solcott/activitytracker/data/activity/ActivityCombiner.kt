@@ -151,7 +151,7 @@ object ActivityCombiner {
         val streams = member.streams
         val samples = ActivityStreamData.INT_CHANNELS.firstOrNull { it.token == channel }
         return when (channel) {
-            samples?.token -> streams?.let { samples.get(it) }?.count { it != null } ?: 0
+            samples?.token -> streams?.let { samples.read(it) }?.count { it != null } ?: 0
             CombinedChannel.POSITION -> member.track?.size ?: 0
             StreamChannel.GEARS -> if (streams?.gears.isNullOrEmpty()) 0 else 1
             CombinedChannel.LAPS -> if (streams?.laps.isNullOrEmpty()) 0 else 1
@@ -197,7 +197,7 @@ object ActivityCombiner {
                 legs = data.legs?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
                 tankPressures = data.tankPressures?.map { it.copy(pressure = it.pressure.kept()) },
             )
-        return ActivityStreamData.INT_CHANNELS.fold(moved) { shifted, channel -> channel.with(shifted, channel.get(data)?.kept()) }
+        return ActivityStreamData.INT_CHANNELS.fold(moved) { shifted, channel -> channel.with(shifted, channel.read(data)?.kept()) }
     }
 
     /** A span's start moved [offsetSeconds] later, at 0 if it began before the new start; null if it ended by then. */

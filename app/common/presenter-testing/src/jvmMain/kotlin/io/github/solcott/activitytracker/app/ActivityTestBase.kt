@@ -117,7 +117,7 @@ open class ActivityTestBase {
     protected var quotesFromAppView: List<String>? = null
 
     /** The comments the AppView lists, as JSON objects, oldest first. */
-    protected var commentsFromAppView = listOf<String>()
+    protected var commentsFromAppView = emptyList<String>()
 
     /** `getComments` page requests, by cursor (null for the first page). */
     protected val pageRequests = mutableListOf<String?>()

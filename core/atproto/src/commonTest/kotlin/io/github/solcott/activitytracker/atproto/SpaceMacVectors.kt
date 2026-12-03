@@ -2,7 +2,8 @@ package io.github.solcott.activitytracker.atproto
 
 /**
  * Key agreement and MAC vectors from `@atproto/space` and `@atproto/crypto` `0.0.0-spaces-alpha-20261124235736` (the Nov 24 Spaces alpha),
- * regenerated on each alpha bump. The ephemeral key stands in for `encapsulate`'s random one: [SHARED_SECRET] is `decapsulate(author,
+ * still those of `@atproto/space` 0.1.0 (`@atproto/pds` 0.6.0, the Spaces beta), whose source is unchanged from that alpha's; regenerated
+ * on each bump that changes it. The ephemeral key stands in for `encapsulate`'s random one: [SHARED_SECRET] is `decapsulate(author,
  * KEY_SHARE)`, the requests are `formatMacRequest`, and the response headers are `createCommitMacHeaders`/`createRecordMacHeaders` under it
  * (each accepted by `verify*Mac`). [CID] is CIDv1 dag-cbor of `sha256("record")`.
  *

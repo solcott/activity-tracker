@@ -72,7 +72,10 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.dataresult.mapData
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -283,6 +286,7 @@ fun ActivityDetailPresenter(
             combineSuggestion = suggestion.state,
             reporting = reporting,
             revealed = revealed,
+            cardsSettled = charts.settled && segments.settled,
             segments = segments.runs,
             lifts = segments.lifts,
             canCreateSegment = canCreateSegment(isOwn, ownRoute, it.record),
@@ -419,6 +423,8 @@ internal class Charts(
     val streams: GetActivityStreams.Output?,
     /** Whether the streams have answered (none counts), so what they rule out (a trim of a workout with sets) is known. */
     val answered: Boolean = false,
+    /** Whether their load has ended, answered or failed, so the page knows whether charts may still come. */
+    val settled: Boolean = false,
 ) {
     /** The [own] activity has heart rate or power but no zones to split it into. */
     fun missingZones(own: Boolean): Boolean = own && charts?.missingZones() == true
@@ -442,8 +448,12 @@ internal fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, fe
                 }
             }
         }
-    return loaded.data
+    return loaded.data.let { Charts(it.charts, it.streams, it.answered, settled = loaded.settled) }
 }
+
+/** The load has ended once: it answered, or it failed and keeps what it had. A reload of loaded content stays settled. */
+internal val ContentState<*>.settled: Boolean
+    get() = hasLoaded || status is LoadStatus.Failed
 
 /** Heart rate or power without the zones to split it into. */
 private fun ActivityCharts.missingZones(): Boolean =

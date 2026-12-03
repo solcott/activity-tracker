@@ -42,7 +42,7 @@ class ReindexIndexerTest {
             DatabaseFactory.migrate(this)
             Database.connect(this)
         }
-    private val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" })
+    private val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
 
     private fun json(text: String): JsonObject = AtJson.parseToJsonElement(text).jsonObject
 
@@ -118,7 +118,7 @@ class ReindexIndexerTest {
         racing =
             Indexer(
                 db,
-                { did ->
+                handles = { did ->
                     if (!raced) {
                         raced = true
                         val watch = racing.watch(alice)

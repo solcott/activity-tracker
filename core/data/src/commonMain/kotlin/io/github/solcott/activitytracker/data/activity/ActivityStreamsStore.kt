@@ -155,7 +155,7 @@ class PdsActivityStreamsStore(
         private fun ActivityStreamData.halved(): ActivityStreamData {
             fun <T> List<T>.half() = filterIndexed { i, _ -> i % 2 == 0 }
             val halved = copy(time = time.half(), tankPressures = tankPressures?.map { it.copy(pressure = it.pressure.half()) })
-            return ActivityStreamData.INT_CHANNELS.fold(halved) { data, channel -> channel.with(data, channel.get(this)?.half()) }
+            return ActivityStreamData.INT_CHANNELS.fold(halved) { data, channel -> channel.with(data, channel.read(this)?.half()) }
         }
     }
 }

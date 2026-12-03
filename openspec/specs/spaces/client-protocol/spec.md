@@ -185,18 +185,22 @@ A member's record read SHALL ask the repo owner's PDS for a record MAC (`Accept-
 - **THEN** the request asks for no MAC and the read succeeds as before
 
 ### Requirement: Spaces used only where the PDS supports them
-A session SHALL use spaces only when its OAuth scope grants space access and the athlete's PDS reports Spaces support in `describeServer`. If that lookup fails, the session SHALL decide from the scope alone.
+A session SHALL use spaces only when its OAuth scope grants space access and the athlete's PDS serves Spaces. At session start, the client SHALL probe the PDS once, as the athlete, by calling `com.atproto.space.getSpace` without its required `space`. When the probe can't tell, the session SHALL decide from the scope alone.
 
 #### Scenario: Supported PDS
-- **WHEN** an athlete signs in with the `space:` scope on a PDS whose `describeServer` reports `spacesAlpha: true`
+- **WHEN** an athlete signs in with the `space:` scope on a PDS that refuses the probe's missing `space` parameter
 - **THEN** non-public visibilities are available as before
 
 #### Scenario: PDS without Spaces
-- **WHEN** an athlete signs in on a PDS whose `describeServer` doesn't report `spacesAlpha: true`
+- **WHEN** an athlete signs in on a PDS that answers the probe `MethodNotImplemented`
 - **THEN** the session writes nothing to spaces, and public features work as before
 
+#### Scenario: Other client errors
+- **WHEN** the athlete's PDS answers the probe with a client error other than 401 or 403
+- **THEN** the session treats the PDS as without Spaces
+
 #### Scenario: Lookup fails
-- **WHEN** the athlete's PDS doesn't answer `describeServer` at session start
+- **WHEN** the athlete's PDS doesn't answer the probe at session start, or answers it 401, 403 or with a server error
 - **THEN** the session's spaces access follows its scope alone
 
 ### Requirement: Unsupported PDS refused with its own message

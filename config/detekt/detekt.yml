@@ -28,6 +28,10 @@ style:
     ignoreAnnotated: ['Composable']
   UnusedPrivateFunction:
     ignoreAnnotated: ['Preview']
+  StringShouldBeRawString:
+    # Escaped quotes and backslashes (JSON, Windows paths) read better raw; a line break or tab written as \n or \t would only become a
+    # literal break inside a raw string, which is no clearer.
+    ignoredCharacters: ['\n', '\t']
 
 Compose:
   ComposableNaming:

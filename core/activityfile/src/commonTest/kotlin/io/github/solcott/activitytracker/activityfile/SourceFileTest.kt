@@ -16,7 +16,7 @@ class SourceFileTest {
 
     @Test
     fun aPlainFileIsGzippedAndComesBackByteForByte() = runTest {
-        val bytes = buildString { repeat(5_000) { append("<trkpt lat=\"47.$it\" lon=\"-122.3\"/>\n") } }.encodeToByteArray()
+        val bytes = buildString { repeat(5_000) { appendLine("""<trkpt lat="47.$it" lon="-122.3"/>""") } }.encodeToByteArray()
         val source = assertNotNull(SourceFile.prepare(bytes, "Morning_Walk.gpx", file(gzipped = false)))
 
         assertTrue(source.compressed)

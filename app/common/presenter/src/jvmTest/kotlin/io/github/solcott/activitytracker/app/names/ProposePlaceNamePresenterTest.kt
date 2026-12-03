@@ -84,7 +84,7 @@ class ProposePlaceNamePresenterTest {
             assertEquals(ProposePlaceNameOuterEvent.Closed, outerEvents.awaitEvent())
             assertEquals(1, puts.size)
             assertTrue(puts.single().contains(Nsid.FEED_SEGMENT_NAME_PROPOSAL))
-            assertTrue(puts.single().contains("\"name\":\"Wiggly Woods\""))
+            assertTrue(puts.single().contains(""""name":"Wiggly Woods""""))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -100,7 +100,7 @@ class ProposePlaceNamePresenterTest {
             state.name.setTextAndPlaceCursorAtEnd("Rooty Ridge Loop")
             state.eventSink(ProposePlaceNameEvent.Send)
             assertEquals(ProposePlaceNameOuterEvent.Closed, outerEvents.awaitEvent())
-            assertTrue(puts.single().contains("\"rkey\":\"3kali\""))
+            assertTrue(puts.single().contains(""""rkey":"3kali""""))
             assertTrue(puts.single().contains("Rooty Ridge Loop"))
             cancelAndIgnoreRemainingEvents()
         }
@@ -137,8 +137,8 @@ class ProposePlaceNamePresenterTest {
             assertEquals(ProposePlaceNameOuterEvent.Closed, outerEvents.awaitEvent())
             assertEquals(2, puts.size)
             assertTrue(puts[0].contains(Nsid.FEED_SEGMENT_NAME_PROPOSAL))
-            assertTrue(puts[1].contains("\"collection\":\"${Nsid.FEED_POST}\""))
-            assertTrue(puts[1].contains("\"text\":\"Everyone calls it that\""))
+            assertTrue(puts[1].contains(""""collection":"${Nsid.FEED_POST}""""))
+            assertTrue(puts[1].contains(""""text":"Everyone calls it that""""))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -155,7 +155,7 @@ class ProposePlaceNamePresenterTest {
             sharing.eventSink(ProposePlaceNameEvent.Send)
             assertEquals(ProposePlaceNameOuterEvent.Closed, outerEvents.awaitEvent())
             assertEquals(1, puts.size, "the proposal isn't rewritten, so it keeps its votes")
-            assertTrue(puts.single().contains("\"rkey\":\"3kali\""))
+            assertTrue(puts.single().contains(""""rkey":"3kali""""))
             assertTrue(puts.single().contains(Nsid.FEED_POST))
             cancelAndIgnoreRemainingEvents()
         }

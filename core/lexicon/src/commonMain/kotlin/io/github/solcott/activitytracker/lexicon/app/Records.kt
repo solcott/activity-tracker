@@ -1478,7 +1478,7 @@ data class ActivityStreamData(
     /** The [StreamChannel]s this holds. */
     val channels: List<String>
         get() =
-            INT_CHANNELS.filter { it.get(this) != null }.map { it.token } +
+            INT_CHANNELS.filter { it.read(this) != null }.map { it.token } +
                 listOfNotNull(
                     StreamChannel.GEARS.takeIf { gears != null },
                     StreamChannel.GAS_SWITCHES.takeIf { gasSwitches != null },
@@ -1496,7 +1496,7 @@ data class ActivityStreamData(
      */
     class IntChannel(
         val token: String,
-        val get: (ActivityStreamData) -> List<Int?>?,
+        val read: (ActivityStreamData) -> List<Int?>?,
         val with: (ActivityStreamData, List<Int?>?) -> ActivityStreamData,
     )
 

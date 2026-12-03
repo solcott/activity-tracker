@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class ZipJvmTest {
-    private val gpx = buildString { repeat(5_000) { append("<trkpt lat=\"47.$it\" lon=\"-122.3\"/>\n") } }.encodeToByteArray()
+    private val gpx = buildString { repeat(5_000) { appendLine("""<trkpt lat="47.$it" lon="-122.3"/>""") } }.encodeToByteArray()
     private val fit = ByteArray(40_000) { (it * 31).toByte() }
 
     @Test

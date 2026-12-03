@@ -112,7 +112,7 @@ class SegmentJobFailuresTest : SegmentTestBase() {
         match()
         assertEquals(emptyList(), failures())
         assertEquals(1, efforts().size)
-        assertEquals(listOf<Pair<String?, Long?>>(), queuedErrors())
+        assertEquals(emptyList<Pair<String?, Long?>>(), queuedErrors())
     }
 
     @Test

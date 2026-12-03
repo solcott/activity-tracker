@@ -127,12 +127,12 @@ class SegmentPathsTest : SegmentTestBase() {
 
     /** Publishes an importer segment along [path] under [rkey], one-way when [oneWay], with [climb] when given. */
     private fun importerSegment(rkey: String, path: List<Pair<Double, Double>>, sport: String, oneWay: Boolean, climb: String? = null) {
-        val extra = (if (oneWay) ",\"oneWay\":true" else "") + climb?.let { ",\"climb\":\"$it\"" }.orEmpty()
+        val extra = (if (oneWay) ""","oneWay":true""" else "") + climb?.let { ""","climb":"$it"""" }.orEmpty()
         commit(
             importer,
             Nsid.FEED_SEGMENT,
             rkey,
-            segmentJson(path = path, sport = sport).replace("\"source\":\"athlete\"", "\"source\":\"osm\"$extra"),
+            segmentJson(path = path, sport = sport).replace(""""source":"athlete"""", """"source":"osm"$extra"""),
         )
     }
 
@@ -212,7 +212,7 @@ class SegmentPathsTest : SegmentTestBase() {
     fun anAthletesPathSectionsAreNeverIndexed() = testApplication {
         application { appView(withImporter, db, verifier) }
         importerSegment("osm-a", listOf(0.0 to 0.0, 0.0 to 3000.0), "ride", oneWay = true)
-        val json = pathJson(anns).replace(",\"createdAt\"", ",\"sections\":[{\"name\":\"Mine\",\"segments\":[\"osm-a\"]}],\"createdAt\"")
+        val json = pathJson(anns).replace(""","createdAt"""", ""","sections":[{"name":"Mine","segments":["osm-a"]}],"createdAt"""")
         commit(bob, Nsid.FEED_PATH, "anns", json)
         assertEquals("NotFound", client.xrpcError(GetPath.method, mapOf("uri" to pathUri("anns", bob)), viewer = carol))
     }
@@ -243,7 +243,7 @@ class SegmentPathsTest : SegmentTestBase() {
             Nsid.FEED_SEGMENT,
             "osm-a",
             segmentJson(path = listOf(0.0 to 3000.0, 0.0 to 4500.0), sport = "ride")
-                .replace("\"source\":\"athlete\"", "\"source\":\"osm\"")
+                .replace(""""source":"athlete"""", """"source":"osm"""")
                 .dropLast(1) + trail,
         )
         activate("3ka")
@@ -264,7 +264,7 @@ class SegmentPathsTest : SegmentTestBase() {
             alice,
             Nsid.FEED_SEGMENT,
             "3ka",
-            segmentJson(path = listOf(0.0 to 1000.0, 0.0 to 2200.0), sport = "ride").replace("}", ",\"oneWay\":true,\"climb\":\"uphill\"}"),
+            segmentJson(path = listOf(0.0 to 1000.0, 0.0 to 2200.0), sport = "ride").replace("}", ""","oneWay":true,"climb":"uphill"}"""),
         )
         activate("3ka")
         assertEquals(emptyList(), client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.oneWays)
@@ -426,7 +426,7 @@ class SegmentPathsTest : SegmentTestBase() {
             Nsid.FEED_PATH,
             rkey,
             pathJson(line, name = "Rush Trail", sports = sports)
-                .replace("\"createdAt\"", "\"features\":[${features.joinToString(",") { "\"$it\"" }}],\"createdAt\""),
+                .replace(""""createdAt"""", """"features":[${features.joinToString(",") { "\"$it\"" }}],"createdAt""""),
         )
 
     /** A `feed.segment` from [did] under [rkey] along [line], naming [features]. */
@@ -442,7 +442,7 @@ class SegmentPathsTest : SegmentTestBase() {
             Nsid.FEED_SEGMENT,
             rkey,
             segmentJson(path = line, sport = sport, name = "Rush: Gas Line ↔ Canyon Hollow")
-                .replace("\"createdAt\"", "\"features\":[${features.joinToString(",") { "\"$it\"" }}],\"createdAt\""),
+                .replace(""""createdAt"""", """"features":[${features.joinToString(",") { "\"$it\"" }}],"createdAt""""),
         )
 
     /** Rush: 2 km north from the origin. A segment along 1.8 km of it and then 300 m east follows it for about 87%. */

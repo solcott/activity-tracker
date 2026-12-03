@@ -138,9 +138,9 @@ worker's state and restarts, and request timings by route. `/xrpc/_health` says 
 answers 503 while the database doesn't.
 
 The first `up` builds PLC, the relay and Jetstream from source, which takes a few minutes. The PDS is
-Bluesky's atproto Spaces alpha, pinned by digest. It is amd64-only, so Apple Silicon runs it under Rosetta.
-Its schemas change without migrations, so bumping it means wiping the volumes
-(`docker compose -f docker/compose.yaml down -v`) and re-seeding. `docker/scripts/spaces-smoke.sh alice`
+Bluesky's standard PDS distribution at `@atproto/pds` 0.6.0 (the first release with atproto Spaces), pinned by
+digest and native on Apple Silicon. It migrates its own databases, but not those of the earlier Spaces alpha image: a
+stack made under the alpha needs `scripts/dev.sh --reset`. `docker/scripts/spaces-smoke.sh alice`
 checks that it serves Spaces. Spaces' managing-app callouts reach the AppView only through the tunnel below. The relay
 and Jetstream are pinned and carry one-line patches that let them reach a plain-HTTP `localhost` PDS in localhost mode
 (see `docker/relay.Dockerfile` and `docker/jetstream.Dockerfile`). The AppView starts at Jetstream's

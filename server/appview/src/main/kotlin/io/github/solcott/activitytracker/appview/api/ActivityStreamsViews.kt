@@ -489,7 +489,7 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                             )
                         },
                 )
-            return ActivityStreamData.INT_CHANNELS.fold(base) { bounded, channel -> channel.with(bounded, channel.get(data).aligned()) }
+            return ActivityStreamData.INT_CHANNELS.fold(base) { bounded, channel -> channel.with(bounded, channel.read(data).aligned()) }
         }
     }
 }

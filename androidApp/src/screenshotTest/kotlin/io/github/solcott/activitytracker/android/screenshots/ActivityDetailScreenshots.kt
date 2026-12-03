@@ -40,3 +40,11 @@ private fun ActivityDetailMosaicStates(@PreviewParameter(ActivityDetailMosaicSta
 }
 
 class ActivityDetailMosaicStates : OtherSamples<ActivityDetailState>(ActivityDetailMosaicSamples.variants)
+
+/** With no charts, segments or lifts, a wide window draws one centred column rather than a pane beside nothing. */
+@PreviewTest
+@PreviewScreenSizes
+@Composable
+private fun ActivityDetailNoCards() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("noCards")) }
+}

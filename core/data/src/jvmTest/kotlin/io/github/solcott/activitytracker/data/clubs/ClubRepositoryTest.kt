@@ -467,7 +467,7 @@ class ClubRepositoryTest {
         val memberships = puts("host.test").filter { it.first == Nsid.ATGRP_MEMBERSHIP }.map { it.second }
         assertEquals(listOf("did:plc:bob", alice.value), memberships, "Bob is owner before Alice steps down")
         val alices = calls.last { it.second == "com.atproto.space.putRecord" && alice.value in it.third }.third
-        assertTrue("\"admin\"" in alices && "\"owner\"" !in alices, alices)
+        assertTrue(""""admin"""" in alices && """"owner"""" !in alices, alices)
         assertFalse(sessions.has(club), "the session as the club goes last")
     }
 

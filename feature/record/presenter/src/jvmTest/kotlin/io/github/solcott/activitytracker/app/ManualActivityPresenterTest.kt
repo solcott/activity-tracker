@@ -404,7 +404,7 @@ class ManualActivityPresenterTest {
     @Test
     fun aPdsWithoutSpacesOffersOnlyPublicAndSaysWhy() = runTest {
         fixture.activityDefaults = """{"visibility":"followers"}"""
-        fixture.spacesAlpha = null
+        fixture.spacesSupported = false
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({

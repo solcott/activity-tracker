@@ -50,7 +50,7 @@ class BskyBlockBackfillTest {
             DatabaseFactory.migrate(this)
             Database.connect(this)
         }
-    private val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" })
+    private val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
     private var now = Instant.parse("2026-10-21T12:00:00Z")
     private val clock =
         object : Clock {

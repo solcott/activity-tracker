@@ -359,7 +359,7 @@ class AdminSiteTest : AdminTestBase() {
         assertTrue("c.only" in all && "Older" in all)
         val filtered = http.page("/admin/audit?admin=$alice", cookie).bodyAsText()
         assertFalse("c.only" in filtered)
-        val next = Regex("href=\"(/admin/audit\\?[^\"]*cursor=[^\"]+)\"").find(filtered)!!.groupValues[1].replace("&amp;", "&")
+        val next = Regex("""href="(/admin/audit\?[^"]*cursor=[^"]+)"""").find(filtered)!!.groupValues[1].replace("&amp;", "&")
         val older = http.page(next, cookie).bodyAsText()
         assertTrue("a.0<" in older && "a.54<" !in older && "c.only" !in older, "page two keeps the filter")
     }

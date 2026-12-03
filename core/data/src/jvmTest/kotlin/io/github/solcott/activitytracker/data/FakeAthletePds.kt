@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
+import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -217,8 +218,11 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     /** Refuse uploads larger than this many bytes with `413 PayloadTooLarge`, while set. */
     var blobUploadLimit: Int? = null
 
-    /** The `spacesAlpha` flag `describeServer` answers with; left out while null. */
-    var spacesAlpha: Boolean? = true
+    /**
+     * Whether the PDS serves Spaces. The app's probe (`getSpace` without its `space`) gets the lexicon refusal a PDS with Spaces answers,
+     * else 501 `MethodNotImplemented` as from the AppView a PDS without them forwards it to.
+     */
+    var spacesSupported = true
 
     /**
      * The PDS's write limit while set: puts and deletes cost [FakeRateLimit.putCost] and [FakeRateLimit.deleteCost], blob uploads 1. Each
@@ -232,9 +236,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     /** How many writes the PDS answered 429. */
     var rateLimited = 0
 
-    /** `describeServer` answers with a server error, or fails as a dropped connection would, while set. */
-    var describeServerFailing = false
-    var describeServerUnreachable = false
+    /** The spaces probe (`getSpace` without its `space`) answers with a server error, or fails as a dropped connection would, while set. */
+    var spacesProbeFailing = false
+    var spacesProbeUnreachable = false
 
     val http =
         HttpClient(
@@ -265,12 +269,20 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                             val limitHeaders = if (cost > 0) limit?.headers() else null
                             when {
                                 path == "/xrpc/com.atproto.server.getServiceAuth" -> json("""{"token":"service-jwt"}""")
-                                path == "/xrpc/com.atproto.server.describeServer" -> {
-                                    if (describeServerUnreachable) throw IOException("Connection refused")
-                                    if (describeServerFailing)
-                                        return@addHandler error("InternalServerError", HttpStatusCode.InternalServerError)
-                                    val flag = spacesAlpha?.let { ""","spacesAlpha":$it""" }.orEmpty()
-                                    json("""{"did":"did:web:pds.test","availableUserDomains":[".test"]$flag}""")
+                                path == "/xrpc/com.atproto.server.describeServer" ->
+                                    json("""{"did":"did:web:pds.test","availableUserDomains":[".test"]}""")
+                                path == "/xrpc/com.atproto.space.getSpace" && request.url.parameters["space"] == null -> {
+                                    if (spacesProbeUnreachable) throw IOException("Connection refused")
+                                    when {
+                                        spacesProbeFailing -> error("InternalServerError", HttpStatusCode.InternalServerError)
+                                        spacesSupported ->
+                                            spacesProbe(
+                                                HttpStatusCode.BadRequest,
+                                                "InvalidRequest",
+                                                "${Space.GetSpace.INVALID_PARAMS}: Missing required key",
+                                            )
+                                        else -> spacesProbe(HttpStatusCode.NotImplemented, "MethodNotImplemented", "Method Not Implemented")
+                                    }
                                 }
                                 path == "/.well-known/did.json" ->
                                     json(
@@ -326,7 +338,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     val uri = request.url.parameters["uri"].orEmpty()
                                     val status = statuses[uri] ?: return@addHandler error("NotFound")
                                     val creator = """{"did":"$did","handle":"alice.test"}"""
-                                    val created = "\"createdAt\":\"2026-10-01T00:00:00Z\""
+                                    val created = """"createdAt":"2026-10-01T00:00:00Z""""
                                     json(
                                         if (path.endsWith("getSegment"))
                                             """{"segment":{"uri":"$uri","cid":"bafyseg","creator":$creator,"distanceMeters":1000,""" +
@@ -612,6 +624,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
 
     private fun MockRequestHandleScope.error(name: String, status: HttpStatusCode = HttpStatusCode.BadRequest) =
         respond("""{"error":"$name"}""", status, headersOf("Content-Type", "application/json"))
+
+    private fun MockRequestHandleScope.spacesProbe(status: HttpStatusCode, name: String, message: String) =
+        respond("""{"error":"$name","message":"$message"}""", status, headersOf("Content-Type", "application/json"))
 
     /** Every place, widest first, as [stored] names them. */
     private val placesWidestFirst = listOf(repo, Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF)

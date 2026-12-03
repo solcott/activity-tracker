@@ -1,3 +1,5 @@
+@file:Suppress("StringShouldBeRawString") // Each case spells out its line endings and doubled quotes, which a raw string would hide.
+
 package io.github.solcott.activitytracker.activityfile
 
 import kotlin.test.Test

@@ -97,7 +97,7 @@ class JobQueuesPageTest : AdminTestBase() {
 
     /** A segment of carol's near Burlington, Vermont, and one at the equator. */
     private fun segments() = runBlocking {
-        val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" })
+        val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
         for ((rkey, start) in listOf("3kvt" to GeoPoint(44.47, -73.2), "3keq" to GeoPoint(0.0, 0.0))) {
             val line = SegmentGeometry.encodePolyline(listOf(start, GeoPoint(start.lat + 0.005, start.lng)))
             val json =

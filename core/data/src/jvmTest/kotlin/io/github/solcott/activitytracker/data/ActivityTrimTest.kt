@@ -57,7 +57,7 @@ class ActivityTrimTest {
         )
 
     private fun blobOf(record: JsonObject, field: String = "data"): String {
-        val cid = record[field].toString().substringAfter("\"\$link\":\"").substringBefore('"')
+        val cid = record[field].toString().substringAfter($$""""$link":"""").substringBefore('"')
         return pds.blobs.getValue(cid).decodeToString()
     }
 

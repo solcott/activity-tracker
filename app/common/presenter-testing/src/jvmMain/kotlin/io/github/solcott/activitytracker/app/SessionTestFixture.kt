@@ -100,7 +100,7 @@ class SessionTestFixture {
     var inviteesServed: List<InviteeView> = emptyList()
 
     /** Fail every space put of these collections, while set. */
-    var failSpacePutsOf = setOf<String>()
+    var failSpacePutsOf = emptySet<String>()
 
     /** Alice's `feed.activityDevices` records in `self`, by rkey, as imports queued them or a test stored them. */
     val activityDevices = mutableMapOf<String, JsonObject>()
@@ -118,7 +118,7 @@ class SessionTestFixture {
     val servedProfiles = mutableMapOf<String, String>()
 
     /** Alice's followers as the AppView lists them. */
-    var followers = listOf<String>()
+    var followers = emptyList<String>()
 
     /** The athlete's own segments in their repo, by record key, with the status the AppView serves for each (auth/leaving). */
     val ownSegments = mutableMapOf<String, String>()
@@ -142,10 +142,10 @@ class SessionTestFixture {
     var scope = OAuthClientConfig.DEFAULT_SCOPE
 
     /**
-     * The `spacesAlpha` flag the PDS's `describeServer` answers with, which [repos] reads as the app does at session start; left out while
-     * null.
+     * Whether the PDS serves Spaces, which [repos] probes as the app does at session start (`getSpace` without its `space`): the lexicon
+     * refusal a PDS with Spaces answers, else 501 `MethodNotImplemented` as from the AppView a PDS without them forwards it to.
      */
-    var spacesAlpha: Boolean? = true
+    var spacesSupported = true
 
     /** Every request fails as a dropped connection would, while set. */
     var offline = false
@@ -274,6 +274,9 @@ class SessionTestFixture {
                 sharedTestRoute(request.url.encodedPath)?.let {
                     return@MockEngine it
                 }
+                spacesProbeAnswer(request, spacesSupported)?.let {
+                    return@MockEngine it
+                }
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.repo.getRecord" -> {
                         val record = if (request.url.parameters["collection"] == Nsid.FEED_ACTIVITY) activityRecord else profileRecord
@@ -371,8 +374,7 @@ class SessionTestFixture {
                     }
 
                     "/xrpc/com.atproto.server.describeServer" -> {
-                        val flag = spacesAlpha?.let { ""","spacesAlpha":$it""" }.orEmpty()
-                        respond("""{"did":"did:web:pds.test","availableUserDomains":[".test"]$flag}""", headers = json)
+                        respond("""{"did":"did:web:pds.test","availableUserDomains":[".test"]}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.space.createSpace" -> {
@@ -449,7 +451,7 @@ class SessionTestFixture {
 
                     "/xrpc/com.atproto.space.putRecord",
                     "/xrpc/com.atproto.space.deleteRecord" -> {
-                        val failed = failSpacePutsOf.any { "\"collection\":\"$it\"" in body(request) }
+                        val failed = failSpacePutsOf.any { """"collection":"$it"""" in body(request) }
                         if (failWrites || failed) {
                             respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                         } else {
@@ -564,7 +566,7 @@ class SessionTestFixture {
                         val segment = request.url.encodedPath.endsWith("getSegment")
                         val status = (if (segment) ownSegments[rkey] else ownSites[rkey])
                         val creator = """{"did":"$did","handle":"alice.test"}"""
-                        val created = "\"createdAt\":\"2026-10-01T00:00:00Z\""
+                        val created = """"createdAt":"2026-10-01T00:00:00Z""""
                         when {
                             status == null -> respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                             segment ->

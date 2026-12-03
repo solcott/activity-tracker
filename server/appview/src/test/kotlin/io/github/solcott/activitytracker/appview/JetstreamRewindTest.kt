@@ -56,7 +56,7 @@ class JetstreamRewindTest {
                 override fun now() = clockNow
             }
         val consumer =
-            JetstreamConsumer("ws://jetstream.test", db, Indexer(db, { "x.test" }), clock) { _, onText ->
+            JetstreamConsumer("ws://jetstream.test", db, Indexer(db, handles = { "x.test" }), clock) { _, onText ->
                 onText(event(0))
                 awaitCancellation()
             }
@@ -73,7 +73,7 @@ class JetstreamRewindTest {
     fun aRewindWhileTheConsumerIsSavingKeepsTheChosenCursor() = runBlocking {
         val urls = CopyOnWriteArrayList<String>()
         val consumer =
-            JetstreamConsumer("ws://jetstream.test", db, Indexer(db, { "x.test" })) { url, onText ->
+            JetstreamConsumer("ws://jetstream.test", db, Indexer(db, handles = { "x.test" })) { url, onText ->
                 urls += url
                 if (urls.size > 1) awaitCancellation()
                 // The first connection streams events until it's cancelled, saving the cursor every 100.

@@ -93,7 +93,7 @@ class RecordSerializationTest {
     fun subSportRoundTripsAndOlderRecordsLackIt() {
         val mtb = record.copy(sport = Sport.RIDE, subSport = SubSport.MOUNTAIN)
         val json = AtJson.encodeToString(ActivityRecord.serializer(), mtb)
-        assertTrue("\"subSport\":\"mountain\"" in json)
+        assertTrue(""""subSport":"mountain"""" in json)
         assertEquals(mtb, AtJson.decodeFromString(ActivityRecord.serializer(), json))
         assertFalse("subSport" in AtJson.encodeToString(ActivityRecord.serializer(), record))
     }
@@ -102,7 +102,7 @@ class RecordSerializationTest {
     fun recordingOfRoundTripsAndOlderRecordsLackIt() {
         val recording = record.copy(recordingOf = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kprimary"))
         val json = AtJson.encodeToString(ActivityRecord.serializer(), recording)
-        assertTrue("\"recordingOf\":\"at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kprimary\"" in json, json)
+        assertTrue(""""recordingOf":"at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kprimary"""" in json, json)
         assertEquals(recording, AtJson.decodeFromString(ActivityRecord.serializer(), json))
         assertFalse("recordingOf" in AtJson.encodeToString(ActivityRecord.serializer(), record))
     }
@@ -417,9 +417,9 @@ class RecordSerializationTest {
         val old = AtJson.decodeFromString(ActivityView.serializer(), "$base}")
         assertEquals(null, old.visibility)
         assertEquals(Visibility.PUBLIC, old.visibilityOrPublic)
-        val followers = AtJson.decodeFromString(ActivityView.serializer(), "$base,\"visibility\":\"followers\"}")
+        val followers = AtJson.decodeFromString(ActivityView.serializer(), """$base,"visibility":"followers"}""")
         assertEquals(Visibility.FOLLOWERS, followers.visibilityOrPublic)
-        val unknown = AtJson.decodeFromString(ActivityView.serializer(), "$base,\"visibility\":\"friends\"}")
+        val unknown = AtJson.decodeFromString(ActivityView.serializer(), """$base,"visibility":"friends"}""")
         assertEquals(Visibility.SELF, unknown.visibilityOrPublic)
     }
 

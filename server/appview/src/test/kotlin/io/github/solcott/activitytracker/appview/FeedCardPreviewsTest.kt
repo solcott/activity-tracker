@@ -33,7 +33,7 @@ class FeedCardPreviewsTest {
             DatabaseFactory.migrate(this)
             Database.connect(this)
         }
-    private val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" })
+    private val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
     private val config = AppViewConfig.fromEnv(emptyMap())
     private val verifier = ServiceAuthVerifier("did:web:localhost%3A8081", keys = { null })
 

@@ -36,7 +36,7 @@ class MediaGalleryPresenterTest : ActivityTestBase() {
     private val gallery = MediaGalleryScreen(activityUri, 0)
 
     private val photo =
-        "\"media\":[{\"\$type\":\"app.activitytracker.feed.defs#imageView\",\"fullsize\":\"http://appview.test/img/media/did:plc:bob/bafkphoto\"}],"
+        $$""""media":[{"$type":"app.activitytracker.feed.defs#imageView","fullsize":"http://appview.test/img/media/did:plc:bob/bafkphoto"}],"""
 
     private fun labels(vararg values: String) =
         values.joinToString(",", "\"labels\":[", "],") { """{"src":"did:plc:labeler","val":"$it"}""" }

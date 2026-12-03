@@ -23,22 +23,16 @@ class SpaceSerializationTest {
     private val space = SpaceUri.of(alice, Nsid.SPACE_ATHLETE, "mutuals")
 
     @Test
-    fun describeServerReadsTheSpacesFlag() {
-        // As the local Spaces PDS answers, and as one without the flag.
-        val spaces =
+    fun describeServerReadsWhatTheClientUses() {
+        // As the local PDS answers: unknown fields, the alpha's old `spacesAlpha` flag included, are ignored.
+        val output =
             AtJson.decodeFromString(
                 DescribeServer.Output.serializer(),
                 """{"did":"did:web:localhost","availableUserDomains":[".test"],"inviteCodeRequired":false,""" +
                     """"blobUploadLimit":10485760,"links":{},"contact":{},"spacesAlpha":true}""",
             )
-        assertEquals(Did("did:web:localhost"), spaces.did)
-        assertEquals(true, spaces.spacesAlpha)
-        val plain =
-            AtJson.decodeFromString(
-                DescribeServer.Output.serializer(),
-                """{"did":"did:web:bsky.social","availableUserDomains":[".bsky.social"],"inviteCodeRequired":false}""",
-            )
-        assertEquals(null, plain.spacesAlpha)
+        assertEquals(Did("did:web:localhost"), output.did)
+        assertEquals(listOf(".test"), output.availableUserDomains)
     }
 
     @Test
