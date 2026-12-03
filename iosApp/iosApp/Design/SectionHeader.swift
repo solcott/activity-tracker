@@ -19,7 +19,8 @@ struct SectionHeader<Help: View>: View {
                 title.accessibilityAddTraits(.isHeader)
             }
             if let help {
-                help.font(.footnote).foregroundStyle(.secondary)
+                // The secondary label colour itself: `.secondary` is relative to the header's own secondary style, which dims it twice.
+                help.font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
         }
         // Mixed case, as the shared heading reads, rather than the header's small caps.
