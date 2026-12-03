@@ -2,10 +2,10 @@
 # yarn lockfile v1
 
 
-"@garmin/fitsdk@21.222.0":
-  version "21.222.0"
-  resolved "https://registry.yarnpkg.com/@garmin/fitsdk/-/fitsdk-21.222.0.tgz#0773e6722085e731fd2110d47d3f35cbef832257"
-  integrity sha512-YIo/bPfvENuBKECsAT0wWromTy66Yxw3UqRB1FuAJIs8KMoJCkVPgqnUanFxkZwcAXgIN2qXaeFeRt7rvYlB0g==
+"@garmin/fitsdk@21.223.0":
+  version "21.223.0"
+  resolved "https://registry.yarnpkg.com/@garmin/fitsdk/-/fitsdk-21.223.0.tgz#9781e4f7539dd35340bfa274e16c263de936c5c9"
+  integrity sha512-grEZUwmCiYcX1lveahM/krj8hdvg0/JSa5cqHDZuiEGt4sqFj0t+2Ffafk8ulP9fBqdwq8u471aNE07YNrOwtA==
 
 "@js-joda/core@3.2.0":
   version "3.2.0"

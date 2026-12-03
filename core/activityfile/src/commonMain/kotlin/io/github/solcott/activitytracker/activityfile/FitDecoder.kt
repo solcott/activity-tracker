@@ -7,7 +7,7 @@ package io.github.solcott.activitytracker.activityfile
  *
  * This is an interface rather than expect/actual because the iOS implementation is Swift.
  *
- * Every field the decoders read is in each pinned SDK's profile (Java, JS and Swift 21.222), dive state, running dynamics, power balance,
+ * Every field the decoders read is in each pinned SDK's profile (Java, JS and Swift 21.223), dive state, running dynamics, power balance,
  * `tank_update` and the dive summary's N₂, rates and descent time included; a field an SDK lacked would be passed as null there. So are
  * `length`, `set` (its `category`, `category_subtype` and every per-category exercise-name type), `split` (with `ski_run_split` and
  * `ski_lift_split`), the session's `pool_length` and the lap's `intensity`, `lap_trigger` and `total_calories`. Exercise names resolve per
