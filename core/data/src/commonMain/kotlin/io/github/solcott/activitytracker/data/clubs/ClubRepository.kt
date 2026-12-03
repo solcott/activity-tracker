@@ -139,6 +139,8 @@ class ClubRepository(
     val athlete: Did
         get() = clients.did
 
+    private val marks = ClubMarks(db, clients.did)
+
     /** Whether this session predates clubs and must sign in again to join, accept, invite or create (spaces/client-protocol). */
     val needsSignIn: Boolean
         get() = !clients.hasClubScopes
@@ -195,14 +197,14 @@ class ClubRepository(
      * account remembers it from [requestJoin] until it's cancelled, admitted or the athlete leaves; a denied request stays Requested until
      * they cancel it (clubs/club-membership).
      */
-    suspend fun hasRequested(club: Did): Boolean = club.value in requests()
+    suspend fun hasRequested(club: Did): Boolean = club.value in marks.requests()
 
     /**
      * The clubs the athlete asked to join and isn't in yet, for the Clubs tab's Pending rows. A club that admitted them, or that the
      * AppView no longer serves them, is forgotten.
      */
     suspend fun requestedClubs(): List<ClubViewBasic> {
-        val asked = requests()
+        val asked = marks.requests()
         if (asked.isEmpty()) return emptyList()
         val views =
             asked.toList().chunked(GetClubViews.MAX_CLUBS).flatMap { dids ->
@@ -210,7 +212,7 @@ class ClubRepository(
             }
         val waiting = views.filter { it.viewer?.member != true }
         val kept = waiting.mapTo(HashSet()) { it.did.value }
-        if (kept != asked) saveRequests(kept)
+        if (kept != asked) marks.saveRequests(kept)
         return waiting.sortedBy { asked.indexOf(it.did.value) }
     }
 
@@ -254,8 +256,8 @@ class ClubRepository(
     suspend fun inbox(): ClubInvites {
         val inbox = spaceOf(clients.did, Nsid.ATGRP_INBOX)
         val now = clock.now()
-        val hidden = hidden()
-        val declined = declined()
+        val hidden = marks.acceptedInvites()
+        val declined = marks.declinedInvites()
         val pending =
             inboxWriters(inbox).flatMap { club ->
                 val records =
@@ -305,7 +307,7 @@ class ClubRepository(
      */
     suspend fun acceptInvite(invite: ClubInvite): String {
         val status = requestJoin(invite.club.did, invite = invite.uri).status
-        if (status == RequestJoin.Status.ADMITTED) hide(invite.uri)
+        if (status == RequestJoin.Status.ADMITTED) marks.acceptInvite(invite.uri)
         return status
     }
 
@@ -314,41 +316,7 @@ class ClubRepository(
      * delete a club's record from their inbox with the participation scope, so it stays there, unanswered, until it lapses or the club
      * revokes it.
      */
-    suspend fun declineInvite(invite: ClubInvite) = remember(declinedKey(), declined() + invite.uri)
-
-    /** Accepted invites, left out of every list. */
-    private suspend fun hidden(): Set<String> = remembered(hiddenKey())
-
-    private suspend fun hide(uri: String) = remember(hiddenKey(), hidden() + uri)
-
-    /** Declined invites, listed apart. */
-    private suspend fun declined(): Set<String> = remembered(declinedKey())
-
-    private suspend fun remembered(key: String): Set<String> =
-        db.keyValue().get(key)?.let { AtJson.decodeOrNull(DIDS, it) }.orEmpty().toSet()
-
-    private suspend fun remember(key: String, uris: Set<String>) {
-        db.keyValue().put(KeyValueEntity(key, AtJson.encodeToString(DIDS, uris.toList().takeLast(MAX_HIDDEN_INVITES))))
-    }
-
-    private fun hiddenKey() = "club_invites_hidden.${clients.did.value}"
-
-    private fun declinedKey() = "club_invites_declined.${clients.did.value}"
-
-    /** The DIDs of clubs asked to join, oldest first. */
-    private suspend fun requests(): List<String> = db.keyValue().get(requestsKey())?.let { AtJson.decodeOrNull(DIDS, it) }.orEmpty()
-
-    private suspend fun setRequested(club: Did, requested: Boolean) {
-        val now = requests() - club.value
-        saveRequests(if (requested) now + club.value else now)
-    }
-
-    private suspend fun saveRequests(clubs: Collection<String>) {
-        val kept = clubs.toList().takeLast(MAX_REQUESTS)
-        db.keyValue().put(KeyValueEntity(requestsKey(), AtJson.encodeToString(DIDS, kept)))
-    }
-
-    private fun requestsKey() = "club_requests.${clients.did.value}"
+    suspend fun declineInvite(invite: ClubInvite) = marks.declineInvite(invite.uri)
 
     /** The signed-in athlete's own `org.atgrp.inbox`, writable by anyone and readable by them, made once (clubs/club-invites). */
     suspend fun ensureInbox(): SpaceUri = clients.spaces.createSpace(Nsid.ATGRP_INBOX, SELF, SpacePolicy.Member(publicWrite = true)).uri
@@ -409,7 +377,7 @@ class ClubRepository(
     suspend fun requestJoin(club: Did, invite: String? = null, message: String? = null): RequestJoin.Output {
         val answer = asMember(club) { it.procedure(RequestJoin.method, RequestJoin.Input(club, invite, message)) }
         if (answer.status == RequestJoin.Status.ADMITTED) confirm(club)
-        setRequested(club, answer.status == RequestJoin.Status.PENDING)
+        marks.setRequested(club, answer.status == RequestJoin.Status.PENDING)
         notifyAppView(club)
         return answer
     }
@@ -421,7 +389,7 @@ class ClubRepository(
         } catch (e: XrpcException) {
             if (e.status != NOT_FOUND && !e.error.endsWith("NotFound")) throw e
         }
-        setRequested(club, false)
+        marks.setRequested(club, false)
     }
 
     /** Leaves [club]: the host deletes the membership, and the athlete's confirmation goes too (clubs/club-membership). */
@@ -429,7 +397,7 @@ class ClubRepository(
         asMember(club) { it.procedure(LeaveGroup.method, LeaveGroup.Input(club)) }
         unconfirm(club)
         sessions.drop(club)
-        setRequested(club, false)
+        marks.setRequested(club, false)
     }
 
     /**
@@ -441,7 +409,7 @@ class ClubRepository(
         asMember(club) { it.procedure(DeleteGroup.method, DeleteGroup.Input(club)) }
         sessions.drop(club, revoke = false)
         db.keyValue().delete(sentKey(club))
-        setRequested(club, false)
+        marks.setRequested(club, false)
         runSuspendCatching { unconfirm(club) }
     }
 
@@ -899,15 +867,12 @@ class ClubRepository(
         const val MY_CLUBS = 100
         const val NEARBY = 5
         const val INVITE_PAGE = 100
-        const val MAX_HIDDEN_INVITES = 500
-        const val MAX_REQUESTS = 200
         const val JPEG = "image/jpeg"
         const val MAX_OWNERS = 3
         const val MAX_SENT_INVITES = 500
         val SENT_INVITES = ListSerializer(SentClubInvite.serializer())
 
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
-        val DIDS = ListSerializer(String.serializer())
         const val NOT_ALLOWED = "NotAllowed"
         const val NOT_FOUND = 404
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
