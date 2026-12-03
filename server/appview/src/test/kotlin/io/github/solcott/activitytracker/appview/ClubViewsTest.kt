@@ -309,6 +309,19 @@ class ClubViewsTest : SpaceSyncFixture() {
         assertEquals(listOf(CLUB), views(carol))
     }
 
+    @Test
+    fun aTakenDownClubIsServedNowhere() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders", memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Draper Dirt", memberships = mapOf(alice to listOf("member")))
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", alice).status)
+        label(CLUB, "!takedown")
+
+        assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", alice).status)
+        val mine = decode(client.query(Nsid.CLUB_GET_CLUBS, "", alice).bodyAsText(), GetClubs.Output.serializer())
+        assertEquals(listOf(OTHER), mine.clubs.map { it.did.value })
+    }
+
     private fun label(uri: String, value: String) = runBlocking {
         LabelSources.trusted = listOf(LABELER)
         LabelStore(db, LABELER, null).apply(LABELER, 1, listOf(testLabel(LABELER, uri, value)))

@@ -159,15 +159,19 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         GetMembers.Output(members, (offset + limit).toString().takeIf { rows.size > offset + limit })
     }
 
+    /** The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. */
     private fun JdbcTransaction.clubRow(identifier: String): ResultRow? =
         Clubs.selectAll()
             .where {
-                if (identifier.startsWith("did:")) Clubs.did eq identifier else Clubs.handle eq identifier.removePrefix("@").lowercase()
+                val named =
+                    if (identifier.startsWith("did:")) Clubs.did eq identifier else Clubs.handle eq identifier.removePrefix("@").lowercase()
+                named and notTakenDown()
             }
             .singleOrNull()
 
+    /** [dids]' clubs in that order, less those taken down. */
     private fun JdbcTransaction.rowsOf(dids: List<String>): List<ResultRow> {
-        val rows = Clubs.selectAll().where { Clubs.did inList dids }.associateBy { it[Clubs.did] }
+        val rows = Clubs.selectAll().where { (Clubs.did inList dids) and notTakenDown() }.associateBy { it[Clubs.did] }
         return dids.mapNotNull { rows[it] }
     }
 
@@ -336,6 +340,8 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         const val E7 = 10_000_000.0
         val SHOWN_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
         val RANKED = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
+
+        fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
 
         /** Both halves of a membership. */
         fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
