@@ -5,8 +5,8 @@ kotlin = "2.5.0"
 # JDK used for every compile/test/run toolchain (Amazon Corretto, provisioned via foojay).
 #noinspection UnusedVersionCatalogEntry
 jdk = "25"
-agp = "9.5.1"
-ksp = "2.3.14"
+agp = "9.5.3"
+ksp = "2.3.15"
 # Compose Multiplatform. Its material3 shares this version (from 1.13, on Jetpack Material3 1.5).
 composeMultiplatform = "1.13.0"
 metro = "1.6.0"
