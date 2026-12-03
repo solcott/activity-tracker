@@ -140,7 +140,7 @@ internal suspend fun HttpResponse.toXrpcException(now: Instant = Clock.System.no
     val body = runCatching { AtJson.decodeFromString(XrpcErrorBody.serializer(), text) }.getOrNull()
     return XrpcException(
         status.value,
-        body?.error ?: "HttpError",
+        body?.error ?: XrpcException.HTTP_ERROR,
         body?.message ?: text.take(MAX_ERROR_BODY_CHARS),
         rateLimit = RateLimit.of(headers, now),
         retryAfter = RateLimit.retryAfter(headers, now),
@@ -169,7 +169,16 @@ class XrpcException(
     override val message: String?,
     val rateLimit: RateLimit? = null,
     val retryAfter: Instant? = null,
-) : Exception("XRPC $status $error: $message")
+) : Exception("XRPC $status $error: $message") {
+    /** Whether the body was an XRPC error, which names what failed; otherwise only [status] says anything. */
+    val isXrpcError: Boolean
+        get() = error != HTTP_ERROR
+
+    companion object {
+        /** [error] for a failed response whose body isn't an XRPC error (a proxy's HTML page, an empty 404). */
+        const val HTTP_ERROR = "HttpError"
+    }
+}
 
 /** Adds credentials to outgoing requests and decides whether a failed response is retryable. */
 interface RequestAuthenticator {

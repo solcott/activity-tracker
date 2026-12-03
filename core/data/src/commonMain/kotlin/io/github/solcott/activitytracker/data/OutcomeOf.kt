@@ -93,7 +93,7 @@ private class Latest<T>(val value: T)
  */
 fun Throwable.toDataError(): DataError =
     when {
-        this is XrpcException -> if (error == HTTP_ERROR) DataError.Http(status) else DataError.Api(listOf(message ?: error), code = error)
+        this is XrpcException -> if (isXrpcError) DataError.Api(listOf(message ?: error), code = error) else DataError.Http(status)
         this is OAuthServerException -> DataError.Http(status)
         this is IOException || isPlatformNetworkFailure() -> DataError.Network
         this is SerializationException -> DataError.Serialization
@@ -105,6 +105,3 @@ fun Throwable.toDataError(): DataError =
  * a response.
  */
 internal expect fun Throwable.isPlatformNetworkFailure(): Boolean
-
-/** [XrpcException.error] for a failed response whose body isn't an XRPC error. */
-private const val HTTP_ERROR = "HttpError"
