@@ -47,6 +47,7 @@ struct DesignSnapshotTests {
 
     @Test func itemRows() { assertAppSnapshot(of: DesignGallery.itemRows, size: panel, named: "itemRows") }
 
+    @Test func gearItemRows() { assertAppSnapshot(of: DesignGallery.gearItemRows, size: panel, named: "gearItemRows") }
     @Test func personRows() {
         assertAppSnapshot(of: DesignGallery.personRows, size: CGSize(width: 393, height: 560), named: "personRows")
     }

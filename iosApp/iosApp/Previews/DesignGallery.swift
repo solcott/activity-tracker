@@ -274,6 +274,25 @@
             }
         }
 
+        /// Gear as every list of it shows it (DESIGN.md "Gear item row"): a public bike with its total, skis followers see, retired
+        /// shoes, and a new helmet with no total and no picture.
+        static var gearItemRows: some View {
+            List {
+                Section {
+                    GearItemRow(
+                        name: "Gravel bike", type: "bike", kind: Text(verbatim: "Gravel"), visibility: "public",
+                        total: (Text(verbatim: "3,200"), Text(verbatim: "km")), opens: {})
+                    GearItemRow(
+                        name: "Powder skis", type: "ski", kind: Text(verbatim: "Freeride"), visibility: "followers",
+                        total: (Text(verbatim: "41,000"), Text(verbatim: "m")), opens: {})
+                    GearItemRow(
+                        name: "Race flats", type: "shoes", kind: Text(verbatim: "Road"), retired: true,
+                        total: (Text(verbatim: "612"), Text(verbatim: "km")), opens: {})
+                    GearItemRow(name: "New helmet", type: "helmet", kind: Text(verbatim: "Helmet"))
+                }
+            }
+        }
+
         /// People as every list of them shows them (DESIGN.md "Person row"): a mutual and a follower with their badges, sports and latest
         /// activity, someone followed, a request waiting for approval, and someone with nothing to show, with a list's own action.
         static var personRows: some View {
@@ -930,6 +949,7 @@
     #Preview("Page bar that can't go back") { DesignGallery.pageBarNoBack }
     #Preview("Images") { DesignGallery.images }
     #Preview("Item rows") { DesignGallery.itemRows }
+    #Preview("Gear item rows") { DesignGallery.gearItemRows }
     #Preview("Person rows") { DesignGallery.personRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
     #Preview("Chip pieces") { DesignGallery.chipPieces }

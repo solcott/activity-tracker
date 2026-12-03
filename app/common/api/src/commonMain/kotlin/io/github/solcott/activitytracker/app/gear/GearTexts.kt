@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.math.roundToLong
 import kotlinx.collections.immutable.persistentListOf
 
@@ -37,6 +38,33 @@ object GearTexts {
             GearMainTotal.TIME -> hours(totals.movingTime)
         }
     }
+
+    /**
+     * The sport whose icon stands for an item of [type] where it has no photo (a gear row's tile, the Type strip): a bike's ride, shoes'
+     * run, dive gear's dive; a type with no sport of its own (a sensor, other) takes cardio's.
+     */
+    fun iconSport(type: String): String =
+        when (GearType.known(type)) {
+            GearType.BIKE,
+            GearType.COMPONENT,
+            GearType.HELMET,
+            GearType.TRAINER -> Sport.RIDE
+            GearType.SHOES,
+            GearType.STROLLER -> Sport.RUN
+            GearType.SKI,
+            GearType.SKI_BOOTS -> Sport.SKI
+            GearType.SNOWBOARD,
+            GearType.SNOWBOARD_BOOTS -> Sport.SNOWBOARD
+            GearType.XC_SKI -> Sport.XC_SKI
+            GearType.SKATES -> Sport.INLINE_SKATE
+            GearType.BOARD -> Sport.SUP
+            GearType.BOAT,
+            GearType.PADDLE -> Sport.KAYAK
+            GearType.WETSUIT -> Sport.SURF
+            GearType.DIVE_GEAR -> Sport.DIVE
+            GearType.WHEELCHAIR -> Sport.WHEELCHAIR
+            else -> Sport.CARDIO
+        }
 
     /** [meters] in whole kilometers or miles: "3,200 km". */
     fun distance(meters: Long, units: UnitSystem): AppText {
