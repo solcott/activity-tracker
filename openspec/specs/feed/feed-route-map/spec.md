@@ -2,12 +2,12 @@
 
 ## Purpose
 
-How a feed card shows an activity's route: a map image on phones and desktop, drawn on the viewer's device from the route they were served, with the line preview as its fallback and as web's map.
+How a feed card shows an activity's route: a map image drawn on the viewer's device from the route they were served, with the line preview as its fallback.
 
 ## Requirements
 
 ### Requirement: Feed cards show the route on a map
-On Android, iOS and desktop, a feed card with a route SHALL show it as a still image of the route drawn over a map. The image SHALL frame the whole route with a margin, north-up. It SHALL draw the line, breaks, dashed connectors and markers as the activity's page draws them for that viewer, so the existing route-markers, map-breaks and route-line-detail requirements hold for the image. A native iOS card SHALL draw its image from the system map's snapshot of the same frame.
+On every platform, a feed card with a route SHALL show it as a still image of the route drawn over a map. The image SHALL frame the whole route with a margin, north-up. It SHALL draw the line, breaks, dashed connectors and markers as the activity's page draws them for that viewer, so the existing route-markers, map-breaks and route-line-detail requirements hold for the image. A native iOS card SHALL draw its image from the system map's snapshot of the same frame.
 
 #### Scenario: Ride in the feed
 - **WHEN** a follower's feed on Android shows a ride with a route
@@ -63,7 +63,7 @@ While a card's map image is being drawn, and whenever it can't be drawn, the car
 - **THEN** the image replaces the card's line preview in the same place
 
 ### Requirement: Drawn maps are reused
-A map image drawn for a card SHALL be reused when the same route is shown again at the same size and theme, including after the app restarts, without drawing it again. A route whose polyline or breaks change SHALL get a new image.
+A map image drawn for a card SHALL be reused when the same route is shown again at the same size and theme, including after the app restarts, without drawing it again. The web app, which has no device storage for them, SHALL reuse them only until the page is closed or reloaded. A route whose polyline or breaks change SHALL get a new image.
 
 #### Scenario: Scroll back
 - **WHEN** the viewer scrolls past a card and back up to it
@@ -86,13 +86,6 @@ Every feed map image SHALL show the map data's credit (© OpenFreeMap © OpenStr
 #### Scenario: Card credit
 - **WHEN** a feed card shows a map image
 - **THEN** the credit is readable in a corner of the image
-
-### Requirement: Web keeps the line preview
-The web app SHALL show a feed card's route as the line preview until it can draw a real map.
-
-#### Scenario: Web feed
-- **WHEN** a viewer opens the feed in the web app
-- **THEN** each card with a route shows its line preview
 
 ### Requirement: Previews and tests draw the line preview
 Compose previews, screenshot tests and UI tests SHALL draw a feed card's route as the line preview, with no map renderer, network or tiles.
