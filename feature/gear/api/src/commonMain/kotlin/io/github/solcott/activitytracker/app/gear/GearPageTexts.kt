@@ -4,22 +4,16 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
-import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GearComponent
-import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearMountView
-import io.github.solcott.activitytracker.lexicon.app.GearStarting
-import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GearView
 import kotlin.time.Instant
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** One line of the gear page's totals or breakdowns: what it counts ([label]) and how much ([value]). */
+/** One figure of the gear page's ledger ([GearLedger]): what it counts ([label]) and how much ([value]). */
 @Immutable data class GearFigure(val label: AppText, val value: AppText)
 
 /**
@@ -47,53 +41,6 @@ object GearPageTexts {
     fun notes(page: GearPage): AppText? {
         val notes = listOfNotNull(page.visibility?.let(LabelText::visibility), AppText.named("gear_retired").takeIf { page.retired })
         return notes.reduceOrNull { joined, next -> AppText.named("gear_total_joined", joined, next) }
-    }
-
-    /** Every total that applies to the item's type, in the page's order: distance and vertical only where they count or matter. */
-    fun figures(page: GearPage, units: UnitSystem): List<GearFigure> {
-        val totals = page.usage.totals
-        val main = GearType.mainTotal(page.gear.type)
-        return buildList {
-            add(GearFigure(AppText.named("gear_page_activity_count"), AppText.whole(totals.activities)))
-            add(GearFigure(AppText.named("gear_page_moving_time"), GearTexts.hours(totals.movingTime)))
-            if (totals.distance > 0 || main == GearMainTotal.DISTANCE) {
-                add(GearFigure(AppText.named("gear_page_distance"), GearTexts.distance(totals.distance, units)))
-            }
-            if (totals.elevationGain > 0) {
-                add(GearFigure(AppText.named("gear_page_elevation_gain"), StatText.elevation(totals.elevationGain.toDouble(), units)))
-            }
-            if (totals.elevationLoss > 0 || main == GearMainTotal.DAYS_AND_VERTICAL) {
-                add(GearFigure(AppText.named("gear_page_elevation_loss"), StatText.elevation(totals.elevationLoss.toDouble(), units)))
-            }
-            add(GearFigure(AppText.named("gear_page_days"), AppText.whole(totals.days)))
-            totals.dives?.let { add(GearFigure(AppText.named("gear_page_dives"), AppText.whole(it))) }
-            totals.bottomTime?.let { add(GearFigure(AppText.named("gear_page_bottom_time"), AppText.written(StatText.duration(it)))) }
-        }
-    }
-
-    /** "Includes 2,000 km · 100 h before tracking"; null without starting usage. */
-    fun starting(starting: GearStarting?, units: UnitSystem): AppText? {
-        val parts =
-            listOfNotNull(
-                starting?.distance?.takeIf { it > 0 }?.let { GearTexts.distance(it, units) },
-                starting?.time?.takeIf { it > 0 }?.let { GearTexts.hours(it) },
-            )
-        val joined = parts.reduceOrNull { joined, next -> AppText.named("gear_total_joined", joined, next) } ?: return null
-        return AppText.named("gear_page_starting", joined)
-    }
-
-    /** A row per activity type, "Gravel Ride: 1 activity · 32 km"; none when the item has only one type. */
-    fun bySport(page: GearPage, units: UnitSystem): List<GearFigure> {
-        val rows = page.usage.bySport
-        if (rows.size <= 1) return emptyList()
-        return rows.map { breakdown(LabelText.activityType(ActivityType(it.sport, it.subSport)), it.totals, page, units) }
-    }
-
-    /** A row per year, "2026: 1 activity · 32 km"; none when the item was used in only one year. */
-    fun byYear(page: GearPage, units: UnitSystem): List<GearFigure> {
-        val rows = page.usage.byYear
-        if (rows.size <= 1) return emptyList()
-        return rows.map { breakdown(AppText.written(it.year.toString()), it.totals, page, units) }
     }
 
     /** A component's kind and its main total: "Chain · 32 km". */
@@ -136,19 +83,6 @@ object GearPageTexts {
 
     private fun kindOrType(type: String, kind: String?): AppText =
         kind?.let { GearTexts.kind(GearType.known(type), it) } ?: GearTexts.type(type)
-
-    private fun breakdown(label: AppText, totals: GearTotals, page: GearPage, units: UnitSystem): GearFigure {
-        val count =
-            AppText.Plural(
-                "gear_total_activities",
-                totals.activities.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                persistentListOf(AppText.whole(totals.activities)),
-            )
-        return GearFigure(
-            label,
-            AppText.named("gear_total_joined", count, GearTexts.mainTotal(GearType.mainTotal(page.gear.type), totals, units)),
-        )
-    }
 
     private fun dates(from: Instant, to: Instant?, zone: TimeZone): AppText =
         if (to == null) AppText.named("gear_component_since", day(from, zone))

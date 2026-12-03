@@ -17,17 +17,19 @@ struct SettingsListsTextTests {
         return try #require((active + gear.retired.elements(as: GearRow.self)).first { $0.name == name })
     }
 
+    private func total(_ name: String, _ units: UnitSystem = .Metric) throws -> [String?]? {
+        try GearListTexts.shared.totalParts(row: row(name), units: units).map { [read($0.value), read($0.unit)] }
+    }
+
     @Test func eachItemReadsItsKindVisibilityAndTotal() throws {
-        let metric = UnitSystem.Metric
         #expect(try read(GearListTexts.shared.detail(row: row("Gravel bike"), showRetired: false)) == "Bike · Public")
-        #expect(try read(GearListTexts.shared.total(row: row("Gravel bike"), units: metric)) == "3,200 km")
+        #expect(try total("Gravel bike") == ["3,200", "km"])
         #expect(try read(GearListTexts.shared.detail(row: row("Trail shoes"), showRetired: false)) == "Shoes · Only me")
-        #expect(try read(GearListTexts.shared.total(row: row("Trail shoes"), units: metric)) == "No activities yet")
-        #expect(try read(GearListTexts.shared.total(row: row("Powder skis"), units: metric)) == "14 days · 41,000 m")
-        #expect(try read(GearListTexts.shared.total(row: row("Powder skis"), units: .Imperial)) == "14 days · 134,514 ft")
-        #expect(try read(GearListTexts.shared.total(row: row("Helmet"), units: metric)) == "120 h")
+        #expect(try total("Powder skis") == ["41,000", "m"])
+        #expect(try total("Powder skis", .Imperial) == ["134,514", "ft"])
+        #expect(try total("Helmet") == ["120", "h"])
         // Totals not yet read: no figure.
-        #expect(try read(GearListTexts.shared.total(row: row("Old road bike"), units: metric)) == nil)
+        #expect(try total("Old road bike") == nil)
         #expect(try read(GearListTexts.shared.detail(row: row("Old road bike"), showRetired: true)) == "Road · Public · Retired")
     }
 

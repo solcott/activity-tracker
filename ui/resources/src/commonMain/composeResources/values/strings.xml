@@ -2975,7 +2975,6 @@
     <string name="gear_page_no_activities">No activities with this gear yet.</string>
     <string name="gear_page_by_sport">By activity type</string>
     <string name="gear_page_by_year">By year</string>
-    <string name="gear_page_starting">Includes %1$s before tracking</string>
     <string name="gear_page_moving_time">Moving time</string>
     <string name="gear_page_distance">Distance</string>
     <string name="gear_page_elevation_gain">Elevation gain</string>

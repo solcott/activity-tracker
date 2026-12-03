@@ -16,7 +16,7 @@ struct GearItemTextTests {
 
     private let utc = KotlinTimeZone.Companion.shared.of(zoneId: "UTC")
 
-    @Test func theOwnersBikeReadsItsDetailsAndTotals() throws {
+    @Test func theOwnersBikeReadsItsDetails() throws {
         let state = try #require(Samples.gear["loaded"])
         let bike = try page("loaded")
         #expect(state.title == "Gravel bike")
@@ -26,15 +26,6 @@ struct GearItemTextTests {
         #expect(read(GearPageTexts.shared.kindLine(gear: bike.gear)) == "Gravel")
         #expect(read(GearPageTexts.shared.maker(gear: bike.gear)) == "Rivendell Appaloosa")
         #expect(read(GearPageTexts.shared.notes(page: bike)) == "Public")
-        let figures = GearPageTexts.shared.figures(page: bike, units: .Metric)
-        #expect(figures.map { read($0.label) } == ["Activities", "Moving time", "Distance", "Elevation gain", "Vertical", "Days used"])
-        #expect(read(figures[2].value) == "3,200 km")
-        #expect(read(GearPageTexts.shared.starting(starting: bike.usage.starting, units: .Metric)) == "Includes 2,000 km before tracking")
-        #expect(
-            GearPageTexts.shared.bySport(page: bike, units: .Metric).map { read($0.value) } == [
-                "30 activities · 840 km", "12 activities · 360 km",
-            ])
-        #expect(GearPageTexts.shared.byYear(page: bike, units: .Metric).map { read($0.label) } == ["2026", "2025", "2024"])
     }
 
     @Test func theLedgerLeadsWithTheHeroAndNamesASelectedYearsShare() throws {

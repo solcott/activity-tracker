@@ -14334,17 +14334,6 @@
         }
       }
     },
-    "gear_page_starting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes %1$@ before tracking"
-          }
-        }
-      }
-    },
     "gear_page_totals" : {
       "extractionState" : "manual",
       "localizations" : {
