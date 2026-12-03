@@ -22,4 +22,4 @@ private fun EditActivityStates(@PreviewParameter(EditActivityStates::class) stat
     ScreenPreview { EditActivityUi(state) }
 }
 
-class EditActivityStates : OtherSamples<EditActivityState>(EditActivitySamples.all)
+class EditActivityStates : OtherSamples<EditActivityState>(EditActivitySamples.all + (EditActivitySamples.variants - "full"))

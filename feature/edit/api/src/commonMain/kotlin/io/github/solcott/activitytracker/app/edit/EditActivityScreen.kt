@@ -5,18 +5,25 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Edits the signed-in athlete's activity at [uri]: its title, description, dive site, photos and gear, who sees it, and whether segment
- * leaderboards rank it.
+ * Edits the signed-in athlete's activity at [uri] in three cards (feed/activity-visibility): About it (its sport, title, description,
+ * photos, gear and a dive's site), Who sees it, and The recording (trimming, combining and adding people, which open their own screens, and
+ * whether segment leaderboards rank it).
  */
 @CircuitSerializable(SessionScope::class) data class EditActivityScreen(val uri: String) : Screen
 
@@ -24,8 +31,8 @@ import io.github.solcott.uistate.ContentState
 data class EditActivityState(
     /** The activity the form is filled from: loading or failed until it is, then loaded. */
     val content: ContentState<Unit>,
-    /** Null while the activity loads. */
-    val type: ActivityType?,
+    /** The sport, as edited ([EditSport]: a dive stays a dive); null while the activity loads. */
+    val sport: ActivityTypeField?,
     val title: TextFieldState,
     /** Null while the activity loads. */
     val details: ActivityDetailsFields?,
@@ -55,11 +62,33 @@ data class EditActivityState(
      * follows typing over or back under a limit (a native Save redraws only on one).
      */
     val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), details?.description?.text?.toString().orEmpty()),
+    /** What's unsaved, by part, in the form's order: the save bar counts and names them. */
+    val changes: ImmutableList<EditChange> = persistentListOf(),
+    /** The recording's rows, unavailable while [changes] isn't empty; null when none is offered. */
+    val recording: EditRecording? = null,
+    /** The activity as its audience would see it, for a wide window's side pane; null while it loads. */
+    val preview: EditPreview? = null,
     val eventSink: (EditActivityEvent) -> Unit,
 ) : CircuitUiState {
-    /** Save can be pressed: the activity has loaded, nothing is saving, and the title and description fit. */
+    /** The sport as edited, which names an untitled activity; null while it loads. */
+    val type: ActivityType?
+        get() = sport?.selected
+
+    /** Save can be pressed: the activity has loaded, something changed, nothing is saving, and the title and description fit. */
     val canSave: Boolean
-        get() = details != null && !saving && textsFit
+        get() = details != null && changes.isNotEmpty() && !saving && textsFit
+
+    /** Whether The recording card shows: it offers a row, or the leaderboard switch. */
+    val showsRecording: Boolean
+        get() = recording != null || leaderboardExclusion != null
+
+    /** The save bar's first line ([EditActivityTexts.changesTitle]), read by the native bar, which can't take [changes] itself. */
+    val changesTitle: AppText
+        get() = EditActivityTexts.changesTitle(changes)
+
+    /** The save bar's second line ([EditActivityTexts.changesLine]). */
+    val changesLine: AppText
+        get() = EditActivityTexts.changesLine(changes)
 }
 
 sealed interface EditActivityEvent {
@@ -89,10 +118,58 @@ sealed interface EditActivityEvent {
 
     /** Excludes the activity from segment leaderboards, or ranks it again; saved with the rest. */
     data class LeaderboardExclusionChanged(val excluded: Boolean) : EditActivityEvent
+
+    /** Opens the trim screen for this activity; refused while there are unsaved changes ([EditRecording.locked]). */
+    data object OpenTrim : EditActivityEvent
+
+    /** Opens the combine picker for this activity; refused while there are unsaved changes. */
+    data object OpenCombine : EditActivityEvent
+
+    /** Opens Add people for this activity; refused while there are unsaved changes. */
+    data object OpenPeople : EditActivityEvent
 }
 
 /** What the edit form says that follows a rule (dev/shared-display-text), chosen here for the shared and the native form. */
 object EditActivityTexts {
     /** The warning that saving makes an older activity's core charts as visible as the activity, naming that [visibility]. */
     fun coreChartsBody(visibility: String): AppText = AppText.named("core_charts_widening_body", LabelText.visibility(visibility))
+
+    /** The save bar's first line: how many changes there are ("2 changes"), or "No changes". */
+    fun changesTitle(changes: List<EditChange>): AppText =
+        if (changes.isEmpty()) AppText.named("edit_no_changes") else AppText.count("edit_changes", changes.size)
+
+    /** The save bar's second line: what changed, by part ("Title, Who sees it"); "Nothing to save" when nothing did. */
+    fun changesLine(changes: List<EditChange>): AppText = AppText.joined(changes.map { it.name }) ?: AppText.named("edit_nothing_to_save")
+
+    /** Under The recording's rows while there are unsaved changes. */
+    val saveFirst: AppText = AppText.named("edit_save_first")
+
+    /** The three cards' headings. */
+    val aboutTitle: AppText = AppText.named("edit_about_it")
+    val audienceTitle: AppText = AppText.named("edit_change_visibility")
+    val recordingTitle: AppText = AppText.named("edit_the_recording")
+
+    /** Who sees it's first row, the activity's own audience. */
+    val activityAudienceTitle: AppText = AppText.named("edit_audience_activity")
+
+    /** The recording's rows. */
+    val trimTitle: AppText = AppText.named("edit_row_trim")
+    val combineTitle: AppText = AppText.named("edit_row_combine")
+    val peopleTitle: AppText = AppText.named("edit_row_people")
+
+    /** The activity's audiences, each with who that is (DESIGN.md "Choices in a strip"). */
+    fun activityOptions(fields: VisibilityFields): List<ChoiceOption> = VisibilityTexts.options(fields.approvesFollowers)
+
+    /** A detail category's audiences: those wider than the activity listed but unavailable, saying why. */
+    fun categoryOptions(fields: VisibilityFields): List<ChoiceOption> =
+        VisibilityTexts.options(fields.approvesFollowers, cap = fields.activity, cappedReason = AppText.named("edit_audience_capped"))
+
+    /** The wide pane's preview heading, whose view it shows: "As followers see it" for a `Visibility` value. */
+    fun previewTitle(visibility: String): AppText =
+        when (Visibility.known(visibility)) {
+            Visibility.FOLLOWERS -> AppText.named("edit_preview_followers")
+            Visibility.MUTUALS -> AppText.named("edit_preview_mutuals")
+            Visibility.SELF -> AppText.named("edit_preview_self")
+            else -> AppText.named("edit_preview_public")
+        }
 }

@@ -13,7 +13,8 @@ import Testing
 struct ActivityFormsSnapshotTests {
     nonisolated private static let editSamples = ["loading", "failed", "loaded"]
     nonisolated private static let editVariants = [
-        "full", "dive", "saving", "saveFailed", "confirmDiscard", "confirmNarrowing", "confirmCoreCharts",
+        "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "confirmDiscard", "confirmNarrowing",
+        "confirmCoreCharts",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]
@@ -21,6 +22,8 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let siteVariants = ["namesDive", "publishing", "limitReached", "checkFailed", "noPosition"]
 
     private static let editSize = CGSize(width: 393, height: 1_900)
+    /// An 11-inch iPad on its side: wide enough for the save bar and preview in a pane beside the form.
+    private static let iPad = CGSize(width: 1_180, height: 1_200)
     private static let manualSize = CGSize(width: 393, height: 1_500)
     private static let siteSize = CGSize(width: 393, height: 1_000)
 
@@ -29,6 +32,23 @@ struct ActivityFormsSnapshotTests {
         let state = try #require(Samples.editActivity[sample] ?? Samples.editActivityVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { EditActivityView(state: state) }, size: Self.editSize, named: sample)
+    }
+
+    /// The two changes at an accessibility text size: the strips' lines and the save bar wrap.
+    @Test func editActivityLargeText() throws {
+        let state = try #require(Samples.editActivityVariants["twoChanges"])
+        assertAppSnapshot(
+            of: NavigationStack { EditActivityView(state: state) }.environment(\.dynamicTypeSize, .accessibility2),
+            size: CGSize(width: 393, height: 2_600), named: "twoChanges-largeText")
+    }
+
+    /// At an iPad's width: the save bar tops a pane beside the form, over the activity as its audience will see it.
+    @Test func editActivityIPad() throws {
+        let state = try #require(Samples.editActivityVariants["twoChanges"])
+        assertAppSnapshot(
+            of: NavigationStack { EditActivityView(state: state) }.environment(\.horizontalSizeClass, .regular)
+                .environment(\.clock, Samples.clock),
+            size: Self.iPad, named: "twoChanges-iPad")
     }
 
     @Test(arguments: manualSamples + manualVariants)

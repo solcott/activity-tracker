@@ -14,13 +14,17 @@ import co.touchlab.kermit.Logger
 import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.edit.EditActivityEvent
 import io.github.solcott.activitytracker.app.edit.EditActivityPresenter
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityState
 import io.github.solcott.activitytracker.app.edit.EditMedia
+import io.github.solcott.activitytracker.app.edit.EditPart
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
+import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
+import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
@@ -38,6 +42,7 @@ import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearRepository
+import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -45,7 +50,10 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
@@ -74,6 +82,7 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+@Suppress("LargeClass") // One test per part of Edit activity, each composing the presenter over the same fake PDS and AppView.
 class EditActivityPresenterTest {
     private val alice = Did("did:plc:alice")
     private val uri = "at://${alice.value}/${Nsid.FEED_ACTIVITY}/3kdive"
@@ -133,6 +142,9 @@ class EditActivityPresenterTest {
     private var trackExcluded = false
 
     private lateinit var db: AppDatabase
+
+    /** The session's feed, whose local rewrites a trim queued from Edit sets. */
+    private lateinit var feed: FeedRepository
 
     /** Every upload and write the PDS took, in order. */
     private val writes = mutableListOf<String>()
@@ -278,6 +290,7 @@ class EditActivityPresenterTest {
         val (db, _, clients) = signedInTestSession(http, did = alice)
         this.db = db
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        this.feed = feed
         val zones = TestZones(db, clients)
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val places = ActivityPlaces(clients, Clock.System, Logger)
@@ -341,6 +354,8 @@ class EditActivityPresenterTest {
                 segments.prefs,
                 segments.store,
                 gearChoices,
+                ActivityTypeChoices(RecentActivityTypes(db, clients, feed)),
+                ActivityInvitesRepository(clients, activities, feed, Clock.System, Logger),
             )
         }
     }
@@ -349,7 +364,7 @@ class EditActivityPresenterTest {
     private val hidden =
         EditActivityState(
             content = ContentState(Unit),
-            type = null,
+            sport = null,
             title = TextFieldState(),
             details = null,
             saving = false,
@@ -396,7 +411,7 @@ class EditActivityPresenterTest {
     fun aTitlePastItsLimitHoldsSaveBack() = runTest {
         presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
             val loaded = awaitLoaded()
-            assertTrue(loaded.canSave)
+            assertFalse(loaded.canSave, "nothing changed yet")
             loaded.title.setTextAndPlaceCursorAtEnd("x".repeat(101))
             val tooLong = awaitUntil { !it.textsFit }
             assertFalse(tooLong.canSave)
@@ -492,7 +507,7 @@ class EditActivityPresenterTest {
         presenterTestOf(presenter(navigator)) {
             val loaded = awaitLoaded()
             loaded.title.setTextAndPlaceCursorAtEnd("Renamed")
-            loaded.eventSink(EditActivityEvent.Back)
+            awaitUntil { it.changes.isNotEmpty() }.eventSink(EditActivityEvent.Back)
             val asking = awaitUntil { it.confirmDiscard }
             navigator.assertPopIsEmpty()
             asking.eventSink(EditActivityEvent.Discard)
@@ -608,7 +623,9 @@ class EditActivityPresenterTest {
     fun anUnchangedVisibilityMovesNothing() = runTest {
         val navigator = FakeNavigator(EditActivityScreen(uri))
         presenterTestOf(presenter(navigator)) {
-            awaitUntil { it.visibility != null }.eventSink(EditActivityEvent.Save)
+            val loaded = awaitUntil { it.visibility != null && it.details != null }
+            loaded.title.setTextAndPlaceCursorAtEnd("Blue Hole at dawn")
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -629,7 +646,7 @@ class EditActivityPresenterTest {
             assertNull(loaded.leaderboardExclusion)
             loaded.eventSink(EditActivityEvent.LeaderboardExclusionChanged(true))
             testScheduler.runCurrent()
-            expectNoEvents()
+            assertNull(mostRecentItemOr(loaded).leaderboardExclusion)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -657,7 +674,8 @@ class EditActivityPresenterTest {
         presenterTestOf(presenter(navigator)) {
             val loaded = awaitUntil { it.details != null && it.leaderboardExclusion != null }
             assertEquals(true, loaded.leaderboardExclusion)
-            loaded.eventSink(EditActivityEvent.Save)
+            loaded.title.setTextAndPlaceCursorAtEnd("Blue Hole at dawn")
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -681,5 +699,79 @@ class EditActivityPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertNull(putRecords.last().gear)
+    }
+
+    @Test
+    fun aNewSportIsSavedWithTheRest() = runTest {
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitLoaded()
+            assertTrue(loaded.changes.isEmpty())
+            assertFalse(loaded.canSave, "nothing to save yet")
+            val ccr = ActivityType(Sport.DIVE, SubSport.CCR)
+            assertNotNull(loaded.sport).eventSink(ActivityTypeEvent.Select(ccr))
+            val changed = awaitUntil { it.type == ccr }
+            assertEquals(listOf(EditPart.Sport), changed.changes.map { it.part })
+            changed.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            val saved = putRecords.single()
+            assertEquals(Sport.DIVE, saved.sport)
+            assertEquals(SubSport.CCR, saved.subSport)
+            assertEquals("Blue Hole", saved.title)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun twoChangesAreCountedAndUndoingOneLeavesTheOther() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitLoaded()
+            loaded.title.setTextAndPlaceCursorAtEnd("Blue Hole at dawn")
+            assertNotNull(loaded.sport).eventSink(ActivityTypeEvent.Select(ActivityType(Sport.DIVE, SubSport.GAUGE)))
+            val two = awaitUntil { it.changes.size == 2 }
+            assertEquals(listOf(EditPart.Sport, EditPart.Title), two.changes.map { it.part })
+            loaded.title.setTextAndPlaceCursorAtEnd("Blue Hole")
+            val one = awaitUntil { it.changes.size == 1 }
+            assertEquals(listOf(EditPart.Sport), one.changes.map { it.part })
+            assertTrue(one.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theRecordingsRowsWaitWhileAChangeIsUnsaved() = runTest {
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitLoaded()
+            val recording = assertNotNull(loaded.recording, "a dive can still be combined")
+            assertTrue(recording.offersCombine)
+            assertFalse(recording.locked)
+
+            loaded.title.setTextAndPlaceCursorAtEnd("Renamed")
+            val locked = awaitUntil { it.recording?.locked == true }
+            locked.eventSink(EditActivityEvent.OpenCombine)
+            locked.eventSink(EditActivityEvent.OpenTrim)
+            testScheduler.runCurrent()
+            navigator.expectNoGoToEvents()
+
+            loaded.title.setTextAndPlaceCursorAtEnd("Blue Hole")
+            val open = awaitUntil { it.recording?.locked == false }
+            open.eventSink(EditActivityEvent.OpenCombine)
+            assertEquals(CombinePickerScreen(uri), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun comingBackFromATrimFillsTheFormFromTheTrimmedActivity() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitLoaded()
+            val stored = AtJson.decodeFromString(ActivityRecord.serializer(), record)
+            feed.rewrites.set(AtUri(uri), stored.copy(title = "Blue Hole trimmed", elapsedTime = 1500))
+            val trimmed = awaitUntil { it.title.text.toString() == "Blue Hole trimmed" }
+            assertTrue(trimmed.changes.isEmpty(), "the trim is saved, so nothing is unsaved")
+            assertEquals(1500, trimmed.recording?.elapsedSeconds)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

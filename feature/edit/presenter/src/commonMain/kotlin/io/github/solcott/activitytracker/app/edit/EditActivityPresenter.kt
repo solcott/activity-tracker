@@ -3,8 +3,10 @@ package io.github.solcott.activitytracker.app.edit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,25 +14,35 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.formContent
+import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
+import io.github.solcott.activitytracker.app.record.ActivityTypeChoice
+import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.GearChoice
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
+import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentTrackStore
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
@@ -45,7 +57,7 @@ import io.github.solcott.uistate.circuit.produceRetainedContentState
 
 @CircuitInject(EditActivityScreen::class, SessionScope::class)
 @Composable
-@Suppress("LongParameterList") // Injected collaborators.
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // Injected collaborators; one branch per event.
 fun EditActivityPresenter(
     screen: EditActivityScreen,
     navigator: Navigator,
@@ -56,7 +68,10 @@ fun EditActivityPresenter(
     segmentPrefs: SegmentPrefsRepository,
     segmentTracks: SegmentTrackStore,
     gearChoices: GearChoices,
+    typeChoices: ActivityTypeChoices,
+    invites: ActivityInvitesRepository,
 ): EditActivityState {
+    val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
     var error by remember { mutableStateOf<UiError?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -64,31 +79,60 @@ fun EditActivityPresenter(
     val loaded =
         produceRetainedContentState<EditActivityLoad?>(null, reload.key) {
             outcomeFlow {
-                val view = feed.activity(AtUri(screen.uri))
+                val view = feed.activity(uri)
                 // Charts are extra: without them (or when they can't load) only the categories its summary has are offered.
-                EditActivityLoad(view, runSuspendCatching { feed.streams(view.uri) }.getOrNull())
+                val streams = runSuspendCatching { feed.streams(view.uri) }
+                EditActivityLoad(view, streams.getOrNull(), streamsAnswered = streams.isSuccess)
             }
+        }
+    // A trim saved from here shows as soon as it's queued, as on the activity's page, until the AppView catches up.
+    val rewrite by remember(uri) { feed.rewrites.observe(uri) }.collectAsState(null)
+    // The people added, read each time Edit shows (not retained), so coming back from Add people shows who's there now.
+    val invitees by
+        produceState<List<String>?>(null, uri, invites.canInvite) {
+            value = if (invites.canInvite) runSuspendCatching { invites.invitees(uri).map { it.invitee.shownName } }.getOrNull() else null
         }
     val title = rememberTextFieldState()
     val form = rememberDetailsForm()
     val flights = rememberSingleFlight()
     // Read through state: the visibility holder is remembered once and asks for it as it changes.
     val approvesFollowers by rememberUpdatedState(rememberApprovesFollowers(profiles))
+    val loadedType = loaded.data?.view?.record?.activityType ?: ActivityType(Sport.OTHER)
+    val type = typeChoices.produce(loadedType, dives = EditSport.dives(loadedType))
     // The activity's own gear is seeded below, so the type only orders the picker.
-    val gear = gearChoices.produce(loaded.data?.view?.record?.activityType ?: ActivityType(Sport.OTHER))
+    val gear = gearChoices.produce(type.selected)
     val visibility =
         rememberEditVisibility(
             defaults,
             { approvesFollowers },
             listsGear = { gear.selected.isNotEmpty() },
         )
-    val exclusion = rememberLeaderboardExclusion(AtUri(screen.uri), segmentPrefs, segmentTracks)
+    val exclusion = rememberLeaderboardExclusion(uri, segmentPrefs, segmentTracks)
 
-    // The activity the form was filled from; later loads change neither.
-    val shown = rememberEditSeed(loaded, title, form, visibility, gear)
+    // The activity the form was filled from, filled again when it changes (a trim) while nothing is unsaved.
+    val holders = EditHolders(title, form, visibility, gear, type)
+    val seed = rememberEditSeed(loaded, rewrite, feed::rewritten, holders, exclusion)
+    val shown = seed?.view
     val seededTitle = shown?.record?.title.orEmpty()
     // The gear to save, when the athlete changed it.
     val gearEdit = shown?.let { gear.changedFrom(it.effectiveRecord().gear.orEmpty()) }
+    val changes =
+        EditChange.of(
+            if (shown == null) {
+                emptySet()
+            } else {
+                buildSet {
+                    if (type.selected != shown.record.activityType) add(EditPart.Sport)
+                    if (title.text.toString() != seededTitle || form.descriptionChanged) add(EditPart.Title)
+                    if (form.photosChanged) add(EditPart.Photos)
+                    if (gearEdit != null) add(EditPart.Gear)
+                    if (shown.record.sport == Sport.DIVE && form.diveSiteChanged) add(EditPart.DiveSite)
+                    if (visibility.changed != null) add(EditPart.Visibility)
+                    if (exclusion.changed) add(EditPart.Leaderboards)
+                }
+            },
+        )
+    val locked = changes.isNotEmpty()
 
     fun save(current: ActivityView) {
         flights.launchAction(EditActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
@@ -100,6 +144,7 @@ fun EditActivityPresenter(
                     diveSite = form.diveSite.text.toString().takeIf { current.record.sport == Sport.DIVE },
                     media = form.mediaEdits(),
                     cardPreview = form.savedCardPreview(),
+                    type = type.selected.takeIf { it != current.record.activityType },
                 )
             // An activity from before categories keeps its core charts with its one streams record; saving moves them to the
             // activity's tier, so a wider one is the athlete's call.
@@ -111,12 +156,18 @@ fun EditActivityPresenter(
         }
     }
 
+    // Opens one of the recording's screens, only with nothing unsaved: it rebuilds the record from what's stored.
+    fun open(target: Screen) {
+        if (shown != null && !locked) navigator.goTo(target)
+    }
+
     val isDive = shown?.record?.sport == Sport.DIVE
     // Read in composition, so typing over or back under a limit publishes a new state.
     val textsFit = ActivityTextLimits.fits(title.text.toString(), form.description.text.toString())
+    val load = seed?.load
     return EditActivityState(
         content = loaded.formContent(seeded = shown != null),
-        type = shown?.record?.activityType,
+        sport = type.field.takeIf { shown != null },
         title = title,
         details = shown?.let { form.fields(isDive) },
         saving = flights.isRunning(EditActivityEvent.Save),
@@ -128,11 +179,28 @@ fun EditActivityPresenter(
         leaderboardExclusion = exclusion.excluded.takeIf { shown != null },
         gear = gear.field.takeIf { shown != null },
         textsFit = textsFit,
+        changes = changes,
+        recording =
+            shown?.let { view ->
+                EditRecording.of(
+                    view,
+                    streamsAnswered = load?.streamsAnswered == true,
+                    streams = load?.streams?.data,
+                    canCombine = CombineRules.canCombine(view),
+                    canInvite = invites.canInvite,
+                    invitees = invitees,
+                    locked = locked,
+                )
+            },
+        preview =
+            shown?.let { view ->
+                visibility.fields?.let { fields -> EditPreview.of(view, title.text.toString(), type.selected, fields) }
+            },
     ) { event ->
         val saveLoaded = { shown?.let(::save) ?: Unit }
         when (event) {
             // Narrowing a Public activity can't recall what's already been published: the athlete is asked first.
-            EditActivityEvent.Save -> if (textsFit) visibility.save(saveLoaded)
+            EditActivityEvent.Save -> if (textsFit && changes.isNotEmpty()) visibility.save(saveLoaded)
 
             EditActivityEvent.ConfirmNarrowing -> visibility.narrowingAnswered(confirmed = true, saveLoaded)
 
@@ -143,11 +211,7 @@ fun EditActivityPresenter(
             EditActivityEvent.CancelCoreCharts -> visibility.coreChartsAnswered(confirmed = false, saveLoaded)
 
             EditActivityEvent.Back -> {
-                if (isChanged(shown, title.text.toString() != seededTitle, form.isChanged, visibility, exclusion, gearEdit)) {
-                    confirmDiscard = true
-                } else {
-                    navigator.pop()
-                }
+                if (changes.isNotEmpty()) confirmDiscard = true else navigator.pop()
             }
 
             EditActivityEvent.Discard -> {
@@ -166,23 +230,15 @@ fun EditActivityPresenter(
             is EditActivityEvent.LeaderboardExclusionChanged -> {
                 exclusion.set(event.excluded)
             }
+
+            EditActivityEvent.OpenTrim -> open(TrimScreen(uri = screen.uri))
+
+            EditActivityEvent.OpenCombine -> open(CombinePickerScreen(screen.uri))
+
+            EditActivityEvent.OpenPeople -> open(AddPeopleScreen(screen.uri))
         }
     }
 }
-
-/**
- * Whether the loaded [activity] has unsaved changes to its title, its other details, who sees it, whether leaderboards rank it or its gear
- * ([gearEdit]).
- */
-@Suppress("LongParameterList") // One per part of the form.
-private fun isChanged(
-    activity: ActivityView?,
-    title: Boolean,
-    details: Boolean,
-    visibility: EditVisibility,
-    exclusion: LeaderboardExclusion,
-    gearEdit: List<AtUri>?,
-): Boolean = activity != null && (title || details || visibility.changed != null || exclusion.changed || gearEdit != null)
 
 /**
  * Saves who sees [activity] when the athlete changed it, or its gear ([gearEdit]) changed: gear moves with its category, so a change to
@@ -193,41 +249,71 @@ private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityV
     manager.setVisibility(activity, choice, gear = gearEdit)
 }
 
+/** What Edit fills from the activity it shows. */
+private class EditHolders(
+    val title: TextFieldState,
+    val form: DetailsForm,
+    val visibility: EditVisibility,
+    val gear: GearChoice,
+    val type: ActivityTypeChoice,
+)
+
+/** The activity Edit's form was filled from: its [load], with [view] as shown (a local rewrite laid over it). */
+private class EditSeed(val load: EditActivityLoad, val view: ActivityView)
+
 /**
- * Fills [title], [form], [visibility] and [gear] from the first activity [loaded] answers, kept while the screen is: null until they're
- * filled. The title is saved with the screen, so it's filled once; the other holders aren't, so a recreated screen fills them again.
+ * Fills [holders] from the first activity [loaded] answers, kept while the screen is: null until they're filled. The title is saved with
+ * the screen, so it's filled once; the other holders aren't, so a recreated screen fills them again. When the activity changes under the
+ * form ([rewrite], a trim queued from here, laid over the load by [rewritten]) while the athlete has changed nothing, everything is filled
+ * again from it.
  */
 @Composable
 private fun rememberEditSeed(
     loaded: ContentState<EditActivityLoad?>,
-    title: TextFieldState,
-    form: DetailsForm,
-    visibility: EditVisibility,
-    gear: GearChoice,
-): ActivityView? {
-    var seed by rememberRetained { mutableStateOf<EditActivityLoad?>(null) }
+    rewrite: ActivityRecord?,
+    rewritten: (ActivityView, ActivityRecord) -> ActivityView,
+    holders: EditHolders,
+    exclusion: LeaderboardExclusion,
+): EditSeed? {
+    var seed by rememberRetained { mutableStateOf<EditSeed?>(null) }
     var titleFilled by rememberSaveable { mutableStateOf(false) }
     var holdersFilled by remember { mutableStateOf(false) }
     val data = loaded.data
-    SideEffect(data) {
-        val load = seed ?: data ?: return@SideEffect
-        val view = load.view
-        if (!titleFilled) {
-            title.setTextAndPlaceCursorAtEnd(view.record.title.orEmpty())
+    SideEffect(data to rewrite) {
+        val load = seed?.load ?: data ?: return@SideEffect
+        val view = rewrite?.let { rewritten(load.view, it) } ?: load.view
+        val current = seed
+        // A rewrite since the form was filled: refill it while it holds nothing unsaved, else keep what the athlete typed.
+        val refill = current != null && current.view.record != view.record && holdersFilled && !holders.unsaved(current.view, exclusion)
+        if (!titleFilled || refill) {
+            holders.title.setTextAndPlaceCursorAtEnd(view.record.title.orEmpty())
             titleFilled = true
         }
-        if (!holdersFilled) {
-            form.seed(view.record.description, view.record.dive?.site, existingMedia(view))
+        if (!holdersFilled || refill) {
+            holders.form.seed(view.record.description, view.record.dive?.site, existingMedia(view))
             // The owner sees every tier's previews (feed/feed-cards); the choice is core, on the record itself.
-            form.seedPreview(view.effectiveRecord(), view.record.cardPreview)
-            visibility.seed(view, load.streams)
-            gear.seed(view.effectiveRecord().gear.orEmpty())
+            holders.form.seedPreview(view.effectiveRecord(), view.record.cardPreview)
+            holders.visibility.seed(view, load.streams)
+            holders.gear.seed(view.effectiveRecord().gear.orEmpty())
+            holders.type.select(view.record.activityType)
             holdersFilled = true
         }
-        seed = load
+        if (current == null || refill) seed = EditSeed(load, view)
     }
-    return seed?.view?.takeIf { holdersFilled }
+    return seed?.takeIf { holdersFilled }
 }
 
-/** The activity being edited and, when they could be read, its streams: which detail categories it has data for. */
-@Immutable internal class EditActivityLoad(val view: ActivityView, val streams: GetActivityStreams.Output?)
+/** [view] with [record] laid over it, as the activity's page shows a local rewrite. */
+private fun FeedRepository.rewritten(view: ActivityView, record: ActivityRecord): ActivityView = rewrites.rewritten(view, record)
+
+/** Whether the form holds anything the athlete changed since it was filled from [view]. */
+private fun EditHolders.unsaved(view: ActivityView, exclusion: LeaderboardExclusion): Boolean =
+    title.text.toString() != view.record.title.orEmpty() ||
+        form.isChanged ||
+        visibility.changed != null ||
+        exclusion.changed ||
+        gear.changedFrom(view.effectiveRecord().gear.orEmpty()) != null ||
+        type.selected != view.record.activityType
+
+/** The activity being edited and, when they could be read ([streamsAnswered]), its streams: which detail categories it has data for. */
+@Immutable internal class EditActivityLoad(val view: ActivityView, val streams: GetActivityStreams.Output?, val streamsAnswered: Boolean)

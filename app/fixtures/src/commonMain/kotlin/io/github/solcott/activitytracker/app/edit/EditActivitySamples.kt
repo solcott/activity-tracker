@@ -3,21 +3,35 @@ package io.github.solcott.activitytracker.app.edit
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.fakeActivity
+import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.record.ActivityTypeField
+import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.FormSamples
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.persistentListOf
 
 object EditActivitySamples {
+    private val ride = ActivityType(Sport.RIDE)
+
+    private fun sport(selected: ActivityType, dives: DiveTypes = DiveTypes.None) =
+        ActivityTypeField(
+            selected,
+            persistentListOf(ride, ActivityType(Sport.RIDE, SubSport.GRAVEL), ActivityType(Sport.RUN), ActivityType(Sport.HIKE)),
+            dives = dives,
+        )
+
     private fun state(content: ContentState<Unit>, loaded: Boolean = true) =
         EditActivityState(
             content = content,
-            type = if (loaded) ActivityType(Sport.RIDE) else null,
+            sport = if (loaded) sport(ride) else null,
             title = textFieldStateOf(if (loaded) "Morning Ride" else ""),
             details =
                 if (loaded) {
@@ -37,15 +51,31 @@ object EditActivitySamples {
             mapOf(
                 SampleKind.LOADING to state(ContentStates.loading(Unit), loaded = false),
                 SampleKind.FAILED to state(ContentStates.failed(Unit), loaded = false),
-                SampleKind.LOADED to state(ContentStates.loaded(Unit)),
+                SampleKind.LOADED to full,
             )
 
-    /** A ride with everything the form offers: a description, a saved and a picked photo, gear, its categories and the leaderboards. */
+    /** The ride's recording rows: trimmed, from one device, with one person added. */
+    private fun recording(locked: Boolean = false) =
+        EditRecording(
+            offersTrim = true,
+            offersCombine = true,
+            offersPeople = true,
+            elapsedSeconds = 3_900,
+            distanceMeters = 32_400,
+            device = "Edge 840",
+            members = 0,
+            invitees = persistentListOf("Carol"),
+            locked = locked,
+        )
+
+    /**
+     * A ride with everything the form offers and nothing changed: a description, a saved and a picked photo, gear, its categories, the
+     * recording's rows and the leaderboards, and what its followers would see.
+     */
     private val full: EditActivityState
         get() =
             state(ContentStates.loaded(Unit))
                 .copy(
-                    title = textFieldStateOf(),
                     details =
                         ActivityDetailsFields(
                             textFieldStateOf("Easy spin along the river, legs still heavy from Saturday."),
@@ -61,14 +91,32 @@ object EditActivitySamples {
                     gear = FormSamples.gear,
                     visibility = FormSamples.visibility,
                     leaderboardExclusion = false,
+                    recording = recording(),
+                    preview =
+                        EditPreview.of(
+                            fakeActivity(record = fakeActivityRecord(device = "Edge 840"), visibility = Visibility.FOLLOWERS),
+                            "Morning Ride",
+                            ride,
+                            FormSamples.visibility,
+                        ),
                 )
 
-    /** A dive, whose form names its site, holding all the photos it can. */
+    /** Two changes: the title, and who sees it. The recording's rows wait for a save. */
+    private val twoChanges: EditActivityState
+        get() =
+            full.copy(
+                title = textFieldStateOf("River loop"),
+                visibility = FormSamples.visibility.copy(activity = Visibility.MUTUALS),
+                changes = EditChange.of(setOf(EditPart.Title, EditPart.Visibility)),
+                recording = recording(locked = true),
+            )
+
+    /** A dive, whose form names its site and offers only dive types, holding all the photos it can; nothing to trim. */
     private val dive: EditActivityState
         get() =
             state(ContentStates.loaded(Unit))
                 .copy(
-                    type = ActivityType(Sport.DIVE),
+                    sport = sport(ActivityType(Sport.DIVE, SubSport.SINGLE_GAS), DiveTypes.Only),
                     title = textFieldStateOf("Shark Reef"),
                     details =
                         ActivityDetailsFields(
@@ -78,18 +126,38 @@ object EditActivitySamples {
                             maxMedia = 2,
                             eventSink = {},
                         ),
+                    recording = recording().copy(offersTrim = false, offersCombine = false, invitees = persistentListOf()),
                 )
+
+    /** A manual entry with nothing to trim, combine, add people to or rank: no The recording card. */
+    private val noRecording: EditActivityState
+        get() = full.copy(recording = null, leaderboardExclusion = null, preview = null)
+
+    /** A description past its limit: its strip stays open, and Save waits. */
+    private val pastLimit: EditActivityState
+        get() =
+            full.copy(
+                details = full.details?.copy(description = textFieldStateOf("Long day out. ".repeat(LONG_REPEATS))),
+                textsFit = false,
+                changes = EditChange.of(setOf(EditPart.Title)),
+                recording = recording(locked = true),
+            )
 
     /** The states beyond loading the native form draws: each question it asks, a save running and one failing. */
     val variants: Map<String, EditActivityState>
         get() =
             mapOf(
                 "full" to full,
+                "twoChanges" to twoChanges,
                 "dive" to dive,
-                "saving" to full.copy(saving = true),
-                "saveFailed" to full.copy(error = UiError(UiError.Kind.SaveActivity)),
-                "confirmDiscard" to full.copy(confirmDiscard = true),
-                "confirmNarrowing" to full.copy(confirmNarrowing = true),
-                "confirmCoreCharts" to full.copy(confirmCoreCharts = Visibility.FOLLOWERS),
+                "noRecording" to noRecording,
+                "pastLimit" to pastLimit,
+                "saving" to twoChanges.copy(saving = true),
+                "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),
+                "confirmDiscard" to twoChanges.copy(confirmDiscard = true),
+                "confirmNarrowing" to twoChanges.copy(confirmNarrowing = true),
+                "confirmCoreCharts" to twoChanges.copy(confirmCoreCharts = Visibility.FOLLOWERS),
             )
+
+    private const val LONG_REPEATS = 80
 }
