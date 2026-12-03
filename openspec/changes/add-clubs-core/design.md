@@ -148,10 +148,9 @@ Syncing a club it isn't granted gives one of two levels:
   - `ClubScreen`
   - `ClubSearchScreen`
   - `CreateClubScreen`
-  - `ClubInvitesScreen`
   - `ClubSettingsScreen` with sub-pages
 - **Navigation:** `TopLevelDestination` gains **Clubs**, between Search and You.
-- **Deep links:** `AppLinkRoutes` gains `/club/{handle-or-did}` and `/clubs/invites`.
+- **Deep links:** `AppLinkRoutes` gains `/club/{handle-or-did}`, and `/clubs/invites` opens the Inbox over the Clubs tab (D11).
 - **iOS:** draws every screen in SwiftUI from `iosApp/iosApp/Design`. The contracts pass the Swift export guards (no `Pair`, no Compose types).
 
 ### D9. UI: screen-by-screen brief (impeccable shape, inside the Trailhead Board world)
@@ -170,7 +169,7 @@ Syncing a club it isn't granted gives one of two levels:
 - **New pieces:** anything that repeats (a club row, the header mosaic) goes to `ui/adaptive` and `iosApp/iosApp/Design` the second time it's drawn.
 
 - **Clubs tab (home).**
-  - *Top:* an Invites row when any are pending. It shows a count and opens Invites, and is the only accent row.
+  - *Top:* an Invites row when any are pending. It shows a count and opens the Inbox (D11), as a plain row.
   - *Then:* "Your clubs", as rows with the avatar, name, sports icons and member count. Your role shows as a muted label (Admin, Moderator), plus a "Pending" label on requests.
   - *Then:* "Find clubs", a search field that opens Club search, and below it "Near you", which lists up to five public clubs by home location.
   - *Actions:* "Create club" is the region's one primary button. On iOS it sits in the toolbar's `+`.
@@ -206,9 +205,9 @@ Syncing a club it isn't granted gives one of two levels:
   - Each strip's summary is its current choice, for example "Public · Approve requests · Members only".
   - The Access choices are the app's pickers (a menu field on Android, desktop and web, `AppPickerRow` on iOS), with one line of help under who can find it.
   - "Create club" is primary and disabled until there is a name and a sport. A strip with an error opens itself, and on failure the form stays filled and shows a `UiError`.
-- **Invites.** Rows: club avatar and name, sports and place, an optional message and the expiry. An invite record does not name who sent it, so the row names the club only. Each row has Accept (primary) and Decline (text). Accepting opens the club page as a member.
+- **Invites** are answered in the Inbox (D11). Each is a decision card: the club's row (avatar, name, sports and place), "Invites you to join", an optional message and the expiry, Decline (outlined) and Accept (filled). An invite record does not name who sent it, so the card names the club only. Accepting opens the club page as a member.
   - *Reading them:* the client lists its inbox's writers (`listWriters`, on its own PDS), then each club's `org.atgrp.invite`s with a member's credential, and names the clubs with `getClubViews`. Clubs the AppView doesn't serve the athlete (blocked, gone) are left out.
-  - *Declining* hides the invite on this account (`club_invites_hidden.<did>`). The participation scope can't delete a club's record from the inbox, so the invite stays there until it lapses or an admin revokes it.
+  - *Answering* is kept on the account, because the participation scope can't delete a club's record from the inbox; the invite stays there until it lapses or an admin revokes it. An accepted invite is left out of every list (`club_invites_hidden.<did>`). A declined one moves to the Inbox's Declined section, where Accept still works (`club_invites_declined.<did>`). Both live in `ClubMarks`.
 - **Club settings (owners and admins).**
   - A settings list in the `ui/settings-layout` split on wide windows. Each page shows only what the viewer's roles can change.
   - **Read and edit:** the Profile and Access pages reuse Create club's strips, and the club page's About card shows those strips' titles and summaries without the fold.
@@ -251,6 +250,15 @@ Create club's Home strip finds a place by name or by a pin on the map. Nothing i
   - Checked 2026-12-01 and ruled out at no cost: OpenCage (free trial is "testing only"; $50/month for production, permanent storage allowed), Stadia (free tier non-commercial; storing results needs the $80/month Standard plan), LocationIQ (storage terms contradict each other: stored "forever" but cached 48 hours on free accounts).
 - **The pin needs no provider.** The Home strip also offers "Pin on the map": a map with a fixed centre mark the athlete pans under, and the place's name typed by hand. When search is unavailable, the pin is the only way.
 - **What's stored** is the club's choice, rounded as `ClubPlace` requires (0.01°), and the name as chosen or typed. The page credits "© OpenStreetMap contributors" wherever a searched name shows.
+
+### D11. Club invites live in the Inbox
+DESIGN.md sends everything someone asks of the athlete to one Inbox (`graph/people-inbox`), and a new kind of request joins it rather than getting its own page. A club invite is one, so it is not a separate Invites page.
+- **Sections:** the Inbox gains a Club invites section after Activity invites. Its count and the profile's Inbox entry include pending club invites.
+- **Declined:** the Declined fold lists declined club invites with Accept, under a note that the athlete can still accept until the club withdraws it or it expires.
+- **Older sessions:** a session without the participation scope can still decline, a mark on the device, but not accept. The Inbox asks it once to sign in again for clubs (`UiError.Kind.ClubSignInAgain`).
+- **The Clubs tab:** it keeps a plain Invites row with the count while any are pending, and the row opens the Inbox. `/clubs/invites` stays a link and opens the Inbox over the Clubs tab.
+- **Removed:** `ClubInvitesScreen` and its iOS view.
+- **Why not keep both:** two places to answer the same invite would need to agree on every answer. The Inbox already has the decision-card, Declined and sign-in-again patterns, so one place costs less.
 
 ## Risks / Trade-offs
 

@@ -14,8 +14,8 @@ Athletes train with clubs: a Saturday ride group, a running crew, a masters swim
   - The `app` role is held by the AppView's DID and lets it read the club's spaces so it can serve them.
 - **Handing over.** An owner can make a member an admin or an owner, and can hand the club over: make a member owner and step down in one step. Stepping down drops their access to act as the club.
 - **Join and leave.** An open club admits at once, an approval club queues a request that admins approve or deny, and an invite-only club admits only with an invite. Members can leave, and a requester can cancel. A member counts only when both the club's `org.atgrp.membership` and the member's `org.atgrp.confirmation` exist.
-- **Invites.** Admins invite athletes by handle. Invites arrive in the invitee's `org.atgrp.inbox` space and show in the app's invites list, where the invitee accepts or declines.
-- **A Clubs tab** between Search and You, holding My clubs, pending invites, clubs near you and Create club.
+- **Invites.** Admins invite athletes by handle. Invites arrive in the invitee's `org.atgrp.inbox` space and show in the app's Inbox beside follow requests and activity invites, where the invitee accepts or declines.
+- **A Clubs tab** between Search and You, holding My clubs, a row opening the Inbox while invites are pending, clubs near you and Create club.
 - **Club page and search.** A club page whose header is a mosaic of the cover photo and a home-area map, with header, about, rules, member count and members. A My clubs list. A search over public, listed clubs by name, sport and place.
 - **Club settings.** Admins edit about, profile and join policy, manage rules and join requests, and promote, demote or remove moderators and members. Owners also manage admins and owners, hand the club over and delete it.
 - **AppView.** It discovers clubs from `org.atgrp.declaration` records on Jetstream, syncs each club's `meta` and `members` spaces as a syncer, indexes clubs and confirmed members, and serves `app.activitytracker.club.*` queries. Clients also announce a club with `club.notifyClub`, because our relay may not crawl group hosts. A non-public club's members are served only to its members.
@@ -27,11 +27,12 @@ Athletes train with clubs: a Saturday ride group, a running crew, a masters swim
 - `clubs/club-hosting`: our group host, provisioning, the `app` role and its grants, group sessions for admins.
 - `clubs/club-records`: the club's records and where each lives (`about`, `config`, `club.profile`, roles, rules), and which the AppView indexes.
 - `clubs/club-membership`: join policies, requests, approval, leaving, removal, role changes and the bidirectional membership rule.
-- `clubs/club-invites`: inviting, the inbox, accepting, declining, revoking and expiry.
+- `clubs/club-invites`: inviting, the inbox space, answering in the app's Inbox, revoking and expiry.
 - `clubs/club-page`: the club page, My clubs and admin settings in the clients.
 - `clubs/club-search`: which clubs search lists, to whom, and how it filters.
 
 ### Modified Capabilities
+- `graph/people-inbox`: the Inbox also counts, lists and answers club invites, keeps declined ones in Declined with Accept, and `/clubs/invites` opens it.
 - `spaces/client-protocol`: clients also ask for the `org.atgrp` participation scope and the inbox space scope, and keep a group session per administered club.
 - `spaces/appview-syncer`: the AppView also syncs club `meta` and `members` spaces, read under the `app` role rather than a managing-app policy, and indexes only club records from them.
 

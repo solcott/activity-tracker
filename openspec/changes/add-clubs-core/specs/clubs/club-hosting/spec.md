@@ -68,11 +68,14 @@ An owner SHALL be able to hand the club over to a confirmed member: the member b
 - **THEN** Alice is still owner and the app says the hand-over didn't happen
 
 ### Requirement: Stepping down ends acting as the club
-When an athlete loses `owner` or `admin`, whether by stepping down, a hand-over or another owner's change, the club's host SHALL limit their sessions for the club account to their remaining roles, and SHALL end any app passwords and group tokens they created for the club; the app makes no revoking call for those. Their own app SHALL drop its group session for the club, revoking it at the host, when they step down or hand over from it, the next time the host refuses it, or when the athlete opens the club and holds no role that acts as it.
+When an athlete loses `owner` or `admin`, whether by stepping down, a hand-over or another owner's change, the club's host SHALL limit their sessions for the club account to their remaining roles, and SHALL end any app passwords and group tokens they created for the club; the app makes no revoking call for those.
 
 #### Scenario: Former owner
 - **WHEN** Alice hands the club over and leaves
 - **THEN** Alice can no longer act as the club from any app, and app passwords she made for it no longer work
+
+### Requirement: The app drops a group session it can no longer use
+The athlete's own app SHALL drop its group session for the club, revoking it at the host, when they step down or hand over from it, the next time the host refuses it, or when the athlete opens the club and holds no role that acts as it.
 
 #### Scenario: Removed on another device
 - **WHEN** another owner makes Alice a plain member, and she then opens the club on a phone that still holds its group session

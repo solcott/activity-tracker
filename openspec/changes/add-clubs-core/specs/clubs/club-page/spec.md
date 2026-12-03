@@ -8,7 +8,7 @@ Defines what athletes see of clubs in the clients: the Clubs tab, the club page 
 
 ### Requirement: A Clubs tab
 The app SHALL have a Clubs top-level destination between Search and You, on every platform. In this order it SHALL show:
-1. the pending invites, when there are any
+1. an Invites row with the count of pending club invites, when there are any, opening the Inbox (`graph/people-inbox`)
 2. the clubs the athlete is a member of or has asked to join, with their role or "Pending"
 3. club search
 4. up to five public clubs near the athlete's home, when the app knows one
@@ -91,7 +91,7 @@ An owner SHALL also be able to make and remove admins and owners, hand the club 
 - **THEN** they see no Hand over, Delete club, Make admin or Make owner
 
 ### Requirement: Clubs open from links
-A club SHALL open from `/club/{handle or DID}`, and the invites list from `/clubs/invites`, on the web app's own paths, the app's https links and the app's scheme. A club the AppView can't read SHALL open on an "Unavailable in Activity Tracker" state.
+A club SHALL open from `/club/{handle or DID}`, and `/clubs/invites` SHALL open the Inbox over the Clubs tab, on the web app's own paths, the app's https links and the app's scheme. A club the AppView can't read SHALL open on an "Unavailable in Activity Tracker" state.
 
 #### Scenario: Shared link
 - **WHEN** someone opens a link to a public club
