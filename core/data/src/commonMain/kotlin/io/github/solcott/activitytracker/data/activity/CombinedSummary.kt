@@ -99,6 +99,8 @@ internal object CombinedSummary {
             sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivitySensor.MAX).ifEmpty { null },
             dive = ordered(members, rankings[CombinedChannel.DIVE]).firstNotNullOfOrNull { it.record.dive },
             media = record.media,
+            // Kept off club feeds when any member was, so combining never shows what the athlete kept off (clubs/club-feed).
+            clubsHidden = true.takeIf { members.any { member -> member.record.clubsHidden == true } },
             avgCadence = cadence(streams) ?: weighted(StreamChannel.CADENCE) { it.avgCadence },
             maxCadence = peak(StreamChannel.CADENCE) ?: maxOf(StreamChannel.CADENCE) { it.maxCadence },
             avgPower = power?.takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: weighted(StreamChannel.POWER) { it.avgPower },

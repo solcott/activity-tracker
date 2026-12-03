@@ -4,6 +4,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
+import io.github.solcott.activitytracker.data.clubs.ClubFeedStart
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
@@ -80,7 +82,7 @@ data class VisibilityChoice(val activity: String = Visibility.PUBLIC, val detail
  */
 @SingleIn(SessionScope::class)
 @Inject
-class ActivityDefaults(private val clients: SessionClients) {
+class ActivityDefaults(private val clients: SessionClients, private val clubPrefs: ClubPrefsRepository) {
     private val mutex = Mutex()
 
     /** Whether the athlete can choose anything but Public: not in a session signed in before access to their spaces. */
@@ -90,6 +92,9 @@ class ActivityDefaults(private val clients: SessionClients) {
     /** Whether [canChoose] is false because the athlete's PDS doesn't host spaces, which signing in again can't change. */
     val spacesUnsupported: Boolean
         get() = clients.spacesSupport.value == SpacesSupport.Unsupported
+
+    /** How a new activity's Show in club feeds starts (clubs/club-feed); not offered, and shown, when it can't be read. */
+    suspend fun clubFeed(): ClubFeedStart = runSuspendCatching { clubPrefs.startForNewActivity() }.getOrDefault(ClubFeedStart())
 
     /** The defaults read again, as Settings shows them on opening: another device may have changed them. */
     suspend fun refresh(): VisibilityChoice = mutex.withLock {

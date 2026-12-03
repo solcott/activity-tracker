@@ -128,6 +128,20 @@ class ActivityCombineTest {
     }
 
     @Test
+    fun aMemberKeptOffClubFeedsKeepsTheCombinedOneOff() = runTest {
+        val s = pds.session()
+        val watch = s.activities.publish(draft("Lunch loop", streams = samples(2) { it.copy(heartRate = it.time.map { 120 }) }))
+        val edge =
+            s.activities.publish(
+                draft("Morning Ride", streams = samples { it.copy(heartRate = it.time.map { 140 }) }).copy(clubsHidden = true),
+            )
+
+        val combined = s.manager.combine(view(watch), view(edge))
+
+        assertEquals(true, view(combined).record.clubsHidden, "combining never shows what the athlete kept off club feeds")
+    }
+
+    @Test
     fun aThirdActivityJoinsTheCombinedOne() = runTest {
         val s = pds.session()
         val (watch, edge) = s.two()

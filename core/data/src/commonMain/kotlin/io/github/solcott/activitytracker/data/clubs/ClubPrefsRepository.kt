@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,12 @@ data class ClubFeedChoices(val hideByDefault: Boolean = false, val hiddenClubs: 
 }
 
 /**
+ * How a new activity's Show in club feeds starts (clubs/club-feed): [offered] only to an athlete in a club, and off ([hidden]) when they
+ * keep activities off club feeds by default.
+ */
+data class ClubFeedStart(val offered: Boolean = false, val hidden: Boolean = false)
+
+/**
  * The athlete's club feed choices: the `actor.clubPrefs` record in their `self` space. Read once per session (again after a failed read,
  * and on [refresh]); saves are direct calls, so a failure shows and the earlier choice stays.
  */
@@ -52,6 +59,19 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     /** The choices, read once per session; the defaults when they can't be read now. */
     suspend fun load(): ClubFeedChoices = mutex.withLock { current.value ?: read()?.also { current.value = it } } ?: ClubFeedChoices.DEFAULT
 
+    /** Whether the athlete is in a club, asked of the AppView once per session (again after a failed ask, which counts as no). */
+    suspend fun inAnyClub(): Boolean =
+        inClub
+            ?: runSuspendCatching { clients.appView.query(GetClubs.method, GetClubs.Params(limit = 1)).clubs.isNotEmpty() }
+                .getOrNull()
+                ?.also { inClub = it }
+            ?: false
+
+    private var inClub: Boolean? = null
+
+    /** How a new activity's Show in club feeds starts: offered in a club, and from the default. */
+    suspend fun startForNewActivity(): ClubFeedStart = ClubFeedStart(offered = inAnyClub(), hidden = load().hideByDefault)
+
     /** The choices read again, as Settings shows them on opening: another device may have changed them. */
     suspend fun refresh(): ClubFeedChoices =
         mutex.withLock { read()?.also { current.value = it } ?: current.value } ?: ClubFeedChoices.DEFAULT
@@ -60,8 +80,9 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     suspend fun setShowByDefault(show: Boolean): ClubFeedChoices = save { it.copy(hideByDefault = !show) }
 
     /** Saves whether [club]'s feed shows the athlete's activities. Throws if it can't be saved, keeping the earlier choice. */
-    suspend fun setShownIn(club: Did, show: Boolean): ClubFeedChoices =
-        save { it.copy(hiddenClubs = if (show) it.hiddenClubs - club else it.hiddenClubs + club) }
+    suspend fun setShownIn(club: Did, show: Boolean): ClubFeedChoices = save {
+        it.copy(hiddenClubs = if (show) it.hiddenClubs - club else it.hiddenClubs + club)
+    }
 
     private suspend fun save(change: (ClubFeedChoices) -> ClubFeedChoices): ClubFeedChoices = mutex.withLock {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_CLUB_PREFS)
@@ -82,9 +103,10 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     /** The stored choices; null when they can't be read now. No record, or one that doesn't decode, is the defaults. */
     private suspend fun read(): ClubFeedChoices? {
         if (!canUse) return null
-        val read =
-            runSuspendCatching { clients.readSelfRecord(Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY, ClubPrefsRecord.serializer()) }
-                .getOrNull()
+        val read = runSuspendCatching {
+            clients.readSelfRecord(Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY, ClubPrefsRecord.serializer())
+        }
+            .getOrNull()
         return when (read) {
             is SpaceRead.Found ->
                 read.value?.let { ClubFeedChoices(it.hideByDefault == true, it.hiddenClubs.orEmpty().toSet()) } ?: ClubFeedChoices.DEFAULT

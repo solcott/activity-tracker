@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -725,7 +726,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             tracks,
             sources,
             devices,
-            ActivityDefaults(clients),
+            ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System)),
             zones,
             privacy,
             routes,
