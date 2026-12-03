@@ -231,7 +231,7 @@ class ComposeStabilityCheckTest {
         GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(*tasks, "--configuration-cache")
 
     private companion object {
-        const val COMPOSE_RULES_VERSION = "0.6.7"
+        const val COMPOSE_RULES_VERSION = "0.6.10"
         const val COMPOSE_VERSION = "1.12.1"
         const val IMMUTABLE_VERSION = "0.5.2"
         const val TASK = COMPOSE_STABILITY_CHECK_TASK_NAME

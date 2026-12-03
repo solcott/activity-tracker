@@ -129,7 +129,7 @@ class QualityConventionPluginTest {
         GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(*tasks, "--configuration-cache")
 
     private companion object {
-        const val COMPOSE_RULES_VERSION = "0.6.7"
+        const val COMPOSE_RULES_VERSION = "0.6.10"
         const val TASK = "detektMainSourceSet"
     }
 }
