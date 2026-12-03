@@ -74,10 +74,10 @@ spatialk = "0.8.0"
 # CSV parsing (Strava export activities.csv, core/activityfile).
 kotlinCsv = "2.1.0"
 # androidx artifact that Compose Multiplatform's runtime already resolves to; @Immutable/@Stable for modules without Compose.
-composeRuntimeAnnotation = "1.13.0"
+composeRuntimeAnnotation = "1.13.1"
 # Compose composition and recomposition tracing in system traces (debug builds of :androidApp only, scripts/compose-trace.sh). Android-only
 # androidx artifact, so its own line; 1.13.0+ adds recomposition tracing (state reads and writes) through androidx.tracing:tracing-wire.
-composeRuntimeTracing = "1.13.0"
+composeRuntimeTracing = "1.13.1"
 # Outcome / ContentState for loading screens (github.com/solcott/kmp-dataresult, Maven Central; -SNAPSHOTs from the Central
 # snapshot repository). A local checkout replaces it when the dataresult.dir Gradle property is set (settings.gradle.kts).
 dataresult = "0.1.0"
