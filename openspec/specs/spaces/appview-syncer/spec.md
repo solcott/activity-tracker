@@ -159,7 +159,7 @@ The AppView SHALL treat a `notifySpaceUpdate` whose update is `#spaceDeleted`, a
 - **THEN** the AppView joins it as a new space and indexes only what the new space holds
 
 ### Requirement: Only activity data is indexed from spaces
-From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only `feed.activity`, `feed.activityDetails`, `feed.activityStreams` and `feed.activityZones` records. From the `followers` and `mutuals` spaces it SHALL also index `feed.post` records. From the `self` space it SHALL also index `feed.segmentTrack`, `actor.segmentPrefs`, `actor.groupPrefs`, `actor.leaderboardBrackets` and `feed.activityInvite` records.
+From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only `feed.activity`, `feed.activityDetails`, `feed.activityStreams` and `feed.activityZones` records. From the `followers` and `mutuals` spaces it SHALL also index `feed.post` records. From the `self` space it SHALL also index `feed.segmentTrack`, `actor.segmentPrefs`, `actor.groupPrefs`, `actor.clubPrefs`, `actor.leaderboardBrackets` and `feed.activityInvite` records.
 
 #### Scenario: Zones indexed from a tier space
 - **WHEN** a synced `mutuals` space's ops include a `feed.activityZones` write
@@ -194,7 +194,7 @@ From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only 
 - **THEN** the AppView indexes it as that athlete's segment track for the activity with its rkey
 
 #### Scenario: Segment track outside self ignored
-- **WHEN** a synced `followers` or `interactions` space's ops include a `feed.segmentTrack` or `actor.segmentPrefs` write
+- **WHEN** a synced `followers` or `interactions` space's ops include a `feed.segmentTrack`, `actor.segmentPrefs` or `actor.clubPrefs` write
 - **THEN** the AppView indexes nothing from it
 
 #### Scenario: Invite indexed from self
@@ -204,6 +204,10 @@ From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only 
 #### Scenario: Invite outside self ignored
 - **WHEN** a synced `followers` space's ops include a `feed.activityInvite` write
 - **THEN** the AppView indexes nothing from it
+
+#### Scenario: Club preferences indexed from self
+- **WHEN** a synced `self` space's ops include an `actor.clubPrefs` write
+- **THEN** the AppView indexes that athlete's club feed default and per-club choices, which it uses only to serve club feeds and never serves to anyone else
 
 ### Requirement: Only interactions are indexed from interactions spaces
 From `interactions` spaces the AppView SHALL index only `feed.like`, `feed.comment`, `feed.commentHide`, `feed.repost`, `graph.block` and `graph.mute` records.

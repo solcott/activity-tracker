@@ -1,0 +1,102 @@
+# clubs/club-feed Specification
+
+## Purpose
+
+Defines a club's feed: which of its members' activities it shows each viewer, who may read it, its order and paging, and the two ways an athlete keeps activities off club feeds.
+
+## Requirements
+
+### Requirement: A club feed holds members' activities the viewer can already see
+A club's feed SHALL list its confirmed members' activities, newest first by start time, each only when the viewer could already open it from the member's profile: tier, blocks either way, the viewer's mutes and labels SHALL apply as they do elsewhere, and each activity SHALL be served at the viewer's own view of it. Joining a club SHALL never widen who sees an activity.
+
+#### Scenario: Followers-only activity
+- **WHEN** a club member posts a Followers activity, and one club member follows them and another doesn't
+- **THEN** the follower sees it in the club feed and the other member doesn't
+
+#### Scenario: Muted member
+- **WHEN** a viewer has muted a club member
+- **THEN** that member's activities are left out of the viewer's club feed
+
+#### Scenario: Taken down
+- **WHEN** a member's activity carries a `!takedown` label
+- **THEN** it shows in no club feed
+
+### Requirement: Club feed membership is checked when read
+Whose activities a club feed holds SHALL follow the club's confirmed members (both the membership and its confirmation) when the feed is read: an activity recorded before the athlete joined SHALL show, and an athlete who has left SHALL drop out at once. An app half of a membership (`app` with at most `member` beside it) SHALL contribute no activities.
+
+#### Scenario: Recorded before joining
+- **WHEN** an athlete joins a club, having recorded a Public activity the day before
+- **THEN** that activity shows in the club feed
+
+#### Scenario: Left the club
+- **WHEN** a member leaves the club
+- **THEN** none of their activities show in its feed any more
+
+### Requirement: Who may read a club feed
+A club feed SHALL be served to the club's confirmed members, and to anyone when the club lists its members to Anyone. To anyone else, and for a club taken down or that the AppView can't fully read (Limited or Unavailable), it SHALL be refused as it is for the club's members.
+
+#### Scenario: Members only
+- **WHEN** a non-member asks for the feed of a club whose members are Members only
+- **THEN** the AppView refuses it
+
+#### Scenario: Members listed to anyone
+- **WHEN** a signed-in non-member asks for the feed of a club that lists its members to Anyone
+- **THEN** they get the feed, holding only what they can already see
+
+### Requirement: A club feed pages like the timeline
+A club feed SHALL return pages of up to the requested limit with a cursor for the next page, ordered by start time then by URI, so that paging never repeats or skips an activity while nothing changes.
+
+#### Scenario: Next page
+- **WHEN** a viewer asks for the next page with the cursor the first page returned
+- **THEN** it continues with the activities older than the first page's last, with none repeated
+
+### Requirement: An activity can be kept off club feeds
+An athlete SHALL be able to keep one activity off every club feed with "Show in club feeds", on the Save step, Manual activity, a single-file import and Edit activity, inside Who sees it. The switch SHALL be offered only to an athlete in at least one club, and SHALL start from their default. An activity kept off SHALL show in no club feed and SHALL keep its visibility everywhere else; only the fact that it's kept off clubs SHALL be public.
+
+#### Scenario: Kept off
+- **WHEN** an athlete saves an activity with Show in club feeds off
+- **THEN** it shows in none of their clubs' feeds and still shows on their profile and in followers' timelines as its visibility allows
+
+#### Scenario: Not in a club
+- **WHEN** an athlete in no club opens the Save step
+- **THEN** Who sees it offers no club feed switch
+
+### Requirement: Club feed defaults
+An athlete SHALL be able to choose whether their activities show in club feeds by default, and to turn their activities off for one club. Both choices SHALL be kept privately in their own space, follow them across devices, and be read only by them and the AppView. Turning a club off SHALL hide all their activities, past and future, from that club's feed until turned back on. A new activity SHALL take "Show in club feeds" from the default. The default SHALL be on.
+
+#### Scenario: One club off
+- **WHEN** an athlete turns their activities off for one club
+- **THEN** none of their activities show in that club's feed, and their other clubs' feeds are unchanged
+
+#### Scenario: Default off
+- **WHEN** an athlete turns the default off and saves a new activity
+- **THEN** its Show in club feeds switch starts off
+
+### Requirement: The club page's Feed
+The club page SHALL offer Feed and About as a two-choice segmented control, About holding About, Rules and Members. A member SHALL land on Feed and a non-member on About, and Feed SHALL be offered only to viewers who may read the feed. The feed SHALL draw each activity with the timeline's activity card, load and page as every list does, and with nothing to show say "No activities you can see yet".
+
+#### Scenario: Member opens their club
+- **WHEN** a member opens their club
+- **THEN** the page opens on the Feed tab
+
+#### Scenario: Non-member
+- **WHEN** a non-member opens a club whose members are Members only
+- **THEN** the page shows About, Rules and Members with no Feed tab
+
+### Requirement: The club page's header on Feed
+On Feed, the club page's header SHALL fold into one identity row (avatar, name, place and members, and the main action), with the Feed and About control pinned under the bar as the feed scrolls. About SHALL keep the full header. In a wide window the control SHALL sit in the content pane beside the club's side pane.
+
+#### Scenario: Scrolling the feed
+- **WHEN** a member scrolls their club's feed
+- **THEN** the Feed and About control stays under the bar
+
+### Requirement: Club feed settings
+Settings SHALL have a Clubs page with the default ("Show my activities in club feeds") and, for each club the athlete is in, a switch for that club, each saved at once and showing the earlier value with what failed when a save fails. A member's Member menu on the club page SHALL also offer "Show my activities here", which is the same per-club choice.
+
+#### Scenario: From the club page
+- **WHEN** a member turns off Show my activities here in the Member menu
+- **THEN** Settings → Clubs shows that club's switch off
+
+#### Scenario: Save fails
+- **WHEN** a per-club switch can't be saved
+- **THEN** it returns to its earlier value and the page says it couldn't save
