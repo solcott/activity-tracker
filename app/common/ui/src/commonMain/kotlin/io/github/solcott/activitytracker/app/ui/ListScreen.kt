@@ -59,15 +59,27 @@ fun ListScreen(
 ) {
     LoadMoreAtEnd(listState, canLoadMore, onLoadMore)
     ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier) { padding ->
-        if (sidePane == null) {
-            ListBody(listState, padding, edgeToEdge, verticalPadding, items)
-        } else {
-            // A wide window's side pane (DESIGN.md "Wide windows"): 400dp beside the list, scrolling on its own.
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f)) { ListBody(listState, padding, edgeToEdge, verticalPadding, items) }
-                Column(Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
-                    sidePane()
-                }
+        ListWithPane(listState, padding, edgeToEdge, verticalPadding, sidePane, items)
+    }
+}
+
+/** The list, with a wide window's [sidePane] (DESIGN.md "Wide windows") 400dp beside it, scrolling on its own. */
+@Composable
+private fun ListWithPane(
+    listState: LazyListState,
+    padding: PaddingValues,
+    edgeToEdge: Boolean,
+    verticalPadding: Dp,
+    sidePane: (@Composable () -> Unit)?,
+    items: LazyListScope.() -> Unit,
+) {
+    if (sidePane == null) {
+        ListBody(listState, padding, edgeToEdge, verticalPadding, items)
+    } else {
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) { ListBody(listState, padding, edgeToEdge, verticalPadding, items) }
+            Column(Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)) {
+                sidePane()
             }
         }
     }
@@ -79,7 +91,8 @@ private val SIDE_PANE = 400.dp
  * A [ListScreen] whose items come from [content] (ui/content-loading): until it first loads, a spinner or why it failed ([errorKind]) with
  * [onRetry], in [ContentStateLayout]; once it has, [items] of what it holds. Show its refreshes with a [RefreshStatus] item. A page whose
  * placeholder before the first load is null shows no list for it. [notFound], when set, says what the screen opened isn't there instead. A
- * paged list asks [onLoadMore] at its end while [canLoadMore], as the plain [ListScreen] does.
+ * paged list asks [onLoadMore] at its end while [canLoadMore], as the plain [ListScreen] does, and a [sidePane] of what it holds stands
+ * beside the list as the plain one's does.
  */
 @Composable
 fun <T> ListScreen(
@@ -99,6 +112,7 @@ fun <T> ListScreen(
     header: (@Composable () -> Unit)? = null,
     canLoadMore: Boolean = false,
     onLoadMore: () -> Unit = {},
+    sidePane: (@Composable (T & Any) -> Unit)? = null,
     items: LazyListScope.(T & Any) -> Unit,
 ) {
     LoadMoreAtEnd(listState, canLoadMore && notFound == null, onLoadMore)
@@ -111,7 +125,10 @@ fun <T> ListScreen(
             )
         } else {
             ContentStateLayout(content, errorKind, onRetry, contentPadding = padding) { loaded ->
-                if (loaded != null) ListBody(listState, padding, edgeToEdge, verticalPadding) { items(loaded) }
+                if (loaded != null) {
+                    val pane: (@Composable () -> Unit)? = if (sidePane != null) ({ sidePane(loaded) }) else null
+                    ListWithPane(listState, padding, edgeToEdge, verticalPadding, pane) { items(loaded) }
+                }
             }
         }
     }
