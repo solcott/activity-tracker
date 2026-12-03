@@ -40,11 +40,15 @@ class SettingsSearchPresenterTest {
         val moderation = moderation()
         presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), moderation, repos.profiles, repos.clubPrefs) }) {
             val first = awaitItem()
+            this@SettingsSearchPresenterTest.first = first
             field = first.search
             first.eventSink(SettingsEvent.SearchWords(englishWords))
             block(repos)
         }
     }
+
+    /** The first state, for a test that asserts before anything has changed it. */
+    private var first: SettingsState? = null
 
     /** Search settings, kept from the first state: the presenter owns one field for its life. */
     private var field: io.github.solcott.activitytracker.textfield.TextFieldState? = null
@@ -90,11 +94,14 @@ class SettingsSearchPresenterTest {
     fun nothingTypedShowsTheListAndNothingMatchesIsEmpty() = runTest {
         fixture.settings { _ ->
             testScheduler.runCurrent()
-            assertNull(expectMostRecentItem().results, "the list shows")
+            // Setting the search words may emit nothing new, so the first state stands when no later one came.
+            assertNull(mostRecentItemOr(requireNotNull(first)).results, "the list shows")
             val none = search("xyz")
             assertTrue(none.results!!.isEmpty())
             none.eventSink(SettingsEvent.ClearSearch)
-            assertNull(awaitUntil { it.search.text.isEmpty() }.results)
+            // Clearing empties the text a frame before the results follow, so wait for the list itself.
+            val cleared = awaitUntil { it.search.text.isEmpty() && it.results == null }
+            assertTrue(cleared.search.text.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }
