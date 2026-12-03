@@ -10,9 +10,7 @@ import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.db.PendingAuthEntity
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 
 /**
  * Persists OAuth state in Room, encrypted with [cipher] because it holds tokens, the DPoP private key, and the PKCE verifier.
@@ -51,18 +49,10 @@ class RoomOAuthStore(
         db.pendingAuth().get(state)?.let { decryptOrNull(it.json, PendingAuthorization::decode) }
 
     override suspend fun clearPending(state: String) =
-        db.pendingAuth().delete(state, olderThan = (clock.now() - 30.minutes).toEpochMilliseconds())
+        db.pendingAuth().delete(state, olderThan = (clock.now() - PENDING_SIGN_IN_FOR).toEpochMilliseconds())
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> decryptOrNull(value: String, decode: (String) -> T): T? =
-        try {
-            decode(cipher.decrypt(value))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Discarding unreadable stored OAuth state" }
-            null
-        }
+        cipher.decryptOrNull(value, log, "stored OAuth state", decode)
 
     private companion object {
         const val SESSION_KEY = "oauth_session"

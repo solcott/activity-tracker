@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.atproto.oauth.SessionExpiredException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.auth.SecretCipher
+import io.github.solcott.activitytracker.data.auth.decryptOrNull
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -53,17 +54,9 @@ class GroupSessionStore(private val db: AppDatabase, private val cipher: SecretC
     /** [account] signed out: every club session of theirs goes. */
     suspend fun signedOut(account: Did) = mutex.withLock { db.keyValue().delete(keyOf(account)) }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun read(account: Did): Map<String, OAuthSession> {
         val stored = db.keyValue().get(keyOf(account)) ?: return emptyMap()
-        return try {
-            AtJson.decodeFromString(SESSIONS, cipher.decrypt(stored))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Discarding unreadable club sessions" }
-            emptyMap()
-        }
+        return cipher.decryptOrNull(stored, log, "club sessions") { AtJson.decodeFromString(SESSIONS, it) }.orEmpty()
     }
 
     private suspend fun write(account: Did, sessions: Map<String, OAuthSession>) {
