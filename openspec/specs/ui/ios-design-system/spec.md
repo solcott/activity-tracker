@@ -196,19 +196,19 @@ A native form's text field row SHALL be able to show a hint at its trailing end 
 - **THEN** the row shows "Default: 190" where the value would be, and typing replaces it
 
 ### Requirement: An activity card is native on iOS
-A native page that lists activities SHALL draw each as the native activity card, which SHALL show what the shared card shows, in the same order and words: the author line, the moderation notices, the icon and title, a dive's site, the description, the stats, the owner's locks, the route and photos, and Like with the counts.
+A native page that lists activities SHALL draw each as the native activity card, which SHALL show what the shared card shows, in the same order and words (`feed/feed-cards`): the picture (the route and photos as the mosaic, or the preview chart) flush to the card's top and sides, the author line, the moderation notices, the icon and title, a dive's site, the description, the stats, the owner's locks, the preview when the picture didn't take it, and the action row with Like and the counts.
 
 #### Scenario: A follower's ride
 - **WHEN** a native page lists Bob's titled public ride with a route, 3 likes and 1 comment
-- **THEN** its card shows Bob, its start, the ride's icon and title, its distance, time and speed, the route, and "3 likes · 1 comment" beside Like
+- **THEN** its card opens with the route, then shows Bob and its start, the ride's icon and title, its distance, time and elevation, and Like with 3 and the comment icon with 1
 
 #### Scenario: An untitled run
 - **WHEN** a card shows a run with no title
 - **THEN** its title reads the activity's type, and VoiceOver reads no separate label for its icon
 
 #### Scenario: A dive
-- **WHEN** a card shows a dive at "Blue Hole"
-- **THEN** it shows the site under the title and the dive's depth, dive time and water temperature as its stats
+- **WHEN** a card shows a dive at "Blue Hole" with no route or photos
+- **THEN** it opens with the dive's depth chart, shows the site under the title and the dive's depth, dive time and water temperature as its stats
 
 ### Requirement: The native card's taps do what the shared card's do
 On iOS, tapping the card SHALL open the activity, its author line the athlete (unless the page is the athlete's own), a photo the gallery at that photo, and Like SHALL like or unlike it. Like SHALL be offered only on others' activities and SHALL show whether the viewer gave one.
