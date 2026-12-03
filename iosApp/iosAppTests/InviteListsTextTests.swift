@@ -10,22 +10,22 @@ struct InviteListsTextTests {
 
     private func error(_ notice: SignInAgainNotice?) -> String? { notice.map { AppStrings.string(ErrorTexts.shared.of(error: $0.error)) } }
 
-    // MARK: The Inbox (graph/people-inbox), which holds the invites list and the follow requests
+    // MARK: The Inbox (graph/people-inbox), which holds the follow requests, activity invites and club invites
 
     @Test func theInboxLeadsWithWhatsWaiting() throws {
         let state = try #require(Samples.inbox["loaded"])
-        #expect(state.waiting == 3)
-        #expect(read(InboxTexts.shared.waiting(count: state.waiting)) == "3 waiting")
+        #expect(state.waiting == 4)
+        #expect(read(InboxTexts.shared.waiting(count: state.waiting)) == "4 waiting")
         #expect(read(InboxTexts.shared.title) == "Inbox")
         #expect(read(InboxTexts.shared.subtitle) == "Requests and invites")
-        #expect(state.showsRequests && state.showsInvites && state.showsDeclined)
+        #expect(state.showsRequests && state.showsInvites && state.showsClubInvites && state.showsDeclined)
         #expect(state.pendingRequests.elements(as: ProfileViewBasic.self).map { AppPackage.getShownName($0) } == ["Carol", "Fay"])
         let invite = try #require(state.pendingInvites.elements(as: InviteView.self).first)
         #expect(read(InboxTexts.shared.inviteTitle(invite: invite)) == "Gravel loop")
         #expect(read(InboxTexts.shared.inviteSummary(invite: invite, units: .Metric)) == "32.40 km · 1:05:00")
         #expect(read(ActivityInvitesTexts.shared.from(invite: invite)) == "Bob added you")
-        #expect(state.declinedCount == 2)
-        #expect(read(InboxTexts.shared.declined(count: Int32(state.declinedCount))) == "Declined (2)")
+        #expect(state.declinedCount == 3)
+        #expect(read(InboxTexts.shared.declined(count: Int32(state.declinedCount))) == "Declined (3)")
         #expect(state.offersDecline && state.notice == nil)
     }
 
