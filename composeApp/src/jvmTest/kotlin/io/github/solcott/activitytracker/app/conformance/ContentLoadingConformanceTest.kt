@@ -100,6 +100,8 @@ import io.github.solcott.activitytracker.app.segment.StarredSegmentsUi
 import io.github.solcott.activitytracker.app.segment.TrailPhotosUi
 import io.github.solcott.activitytracker.app.segment.TrailReportSamples
 import io.github.solcott.activitytracker.app.segment.TrailReportsUi
+import io.github.solcott.activitytracker.app.settings.ClubsSettingsSamples
+import io.github.solcott.activitytracker.app.settings.ClubsSettingsUi
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesSamples
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesUi
 import io.github.solcott.activitytracker.app.settings.SportZonesSamples
@@ -200,6 +202,7 @@ class ContentLoadingConformanceTest {
             entry({ GearCollectionSamples.all }, "Cold water setup") { GearCollectionUi(it) },
             entry({ EditGearCollectionSamples.all }, null) { EditGearCollectionUi(it) },
             entry({ IgnoredSensorsSamples.all }, "Serial …2071") { IgnoredSensorsUi(it) },
+            entry({ ClubsSettingsSamples.all }, "Wasatch Gravel Collective") { ClubsSettingsUi(it) },
             entry({ UploadsSamples.all }, "Evening Run") { UploadsUi(it) },
         )
 

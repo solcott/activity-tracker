@@ -112,9 +112,11 @@ struct ClubPage: View {
                         Text(line).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
+                // The name and its line take the room first; the menu stays one compact line at the trailing edge.
+                .layoutPriority(1)
                 Spacer(minLength: 0)
                 if state.action == .Member {
-                    mainAction
+                    mainAction.controlSize(.small).fixedSize()
                 }
             }
         }

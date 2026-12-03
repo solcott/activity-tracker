@@ -145,11 +145,10 @@ object ClubPageTexts {
         )
 
     /** The compact identity row's line on Feed: the club's place and member count, or the count alone. */
-    fun compactLine(state: ClubState): AppText? {
-        val members = state.membersText ?: return null
-        val place = state.view?.basic?.let(ClubTexts::place) ?: return members
-        return AppText.named("club_summary_pair", place, members)
-    }
+    fun compactLine(state: ClubState): AppText? =
+        state.membersText?.let { members ->
+            state.view?.basic?.let(ClubTexts::place)?.let { place -> AppText.named("club_summary_pair", place, members) } ?: members
+        }
 
     /** What the feed says with nothing in it. */
     val feedEmpty: AppText = AppText.named("club_feed_empty")
@@ -272,8 +271,7 @@ data class ClubState(
     val canReadFeed: Boolean
         get() {
             val club = content.data ?: return false
-            return club.basic.access == ClubAccess.FULL &&
-                (isMember || club.memberListVisibility == ClubMemberListVisibility.ANYONE)
+            return club.basic.access == ClubAccess.FULL && (isMember || club.memberListVisibility == ClubMemberListVisibility.ANYONE)
         }
 
     /** The Feed and About choice, or empty when Feed isn't offered and the page is About alone. */

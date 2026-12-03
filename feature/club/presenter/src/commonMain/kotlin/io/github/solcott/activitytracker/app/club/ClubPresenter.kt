@@ -181,11 +181,15 @@ fun ClubPresenter(
                 if (did != null && shownHere != null) {
                     shownOverride = event.show
                     error = null
-                    flights.launchAction(SHOWN_HERE, UiError.Kind.SaveClubFeedChoice, {
-                        // The earlier value comes back with what failed (clubs/club-feed).
-                        shownOverride = null
-                        error = it
-                    }) {
+                    flights.launchAction(
+                        ShownHereSave,
+                        UiError.Kind.SaveClubFeedChoice,
+                        {
+                            // The earlier value comes back with what failed (clubs/club-feed).
+                            shownOverride = null
+                            error = it
+                        },
+                    ) {
                         prefs.setShownIn(did, event.show)
                         shownOverride = null
                     }
@@ -202,4 +206,4 @@ private const val MEMBERS_SHOWN = 8
 private object ACT
 
 /** The Show my activities here save in flight. */
-private object SHOWN_HERE
+private object ShownHereSave
