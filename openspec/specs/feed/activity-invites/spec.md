@@ -178,7 +178,7 @@ The AppView SHALL treat a `copyOf` link as an invite pair only when the copy's a
 - **THEN** Carol's activity isn't paired with Alice's, and nothing about Alice's ride is served to Carol beyond what she may see
 
 ### Requirement: Add people is native on iOS
-On iOS the Add people page SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared page shows, in the same words: the note on what people added can see, the people added with their pictures, names, handles and Pending or Joined, the athlete's followers not yet added, and the notes that the activity is full or that only followers can be added. Its loading SHALL follow `ui/content-loading`.
+On iOS the Add people page SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared page shows, in the same words: the note on what people added can see as one line with More, the people added with their pictures, names, handles and Pending or Joined, the athlete's followers not yet added under the system's search field, and the notes that the activity is full or that only followers can be added. Its loading SHALL follow `ui/content-loading`.
 
 #### Scenario: One joined, one to add
 - **WHEN** alice added bob, who joined, and carol follows her
@@ -187,6 +187,10 @@ On iOS the Add people page SHALL be drawn with the system's own list and navigat
 #### Scenario: No followers
 - **WHEN** no one follows alice
 - **THEN** Your followers reads "Only people who follow you can be added."
+
+#### Scenario: Searching on iOS
+- **WHEN** alice searches "car" on Add people on iOS
+- **THEN** Your followers lists only Carol
 
 ### Requirement: Adding and removing people on iOS
 On iOS a pending invitee SHALL offer Cancel and a joined one Remove, and each follower Add, as the shared page does. An account's button SHALL be unavailable while it is added or removed, and every button when the session can't invite; Add SHALL also be unavailable once the activity is full. A failed add or removal, or that the session must sign in again, SHALL show above the lists, with Sign in again where the shared page offers it.
@@ -226,3 +230,14 @@ It SHALL offer no Photos, Gear, Sport or description. The intro on what's copied
 #### Scenario: No extra strips
 - **WHEN** alice opens any invite
 - **THEN** the form has no Photos, Gear, Sport or description
+
+### Requirement: Add people finds a follower by name or handle
+Add people SHALL offer a search field over the athlete's followers that narrows the list to those whose name or handle has a word starting with what's typed, ignoring case and accents. The field SHALL start empty, so every follower is listed until the athlete types. When nothing matches, the list SHALL say so with Clear search.
+
+#### Scenario: Finding Erin
+- **WHEN** alice types "er" on Add people with Bob, Erin and Femi following her
+- **THEN** only Erin is listed under Your followers
+
+#### Scenario: No match
+- **WHEN** alice types "zz"
+- **THEN** the list says no follower matches, with Clear search
