@@ -705,6 +705,8 @@ private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: Segment
         media = kept?.media ?: built.media,
         sport = kept?.sport ?: built.sport,
         subSport = kept?.subSport ?: built.subSport,
+        // Kept off club feeds when the rebuilt activity was or a member is (clubs/club-feed).
+        clubsHidden = true.takeIf { kept?.clubsHidden == true || built.clubsHidden == true },
     )
 
 private const val NOT_FOUND_STATUS = 400
