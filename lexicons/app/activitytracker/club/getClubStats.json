@@ -1,0 +1,93 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubStats",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's totals for one club sport and period (clubs/club-stats): its listed confirmed members' Public, Followers and Mutuals activities, primary recordings only, not taken down and within the sport's speed cap. Served to the viewers the club's feed is (club.getClubFeed): anyone when the club shows members to anyone, else its confirmed members. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": [
+          "club"
+        ],
+        "properties": {
+          "club": {
+            "type": "string",
+            "format": "did"
+          },
+          "sport": {
+            "type": "string",
+            "knownValues": [
+              "ride",
+              "eBike",
+              "run",
+              "swim",
+              "hike",
+              "paddle",
+              "nordic",
+              "alpine",
+              "other"
+            ],
+            "description": "The club sport. Absent means the first of the club's own sports with activity in the period, else the busiest."
+          },
+          "period": {
+            "type": "string",
+            "knownValues": [
+              "thisWeek",
+              "lastWeek",
+              "thisMonth",
+              "thisYear",
+              "allTime"
+            ],
+            "default": "thisWeek",
+            "description": "By each activity's local start date, against the AppView's current date in UTC; weeks start on Monday."
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "sport",
+            "period",
+            "total",
+            "sports"
+          ],
+          "properties": {
+            "sport": {
+              "type": "string",
+              "description": "The club sport these totals are for."
+            },
+            "period": {
+              "type": "string"
+            },
+            "total": {
+              "type": "ref",
+              "ref": "app.activitytracker.club.defs#statsTotal"
+            },
+            "sports": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The club sports with counted activity in the period, busiest first."
+            },
+            "everCounted": {
+              "type": "boolean",
+              "description": "Whether the club has had any counted activity in any period."
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "ClubNotFound"
+        },
+        {
+          "name": "NotAllowed"
+        }
+      ]
+    }
+  }
+}

@@ -264,6 +264,99 @@ object GetClubFeed {
     val method = XrpcQuery(Nsid.CLUB_GET_CLUB_FEED, Params.serializer(), Output.serializer())
 }
 
+/** Known values of [GetClubStats.Params.period] and [GetClubLeaderboard.Params.period], shortest first (clubs/club-stats). */
+object ClubStatsPeriod {
+    const val THIS_WEEK = BoardPeriod.THIS_WEEK
+    const val LAST_WEEK = BoardPeriod.LAST_WEEK
+    const val THIS_MONTH = BoardPeriod.THIS_MONTH
+    const val THIS_YEAR = BoardPeriod.THIS_YEAR
+    const val ALL_TIME = BoardPeriod.ALL_TIME
+
+    val all = listOf(THIS_WEEK, LAST_WEEK, THIS_MONTH, THIS_YEAR, ALL_TIME)
+}
+
+/** Known values of [GetClubLeaderboard.Params.rankBy]: which total a club's board ranks by. */
+object ClubRankBy {
+    const val DISTANCE = "distance"
+    const val MOVING_TIME = "movingTime"
+    const val ELEVATION_GAIN = "elevationGain"
+    const val COUNT = "count"
+
+    val all = listOf(DISTANCE, MOVING_TIME, ELEVATION_GAIN, COUNT)
+}
+
+/** `app.activitytracker.club.defs#statsTotal`: a club's totals for one club sport and period. Never an activity's own figures. */
+@Immutable
+@Serializable
+data class ClubStatsTotal(
+    /** Meters. */
+    val distance: Long,
+    /** Seconds. */
+    val movingTime: Long,
+    /** Meters. */
+    val elevationGain: Long,
+    /** How many activities count. */
+    val count: Int,
+    /** How many members' activities count. */
+    val members: Int,
+)
+
+/** `app.activitytracker.club.defs#leaderEntry`: one listed member's place on a club's board, with their totals for its sport and period. */
+@Immutable
+@Serializable
+data class ClubLeaderEntry(
+    /** 1-based, counted without members blocked either way with the viewer or hidden by label. */
+    val rank: Int,
+    val actor: ProfileViewBasic,
+    /** Meters. */
+    val distance: Long,
+    /** Seconds. */
+    val movingTime: Long,
+    /** Meters. */
+    val elevationGain: Long,
+    val count: Int,
+)
+
+/** `app.activitytracker.club.defs#ownPlace`: the viewer's [entry] when [listed] and on the board, or not listed. */
+@Immutable @Serializable data class ClubOwnPlace(val listed: Boolean, val entry: ClubLeaderEntry? = null)
+
+/** A club's totals for one [ClubStatSport] and [ClubStatsPeriod] (clubs/club-stats), served to the viewers its feed is. */
+object GetClubStats {
+    /** [sport] absent: the first of the club's own sports with activity in [period], else the busiest. */
+    @Serializable data class Params(val club: Did, val sport: String? = null, val period: String? = null)
+
+    @Serializable
+    data class Output(
+        val sport: String,
+        val period: String,
+        val total: ClubStatsTotal,
+        /** The club sports with counted activity in [period], busiest first. */
+        val sports: List<String>,
+        /** Whether the club has had any counted activity in any period. */
+        val everCounted: Boolean? = null,
+    )
+
+    val method = XrpcQuery(Nsid.CLUB_GET_CLUB_STATS, Params.serializer(), Output.serializer())
+}
+
+/** A club's leaderboard for one [ClubStatSport] and [ClubStatsPeriod], ranked by a [ClubRankBy] total (clubs/club-stats). */
+object GetClubLeaderboard {
+    @Serializable
+    data class Params(
+        val club: Did,
+        val sport: String,
+        val period: String? = null,
+        val rankBy: String? = null,
+        val limit: Int? = null,
+        val cursor: String? = null,
+    )
+
+    /** [own]: the viewer's place, absent for a non-member. */
+    @Serializable data class Output(val entries: List<ClubLeaderEntry>, val cursor: String? = null, val own: ClubOwnPlace? = null)
+
+    val method = XrpcQuery(Nsid.CLUB_GET_CLUB_LEADERBOARD, Params.serializer(), Output.serializer())
+}
+
 /** A club exists or changed, so the AppView syncs it and asks to join as a reader. Harmless to repeat. */
 object NotifyClub {
     /** [join]: ask to join [club] again, as when an owner turns the app's access back on; otherwise only a club new to the AppView. */

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Whether the athlete's activities show in club feeds (clubs/club-feed). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means the defaults: shown in every club's feed. The AppView indexes it from self, never serves it, and uses it only to leave the athlete's activities out of club feeds.",
+      "description": "Whether the athlete's activities show in club feeds (clubs/club-feed) and whether they're listed in club stats (clubs/club-stats). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means the defaults: shown in every club's feed and listed in every club's stats. The AppView indexes it from self, never serves it, and uses it only to leave the athlete out of club feeds and club stats.",
       "key": "literal:self",
       "record": {
         "type": "object",
@@ -19,6 +19,16 @@
             "maxLength": 500,
             "items": { "type": "string", "format": "did" },
             "description": "Clubs whose feed shows none of the athlete's activities, past or future, whatever each activity's clubsHidden says."
+          },
+          "statsHidden": {
+            "type": "boolean",
+            "description": "Set when the athlete is listed in no club's stats: on no leaderboard, and none of their activities, past or future, count in any club's totals."
+          },
+          "statsHiddenClubs": {
+            "type": "array",
+            "maxLength": 500,
+            "items": { "type": "string", "format": "did" },
+            "description": "Clubs whose stats leave the athlete out: on none of their leaderboards, and none of their activities, past or future, count in their totals."
           },
           "updatedAt": { "type": "string", "format": "datetime" }
         }

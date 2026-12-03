@@ -244,6 +244,8 @@ object Nsid {
     const val CLUB_SEARCH_CLUBS = "$NAMESPACE.club.searchClubs"
     const val CLUB_GET_MEMBERS = "$NAMESPACE.club.getMembers"
     const val CLUB_GET_CLUB_FEED = "$NAMESPACE.club.getClubFeed"
+    const val CLUB_GET_CLUB_STATS = "$NAMESPACE.club.getClubStats"
+    const val CLUB_GET_CLUB_LEADERBOARD = "$NAMESPACE.club.getClubLeaderboard"
     /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
     const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */

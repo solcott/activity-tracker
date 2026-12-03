@@ -1,0 +1,102 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubLeaderboard",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's leaderboard for one club sport and period (clubs/club-stats): its listed confirmed members with counted activity, ranked by one total, highest first, ties by DID. Leaves out members blocked either way with the viewer or hidden by label, and ranks without them. Served to the viewers the club's feed is (club.getClubFeed): anyone when the club shows members to anyone, else its confirmed members. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": [
+          "club",
+          "sport"
+        ],
+        "properties": {
+          "club": {
+            "type": "string",
+            "format": "did"
+          },
+          "sport": {
+            "type": "string",
+            "knownValues": [
+              "ride",
+              "eBike",
+              "run",
+              "swim",
+              "hike",
+              "paddle",
+              "nordic",
+              "alpine",
+              "other"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "knownValues": [
+              "thisWeek",
+              "lastWeek",
+              "thisMonth",
+              "thisYear",
+              "allTime"
+            ],
+            "default": "thisWeek",
+            "description": "By each activity's local start date, against the AppView's current date in UTC; weeks start on Monday."
+          },
+          "rankBy": {
+            "type": "string",
+            "knownValues": [
+              "distance",
+              "movingTime",
+              "elevationGain",
+              "count"
+            ],
+            "description": "Absent means distance, or movingTime for other, which offers only movingTime and count."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "entries"
+          ],
+          "properties": {
+            "cursor": {
+              "type": "string"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "app.activitytracker.club.defs#leaderEntry"
+              }
+            },
+            "own": {
+              "type": "ref",
+              "ref": "app.activitytracker.club.defs#ownPlace",
+              "description": "The viewer's own place; absent for a non-member."
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "ClubNotFound"
+        },
+        {
+          "name": "NotAllowed"
+        }
+      ]
+    }
+  }
+}

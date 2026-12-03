@@ -83,6 +83,40 @@
         "actor": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
         "roles": { "type": "array", "items": { "type": "string" }, "description": "Role keys; clients label only owner, admin and moderator." }
       }
+    },
+    "statsTotal": {
+      "type": "object",
+      "description": "A club's totals for one club sport and period (clubs/club-stats): its listed members' counted activities, summed. Never an activity's own figures.",
+      "required": ["distance", "movingTime", "elevationGain", "count", "members"],
+      "properties": {
+        "distance": { "type": "integer", "minimum": 0, "description": "Meters." },
+        "movingTime": { "type": "integer", "minimum": 0, "description": "Seconds." },
+        "elevationGain": { "type": "integer", "minimum": 0, "description": "Meters." },
+        "count": { "type": "integer", "minimum": 0, "description": "How many activities count." },
+        "members": { "type": "integer", "minimum": 0, "description": "How many members' activities count." }
+      }
+    },
+    "leaderEntry": {
+      "type": "object",
+      "description": "One listed member's place on a club's leaderboard (clubs/club-stats): their totals for the sport and period.",
+      "required": ["rank", "actor", "distance", "movingTime", "elevationGain", "count"],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1, "description": "1-based, counted without members blocked either way with the viewer or hidden by label." },
+        "actor": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "distance": { "type": "integer", "minimum": 0, "description": "Meters." },
+        "movingTime": { "type": "integer", "minimum": 0, "description": "Seconds." },
+        "elevationGain": { "type": "integer", "minimum": 0, "description": "Meters." },
+        "count": { "type": "integer", "minimum": 0, "description": "How many activities count." }
+      }
+    },
+    "ownPlace": {
+      "type": "object",
+      "description": "The viewer's own place on a club's leaderboard: their entry when listed and on the board, or listed false when they've left the club's stats.",
+      "required": ["listed"],
+      "properties": {
+        "listed": { "type": "boolean" },
+        "entry": { "type": "ref", "ref": "#leaderEntry", "description": "Absent when not listed, or listed with no counted activity in the period." }
+      }
     }
   }
 }
