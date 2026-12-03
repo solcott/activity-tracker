@@ -11,6 +11,7 @@ object AppCollections {
     val records: List<String> =
         listOf(
                 Nsid.ACTOR_ACTIVITY_DEFAULTS,
+                Nsid.ACTOR_CLUB_PREFS,
                 Nsid.ACTOR_GROUP_PREFS,
                 Nsid.ACTOR_LEADERBOARD_BRACKETS,
                 Nsid.ACTOR_PRIVACY_ZONES,

@@ -126,6 +126,10 @@
             "knownValues": ["splits", "depth", "runs", "none"],
             "description": "What the athlete chose to show on the activity's feed card under its route and photos (feed/feed-cards), which always show when it has them: its laps' speeds (splits), its depth (depth), its runs (runs), or nothing more (none). Absent, or a choice the activity has nothing for, shows the first of runs, splits and depth it has."
           },
+          "clubsHidden": {
+            "type": "boolean",
+            "description": "Set when the athlete kept this activity off every club feed (clubs/club-feed). It only narrows: it never shows the activity to anyone its visibility doesn't admit and changes nothing outside club feeds. Absent or false: shown in the feeds of the athlete's clubs, to those who may see it."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

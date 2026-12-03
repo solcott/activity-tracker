@@ -274,6 +274,10 @@ data class ActivityRecord(
      * a snapshot, never updated from the original. The AppView pairs the two only when that invite named this activity's author.
      */
     val copyOf: AtUri? = null,
+    /**
+     * Kept off every club feed (clubs/club-feed). It only narrows: the activity's visibility still decides who sees it everywhere else.
+     */
+    val clubsHidden: Boolean? = null,
     /** Photos, in the athlete's order. At most [ActivityMedia.MAX]. */
     val media: List<ActivityMedia>? = null,
     /** Set when this activity combines several of the athlete's own recordings of one activity, which feeds then show only as this. */
@@ -1012,6 +1016,27 @@ data class GroupPrefsRecord(
 ) {
     companion object {
         const val RKEY = "self"
+    }
+}
+
+/**
+ * `app.activitytracker.actor.clubPrefs`: whether the athlete's activities show in club feeds (clubs/club-feed). It lives only in their
+ * [AthleteSpace.SELF] space; no record means every club's feed shows them.
+ */
+@Serializable
+data class ClubPrefsRecord(
+    val updatedAt: Instant,
+    /** Each new activity starts with [ActivityRecord.clubsHidden] set. It hides nothing already saved. */
+    val hideByDefault: Boolean? = null,
+    /** Clubs whose feed shows none of the athlete's activities, past or future. At most [MAX_HIDDEN_CLUBS]. */
+    val hiddenClubs: List<Did>? = null,
+    @SerialName($$"$type") val type: String = Nsid.ACTOR_CLUB_PREFS,
+) {
+    companion object {
+        const val RKEY = "self"
+
+        /** `hiddenClubs`' `maxLength`. */
+        const val MAX_HIDDEN_CLUBS = 500
     }
 }
 

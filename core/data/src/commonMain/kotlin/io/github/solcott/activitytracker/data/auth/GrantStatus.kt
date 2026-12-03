@@ -19,7 +19,7 @@ sealed interface GrantStatus {
 
 /** What a missing part of the grant stops the athlete doing, grouped as they'd recognise it rather than by collection. */
 enum class GrantFeature {
-    /** Followers, Mutuals and Only me activities, their detail categories, tracks, originals, devices, invites and defaults. */
+    /** Followers, Mutuals and Only me activities, their detail categories, tracks, originals, devices, invites, defaults and club feed choices. */
     PrivateActivities,
 
     /** Privacy zones and the route trimming that follows them. */
@@ -59,6 +59,7 @@ enum class GrantFeature {
                     Nsid.FEED_ACTIVITY_INVITE,
                     Nsid.FEED_ACTIVITY_INVITE_DECLINE,
                     Nsid.ACTOR_ACTIVITY_DEFAULTS,
+                    Nsid.ACTOR_CLUB_PREFS,
                 )
                 .forEach { put(it, PrivateActivities) }
             listOf(Nsid.ACTOR_PRIVACY_ZONES, Nsid.ACTOR_ROUTE_TRIM).forEach { put(it, PrivacyZones) }
