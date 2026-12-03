@@ -101,7 +101,7 @@ components:
     padding: "10px 24px"
     height: "40px"
   card:
-    backgroundColor: "{colors.paper-grey}"
+    backgroundColor: "{colors.card-white}"
     rounded: "{rounded.xl}"
     padding: "16px"
   card-ios:
@@ -243,7 +243,7 @@ Most pages are a column of cards, some under a section heading.
 - **Between cards:** 12px, on every page (iOS: `cardSpacing()`).
 - **Heading to card:** 8px; to a list's rows 4px, since a row's own highlight inset makes up the rest. A heading has more space above it (the 12px card gap plus its own top inset) than below.
 - **Card padding:** 16px for a card of content. A card of rows (strips, a toggle or header row, rows split by dividers) pads 16px at the sides and nothing above or below: each row's highlight reaches the card's edges (see Interactive highlight, "Card rows").
-- **Tiles inside a card:** one tonal step (Surface Container; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
+- **Tiles inside a card:** one tonal step up from the card (`AppCardColors.tile`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
 
 ### Wide windows
 Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. Map pages (trails, segments, dive sites) follow map browse's own split instead.
@@ -296,7 +296,7 @@ Every background that changes on hover, press or selection, other than buttons, 
 
 ### Cards / Containers
 - **Corner Style:** 16px (Compose) and 12px continuous (iOS).
-- **Background:** the surface, with a 1px Outline Variant border in Compose, and secondary grouped background on iOS.
+- **Background:** Card White on light and Night Container on dark (`AppCardColors.container`), with a 1px Outline Variant border in Compose, and secondary grouped background on iOS.
 - **Shadow Strategy:** none (see Elevation & Depth).
 - **Internal Padding:** 16px. Content pads inside the card; the card clips it to its shape.
 
