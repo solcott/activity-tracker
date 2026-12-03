@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.trim.TrimRules
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -362,7 +363,7 @@ private fun rememberManage(
             otherRecordings = recordings.size,
             canUngroup = if (recordingOf == null) recordings.size == 1 else siblings == 1,
             members = members.size,
-            canCombine = activity.combinedInto == null && members.size < CombinedActivity.MAX_MEMBERS,
+            canCombine = CombineRules.canCombine(activity),
             busy = flights.isRunning(delete) || flights.isRunning(ungroup) || flights.isRunning(split) || flights.isRunning(remove),
             error = error,
         )
