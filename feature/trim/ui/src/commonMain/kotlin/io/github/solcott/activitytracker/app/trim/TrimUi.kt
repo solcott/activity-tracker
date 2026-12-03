@@ -2,12 +2,15 @@ package io.github.solcott.activitytracker.app.trim
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -15,11 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,55 +35,44 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppRangeSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRepeatIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.RangeSliderLabels
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
-import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.trim_confirm_title
-import io.github.solcott.activitytracker.composeApp.resources.trim_distance_unavailable
-import io.github.solcott.activitytracker.composeApp.resources.trim_done
 import io.github.solcott.activitytracker.composeApp.resources.trim_end
-import io.github.solcott.activitytracker.composeApp.resources.trim_end_handle
 import io.github.solcott.activitytracker.composeApp.resources.trim_exact_earlier
 import io.github.solcott.activitytracker.composeApp.resources.trim_exact_invalid
 import io.github.solcott.activitytracker.composeApp.resources.trim_exact_later
 import io.github.solcott.activitytracker.composeApp.resources.trim_exact_set
-import io.github.solcott.activitytracker.composeApp.resources.trim_mode_distance
-import io.github.solcott.activitytracker.composeApp.resources.trim_mode_time
 import io.github.solcott.activitytracker.composeApp.resources.trim_not_sent
-import io.github.solcott.activitytracker.composeApp.resources.trim_reset
 import io.github.solcott.activitytracker.composeApp.resources.trim_save
-import io.github.solcott.activitytracker.composeApp.resources.trim_scrub_hint
 import io.github.solcott.activitytracker.composeApp.resources.trim_start
-import io.github.solcott.activitytracker.composeApp.resources.trim_start_handle
 import io.github.solcott.activitytracker.composeApp.resources.trim_suggest_apply
 import io.github.solcott.activitytracker.composeApp.resources.trim_suggest_title
 import io.github.solcott.activitytracker.composeApp.resources.trim_suggest_undo
 import io.github.solcott.activitytracker.composeApp.resources.trim_title
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,25 +83,19 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(TrimScreen::class, SessionScope::class)
 @Composable
 fun TrimUi(state: TrimState, modifier: Modifier = Modifier) {
-    AppScaffold(
-        modifier = modifier,
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.trim_title),
-                onBack = { state.eventSink(TrimEvent.Back) },
-                actions = {
-                    AppTextButton(onClick = { state.eventSink(TrimEvent.Save) }, enabled = state.canSave) {
-                        Text(stringResource(if (state.draft) Res.string.trim_done else Res.string.trim_save))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        ContentStateLayout(state.content, UiError.Kind.LoadTrim, { state.eventSink(TrimEvent.Retry) }, contentPadding = padding) {
-            val editor = state.editor
-            when {
-                state.notSent -> NotSent(padding)
-                editor != null -> Editor(state, editor, padding)
+    WithWindowWidth(modifier) { width ->
+        // Wide: the map fills the left, and the bar tops the panel beside it.
+        val wide = width == WindowWidth.Expanded && state.editor?.polyline != null
+        AppScaffold(
+            topBar = { AppTopBar(title = stringResource(Res.string.trim_title), onBack = { state.eventSink(TrimEvent.Back) }) },
+            bottomBar = { state.editor?.takeIf { !state.notSent && !wide }?.let { TrimBar(state, it, inPane = false) } },
+        ) { padding ->
+            ContentStateLayout(state.content, UiError.Kind.LoadTrim, { state.eventSink(TrimEvent.Retry) }, contentPadding = padding) {
+                val editor = state.editor
+                when {
+                    state.notSent -> NotSent(padding)
+                    editor != null -> Editor(state, editor, padding, wide)
+                }
             }
         }
     }
@@ -131,6 +116,19 @@ fun TrimUi(state: TrimState, modifier: Modifier = Modifier) {
     }
 }
 
+/** What the cut removes ("Removes 6:00 · 3.26 km and your Ridgeline Climb effort"), beside the one filled Trim. */
+@Composable
+private fun TrimBar(state: TrimState, editor: TrimEditor, inPane: Boolean) {
+    AppSaveBar(
+        title = TrimTexts.cutSummary(editor, LocalUnitSystem.current).string(),
+        line = null,
+        saveLabel = state.saveLabel.string(),
+        onSave = { state.eventSink(TrimEvent.Save) },
+        enabled = state.canSave,
+        inPane = inPane,
+    )
+}
+
 @Composable
 private fun NotSent(padding: PaddingValues) {
     Text(
@@ -142,32 +140,55 @@ private fun NotSent(padding: PaddingValues) {
 }
 
 @Composable
-private fun Editor(state: TrimState, editor: TrimEditor, padding: PaddingValues) {
+private fun Editor(state: TrimState, editor: TrimEditor, padding: PaddingValues, wide: Boolean) {
     val polyline = editor.polyline
-    WithWindowWidth(Modifier.fillMaxSize()) { width ->
-        if (width == WindowWidth.Expanded && polyline != null) {
-            Row(Modifier.fillMaxSize().padding(padding)) {
-                ActivityMap(
-                    polyline,
-                    Modifier.weight(1f).fillMaxHeight(),
-                    height = 2000.dp,
-                    highlight = editor.kept,
-                    interactive = true,
-                    cut = editor.kept != null,
-                )
-                Column(
-                    Modifier.width(PANEL_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Panel(state, editor)
-                }
-            }
-        } else {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                editor.polyline?.let { ActivityMap(it, highlight = editor.kept, cut = editor.kept != null) }
+    if (wide && polyline != null) {
+        Row(Modifier.fillMaxSize().padding(padding)) {
+            ActivityMap(
+                polyline,
+                Modifier.weight(1f).fillMaxHeight(),
+                height = 2000.dp,
+                highlight = editor.kept,
+                interactive = true,
+                cut = editor.kept != null,
+            )
+            Column(
+                Modifier.width(PANEL_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(CARD_GAP),
+            ) {
+                TrimBar(state, editor, inPane = true)
+                TotalsTile(editor)
                 Panel(state, editor)
             }
         }
+    } else {
+        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            editor.polyline?.let { MapCard(it, editor) }
+            Panel(state, editor)
+        }
+    }
+}
+
+/** The map in a card, with the totals before and after in a tile over its foot. */
+@Composable
+private fun MapCard(polyline: String, editor: TrimEditor) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Box {
+            ActivityMap(polyline, highlight = editor.kept, cut = editor.kept != null)
+            TotalsTile(editor, Modifier.align(Alignment.BottomStart).padding(12.dp))
+        }
+    }
+}
+
+/** "32.40 → 29.14 km": the distance, or the elapsed time, before and after the cut. */
+@Composable
+private fun TotalsTile(editor: TrimEditor, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface.copy(alpha = TILE_ALPHA)) {
+        Text(
+            TrimTexts.beforeAfter(editor, LocalUnitSystem.current).string(),
+            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
@@ -176,71 +197,29 @@ private fun Editor(state: TrimState, editor: TrimEditor, padding: PaddingValues)
 private fun Panel(state: TrimState, editor: TrimEditor) {
     val units = LocalUnitSystem.current
     val sink = state.eventSink
-    AppCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppSegmentedControl(
-                labels = persistentListOf(stringResource(Res.string.trim_mode_time), stringResource(Res.string.trim_mode_distance)),
-                selected = if (editor.byDistance) 1 else 0,
-                onSelect = { sink(TrimEvent.ModeChanged(it == 1)) },
-                enabled = editor.offersDistance,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (!editor.offersDistance) {
-                Text(stringResource(Res.string.trim_distance_unavailable), style = MaterialTheme.typography.bodySmall)
-            }
-            val chart = remember(editor.profile, editor.byDistance, units, editor.elapsed) { TrimTexts.profile(editor, units) }
-            chart?.let { profile ->
-                val spans = TrimTexts.cutSpans(editor)
-                LineChartUi(remember(profile, spans) { profile.withSpans(spans) }, interactive = false)
-            }
-            var scrub by remember { mutableStateOf<Float?>(null) }
-            AppRangeSlider(
-                value = editor.from.toFloat()..editor.to.toFloat(),
-                onValueChange = { sink(TrimEvent.Moved(it.start.roundToInt(), it.endInclusive.roundToInt())) },
-                valueRange = 0f..editor.elapsed.toFloat().coerceAtLeast(1f),
-                enabled = !state.saving,
-                labels =
-                    RangeSliderLabels(
-                        start = stringResource(Res.string.trim_start_handle),
-                        startValue = TrimTexts.handleValue(editor, start = true, units).string(),
-                        end = stringResource(Res.string.trim_end_handle),
-                        endValue = TrimTexts.handleValue(editor, start = false, units).string(),
-                    ),
-                precision = { TrimTexts.scrubFactor(it.value.toDouble()).toFloat() },
-                onPrecisionChange = { scrub = it },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            // One line either way, so the panel never moves while the handle slows: the hint, or how fast the handle follows.
-            val speed = scrub?.let { TrimTexts.scrubLabel(it.toDouble()) }
-            Text(
-                speed?.string() ?: stringResource(Res.string.trim_scrub_hint),
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (speed != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                End(editor, start = true, enabled = !state.saving, sink, Modifier.weight(1f))
-                End(editor, start = false, enabled = !state.saving, sink, Modifier.weight(1f))
-            }
-            if (editor.changed) {
-                AppTextButton(onClick = { sink(TrimEvent.Reset) }) { Text(stringResource(Res.string.trim_reset)) }
+    ProfileCard(state, editor)
+    // The two ends side by side, each a tile of its own.
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+        listOf(true, false).forEach { start ->
+            AppCard(Modifier.weight(1f).fillMaxHeight()) {
+                End(editor, start = start, enabled = !state.saving, sink, Modifier.fillMaxWidth().padding(12.dp))
             }
         }
     }
     editor.suggestion?.let { suggestion ->
         TrimTexts.suggestion(suggestion, units)?.let { text ->
-            AppCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.trim_suggest_title), style = MaterialTheme.typography.titleSmall)
-                    Text(text.string(), style = MaterialTheme.typography.bodyMedium)
+            AppBanner(
+                AppBannerTone.Info,
+                action = {
                     if (editor.suggestionApplied) {
-                        AppSecondaryButton(onClick = { sink(TrimEvent.Reset) }) { Text(stringResource(Res.string.trim_suggest_undo)) }
+                        AppTextButton(onClick = { sink(TrimEvent.Reset) }) { Text(stringResource(Res.string.trim_suggest_undo)) }
                     } else {
-                        AppButton(onClick = { sink(TrimEvent.ApplySuggestion) }) { Text(stringResource(Res.string.trim_suggest_apply)) }
+                        AppTextButton(onClick = { sink(TrimEvent.ApplySuggestion) }) { Text(stringResource(Res.string.trim_suggest_apply)) }
                     }
-                }
+                },
+            ) {
+                Text(stringResource(Res.string.trim_suggest_title), style = MaterialTheme.typography.titleSmall)
+                Text(text.string())
             }
         }
     }
@@ -343,6 +322,8 @@ private fun ExactSheet(exact: TrimExactValue, editor: TrimEditor, sink: (TrimEve
 }
 
 private val PANEL_WIDTH = 400.dp
+private val CARD_GAP = 12.dp
+private const val TILE_ALPHA = 0.92f
 
 /** The space between an icon button's edge and its icon. */
 private val NUDGE_INSET = 12.dp

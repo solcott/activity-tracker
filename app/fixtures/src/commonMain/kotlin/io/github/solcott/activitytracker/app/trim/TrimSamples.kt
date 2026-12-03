@@ -106,7 +106,7 @@ object TrimSamples {
     val loaded: TrimState
         get() = state(ContentStates.loaded(Unit), editor())
 
-    /** The suggestion applied: the car park and the drive home cut. */
+    /** The suggestion applied: the car park and the drive home cut, which takes the Ridgeline Climb effort with it. */
     val trimmed: TrimState
         get() = state(ContentStates.loaded(Unit), editor(STANDING, RIDE_END))
 

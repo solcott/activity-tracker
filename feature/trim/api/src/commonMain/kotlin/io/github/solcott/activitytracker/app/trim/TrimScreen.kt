@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
 import io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
 import io.github.solcott.activitytracker.data.activity.trim.TrimTotals
@@ -127,6 +128,10 @@ data class TrimState(
 ) : CircuitUiState {
     val canSave: Boolean
         get() = editor != null && !saving && (editor.changed || draft)
+
+    /** The bar's button: Done for an unsaved activity, which the trim only changes in place, else Trim. */
+    val saveLabel: AppText
+        get() = AppText.named(if (draft) "trim_done" else "trim_save")
 }
 
 sealed interface TrimEvent {

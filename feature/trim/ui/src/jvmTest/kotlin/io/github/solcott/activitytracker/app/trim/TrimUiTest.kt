@@ -1,23 +1,31 @@
 package io.github.solcott.activitytracker.app.trim
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.toImmutableList
 
 /** The trim screen (feed/activity-trim) from its samples. */
 @OptIn(ExperimentalTestApi::class)
@@ -29,6 +37,22 @@ class TrimUiTest {
         onNodeWithText("Trim").assertIsNotEnabled()
         onNodeWithContentDescription("Trim start").assertExists()
         onNodeWithContentDescription("Trim end").assertExists()
+    }
+
+    @Test
+    fun applyTakesTheSuggestionAndTheBarSaysWhatItCuts() = runComposeUiTest {
+        val events = mutableListOf<TrimEvent>()
+        setContent { AppPreview { TrimUi(TrimSamples.loaded.copy(eventSink = { events += it })) } }
+        onNode(hasText("Nothing cut") and hasAnyAncestor(hasTestTag(AppSaveBarTags.BAR))).assertExists()
+        onNodeWithText("Apply").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf<TrimEvent>(TrimEvent.ApplySuggestion), events)
+    }
+
+    @Test
+    fun theTrimmedBarNamesTheEffortItTakes() = runComposeUiTest {
+        setContent { AppPreview { TrimUi(TrimSamples.trimmed) } }
+        onNodeWithText("and your Ridgeline Climb effort", substring = true).assertExists()
+        onNodeWithText("→", substring = true).assertExists()
     }
 
     @Test
@@ -48,8 +72,8 @@ class TrimUiTest {
         val events = mutableListOf<TrimEvent>()
         setContent { AppPreview { TrimUi(TrimSamples.trimmed.copy(eventSink = { events += it })) } }
         onNodeWithText("Drag down while moving a handle to slow it").assertExists()
-        onNodeWithContentDescription("Start later").performClick()
-        onNodeWithContentDescription("End earlier").performClick()
+        onNodeWithContentDescription("Start later").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithContentDescription("End earlier").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(
             listOf<TrimEvent>(
                 TrimEvent.Nudge(start = true, later = true, repeat = 0, UnitSystem.Metric),
@@ -93,6 +117,18 @@ class TrimUiTest {
                             )
                         } +
                             TrimTexts.totals(editor, units).flatMap { listOfNotNull(it.label, it.value, it.was) } +
+                            listOf(
+                                TrimTexts.cutSummary(editor, units),
+                                TrimTexts.cutSummary(editor.copy(from = 60, to = editor.elapsed - 60), units),
+                                TrimTexts.cutSummary(
+                                    editor.copy(
+                                        from = 60,
+                                        efforts = (editor.efforts + editor.efforts.map { it.copy(from = 0) }).toImmutableList(),
+                                    ),
+                                    units,
+                                ),
+                                TrimTexts.beforeAfter(editor, units),
+                            ) +
                             listOfNotNull(editor.suggestion?.let { TrimTexts.suggestion(it, units) }, TrimTexts.exactLabel(editor, units)) +
                             listOfNotNull(
                                 TrimTexts.offer(editor.suggestion, applied = true, units),
@@ -107,14 +143,16 @@ class TrimUiTest {
                 } +
                 listOf(true, false).flatMap { start -> listOf(true, false).map { TrimTexts.nudgeLabel(start, it) } } +
                 listOf(1.0, 0.5, 0.25, 0.1).mapNotNull(TrimTexts::scrubLabel) +
+                listOf(TrimSamples.loaded.saveLabel, TrimSamples.loaded.copy(draft = true).saveLabel) +
                 AppText.named("trim_scrub_hint")
-        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
 
     private fun names(text: AppText): List<String> =
         when (text) {
             is AppText.Named -> listOf(text.name) + text.args.flatMap(::names)
+            is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)
             else -> emptyList()
         }
 }

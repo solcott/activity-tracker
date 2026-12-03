@@ -151,6 +151,46 @@ object TrimTexts {
         return listOfNotNull(distance, moving, elapsed, last)
     }
 
+    /**
+     * What the whole cut removes, for the bottom bar: "Removes 6:00 · 3.26 km", then the segment efforts it takes ("and your Hollow Rd
+     * climb effort", or how many); "Nothing cut" while it keeps both ends.
+     */
+    fun cutSummary(editor: TrimEditor, units: UnitSystem): AppText {
+        val seconds = editor.cutStart + editor.cutEnd
+        if (seconds <= 0) return AppText.named("trim_cut_none")
+        val time = AppText.written(StatText.duration(seconds.toLong()))
+        val meters = listOfNotNull(editor.cutStartMeters, editor.cutEndMeters).takeIf { it.isNotEmpty() }?.sum()
+        val removes =
+            if (meters != null && meters > 0) AppText.named("trim_cut_summary_distance", time, StatText.distance(meters, units))
+            else AppText.named("trim_cut_summary_time", time)
+        val efforts = editor.removedEfforts
+        return when (efforts.size) {
+            0 -> removes
+            1 ->
+                AppText.named(
+                    "trim_cut_summary_with",
+                    removes,
+                    AppText.named("trim_cut_summary_effort", AppText.written(efforts.single().name)),
+                )
+            else -> AppText.named("trim_cut_summary_with", removes, AppText.count("trim_cut_summary_efforts", efforts.size))
+        }
+    }
+
+    /** The map card's tile, the totals before and after the cut: "32.40 → 29.14 km", or the elapsed time without a distance. */
+    fun beforeAfter(editor: TrimEditor, units: UnitSystem): AppText {
+        val before = editor.before.distanceMeters
+        val after = editor.after.distanceMeters
+        return if (before != null && after != null) {
+            AppText.named("trim_before_after", StatText.distance(before, units), StatText.distance(after, units))
+        } else {
+            AppText.named(
+                "trim_before_after",
+                AppText.written(StatText.duration(editor.before.elapsedSeconds)),
+                AppText.written(StatText.duration(editor.after.elapsedSeconds)),
+            )
+        }
+    }
+
     /** "Your effort on Ridgeline Climb will be removed", for each effort the kept span cuts into. */
     fun effortNotes(editor: TrimEditor): List<AppText> =
         editor.removedEfforts.map { AppText.named("trim_effort_removed", AppText.written(it.name)) }

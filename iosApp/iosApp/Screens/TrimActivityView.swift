@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Trimming an activity's start or end (feed/activity-trim), a grouped form over the states `TrimPresenter` publishes: the native map with
-/// the cut dashed and the kept part over it (`TrimEditor.routeMap`), the profile with the cut parts shaded (`TrimTexts.profile`) over a
-/// two-thumb slider whose thumbs read as "Trim start" and "Trim end", the Time | Distance choice, each end's readout (a tap opens its
-/// exact value), the suggestion, the totals before and after and the efforts it removes. Trim (Done for an unsaved activity) is in the
-/// bar; a saved activity's asks first. Every word is Kotlin's, shared with the Compose screen.
+/// Trimming an activity's start or end (feed/activity-trim), a grouped form over the states `TrimPresenter` publishes, in the shared
+/// screen's order: the native map with the cut dashed and the kept part over it (`TrimEditor.routeMap`), the totals before and after in a
+/// tile over its foot; the Time | Distance choice, the profile with the cut parts shaded (`TrimTexts.profile`) over a two-thumb slider
+/// whose thumbs read as "Trim start" and "Trim end"; the two ends side by side (a tap on a readout opens its exact value); the suggestion
+/// with Apply; the totals and the efforts it removes. Trim (Done for an unsaved activity) is in `SaveBar` at the bottom, beside what the
+/// cut removes; a saved activity's asks first. Every word is Kotlin's, shared with the Compose screen.
 struct TrimActivityView: View {
     let state: TrimState
+    @Environment(\.stats) private var stats
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadTrim, retry: { send(TrimEvent.Retry.shared) }) {
@@ -18,15 +20,17 @@ struct TrimActivityView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if let editor = state.editor {
                 TrimForm(state: state, editor: editor)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        SaveBar(
+                            title: Text(TrimTexts.shared.cutSummary(editor: editor, units: stats.units)), line: nil,
+                            saveLabel: state.saveLabel, enabled: state.canSave
+                        ) {
+                            send(TrimEvent.Save.shared)
+                        }
+                    }
             }
         }
-        .pageTitle(Text(.trimTitle)) {
-            if state.editor != nil {
-                AppBarAction(state.draft ? .trimDone : .trimSave, busy: state.saving, enabled: state.canSave) {
-                    send(TrimEvent.Save.shared)
-                }
-            }
-        }
+        .pageTitle(Text(.trimTitle))
         .alert(Text(.trimConfirmTitle), isPresented: confirming) {
             Button(role: .destructive) {
                 send(TrimEvent.Confirm.shared)
@@ -76,7 +80,16 @@ private struct TrimForm: View {
             FormErrorSection(state.error)
             if let map = editor.routeMap {
                 Section {
-                    RouteMapView(map: map, cut: editor.kept != nil).listRowInsets(EdgeInsets())
+                    RouteMapView(map: map, cut: editor.kept != nil)
+                        .overlay(alignment: .bottomLeading) {
+                            Text(texts.beforeAfter(editor: editor, units: units))
+                                .font(.subheadline.weight(.medium))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .padding(12)
+                        }
+                        .listRowInsets(EdgeInsets())
                 }
             }
             Section {
@@ -115,12 +128,6 @@ private struct TrimForm: View {
                 .font(.footnote)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-                HStack(alignment: .top) {
-                    TrimEnd(editor: editor, start: true, send: state.eventSink)
-                    Spacer()
-                    TrimEnd(editor: editor, start: false, send: state.eventSink)
-                }
-                .disabled(state.saving)
                 if editor.changed {
                     Button {
                         state.eventSink(TrimEvent.Reset.shared)
@@ -131,25 +138,35 @@ private struct TrimForm: View {
             } footer: {
                 if !editor.offersDistance { Text(.trimDistanceUnavailable) }
             }
+            // The two ends side by side, as the shared screen's two tiles.
+            Section {
+                HStack(alignment: .top, spacing: 12) {
+                    TrimEnd(editor: editor, start: true, send: state.eventSink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Divider()
+                    TrimEnd(editor: editor, start: false, send: state.eventSink)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .disabled(state.saving)
+            }
             if let suggestion = editor.suggestion, let text = texts.suggestion(suggestion: suggestion, units: units) {
+                // An info banner over the work it is about (DESIGN.md "Banners"), its one action trailing.
                 Section {
-                    Text(text)
-                    if editor.suggestionApplied {
-                        Button {
-                            state.eventSink(TrimEvent.Reset.shared)
-                        } label: {
-                            Text(.trimSuggestUndo)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Image(AppIcon.info).foregroundStyle(.tint)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(.trimSuggestTitle).font(.subheadline.weight(.semibold))
+                            Text(text).font(.subheadline)
                         }
-                    } else {
-                        Button {
-                            state.eventSink(TrimEvent.ApplySuggestion.shared)
-                        } label: {
-                            Text(.trimSuggestApply)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if editor.suggestionApplied {
+                            AppTextButton(.trimSuggestUndo) { state.eventSink(TrimEvent.Reset.shared) }
+                        } else {
+                            AppTextButton(.trimSuggestApply) { state.eventSink(TrimEvent.ApplySuggestion.shared) }
                         }
                     }
-                } header: {
-                    SectionHeader(Text(.trimSuggestTitle))
                 }
+                .listRowBackground(Color.accentColor.opacity(0.12))
             }
             Section {
                 ForEach(Array(texts.totals(editor: editor, units: units).enumerated()), id: \.offset) { _, row in
