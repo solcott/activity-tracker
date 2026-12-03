@@ -26,6 +26,7 @@ class NativeOAuthConventionPluginTest {
                         plcUrl.set(nativeOAuth.plcUrl)
                         handleResolverUrl.set(nativeOAuth.handleResolverUrl)
                         linkHost.set(nativeOAuth.linkHost)
+                        groupHostUrl.set(nativeOAuth.groupHostUrl)
                         outputDir.set(layout.buildDirectory.dir("generated"))
                     }
                     """
@@ -113,6 +114,16 @@ class NativeOAuthConventionPluginTest {
 
         assertContains(generated, """PLC_URL = "https://plc-phone.example.org"""")
         assertContains(generated, """HANDLE_RESOLVER_URL = "https://phone.example.org"""")
+    }
+
+    @Test
+    fun `group host defaults to the local stack and follows local properties`() {
+        generate()
+        assertContains(generated, """GROUP_HOST_URL = "http://localhost:2600"""")
+
+        projectDir.resolve("local.properties").writeText("activitytracker.groupHostUrl=https://groups.example.org/\n")
+        generate()
+        assertContains(generated, """GROUP_HOST_URL = "https://groups.example.org"""")
     }
 
     @Test

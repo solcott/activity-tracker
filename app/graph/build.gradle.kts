@@ -15,6 +15,7 @@ val generateNetworkConfig =
         plcUrl = nativeOAuth.plcUrl
         handleResolverUrl = nativeOAuth.handleResolverUrl
         linkHost = nativeOAuth.linkHost
+        groupHostUrl = nativeOAuth.groupHostUrl
         outputDir = layout.buildDirectory.dir("generated/networkConfig/kotlin")
     }
 
