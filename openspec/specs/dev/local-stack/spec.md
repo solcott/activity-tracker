@@ -7,7 +7,7 @@ Defines what the local development stack (PLC, PDS, relay, Jetstream, Postgres a
 ## Requirements
 
 ### Requirement: Spaces-capable local PDS
-The local PDS SHALL run an image that serves the `com.atproto.space.*`, `com.atproto.memberspace.*` and `com.atproto.managedspace.*` XRPC methods of the 2026-11-24 Spaces alpha. The image SHALL be pinned to an exact digest, so a rebuild never picks up an unreviewed alpha.
+The local PDS SHALL run the standard atproto PDS distribution at `@atproto/pds` 0.6.0 or later, which serves the `com.atproto.space.*`, `com.atproto.memberspace.*` and `com.atproto.managedspace.*` XRPC methods of the Spaces beta. The image SHALL be pinned to an exact digest, so a rebuild never picks up an unreviewed release.
 
 #### Scenario: PDS serves simplespace
 - **WHEN** a signed-in local account calls `com.atproto.space.createSpace` on the local PDS with a `com.atproto.managedspace.policy`
@@ -15,14 +15,14 @@ The local PDS SHALL run an image that serves the `com.atproto.space.*`, `com.atp
 
 #### Scenario: Rebuild is reproducible
 - **WHEN** the PDS image is rebuilt
-- **THEN** it uses the same pinned digest, not whatever the moving `pds-spaces-alpha` tag points to now
+- **THEN** it uses the same pinned digest, not whatever the moving `latest` tag points to now
 
 ### Requirement: Runs on Apple Silicon
-The local PDS SHALL start on arm64 macOS hosts even though the Spaces alpha image is published for amd64 only.
+The local PDS SHALL start natively on arm64 macOS hosts, with no amd64 emulation.
 
 #### Scenario: Start on an arm64 Mac
 - **WHEN** a developer brings the stack up on an Apple Silicon Mac
-- **THEN** the PDS container starts under amd64 emulation and becomes healthy
+- **THEN** the PDS container runs its arm64 image and becomes healthy
 
 ### Requirement: OAuth sign-in on every client
 Signing in against the local PDS SHALL keep working on Android, iOS, desktop and web, including in WebKit, which drops `Secure` cookies on `http://localhost`. The image patch that enables this SHALL fail the build if its target has drifted.
