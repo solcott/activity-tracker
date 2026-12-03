@@ -64,7 +64,7 @@ The direction contract is in `.impeccable/surfaces/ctivitytracker-app-edit-edita
 - [x] 4.3 `TrimActivityView` in the new order, with the bottom bar. Verify: `TrimSnapshotTests` rerecorded and checked.
 - [x] 4.4 `CombinePickerView` with `Explanation`, the overlap lanes and Combine (`EditCombinationSheet` keeps its behaviour, its rows restyled to match). Verify: `ActivityRestSnapshotTests` rerecorded and checked.
 - [x] 4.5 `AddPeopleView` with `searchable` over `shownFollowers`. Verify: `InviteListsSnapshotTests` rerecorded and checked.
-- [ ] 4.6 Build the app and run the snapshot suites twice (record, then compare), looking at each new image before keeping it. Then, on an iPhone 17 simulator at iOS 26.0 with the local stack, edit a ride's sport, trim it from Edit, and come back. Verify: `xcodebuild test` passes on the second run, and the manual pass shows the trimmed ride in Edit.
+- [x] 4.6 Build the app and run the snapshot suites twice (record, then compare), looking at each new image before keeping it. Then, on an iPhone 17 simulator at iOS 26.0 with the local stack, edit a ride's sport, trim it from Edit, and come back. Verify: `xcodebuild test` passes on the second run, and the manual pass shows the trimmed ride in Edit.
 
 ## 5. Finish
 
