@@ -5,7 +5,7 @@ import Testing
 
 /// The activity page in each of its sample states against their references (feed/activity-page-layout, dev/ios-snapshot-tests), on
 /// the samples' clock: the shared samples at a phone's size, the states beyond loading and the mosaic's shapes tall enough for the lead
-/// card and the strips, and the owner's ride and the mosaic ride at an iPad's width, the pane beside the cards. Snapshots run outside a session, so the map draws the line preview and loads no
+/// card and the strips, and the owner's ride and the mosaic ride at an iPad's width, the pane beside the cards, and a page with no cards there as one centred column. Snapshots run outside a session, so the map draws the line preview and loads no
 /// tiles (`\.liveMaps`).
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
@@ -41,6 +41,13 @@ struct ActivityPageSnapshotTests {
         let state = try #require(Samples.activityDetailVariants["ownRide"])
         assertAppSnapshot(
             of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "iPad")
+    }
+
+    /// No charts, segments or lifts: one centred column, not a pane beside nothing.
+    @Test func noCardsOnAnIPad() throws {
+        let state = try #require(Samples.activityDetailVariants["noCards"])
+        assertAppSnapshot(
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: Self.iPad, named: "noCards-iPad")
     }
 
     @Test(arguments: mosaics)

@@ -7,7 +7,8 @@ import SwiftUI
 /// them, each table's first rows with Show all), the segment efforts and lifts, and a last row opening All data (`ActivityDataView`). The
 /// owner's menu and Report on someone else's activity are in the bar (`ActivityPageMenu`), the report sheet over it (`reporting(_:)`).
 /// From a regular width of 840 points the mosaic, header and the All data row (or All data itself) sit in a 400-point pane beside the
-/// cards, as the shared page lays it out from 840dp; narrower, section chips stay under the bar once the mosaic has scrolled away. Every
+/// cards, as the shared page lays it out from 840dp, while it has cards or may still get them (`panesCards`): with none, one column 720
+/// points wide, centred; narrower, section chips stay under the bar once the mosaic has scrolled away. Every
 /// word and condition is Kotlin's (`ActivityPageTexts`, `FigureTexts`, `CardLines`, `ActivityCardContent`, `MediaMosaic`,
 /// `ActivityDataTexts`), shared with the Compose page.
 ///
@@ -67,7 +68,16 @@ private struct ActivityPageBody: View {
             } else {
                 GeometryReader { geometry in
                     if sizeClass == .regular && geometry.size.width >= 840 {
-                        ActivityPanes(page: page, openings: openings, memo: memo, content: content, retry: retry)
+                        if page.panesCards {
+                            ActivityPanes(page: page, openings: openings, memo: memo, content: content, retry: retry)
+                        } else {
+                            // Nothing will fill a cards pane, so the summary is the page: one column at a readable width.
+                            ActivityColumn(page: page, openings: openings, memo: memo, content: content, retry: retry)
+                                .frame(maxWidth: 720)
+                                .frame(maxWidth: .infinity)
+                                // The list's grouped ground runs to the window's edges, not just under the column.
+                                .background(Color(.systemGroupedBackground))
+                        }
                     } else {
                         ActivityColumn(page: page, openings: openings, memo: memo, content: content, retry: retry)
                     }
@@ -118,7 +128,7 @@ private struct ActivityPageBody: View {
     }
 }
 
-/// Under 840 points, or a compact width: one list, the shared page's compact order, the mosaic first. Once the mosaic has scrolled
+/// Under 840 points, a compact width, or a wide page with no cards (`panesCards`): one list, the shared page's compact order, the mosaic first. Once the mosaic has scrolled
 /// away, the page's section chips (`ActivityPageTexts.jumps`) stay under the bar; a chip scrolls to its section, opening the strip it
 /// names, and the chip of the first section on screen is tinted.
 private struct ActivityColumn: View {
