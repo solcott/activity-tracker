@@ -137,6 +137,7 @@ extension TopLevelDestination {
         switch self {
         case .Feed: .feed
         case .Search: .search
+        case .Clubs: .clubs
         case .You: .you
         }
     }

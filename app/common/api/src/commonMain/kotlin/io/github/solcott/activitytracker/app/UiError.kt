@@ -106,6 +106,39 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadFollowRequests,
         AnswerFollowRequest,
         LoadActivityInvites,
+        LoadClubs,
+        LoadClub,
+        SearchClubs,
+        CreateClub,
+        SearchPlaces,
+        LoadClubInvites,
+        AnswerClubInvite,
+        JoinClub,
+        CancelJoinRequest,
+        LeaveClub,
+        InviteToClub,
+        RevokeClubInvite,
+        SaveClub,
+        LoadJoinRequests,
+        AnswerJoinRequest,
+        ChangeClubRole,
+        HandOverClub,
+        DeleteClub,
+
+        /** The invitee has no club inbox yet: they need to open Clubs in the app first. */
+        ClubInboxMissing,
+
+        /** The club's last owner tried to leave, or a fourth owner was asked for: hand the club over first. */
+        ClubLastOwner,
+
+        /** The club host creates clubs only for people it has admitted, and this athlete isn't one. */
+        ClubHostClosed,
+
+        /** This account holds no session as the club, so it can't write as it here. */
+        ClubSessionMissing,
+
+        /** Signing in as the club at its host didn't start or didn't finish. */
+        SignInAsClub,
         LoadActivityInvite,
         AnswerActivityInvite,
         LoadInvitees,
@@ -177,6 +210,9 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
 
         /** The session predates gear in the athlete's spaces, so it can save Public gear only until they sign in again. */
         GearSignInAgain,
+
+        /** The session predates clubs, so it can't join, create or answer invites to clubs until the athlete signs in again. */
+        ClubSignInAgain,
 
         /** An athlete already has the most privacy zones they can keep. */
         TooManyZones,

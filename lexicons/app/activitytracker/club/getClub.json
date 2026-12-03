@@ -1,0 +1,43 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClub",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's page as the viewer may see it. A club the AppView can't read answers with access unavailable, not an error. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "club": {
+            "type": "string",
+            "format": "at-identifier",
+            "description": "The club's handle or DID."
+          }
+        },
+        "required": [
+          "club"
+        ]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "club"
+          ],
+          "properties": {
+            "club": {
+              "type": "ref",
+              "ref": "app.activitytracker.club.defs#clubView"
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "ClubNotFound"
+        }
+      ]
+    }
+  }
+}

@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
+import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
@@ -42,6 +43,7 @@ data class EndedSession(val did: Did, val handle: Handle, val reason: Reason) {
 
 @SingleIn(AppScope::class)
 @Inject
+@Suppress("LongParameterList") // What a sign-out ends: the session, its caches, a recording, saves, exports and club sessions.
 class AuthRepository(
     private val sessionManager: OAuthSessionManager,
     private val db: AppDatabase,
@@ -49,6 +51,7 @@ class AuthRepository(
     private val recorder: ActivityRecorder,
     private val saves: ImportSaves,
     private val exports: DataExports,
+    private val clubSessions: GroupSessionStore,
 ) {
     val session: StateFlow<OAuthSession?>
         get() = sessionManager.session
@@ -93,6 +96,7 @@ class AuthRepository(
         withContext(NonCancellable) {
             saves.signedOut(ending.did)
             exports.signedOut(ending.did)
+            clubSessions.signedOut(ending.did)
             RecentSearches.signedOut(db, ending.did)
             lastEnd.value = EndedSession(ending.did, ending.handle, EndedSession.Reason.Left)
             sessionManager.signOut(revoke = true)
@@ -124,6 +128,8 @@ class AuthRepository(
             sessionManager.session.value?.did?.let { saves.signedOut(it) }
             // A data export stops and is deleted, staged files and all (auth/data-export).
             sessionManager.session.value?.did?.let { exports.signedOut(it) }
+            // The athlete's sessions as clubs go with their own (clubs/club-hosting); an expiry keeps them for signing back in.
+            sessionManager.session.value?.did?.let { clubSessions.signedOut(it) }
             // Recent searches are the account's alone, on this device (graph/recent-searches).
             sessionManager.session.value?.did?.let { RecentSearches.signedOut(db, it) }
             lastEnd.value = signingInAgain?.let { EndedSession(it.did, it.handle, EndedSession.Reason.SignInAgain) }

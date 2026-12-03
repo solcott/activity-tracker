@@ -24,7 +24,7 @@ class InboxUiTest {
     fun itLeadsWithTheCountThenRequestsThenInvites() = runComposeUiTest {
         val events = mutableListOf<InboxEvent>()
         setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) } }
-        onNodeWithContentDescription("3 waiting").assertExists()
+        onNodeWithContentDescription("4 waiting").assertExists()
         onNodeWithText("Follow requests").assertExists()
         onAllNodesWithText("Wants to follow you").fetchSemanticsNodes().let { assertEquals(2, it.size) }
         onAllNodesWithText("Approve").onFirst().performClick()
@@ -35,11 +35,32 @@ class InboxUiTest {
     }
 
     @Test
+    fun aClubInviteSaysItsMessageAndExpiryAndIsAnswered() = runComposeUiTest {
+        val events = mutableListOf<InboxEvent>()
+        val invite = InboxSamples.clubInvites.pending.single()
+        setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) } }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Club invites"))
+        onNodeWithText("Come ride with us on Saturday.").assertExists()
+        onNodeWithText("Expires", substring = true).assertExists()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Accept"))
+        onNodeWithText("Accept").performClick()
+        assertEquals(InboxEvent.AcceptClubInvite(invite.uri), events.last())
+    }
+
+    @Test
+    fun aSessionFromBeforeClubsCanDeclineButNotAccept() = runComposeUiTest {
+        setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("clubNeedsSignIn")) } }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Club invites"))
+        onNodeWithText("Accept").assertDoesNotExist()
+        onNodeWithText("Come ride with us on Saturday.").assertExists()
+    }
+
+    @Test
     fun declinedIsFoldedWithItsCountAndOpens() = runComposeUiTest {
         setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.LOADED)) } }
-        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Declined (2)"))
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Declined (3)"))
         onNodeWithText("Dave").assertDoesNotExist()
-        onNodeWithText("Declined (2)").performClick()
+        onNodeWithText("Declined (3)").performClick()
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Dave"))
         onNodeWithText("Dave").assertExists()
     }

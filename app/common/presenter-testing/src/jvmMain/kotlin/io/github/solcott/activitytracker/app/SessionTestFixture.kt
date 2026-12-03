@@ -18,6 +18,9 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.testClubRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.DataExporter
@@ -699,6 +702,8 @@ class SessionTestFixture {
         val recorder: ActivityRecorder,
         /** The record screen's figure tiles, kept on the device. */
         val figureTiles: RecordFigureTiles,
+        /** Alice's clubs and club invites (clubs/club-invites), against a group host at `host.test` the fake services don't serve. */
+        val clubs: ClubRepository,
     ) {
         /** Alice's follow requests and their answers (graph/follow-requests), over [followRequestsServed] and [followDeclines]. */
         val followRequests: FollowRequestsRepository by lazy { FollowRequestsRepository(clients, Clock.System, Logger) }
@@ -714,7 +719,8 @@ class SessionTestFixture {
 
     @Suppress("LongMethod") // Wires every store a test reaches for.
     suspend fun repos(defaultUnits: UnitSystem = UnitSystem.Metric, suggestionClock: Clock = Clock.System): Repos {
-        val (db, manager, clients) = signedInTestSession(http, did = did, scope = scope)
+        val session = signedInTestSession(http, did = did, scope = scope)
+        val (db, manager, clients) = session
         clients.resolveSpacesSupport()
         val saves = testImportSaves(db)
         val exportFiles = InMemoryExportFiles()
@@ -768,7 +774,7 @@ class SessionTestFixture {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
             )
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
-        val auth = AuthRepository(manager, db, http, recorder, saves, exports)
+        val auth = AuthRepository(manager, db, http, recorder, saves, exports, testClubSessions(db))
         val marks = AccountMarks(db)
         return Repos(
             activities,
@@ -810,6 +816,7 @@ class SessionTestFixture {
             LeaveJob(db, clients, marks, auth, recorder, saves, exports, Logger),
             recorder,
             RecordFigureTiles(db),
+            testClubRepository(session, http),
         )
     }
 }

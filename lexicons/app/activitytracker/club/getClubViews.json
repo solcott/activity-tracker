@@ -1,0 +1,45 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubViews",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Rows for the clubs named, such as those behind the invites in the viewer's own inbox, which the client reads itself. A club the AppView doesn't know is left out. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "clubs": {
+            "type": "array",
+            "minLength": 1,
+            "maxLength": 25,
+            "items": {
+              "type": "string",
+              "format": "did"
+            }
+          }
+        },
+        "required": [
+          "clubs"
+        ]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "clubs"
+          ],
+          "properties": {
+            "clubs": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "app.activitytracker.club.defs#clubViewBasic"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

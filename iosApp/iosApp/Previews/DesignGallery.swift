@@ -87,6 +87,30 @@
             }
         }
 
+        /// Club rows (clubs/club-page): an owner's with its badge, a member's with none, and one with a label in the badge's place.
+        static var clubRows: some View {
+            let clubs = ClubPackage.ClubPieceSamples.shared.rows.elements(as: ClubViewBasic.self)
+            return List {
+                ClubRow(club: clubs[0]) {}
+                ClubRow(club: clubs[1]) {}
+                ClubRow(club: clubs[2]) {
+                } trailing: {
+                    MarkBadge(.addPeoplePending)
+                }
+            }
+            .listStyle(.insetGrouped)
+        }
+
+        /// A club header's mosaic with its cover and home-area map, the cover alone, and the map alone.
+        static var clubMosaics: some View {
+            VStack(spacing: 16) {
+                ForEach(Array(ClubPackage.ClubPieceSamples.shared.mosaics.elements(as: ClubMosaic.self).enumerated()), id: \.offset) {
+                    ClubHeaderMosaic(mosaic: $0.element, height: 100)
+                }
+            }
+            .padding(24)
+        }
+
         /// Section headings: a group's title alone, with a line of help under it, and help alone over a section with no title.
         static var sectionHeaders: some View {
             List {

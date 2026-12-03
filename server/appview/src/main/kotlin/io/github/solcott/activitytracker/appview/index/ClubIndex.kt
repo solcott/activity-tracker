@@ -1,0 +1,388 @@
+@file:Suppress("TooManyFunctions") // One indexer per club collection, and the club rows they share.
+
+package io.github.solcott.activitytracker.appview.index
+
+import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubRoles
+import io.github.solcott.activitytracker.appview.db.ClubRules
+import io.github.solcott.activitytracker.appview.db.ClubSports
+import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.ConfigRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import java.text.Normalizer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.batchInsert
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.jdbc.upsert
+
+// Indexing of clubs (clubs/club-records) from their meta, members and club spaces, which the space syncer reads with the AppView's app
+// role (sync/ClubSpaces.kt). Records are untrusted: decoded with the shared models, held to the lexicons' limits, keyed by club DID. A
+// club's other writers (its members) are read only for their confirmation (ClubSpaces.syncWriters).
+
+/** The club spaces the AppView syncs, and which collections it indexes from each. */
+object ClubSpaceTypes {
+    /** The record each space's host publishes with its `org.atgrp.policy`: `publicRead` decides Public and member-list visibility. */
+    const val POLICY = "com.atproto.space.policy"
+
+    /** Every club space's key. */
+    const val SKEY = "self"
+
+    private val COLLECTIONS =
+        mapOf(
+            Nsid.ATGRP_META to setOf(Nsid.ATGRP_ABOUT, Nsid.ATGRP_CONFIG, POLICY),
+            Nsid.ATGRP_MEMBERS to setOf(Nsid.ATGRP_MEMBERSHIP, Nsid.ATGRP_ROLE, Nsid.ATGRP_RULE, POLICY),
+            Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE),
+        )
+
+    /** Whether [space] is a club space this AppView syncs. */
+    fun isClubSpace(space: SpaceUri): Boolean = space.type in COLLECTIONS && space.skey == SKEY
+
+    /** The collections indexed from [space]; empty for any other space. */
+    fun collections(space: SpaceUri): Set<String> = if (isClubSpace(space)) COLLECTIONS.getValue(space.type) else emptySet()
+
+    /** [club]'s three spaces. */
+    fun spacesOf(club: Did): List<SpaceUri> = COLLECTIONS.keys.map { SpaceUri.of(club, it, SKEY) }
+}
+
+/** The rkeys indexed from [space] for [collection]: what a backfill compares with its listing and deletes the rest of. */
+internal fun JdbcTransaction.clubRkeys(space: SpaceUri, collection: String): Set<String> {
+    val club = space.authority.value
+    return when (collection) {
+        Nsid.ATGRP_MEMBERSHIP ->
+            ClubMembers.select(ClubMembers.memberDid)
+                .where { (ClubMembers.clubDid eq club) and (ClubMembers.hasMembership eq true) }
+                .map { it[ClubMembers.memberDid] }
+                .toSet()
+        Nsid.ATGRP_ROLE -> ClubRoles.select(ClubRoles.rkey).where { ClubRoles.clubDid eq club }.map { it[ClubRoles.rkey] }.toSet()
+        Nsid.ATGRP_RULE -> ClubRules.select(ClubRules.rkey).where { ClubRules.clubDid eq club }.map { it[ClubRules.rkey] }.toSet()
+        // A singleton: deleting it when the listing lacks it only clears what it set.
+        else -> setOf(ClubSpaceTypes.SKEY)
+    }
+}
+
+/**
+ * Indexes [record], [collection]/[rkey] in [space]'s authority repo (the club's). Throws `IllegalArgumentException` or
+ * `SerializationException` for a record that doesn't decode or breaks a rule, which the caller skips.
+ */
+internal fun JdbcTransaction.upsertClubRecord(space: SpaceUri, collection: String, rkey: String, record: JsonObject, now: Long) {
+    val club = space.authority
+    ensureClub(club, now)
+    when (collection) {
+        Nsid.ATGRP_ABOUT -> {
+            require(rkey == ClubSpaceTypes.SKEY) { "about under $rkey" }
+            upsertAbout(club, AtJson.decodeFromJsonElement(AboutRecord.serializer(), record), now)
+        }
+        Nsid.ATGRP_CONFIG -> {
+            require(rkey == ClubSpaceTypes.SKEY) { "config under $rkey" }
+            val config = AtJson.decodeFromJsonElement(ConfigRecord.serializer(), record)
+            Clubs.update({ Clubs.did eq club.value }) {
+                it[joinPolicy] = config.joinPolicy.take(POLICY_CHARS)
+                it[updatedAt] = now
+            }
+        }
+        ClubSpaceTypes.POLICY -> {
+            val policy = record["policy"]?.jsonObject ?: throw IllegalArgumentException("policy record without a policy")
+            val public = AtJson.decodeFromJsonElement(SpacePolicy.serializer(), policy).publicRead == true
+            setPolicy(space, public, now)
+        }
+        Nsid.CLUB_PROFILE -> {
+            require(rkey == ClubSpaceTypes.SKEY) { "profile under $rkey" }
+            upsertProfile(club, AtJson.decodeFromJsonElement(ClubProfileRecord.serializer(), record), now)
+        }
+        Nsid.ATGRP_MEMBERSHIP -> upsertMembership(club, rkey, AtJson.decodeFromJsonElement(MembershipRecord.serializer(), record), now)
+        Nsid.ATGRP_ROLE -> upsertRole(club, rkey, AtJson.decodeFromJsonElement(RoleRecord.serializer(), record))
+        Nsid.ATGRP_RULE -> upsertRule(club, rkey, AtJson.decodeFromJsonElement(RuleRecord.serializer(), record))
+        else -> throw IllegalArgumentException("$collection isn't a club collection")
+    }
+}
+
+private fun JdbcTransaction.upsertAbout(club: Did, about: AboutRecord, now: Long) {
+    val avatar = about.avatar?.takeIf { it.mimeType in IMAGE_TYPES }
+    Clubs.update({ Clubs.did eq club.value }) {
+        it[displayName] = about.displayName.take(MAX_NAME_CHARS)
+        it[description] = about.description?.take(MAX_TEXT_CHARS)
+        it[avatarCid] = avatar?.ref?.link?.take(CID_CHARS)
+        it[avatarMime] = avatar?.mimeType
+        it[website] = about.website?.takeIf { url -> url.startsWith("https://") || url.startsWith("http://") }?.take(URL_CHARS)
+        it[updatedAt] = now
+    }
+    refreshSearchName(club)
+}
+
+/** The club's membership of [rkey], a DID: its roles, and the first half of a member. */
+private fun JdbcTransaction.upsertMembership(club: Did, rkey: String, membership: MembershipRecord, now: Long) {
+    require(rkey.startsWith("did:")) { "membership under $rkey" }
+    val member = Did(rkey)
+    val roles = membership.roles.take(MAX_ROLES).map { it.take(ROLE_CHARS) }
+    ClubMembers.insertIgnore {
+        it[clubDid] = club.value
+        it[memberDid] = member.value
+        it[updatedAt] = now
+    }
+    ClubMembers.update({ (ClubMembers.clubDid eq club.value) and (ClubMembers.memberDid eq member.value) }) {
+        it[ClubMembers.roles] = AtJson.encodeToString(ListSerializer(String.serializer()), roles)
+        it[hasMembership] = true
+        it[updatedAt] = now
+    }
+    markJoined(club, member, now)
+}
+
+private fun JdbcTransaction.upsertRole(club: Did, rkey: String, role: RoleRecord) {
+    val strings = ListSerializer(String.serializer())
+    ClubRoles.upsert {
+        it[clubDid] = club.value
+        it[ClubRoles.rkey] = rkey.take(ROLE_CHARS)
+        it[displayName] = role.displayName?.take(MAX_NAME_CHARS)
+        it[permissions] = role.permissions?.take(MAX_ROLES)?.let { list -> AtJson.encodeToString(strings, list) }
+        it[canAssign] = role.canAssign?.take(MAX_ROLES)?.let { list -> AtJson.encodeToString(strings, list) }
+        it[isDefault] = role.default == true
+    }
+}
+
+private fun JdbcTransaction.upsertRule(club: Did, rkey: String, rule: RuleRecord) {
+    ClubRules.upsert {
+        it[clubDid] = club.value
+        it[ClubRules.rkey] = rkey
+        it[title] = rule.title.take(MAX_NAME_CHARS)
+        it[body] = rule.text.take(MAX_TEXT_CHARS)
+        it[ord] = rule.order?.coerceAtLeast(0)
+    }
+}
+
+/** Removes what [collection]/[rkey] in [space] set, after it was deleted. */
+internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: String, rkey: String, now: Long) {
+    val club = space.authority.value
+    when (collection) {
+        Nsid.ATGRP_ABOUT -> {
+            Clubs.update({ Clubs.did eq club }) {
+                it[displayName] = null
+                it[description] = null
+                it[avatarCid] = null
+                it[avatarMime] = null
+                it[website] = null
+                it[updatedAt] = now
+            }
+            refreshSearchName(space.authority)
+        }
+        Nsid.ATGRP_CONFIG -> Clubs.update({ Clubs.did eq club }) { it[joinPolicy] = null }
+        ClubSpaceTypes.POLICY -> setPolicy(space, false, now)
+        Nsid.CLUB_PROFILE -> clearProfile(space.authority, now)
+        Nsid.ATGRP_MEMBERSHIP -> {
+            val member = ClubMembers.memberDid eq rkey
+            ClubMembers.update({ (ClubMembers.clubDid eq club) and member }) {
+                it[roles] = null
+                it[hasMembership] = false
+                it[joinedAt] = null
+                it[updatedAt] = now
+            }
+            ClubMembers.deleteWhere { (clubDid eq club) and member and (confirmed eq false) }
+        }
+        Nsid.ATGRP_ROLE -> ClubRoles.deleteWhere { (clubDid eq club) and (ClubRoles.rkey eq rkey) }
+        Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
+    }
+}
+
+/** Everything indexed from [space], after it was dropped. */
+internal fun JdbcTransaction.dropClubSpace(space: SpaceUri, now: Long) {
+    for (collection in ClubSpaceTypes.collections(space)) {
+        clubRkeys(space, collection).forEach { deleteClubRecord(space, collection, it, now) }
+    }
+    if (space.type == Nsid.ATGRP_MEMBERS) {
+        // Confirmations are read from members' repos, not the club's: they go with the space too.
+        ClubMembers.deleteWhere { clubDid eq space.authority.value }
+        Clubs.update({ Clubs.did eq space.authority.value }) { it[writersCursor] = null }
+    }
+}
+
+/**
+ * [member]'s `org.atgrp.confirmation` in [club]'s members space, as read at their repo revision [rev]: [present] or gone. A lone
+ * confirmation is kept but never counts.
+ */
+internal fun JdbcTransaction.setConfirmation(club: Did, member: Did, rev: String?, present: Boolean, now: Long) {
+    ensureClub(club, now)
+    val row = (ClubMembers.clubDid eq club.value) and (ClubMembers.memberDid eq member.value)
+    if (present) {
+        ClubMembers.insertIgnore {
+            it[clubDid] = club.value
+            it[memberDid] = member.value
+            it[updatedAt] = now
+        }
+    }
+    ClubMembers.update({ row }) {
+        it[confirmed] = present
+        it[confirmationRev] = rev?.take(REV_CHARS)
+        if (!present) it[joinedAt] = null
+        it[updatedAt] = now
+    }
+    if (present) markJoined(club, member, now) else ClubMembers.deleteWhere { row and (hasMembership eq false) }
+}
+
+/** The member revision [member]'s confirmation in [club] was last read at, or null if it never was. */
+internal fun JdbcTransaction.confirmationRev(club: Did, member: Did): String? =
+    ClubMembers.select(ClubMembers.confirmationRev)
+        .where { (ClubMembers.clubDid eq club.value) and (ClubMembers.memberDid eq member.value) }
+        .singleOrNull()
+        ?.get(ClubMembers.confirmationRev)
+
+/**
+ * Records how much of [club] the AppView reads now that [space] synced ([synced]) or was dropped: its members space makes it
+ * [ClubAccess.FULL], its meta alone [ClubAccess.LIMITED], neither [ClubAccess.UNAVAILABLE].
+ */
+internal fun JdbcTransaction.updateClubAccess(club: Did, space: SpaceUri, synced: Boolean, now: Long) {
+    ensureClub(club, now)
+    val current = Clubs.select(Clubs.access, Clubs.metaPublic).where { Clubs.did eq club.value }.single()
+    val access =
+        when {
+            space.type == Nsid.ATGRP_MEMBERS && synced -> ClubAccess.FULL
+            space.type == Nsid.ATGRP_MEMBERS -> if (current[Clubs.metaPublic]) ClubAccess.LIMITED else ClubAccess.UNAVAILABLE
+            space.type == Nsid.ATGRP_META && synced -> current[Clubs.access].takeIf { it == ClubAccess.FULL } ?: ClubAccess.LIMITED
+            space.type == Nsid.ATGRP_META -> ClubAccess.UNAVAILABLE
+            else -> current[Clubs.access]
+        }
+    Clubs.update({ Clubs.did eq club.value }) { it[Clubs.access] = access }
+}
+
+/** Every club row naming [did], when its account goes: the club itself if [did] is one, and [did]'s place in every club. */
+internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
+    ClubMembers.deleteWhere { memberDid eq did.value }
+    ClubMembers.deleteWhere { clubDid eq did.value }
+    ClubRoles.deleteWhere { clubDid eq did.value }
+    ClubRules.deleteWhere { clubDid eq did.value }
+    ClubSports.deleteWhere { clubDid eq did.value }
+    Clubs.deleteWhere { Clubs.did eq did.value }
+}
+
+/** A row for [club], made the first time anything of it is seen; its handle is filled in by discovery. */
+internal fun JdbcTransaction.ensureClub(club: Did, now: Long, handle: String? = null) {
+    Clubs.insertIgnore {
+        it[did] = club.value
+        it[Clubs.handle] = handle ?: INVALID_HANDLE
+        it[createdAt] = now
+        it[updatedAt] = now
+    }
+    if (handle != null) {
+        Clubs.update({ Clubs.did eq club.value }) { it[Clubs.handle] = handle.take(HANDLE_CHARS) }
+        refreshSearchName(club)
+    }
+}
+
+/** Lower case with accents taken off, as search compares names ([ClubSearchText]). */
+object ClubSearchText {
+    private val MARKS = Regex("\\p{M}+")
+
+    fun fold(text: String): String = MARKS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase()
+}
+
+private fun JdbcTransaction.refreshSearchName(club: Did) {
+    val row = Clubs.select(Clubs.displayName, Clubs.handle).where { Clubs.did eq club.value }.singleOrNull() ?: return
+    val text = listOfNotNull(row[Clubs.displayName], row[Clubs.handle].takeUnless { it == INVALID_HANDLE }).joinToString(" ")
+    Clubs.update({ Clubs.did eq club.value }) { it[searchName] = ClubSearchText.fold(text) }
+}
+
+private fun JdbcTransaction.setPolicy(space: SpaceUri, public: Boolean, now: Long) {
+    when (space.type) {
+        Nsid.ATGRP_META -> Clubs.update({ Clubs.did eq space.authority.value }) { it[metaPublic] = public }
+        Nsid.ATGRP_MEMBERS -> Clubs.update({ Clubs.did eq space.authority.value }) { it[membersPublic] = public }
+    }
+    Clubs.update({ Clubs.did eq space.authority.value }) { it[updatedAt] = now }
+}
+
+private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord, now: Long) {
+    val home = profile.homeLocation?.takeIf { validLat(it.lat) && validLng(it.lng) }
+    val area = profile.homeArea?.takeIf { validLat(it.minLat) && validLat(it.maxLat) && validLng(it.minLng) && validLng(it.maxLng) }
+    val cover = profile.cover?.takeIf { it.mimeType in IMAGE_TYPES }
+    Clubs.update({ Clubs.did eq club.value }) {
+        it[homeLat] = home?.lat
+        it[homeLng] = home?.lng
+        it[homeName] = home?.name?.take(MAX_NAME_CHARS)
+        it[areaMinLat] = area?.minLat
+        it[areaMinLng] = area?.minLng
+        it[areaMaxLat] = area?.maxLat
+        it[areaMaxLng] = area?.maxLng
+        it[coverCid] = cover?.ref?.link?.take(CID_CHARS)
+        it[coverMime] = cover?.mimeType
+        it[kind] = profile.kind?.take(POLICY_CHARS)
+        it[unlisted] = profile.unlisted == true
+        it[updatedAt] = now
+    }
+    ClubSports.deleteWhere { clubDid eq club.value }
+    val sports = profile.sports.map { it.take(SPORT_CHARS) }.distinct().take(ClubProfileRecord.MAX_SPORTS)
+    ClubSports.batchInsert(sports) {
+        this[ClubSports.clubDid] = club.value
+        this[ClubSports.sport] = it
+    }
+}
+
+private fun JdbcTransaction.clearProfile(club: Did, now: Long) {
+    Clubs.update({ Clubs.did eq club.value }) {
+        it[homeLat] = null
+        it[homeLng] = null
+        it[homeName] = null
+        it[areaMinLat] = null
+        it[areaMinLng] = null
+        it[areaMaxLat] = null
+        it[areaMaxLng] = null
+        it[coverCid] = null
+        it[coverMime] = null
+        it[kind] = null
+        it[unlisted] = false
+        it[updatedAt] = now
+    }
+    ClubSports.deleteWhere { clubDid eq club.value }
+}
+
+/** Dates [member]'s joining [club] the first time both halves are there. */
+private fun JdbcTransaction.markJoined(club: Did, member: Did, now: Long) {
+    ClubMembers.update(
+        {
+            (ClubMembers.clubDid eq club.value) and
+                (ClubMembers.memberDid eq member.value) and
+                (ClubMembers.hasMembership eq true) and
+                (ClubMembers.confirmed eq true) and
+                ClubMembers.joinedAt.isNull()
+        },
+    ) {
+        it[joinedAt] = now
+    }
+}
+
+private fun validLat(lat: Int) = lat in -MAX_LAT_E7..MAX_LAT_E7
+
+private fun validLng(lng: Int) = lng in -MAX_LNG_E7..MAX_LNG_E7
+
+/** The handle a club is served with until its own is resolved and verified. */
+internal const val INVALID_HANDLE = "handle.invalid"
+
+private val IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/webp")
+/** 64 graphemes, generously in chars. */
+private const val MAX_NAME_CHARS = 640
+/** 2000 graphemes. */
+private const val MAX_TEXT_CHARS = 20_000
+private const val CID_CHARS = 255
+private const val URL_CHARS = 2_000
+private const val HANDLE_CHARS = 255
+private const val POLICY_CHARS = 32
+private const val SPORT_CHARS = 64
+private const val ROLE_CHARS = 512
+private const val MAX_ROLES = 100
+private const val REV_CHARS = 32

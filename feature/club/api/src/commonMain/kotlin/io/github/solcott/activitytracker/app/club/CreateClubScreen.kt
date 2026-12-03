@@ -1,0 +1,269 @@
+package io.github.solcott.activitytracker.app.club
+
+import androidx.compose.runtime.Immutable
+import com.slack.circuit.runtime.CircuitUiState
+import com.slack.circuit.runtime.screen.Screen
+import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.MapCameraRequest
+import io.github.solcott.activitytracker.app.SegmentsMap
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.PlaceView
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.textfield.TextFieldState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.io.bytestring.ByteString
+
+/** Create club (clubs/club-hosting, clubs/club-page): a new club on the app's group host, its creator its owner. */
+@CircuitSerializable(SessionScope::class) data object CreateClubScreen : Screen
+
+/**
+ * Edit profile (clubs/club-page "Managing a club"): [club]'s (its DID) name, description, sports, home and photos, on Create club's strips
+ * with no handle or Access strip; the access choices stay in Manage club.
+ */
+@CircuitSerializable(SessionScope::class) data class EditClubProfileScreen(val club: String) : Screen
+
+/** How the Home strip finds the club's place (design D10): by name through the AppView, or a pin on the map with a typed name. */
+enum class HomeMode {
+    Search,
+    Pin,
+}
+
+@Immutable
+data class CreateClubState(
+    val name: TextFieldState,
+    /** The handle's own part, before [domain]; it follows the name until the athlete edits it. */
+    val handle: TextFieldState,
+    /** The host's handle suffix (`.clubs.example.com`); null while it's asked, or when no host answers, when the club can't be made. */
+    val domain: String?,
+    /** Whether the host was asked and didn't answer. */
+    val hostUnavailable: Boolean = false,
+    /** The host says another account has [fullHandle], as it answered while typing or when creating. */
+    val handleTaken: Boolean = false,
+    /** Chosen sport groups, in the app's order. */
+    val sports: ImmutableList<String> = persistentListOf(),
+    /** What the club says about itself; `about`, since Swift export drops a member named `description`. */
+    val about: TextFieldState,
+    /** The club's picture, a JPEG already made small ([CreateClubLimits.avatarPixels]); null for none. */
+    val avatar: ByteString? = null,
+    /** The header's cover photo, a JPEG already made small ([CreateClubLimits.coverPixels]); null for none. */
+    val cover: ByteString? = null,
+    /** The club's home, chosen from search or pinned; null for none, which is allowed. */
+    val home: PlaceView? = null,
+    val homeMode: HomeMode = HomeMode.Search,
+    /** The place search box. */
+    val placeQuery: TextFieldState,
+    /** What the place search found for [placeQuery]; empty before a search. */
+    val places: ImmutableList<PlaceView> = persistentListOf(),
+    val searchingPlaces: Boolean = false,
+    /** The AppView has no geocoder: only the pin is offered. */
+    val placeSearchUnavailable: Boolean = false,
+    /** The credit searched names need (`© OpenStreetMap contributors`); null before a search answers. */
+    val placeAttribution: String? = null,
+    /** Where the pin is: the map's centre, 1e-7 degrees; null until the map reports it. */
+    val pinLat: Int? = null,
+    val pinLng: Int? = null,
+    /** The pinned place's name, typed. */
+    val pinName: TextFieldState,
+    /** A [ClubVisibility] value; Public by default. */
+    val visibility: String = ClubVisibility.PUBLIC,
+    /** A [JoinPolicy] value; Approve requests by default. */
+    val joinPolicy: String = JoinPolicy.APPROVAL,
+    /** Whether anyone may see the members; Members only by default. */
+    val membersPublic: Boolean = false,
+    val creating: Boolean = false,
+    /** Why the last create failed; everything entered stays. */
+    val error: UiError? = null,
+    /** Edit profile ([EditClubProfileScreen]): no handle or Access strip, and Save in Create's place. */
+    val editing: Boolean = false,
+    /** Whether Edit profile has read the club's profile; its fields wait until it has. */
+    val loaded: Boolean = true,
+    /** The club's avatar and cover as saved, kept until removed or replaced, in Edit profile. */
+    val keptAvatar: Boolean = false,
+    val keptCover: Boolean = false,
+    val eventSink: (CreateClubEvent) -> Unit = {},
+) : CircuitUiState {
+    /** Every sport group a club may ride, in the app's order. */
+    val sportOptions: ImmutableList<String>
+        get() = SegmentSportGroup.all.toImmutableList()
+
+    fun isChosen(sport: String): Boolean = sport in sports
+
+    val nameValid: Boolean
+        get() = name.text.isNotBlank() && name.text.length <= AboutRecord.MAX_DISPLAY_NAME
+
+    /** Lowercase letters, digits and inner hyphens, 3 to 30 of them, as the host's handles take. */
+    val handleValid: Boolean
+        get() = CreateClubLimits.isHandle(handle.text)
+
+    /** The handle has text and it isn't one the host takes, or another club has it: its strip opens and says why. */
+    val handleWrong: Boolean
+        get() = handle.text.isNotEmpty() && (!handleValid || handleTaken)
+
+    /** Create is offered once there is a name, a sport and a valid handle no one has on a host that answered, and isn't already running. */
+    val canCreate: Boolean
+        get() = nameValid && handleValid && !handleTaken && sports.isNotEmpty() && domain != null && !creating
+
+    /** Edit profile saves once it has loaded, with a name and a sport, and isn't already saving. */
+    val canSave: Boolean
+        get() = loaded && nameValid && sports.isNotEmpty() && !creating
+
+    /** The form's one primary button is enabled: Create club, or Save in Edit profile. */
+    val canSubmit: Boolean
+        get() = if (editing) canSave else canCreate
+
+    /** Whether the club has an avatar: one picked, or the saved one kept. */
+    val hasAvatar: Boolean
+        get() = avatar != null || keptAvatar
+
+    /** Whether the club has a cover: one picked, or the saved one kept. */
+    val hasCover: Boolean
+        get() = cover != null || keptCover
+
+    /** The pin can become the home once the map has placed it and the place is named. */
+    val canUsePin: Boolean
+        get() = pinLat != null && pinLng != null && pinName.text.isNotBlank()
+
+    /** Where the pin's map opens: the home already chosen, else the middle of the US, the region place search covers. */
+    val pinCamera: MapCameraRequest
+        get() =
+            home?.let { MapCameraRequest(PIN_CAMERA, it.lat / E7, it.lng / E7, zoom = PLACE_ZOOM) }
+                ?: MapCameraRequest(PIN_CAMERA, US_LAT, US_LNG, zoom = US_ZOOM)
+
+    /** The pin's map draws no lines. */
+    val pinMap: SegmentsMap
+        get() = SegmentsMap.of(emptyList(), selected = null)
+
+    /** `lonepeak.clubs.example.com`, as the club's handle will read; null without a host. */
+    val fullHandle: String?
+        get() = domain?.let { "${handle.text}$it" }
+
+    private companion object {
+        const val PIN_CAMERA = 1
+        const val E7 = 1e7
+        const val US_LAT = 39.5
+        const val US_LNG = -98.35
+        const val US_ZOOM = 3.0
+        const val PLACE_ZOOM = 11.0
+    }
+}
+
+sealed interface CreateClubEvent {
+    data object Back : CreateClubEvent
+
+    data class ToggleSport(val sport: String) : CreateClubEvent
+
+    data class HomeModeChanged(val mode: HomeMode) : CreateClubEvent
+
+    /** Makes the [index]th search result the home. */
+    data class PlaceChosen(val index: Int) : CreateClubEvent
+
+    /** The map's centre moved to [lat], [lng] (1e-7 degrees). */
+    data class PinMoved(val lat: Int, val lng: Int) : CreateClubEvent
+
+    /** Makes the pin, with its typed name, the home. */
+    data object UsePin : CreateClubEvent
+
+    data object ClearHome : CreateClubEvent
+
+    data class VisibilityChanged(val visibility: String) : CreateClubEvent
+
+    data class JoinPolicyChanged(val joinPolicy: String) : CreateClubEvent
+
+    data class MembersPublicChanged(val public: Boolean) : CreateClubEvent
+
+    /** [jpeg] is already downscaled and compressed ([CreateClubLimits]). */
+    data class AvatarPicked(val jpeg: ByteString) : CreateClubEvent
+
+    data object RemoveAvatar : CreateClubEvent
+
+    /** [jpeg] is already downscaled and compressed ([CreateClubLimits]). */
+    data class CoverPicked(val jpeg: ByteString) : CreateClubEvent
+
+    data object RemoveCover : CreateClubEvent
+
+    data object Create : CreateClubEvent
+
+    data object DismissError : CreateClubEvent
+}
+
+/**
+ * How picked club photos are made small, the same on every platform, under the lexicon's 2 MB for each, and which handles the host takes.
+ */
+object CreateClubLimits {
+    /** An avatar shows small: a 512 px JPEG. */
+    val avatarPixels: Int
+        get() = 512
+
+    /** A cover fills the header's width: a 1600 px JPEG. */
+    val coverPixels: Int
+        get() = 1600
+
+    val quality: Int
+        get() = 80
+
+    /** A handle's own part the host takes: lowercase letters, digits and inner hyphens, 3 to 30 of them. */
+    fun isHandle(text: CharSequence): Boolean = CLUB_HANDLE.matches(text)
+}
+
+// Outside CreateClubLimits: a Regex property makes the object unstable to the Compose stability check.
+private val CLUB_HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
+
+/** What Create club's strips say (dev/shared-display-text). */
+object CreateClubTexts {
+    /** The Sports strip's summary: the chosen sports joined, or "Pick at least one". */
+    fun sports(state: CreateClubState): AppText =
+        AppText.joined(state.sports.map { ClubSearchTexts.sport(it) }) ?: AppText.named("create_club_sports_none")
+
+    /** The Home strip's summary: the place's name, or "None". */
+    fun home(state: CreateClubState): AppText = state.home?.name?.let(AppText::written) ?: AppText.named("create_club_home_none")
+
+    /** The Photos strip's summary: "Avatar and cover", "Avatar", "Cover" or "None". */
+    fun photos(state: CreateClubState): AppText =
+        AppText.named(
+            when {
+                state.hasAvatar && state.hasCover -> "create_club_photos_both"
+                state.hasAvatar -> "create_club_photos_avatar"
+                state.hasCover -> "create_club_photos_cover"
+                else -> "create_club_photos_none"
+            },
+        )
+
+    /** The Access strip's summary: "Public · Approve requests · Members only". */
+    fun access(state: CreateClubState): AppText =
+        AppText.named(
+            "create_club_access_summary",
+            visibility(state.visibility),
+            joinPolicy(state.joinPolicy),
+            members(state.membersPublic),
+        )
+
+    /** Public, Unlisted or Private. */
+    fun visibility(visibility: String): AppText = AppText.named("create_club_visibility_$visibility")
+
+    /** A visibility's one line of help. */
+    fun visibilityHelp(visibility: String): AppText = AppText.named("create_club_visibility_${visibility}_help")
+
+    /** Anyone can join, Approve requests or Invite only. */
+    fun joinPolicy(joinPolicy: String): AppText =
+        AppText.named(
+            when (joinPolicy) {
+                JoinPolicy.OPEN -> "club_join_open"
+                JoinPolicy.INVITE -> "club_join_invite"
+                else -> "club_join_approval"
+            },
+        )
+
+    /** Anyone or Members only. */
+    fun members(public: Boolean): AppText = AppText.named(if (public) "create_club_members_anyone" else "create_club_members_only")
+
+    /** The choices each Access row offers, in order. */
+    val visibilities: ImmutableList<String> = persistentListOf(ClubVisibility.PUBLIC, ClubVisibility.UNLISTED, ClubVisibility.PRIVATE)
+    val joinPolicies: ImmutableList<String> = persistentListOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL, JoinPolicy.INVITE)
+}

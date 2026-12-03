@@ -31,7 +31,7 @@ class TopLevelDestinationTest {
     @Test
     fun eachTabIsNamedOnceForBothShells() {
         assertEquals(
-            listOf(AppText.named("nav_feed"), AppText.named("nav_search"), AppText.named("nav_you")),
+            listOf(AppText.named("nav_feed"), AppText.named("nav_search"), AppText.named("nav_clubs"), AppText.named("nav_you")),
             TopLevelDestination.entries.map { it.title },
         )
     }

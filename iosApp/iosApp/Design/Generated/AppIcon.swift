@@ -57,6 +57,7 @@ enum AppIcon: CaseIterable {
     case comment
     case star
     case feed
+    case clubs
     case you
 
     /// The icon's SF Symbol.
@@ -116,6 +117,7 @@ enum AppIcon: CaseIterable {
         case .comment: "bubble.left"
         case .star: "star"
         case .feed: "house"
+        case .clubs: "person.3"
         case .you: "person"
         }
     }
@@ -129,6 +131,7 @@ enum AppIcon: CaseIterable {
         case .filter: "line.3.horizontal.decrease.circle.fill"
         case .star: "star.fill"
         case .feed: "house.fill"
+        case .clubs: "person.3.fill"
         case .you: "person.fill"
         default: symbol
         }

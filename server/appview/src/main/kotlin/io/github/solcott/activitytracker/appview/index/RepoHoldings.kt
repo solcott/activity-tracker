@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Blocks
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DiveSites
@@ -123,4 +124,9 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.GRAPH_FOLLOW_APPROVAL to byUri(FollowApprovals.uri),
         // The app's blocks come from interactions spaces, Bluesky's from the repo; their URIs' collections tell them apart.
         Nsid.BSKY_GRAPH_BLOCK to byUri(Blocks.uri, origin = Blocks.origin),
+        // Never stored: a known club stands for its declaration.
+        Nsid.ATGRP_DECLARATION to
+            { author, _ ->
+                if (Clubs.select(Clubs.did).where { Clubs.did eq author.value }.empty()) emptyMap() else mapOf("self" to null)
+            },
     )

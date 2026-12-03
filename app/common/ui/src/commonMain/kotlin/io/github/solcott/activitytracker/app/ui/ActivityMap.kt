@@ -56,7 +56,9 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
  * route in the accent colour, such as the stretch chosen for a new segment. [overlayTop] is the height of anything the caller draws over
  * the map's top edge, such as a segment's data credit: framing the route, first and on recenter, keeps it below that. With [cut] (a trim's
  * preview, feed/activity-trim) the route is what's cut, drawn dashed and muted, and [highlight] is what's kept, drawn in the route colour
- * over it. Previews and tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files, so its churn stays here.
+ * over it. With [area] the line outlines a place rather than a route (a club's home area): drawn dashed in ink, as a privacy zone's
+ * ring is, never the accent colour, which is for doing. Previews and tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in
+ * these map files, so its churn stays here.
  */
 @Composable
 @Suppress("CyclomaticComplexMethod") // The route, its markers, a highlight or a trim's cut, and how it moves.
@@ -71,10 +73,11 @@ fun ActivityMap(
     highlight: String? = null,
     overlayTop: Dp = 0.dp,
     cut: Boolean = false,
+    area: Boolean = false,
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut)
+        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area)
         return
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
@@ -86,7 +89,12 @@ fun ActivityMap(
         remember(map, highlight, cut) {
             highlight?.takeIf { cut }?.let { RouteMap.of(it) }?.let { RouteMarkers.of(it) } ?: RouteMarkers.of(map)
         }
-    val color = if (cut) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+    val color =
+        when {
+            area -> MaterialTheme.colorScheme.onSurface
+            cut -> MaterialTheme.colorScheme.outline
+            else -> MaterialTheme.colorScheme.primary
+        }
     val highlightColor = if (cut) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     val highlightData =
         remember(highlight) {
@@ -95,7 +103,7 @@ fun ActivityMap(
     val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
-            RouteLayers(route, markers, color, dashed = cut) {
+            RouteLayers(route, markers, color, dashed = cut || area) {
                 // MapLibre Compose can't replace a source's data, so a new stretch makes a new source and layer, in this place in the
                 // order.
                 key(highlightData) {

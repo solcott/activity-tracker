@@ -1,6 +1,13 @@
 package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubSearchScreen
+import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
+import io.github.solcott.activitytracker.app.club.CreateClubScreen
+import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -75,6 +82,14 @@ val linkSamples: Map<String, LinkSample> =
     listOf(
             LinkSample(FeedScreen, "/"),
             LinkSample(AthleteSearchScreen, "/search"),
+            LinkSample(ClubsHomeScreen, "/clubs"),
+            LinkSample(ClubSearchScreen, "/clubs/search"),
+            LinkSample(CreateClubScreen, "/clubs/new"),
+            LinkSample(ClubScreen("did:plc:club"), "/club/did:plc:club"),
+            LinkSample(ClubInvitePeopleScreen("did:plc:club"), "/club/did:plc:club/invite"),
+            LinkSample(ClubSettingsScreen("did:plc:club"), "/club/did:plc:club/settings"),
+            LinkSample(EditClubProfileScreen("did:plc:club"), "/club/did:plc:club/settings/profile"),
+            LinkSample(ClubScreen("lonepeak.clubs.test"), "/club/lonepeak.clubs.test"),
             LinkSample(ProfileScreen(BOB), "/profile/$BOB"),
             LinkSample(FollowListScreen(BOB, FollowListKind.Followers), "/profile/$BOB/followers"),
             LinkSample(ActivityDetailScreen(ACT, suggestOnOpen = true), "/profile/$BOB/activity/3kact", ActivityDetailScreen(ACT)),

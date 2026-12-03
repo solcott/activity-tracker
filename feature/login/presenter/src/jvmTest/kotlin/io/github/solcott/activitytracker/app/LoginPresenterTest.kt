@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.data.auth.PrivateData
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
 import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
 import io.github.solcott.activitytracker.data.auth.SignUpMethod
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
@@ -92,9 +94,14 @@ class LoginPresenterTest {
                 oauth = OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
             )
         manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
-        auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+        auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
         val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
-        return LoginPresenter(AuthCoordinator(auth, AuthBrowser { opened += it }, Logger), auth, recorder, SignUpHostChecker(http, oauth))
+        return LoginPresenter(
+            AuthCoordinator(auth, AuthBrowser { opened += it }, testClubSignIns(db, http, config), Logger),
+            auth,
+            recorder,
+            SignUpHostChecker(http, oauth),
+        )
     }
 
     /** Alice was signed in, and her refresh was refused. */

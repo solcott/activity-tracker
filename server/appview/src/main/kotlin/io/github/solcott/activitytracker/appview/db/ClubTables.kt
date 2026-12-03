@@ -1,0 +1,92 @@
+package io.github.solcott.activitytracker.appview.db
+
+import org.jetbrains.exposed.v1.core.Table
+
+// Clubs (clubs/club-records, V85): what the AppView reads of Atmosphere groups with its app role, from their meta, members and club
+// spaces (sync/ClubSpaces.kt, index/ClubIndex.kt) and their host's writer listing. Nothing here is written back.
+
+/** One row per club the AppView knows of. */
+object Clubs : Table("clubs") {
+    val did = varchar("did", 255)
+    val handle = varchar("handle", 255)
+    val displayName = text("display_name").nullable()
+    /** [displayName] and [handle] folded (lower case, no accents) for search ([ClubSearchText]). */
+    val searchName = text("search_name").nullable()
+    val description = text("description").nullable()
+    val avatarCid = varchar("avatar_cid", 255).nullable()
+    val avatarMime = varchar("avatar_mime", 64).nullable()
+    val website = text("website").nullable()
+    /** `org.atgrp.config` joinPolicy as written; null or unknown is served as invite. */
+    val joinPolicy = varchar("join_policy", 32).nullable()
+    /** Whether the meta space is `publicRead` (Public or Unlisted). */
+    val metaPublic = bool("meta_public").default(false)
+    /** Whether the members space is `publicRead` (members shown to anyone). */
+    val membersPublic = bool("members_public").default(false)
+    /** `club.profile` unlisted: left out of search though its meta is public. */
+    val unlisted = bool("unlisted").default(false)
+    val homeLat = integer("home_lat").nullable()
+    val homeLng = integer("home_lng").nullable()
+    val homeName = text("home_name").nullable()
+    val areaMinLat = integer("area_min_lat").nullable()
+    val areaMinLng = integer("area_min_lng").nullable()
+    val areaMaxLat = integer("area_max_lat").nullable()
+    val areaMaxLng = integer("area_max_lng").nullable()
+    val coverCid = varchar("cover_cid", 255).nullable()
+    val coverMime = varchar("cover_mime", 64).nullable()
+    val kind = varchar("kind", 32).nullable()
+    /** `ClubAccess`: full (the app role), limited (only a public meta) or unavailable. */
+    val access = varchar("access", 16).default("unavailable")
+    /** The members space's `listWriters` cursor: confirmations are read for writers after it. */
+    val writersCursor = varchar("writers_cursor", 64).nullable()
+    val createdAt = long("created_at")
+    val updatedAt = long("updated_at")
+    override val primaryKey = PrimaryKey(did)
+}
+
+/** A club's sports (`club.profile` sports, clamped), for the sport filter. */
+object ClubSports : Table("club_sports") {
+    val clubDid = varchar("club_did", 255)
+    val sport = varchar("sport", 64)
+    override val primaryKey = PrimaryKey(clubDid, sport)
+}
+
+/**
+ * Each athlete the club wrote an `org.atgrp.membership` for, or who wrote an `org.atgrp.confirmation` in its members space. A member counts
+ * only with both ([hasMembership] and [confirmed]); a lone confirmation is ignored.
+ */
+object ClubMembers : Table("club_members") {
+    val clubDid = varchar("club_did", 255)
+    val memberDid = varchar("member_did", 255)
+    /** The membership's role keys as a JSON array; null while there's no membership. */
+    val roles = text("roles").nullable()
+    val hasMembership = bool("has_membership").default(false)
+    val confirmed = bool("confirmed").default(false)
+    /** The member's repo revision the confirmation was last read at. */
+    val confirmationRev = varchar("confirmation_rev", 32).nullable()
+    /** When both first held, epoch millis; null until then. */
+    val joinedAt = long("joined_at").nullable()
+    val updatedAt = long("updated_at")
+    override val primaryKey = PrimaryKey(clubDid, memberDid)
+}
+
+/** A club's `org.atgrp.role` records. */
+object ClubRoles : Table("club_roles") {
+    val clubDid = varchar("club_did", 255)
+    val rkey = varchar("rkey", 512)
+    val displayName = text("display_name").nullable()
+    /** JSON arrays. */
+    val permissions = text("permissions").nullable()
+    val canAssign = text("can_assign").nullable()
+    val isDefault = bool("is_default").default(false)
+    override val primaryKey = PrimaryKey(clubDid, rkey)
+}
+
+/** A club's `org.atgrp.rule` records. */
+object ClubRules : Table("club_rules") {
+    val clubDid = varchar("club_did", 255)
+    val rkey = varchar("rkey", 512)
+    val title = text("title")
+    val body = text("body")
+    val ord = integer("ord").nullable()
+    override val primaryKey = PrimaryKey(clubDid, rkey)
+}

@@ -1,0 +1,914 @@
+@file:Suppress("TooManyFunctions") // Every club write: as the athlete, and as the club through its session.
+
+package io.github.solcott.activitytracker.data.clubs
+
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.AtprotoConfig
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
+import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.atproto.space.SpaceRead
+import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.db.KeyValueEntity
+import io.github.solcott.activitytracker.data.di.SessionClients
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.outcomeFlow
+import io.github.solcott.activitytracker.data.outcomeOf
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.NoParams
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.GetProfile
+import io.github.solcott.activitytracker.lexicon.app.NotifyClub
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
+import io.github.solcott.activitytracker.lexicon.atgrp.CancelJoinRequest
+import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
+import io.github.solcott.activitytracker.lexicon.atgrp.ConfigRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.ConfirmationRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.DeleteGroup
+import io.github.solcott.activitytracker.lexicon.atgrp.DenyJoinRequest
+import io.github.solcott.activitytracker.lexicon.atgrp.InviteRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinRequest
+import io.github.solcott.activitytracker.lexicon.atgrp.LeaveGroup
+import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.ProvisionGroup
+import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
+import io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy as GroupPolicy
+import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
+import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth
+import io.github.solcott.activitytracker.lexicon.atproto.Space
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
+import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.toE7
+import io.github.solcott.dataresult.Outcome
+import io.github.solcott.uistate.Page
+import io.github.solcott.uistate.pageOf
+import io.ktor.client.HttpClient
+import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+
+/** A rule to write in its place: under [rkey], or a new one when null. */
+data class ClubRuleWrite(val rkey: String?, val rule: RuleRecord)
+
+/** What a new club starts as (clubs/club-hosting, design D3). */
+@Suppress("ArrayInDataClass") // A draft is built once and handed over, never compared.
+data class ClubDraft(
+    /** The full handle, such as `lonepeak.clubs.example.com`. */
+    val handle: String,
+    val about: AboutRecord,
+    /** A [JoinPolicy] value: the club is created with approval, and takes this once the AppView is admitted (design D2). */
+    val joinPolicy: String,
+    /** Whether the club's meta is public (Public or Unlisted); [ClubProfileRecord.unlisted] tells the two apart. */
+    val metaPublic: Boolean,
+    /** Whether the club shows its members to anyone. */
+    val membersPublic: Boolean,
+    val profile: ClubProfileRecord,
+    /** The club's picture as a JPEG, uploaded as the club; null for none. */
+    val avatar: ByteArray? = null,
+    /** The header's cover photo as a JPEG, uploaded as the club; null for none. */
+    val cover: ByteArray? = null,
+)
+
+/** A club's about and profile as the club holds them, for editing; [profile] is null for a club with none. */
+data class ClubProfileEdit(val about: AboutRecord, val profile: ClubProfileRecord?)
+
+/** The host refused [handle] for a new club: another account has it, or a group kept it as its address. Nothing was made. */
+class ClubHandleTakenException(val handle: String) : Exception("$handle is taken")
+
+/** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */
+class ClubHostClosedException : Exception("The club host creates clubs only for people it has admitted")
+
+/**
+ * The athlete's club writes (clubs/club-hosting, clubs/club-membership, clubs/club-invites), never through the AppView:
+ * - as themselves, through their own PDS: their invite inbox ([ensureInbox]), their half of a membership ([confirm], [unconfirm]), and
+ *   asking the club's host to join ([requestJoin]), with service auth for the host;
+ * - as the club, through its session ([GroupSessions]): about, config, profile, roles, rules, memberships, join requests and invites.
+ *
+ * Creating a club ([create]) is resumable: the club made by `provisionGroup` is remembered for the account until every step after it is
+ * done, each step can be run again, so a retry finishes the same club rather than starting a second one.
+ */
+@SingleIn(SessionScope::class)
+@Inject
+@Suppress("LongParameterList") // The account, its club sessions, OAuth and identity for the host, and local state.
+class ClubRepository(
+    private val clients: SessionClients,
+    private val sessions: GroupSessions,
+    private val oauth: OAuthClient,
+    private val identity: IdentityResolver,
+    private val http: HttpClient,
+    private val db: AppDatabase,
+    private val clock: Clock,
+    private val config: AtprotoConfig,
+) {
+    /** The signed-in athlete. */
+    val athlete: Did
+        get() = clients.did
+
+    private val marks = ClubMarks(db, clients.did)
+
+    /** Whether this session predates clubs and must sign in again to join, accept, invite or create (spaces/client-protocol). */
+    val needsSignIn: Boolean
+        get() = !clients.hasClubScopes
+
+    /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
+    fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow {
+        clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
+    }
+
+    /** [club] (a DID or handle) as the athlete may see it. A club the AppView can't read loads as unavailable, not as a failure. */
+    fun clubOutcome(club: String): Flow<Outcome<ClubView>> = outcomeFlow { club(club) }
+
+    /**
+     * [club] (a DID or handle) as the athlete may see it, once. A club the AppView has never heard of (one on another host, opened by a
+     * link) is named to it with `notifyClub` and asked for once more (design D4); one it still can't read comes back unavailable. A name
+     * that isn't an account stays `ClubNotFound`.
+     */
+    suspend fun club(club: String): ClubView = getClubOrNull(club) ?: introduce(club)
+
+    /** Names [club] to the AppView and asks again; a name that isn't an account keeps the AppView's `ClubNotFound`. */
+    private suspend fun introduce(club: String): ClubView {
+        val named = runSuspendCatching { identity.resolve(club) }.getOrNull() ?: return getClub(club)
+        runSuspendCatching { notifyAppView(named.did) }
+        return getClubOrNull(named.did.value) ?: unavailableClub(named.did, named.handle)
+    }
+
+    private suspend fun getClub(club: String): ClubView = clients.appView.query(GetClub.method, GetClub.Params(club)).club
+
+    private suspend fun getClubOrNull(club: String): ClubView? =
+        try {
+            getClub(club)
+        } catch (e: XrpcException) {
+            if (e.error != GetClub.NOT_FOUND) throw e
+            null
+        }
+
+    /**
+     * The first [limit] of [club]'s confirmed members, owners and admins first; none when the club doesn't show its members to the athlete
+     * (clubs/club-membership).
+     */
+    suspend fun members(club: Did, limit: Int, actors: List<Did>? = null): List<ClubMemberView> =
+        try {
+            clients.appView.query(GetMembers.method, GetMembers.Params(club, limit, actors = actors)).members
+        } catch (e: XrpcException) {
+            if (e.error != NOT_ALLOWED) throw e
+            emptyList()
+        }
+
+    /** The athlete's pending invite from [club], or null ([invites]). */
+    suspend fun inviteFrom(club: Did): ClubInvite? = invites().firstOrNull { it.club.did == club }
+
+    /**
+     * Whether the athlete asked to join [club] and hasn't heard back. The host gives a requester no read of their own request, so this
+     * account remembers it from [requestJoin] until it's cancelled, admitted or the athlete leaves; a denied request stays Requested until
+     * they cancel it (clubs/club-membership).
+     */
+    suspend fun hasRequested(club: Did): Boolean = club.value in marks.requests()
+
+    /**
+     * The clubs the athlete asked to join and isn't in yet, for the Clubs tab's Pending rows. A club that admitted them, or that the
+     * AppView no longer serves them, is forgotten.
+     */
+    suspend fun requestedClubs(): List<ClubViewBasic> {
+        val asked = marks.requests()
+        if (asked.isEmpty()) return emptyList()
+        val views =
+            asked.toList().chunked(GetClubViews.MAX_CLUBS).flatMap { dids ->
+                clients.appView.query(GetClubViews.method, GetClubViews.Params(dids.map(::Did))).clubs
+            }
+        val waiting = views.filter { it.viewer?.member != true }
+        val kept = waiting.mapTo(HashSet()) { it.did.value }
+        if (kept != asked) marks.saveRequests(kept)
+        return waiting.sortedBy { asked.indexOf(it.did.value) }
+    }
+
+    /** Up to [NEARBY] public clubs nearest [point] (clubs/club-search), for the Clubs tab's Near you. */
+    suspend fun nearby(point: GeoPoint): List<ClubViewBasic> {
+        val near = SearchClubs.Params(lat = point.lat.toE7(), lng = point.lng.toE7(), limit = NEARBY)
+        return clients.appView.query(SearchClubs.method, near).clubs
+    }
+
+    /**
+     * A page of public, listed clubs (clubs/club-search) matching [query] (a name or handle; blank for any), in [sport] when given, and
+     * nearest [near] first when given.
+     */
+    suspend fun searchPage(query: String, sport: String?, near: GeoPoint?, cursor: String?): Outcome<Page<ClubViewBasic, Unit>> =
+        outcomeOf {
+            val params =
+                SearchClubs.Params(
+                    q = query.trim().take(SearchClubs.MAX_QUERY_LENGTH).ifEmpty { null },
+                    sports = sport?.let(::listOf),
+                    lat = near?.lat?.toE7(),
+                    lng = near?.lng?.toE7(),
+                    cursor = cursor,
+                )
+            clients.appView.query(SearchClubs.method, params).let { pageOf(it.clubs, it.cursor) }
+        }
+
+    /** The athlete's pending invites, newest first ([invites]). */
+    fun invitesOutcome(): Flow<Outcome<List<ClubInvite>>> = outcomeFlow { invites() }
+
+    /** The athlete's pending and declined invites, newest first, as the Inbox lists them ([inbox]). */
+    fun inboxOutcome(): Flow<Outcome<ClubInvites>> = outcomeFlow { inbox() }
+
+    /** The athlete's pending invites, newest first: those in [inbox] they haven't declined. */
+    suspend fun invites(): List<ClubInvite> = inbox().pending
+
+    /**
+     * The invites in the athlete's inbox (clubs/club-invites): each writer's `org.atgrp.invite`s, leaving out lapsed ones, accepted ones
+     * and those from clubs the AppView doesn't serve them (blocked, or gone), split into pending and declined. An inbox that doesn't exist
+     * yet is made, so the first visit to Clubs or the Inbox leaves one for clubs to write to, and has no invites.
+     */
+    suspend fun inbox(): ClubInvites {
+        val inbox = spaceOf(clients.did, Nsid.ATGRP_INBOX)
+        val now = clock.now()
+        val hidden = marks.acceptedInvites()
+        val declined = marks.declinedInvites()
+        val pending =
+            inboxWriters(inbox).flatMap { club ->
+                val records =
+                    (clients.spaces.listAllRecords(inbox, club, Nsid.ATGRP_INVITE, INVITE_PAGE) as? SpaceRead.Found)?.value.orEmpty()
+                records.mapNotNull { record ->
+                    val invite = record.value?.let { AtJson.decodeOrNull(InviteRecord.serializer(), it) }
+                    val uri = inbox.record(club, Nsid.ATGRP_INVITE, record.rkey).value
+                    invite
+                        ?.takeIf { it.expiresAt?.let { expiry -> expiry > now } ?: true }
+                        ?.takeIf { uri !in hidden }
+                        ?.let { Pending(club, record.rkey, uri, it) }
+                }
+            }
+        val clubs =
+            pending
+                .map { it.club }
+                .distinct()
+                .chunked(GetClubViews.MAX_CLUBS)
+                .flatMap { dids -> clients.appView.query(GetClubViews.method, GetClubViews.Params(dids)).clubs }
+                .associateBy { it.did }
+        val invites =
+            pending
+                .sortedByDescending { it.invite.createdAt }
+                .mapNotNull { p -> clubs[p.club]?.let { ClubInvite(it, p.uri, p.rkey, p.invite.message, p.invite.expiresAt) } }
+        val (wasDeclined, waiting) = invites.partition { it.uri in declined }
+        return ClubInvites(pending = waiting, declined = wasDeclined)
+    }
+
+    /** The clubs that wrote to the athlete's [inbox]; none when it can't be read, and none after making it when it doesn't exist yet. */
+    private suspend fun inboxWriters(inbox: SpaceUri): List<Did> =
+        when (val read = clients.spaces.listWriters(inbox)) {
+            is SpaceRead.Found -> read.value.filterIsInstance<SpaceUpdate.RepoWrite>().map { it.repo }.distinct() - clients.did
+            SpaceRead.NotFound -> {
+                ensureInbox()
+                emptyList()
+            }
+            SpaceRead.NoAccess -> emptyList()
+        }
+
+    /** An invite read from the inbox, before its club's view is known. */
+    private class Pending(val club: Did, val rkey: String, val uri: String, val invite: InviteRecord)
+
+    /**
+     * Accepts [invite] (clubs/club-invites): joins with it, which admits under any join policy ([requestJoin] writes the confirmation), and
+     * hides it from the invites list once answered. A host that only takes it as a request leaves the athlete requested ([hasRequested]),
+     * which the club page then shows in place of the invite, so it isn't offered again. Throws when the club refuses it (revoked, lapsed),
+     * leaving it listed. Returns the host's answer.
+     */
+    suspend fun acceptInvite(invite: ClubInvite): String {
+        val status = requestJoin(invite.club.did, invite = invite.uri).status
+        if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) marks.acceptInvite(invite.uri)
+        return status
+    }
+
+    /**
+     * Declines [invite]: moves it to this account's declined invites, which the Inbox folds away and can still accept. The athlete can't
+     * delete a club's record from their inbox with the participation scope, so it stays there, unanswered, until it lapses or the club
+     * revokes it.
+     */
+    suspend fun declineInvite(invite: ClubInvite) = marks.declineInvite(invite.uri)
+
+    /** The signed-in athlete's own `org.atgrp.inbox`, writable by anyone and readable by them, made once (clubs/club-invites). */
+    suspend fun ensureInbox(): SpaceUri = clients.spaces.createSpace(Nsid.ATGRP_INBOX, SELF, SpacePolicy.Member(publicWrite = true)).uri
+
+    /**
+     * The handle suffix new clubs take on the app's group host (such as `.clubs.example.com`), from its `describeServer`; null when no host
+     * is configured or it doesn't answer, when Create club can't make one.
+     */
+    suspend fun clubHandleDomain(): String? {
+        val host = config.groupHostUrl ?: return null
+        return runSuspendCatching { XrpcClient(http, host).query(DescribeServer.method, NoParams).availableUserDomains.firstOrNull() }
+            .getOrNull()
+            ?.let { if (it.startsWith('.')) it else ".$it" }
+    }
+
+    /**
+     * Whether [handle] (`lonepeak.clubs.example.com`) is free for a new club on the app's group host, from its `checkAddress`; null when no
+     * host is configured, or it can't say (another host's release, no answer), when only creating tells.
+     */
+    suspend fun clubHandleAvailable(handle: String): Boolean? {
+        val host = config.groupHostUrl ?: return null
+        return runSuspendCatching { XrpcClient(http, host).query(CheckAddress.method, CheckAddress.Params(handle)).available }.getOrNull()
+    }
+
+    /**
+     * Creates [draft] on the app's group host ([create]); throws when none is configured, and [ClubHandleTakenException] when its handle is
+     * taken.
+     */
+    suspend fun create(draft: ClubDraft): Did = create(checkNotNull(config.groupHostUrl) { "No group host is configured" }, draft)
+
+    /** Places matching [query] in the AppView's region (design D10); throws with `PlaceSearchUnavailable` when it has no geocoder. */
+    suspend fun searchPlaces(query: String): SearchPlaces.Output =
+        clients.appView.query(SearchPlaces.method, SearchPlaces.Params(query.trim().take(SearchPlaces.MAX_QUERY_LENGTH)))
+
+    /**
+     * Creates a club at [hostUrl] (design D2): provisions it with this app's session, writes the owner tier, its club space and profile,
+     * has the AppView admitted as reader, then takes [ClubDraft.joinPolicy] and confirms the creator's membership. Returns the club's DID.
+     */
+    suspend fun create(hostUrl: String, draft: ClubDraft): Did {
+        val club = pendingCreate(draft.handle) ?: provision(hostUrl, draft)
+        writeRoles(club)
+        createClubSpace(club, draft)
+        // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
+        val avatar = draft.avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
+        val cover = draft.cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        val profile = draft.profile.copy(cover = cover ?: draft.profile.cover)
+        putAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, SELF, ClubProfileRecord.serializer(), profile)
+        if (draft.membersPublic) setMembersPublic(club, true)
+        admitAppView(club)
+        if (draft.joinPolicy != JoinPolicy.APPROVAL) setConfig(club, ConfigRecord(draft.joinPolicy))
+        confirm(club)
+        db.keyValue().delete(pendingKey(draft.handle))
+        return club
+    }
+
+    /** Asks [club]'s host to let the athlete in (with [invite] from their inbox, under any policy), and confirms at once if admitted. */
+    suspend fun requestJoin(club: Did, invite: String? = null, message: String? = null): RequestJoin.Output {
+        val answer = asMember(club) { it.procedure(RequestJoin.method, RequestJoin.Input(club, invite, message)) }
+        if (answer.status == RequestJoin.Status.ADMITTED) confirm(club)
+        marks.setRequested(club, answer.status == RequestJoin.Status.PENDING)
+        notifyAppView(club)
+        return answer
+    }
+
+    /** Withdraws the athlete's request to join [club]. One the host no longer holds (denied, or admitted meanwhile) counts as withdrawn. */
+    suspend fun cancelJoinRequest(club: Did) {
+        try {
+            asMember(club) { it.procedure(CancelJoinRequest.method, CancelJoinRequest.Input(club)) }
+        } catch (e: XrpcException) {
+            if (e.status != NOT_FOUND && !e.error.endsWith("NotFound")) throw e
+        }
+        marks.setRequested(club, false)
+    }
+
+    /** Leaves [club]: the host deletes the membership, and the athlete's confirmation goes too (clubs/club-membership). */
+    suspend fun leave(club: Did) {
+        asMember(club) { it.procedure(LeaveGroup.method, LeaveGroup.Input(club)) }
+        unconfirm(club)
+        sessions.drop(club)
+        marks.setRequested(club, false)
+    }
+
+    /**
+     * Deletes [club] at its host, for an owner (task 6.10): its account, repo and spaces go, and the host refuses anyone without
+     * `group.configure`. Then this device forgets its session as the club, the invites it sent and any request, and the athlete's own
+     * confirmation, best effort, since the members space it named is gone.
+     */
+    suspend fun delete(club: Did) {
+        asMember(club) { it.procedure(DeleteGroup.method, DeleteGroup.Input(club)) }
+        sessions.drop(club, revoke = false)
+        db.keyValue().delete(sentKey(club))
+        marks.setRequested(club, false)
+        runSuspendCatching { unconfirm(club) }
+    }
+
+    /** The athlete's half of a membership in [club]: their `org.atgrp.confirmation` in its members space. */
+    suspend fun confirm(club: Did) {
+        val record = AtJson.encodeToJsonElement(ConfirmationRecord.serializer(), ConfirmationRecord(clock.now()))
+        clients.spaces.putRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF, record)
+        notifyAppView(club)
+    }
+
+    suspend fun unconfirm(club: Did) = clients.spaces.deleteRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF)
+
+    // As the club.
+
+    suspend fun setAbout(club: Did, about: AboutRecord) =
+        putAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, SELF, AboutRecord.serializer(), about)
+
+    suspend fun setConfig(club: Did, config: ConfigRecord) =
+        putAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_CONFIG, SELF, ConfigRecord.serializer(), config)
+
+    suspend fun setProfile(club: Did, profile: ClubProfileRecord) =
+        putAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, SELF, ClubProfileRecord.serializer(), profile)
+
+    suspend fun setRole(club: Did, key: String, role: RoleRecord) =
+        putAsClub(club, spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_ROLE, key, RoleRecord.serializer(), role)
+
+    /** Writes [rule] under [rkey], a new TID by default. Returns its rkey. */
+    suspend fun putRule(club: Did, rule: RuleRecord, rkey: String = Tid.next(clock)): String {
+        putAsClub(club, spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_RULE, rkey, RuleRecord.serializer(), rule)
+        return rkey
+    }
+
+    suspend fun deleteRule(club: Did, rkey: String) = deleteAsClub(club, spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_RULE, rkey)
+
+    /**
+     * Gives [member] [roles] (always with `member`): admits someone waiting, or changes a member's roles, within the caller's `canAssign`.
+     */
+    suspend fun setMembership(club: Did, member: Did, roles: List<String>) {
+        val all = (roles + ClubRole.MEMBER).distinct()
+        putAsClub(
+            club,
+            spaceOf(club, Nsid.ATGRP_MEMBERS),
+            Nsid.ATGRP_MEMBERSHIP,
+            member.value,
+            MembershipRecord.serializer(),
+            MembershipRecord(all, clock.now()),
+        )
+    }
+
+    /** Puts [member] out of [club] by deleting their membership. */
+    suspend fun removeMember(club: Did, member: Did) =
+        deleteAsClub(club, spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_MEMBERSHIP, member.value)
+
+    /** Every pending join request, read live from the host: the AppView never stores them. */
+    suspend fun joinRequests(club: Did): List<JoinRequest> =
+        sessions.call(club) { client ->
+            buildList {
+                var cursor: String? = null
+                do {
+                    val page = client.query(ListJoinRequests.method, ListJoinRequests.Params(ListJoinRequests.MAX_LIMIT, cursor))
+                    addAll(page.requests)
+                    cursor = page.cursor?.takeIf { page.requests.isNotEmpty() }
+                } while (cursor != null)
+            }
+        }
+
+    suspend fun denyJoinRequest(club: Did, member: Did) {
+        sessions.call(club) { it.procedure(DenyJoinRequest.method, DenyJoinRequest.Input(member)) }
+    }
+
+    /**
+     * Invites [invitee] into [club]: an `org.atgrp.invite` written as the club into their inbox, with [message] cut to the record's
+     * [InviteRecord.MAX_MESSAGE_GRAPHEMES]. Returns its URI for revoking. Their inbox is looked for first: the club's host stores the
+     * invite and answers 200 even when the invitee's PDS has no inbox to take it, so without the check an invite to someone who never
+     * opened Clubs would look sent and never arrive.
+     */
+    suspend fun invite(club: Did, invitee: Did, message: String? = null): String {
+        val rkey = Tid.next(clock)
+        val inbox = spaceOf(invitee, Nsid.ATGRP_INBOX)
+        if (clients.spaces.exists(inbox) is SpaceRead.NotFound) throw ClubInboxMissingException(invitee)
+        val text = message?.trim()?.let { ActivityRecord.clampText(it, InviteRecord.MAX_MESSAGE_GRAPHEMES) }?.ifEmpty { null }
+        val record = InviteRecord(clock.now(), message = text)
+        try {
+            putAsClub(club, inbox, Nsid.ATGRP_INVITE, rkey, InviteRecord.serializer(), record)
+        } catch (e: XrpcException) {
+            // A host that does check the inbox says so here.
+            throw if (e.error == SpaceErrors.SPACE_NOT_FOUND) ClubInboxMissingException(invitee) else e
+        }
+        return inbox.record(club, Nsid.ATGRP_INVITE, rkey).value
+    }
+
+    /**
+     * Invites [invitee] into [club] ([invite]) and remembers it on this account for [sentInvites]. Throws [ClubInboxMissingException] when
+     * they have no inbox yet.
+     */
+    suspend fun invite(club: Did, invitee: ProfileViewBasic, message: String?): SentClubInvite {
+        val uri = invite(club, invitee.did, message)
+        val sent = SentClubInvite(invitee, uri.substringAfterLast('/'), clock.now())
+        saveSent(club, sentInvites(club).filterNot { it.invitee.did == invitee.did } + sent)
+        return sent
+    }
+
+    /** The invites this account sent as [club] and hasn't revoked, newest first. */
+    suspend fun sentInvites(club: Did): List<SentClubInvite> =
+        db.keyValue().get(sentKey(club))?.let { AtJson.decodeOrNull(SENT_INVITES, it) }.orEmpty().sortedByDescending { it.sentAt }
+
+    /** Revokes [sent]: deletes it from the invitee's inbox, so it admits no one, and forgets it. One already gone counts as revoked. */
+    suspend fun revokeInvite(club: Did, sent: SentClubInvite) {
+        try {
+            revokeInvite(club, sent.invitee.did, sent.rkey)
+        } catch (e: XrpcException) {
+            if (e.error != SpaceErrors.SPACE_NOT_FOUND && e.status != NOT_FOUND) throw e
+        }
+        saveSent(club, sentInvites(club).filterNot { it.rkey == sent.rkey })
+    }
+
+    suspend fun revokeInvite(club: Did, invitee: Did, rkey: String) =
+        deleteAsClub(club, spaceOf(invitee, Nsid.ATGRP_INBOX), Nsid.ATGRP_INVITE, rkey)
+
+    private suspend fun saveSent(club: Did, sent: List<SentClubInvite>) {
+        db.keyValue().put(KeyValueEntity(sentKey(club), AtJson.encodeToString(SENT_INVITES, sent.takeLast(MAX_SENT_INVITES))))
+    }
+
+    private fun sentKey(club: Did) = "club_invites_sent.${clients.did.value}.${club.value}"
+
+    /** Whether this account holds a session as [club], so it can write as the club (invite, manage). */
+    suspend fun canActAs(club: Did): Boolean = sessions.has(club)
+
+    /**
+     * Drops this device's session as [club] once the athlete no longer holds a role that acts as it (clubs/club-hosting "Stepping down ends
+     * acting as the club"): another owner's change, or stepping down elsewhere. The host already limits the session to their roles and ends
+     * their app passwords and group tokens. [roles], as the AppView serves them, only says when to ask: it may lag a new role, so the
+     * session goes only when the host itself refuses it what every role acting as the club may do, and is revoked there too.
+     */
+    suspend fun dropSessionIfSteppedDown(club: Did, roles: List<String>) {
+        if (roles.any { it in ClubRole.MANAGERS } || !sessions.has(club)) return
+        // Refused, the session is dropped and revoked as the call fails ([GroupSessions.call]).
+        runSuspendCatching { sessions.call(club) { it.query(ListJoinRequests.method, ListJoinRequests.Params(1, null)) } }
+    }
+
+    // Managing a club (clubs/club-page "Managing a club").
+
+    /** [club]'s pending join requests ([joinRequests]), oldest first, each with who asked; one the AppView can't name shows their DID. */
+    suspend fun joinRequestViews(club: Did): List<ClubJoinRequest> {
+        val appView = Did(clients.managingApp().substringBefore('#'))
+        return joinRequests(club)
+            .filter { it.member != appView }
+            .sortedBy { it.createdAt }
+            .map { request ->
+                val profile = runSuspendCatching {
+                    clients.appView.query(GetProfile.method, GetProfile.Params(request.member.value))
+                }
+                    .getOrNull()
+                val basic =
+                    profile?.let { ProfileViewBasic(it.did, it.handle, it.displayName, it.avatar) }
+                        ?: ProfileViewBasic(request.member, Handle(request.member.value))
+                ClubJoinRequest(basic, request.message, request.createdAt)
+            }
+    }
+
+    /** Admits [member], who asked to join, as a plain member. */
+    suspend fun approve(club: Did, member: Did) = setMembership(club, member, emptyList())
+
+    /** Saves the club's name and description in its `org.atgrp.about`, keeping its avatar and website. */
+    suspend fun saveAbout(club: Did, current: ClubView, name: String, description: String) {
+        val about =
+            AboutRecord(
+                displayName = name.trim(),
+                description = description.trim().ifEmpty { null },
+                website = current.website,
+            )
+        setAbout(club, about)
+        notifyAppView(club)
+    }
+
+    /**
+     * The club's about and profile as the club holds them (clubs/club-page "Managing a club"), read through its session, for editing in
+     * place: what a view serves leaves out the photos' blobs and the exact home. A club with no profile record comes back without one.
+     */
+    suspend fun editableProfile(club: Did): ClubProfileEdit {
+        val about = getAsClub(club, spaceOf(club, Nsid.ATGRP_META), Nsid.ATGRP_ABOUT, AboutRecord.serializer())
+        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        return ClubProfileEdit(about ?: AboutRecord(club.value), profile)
+    }
+
+    /**
+     * Saves an edited [about] and [profile] (clubs/club-page "Managing a club"). A new [avatar] or [cover] (JPEG) is uploaded as the club
+     * and replaces the one the record names; null keeps what [about] and [profile] already name.
+     */
+    suspend fun saveProfile(club: Did, about: AboutRecord, profile: ClubProfileRecord, avatar: ByteArray?, cover: ByteArray?) {
+        val avatarBlob = avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        val coverBlob = cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        setAbout(club, if (avatarBlob != null) about.copy(avatar = avatarBlob) else about)
+        setProfile(club, if (coverBlob != null) profile.copy(cover = coverBlob) else profile)
+        notifyAppView(club)
+    }
+
+    /**
+     * Takes [visibility] (a [ClubVisibility] value; design D7): Public and Unlisted have `meta` and the club space read by anyone, Private
+     * by the club's roles only, and the profile's `unlisted` tells Public from Unlisted. Each space keeps its other grants.
+     */
+    suspend fun saveVisibility(club: Did, visibility: String) {
+        val public = visibility != ClubVisibility.PRIVATE
+        setPublicRead(club, spaceOf(club, Nsid.ATGRP_META), public)
+        setPublicRead(club, spaceOf(club, Nsid.SPACE_CLUB), public)
+        val profile = getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())
+        if (profile != null) setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }))
+        notifyAppView(club)
+    }
+
+    /** Takes [policy] (open, approval or invite) as the club's join policy. */
+    suspend fun saveJoinPolicy(club: Did, policy: String) {
+        setConfig(club, ConfigRecord(policy))
+        notifyAppView(club)
+    }
+
+    /** Shows the members to anyone, or to members only. */
+    suspend fun saveMembersPublic(club: Did, public: Boolean) {
+        setMembersPublic(club, public)
+        notifyAppView(club)
+    }
+
+    /**
+     * Turns "Show this club in Activity Tracker" on or off (design D2): off removes the AppView's membership, so it stops reading the club
+     * and drops it within a day; on admits it again with `app`, through approval for a moment when the club isn't already approval: an
+     * invite-only club would refuse its request, and an open one admit it at once as a plain member, never given `app`.
+     */
+    suspend fun saveAppAccess(club: Did, on: Boolean, joinPolicy: String) {
+        val appView = Did(clients.managingApp().substringBefore('#'))
+        if (!on) {
+            removeMember(club, appView)
+            return
+        }
+        val switch = joinPolicy != JoinPolicy.APPROVAL
+        if (switch) setConfig(club, ConfigRecord(JoinPolicy.APPROVAL))
+        try {
+            admitAppView(club, again = true)
+        } finally {
+            if (switch) setConfig(club, ConfigRecord(joinPolicy))
+        }
+    }
+
+    /**
+     * Writes [rules] as the club's rules in this order: each keeps its rkey, so a reorder rewrites them in place with new positions.
+     * Returns the rkeys written, in order.
+     */
+    suspend fun saveRules(club: Did, rules: List<ClubRuleWrite>): List<String> = rules.mapIndexed { index, write ->
+        putRule(club, write.rule.copy(order = index), write.rkey ?: Tid.next(clock))
+    }
+
+    /**
+     * Hands [club] to [to] (clubs/club-page "Owners also manage admins and owners"): [to] is made an owner first, and only once that's
+     * written does the caller step down, to admin when [stayAdmin], else out of the club; their session as the club goes last. With
+     * [owners] already at three, or the caller its last owner without anyone made owner, it's refused before anything is written.
+     */
+    suspend fun handOver(club: Did, to: ClubMemberView, stayAdmin: Boolean, owners: Int) {
+        if (owners >= MAX_OWNERS && ClubRole.OWNER !in to.roles) throw ClubHandOverRefusedException("$club already has $owners owners")
+        setMembership(club, to.actor.did, (to.roles - ClubRole.MEMBER) + ClubRole.OWNER)
+        if (stayAdmin) {
+            setMembership(club, clients.did, listOf(ClubRole.ADMIN))
+        } else {
+            removeMember(club, clients.did)
+            unconfirm(club)
+        }
+        sessions.drop(club)
+        notifyAppView(club)
+    }
+
+    /** Changes [member]'s roles to [roles] (plus `member`), within the caller's `canAssign`. */
+    suspend fun saveRoles(club: Did, member: Did, roles: List<String>) {
+        setMembership(club, member, roles)
+        notifyAppView(club)
+    }
+
+    /** Puts [member] out of the club. */
+    suspend fun remove(club: Did, member: Did) {
+        removeMember(club, member)
+        notifyAppView(club)
+    }
+
+    /** The last owner of [club] can't leave it: they hand it over first. */
+    fun refuseLastOwnerLeaving(owners: Int, isOwner: Boolean) {
+        if (isOwner && owners <= 1) throw ClubHandOverRefusedException("The last owner can't leave")
+    }
+
+    // Creating a club.
+
+    private suspend fun provision(hostUrl: String, draft: ClubDraft): Did {
+        val host = XrpcClient(http, hostUrl).query(DescribeServer.method, NoParams).did
+        val serviceAuth = clients.pds.query(GetServiceAuth.method, GetServiceAuth.Params(host.value, lxm = PROVISION_GROUP)).token
+        val request = buildJsonObject {
+            put("handle", draft.handle)
+            put("displayName", draft.about.displayName)
+            draft.about.description?.let { put("description", it.take(PROVISION_DESCRIPTION_CHARS)) }
+            put("joinPolicy", JoinPolicy.APPROVAL)
+            put("metaPublicRead", draft.metaPublic)
+        }
+        val provisioned =
+            try {
+                oauth.provisionGroup(hostUrl, serviceAuth, request, OAuthClientConfig.CLUB_SCOPE)
+            } catch (e: OAuthErrorException) {
+                throw when (e.error) {
+                    CheckAddress.HANDLE_NOT_AVAILABLE -> ClubHandleTakenException(draft.handle)
+                    ProvisionGroup.NOT_ALLOWED -> ClubHostClosedException()
+                    else -> e
+                }
+            }
+        val club = provisioned.session.did
+        sessions.save(club, provisioned.session)
+        db.keyValue().put(KeyValueEntity(pendingKey(draft.handle), club.value))
+        setAbout(club, draft.about)
+        return club
+    }
+
+    /** The club a create for [handle] already provisioned, while the athlete still holds its session. */
+    private suspend fun pendingCreate(handle: String): Did? = db.keyValue().get(pendingKey(handle))?.let(::Did)?.takeIf { sessions.has(it) }
+
+    /**
+     * The owner tier over the host's own roles (design D2, spike 1.3): `owner` with the host admin's powers, the creator made owner, then
+     * `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that exist.
+     */
+    private suspend fun writeRoles(club: Did) {
+        setRole(
+            club,
+            ClubRole.OWNER,
+            RoleRecord(displayName = "Owner", permissions = OWNER_PERMISSIONS, canAssign = listOf(RoleRecord.ASSIGN_ALL)),
+        )
+        setMembership(club, clients.did, listOf(ClubRole.OWNER))
+        setRole(
+            club,
+            ClubRole.MODERATOR,
+            // authModerate alone lets a moderator only read and delete memberships; authManageMembers adds approving, denying and
+            // inviting, which clubs/club-hosting gives moderators.
+            RoleRecord(
+                displayName = "Moderator",
+                permissions = listOf(AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
+                canAssign = listOf(ClubRole.MEMBER),
+            ),
+        )
+        setRole(club, ClubRole.APP, RoleRecord(displayName = "Activity Tracker"))
+        setRole(
+            club,
+            ClubRole.ADMIN,
+            RoleRecord(
+                displayName = "Admin",
+                permissions = listOf(AtgrpScopes.MANAGE_BASIC, AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
+                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP),
+            ),
+        )
+    }
+
+    /** The club space (design D7), read as meta is: by anyone when meta is public, else by every role; owners and admins write it. */
+    private suspend fun createClubSpace(club: Did, draft: ClubDraft) {
+        val write = listOf("space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}")
+        val policy =
+            GroupPolicy(
+                grants =
+                    listOf(
+                        GroupPolicy.Grant(ClubRole.OWNER, read = true, permissions = write),
+                        GroupPolicy.Grant(ClubRole.ADMIN, read = true, permissions = write),
+                        GroupPolicy.Grant(ClubRole.MODERATOR, read = true),
+                        GroupPolicy.Grant(ClubRole.MEMBER, read = true),
+                        GroupPolicy.Grant(ClubRole.APP, read = true),
+                    ),
+                publicRead = draft.metaPublic.takeIf { it },
+            )
+        try {
+            sessions.call(club) { it.procedure(Space.CreateSpace.method, Space.CreateSpace.Input(Nsid.SPACE_CLUB, SELF, policyOf(policy))) }
+        } catch (e: XrpcException) {
+            if (e.error != SpaceErrors.SPACE_ALREADY_EXISTS) throw e
+        }
+    }
+
+    /** Shows the members space to anyone or to its roles only, keeping every grant the host or an owner gave it. */
+    private suspend fun setMembersPublic(club: Did, public: Boolean) = setPublicRead(club, spaceOf(club, Nsid.ATGRP_MEMBERS), public)
+
+    /**
+     * Tells the AppView of [club], which asks to join it as reader (design D2), then admits that request with `app` and `member`. [again]
+     * asks a club the AppView already knows, as turning its access back on does; otherwise it asks only a club new to it.
+     */
+    private suspend fun admitAppView(club: Did, again: Boolean = false) {
+        clients.appView.procedure(NotifyClub.method, NotifyClub.Input(club, join = again.takeIf { it }))
+        val appView = Did(clients.managingApp().substringBefore('#'))
+        if (joinRequests(club).any { it.member == appView }) setMembership(club, appView, listOf(ClubRole.APP))
+    }
+
+    private suspend fun notifyAppView(club: Did) {
+        clients.appView.procedure(NotifyClub.method, NotifyClub.Input(club))
+    }
+
+    /** What the page shows of a club the AppView can't read (clubs/club-page): its handle, and nothing it would have to read. */
+    private fun unavailableClub(did: Did, handle: Handle): ClubView =
+        ClubView(
+            basic =
+                ClubViewBasic(
+                    did = did,
+                    handle = handle,
+                    displayName = handle.value,
+                    sports = emptyList(),
+                    kind = ClubKind.CLUB,
+                    joinPolicy = JoinPolicy.INVITE,
+                    visibility = ClubVisibility.PRIVATE,
+                    memberCount = 0,
+                    access = ClubAccess.UNAVAILABLE,
+                ),
+            memberListVisibility = ClubMemberListVisibility.MEMBERS,
+            rules = emptyList(),
+        )
+
+    // Calls.
+
+    @Suppress("LongParameterList") // A space record's address, and its value with how to write it.
+    private suspend fun <T> putAsClub(club: Did, space: SpaceUri, collection: String, rkey: String, serializer: KSerializer<T>, value: T) {
+        val record = AtJson.encodeToJsonElement(serializer, value)
+        sessions.call(club) { it.procedure(Space.PutRecord.method, Space.PutRecord.Input(space, club, collection, rkey, record)) }
+    }
+
+    /** [club]'s own `self` record in [collection] of [space], read through its session; null when there is none. */
+    private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
+        val record =
+            try {
+                sessions.call(club) { it.query(Space.GetRecord.method, Space.GetRecord.Params(space, club, collection, SELF)) }
+            } catch (e: XrpcException) {
+                if (e.error != SpaceErrors.RECORD_NOT_FOUND) throw e
+                return null
+            }
+        return AtJson.decodeFromJsonElement(serializer, record.value)
+    }
+
+    /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
+    private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) {
+        sessions.call(club) { xrpc ->
+            val current = xrpc.query(Space.GetSpace.method, Space.GetSpace.Params(space)).policy
+            val json = (current as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
+            val updated = buildJsonObject {
+                json.forEach { (key, value) -> if (key != PUBLIC_READ) put(key, value) }
+                if (public) put(PUBLIC_READ, true)
+            }
+            xrpc.procedure(Space.UpdateSpace.method, Space.UpdateSpace.Input(space, SpacePolicy.Unknown(updated)))
+        }
+    }
+
+    private suspend fun deleteAsClub(club: Did, space: SpaceUri, collection: String, rkey: String) {
+        sessions.call(club) { it.procedure(Space.DeleteRecord.method, Space.DeleteRecord.Input(space, club, collection, rkey)) }
+    }
+
+    /** Runs [call] at [club]'s host as the athlete, with their PDS's service auth for the host, minted per method. */
+    private suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {
+        val hostUrl = identity.resolveDid(club).pdsEndpoint ?: throw XrpcException(0, "GroupNotFound", "$club has no host")
+        val host = XrpcClient(http, hostUrl).query(DescribeServer.method, NoParams).did
+        return call(XrpcClient(http, hostUrl, ServiceAuthAuthenticator({ clients.pds }, host.value, clock)))
+    }
+
+    private fun pendingKey(handle: String) = "club_create.${clients.did.value}.${handle.lowercase()}"
+
+    private companion object {
+        const val SELF = "self"
+        const val MY_CLUBS = 100
+        const val NEARBY = 5
+        const val INVITE_PAGE = 100
+        const val JPEG = "image/jpeg"
+        const val MAX_OWNERS = 3
+        const val MAX_SENT_INVITES = 500
+        val SENT_INVITES = ListSerializer(SentClubInvite.serializer())
+
+        /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
+        const val NOT_ALLOWED = "NotAllowed"
+        const val NOT_FOUND = 404
+        const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
+        const val PROVISION_DESCRIPTION_CHARS = 3000
+
+        /** The host's own `admin` role's powers (group-host 0.8.0), which `owner` keeps once `admin` is narrowed. */
+        val OWNER_PERMISSIONS =
+            listOf(
+                AtgrpScopes.MANAGE_ADMIN,
+                "space:*?collection=com.atproto.label.record",
+                "space:*?manage=update",
+                "space:*?manage=create&manage=delete",
+                "space:*?collection=*",
+                "repo:*",
+            )
+
+        fun spaceOf(authority: Did, type: String) = SpaceUri.of(authority, type, SELF)
+
+        private const val PUBLIC_READ = "publicRead"
+
+        /** An `org.atgrp.policy`, carried as a space policy of a type this app doesn't model. */
+        fun policyOf(policy: GroupPolicy): SpacePolicy =
+            SpacePolicy.Unknown(
+                buildJsonObject {
+                    put("\$type", "org.atgrp.policy")
+                    AtJson.encodeToJsonElement(GroupPolicy.serializer(), policy).jsonObject.forEach { (k, v) -> put(k, v) }
+                },
+            )
+    }
+}

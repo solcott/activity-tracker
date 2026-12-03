@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.appview.sync
 
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.Indexer
-import io.github.solcott.activitytracker.appview.index.spaceRkeys
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.everyRound
@@ -55,8 +55,10 @@ import org.slf4j.LoggerFactory
  *   latest credential (10 minutes), so a sync within [renewalMargin] of its expiry reauthorizes first, which renews it;
  * - a space is dropped only when a sync's authorization is answered `SpaceDeleted`: a `spaceDeleted` notice only makes it due. A sync
  *   answered `SpaceNotFound`, which is also how the authority refuses an account, keeps the space and backs off, and drops it only once
- *   every sync for [notFoundGrace] has been answered so. `RepoTakendown` and `RepoDeactivated` (a suspended authority) and
- *   `UpstreamFailure` (it couldn't reach the managing app) are ordinary failures: the space is kept, backing off, until it resumes.
+ *   every sync for [notFoundGrace] has been answered so. For an athlete's space, `RepoTakendown` and `RepoDeactivated` (a suspended
+ *   authority) and `UpstreamFailure` (it couldn't reach the managing app) are ordinary failures: the space is kept, backing off, until it
+ *   resumes. A club's space ([ClubSpaceTypes]) is dropped after [notFoundGrace] of any failure, since a club refusing the AppView may
+ *   answer otherwise (clubs/club-records).
  *
  * Only the authority writes to an athlete's space, so the authority's repo is the only one synced. Ops go through the [Indexer], which
  * keeps only what [Indexer.spaceCollections] allows for the space's key. A space whose sync fails is retried with backoff; it never holds
@@ -67,7 +69,7 @@ import org.slf4j.LoggerFactory
 @Suppress("LongParameterList", "TooManyFunctions")
 class SpaceSyncer(
     private val db: Database,
-    private val indexer: Indexer,
+    indexer: Indexer,
     private val member: SpaceMember,
     private val clock: Clock = Clock.System,
     private val reconcileInterval: Duration = 5.minutes,
@@ -77,7 +79,15 @@ class SpaceSyncer(
     parallelism: Int = 4,
     /** Told how each sync ends, for the metrics (dev/worker-telemetry). */
     private val outcomes: SyncOutcomes = SyncOutcomes.None,
+    /** Clubs' spaces (clubs/club-records), or null when this AppView syncs none. */
+    private val clubs: SpaceIndex? = null,
 ) {
+    private val athletes = AthleteSpaces(indexer)
+
+    /** What [space] is indexed with: a club's space by [clubs], an athlete's by the [Indexer]. */
+    private fun indexOf(space: SpaceUri): SpaceIndex =
+        if (ClubSpaceTypes.isClubSpace(space)) checkNotNull(clubs) { "Club spaces aren't synced here: $space" } else athletes
+
     private val log = LoggerFactory.getLogger(SpaceSyncer::class.java)
     private val wakeups = Channel<Unit>(Channel.CONFLATED)
     private val permits = Semaphore(parallelism)
@@ -99,9 +109,11 @@ class SpaceSyncer(
     /** Spaces notified while a sync of them ran, which may have read the log before the write: they're pulled again at once. */
     private val renotified = ConcurrentHashMap.newKeySet<String>()
 
-    /** An athlete says their tier or interactions [space] exists. Idempotent; the space is synced soon after. */
+    /**
+     * An athlete says their tier or interactions [space] exists, or a club's space was found. Idempotent; the space is synced soon after.
+     */
     suspend fun announce(space: SpaceUri) {
-        require(isSyncable(space)) { "Not a syncable athlete space: $space" }
+        require(isSyncable(space) || (clubs != null && ClubSpaceTypes.isClubSpace(space))) { "Not a syncable space: $space" }
         val now = clock.now().toEpochMilliseconds()
         db.tx {
             SpaceSync.insertIgnore {
@@ -199,6 +211,7 @@ class SpaceSyncer(
                             registeredUntil == null || registeredUntil - renewalMargin.inWholeMilliseconds <= now.toEpochMilliseconds()
                         val renewed = member.authorize(space, renew).expiresAt.toEpochMilliseconds()
                         val synced = pullOrBackfill(space, state, now)
+                        indexOf(space).synced(space)
                         db.tx {
                             SpaceSync.update({ SpaceSync.space eq space.value }) {
                                 it[repoRev] = synced.rev
@@ -219,12 +232,12 @@ class SpaceSyncer(
                     } catch (e: XrpcException) {
                         when (e.error) {
                             SpaceErrors.SPACE_DELETED -> dropped(space, "was deleted")
-                            SpaceErrors.SPACE_NOT_FOUND -> notFound(space, state, e)
-                            else -> failed(space, state, e)
+                            SpaceErrors.SPACE_NOT_FOUND -> unreadable(space, state, e)
+                            else -> if (ClubSpaceTypes.isClubSpace(space)) unreadable(space, state, e) else failed(space, state, e)
                         }
                     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         // Network, identity resolution or a malformed response: this space's problem only.
-                        failed(space, state, e)
+                        if (ClubSpaceTypes.isClubSpace(space)) unreadable(space, state, e) else failed(space, state, e)
                     }
                 }
         } catch (e: CancellationException) {
@@ -261,12 +274,13 @@ class SpaceSyncer(
             attempt++
             val head = headCommit(member, space)
             val hash = LtHash()
-            val indexed = Indexer.spaceCollections(space.skey)
+            val index = indexOf(space)
+            val indexed = index.collections(space)
             val listed = listAll(space, hash, indexed)
             if (hash.digest().contentEquals(head?.data?.decode() ?: EMPTY_DIGEST)) {
                 for (collection in indexed) {
                     val kept = listed[collection].orEmpty()
-                    (db.tx { spaceRkeys(space, collection) } - kept).forEach { indexer.spaceDelete(space, collection, it) }
+                    (db.tx { index.rkeys(this, space, collection) } - kept).forEach { index.delete(space, collection, it) }
                 }
                 log.info("Backfilled {} at rev {}", space, head?.rev)
                 return Synced(head?.rev, hash.state())
@@ -303,7 +317,7 @@ class SpaceSyncer(
                 hash.add(LtHash.element(record.collection, record.rkey, record.cid.value))
                 if (record.collection !in indexed) return@forEach
                 listed.getOrPut(record.collection) { mutableSetOf() } += record.rkey
-                record.value?.let { indexer.spaceWrite(space, record.collection, record.rkey, record.cid.value, it, whileSynced = true) }
+                record.value?.let { indexOf(space).write(space, record.collection, record.rkey, record.cid.value, it) }
             }
             cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
         } while (cursor != null)
@@ -349,22 +363,23 @@ class SpaceSyncer(
             val value = op.value
             val cid = op.cid
             when {
-                cid == null -> indexer.spaceDelete(space, op.collection, op.rkey)
-                value != null -> indexer.spaceWrite(space, op.collection, op.rkey, cid.value, value, whileSynced = true)
+                cid == null -> indexOf(space).delete(space, op.collection, op.rkey)
+                value != null -> indexOf(space).write(space, op.collection, op.rkey, cid.value, value)
                 else -> log.warn("{} op {}/{} at {} has no value; skipped", space, op.collection, op.rkey, op.rev)
             }
         }
     }
 
     /**
-     * A sync answered `SpaceNotFound`: no such space, or the authority refusing the AppView, which looks the same. Keeps what was indexed
-     * and backs off, unless every sync since [notFoundGrace] ago was answered so, which drops it.
+     * A sync that couldn't read [space]: an athlete's answered `SpaceNotFound` (no such space, or the authority refusing the AppView, which
+     * looks the same), or a club's failed in any way, since a club refusing the AppView answers with whatever its host chooses
+     * (clubs/club-records). Keeps what was indexed and backs off, unless every sync since [notFoundGrace] ago failed so, which drops it.
      */
-    private suspend fun notFound(space: SpaceUri, state: ResultRow, e: XrpcException) {
+    private suspend fun unreadable(space: SpaceUri, state: ResultRow, e: Exception) {
         val now = clock.now().toEpochMilliseconds()
         val since = state[SpaceSync.notFoundSince]
         if (since != null && now - since >= notFoundGrace.inWholeMilliseconds) {
-            dropped(space, "has answered SpaceNotFound since ${Instant.fromEpochMilliseconds(since)}")
+            dropped(space, "has been unreadable since ${Instant.fromEpochMilliseconds(since)}")
         } else {
             failed(space, state, e, notFoundSince = since ?: now)
         }
@@ -373,13 +388,16 @@ class SpaceSyncer(
     /** The space is gone, as [reason] says: stop syncing it and drop what was indexed from it. */
     private suspend fun dropped(space: SpaceUri, reason: String) {
         log.info("{} {}; dropping it", space, reason)
-        indexer.dropSpace(space)
+        indexOf(space).drop(space)
         db.tx { SpaceSync.deleteWhere { SpaceSync.space eq space.value } }
         renotified.remove(space.value)
         outcomes.outcome(SyncOutcome.DROPPED)
     }
 
-    /** A failed sync: back off. [notFoundSince] is the `SpaceNotFound` run this failure continues, or null for any other failure. */
+    /**
+     * A failed sync: back off. [notFoundSince] is the unreadable run this failure continues, or null for any other failure; a run's next
+     * try is never later than when it would drop, so a drop lands at [notFoundGrace], not a backoff past it.
+     */
     private suspend fun failed(space: SpaceUri, state: ResultRow, e: Exception, notFoundSince: Long? = null) {
         val failures = state[SpaceSync.failures] + 1
         val delay = minOf(BACKOFF_BASE * (1 shl minOf(failures - 1, BACKOFF_DOUBLINGS)), BACKOFF_MAX)
@@ -391,7 +409,9 @@ class SpaceSyncer(
                 it[SpaceSync.lastError] = ErrorSummary.of(e)
                 it[SpaceSync.lastErrorAt] = now.toEpochMilliseconds()
                 it[SpaceSync.notFoundSince] = notFoundSince
-                it[nextAttemptAt] = (now + delay).toEpochMilliseconds()
+                val next = (now + delay).toEpochMilliseconds()
+                val dropAt = notFoundSince?.plus(notFoundGrace.inWholeMilliseconds)
+                it[nextAttemptAt] = if (dropAt != null && dropAt > now.toEpochMilliseconds()) minOf(next, dropAt) else next
             }
         }
         outcomes.outcome(SyncOutcome.FAILED)

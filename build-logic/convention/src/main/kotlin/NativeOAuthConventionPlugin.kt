@@ -36,6 +36,7 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
             property(PROPERTY),
             property(LABELER_PROPERTY),
             property(DEVICE_HOST_PROPERTY),
+            property(GROUP_HOST_PROPERTY),
         )
     }
 
@@ -47,6 +48,9 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
 
         /** The local PDS's public host in device mode, e.g. `dev.example.com`; unset means the localhost stack. */
         const val DEVICE_HOST_PROPERTY = "activitytracker.deviceHost"
+
+        /** The club group host clients create clubs on, such as a deployed one; unset means the local stack's (`docker/compose.yaml`). */
+        const val GROUP_HOST_PROPERTY = "activitytracker.groupHostUrl"
     }
 }
 
@@ -55,7 +59,11 @@ open class NativeOAuthExtension(
     val configuredAppviewPublicUrl: Provider<String>,
     configuredLabelerDid: Provider<String>,
     configuredDeviceHost: Provider<String>,
+    configuredGroupHostUrl: Provider<String>,
 ) {
+    /** The group host clubs are created on: as configured, else the local stack's. */
+    val groupHostUrl: Provider<String> = configuredGroupHostUrl.orElse(LOCAL_GROUP_HOST_URL)
+
     /** The labeler DID as configured; empty when unset, and then clients can't report. */
     val labelerDid: Provider<String> = configuredLabelerDid.orElse("")
 
@@ -99,6 +107,7 @@ open class NativeOAuthExtension(
 
     private companion object {
         const val LOCAL_APPVIEW_URL = "http://localhost:8081"
+        const val LOCAL_GROUP_HOST_URL = "http://localhost:2600"
     }
 }
 
@@ -110,7 +119,7 @@ internal fun sibling(service: String, deviceHost: String): String = "$service-$d
 
 /**
  * Writes `GeneratedNetworkConfig` with the AppView URL every client calls, the native AppView URL and OAuth redirect scheme, the labeler
- * DID (empty when unset), the PLC and handle-resolver URLs, and the app links' host (empty when none).
+ * DID (empty when unset), the PLC and handle-resolver URLs, the app links' host (empty when none) and the club group host.
  */
 abstract class GenerateNetworkConfig : DefaultTask() {
     init {
@@ -121,6 +130,7 @@ abstract class GenerateNetworkConfig : DefaultTask() {
         plcUrl.convention("http://localhost:2582")
         handleResolverUrl.convention("http://localhost:2583")
         linkHost.convention("")
+        groupHostUrl.convention("http://localhost:2600")
     }
 
     @get:Input abstract val packageName: Property<String>
@@ -139,6 +149,9 @@ abstract class GenerateNetworkConfig : DefaultTask() {
 
     /** The https links' host ([NativeOAuthExtension.linkHost]); empty for none. */
     @get:Input abstract val linkHost: Property<String>
+
+    /** The group host clubs are created on ([NativeOAuthExtension.groupHostUrl]). */
+    @get:Input abstract val groupHostUrl: Property<String>
 
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
@@ -162,6 +175,7 @@ abstract class GenerateNetworkConfig : DefaultTask() {
                 |    const val PLC_URL = "${plcUrl.get()}"
                 |    const val HANDLE_RESOLVER_URL = "${handleResolverUrl.get()}"
                 |    const val LINK_HOST = "${linkHost.get()}"
+                |    const val GROUP_HOST_URL = "${groupHostUrl.get()}"
                 |}
                 |"""
                     .trimMargin(),

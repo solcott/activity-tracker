@@ -13,7 +13,9 @@ struct FollowListsSnapshotTests {
     ]
     nonisolated private static let listVariants = ["following", "followingEmpty", "removable"]
     nonisolated private static let inboxSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let inboxVariants = ["invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "answering"]
+    nonisolated private static let inboxVariants = [
+        "invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "clubNeedsSignIn", "answering", "clubAnswerFailed",
+    ]
 
     @Test(arguments: listSamples + listVariants)
     func followList(sample: String) throws {

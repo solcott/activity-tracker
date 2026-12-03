@@ -11,6 +11,8 @@ import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.api.ActivityStreamsViews
 import io.github.solcott.activitytracker.appview.api.ActorSearch
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.ClubImageUrls
+import io.github.solcott.activitytracker.appview.api.ClubViews
 import io.github.solcott.activitytracker.appview.api.DiveSiteViews
 import io.github.solcott.activitytracker.appview.api.GraphViews
 import io.github.solcott.activitytracker.appview.api.InviteViews
@@ -30,9 +32,12 @@ import io.github.solcott.activitytracker.appview.api.StreamSource
 import io.github.solcott.activitytracker.appview.api.Views
 import io.github.solcott.activitytracker.appview.api.XrpcError
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
+import io.github.solcott.activitytracker.appview.api.clubImageRoutes
+import io.github.solcott.activitytracker.appview.api.clubRoutes
 import io.github.solcott.activitytracker.appview.api.diveSiteRoutes
 import io.github.solcott.activitytracker.appview.api.mediaRoutes
 import io.github.solcott.activitytracker.appview.api.moderationRoutes
+import io.github.solcott.activitytracker.appview.api.placeRoutes
 import io.github.solcott.activitytracker.appview.api.readinessRoutes
 import io.github.solcott.activitytracker.appview.api.respondXrpcError
 import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
@@ -64,12 +69,15 @@ import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
 import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
+import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.sync.BskyBlockBackfill
+import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
+import io.github.solcott.activitytracker.appview.sync.ClubSpaces
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncOutcomes
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
@@ -103,6 +111,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
 
+@Suppress("LongMethod") // Builds and wires every service the AppView runs, in the order they depend on each other.
 fun main() {
     // Shared KMP modules (core-atproto) log through Kermit; send that to Logback with everything else.
     Logger.setLogWriters(Slf4jLogWriter())
@@ -125,7 +134,16 @@ fun main() {
     val registrations = signingKey?.let { SyncRegistrations(db, config.publicUrl) }
     val credentials = signingKey?.let { spaceCredentials(config, it, checkNotNull(registrations), guarded, identity) }
     val member = credentials?.let { SpaceMember(it, guarded) }
-    val syncer = member?.let { SpaceSyncer(db, indexer, it, outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None) }
+    val syncer = member?.let {
+        SpaceSyncer(
+            db,
+            indexer,
+            it,
+            notFoundGrace = config.spaceNotFoundGrace,
+            outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None,
+            clubs = ClubSpaces(db, it),
+        )
+    }
     // An operator's reindex of one account (admin/repo-reindex): its DID document resolved afresh, its repo fetched through [guarded].
     val reindexer = RepoReindexer(db, indexer, guarded, identity::refreshDid, syncer?.let { it::resyncAccount }, config.reindex)
     val spaceBlobs = member?.let(::MemberSpaceBlobs)
@@ -137,9 +155,9 @@ fun main() {
     // An `#identity` event: every cache of that account's identity forgets it, so the next use asks again (identity/outbound-requests).
     identityChanges.onChange { did -> forgetIdentity(did, outbound, verifier, pds, credentials) }
     val blockBackfill = BskyBlockBackfill(db, indexer, guarded, pds)
+    val clubs = syncer?.let { ClubDiscovery.of(db, it, indexer, outbound, pds, Did(config.serviceDid), signingKey) }
     val accounts = AccountsPage(db, indexer, blockBackfill, reindexer, syncer)
     embeddedServer(Netty, port = config.port) {
-            val ozone = ozoneOf(config, outbound.http, outbound.configuredIdentity)
             // Started before the routes are, so the health page is given them (admin/ingest-health); nothing is served until `start`.
             val supervisor = WorkerSupervisor(this, workers)
             val started =
@@ -157,9 +175,11 @@ fun main() {
                 signingKey,
                 syncer,
                 spaceBlobs,
-                ozone = ozone,
+                ozone = ozoneOf(config, outbound.http, outbound.configuredIdentity),
                 segmentJobs = indexer.segmentJobs,
                 registrations = registrations,
+                clubs = clubs,
+                places = PlaceSearchViews.of(config.placeSearch, outbound.http),
                 adminOAuth = AtprotoAdminOAuth(guarded, identity),
                 adminPages = adminPages(config, db, indexer, health, accounts),
                 metrics = metrics,
@@ -341,6 +361,10 @@ fun Application.appView(
     segmentJobs: SegmentJobs = SegmentJobs(),
     /** The syncer's notification tokens, which `confirmRegistration` and `notifySpaceUpdate` are checked against; null with no syncer. */
     registrations: SyncRegistrations? = null,
+    /** Club discovery (`notifyClub`); null with no syncer. */
+    clubs: ClubDiscovery? = null,
+    /** `searchPlaces`, over the configured geocoder or none (design D10). */
+    places: PlaceSearchViews = PlaceSearchViews(null),
     /** How admins prove who they are; the admin site is mounted only with this and at least one configured admin (admin/admin-site). */
     adminOAuth: AdminOAuth? = null,
     /** The operator pages the admin site shows besides its home and audit log. */
@@ -398,6 +422,8 @@ fun Application.appView(
                 ozone,
                 segmentJobs,
                 registrations,
+                clubs,
+                places,
             )
         }
     }
@@ -426,6 +452,8 @@ private fun Route.publicRoutes(
     ozone: OzoneClient?,
     segmentJobs: SegmentJobs,
     registrations: SyncRegistrations?,
+    clubs: ClubDiscovery?,
+    places: PlaceSearchViews,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
@@ -456,7 +484,10 @@ private fun Route.publicRoutes(
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     diveSiteRoutes(DiveSiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
-    spaceSyncRoutes(syncer, registrations, verifier)
+    spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
+    clubRoutes(ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid)), verifier)
+    clubImageRoutes(db, spaceBlobs)
+    placeRoutes(places, verifier)
 }

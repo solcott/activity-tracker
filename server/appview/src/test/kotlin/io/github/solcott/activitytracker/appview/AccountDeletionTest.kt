@@ -51,6 +51,8 @@ class AccountDeletionTest {
                 "authority_did",
                 "moderator_did",
                 "admin_did",
+                "club_did",
+                "member_did",
             )
 
         /** Tables kept when an account goes, and why. */

@@ -6,8 +6,11 @@ import io.github.solcott.activitytracker.appview.AppViewConfig
 import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
 import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
+import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.ops.Readiness
+import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
+import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -33,6 +36,9 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
@@ -46,6 +52,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetPath
@@ -65,12 +72,15 @@ import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
+import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
@@ -140,6 +150,20 @@ fun Route.xrpcRoutes(
     xrpcViewerQuery(ManagedSpace.CheckAccess.method, managingAppVerifier) { params, issuer -> spaceAccess.check(issuer, params) }
 }
 
+/** Clubs ([ClubViews], clubs/club-page, clubs/club-search). */
+fun Route.clubRoutes(clubs: ClubViews, verifier: ServiceAuthVerifier) {
+    xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
+    xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
+    xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }
+    xrpcQuery(SearchClubs.method, verifier) { params, viewer -> clubs.search(viewer, params) }
+    xrpcQuery(GetMembers.method, verifier) { params, viewer -> clubs.members(viewer, params) }
+}
+
+/** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */
+fun Route.placeRoutes(places: PlaceSearchViews, verifier: ServiceAuthVerifier) {
+    xrpcViewerQuery(SearchPlaces.method, verifier) { params, viewer -> places.places(viewer, params) }
+}
+
 /** Segments and the efforts on them ([SegmentViews]). */
 fun Route.segmentRoutes(segments: SegmentViews, verifier: ServiceAuthVerifier) {
     xrpcQuery(GetSegment.method, verifier) { params, viewer -> segments.segment(viewer, params) }
@@ -196,9 +220,19 @@ fun Route.segmentCandidateRoutes(candidates: SegmentCandidateViews, verifier: Se
  *   notice). A write by the authority, a removal, a lapsed registration or a deletion notice makes the space due; only the sync's own
  *   `SpaceDeleted` answer drops it.
  */
-fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations?, verifier: ServiceAuthVerifier) {
+fun Route.spaceSyncRoutes(
+    syncer: SpaceSyncer?,
+    registrations: SyncRegistrations?,
+    verifier: ServiceAuthVerifier,
+    clubs: ClubDiscovery? = null,
+) {
     xrpcProcedure(NotifySpace.method, verifier) { input, caller ->
         syncer?.announce(announced(input.space, caller))
+        JsonObject(emptyMap())
+    }
+    // Any athlete may name a club they made, joined or opened; one that isn't a group is ignored (clubs/club-records).
+    xrpcProcedure(NotifyClub.method, verifier) { input, _ ->
+        clubs?.notified(input.club, join = input.join == true)
         JsonObject(emptyMap())
     }
     unauthenticatedProcedure(Space.ConfirmRegistration.method) { input ->
@@ -209,9 +243,11 @@ fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations
         requireIssued(registrations, input.space, input.token)
         val space = input.space
         when (val update = input.update) {
-            // Only the authority writes to an athlete's space; another repo's update has nothing for the AppView.
-            is SpaceUpdate.RepoWrite -> if (update.repo == space.authority) syncer?.notified(space)
-            is SpaceUpdate.RepoRemoved -> if (update.repo == space.authority) syncer?.notified(space)
+            // Only the authority writes to an athlete's space; another repo's update has nothing for the AppView. A club's members space
+            // also holds its members' confirmations, which a sync reads from the writer set.
+            is SpaceUpdate.RepoWrite,
+            is SpaceUpdate.RepoRemoved ->
+                if (writer(update) == space.authority || ClubSpaceTypes.isClubSpace(space)) syncer?.notified(space)
             is SpaceUpdate.SpaceDeleted,
             is SpaceUpdate.RegistrationExpired -> syncer?.notified(space, reauthorize = true)
             is SpaceUpdate.Unknown -> Unit
@@ -219,6 +255,13 @@ fun Route.spaceSyncRoutes(syncer: SpaceSyncer?, registrations: SyncRegistrations
         JsonObject(emptyMap())
     }
 }
+
+private fun writer(update: SpaceUpdate): Did? =
+    when (update) {
+        is SpaceUpdate.RepoWrite -> update.repo
+        is SpaceUpdate.RepoRemoved -> update.repo
+        else -> null
+    }
 
 /** A call back from a space host is answered only with the token this AppView registered for [space]. */
 private suspend fun requireIssued(registrations: SyncRegistrations?, space: SpaceUri, token: String) {
@@ -393,7 +436,7 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
             }
             putJsonArray("response_types") { add("code") }
             putJsonArray("redirect_uris") { add("${config.oauthRedirectScheme}:/oauth/callback") }
-            put("scope", OAuthClientConfig.DEFAULT_SCOPE)
+            put("scope", OAuthClientConfig.DECLARED_SCOPE)
             put("token_endpoint_auth_method", "none")
             put("dpop_bound_access_tokens", true)
         }

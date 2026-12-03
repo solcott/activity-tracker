@@ -228,4 +228,11 @@ class AppViewConfigTest {
             assertTrue(bad in e.message.orEmpty(), "${e.message} names $bad")
         }
     }
+
+    @Test
+    fun handleResolversNameASuffixAndItsResolver() {
+        val config = AppViewConfig.fromEnv(mapOf("HANDLE_RESOLVERS" to " .clubs.test=http://localhost:2600/ , bad, nodot=http://x"))
+        assertEquals(mapOf(".clubs.test" to "http://localhost:2600"), config.handleResolvers)
+        assertEquals(emptyMap(), AppViewConfig.fromEnv(emptyMap()).handleResolvers, "none unless set")
+    }
 }

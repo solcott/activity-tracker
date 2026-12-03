@@ -51,6 +51,8 @@
                 <data android:pathPrefix="/trail" />
                 <data android:pathPrefix="/dive-site" />
                 <data android:pathPrefix="/search" />
+                <data android:pathPrefix="/clubs" />
+                <data android:pathPrefix="/club" />
                 <data android:pathPrefix="/starred-segments" />
                 <data android:pathPrefix="/follow-requests" />
                 <data android:pathPrefix="/invites" />

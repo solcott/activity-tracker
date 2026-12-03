@@ -66,3 +66,12 @@ struct RefreshStatusView: View {
         }
     }
 }
+
+/// Whether a page's loaded content is refreshing (`ContentShown`'s rule), for `pullToRefresh(refreshing:refresh:)` over a `ContentState`.
+@MainActor
+func refreshing(_ content: KotlinContentState, _ errorKind: UiError.Kind) -> Bool {
+    if case .content(let shown) = ContentShown.Companion.shared.of(state: content, errorKind: errorKind).sealedType() {
+        return shown.value.refreshing
+    }
+    return false
+}

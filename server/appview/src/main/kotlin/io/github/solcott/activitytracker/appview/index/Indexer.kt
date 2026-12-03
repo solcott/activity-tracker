@@ -16,6 +16,11 @@ import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
+import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubRoles
+import io.github.solcott.activitytracker.appview.db.ClubRules
+import io.github.solcott.activitytracker.appview.db.ClubSports
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
@@ -141,6 +146,12 @@ class Indexer(
 ) {
     private val log = LoggerFactory.getLogger(Indexer::class.java)
 
+    /**
+     * Told of each `org.atgrp.declaration` (clubs/club-records): set once at startup, after the space syncer it hands clubs to exists. A
+     * declaration is never stored, so a club never becomes an athlete (`actors`).
+     */
+    @Volatile var clubSightings: ClubSightings = ClubSightings.None
+
     /** Bluesky blocks, from Jetstream here and from athletes' repos through `BskyBlockBackfill`. */
     val bskyBlocks = BskyBlockIndex(db, clock)
 
@@ -249,7 +260,13 @@ class Indexer(
         record: JsonObject,
         guard: (() -> Boolean)?,
     ): RepoWriteResult =
-        if (collection == Nsid.BSKY_GRAPH_BLOCK) {
+        if (collection == Nsid.ATGRP_DECLARATION) {
+            if (guard?.invoke() == false) RepoWriteResult.HELD
+            else {
+                if (uri.rkey == DECLARATION_RKEY) clubSightings.sighted(author)
+                RepoWriteResult.WRITTEN
+            }
+        } else if (collection == Nsid.BSKY_GRAPH_BLOCK) {
             lockedOn(uri) {
                 when {
                     guard?.invoke() == false -> RepoWriteResult.HELD
@@ -265,6 +282,8 @@ class Indexer(
     private suspend fun repoDelete(collection: String, uri: AtUri, guard: (() -> Boolean)?): Boolean =
         lockedOn(uri) {
             if (guard?.invoke() == false) return@lockedOn false
+            // A club whose meta stops being public drops its declaration; its spaces' sync decides what's left.
+            if (collection == Nsid.ATGRP_DECLARATION) return@lockedOn true
             db.tx { delete(collection, uri, Placement.REPO) }
             true
         }
@@ -707,6 +726,7 @@ class Indexer(
         deleteSegmentsBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deleteDiveSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
+        deleteClubRowsOf(did)
         // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
         val records = likeStartsWith("at://${did.value}/")
         RecordShadows.deleteWhere { uri like records }
@@ -717,6 +737,7 @@ class Indexer(
 
     companion object {
         private const val DELETED = "deleted"
+        private const val DECLARATION_RKEY = "self"
         private const val URI_LOCK_STRIPES = 64
 
         /** `#account` statuses whose account is kept but not served. */
@@ -796,6 +817,11 @@ class Indexer(
                 Paths to "deletePathsBy",
                 PathSectionMedia to "deletePathsBy",
                 ActivityStreamFetchFailures to "dropOrphanedStreamData",
+                Clubs to "deleteClubRowsOf",
+                ClubSports to "deleteClubRowsOf",
+                ClubMembers to "deleteClubRowsOf",
+                ClubRoles to "deleteClubRowsOf",
+                ClubRules to "deleteClubRowsOf",
             )
 
         /** Blocks (the app's and Bluesky's) and mutes, which all go through [upsertBlockOrMute] and [deleteBlockOrMute]. */

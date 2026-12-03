@@ -1,0 +1,420 @@
+@file:Suppress("TooManyFunctions") // The five club queries and the per-viewer visibility rules they share.
+
+package io.github.solcott.activitytracker.appview.api
+
+import io.github.solcott.activitytracker.appview.db.Blocks
+import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubRules
+import io.github.solcott.activitytracker.appview.db.ClubSports
+import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.ClubSearchText
+import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
+import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubArea
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+import io.github.solcott.activitytracker.lexicon.app.ClubPlace
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
+import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.activitytracker.location.TrackMath
+import io.ktor.http.HttpStatusCode
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.wrapAsExpression
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+
+/**
+ * Club queries (clubs/club-membership, clubs/club-search, clubs/club-page). What a viewer may see of a club follows its own spaces'
+ * policies, recomputed per viewer, never widened:
+ * - a Private club (meta not public) shows only to its members; anyone else gets only its DID and handle, which are public anyway;
+ * - its rules and member rows only to viewers its members space admits (anyone when public, else confirmed members), less athletes in a
+ *   block with the viewer; its member count to anyone who may see it;
+ * - search lists only Public clubs the AppView reads in full. The AppView's own reader membership ([serviceDid], role `app`) is never a
+ *   member.
+ */
+class ClubViews(private val db: Database, private val avatars: AvatarUrls, private val images: ClubImageUrls, private val serviceDid: Did) {
+    suspend fun club(viewer: Did?, params: GetClub.Params): GetClub.Output = db.tx {
+        val row = clubRow(params.club) ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: ${params.club}")
+        GetClub.Output(clubView(row, viewer))
+    }
+
+    suspend fun clubs(viewer: Did, params: GetClubs.Params): GetClubs.Output = db.tx {
+        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val limit = Paging.clamp(params.limit)
+        val dids =
+            ClubMembers.select(ClubMembers.clubDid)
+                .where { (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
+                .orderBy(ClubMembers.joinedAt to SortOrder.DESC, ClubMembers.clubDid to SortOrder.ASC)
+                .limit(limit + 1)
+                .offset(offset.toLong())
+                .map { it[ClubMembers.clubDid] }
+        val rows = rowsOf(dids.take(limit))
+        GetClubs.Output(rows.map { basic(it, viewer) }, (offset + limit).toString().takeIf { dids.size > limit })
+    }
+
+    suspend fun named(viewer: Did, params: GetClubViews.Params): GetClubViews.Output = db.tx {
+        val dids = params.clubs.take(GetClubViews.MAX_CLUBS).map { it.value }
+        // Invites are shown through these views, so a club in a block with the viewer (clubs/club-invites) is left out.
+        val rows = rowsOf(dids).let { rows -> rows.filterNot { it[Clubs.did] in clubsInBlockWith(viewer, rows) } }
+        GetClubViews.Output(rows.map { basic(it, viewer) })
+    }
+
+    /**
+     * Public clubs only: matched by folded name, filtered by sport, ranked by distance when a point is given (clubs with no home after, by
+     * size), else by size. The database orders the [SEARCH_CANDIDATES] it hands over the same way, so the cap keeps the best of them.
+     */
+    suspend fun search(viewer: Did?, params: SearchClubs.Params): SearchClubs.Output = db.tx {
+        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val limit = Paging.clamp(params.limit)
+        val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_QUERY_LENGTH)?.takeIf { it.isNotEmpty() }
+        val sports = params.sports.orEmpty().take(MAX_SPORT_FILTERS)
+        var condition = (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL) and notTakenDown()
+        if (query != null) condition = condition and (Clubs.searchName like "%${likeLiteral(ClubSearchText.fold(query))}%")
+        if (sports.isNotEmpty()) {
+            condition = condition and (Clubs.did inSubQuery ClubSports.select(ClubSports.clubDid).where { ClubSports.sport inList sports })
+        }
+        val lat = params.lat
+        val lng = params.lng
+        val point = if (lat != null && lng != null) lat to lng else null
+        val candidates =
+            Clubs.selectAll()
+                .where { condition }
+                .apply { if (point != null) orderBy(distanceOrder(point), SortOrder.ASC_NULLS_LAST) }
+                .orderBy(sizeOrder() to SortOrder.DESC, Clubs.did to SortOrder.ASC)
+                .limit(SEARCH_CANDIDATES)
+                .toList()
+                .let { rows -> if (viewer == null) rows else rows.filterNot { it[Clubs.did] in clubsHiddenFromSearch(viewer, rows) } }
+        val counts = memberCounts(candidates.map { it[Clubs.did] })
+        val bySize = compareByDescending<ResultRow> { counts[it[Clubs.did]] ?: 0 }.thenBy { it[Clubs.did] }
+        val ranked =
+            if (point != null) {
+                val (homed, homeless) = candidates.map { row -> row to distanceTo(row, point) }.partition { it.second != null }
+                homed.sortedBy { it.second } + homeless.sortedWith(compareBy(bySize) { it.first })
+            } else {
+                candidates.sortedWith(bySize).map { it to null }
+            }
+        val page = ranked.drop(offset).take(limit)
+        val views = page.map { (row, distance) -> basic(row, viewer, counts[row[Clubs.did]] ?: 0).copy(distance = distance) }
+        SearchClubs.Output(views, (offset + limit).toString().takeIf { ranked.size > offset + limit })
+    }
+
+    /** A club's confirmed members, owners first, to a viewer its members space admits. */
+    suspend fun members(viewer: Did?, params: GetMembers.Params): GetMembers.Output = db.tx {
+        val row = clubRow(params.club.value) ?: throw XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: ${params.club}")
+        if (!readsMembers(row, viewer)) throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, "Members aren't shown to you")
+        val actors = params.actors?.map { it.value }
+        if (actors != null && actors.size > GetMembers.MAX_ACTORS) {
+            throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "At most ${GetMembers.MAX_ACTORS} actors")
+        }
+        val offset = params.cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val limit = Paging.clamp(params.limit)
+        val rows =
+            ClubMembers.selectAll()
+                .where {
+                    (ClubMembers.clubDid eq params.club.value) and
+                        (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
+                        confirmedMember() and
+                        (ClubMembers.memberDid neq serviceDid.value) and
+                        notBlocked(viewer, ClubMembers.memberDid)
+                }
+                .map { it[ClubMembers.memberDid] to rolesOf(it) }
+                .filterNot { (_, roles) -> isAppReader(roles) }
+                .sortedWith(compareBy<Pair<String, List<String>>> { rank(it.second) }.thenBy { it.first })
+        val page = rows.drop(offset).take(limit)
+        val profiles = basicProfiles(page.map { it.first }, avatars)
+        // A member who never used this app (they joined from another Atmosphere app) has no profile here: shown by DID alone.
+        val members = page.map { (did, roles) ->
+            val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
+            ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES })
+        }
+        GetMembers.Output(members, (offset + limit).toString().takeIf { rows.size > offset + limit })
+    }
+
+    /** The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. */
+    private fun JdbcTransaction.clubRow(identifier: String): ResultRow? =
+        Clubs.selectAll()
+            .where {
+                val named =
+                    if (identifier.startsWith("did:")) Clubs.did eq identifier else Clubs.handle eq identifier.removePrefix("@").lowercase()
+                named and notTakenDown()
+            }
+            .singleOrNull()
+
+    /** [dids]' clubs in that order, less those taken down. */
+    private fun JdbcTransaction.rowsOf(dids: List<String>): List<ResultRow> {
+        val rows = Clubs.selectAll().where { (Clubs.did inList dids) and notTakenDown() }.associateBy { it[Clubs.did] }
+        return dids.mapNotNull { rows[it] }
+    }
+
+    private fun JdbcTransaction.clubView(row: ResultRow, viewer: Did?): ClubView {
+        val basic = basic(row, viewer)
+        // A Private club shows a non-member nothing it holds, not even who may see its members.
+        if (!seesClub(row, viewer)) return ClubView(basic, ClubMemberListVisibility.MEMBERS, emptyList())
+        val rules =
+            if (readsMembers(row, viewer)) {
+                ClubRules.selectAll()
+                    .where { ClubRules.clubDid eq row[Clubs.did] }
+                    .orderBy(ClubRules.ord to SortOrder.ASC_NULLS_LAST, ClubRules.rkey to SortOrder.ASC)
+                    .map {
+                        ClubRuleView(
+                            SpaceUri.of(Did(row[Clubs.did]), Nsid.ATGRP_MEMBERS, ClubSpaceTypes.SKEY)
+                                .record(Did(row[Clubs.did]), Nsid.ATGRP_RULE, it[ClubRules.rkey])
+                                .value,
+                            it[ClubRules.title],
+                            it[ClubRules.body],
+                        )
+                    }
+            } else {
+                emptyList()
+            }
+        return ClubView(
+            basic = basic,
+            memberListVisibility = memberListVisibilityOf(row),
+            rules = rules,
+            description = row[Clubs.description],
+            website = row[Clubs.website],
+            cover = imageOf(row, row[Clubs.coverCid]),
+            homeArea = areaOf(row),
+        )
+    }
+
+    /**
+     * A row of [row]'s club as [viewer] may see it. A Private club a non-member sees is only its DID and handle: its kind reads as a club
+     * and its join policy as invite-only, the one way such a reader joins it.
+     */
+    private fun JdbcTransaction.basic(row: ResultRow, viewer: Did?, count: Int? = null): ClubViewBasic {
+        val did = row[Clubs.did]
+        val viewerRow = viewer?.let {
+            ClubMembers.selectAll().where { (ClubMembers.clubDid eq did) and (ClubMembers.memberDid eq it.value) }.singleOrNull()
+        }
+        val state =
+            viewerRow
+                ?.takeIf { it[ClubMembers.hasMembership] }
+                ?.let {
+                    ClubViewerState(
+                        member = it[ClubMembers.confirmed],
+                        roles = rolesOf(it),
+                        unconfirmed = (!it[ClubMembers.confirmed]).takeIf { unconfirmed -> unconfirmed },
+                    )
+                }
+        val seen = row[Clubs.metaPublic] || state != null
+        val visibility =
+            when {
+                !row[Clubs.metaPublic] -> ClubVisibility.PRIVATE
+                row[Clubs.unlisted] -> ClubVisibility.UNLISTED
+                else -> ClubVisibility.PUBLIC
+            }
+        return ClubViewBasic(
+            did = Did(did),
+            handle = Handle(row[Clubs.handle]),
+            displayName = if (seen) row[Clubs.displayName] ?: row[Clubs.handle] else row[Clubs.handle],
+            sports = if (seen) sportsOf(did) else emptyList(),
+            kind = kindShown(row, seen),
+            joinPolicy = joinPolicyShown(row, seen),
+            visibility = visibility,
+            memberCount = if (seen) count ?: memberCounts(listOf(did))[did] ?: 0 else 0,
+            access = if (seen) row[Clubs.access] else ClubAccess.UNAVAILABLE,
+            avatar = if (seen) imageOf(row, row[Clubs.avatarCid]) else null,
+            homeLocation = if (seen) placeOf(row) else null,
+            viewer = state,
+        )
+    }
+
+    /** [row]'s kind, or a club's to a reader who can't see it. */
+    private fun kindShown(row: ResultRow, seen: Boolean) = if (seen) ClubKind.of(row[Clubs.kind]) else ClubKind.CLUB
+
+    /** [row]'s join policy, or invite-only, the one way in, to a reader who can't see it. */
+    private fun joinPolicyShown(row: ResultRow, seen: Boolean) = if (seen) joinPolicyOf(row) else JoinPolicy.INVITE
+
+    /** How near a club's home is to [point], for ordering in the database; null, ordered last, without a home. */
+    @Suppress("UNCHECKED_CAST") // A null home reads as NULL in the expression.
+    private fun distanceOrder(point: Pair<Int, Int>): Expression<Long> {
+        val homeLat = Clubs.homeLat as Expression<Int>
+        val homeLng = Clubs.homeLng as Expression<Int>
+        return BoxDistance(point.first, point.second, homeLat, homeLat, homeLng, homeLng)
+    }
+
+    /** A club's confirmed memberships, for ordering in the database; [memberCounts] gives the exact count shown. */
+    private fun sizeOrder(): Expression<Long?> =
+        wrapAsExpression<Long>(
+            ClubMembers.select(ClubMembers.memberDid.count()).where { (ClubMembers.clubDid eq Clubs.did) and confirmedMember() },
+        )
+
+    private fun JdbcTransaction.seesClub(row: ResultRow, viewer: Did?) = row[Clubs.metaPublic] || hasMembership(row, viewer)
+
+    /** Whether the club's members space admits [viewer]: anyone when public, else confirmed members. */
+    private fun JdbcTransaction.readsMembers(row: ResultRow, viewer: Did?): Boolean =
+        row[Clubs.membersPublic] || (viewer != null && isConfirmedMember(row[Clubs.did], viewer))
+
+    private fun JdbcTransaction.hasMembership(row: ResultRow, viewer: Did?): Boolean =
+        viewer != null &&
+            !ClubMembers.select(ClubMembers.memberDid)
+                .where {
+                    (ClubMembers.clubDid eq row[Clubs.did]) and
+                        (ClubMembers.memberDid eq viewer.value) and
+                        (ClubMembers.hasMembership eq true)
+                }
+                .empty()
+
+    private fun JdbcTransaction.isConfirmedMember(club: String, viewer: Did): Boolean =
+        !ClubMembers.select(ClubMembers.memberDid)
+            .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
+            .empty()
+
+    private fun JdbcTransaction.memberCounts(clubs: List<String>): Map<String, Int> =
+        if (clubs.isEmpty()) emptyMap()
+        else
+            ClubMembers.select(ClubMembers.clubDid, ClubMembers.roles)
+                .where { (ClubMembers.clubDid inList clubs) and confirmedMember() and (ClubMembers.memberDid neq serviceDid.value) }
+                .map { it[ClubMembers.clubDid] to rolesOf(it) }
+                .filterNot { (_, roles) -> isAppReader(roles) }
+                .groupingBy { it.first }
+                .eachCount()
+
+    /** Those of [rows] search leaves out for [viewer]: [clubsInBlockWith] it, and its own clubs, which My clubs lists instead. */
+    private fun JdbcTransaction.clubsHiddenFromSearch(viewer: Did, rows: List<ResultRow>): Set<String> {
+        val own =
+            ClubMembers.select(ClubMembers.clubDid)
+                .where {
+                    (ClubMembers.clubDid inList rows.map { it[Clubs.did] }) and
+                        (ClubMembers.memberDid eq viewer.value) and
+                        confirmedMember()
+                }
+                .map { it[ClubMembers.clubDid] }
+        return clubsInBlockWith(viewer, rows) + own
+    }
+
+    /**
+     * Those of [rows] in a block with [viewer], either way (clubs/club-search, clubs/club-invites): a block with the club's own account, or
+     * with an owner, hides the club.
+     */
+    private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>): Set<String> {
+        if (rows.isEmpty()) return emptySet()
+        val clubs = rows.map { it[Clubs.did] }
+        val owners =
+            ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid, ClubMembers.roles)
+                .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) }
+                .filter { ClubRole.OWNER in rolesOf(it) }
+                .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] } + clubs.map { it to it }
+        val ownerDids = owners.map { it.second }.distinct()
+        val blocking =
+            Blocks.select(Blocks.authorDid, Blocks.subjectDid)
+                .where {
+                    ((Blocks.authorDid eq viewer.value) and (Blocks.subjectDid inList ownerDids)) or
+                        ((Blocks.subjectDid eq viewer.value) and (Blocks.authorDid inList ownerDids))
+                }
+                .map { if (it[Blocks.authorDid] == viewer.value) it[Blocks.subjectDid] else it[Blocks.authorDid] }
+                .toSet()
+        return owners.filter { it.second in blocking }.map { it.first }.toSet()
+    }
+
+    private fun JdbcTransaction.sportsOf(club: String): List<String> =
+        ClubSports.select(ClubSports.sport).where { ClubSports.clubDid eq club }.map { it[ClubSports.sport] }.sorted()
+
+    private fun imageOf(row: ResultRow, cid: String?): String? =
+        cid?.takeIf { row[Clubs.metaPublic] }?.let { images.url(row[Clubs.did], it) }
+
+    private companion object {
+        const val NOT_FOUND = "ClubNotFound"
+        const val NOT_ALLOWED = "NotAllowed"
+        const val SEARCH_CANDIDATES = 2_000
+        const val MAX_SPORT_FILTERS = 10
+        const val E7 = 10_000_000.0
+        val SHOWN_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
+        val RANKED = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
+
+        /**
+         * An app reading the club rather than a person in it: `app` with at most `member` beside it. Left out of the member count and list
+         * alike (clubs/club-hosting).
+         */
+        fun isAppReader(roles: List<String>) = ClubRole.APP in roles && roles.all { it == ClubRole.APP || it == ClubRole.MEMBER }
+
+        fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
+
+        /** Both halves of a membership. */
+        fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
+
+        fun rolesOf(row: ResultRow): List<String> =
+            row[ClubMembers.roles]
+                ?.let { runCatching { AtJson.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
+                .orEmpty()
+
+        /** Owners first, then admins, moderators and members. */
+        fun rank(roles: List<String>): Int = RANKED.indexOfFirst { it in roles }.let { if (it < 0) RANKED.size else it }
+
+        /** An unknown or missing join policy reads as invite (clubs/club-membership). */
+        fun joinPolicyOf(row: ResultRow): String =
+            row[Clubs.joinPolicy]?.takeIf { it in setOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL, JoinPolicy.INVITE) } ?: JoinPolicy.INVITE
+
+        fun memberListVisibilityOf(row: ResultRow) =
+            if (row[Clubs.membersPublic]) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS
+
+        fun placeOf(row: ResultRow): ClubPlace? {
+            val lat = row[Clubs.homeLat]
+            val lng = row[Clubs.homeLng]
+            return if (lat == null || lng == null) null else ClubPlace(lat, lng, row[Clubs.homeName].orEmpty())
+        }
+
+        fun areaOf(row: ResultRow): ClubArea? {
+            val minLat = row[Clubs.areaMinLat]
+            val minLng = row[Clubs.areaMinLng]
+            val maxLat = row[Clubs.areaMaxLat]
+            val maxLng = row[Clubs.areaMaxLng]
+            val whole = minLat != null && minLng != null && maxLat != null && maxLng != null
+            return if (whole) ClubArea(minLat, minLng, maxLat, maxLng) else null
+        }
+
+        /** Meters from [point] to the club's home; null for a club with no home. */
+        fun distanceTo(row: ResultRow, point: Pair<Int, Int>): Int? {
+            val place = placeOf(row) ?: return null
+            return TrackMath.distanceMeters(point.first / E7, point.second / E7, place.lat / E7, place.lng / E7).toInt()
+        }
+
+        fun likeLiteral(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    }
+}
+
+/** Club avatars and covers, served by this AppView from the club's spaces ([clubImageRoutes]). */
+class ClubImageUrls(private val publicUrl: String) {
+    fun url(did: String, cid: String): String = "$publicUrl$PATH/$did/$cid"
+
+    companion object {
+        const val PATH = "/img/club"
+    }
+}

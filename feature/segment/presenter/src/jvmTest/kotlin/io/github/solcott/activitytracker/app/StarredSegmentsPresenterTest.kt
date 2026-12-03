@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.atproto.segmentStarRkey
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.testDataExports
@@ -123,6 +124,7 @@ class StarredSegmentsPresenterTest {
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
                 testImportSaves(db),
                 testDataExports(db),
+                testClubSessions(db),
             )
         stars = SegmentStars(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System)
         segments = SegmentRepository(clients)

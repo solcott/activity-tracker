@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.nav
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
@@ -23,6 +24,7 @@ import io.github.solcott.activitytracker.app.trim.TrimScreen
 enum class TopLevelDestination {
     Feed,
     Search,
+    Clubs,
     You;
 
     /** The tab's name in the bar, rail or sidebar. */
@@ -32,6 +34,7 @@ enum class TopLevelDestination {
                 when (this) {
                     Feed -> "nav_feed"
                     Search -> "nav_search"
+                    Clubs -> "nav_clubs"
                     You -> "nav_you"
                 },
             )
@@ -41,6 +44,7 @@ enum class TopLevelDestination {
         when (this) {
             Feed -> FeedScreen
             Search -> AthleteSearchScreen
+            Clubs -> ClubsHomeScreen
             You -> ProfileScreen(viewerDid)
         }
 

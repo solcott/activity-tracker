@@ -1,0 +1,69 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getMembers",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's confirmed members, to a viewer its members space admits: anyone when the club shows members to anyone, else its confirmed members. Owners first, then admins, moderators and members. Leaves out athletes in a block with the viewer, and the AppView. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "club": {
+            "type": "string",
+            "format": "did"
+          },
+          "actors": {
+            "type": "array",
+            "maxLength": 25,
+            "items": {
+              "type": "string",
+              "format": "did"
+            },
+            "description": "Only these athletes: those of them who are members, as when Invite people leaves members out of its search."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 30
+          },
+          "cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "club"
+        ]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "members"
+          ],
+          "properties": {
+            "cursor": {
+              "type": "string"
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "app.activitytracker.club.defs#memberView"
+              }
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "name": "ClubNotFound"
+        },
+        {
+          "name": "NotAllowed"
+        }
+      ]
+    }
+  }
+}

@@ -7,6 +7,13 @@ import SwiftUI
 struct RouteSketch: View {
     /// The route placed on a tile of a size: the card's `routeShape`.
     let shape: (CGSize) -> RouteShape?
+    /// The line outlines an area (a club's home area): dashed in ink, not the accent colour.
+    var area = false
+
+    init(area: Bool = false, shape: @escaping (CGSize) -> RouteShape?) {
+        self.area = area
+        self.shape = shape
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -25,7 +32,11 @@ struct RouteSketch: View {
             line.move(to: first)
             for point in points.dropFirst() { line.addLine(to: point) }
         }
-        context.stroke(line, with: .color(.accentColor), style: RouteMarkerStyle.line)
+        if area {
+            context.stroke(line, with: .color(.primary), style: RouteMarkerStyle.areaLine)
+        } else {
+            context.stroke(line, with: .color(.accentColor), style: RouteMarkerStyle.line)
+        }
         // A highlighted stretch (a new segment's) over the line, wider.
         if let highlight = shape.highlight {
             let points = highlight.points.elements(as: ShapePoint.self).map(Self.point)

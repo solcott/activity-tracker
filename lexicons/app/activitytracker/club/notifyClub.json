@@ -1,0 +1,29 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.notifyClub",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Tells the AppView a club exists or changed (after creating, joining or opening one by link), so it syncs it. The AppView asks to join a club as a reader the first time it hears of it, and again only when `join` is set (an owner turning the app's access back on), so an ordinary notice never undoes an owner turning it off. Harmless to repeat; an account that isn't a group is ignored. Requires auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "club"
+          ],
+          "properties": {
+            "club": {
+              "type": "string",
+              "format": "did"
+            },
+            "join": {
+              "type": "boolean",
+              "description": "Ask to join again, as when an owner turns \"Show this club in Activity Tracker\" back on."
+            }
+          }
+        }
+      }
+    }
+  }
+}

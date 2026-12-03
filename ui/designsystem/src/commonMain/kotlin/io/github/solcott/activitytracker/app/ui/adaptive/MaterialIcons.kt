@@ -356,7 +356,7 @@ internal object MaterialIcons {
             )
         }
 
-    /** Two people (Material's People), for what riders chose together. */
+    /** Two people (Material's People), for what riders chose together and the Clubs tab while chosen. */
     val People: ImageVector =
         materialIcon("Filled.People") {
             addPath(
@@ -366,6 +366,27 @@ internal object MaterialIcons {
                             "M8,11c1.66,0 2.99,-1.34 2.99,-3S9.66,5 8,5C6.34,5 5,6.34 5,8s1.34,3 3,3z" +
                             "M8,13c-2.33,0 -7,1.17 -7,3.5V19h14v-2.5c0,-2.33 -4.67,-3.5 -7,-3.5z" +
                             "M16,13c-0.29,0 -0.62,0.02 -0.97,0.05 1.16,0.84 1.97,1.97 1.97,3.45V19h6v-2.5c0,-2.33 -4.67,-3.5 -7,-3.5z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** People outlined (Material's PeopleOutline), the Clubs tab. */
+    val PeopleOutline: ImageVector =
+        materialIcon("Outlined.PeopleOutline") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M16.5,13c-1.2,0 -3.07,0.34 -4.5,1 -1.43,-0.67 -3.3,-1 -4.5,-1C5.33,13 1,14.08 1,16.25V19h22v-2.75" +
+                            "c0,-2.17 -4.33,-3.25 -6.5,-3.25z" +
+                            "M12.5,17.5h-10v-1.25c0,-0.54 2.56,-1.75 5,-1.75s5,1.21 5,1.75v1.25z" +
+                            "M21.5,17.5H14v-1.25c0,-0.46 -0.2,-0.86 -0.52,-1.22 0.88,-0.3 1.96,-0.53 3.02,-0.53" +
+                            " 2.44,0 5,1.21 5,1.75v1.25z" +
+                            "M7.5,12c1.93,0 3.5,-1.57 3.5,-3.5S9.43,5 7.5,5 4,6.57 4,8.5 5.57,12 7.5,12z" +
+                            "M7.5,6.5c1.1,0 2,0.9 2,2s-0.9,2 -2,2 -2,-0.9 -2,-2 0.9,-2 2,-2z" +
+                            "M16.5,12c1.93,0 3.5,-1.57 3.5,-3.5S18.43,5 16.5,5 13,6.57 13,8.5s1.57,3.5 3.5,3.5z" +
+                            "M16.5,6.5c1.1,0 2,0.9 2,2s-0.9,2 -2,2 -2,-0.9 -2,-2 0.9,-2 2,-2z",
                     )
                     .toNodes(),
                 fill = SolidColor(Color.Black),

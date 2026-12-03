@@ -50,19 +50,24 @@ fun LazyListScope.errorItem(error: UiError?, key: String = "error") {
  * ([onSignInAgain]) where [SignInAgainNotice] offers it. Nothing when there's neither. Signing in again is a notice (DESIGN.md "Notices"):
  * ink, its reasons under More; a failure stays in the error colour.
  */
-fun LazyListScope.signInAgainItem(error: UiError?, needsSignIn: Boolean, onSignInAgain: () -> Unit) {
-    val notice = SignInAgainNotice.of(error, needsSignIn) ?: return
+fun LazyListScope.signInAgainItem(
+    error: UiError?,
+    needsSignIn: Boolean,
+    kind: UiError.Kind = UiError.Kind.SignInAgain,
+    onSignInAgain: () -> Unit,
+) {
+    val notice = SignInAgainNotice.of(error, needsSignIn, kind) ?: return
     item(key = "error") { SignInAgainNoticeUi(notice, onSignInAgain, Modifier.padding(16.dp)) }
 }
 
 /**
- * [notice] outside a list (a form's top, a page's column), as [signInAgainItem] draws it in one: signing in again as a notice card with
- * Sign in again ([onSignInAgain]) and [more] (by default the error's own words) under More, any other failure in the error colour, with
- * Sign in again under it when [notice] offers it.
+ * [notice] outside a list (a form's top, a page's column), as [signInAgainItem] draws it in one: signing in again (the account's or a
+ * club's) as a notice card with Sign in again ([onSignInAgain]) and [more] (by default the error's own words) under More, any other failure
+ * in the error colour, with Sign in again under it when [notice] offers it.
  */
 @Composable
 fun SignInAgainNoticeUi(notice: SignInAgainNotice, onSignInAgain: () -> Unit, modifier: Modifier = Modifier, more: String? = null) {
-    if (notice.error.kind == UiError.Kind.SignInAgain) {
+    if (notice.error.kind == UiError.Kind.SignInAgain || notice.error.kind == UiError.Kind.ClubSignInAgain) {
         SignInAgainCard(notice.error, onSignInAgain, modifier, more ?: errorText(notice.error))
     } else {
         Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

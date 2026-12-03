@@ -13,6 +13,14 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubSamples
+import io.github.solcott.activitytracker.app.club.ClubSearchSamples
+import io.github.solcott.activitytracker.app.club.ClubSearchUi
+import io.github.solcott.activitytracker.app.club.ClubSettingsSamples
+import io.github.solcott.activitytracker.app.club.ClubSettingsUi
+import io.github.solcott.activitytracker.app.club.ClubUi
+import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
+import io.github.solcott.activitytracker.app.club.ClubsHomeUi
 import io.github.solcott.activitytracker.app.comments.CommentsSamples
 import io.github.solcott.activitytracker.app.comments.CommentsUi
 import io.github.solcott.activitytracker.app.detail.ActivityDataSamples
@@ -166,6 +174,10 @@ class ContentLoadingConformanceTest {
             entry({ MediaGallerySamples.all }, null) { MediaGalleryUi(it) },
             entry({ ProfileSamples.all }, "Trail runner and weekend rider.") { ProfileUi(it) },
             entry({ InboxSamples.all }, "Carol") { InboxUi(it) },
+            entry({ ClubsHomeSamples.all }, "Lone Peak Riders") { ClubsHomeUi(it) },
+            entry({ ClubSamples.all }, "No drop") { ClubUi(it) },
+            entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
+            entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },
             entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },

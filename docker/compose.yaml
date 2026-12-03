@@ -5,7 +5,7 @@
 #   docker compose -f docker/compose.yaml up -d
 #   docker/scripts/create-account.sh alice
 #
-# Host ports: PLC 2582, PDS 2583, relay 2470, Jetstream 6008, Ozone 3010, AppView Postgres 5433.
+# Host ports: PLC 2582, PDS 2583, relay 2470, Jetstream 6008, Ozone 3010, group host 2600, AppView Postgres 5433.
 # Device mode (the normal setup, once a developer sets activitytracker.deviceHost) instead gives the PDS a public hostname
 # behind a Cloudflare tunnel (PDS_HOSTNAME, RELAY_CRAWL_HOST and PDS_INVITE_REQUIRED in docker/.env, which scripts/dev.sh
 # writes), so physical phones and every other client use public hosts. Its URL is then https://<host>, and the relay,
@@ -89,6 +89,7 @@ services:
       - "2470:2470"
       - "6008:6008"
       - "3010:3010"
+      - "2600:2600"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:2583/xrpc/_health"]
       interval: 2s
@@ -194,6 +195,86 @@ services:
       appview-db:
         condition: service_started
 
+  # The clubs' Atmosphere Groups host (bluesky-social/group-host), pinned by digest to release 0.10.0 (amd64 only, so
+  # Rosetta on Apple Silicon). It shares the PDS's network namespace like Ozone: groups' DID documents name
+  # http://localhost:2600, and the relay (crawling its firehose) and members' PDS (notifying it of space writes) must reach it
+  # there, while it reaches members' PDS at the localhost:2583 their DID documents name. An http PUBLIC_URL puts it in test
+  # mode: it asks every server over http, at any address. Club handles are <name>.clubs.test. The console isn't run.
+  group-host:
+    image: ghcr.io/bluesky-social/group-host@sha256:bd5f51db9937fb807c6e26dc10f112fa4bb4f1a90f93ee06cfd5164d583b0ee1
+    platform: linux/amd64
+    network_mode: "service:pds"
+    command: ["group-host"]
+    environment:
+      PORT: "2600"
+      PUBLIC_URL: http://localhost:2600
+      # Where the console (the host's pages: sign-in as a group, consent) answers. It isn't run in compose; for a club sign-in, run
+      # the image's console build on the Docker host (docker/scripts/group-host-console.sh).
+      CONSOLE_URL: ${GROUP_HOST_CONSOLE_URL:-http://127.0.0.1:2601}
+      HANDLE_DOMAIN: .clubs.test
+      DATA_DIR: /data
+      PLC_URL: http://plc:2582
+      # The app's OAuth client id is its AppView's public URL, which a quick tunnel changes, so locally any app may
+      # provision. A deployed host names the app's client id.
+      PROVISIONING_CLIENTS: ${GROUP_HOST_PROVISIONING_CLIENTS:-*}
+      # Since 0.10.0 a host starts groups (provisionGroup included) only for its founders, admitted by invite code or by an
+      # operator, and refuses anyone else NotAllowed. Locally every account may start a club; a deployed host leaves it on and
+      # admits founders with `atgrp admin invite-code` / `atgrp admin founder`.
+      INVITE_REQUIRED: ${GROUP_HOST_INVITE_REQUIRED:-false}
+      # did:web documents and handles over http; the AppView's did:web:localhost%3A8081 is on the Docker host. Device mode
+      # reads the AppView's tunnel did:web over https (scripts/dev.sh writes GROUP_HOST_DID_WEB_SCHEME).
+      DID_WEB_SCHEME: ${GROUP_HOST_DID_WEB_SCHEME:-http}
+      DID_WEB_HOSTS: localhost:8081=host.docker.internal:8081
+      HANDLE_RESOLVERS: well-known,http://localhost:2583
+      ACTOR_SEARCH: plc
+      SIGNUP_PDS: http://localhost:2583
+      # Every caller is the developer's.
+      RATE_LIMITS: "off"
+      RUST_LOG: ${GROUP_HOST_LOG:-info}
+    volumes:
+      - group-host-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2600/xrpc/_health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      retries: 60
+    depends_on:
+      pds:
+        condition: service_healthy
+
+  # The relay crawls the group host too, so clubs' public repos (their org.atgrp.declaration) reach Jetstream. Same admin call as
+  # relay-crawl; idempotent.
+  group-host-crawl:
+    image: curlimages/curl:8.16.0
+    network_mode: "service:pds"
+    command:
+      - -fsS
+      - -u
+      - admin:${RELAY_ADMIN_PASSWORD:-local-dev-relay-admin}
+      - -H
+      - "Content-Type: application/json"
+      - -d
+      - '{"hostname":"localhost:2600"}'
+      - http://localhost:2470/admin/pds/requestCrawl
+    depends_on:
+      relay:
+        condition: service_healthy
+      group-host:
+        condition: service_healthy
+
+  # Place search for Create club (openspec add-clubs-core design D10), opt-in because its US data is large: fetch it with
+  # docker/scripts/fetch-photon.sh, then `--profile places up -d photon`. The AppView asks it at PHOTON_URL; without it, place
+  # search answers PlaceSearchUnavailable and Create club offers the map pin only.
+  photon:
+    profiles: ["places"]
+    image: eclipse-temurin:21-jre@sha256:efbdac94c75eb3fb454923e1e312e3b4756a737bc2fc195b5d4d49f288c498b3
+    command: ["java", "-Xmx${PHOTON_HEAP:-4g}", "-jar", "/photon/photon.jar", "serve", "-data-dir", "/photon", "-listen-ip", "0.0.0.0"]
+    volumes:
+      - ${PHOTON_DIR:-../build/photon}:/photon
+    ports:
+      - "2322:2322"
+    restart: unless-stopped
+
   appview-db:
     image: postgres:17-alpine
     environment:
@@ -230,4 +311,5 @@ volumes:
   pds-data:
   relay-data:
   jetstream-data:
+  group-host-data:
   appview-db:

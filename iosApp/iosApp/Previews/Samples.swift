@@ -54,6 +54,17 @@
         /// Accounts as lists of people show them (graph/people-lists), each related to the samples' viewer, Alice, in one way.
         static let people = ExportedKotlinPackages.io.github.solcott.activitytracker.app.fixtures.People.shared
 
+        /// Clubs: My clubs, a club page, search, creating and managing one (invites are the Inbox's); states beyond content loading apart.
+        static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
+        static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
+        static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
+        static var clubInvitePeople: [String: ClubInvitePeopleState] { ClubPackage.ClubInvitePeopleSamples.shared.all }
+        static var clubSettings: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.all }
+        static var clubSettingsVariants: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.variants }
+        static var createClub: [String: CreateClubState] { ClubPackage.CreateClubSamples.shared.all }
+        static var clubSearch: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.all }
+        static var clubSearchVariants: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.variants }
+
         /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }
         static var addPeopleVariants: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.variants }

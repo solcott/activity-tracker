@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 enum class LinkTab {
     Feed,
     Search,
+    Clubs,
     You,
     Current,
 }

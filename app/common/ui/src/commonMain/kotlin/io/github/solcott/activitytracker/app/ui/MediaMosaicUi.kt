@@ -117,7 +117,7 @@ private fun MosaicPhoto(
 /** A phone's mosaic height; a wide window's side pane uses the same. */
 val MOSAIC_HEIGHT = 300.dp
 
-private val MOSAIC_GAP = 8.dp
-private val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
-private const val LARGE_SHARE = 2f
+internal val MOSAIC_GAP = 8.dp
+internal val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
+internal const val LARGE_SHARE = 2f
 private val MORE_SCRIM = Color.Black.copy(alpha = 0.45f)

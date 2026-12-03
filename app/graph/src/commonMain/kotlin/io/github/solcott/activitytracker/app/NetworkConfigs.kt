@@ -37,6 +37,13 @@ object NetworkConfigs {
     val LABELER_DID: Did? = GeneratedNetworkConfig.LABELER_DID.takeIf(String::isNotEmpty)?.let(::Did)
 
     /**
+     * The group host clubs are made on: `activitytracker.groupHostUrl` in `local.properties` (a deployed host), else the local stack's
+     * (`docker/compose.yaml`'s `group-host`, `http://localhost:2600`), which an emulator reaches through `scripts/dev.sh`'s adb reverse.
+     * Device mode has no tunnel to the local one yet, so a physical phone needs a configured host to create a club.
+     */
+    const val GROUP_HOST_URL = GeneratedNetworkConfig.GROUP_HOST_URL
+
+    /**
      * [origin] is the page origin. The OAuth loopback client only accepts 127.0.0.1 redirects, so the dev server binds there (see
      * `webpack.config.d/devserver.js`).
      */
@@ -70,5 +77,6 @@ object NetworkConfigs {
             appViewDid = "did:web:" + appViewUrl.substringAfter("://").substringBefore('/').replace(":", "%3A"),
             oauth = oauth,
             labelerDid = LABELER_DID,
+            groupHostUrl = GROUP_HOST_URL,
         )
 }

@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
@@ -58,8 +60,10 @@ class AuthCoordinatorTest {
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
                 testImportSaves(db),
                 testDataExports(db),
+                testClubSessions(db),
             ),
             AuthBrowser { opened += it },
+            testClubSignIns(db, http, config),
             Logger,
         )
     }

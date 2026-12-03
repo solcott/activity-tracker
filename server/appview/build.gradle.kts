@@ -55,6 +55,11 @@ fun localStackEnvironment(
     // Terrain tiles scripts/terrain-fetch.sh writes into build/terrain, so segments get terrain elevation
     // (segments/segment-elevation).
     default("TERRAIN_TILES_DIR") { rootDir.resolve("build/terrain").takeIf { it.isDirectory }?.path }
+    // Place search over the opt-in Photon profile, once docker/scripts/fetch-photon.sh has fetched its data (design D10).
+    default("PLACE_SEARCH_PROVIDER") { "photon".takeIf { rootDir.resolve("build/photon/photon_data").isDirectory } }
+    default("PHOTON_URL") { "http://localhost:2322" }
+    // Club handles (.clubs.test) resolve only at the local group host (:2600), which DNS can't reach.
+    default("HANDLE_RESOLVERS") { ".clubs.test=http://localhost:2600" }
     // The mapping files whose live trail status it polls (segments/official-trail-status), only when docker/.env names them, since
     // polling reads the land managers' real servers.
     default("TRAIL_DATASETS_DIR") { fromDockerEnv("TRAIL_DATASETS_DIR") }

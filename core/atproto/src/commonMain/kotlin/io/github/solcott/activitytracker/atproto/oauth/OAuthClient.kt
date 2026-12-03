@@ -11,18 +11,28 @@ import io.github.solcott.activitytracker.atproto.identity.ResolvedIdentity
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.Parameters
 import io.ktor.http.ParametersBuilder
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * ATProto OAuth public client: identity → PDS → authorization server discovery, PAR with PKCE (S256), DPoP-bound tokens, and refresh.
@@ -38,10 +48,13 @@ class OAuthClient(
 ) {
     private val proofs = DpopProofs(clock)
 
-    /** Starts sign-in for a handle or DID. Open [AuthorizationRequest.authorizeUrl] in a browser. */
-    suspend fun startAuthorization(identifier: String): AuthorizationRequest {
+    /**
+     * Starts sign-in for a handle or DID, asking for [scope] (the app's own by default; a club's account asks for the club scope). Open
+     * [AuthorizationRequest.authorizeUrl] in a browser.
+     */
+    suspend fun startAuthorization(identifier: String, scope: String = config.scope): AuthorizationRequest {
         val account = identity.resolve(identifier)
-        return authorize(authorizationServerFor(account.pdsUrl), expectedDid = account.did) {
+        return authorize(authorizationServerFor(account.pdsUrl), expectedDid = account.did, scope = scope) {
             append("login_hint", identifier.trim().removePrefix("@"))
         }
     }
@@ -90,11 +103,12 @@ class OAuthClient(
         return trimmed
     }
 
-    /** Pushes an authorization request to [server] with PKCE and a fresh DPoP key, plus [extra] parameters. */
+    /** Pushes an authorization request to [server] for [scope] with PKCE and a fresh DPoP key, plus [extra] parameters. */
     private suspend fun authorize(
         server: AuthorizationServerMetadata,
         expectedDid: Did?,
         signUp: Boolean = false,
+        scope: String = config.scope,
         extra: ParametersBuilder.() -> Unit,
     ): AuthorizationRequest {
         val verifier = randomToken(32)
@@ -106,7 +120,7 @@ class OAuthClient(
             append("client_id", config.clientId)
             append("response_type", "code")
             append("redirect_uri", config.redirectUri)
-            append("scope", config.scope)
+            append("scope", scope)
             append("state", state)
             append("code_challenge", challenge)
             append("code_challenge_method", "S256")
@@ -265,6 +279,62 @@ class OAuthClient(
             else OAuthServerException(e.status, e)
         }
 
+    /**
+     * Starts a club at the group host [hostUrl] for the signed-in person and signs this app in to it (`org.atgrp.internal.provisionGroup`,
+     * clubs/club-hosting): [serviceAuth] is their PDS's service auth for the host, naming them as founder, and the app authenticates as its
+     * public client with a DPoP proof by a fresh key, which the returned session is bound to. [request] is the method's input less the
+     * client id, which this adds. A refusal throws [OAuthErrorException] with the host's error name (`HandleTaken`, `UntrustedApp`, …).
+     */
+    suspend fun provisionGroup(hostUrl: String, serviceAuth: String, request: JsonObject, scope: String): ProvisionedGroup {
+        val server = authorizationServerFor(hostUrl)
+        val key = DpopKey.generate()
+        val url = "${hostUrl.trimEnd('/')}/xrpc/$PROVISION_GROUP"
+        val body = JsonObject(request + mapOf("clientId" to JsonPrimitive(config.clientId), "scope" to JsonPrimitive(scope)))
+        var nonce: String? = null
+        repeat(2) { attempt ->
+            val response =
+                http.post(url) {
+                    header("Authorization", "Bearer $serviceAuth")
+                    header("DPoP", proofs.create(key, "POST", url, nonce))
+                    contentType(ContentType.Application.Json)
+                    setBody(body.toString())
+                }
+            response.dpopNonce()?.let { nonce = it }
+            val text = response.bodyAsText()
+            if (response.status.isSuccess()) {
+                val answer = AtJson.decodeFromString(ProvisionGroupAnswer.serializer(), text)
+                val token = answer.session
+                val did = Did(answer.did)
+                if (token.sub != did.value) throw OAuthException("provisionGroup signed in as ${token.sub}, not $did")
+                val session =
+                    OAuthSession(
+                        did = did,
+                        handle = Handle(request.getValue("handle").jsonPrimitive.content),
+                        pdsUrl = hostUrl.trimEnd('/'),
+                        issuer = server.issuer,
+                        tokenEndpoint = server.tokenEndpoint,
+                        revocationEndpoint = server.revocationEndpoint,
+                        accessToken = token.accessToken,
+                        refreshToken = token.refreshToken,
+                        expiresAt = token.expiresIn?.let { clock.now() + it.seconds },
+                        scope = token.scope,
+                        dpopKey = key.serialize(),
+                        authServerNonce = nonce,
+                    )
+                return ProvisionedGroup(session, answer.meta, answer.members)
+            }
+            val error = runCatching { AtJson.decodeFromString(XrpcOrOAuthError.serializer(), text) }.getOrNull()
+            val name = error?.error
+            if (name == "use_dpop_nonce" && attempt == 0) return@repeat
+            throw OAuthErrorException(
+                response.status.value,
+                name,
+                "provisionGroup failed: ${response.status} $name ${error?.message.orEmpty()}",
+            )
+        }
+        error("unreachable: the second attempt returns or throws")
+    }
+
     /** Best-effort token revocation on sign-out. */
     suspend fun revoke(session: OAuthSession) {
         val endpoint = session.revocationEndpoint ?: return
@@ -333,6 +403,21 @@ class OAuthClient(
         error("unreachable: the second attempt returns or throws")
     }
 }
+
+/** A club made by [OAuthClient.provisionGroup]: the app's [session] as the club, and the club's meta and members spaces. */
+data class ProvisionedGroup(val session: OAuthSession, val meta: String, val members: String)
+
+@Serializable private data class ProvisionGroupAnswer(val did: String, val meta: String, val members: String, val session: TokenResponse)
+
+/** An error body, as XRPC (`error`, `message`) or OAuth (`error`, `error_description`) writes it. */
+@Serializable
+private data class XrpcOrOAuthError(
+    val error: String,
+    val message: String? = null,
+    @SerialName("error_description") val description: String? = null,
+)
+
+private const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
 
 /** The `prompt` value that asks the authorization server to create an account. */
 private const val SIGN_UP_PROMPT = "create"

@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
 import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
@@ -72,10 +74,10 @@ class LoginThroughHostTest {
         )
     private val store = RoomOAuthStore(db, Clock.System, InMemorySecretCipher(), Logger)
     private val manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
-    private val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db))
+    private val auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
     private val presenter =
         LoginPresenter(
-            AuthCoordinator(auth, AuthBrowser {}, Logger),
+            AuthCoordinator(auth, AuthBrowser {}, testClubSignIns(db, http, config), Logger),
             auth,
             recorder,
             SignUpHostChecker(http, OAuthClient(http, IdentityResolver(http, config), config.oauth)),

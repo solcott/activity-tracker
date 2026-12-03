@@ -9,6 +9,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
@@ -17,6 +18,8 @@ import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.ClubInvites
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.invites.Incoming
@@ -26,6 +29,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -36,29 +40,40 @@ private data class RequestKey(val did: Did)
 /** An invite's decline, keyed by invite. */
 private data class InviteKey(val uri: AtUri)
 
+/** A club invite's answer, keyed by invite. */
+private data class ClubInviteKey(val uri: String)
+
 /**
- * The Inbox (graph/people-inbox): the follow requests and the activity invites, each loaded and retried on its own, answered through the
- * same writes their old pages used ([FollowRequestsRepository.approve] and `decline`, [ActivityInvitesRepository.decline]).
+ * The Inbox (graph/people-inbox): the follow requests, the activity invites and the club invites, each loaded and retried on its own,
+ * answered through the same writes their old pages used ([FollowRequestsRepository.approve] and `decline`,
+ * [ActivityInvitesRepository.decline], [ClubRepository.acceptInvite] and `declineInvite`). Accepting a club invite opens the club.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable
+@Suppress("CyclomaticComplexMethod") // One branch per Inbox event; each hands off to a repository or the navigator.
 fun InboxPresenter(
     navigator: Navigator,
     answers: FollowRequestsRepository,
     invites: ActivityInvitesRepository,
     profiles: ProfileRepository,
+    clubs: ClubRepository,
     auth: AuthRepository,
 ): InboxState {
     val requestsReload = rememberReload()
     val invitesReload = rememberReload()
+    val clubInvitesReload = rememberReload()
     // Retained, so coming back from a profile or an invite shows the Inbox at once; a retry reloads under it.
     val loadedRequests = produceRetainedContentState<FollowRequests?>(null, requestsReload.key) { answers.followRequestsOutcome() }
     val loadedInvites = produceRetainedContentState<Incoming?>(null, invitesReload.key) { invites.incomingOutcome() }
+    val loadedClubInvites = produceRetainedContentState<ClubInvites?>(null, clubInvitesReload.key) { clubs.inboxOutcome() }
     val approves = rememberApprovesFollowers(profiles)
     // Answers given here, laid over every load for as long as the screen lives: the AppView lists a request as pending until it catches
     // up. The invites repository lays its own answers over each load.
     var approved by rememberRetained { mutableStateOf(emptySet<Did>()) }
     var declinedHere by rememberRetained { mutableStateOf(emptyList<ProfileViewBasic>()) }
+    // Club invites answered here: accepted ones leave, declined ones move to Declined until the next load says so too.
+    var clubAccepted by rememberRetained { mutableStateOf(emptySet<String>()) }
+    var clubDeclined by rememberRetained { mutableStateOf(emptySet<String>()) }
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
 
@@ -68,10 +83,15 @@ fun InboxPresenter(
     val everyone = requests + declinedRequests
     val pendingInvites = loadedInvites.data?.pending.orEmpty().toImmutableList()
     val declinedInvites = loadedInvites.data?.declined.orEmpty().toImmutableList()
+    val everyClubInvite = loadedClubInvites.data.let { it?.pending.orEmpty() + it?.declined.orEmpty() }.filterNot { it.uri in clubAccepted }
+    val wasDeclined = loadedClubInvites.data?.declined.orEmpty().map { it.uri }.toSet() + clubDeclined
+    val (declinedClubInvites, pendingClubInvites) = everyClubInvite.partition { it.uri in wasDeclined }
 
     return InboxState(
         requests = loadedRequests.mapContent { InboxRequests(requests, declinedRequests, truncated = it?.truncated == true) },
         invites = loadedInvites.mapContent { InboxInvites(pendingInvites, declinedInvites) },
+        clubInvites =
+            loadedClubInvites.mapContent { InboxClubInvites(pendingClubInvites.toImmutableList(), declinedClubInvites.toImmutableList()) },
         approvesFollowers = approves,
         // Without the decline scope every request and invite shows as pending; declining needs the athlete to sign in again.
         needsSignIn = loadedRequests.data?.needsSignIn == true || loadedInvites.data?.needsSignIn == true,
@@ -79,6 +99,8 @@ fun InboxPresenter(
         unanswerable = everyone.map { it.did }.filterNot { answers.canAnswer(it) }.toImmutableSet(),
         answeringInvites =
             flights.runningAmong((pendingInvites + declinedInvites).map { InviteKey(it.uri) }).map { it.uri }.toImmutableSet(),
+        clubNeedsSignIn = clubs.needsSignIn,
+        answeringClubInvites = flights.runningAmong(everyClubInvite.map { ClubInviteKey(it.uri) }).map { it.uri }.toImmutableSet(),
         error = error,
         viewer = profiles.did,
     ) { event ->
@@ -121,6 +143,40 @@ fun InboxPresenter(
                 }
             }
 
+            is InboxEvent.AcceptClubInvite -> {
+                val invite = everyClubInvite.firstOrNull { it.uri == event.uri }
+                if (invite != null && !clubs.needsSignIn) {
+                    flights.launchAction(ClubInviteKey(event.uri), UiError.Kind.AnswerClubInvite, { error = it }) {
+                        // Admitted, or taken as a request, which the club's page shows as Requested: answered either way.
+                        val status = clubs.acceptInvite(invite)
+                        error = null
+                        if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) {
+                            clubAccepted = clubAccepted + event.uri
+                            navigator.goTo(ClubScreen(invite.club.did.value))
+                        }
+                    }
+                }
+            }
+
+            is InboxEvent.DeclineClubInvite -> {
+                val invite = everyClubInvite.firstOrNull { it.uri == event.uri }
+                if (invite != null) {
+                    flights.launchAction(ClubInviteKey(event.uri), UiError.Kind.AnswerClubInvite, { error = it }) {
+                        clubs.declineInvite(invite)
+                        clubDeclined = clubDeclined + event.uri
+                        error = null
+                    }
+                }
+            }
+
+            is InboxEvent.OpenClub -> {
+                navigator.goTo(ClubScreen(event.did.value))
+            }
+
+            InboxEvent.RetryClubInvites -> {
+                clubInvitesReload.retry()
+            }
+
             is InboxEvent.OpenProfile -> {
                 navigator.goTo(ProfileScreen(event.did.value))
             }
@@ -128,6 +184,7 @@ fun InboxPresenter(
             InboxEvent.Retry -> {
                 requestsReload.retry()
                 invitesReload.retry()
+                clubInvitesReload.retry()
             }
 
             InboxEvent.RetryRequests -> {

@@ -37,12 +37,17 @@ data class ResolvedIdentity(
  * resolver, DNS-over-HTTPS); [untrusted] reaches hosts named by the identity itself (`did:web` documents and handle `.well-known` checks),
  * which a server can guard against pointing it at its own network. Open so a server can cache [resolveDid] (the AppView's
  * `CachingIdentityResolver`); clients resolve rarely enough not to.
+ *
+ * [suffixResolvers] sends handles under a suffix to the service that issues them, in place of [handleResolverUrl]: the local stack's club
+ * handles (`.clubs.test`) only resolve at the group host, which DNS and `.well-known` can't reach for a `.test` name. Its answer is checked
+ * against the DID document as any other's is. Empty in production, where a club's handle resolves through DNS like anyone's.
  */
 open class IdentityResolver(
     private val http: HttpClient,
     private val plcUrl: String,
     private val handleResolverUrl: String?,
     private val untrusted: HttpClient = http,
+    private val suffixResolvers: Map<String, String> = emptyMap(),
 ) {
     constructor(
         http: HttpClient,
@@ -117,7 +122,7 @@ open class IdentityResolver(
 
     /** The configured resolver: any XRPC error is its answer that the handle is missing. Null when no resolver is configured. */
     private suspend fun resolveHandleXrpc(handle: Handle): HandleLookup? {
-        val url = handleResolverUrl ?: return null
+        val url = suffixResolvers.entries.firstOrNull { handle.value.endsWith(it.key) }?.value ?: handleResolverUrl ?: return null
         return runSuspendCatching { XrpcClient(http, url).query(ResolveHandle.method, ResolveHandle.Params(handle.value)).did }
             .fold(
                 { HandleLookup.Found(it) },

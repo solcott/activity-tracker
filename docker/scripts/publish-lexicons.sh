@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Publishes the repo's space-type lexicons (lexicons/**.json whose main def is "type": "space") as
+# Publishes the repo's space-type and permission-set lexicons (lexicons/**.json whose main def is "type": "space" or
+# "permission-set", such as org.atgrp's for clubs) as
 # com.atproto.lexicon.schema records of lexicons.test, creating that account if it doesn't exist. The
 # PDS resolves space declarations from this account when PDS_LEXICON_AUTHORITY_DID names it, which
 # OAuth needs to grant a space: scope. Safe to rerun. Prints the account's DID on stdout.
@@ -42,7 +43,7 @@ auth=(-H "Authorization: Bearer $(jq -r .accessJwt <<<"$session")")
 
 published=()
 while IFS= read -r file; do
-  [[ $(jq -r '.defs.main.type' "$file") == space ]] || continue
+  case $(jq -r '.defs.main.type' "$file") in space | permission-set) ;; *) continue ;; esac
   id=$(jq -r .id "$file")
   record=$(jq -c '{"$type": "com.atproto.lexicon.schema"} + .' "$file")
   post com.atproto.repo.putRecord "${auth[@]}" -d "{\"repo\":\"$did\",\"collection\":\"com.atproto.lexicon.schema\",

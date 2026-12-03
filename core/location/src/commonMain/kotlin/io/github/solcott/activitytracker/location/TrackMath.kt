@@ -124,6 +124,9 @@ object TrackMath {
     fun encodePolyline(points: List<LocationSample>): String =
         PolylineEncoding.encode(points.map { Position(longitude = it.longitude, latitude = it.latitude) }, POLYLINE_PRECISION)
 
+    /** Google encoded polyline of [points], precision 5, as routes are served. */
+    fun encodePoints(points: List<GeoPoint>): String = encodePolyline(points, POLYLINE_PRECISION)
+
     /** [encoded]'s points at precision 5; throws on a malformed one, which [decodePolylineOrNull] answers with null. */
     fun decodePolyline(encoded: String): List<GeoPoint> = checkNotNull(decodePolylineOrNull(encoded)) { "malformed polyline" }
 

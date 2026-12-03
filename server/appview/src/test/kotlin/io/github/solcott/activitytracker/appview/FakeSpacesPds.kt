@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.atproto.space.SpaceMac
 import io.github.solcott.activitytracker.atproto.space.SpaceMacHost
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.atproto.LexBytes
 import io.github.solcott.activitytracker.lexicon.atproto.Space
@@ -127,6 +128,37 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
 
     val client = HttpClient(MockEngine { request -> handle(request) }) { expectSuccess = false }
 
+    /** Each space's writer-set changes in order (`listWriters`): (repo, its revision or null once removed, the change's space revision). */
+    private val writerLog = mutableMapOf<SpaceUri, MutableList<Triple<Did, String?, String>>>()
+
+    /** Records in writers' own repos in a space, other than the authority's: (space, repo, collection/rkey) to the record. */
+    private val writerRecords = mutableMapOf<Triple<SpaceUri, Did, String>, Record>()
+
+    /** `org.atgrp.requestJoin` answers by group DID: null admits, an error name refuses. Absent answers `GroupNotFound`. */
+    val joinAnswers = mutableMapOf<Did, String?>()
+
+    /** Who asked to join, by the service auth's issuer and audience. */
+    val joinRequests = mutableListOf<Pair<Did, String>>()
+
+    /** [repo], a writer of [space] other than its authority, wrote [collection]/[rkey]: its record, and a writer-set change. */
+    fun putWriter(space: SpaceUri, repo: Did, collection: String, rkey: String, value: String) {
+        val cid = "bafyrei${collection.substringAfterLast('.').lowercase()}$rkey${++tick}"
+        writerRecords[Triple(space, repo, "$collection/$rkey")] = Record(cid, AtJson.parseToJsonElement(value).jsonObject)
+        writerLog.getOrPut(space) { mutableListOf() } += Triple(repo, nextRev(), nextRev())
+    }
+
+    /** [repo] deleted [collection]/[rkey] in [space]: a writer-set change at a new revision. */
+    fun deleteWriter(space: SpaceUri, repo: Did, collection: String, rkey: String) {
+        writerRecords.remove(Triple(space, repo, "$collection/$rkey"))
+        writerLog.getOrPut(space) { mutableListOf() } += Triple(repo, nextRev(), nextRev())
+    }
+
+    /** [repo] left [space]'s writer set. */
+    fun removeWriter(space: SpaceUri, repo: Did) {
+        writerRecords.keys.removeAll { it.first == space && it.second == repo }
+        writerLog.getOrPut(space) { mutableListOf() } += Triple(repo, null, nextRev())
+    }
+
     fun put(space: SpaceUri, collection: String, rkey: String, value: String): String {
         val cid = "bafyrei${collection.substringAfterLast('.').lowercase()}$rkey${++tick}"
         val json = AtJson.parseToJsonElement(value).jsonObject
@@ -205,6 +237,7 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
                 if (params["since"] != null) duringNextPull?.also { duringNextPull = null }?.invoke()
                 json(answer.toString(), extraHeaders = mac.orEmpty().toList())
             }
+            path in GROUP_HOST_PATHS -> groupHost(request, path, host)
             path == "/xrpc/com.atproto.space.listRecords" -> {
                 duringNextListing.remove(SpaceUri(request.url.parameters["space"]!!))?.invoke()
                 json(listRecords(request.url.parameters).toString())
@@ -212,6 +245,39 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
             else -> respond("", HttpStatusCode.NotFound)
         }
     }
+
+    /** What a group host answers beyond a PDS: its writer set, writers' own records, its DID, and `requestJoin`. */
+    private suspend fun MockRequestHandleScope.groupHost(request: HttpRequestData, path: String, host: String): HttpResponseData =
+        when {
+            path == "/xrpc/com.atproto.space.listWriters" -> json(listWriters(request.url.parameters).toString())
+            path == "/xrpc/com.atproto.space.getRecord" -> {
+                val params = request.url.parameters
+                val space = SpaceUri(params["space"]!!)
+                val repo = Did(params["repo"]!!)
+                val recordPath = "${params["collection"]}/${params["rkey"]}"
+                val record = writerRecords[Triple(space, repo, recordPath)] ?: return error("RecordNotFound")
+                val uri = space.record(repo, params["collection"]!!, params["rkey"]!!)
+                val mac = SpaceMacHost.recordMacHeaders(kem(repo.value), request.headers[SpaceMac.ACCEPT_SIGNATURE], uri, Cid(record.cid))
+                val answer = buildJsonObject {
+                    put("uri", uri.value)
+                    put("cid", record.cid)
+                    put("value", record.value)
+                }
+                json(answer.toString(), extraHeaders = mac.orEmpty().toList())
+            }
+            path == "/xrpc/com.atproto.server.describeServer" -> json("""{"did":"did:web:$host"}""")
+            path == "/xrpc/org.atgrp.requestJoin" -> {
+                val group = Did(body(request).getValue("group").jsonPrimitive.content)
+                val token = request.headers[HttpHeaders.Authorization].orEmpty().removePrefix("Bearer ")
+                val claims = AtJson.parseToJsonElement(String(Base64.getUrlDecoder().decode(token.split('.')[1]))).jsonObject
+                joinRequests += Did(claims.getValue("iss").jsonPrimitive.content) to claims.getValue("aud").jsonPrimitive.content
+                when {
+                    group !in joinAnswers -> error("GroupNotFound")
+                    else -> joinAnswers[group]?.let { error(it) } ?: json("""{"status":"pending"}""")
+                }
+            }
+            else -> error("MethodNotImplemented")
+        }
 
     private suspend fun MockRequestHandleScope.didDocument(did: String) =
         json(
@@ -262,6 +328,35 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
             )
             put("commit", AtJson.encodeToJsonElement(Space.ListRepoOps.Commit.serializer(), commit))
         } to mac
+    }
+
+    /** [space]'s writer-set changes after `cursor`, as `#repoWrite` and `#repoRemoved`. */
+    private fun listWriters(params: Parameters): JsonObject {
+        val space = SpaceUri(params["space"]!!)
+        val cursor = params["cursor"]
+        val changes = writerLog[space].orEmpty().filter { cursor == null || it.third > cursor }
+        return buildJsonObject {
+            put(
+                "repos",
+                buildJsonArray {
+                    changes.forEach { (repo, rev, spaceRev) ->
+                        add(
+                            buildJsonObject {
+                                if (rev == null) {
+                                    put("\$type", "com.atproto.space.defs#repoRemoved")
+                                } else {
+                                    put("\$type", "com.atproto.space.defs#repoWrite")
+                                    put("repoRev", rev)
+                                }
+                                put("repo", repo.value)
+                                put("spaceRev", spaceRev)
+                            },
+                        )
+                    }
+                },
+            )
+            changes.lastOrNull()?.let { put("cursor", it.third) }
+        }
     }
 
     /** Each record of `collection`, or of every collection when there's none, as it stands, in path order. */
@@ -321,5 +416,13 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
 
         /** Every P-256 `did:key` starts so (the `0x1200` multicodec in base58btc). */
         const val P256_DID_KEY = "did:key:zDn"
+
+        val GROUP_HOST_PATHS =
+            setOf(
+                "/xrpc/com.atproto.space.listWriters",
+                "/xrpc/com.atproto.space.getRecord",
+                "/xrpc/com.atproto.server.describeServer",
+                "/xrpc/org.atgrp.requestJoin",
+            )
     }
 }

@@ -227,6 +227,63 @@ object Nsid {
     /** Procedure: an athlete tells the AppView one of their [SPACE_ATHLETE] spaces exists, so it syncs it. */
     const val SPACE_NOTIFY_SPACE = "$NAMESPACE.space.notifySpace"
 
+    /**
+     * A club's sports, home, cover and kind (clubs/club-records), written as the club in its [SPACE_CLUB] space and indexed only from
+     * there, so it isn't in [indexedCollections].
+     */
+    const val CLUB_PROFILE = "$NAMESPACE.club.profile"
+    const val PLACE_SEARCH_PLACES = "$NAMESPACE.place.searchPlaces"
+    const val CLUB_GET_CLUB = "$NAMESPACE.club.getClub"
+    const val CLUB_GET_CLUBS = "$NAMESPACE.club.getClubs"
+    const val CLUB_GET_CLUB_VIEWS = "$NAMESPACE.club.getClubViews"
+    const val CLUB_SEARCH_CLUBS = "$NAMESPACE.club.searchClubs"
+    const val CLUB_GET_MEMBERS = "$NAMESPACE.club.getMembers"
+    /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
+    const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
+    /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */
+    const val SPACE_CLUB = "$NAMESPACE.space.club"
+
+    /*
+     * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names
+     * whatever NAMESPACE becomes.
+     */
+    const val ATGRP_ABOUT = "org.atgrp.about"
+    const val ATGRP_CONFIG = "org.atgrp.config"
+    /** An empty record in a group's public repo while its meta space is `publicRead`: how the AppView finds clubs on Jetstream. */
+    const val ATGRP_DECLARATION = "org.atgrp.declaration"
+    const val ATGRP_MEMBERSHIP = "org.atgrp.membership"
+    const val ATGRP_CONFIRMATION = "org.atgrp.confirmation"
+    const val ATGRP_ROLE = "org.atgrp.role"
+    const val ATGRP_RULE = "org.atgrp.rule"
+    /** The host's index of a group's spaces, in its members space. */
+    const val ATGRP_SPACE = "org.atgrp.space"
+    const val ATGRP_INVITE = "org.atgrp.invite"
+    /** Space type: a group's `about` and `config` (key `self`). */
+    const val ATGRP_META = "org.atgrp.meta"
+    /** Space type: a group's roles, memberships, confirmations, rules and space index (key `self`). */
+    const val ATGRP_MEMBERS = "org.atgrp.members"
+    /** Space type: a person's invites from groups, under their own DID (key `self`). */
+    const val ATGRP_INBOX = "org.atgrp.inbox"
+    const val ATGRP_REQUEST_JOIN = "org.atgrp.requestJoin"
+    const val ATGRP_CANCEL_JOIN_REQUEST = "org.atgrp.cancelJoinRequest"
+    const val ATGRP_LEAVE_GROUP = "org.atgrp.leaveGroup"
+
+    /** group-host's own delete (not in the `org.atgrp` spec), which its console uses (`atgrp.DeleteGroup`). */
+    const val ATGRP_DELETE_GROUP = "org.atgrp.internal.deleteGroup"
+
+    /** group-host's own check that an address under its handle domain is free for a new group (`atgrp.CheckAddress`). */
+    const val ATGRP_CHECK_ADDRESS = "org.atgrp.internal.checkAddress"
+
+    /** group-host's own (0.10.0): redeem an invite code to become one of the founders it starts groups for (`atgrp.RedeemInviteCode`). */
+    const val ATGRP_REDEEM_INVITE_CODE = "org.atgrp.internal.redeemInviteCode"
+    const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
+    const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
+    const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"
+    const val ATGRP_AUTH_MANAGE_BASIC = "org.atgrp.authManageBasic"
+    const val ATGRP_AUTH_MANAGE_MEMBERS = "org.atgrp.authManageMembers"
+    const val ATGRP_AUTH_MODERATE = "org.atgrp.authModerate"
+    const val ATGRP_AUTH_MANAGE_ADMIN = "org.atgrp.authManageAdmin"
+
     /** Record collections the AppView indexes (used as the Jetstream `wantedCollections` filter). */
     val indexedCollections =
         listOf(
@@ -250,5 +307,6 @@ object Nsid {
             GRAPH_FOLLOW,
             GRAPH_FOLLOW_APPROVAL,
             BSKY_GRAPH_BLOCK,
+            ATGRP_DECLARATION,
         )
 }

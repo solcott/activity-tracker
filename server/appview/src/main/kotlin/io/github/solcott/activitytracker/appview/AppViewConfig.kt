@@ -29,6 +29,11 @@ data class AppViewConfig(
     val jetstreamUrl: String?,
     val plcUrl: String,
     val handleResolverUrl: String?,
+    /**
+     * Handle suffixes resolved at the service that issues them (`HANDLE_RESOLVERS`, `.clubs.test=http://localhost:2600,…`): the local
+     * stack's club handles, which only its group host knows. Empty in production.
+     */
+    val handleResolvers: Map<String, String> = emptyMap(),
     /** Custom URL scheme native apps use for the OAuth redirect (reverse-domain of [publicUrl]'s host). */
     val oauthRedirectScheme: String,
     /**
@@ -76,6 +81,11 @@ data class AppViewConfig(
      */
     val trailDatasetsDir: String? = null,
     /**
+     * The geocoder `searchPlaces` asks (design D10): `PLACE_SEARCH_PROVIDER=photon` with `PHOTON_URL`, in `PLACE_SEARCH_COUNTRY` (an ISO
+     * 3166-1 code, default `us`). Null: place search answers `PlaceSearchUnavailable`.
+     */
+    val placeSearch: PlaceSearchConfig? = null,
+    /**
      * Whether hosts learned from DID documents and handles may be private, loopback or link-local addresses
      * (`APPVIEW_ALLOW_PRIVATE_ADDRESSES=true`; identity/outbound-requests). Local dev only, where every PDS and `did:web` is `localhost`.
      */
@@ -108,6 +118,11 @@ data class AppViewConfig(
     val reindex: ReindexLimits = ReindexLimits(),
     /** How far back an operator may rewind Jetstream (`JETSTREAM_REWIND_MAX`, a Kotlin duration; admin/ingest-health). */
     val jetstreamRewindMax: Duration = DEFAULT_JETSTREAM_REWIND_MAX,
+    /**
+     * How long a synced space may answer `SpaceNotFound` before it's dropped (`SPACE_NOT_FOUND_GRACE`, a Kotlin duration; a day,
+     * clubs/club-records). Shortened only to check the drop on the local stack.
+     */
+    val spaceNotFoundGrace: Duration = DEFAULT_SPACE_NOT_FOUND_GRACE,
 ) {
     /**
      * How much a reindex reads and how many run: the largest repo it fetches ([maxCarBytes], `REINDEX_MAX_CAR_BYTES`) and its most blocks
@@ -162,6 +177,18 @@ data class AppViewConfig(
      */
     data class Labeler(val did: String, val url: String? = null)
 
+    /** A Photon geocoder at [url], answering places in [country] (design D10). */
+    data class PlaceSearchConfig(val url: String, val country: String) {
+        companion object {
+            fun fromEnv(env: Map<String, String>): PlaceSearchConfig? {
+                val url =
+                    env["PHOTON_URL"]?.trim()?.takeIf { it.isNotEmpty() && env["PLACE_SEARCH_PROVIDER"]?.trim()?.lowercase() == "photon" }
+                val country = env["PLACE_SEARCH_COUNTRY"]?.trim()?.lowercase()?.takeIf { it.length == 2 } ?: "us"
+                return url?.let { PlaceSearchConfig(it, country) }
+            }
+        }
+    }
+
     /** Service id athletes' spaces name as their `managingApp`; PDSes call `checkAccess` on it. */
     val managingAppService: String
         get() = "$serviceDid#$MANAGING_APP_FRAGMENT"
@@ -193,6 +220,9 @@ data class AppViewConfig(
         /** A day: past it, a Jetstream instance may no longer hold the events, and reindexing the account is the tool. */
         val DEFAULT_JETSTREAM_REWIND_MAX = 24.hours
 
+        /** A day of `SpaceNotFound` before a synced space is dropped (clubs/club-records). */
+        val DEFAULT_SPACE_NOT_FOUND_GRACE = 24.hours
+
         /** Terrarium tiles' deepest zoom. */
         const val MAX_TERRAIN_ZOOM = TerrainTiles.MAX_ZOOM
 
@@ -212,6 +242,7 @@ data class AppViewConfig(
                     env["JETSTREAM_URL"]?.takeIf { it.isNotBlank() } ?: "ws://localhost:6008/xrpc/network.bsky.jetstream.subscribeEvents",
                 plcUrl = env["PLC_URL"] ?: "http://localhost:2582",
                 handleResolverUrl = env["HANDLE_RESOLVER_URL"] ?: "http://localhost:2583",
+                handleResolvers = handleResolvers(env),
                 oauthRedirectScheme = env["OAUTH_REDIRECT_SCHEME"] ?: host.substringBefore(':').split('.').reversed().joinToString("."),
                 signingKey = env["APPVIEW_SIGNING_KEY"]?.trim()?.takeIf { it.isNotEmpty() },
                 labeler = labeler(env, "LABELER"),
@@ -228,6 +259,7 @@ data class AppViewConfig(
                 trailDetails = TrailDetailRules.fromEnv(env),
                 terrainTiles = terrainTiles(env),
                 trailDatasetsDir = env["TRAIL_DATASETS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
+                placeSearch = PlaceSearchConfig.fromEnv(env),
                 allowPrivateAddresses = env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]?.trim().equals("true", ignoreCase = true),
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),
@@ -237,8 +269,24 @@ data class AppViewConfig(
                 metricsHost = metricsHost(env),
                 reindex = ReindexLimits.fromEnv(env),
                 jetstreamRewindMax = jetstreamRewindMax(env),
+                spaceNotFoundGrace = spaceNotFoundGrace(env),
             )
         }
+
+        /** `HANDLE_RESOLVERS`: comma-separated `suffix=url` pairs, each suffix starting with a dot; malformed pairs are left out. */
+        internal fun handleResolvers(env: Map<String, String>): Map<String, String> =
+            env["HANDLE_RESOLVERS"]
+                .orEmpty()
+                .split(',')
+                .mapNotNull { pair ->
+                    val (suffix, url) = pair.split('=', limit = 2).map { it.trim() }.takeIf { it.size == 2 } ?: return@mapNotNull null
+                    (suffix.lowercase() to url.trimEnd('/')).takeIf { suffix.startsWith('.') && url.startsWith("http") }
+                }
+                .toMap()
+
+        /** `SPACE_NOT_FOUND_GRACE`, a positive Kotlin duration, else [DEFAULT_SPACE_NOT_FOUND_GRACE]. */
+        private fun spaceNotFoundGrace(env: Map<String, String>): Duration =
+            env["SPACE_NOT_FOUND_GRACE"]?.trim()?.let(Duration::parseOrNull)?.takeIf { it.isPositive() } ?: DEFAULT_SPACE_NOT_FOUND_GRACE
 
         /** `JETSTREAM_REWIND_MAX`, a positive Kotlin duration, else [DEFAULT_JETSTREAM_REWIND_MAX]. */
         private fun jetstreamRewindMax(env: Map<String, String>): Duration =

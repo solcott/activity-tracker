@@ -1,15 +1,17 @@
 import SwiftUI
 
 /// The Inbox (graph/people-inbox; DESIGN.md "Inbox" and "Decisions lead"), drawn from the states `InboxPresenter` publishes, in the
-/// system's grouped list (or, before either section answers or once both failed, only that progress or failure): the sign-in-again notice once when the session can't decline, the count of what waits, then Follow requests
-/// and Activity invites, each its own section loading and failing on its own, every request and invite a decision card (the person's
-/// row, what they ask, Decline bordered and Approve or View the card's one prominent button), and Declined folded in a disclosure group
-/// with its count. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
+/// system's grouped list (or, before any section answers or once all failed, only that progress or failure): the sign-in-again notice
+/// once when the session can't decline (or, for clubs alone, can't accept a club invite), the count of what waits, then Follow requests,
+/// Activity invites and Club invites (clubs/club-invites), each its own section loading and failing on its own, every request and invite a
+/// decision card (the person's or club's row, what they ask, Decline bordered and Approve, View or Accept the card's one prominent button),
+/// and Declined folded in a disclosure group with its count. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
 /// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
 struct InboxView: View {
     let state: InboxState
     @State private var declinedOpen = false
     @Environment(\.stats) private var stats
+    @Environment(\.clock) private var clock
 
     var body: some View {
         page.pageTitle(Text(InboxTexts.shared.title), subtitle: Text(InboxTexts.shared.subtitle))
@@ -57,6 +59,9 @@ struct InboxView: View {
             if state.showsInvites {
                 invites
             }
+            if state.showsClubInvites {
+                clubInvites
+            }
             if state.showsDeclined {
                 declined
             }
@@ -89,6 +94,21 @@ struct InboxView: View {
                 count: invites.count)
         ) { index in
             inviteCard(invites[index])
+        } empty: {
+            EmptyView()
+        } footer: {
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private var clubInvites: some View {
+        let invites = state.pendingClubInvites.elements(as: ClubInvite.self)
+        section(
+            InboxKind(
+                title: InboxTexts.shared.clubInvitesTitle, shown: state.clubInvitesShown,
+                retry: { send(InboxEvent.RetryClubInvites.shared) }, count: invites.count)
+        ) { index in
+            clubInviteCard(invites[index])
         } empty: {
             EmptyView()
         } footer: {
@@ -182,25 +202,54 @@ struct InboxView: View {
         }
     }
 
-    /// A card's answers at its trailing end: Decline bordered (left out while the session can't decline) and the one prominent action.
+    /// A club invite's card: the club's row (opening its page), that it invites the athlete, its message, when it lapses, then Decline
+    /// and Accept, which is left out while the session predates clubs.
+    @ViewBuilder private func clubInviteCard(_ invite: ClubInvite) -> some View {
+        ClubRow(club: invite.club, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) { EmptyView() }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(InboxTexts.shared.clubInviteAsks)
+            if let message = InboxTexts.shared.clubInviteMessage(invite: invite) {
+                Text(message).font(.subheadline)
+            }
+            if let expiry = InboxTexts.shared.clubInviteExpiry(invite: invite, zone: clock.kotlinZone) {
+                Text(expiry).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        answers(
+            enabled: state.canAnswer(invite: invite), primary: state.offersClubAccept ? InboxTexts.shared.accept : nil,
+            offersDecline: true
+        ) {
+            send(InboxEvent.DeclineClubInvite(uri: invite.uri))
+        } onPrimary: {
+            send(InboxEvent.AcceptClubInvite(uri: invite.uri))
+        }
+    }
+
+    /// A card's answers at its trailing end: Decline bordered (left out while the session can't decline) and the one prominent action
+    /// (left out when nil).
     private func answers(
-        enabled: Bool, primary: any AppText, onDecline: @escaping () -> Void, onPrimary: @escaping () -> Void
+        enabled: Bool, primary: (any AppText)?, offersDecline: Bool? = nil, onDecline: @escaping () -> Void,
+        onPrimary: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 8) {
             Spacer()
-            if state.offersDecline {
+            if offersDecline ?? state.offersDecline {
                 AppSecondaryButton(InboxTexts.shared.decline, small: true, action: onDecline)
             }
-            AppButton(primary, small: true, action: onPrimary)
+            if let primary {
+                AppButton(primary, small: true, action: onPrimary)
+            }
         }
         .disabled(!enabled)
     }
 
-    /// Both kinds' declined ones, folded with how many it holds: a declined request with Approve, a declined invite with View, each kind
-    /// under its note.
+    /// Every kind's declined ones, folded with how many it holds: a declined request with Approve, a declined invite with View, a declined
+    /// club invite with Accept, each kind under its note.
     private var declined: some View {
         let accounts = state.declinedRequests.elements(as: ProfileViewBasic.self)
         let invites = state.declinedInvites.elements(as: InviteView.self)
+        let clubInvites = state.declinedClubInvites.elements(as: ClubInvite.self)
         return Section {
             DisclosureGroup(isExpanded: $declinedOpen) {
                 if !accounts.isEmpty {
@@ -220,6 +269,19 @@ struct InboxView: View {
                             opens: { send(InboxEvent.OpenProfile(did: invite.inviter.did)) }
                         ) {
                             AppSecondaryButton(InboxTexts.shared.view, small: true) { send(InboxEvent.View(invite: invite.uri)) }
+                        }
+                    }
+                }
+                if !clubInvites.isEmpty {
+                    Text(InboxTexts.shared.declinedClubInvitesNote).font(.footnote).foregroundStyle(.secondary)
+                    ForEach(clubInvites, id: \.uri) { invite in
+                        ClubRow(club: invite.club, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) {
+                            if state.offersClubAccept {
+                                AppSecondaryButton(InboxTexts.shared.accept, small: true) {
+                                    send(InboxEvent.AcceptClubInvite(uri: invite.uri))
+                                }
+                                .disabled(!state.canAnswer(invite: invite))
+                            }
                         }
                     }
                 }

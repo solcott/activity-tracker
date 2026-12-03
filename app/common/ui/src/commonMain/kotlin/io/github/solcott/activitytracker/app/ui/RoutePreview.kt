@@ -25,8 +25,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Draws an encoded polyline scaled to fit, broken at [gaps] (`feed.activity#polylineGaps`), with its [RouteMarkers] (the start and end at
- * [ends] when given), and a [highlight] polyline over it in the accent colour, as `ActivityMap` draws one. The maps' stand-in: under a feed
- * card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests.
+ * [ends] when given), and a [highlight] polyline over it in the accent colour, as `ActivityMap` draws one; an [area]'s outline is dashed in
+ * ink. The maps' stand-in: under a feed card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests.
  */
 @Composable
 @Suppress("CyclomaticComplexMethod") // The route, its markers and breaks, a highlight, and a trim's cut.
@@ -38,6 +38,7 @@ fun RoutePreview(
     ends: RouteEnds? = null,
     highlight: String? = null,
     cut: Boolean = false,
+    area: Boolean = false,
 ) {
     val map = remember(polyline, gaps, ends) { RouteMap.of(polyline, gaps, ends) } ?: return
     val points = remember(polyline) { TrackMath.decodePolylineOrNull(polyline).orEmpty() }
@@ -51,7 +52,12 @@ fun RoutePreview(
     // Drawn as curves through the stored points (feed/route-line-detail); markers and framing keep the points themselves.
     val curves = map.pieces.map { it.points }
     val stretchCurve = remember(stretch) { RouteCurve.smooth(stretch) }
-    val color = if (cut) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+    val color =
+        when {
+            area -> MaterialTheme.colorScheme.onSurface
+            cut -> MaterialTheme.colorScheme.outline
+            else -> MaterialTheme.colorScheme.primary
+        }
     Canvas(modifier.fillMaxWidth().height(height)) {
         val at = canvasFit(points, size, pad = 12.dp.toPx()) ?: return@Canvas
         val path =
@@ -61,8 +67,19 @@ fun RoutePreview(
                     for (p in piece.drop(1)) lineTo(at(p).x, at(p).y)
                 }
             }
-        val cutDashes = if (cut) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx())) else null
-        drawPath(path, color, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = cutDashes))
+        // A cut's short dashes with room between; an area's as a privacy zone's ring is drawn (2dp, 6 on and 4 off).
+        val lineDashes =
+            when {
+                area -> PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                cut -> PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx()))
+                else -> null
+            }
+        val lineWidth = if (area) 2.dp else 3.dp
+        drawPath(
+            path,
+            color,
+            style = Stroke(width = lineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = lineDashes),
+        )
         drawHighlight(stretchCurve.map { at(it) }, highlightColor, width = if (cut) 3.dp else 5.dp)
         markers.let { (start, end, breaks) ->
             val dashes = PathEffect.dashPathEffect(floatArrayOf(RouteMarkers.CONNECTOR_DASH.toPx(), RouteMarkers.CONNECTOR_SPACE.toPx()))
