@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.ListScreen
+import io.github.solcott.activitytracker.app.ui.LocalAutoFocus
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.string
@@ -67,20 +68,21 @@ fun CommentsUi(state: CommentsScreenState, modifier: Modifier = Modifier) {
 
 /**
  * The field at the foot, over a hairline, kept above the keyboard and the navigation bar. It takes focus once as the screen first opens
- * when [focusOnOpen] (not again on coming back), and whenever the viewer chooses a comment to reply to.
+ * when [focusOnOpen] (not again on coming back), and whenever the viewer chooses a comment to reply to; neither with [LocalAutoFocus] off.
  */
 @Composable
 private fun Composer(page: CommentsPage, focusOnOpen: Boolean) {
     val focusRequester = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
+    val autoFocus = LocalAutoFocus.current
     SideEffect(Unit) {
-        if (focusOnOpen && !focused) {
+        if (autoFocus && focusOnOpen && !focused) {
             focused = true
             focusRequester.requestFocus()
         }
     }
     val replyingTo = page.comments.replyingTo?.uri
-    SideEffect(replyingTo) { if (replyingTo != null) focusRequester.requestFocus() }
+    SideEffect(replyingTo) { if (autoFocus && replyingTo != null) focusRequester.requestFocus() }
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
