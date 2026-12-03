@@ -504,8 +504,14 @@ class FeedPresenterTest {
             val back = awaitUntil { it.error == null }
             assertFalse(back.content.isLoading, "coming back shows the feed as it was left")
             assertEquals(refreshed.activities, back.activities)
+            // Held in flight, so its loading state shows before the answer, and the count is read once the query has arrived: a state
+            // alone can't say the query reached the AppView.
+            val gate = CompletableDeferred<Unit>().also { feedGate = it }
             back.eventSink(FeedEvent.Refresh)
-            val again = awaitRefreshed()
+            awaitUntil { it.content.isLoading }
+            awaitSettled { queries.size > asked }
+            gate.complete(Unit)
+            val again = awaitUntil { !it.content.isLoading }
             assertEquals(asked + 1, queries.size, "only the refresh asked the AppView")
             assertEquals(listOf(bobsFollowersRun.uri), again.activities.map { it.uri })
             cancelAndIgnoreRemainingEvents()
