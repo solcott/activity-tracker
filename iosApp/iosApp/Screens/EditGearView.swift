@@ -60,23 +60,12 @@ struct EditGearView: View {
                     }
                 }
         }
-        .pageTitle(Text(state.title), canGoBack: false)
-        .appToolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(.actionCancel) { send(EditGearEvent.Back.shared) }
-            }
-        }
+        .unsavedEditor(
+            title: Text(state.title), confirmingDiscard: state.confirmDiscard, back: { send(EditGearEvent.Back.shared) },
+            discard: { send(EditGearEvent.Discard.shared) }, keepEditing: { send(EditGearEvent.KeepEditing.shared) }
+        )
         .onChange(of: state.nameMissing) { _, missing in
             if missing { open = Self.nameStrip }
-        }
-        .alert(
-            Text(.editDiscardTitle),
-            isPresented: .shown(state.confirmDiscard) { send(EditGearEvent.KeepEditing.shared) }
-        ) {
-            Button(.editDiscard, role: .destructive) { send(EditGearEvent.Discard.shared) }
-            Button(.actionCancel, role: .cancel) {}
-        } message: {
-            Text(.editDiscardMessage)
         }
         .alert(
             Text(.gearDeleteTitle),

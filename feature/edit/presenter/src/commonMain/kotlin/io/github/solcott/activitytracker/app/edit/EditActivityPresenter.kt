@@ -74,7 +74,7 @@ fun EditActivityPresenter(
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
     var error by remember { mutableStateOf<UiError?>(null) }
-    var confirmDiscard by remember { mutableStateOf(false) }
+    val discard = rememberDiscardGuard(navigator)
     val reload = rememberReload()
     val loaded =
         produceRetainedContentState<EditActivityLoad?>(null, reload.key) {
@@ -173,7 +173,7 @@ fun EditActivityPresenter(
         details = shown?.let { form.fields(isDive) },
         saving = flights.isRunning(EditActivityEvent.Save),
         error = error,
-        confirmDiscard = confirmDiscard,
+        confirmDiscard = discard.confirming,
         visibility = visibility.fields,
         confirmNarrowing = visibility.confirmingNarrowing,
         confirmCoreCharts = visibility.confirmingCoreCharts,
@@ -211,18 +211,11 @@ fun EditActivityPresenter(
 
             EditActivityEvent.CancelCoreCharts -> visibility.coreChartsAnswered(confirmed = false, saveLoaded)
 
-            EditActivityEvent.Back -> {
-                if (changes.isNotEmpty()) confirmDiscard = true else navigator.pop()
-            }
+            EditActivityEvent.Back -> discard.back(changes.isNotEmpty(), saving = flights.isRunning(EditActivityEvent.Save))
 
-            EditActivityEvent.Discard -> {
-                confirmDiscard = false
-                navigator.pop()
-            }
+            EditActivityEvent.Discard -> discard.discard()
 
-            EditActivityEvent.KeepEditing -> {
-                confirmDiscard = false
-            }
+            EditActivityEvent.KeepEditing -> discard.keepEditing()
 
             EditActivityEvent.Retry -> {
                 reload.retry()
