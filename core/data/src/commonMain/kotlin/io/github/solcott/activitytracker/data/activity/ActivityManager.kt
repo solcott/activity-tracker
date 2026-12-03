@@ -112,6 +112,7 @@ class ActivityManager(
                 cardPreview = edit.cardPreview,
                 sport = edit.type?.sport ?: current.sport,
                 subSport = if (edit.type != null) edit.type.subSport else current.subSport,
+                clubsHidden = if (edit.clubsHidden != null) edit.clubsHidden.takeIf { it } else current.clubsHidden,
             )
         }
         outbox.drain()

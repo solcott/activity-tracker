@@ -112,6 +112,8 @@ data class ActivityDraft(
     val copyOf: AtUri? = null,
     /** What the athlete chose to show on its feed card ([ActivityRecord.cardPreview], feed/feed-cards); null chooses by what it has. */
     val cardPreview: String? = null,
+    /** Kept off every club feed ([ActivityRecord.clubsHidden], clubs/club-feed); a new one starts from the athlete's default. */
+    val clubsHidden: Boolean = false,
     /**
      * The record key to save it under, chosen ahead so saving it again rewrites the same records (a batch save resumed, feed/batch-import);
      * null for a new one.
@@ -214,6 +216,7 @@ data class ActivityDraft(
             depthProfile = CardPreviewData.depthProfile(streams, elapsed.inWholeSeconds),
             skiRuns = CardPreviewData.skiRuns(type.sport, type.subSport, streams),
             cardPreview = cardPreview,
+            clubsHidden = clubsHidden.takeIf { it },
         )
 
     // Generated equals/hashCode compare arrays by identity; compare gpx by content instead.
@@ -263,6 +266,7 @@ data class ActivityDraft(
             importBatch,
             copyOf,
             cardPreview,
+            clubsHidden,
         )
 
     override fun equals(other: Any?): Boolean =

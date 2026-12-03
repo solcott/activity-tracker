@@ -1,0 +1,91 @@
+package io.github.solcott.activitytracker.data.clubs
+
+import io.github.solcott.activitytracker.data.FakeAthletePds
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+
+/**
+ * The athlete's club feed choices (clubs/club-feed): kept in their `self` space only, each save keeping what another device saved since, a
+ * failed save keeping the earlier choice, and nothing written for a session whose grant predates the record.
+ */
+class ClubPrefsRepositoryTest {
+    private val pds = FakeAthletePds()
+    private val key = "${Nsid.ACTOR_CLUB_PREFS}/${ClubPrefsRecord.RKEY}"
+    private val clock =
+        object : Clock {
+            override fun now() = Instant.parse("2026-12-03T12:00:00Z")
+        }
+    private val lonePeak = Did("did:plc:lonepeak")
+    private val nordic = Did("did:plc:nordic")
+
+    private suspend fun prefs(scope: String? = null) = ClubPrefsRepository(pds.session(scope).clients, clock)
+
+    private fun stored(): ClubPrefsRecord? =
+        pds.stored[AthleteSpace.SELF]?.get(key)?.let { AtJson.decodeFromJsonElement(ClubPrefsRecord.serializer(), it) }
+
+    @Test
+    fun noRecordShowsEveryClubByDefault() = runTest {
+        val choices = prefs().load()
+        assertEquals(ClubFeedChoices.DEFAULT, choices)
+        assertTrue(choices.shownIn(lonePeak))
+    }
+
+    @Test
+    fun oneClubOffIsKeptInSelfOnly() = runTest {
+        val repo = prefs()
+        repo.setShownIn(lonePeak, false)
+
+        assertEquals(listOf(lonePeak), stored()?.hiddenClubs)
+        assertNull(pds.stored[pds.repo]?.get(key), "never in the public repo")
+        assertFalse(prefs().load().shownIn(lonePeak), "another session reads it")
+        assertTrue(prefs().load().shownIn(nordic), "other clubs unchanged")
+
+        repo.setShownIn(lonePeak, true)
+        assertNull(stored()?.hiddenClubs, "back on leaves no list")
+    }
+
+    @Test
+    fun aSaveKeepsWhatAnotherDeviceSavedSince() = runTest {
+        val here = prefs()
+        here.load()
+        prefs().setShowByDefault(false)
+
+        here.setShownIn(nordic, false)
+        assertEquals(true, stored()?.hideByDefault, "the other device's default stays")
+        assertEquals(listOf(nordic), stored()?.hiddenClubs)
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheEarlierChoice() = runTest {
+        val repo = prefs()
+        repo.load()
+        pds.offline = true
+
+        assertTrue(runCatching { repo.setShownIn(lonePeak, false) }.isFailure)
+        assertTrue(repo.current.value?.shownIn(lonePeak) == true)
+        pds.offline = false
+        assertNull(stored())
+    }
+
+    @Test
+    fun aGrantWithoutTheRecordCantUseIt() = runTest {
+        val scope = "atproto transition:generic space:${Nsid.SPACE_ATHLETE}?collection=${Nsid.ACTOR_SEGMENT_PREFS}"
+        val repo = prefs(scope)
+
+        assertFalse(repo.canUse)
+        assertEquals(ClubFeedChoices.DEFAULT, repo.load())
+        assertTrue(runCatching { repo.setShownIn(lonePeak, false) }.isFailure)
+        assertNull(stored())
+    }
+}
