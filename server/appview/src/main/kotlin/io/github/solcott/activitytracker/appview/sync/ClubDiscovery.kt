@@ -24,10 +24,12 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
+import java.io.IOException
 import java.util.Base64
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.exposed.v1.core.eq
@@ -112,6 +114,8 @@ class ClubJoiner(
     private val clock: Clock = Clock.System,
     private val random: Random = Random.Default,
 ) {
+    private val log = LoggerFactory.getLogger(ClubJoiner::class.java)
+
     enum class Answer {
         /** Admitted, or a request is waiting. */
         ASKED,
@@ -135,6 +139,13 @@ class ClubJoiner(
                 JOIN_CLOSED -> Answer.CLOSED
                 else -> Answer.FAILED
             }
+        } catch (e: IOException) {
+            // Unreachable, or timed out (Ktor's timeouts are IOExceptions): asked again on the next notice.
+            log.debug("Couldn't ask {} to admit the AppView: {}", club, e.toString())
+            Answer.FAILED
+        } catch (e: SerializationException) {
+            log.debug("{}'s host answered something unreadable: {}", club, e.toString())
+            Answer.FAILED
         }
     }
 
