@@ -50,8 +50,14 @@ sealed interface AppText {
         /** The shared plural [name] for [count], with [count] grouped ([whole]) in its placeholder: "1 like", "1,204 efforts". */
         fun count(name: String, count: Int): AppText = Plural(name, count, persistentListOf(whole(count)))
 
-        /** The shared plural [name] for [count], with [count] grouped ([whole]) in its placeholder. */
-        fun count(name: String, count: Long): AppText = Plural(name, count.toInt(), persistentListOf(whole(count)))
+        /**
+         * The shared plural [name] for [count], with [count] grouped ([whole]) in its placeholder. The plural's form is chosen by [count]
+         * held to an [Int] ([plural]), so a count past it reads as "many" rather than whatever its low bits make.
+         */
+        fun count(name: String, count: Long): AppText = Plural(name, pluralQuantity(count), persistentListOf(whole(count)))
+
+        /** The shared plural [name] with no placeholder, its form chosen by [quantity] held to an [Int] (a unit or label: "dives"). */
+        fun plural(name: String, quantity: Long): AppText = Plural(name, pluralQuantity(quantity))
 
         /** [quantity] of the plural [name] ([count]) while there are any; null for none, so a line about nothing isn't shown. */
         fun countOrNull(name: String, quantity: Int): AppText? = if (quantity > 0) count(name, quantity) else null
@@ -93,3 +99,6 @@ fun AppText.resolve(source: TextSource): String =
         is AppText.Plural -> source.plural(name, quantity, args.map { it.resolve(source) }) ?: name
         is AppText.Time -> source.time(epochSeconds, utcOffsetMinutes)
     }
+
+/** A plural's form for a [Long] count, held to an [Int]. */
+private fun pluralQuantity(quantity: Long): Int = quantity.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()

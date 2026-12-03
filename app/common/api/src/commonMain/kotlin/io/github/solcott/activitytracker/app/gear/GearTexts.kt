@@ -10,7 +10,6 @@ import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.math.roundToLong
-import kotlinx.collections.immutable.persistentListOf
 
 /**
  * What gear is called and how its usage reads, chosen here for the shared and the native UI (dev/shared-display-text, gear/gear-usage).
@@ -76,16 +75,14 @@ object GearTexts {
     }
 
     /** "14 days". */
-    fun days(days: Long): AppText = AppText.Plural("gear_total_days", days.toPluralCount(), persistentListOf(AppText.whole(days)))
+    fun days(days: Long): AppText = AppText.count("gear_total_days", days)
 
     /** "12 dives". */
-    fun dives(dives: Long): AppText = AppText.Plural("gear_total_dives", dives.toPluralCount(), persistentListOf(AppText.whole(dives)))
+    fun dives(dives: Long): AppText = AppText.count("gear_total_dives", dives)
 
     /** [seconds] as whole hours: "120 h". */
     fun hours(seconds: Long): AppText =
         AppText.named("gear_total_hours", AppText.whole((seconds.toDouble() / SECONDS_PER_HOUR).roundToLong()))
-
-    private fun Long.toPluralCount(): Int = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 }
 
 /**

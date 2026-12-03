@@ -159,12 +159,7 @@ data class GearLedger(
                 .toImmutableList()
         }
 
-        private fun activities(count: Long): AppText =
-            AppText.Plural(
-                "gear_total_activities",
-                count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                persistentListOf(AppText.whole(count)),
-            )
+        private fun activities(count: Long): AppText = AppText.count("gear_total_activities", count)
 
         private fun sum(a: GearTotals, b: GearTotals) =
             GearTotals(

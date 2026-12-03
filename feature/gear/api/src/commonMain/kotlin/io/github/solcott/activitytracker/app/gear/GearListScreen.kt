@@ -134,7 +134,7 @@ object GearListTexts {
                 val dives = totals.dives ?: 0
                 GearTotalParts(
                     AppText.whole(dives),
-                    AppText.Plural("gear_unit_dives", dives.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), persistentListOf()),
+                    AppText.plural("gear_unit_dives", dives),
                 )
             }
             GearMainTotal.TIME ->

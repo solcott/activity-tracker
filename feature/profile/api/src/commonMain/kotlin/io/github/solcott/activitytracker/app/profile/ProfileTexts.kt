@@ -335,6 +335,5 @@ object ProfileTexts {
 
     private fun countText(name: String, count: Long?): AppText = AppText.count(name, count ?: 0L)
 
-    private fun countLabel(name: String, count: Long?): AppText =
-        AppText.Plural(name, (count ?: 0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+    private fun countLabel(name: String, count: Long?): AppText = AppText.plural(name, count ?: 0L)
 }
