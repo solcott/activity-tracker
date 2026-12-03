@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.lexicon.atproto
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.NoOutput
+import io.github.solcott.activitytracker.lexicon.NoParamsSerializer
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.app.OpenUnionSerializer
@@ -283,6 +284,16 @@ object Space {
         @Serializable data class Output(val space: SpaceUri, val policy: SpacePolicy)
 
         val method = XrpcQuery("com.atproto.space.getSpace", Params.serializer(), Output.serializer())
+
+        /**
+         * The same method with its required `space` left out, which a PDS serving Spaces refuses with [INVALID_PARAMS] before anything
+         * else, while one without forwards the unknown method to its AppView (`probeSpacesSupport` in `core/data`). Nothing decodes its
+         * output.
+         */
+        val withoutParams = XrpcQuery("com.atproto.space.getSpace", NoParamsSerializer, JsonObject.serializer())
+
+        /** How `@atproto/xrpc-server` starts the `InvalidRequest` message for params that fail this method's lexicon. */
+        const val INVALID_PARAMS = "Invalid com.atproto.space.getSpace params"
     }
 
     /**

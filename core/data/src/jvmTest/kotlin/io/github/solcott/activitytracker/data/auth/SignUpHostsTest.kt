@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -33,13 +34,24 @@ class SignUpHostsTest {
         return SignUpHostChecker(http, OAuthClient(http, IdentityResolver(http, config), config.oauth))
     }
 
-    /** A host whose `describeServer` has [spacesAlpha] (absent when null) and whose server lists [prompts]. */
-    private fun host(spacesAlpha: Boolean?, prompts: String): MockRequestHandler = { request ->
+    /**
+     * A host whose answer to the spaces probe (`getSpace` without its `space`) is Spaces' lexicon refusal, a forwarded call's
+     * `MethodNotImplemented`, or, when [spaces] is null, an entryway's `AuthMissing`; and whose server lists [prompts].
+     */
+    private fun host(spaces: Boolean?, prompts: String): MockRequestHandler = { request ->
         val json = headersOf("Content-Type", "application/json")
         when (request.url.encodedPath) {
-            "/xrpc/com.atproto.server.describeServer" -> {
-                val flag = spacesAlpha?.let { ""","spacesAlpha":$it""" }.orEmpty()
-                respond("""{"did":"did:web:pds.test"$flag}""", headers = json)
+            "/xrpc/com.atproto.space.getSpace" -> {
+                when (spaces) {
+                    true ->
+                        respond(
+                            """{"error":"InvalidRequest","message":"${Space.GetSpace.INVALID_PARAMS}"}""",
+                            HttpStatusCode.BadRequest,
+                            json,
+                        )
+                    false -> respond("""{"error":"MethodNotImplemented"}""", HttpStatusCode.NotImplemented, json)
+                    null -> respond("""{"error":"AuthMissing"}""", HttpStatusCode.Unauthorized, json)
+                }
             }
 
             "/.well-known/oauth-protected-resource" -> {
@@ -63,16 +75,20 @@ class SignUpHostsTest {
 
     @Test
     fun aHostWithSpacesKeepsPrivateData() = runTest {
-        val check = checker(host(spacesAlpha = true, prompts = """"create"""")).check(host)
+        val check = checker(host(spaces = true, prompts = """"create"""")).check(host)
         assertEquals(HostCheck(PrivateData.Kept, SignUpMethod.InBrowser), check)
     }
 
     @Test
-    fun aHostWithoutTheFlagIsPublicOnly() = runTest {
-        for (flag in listOf(null, false)) {
-            val check = checker(host(spacesAlpha = flag, prompts = """"login","consent"""")).check(host)
-            assertEquals(HostCheck(PrivateData.PublicOnly, SignUpMethod.HostPage), check)
-        }
+    fun aHostWithoutSpacesIsPublicOnly() = runTest {
+        val check = checker(host(spaces = false, prompts = """"login","consent"""")).check(host)
+        assertEquals(HostCheck(PrivateData.PublicOnly, SignUpMethod.HostPage), check)
+    }
+
+    @Test
+    fun anEntrywayThatWantsAuthIsUnchecked() = runTest {
+        val check = checker(host(spaces = null, prompts = """"create"""")).check(host)
+        assertEquals(HostCheck(PrivateData.Unchecked, SignUpMethod.InBrowser), check)
     }
 
     @Test

@@ -66,6 +66,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SportCount
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.LocationTracker
@@ -197,10 +198,18 @@ class FeedPresenterTest {
                 val path = request.url.encodedPath
                 when {
                     path == "/xrpc/com.atproto.server.getServiceAuth" -> respond("""{"token":"service-jwt"}""", headers = json)
-                    path == "/xrpc/com.atproto.server.describeServer" -> {
-                        val flag = spacesAlpha?.let { ""","spacesAlpha":$it""" }.orEmpty()
-                        respond("""{"did":"did:web:pds.test","availableUserDomains":[".test"]$flag}""", headers = json)
-                    }
+                    path == "/xrpc/com.atproto.server.describeServer" ->
+                        respond("""{"did":"did:web:pds.test","availableUserDomains":[".test"]}""", headers = json)
+                    path == "/xrpc/com.atproto.space.getSpace" && request.url.parameters["space"] == null ->
+                        if (spacesSupported) {
+                            respond(
+                                """{"error":"InvalidRequest","message":"${Space.GetSpace.INVALID_PARAMS}"}""",
+                                HttpStatusCode.BadRequest,
+                                json,
+                            )
+                        } else {
+                            respond("""{"error":"MethodNotImplemented"}""", HttpStatusCode.NotImplemented, json)
+                        }
                     path == "/xrpc/com.atproto.space.getRecord" && request.url.parameters["collection"] == Nsid.ACTOR_PRIVACY_ZONES -> {
                         zonesReads.incrementAndGet()
                         zonesRead.complete(Unit)
@@ -241,8 +250,8 @@ class FeedPresenterTest {
     /** What an unfiltered timeline query answers. */
     private var timeline = emptyList<ActivityView>()
 
-    /** The `spacesAlpha` flag the PDS's `describeServer` answers with, which each session reads at its start; left out while null. */
-    private var spacesAlpha: Boolean? = true
+    /** Whether the PDS serves Spaces, which each session probes at its start (`getSpace` without its `space`). */
+    private var spacesSupported = true
 
     private val bobsFollowersRun =
         ActivityView(
@@ -449,7 +458,7 @@ class FeedPresenterTest {
     @Test
     fun aPdsWithoutSpacesRefusesALikeOnAFollowersActivityWithItsOwnMessage() = runTest {
         timeline = listOf(bobsFollowersRun)
-        spacesAlpha = null
+        spacesSupported = false
         filterTest {
             val state = awaitUntil { it.activities.isNotEmpty() && !it.content.isLoading }
             state.eventSink(FeedEvent.Activity(ActivityListEvent.ToggleLike(state.activities.single())))

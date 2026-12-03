@@ -40,11 +40,6 @@ object DescribeServer {
     @Serializable
     data class Output(
         val did: Did,
-        /**
-         * The Spaces alpha's temporary feature flag (not in the lexicon): `true` on a PDS that serves `com.atproto.space.*`. Upstream may
-         * drop or rename it at beta; then every PDS reads as not reporting it.
-         */
-        val spacesAlpha: Boolean? = null,
         /** Handle suffixes accounts here may take, such as `.clubs.example.com` on a group host. */
         val availableUserDomains: List<String> = emptyList(),
     )

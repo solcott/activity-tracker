@@ -194,7 +194,7 @@ class PrivacyZonesTest {
 
     @Test
     fun aPdsWithoutSpacesHasNoZones() = runTest {
-        pds.spacesAlpha = null
+        pds.spacesSupported = false
         val s = pds.session()
         s.clients.resolveSpacesSupport()
 

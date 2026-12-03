@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceClient
 import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.AccountPacing
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
 import io.github.solcott.activitytracker.data.auth.AccountMarks
@@ -24,8 +25,9 @@ import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
-import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
+import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.ktor.client.HttpClient
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.parseQueryString
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -141,7 +143,7 @@ class SessionClients(
     }
 
     /**
-     * Whether the athlete's PDS serves Spaces, from its `describeServer` ([resolveSpacesSupport]). [SpacesSupport.Unknown] until that
+     * Whether the athlete's PDS serves Spaces, from a probe of a space method ([resolveSpacesSupport]). [SpacesSupport.Unknown] until that
      * answers, or when it fails, and then the scope alone decides, as before the check existed.
      */
     val spacesSupport: StateFlow<SpacesSupport>
@@ -189,13 +191,13 @@ class SessionClients(
             )
 
     /**
-     * Asks the athlete's PDS once whether it serves Spaces, at session start ([describedSpacesSupport]). A failed lookup leaves
-     * [SpacesSupport.Unknown], so a flaky PDS never hides private data from an athlete who has it. When upstream drops the flag, delete
-     * this and [spacesSupport].
+     * Asks the athlete's PDS once whether it serves Spaces, at session start ([probeSpacesSupport]). A failed lookup leaves
+     * [SpacesSupport.Unknown], so a flaky PDS never hides private data from an athlete who has it. PDSes still on releases before
+     * `@atproto/pds` 0.6.0 have no spaces, so the check stays while they're around.
      */
     suspend fun resolveSpacesSupport() {
         if (spacesSupport.value != SpacesSupport.Unknown) return
-        spacesSupport.value = pds.describedSpacesSupport()
+        spacesSupport.value = pds.probeSpacesSupport()
     }
 
     private val athleteSpaceScopes: List<String> = session.scope.split(' ').filter { it.startsWith("space:${Nsid.SPACE_ATHLETE}") }
@@ -231,15 +233,35 @@ enum class SpacesSupport {
 }
 
 /**
- * Asks the PDS this client reaches whether it serves Spaces, for a session's start and the Create an account page's host check alike: the
- * Spaces alpha's `describeServer` says so with a temporary `spacesAlpha: true`, and a PDS that answers without it can't host spaces.
- * [SpacesSupport.Unknown] when it doesn't answer. When upstream drops the flag, delete this with [SpacesSupport].
+ * Asks the PDS this client reaches whether it serves Spaces, for a session's start (authenticated, as the athlete) and the Create an
+ * account page's host check (without auth) alike, by calling `com.atproto.space.getSpace` without its required `space`
+ * ([Space.GetSpace.withoutParams]).
+ * - A PDS with Spaces (`@atproto/pds` 0.6.0 on) validates the call against the method's lexicon before anything else and refuses it with
+ *   400 `InvalidRequest` "[Space.GetSpace.INVALID_PARAMS]: …": [SpacesSupport.Supported].
+ * - One without forwards the unknown method to its AppView: as the athlete that's 501 `MethodNotImplemented` or another XRPC 4xx from the
+ *   AppView, and 400 "No service configured for …" with no AppView. [SpacesSupport.Unsupported].
+ * - Without auth, hosts forward only signed-in calls and answer 401 `AuthMissing` to any method they don't serve themselves, as
+ *   `bsky.social`'s entryway does to every one; a 401 or 403 can't tell, a 5xx is the AppView failing behind the proxy, and a network
+ *   failure or a body that isn't an XRPC error (a bare 404, an HTML page: not a PDS at all, or not reached) says nothing:
+ *   [SpacesSupport.Unknown].
+ *
+ * The Spaces alpha said so with a temporary `describeServer` flag, `spacesAlpha`, which the beta dropped.
  */
-suspend fun XrpcClient.describedSpacesSupport(): SpacesSupport = runSuspendCatching {
-    query(DescribeServer.method, NoParams)
+suspend fun XrpcClient.probeSpacesSupport(): SpacesSupport = runSuspendCatching {
+    query(Space.GetSpace.withoutParams, NoParams)
 }
-    .map { if (it.spacesAlpha == true) SpacesSupport.Supported else SpacesSupport.Unsupported }
-    .getOrDefault(SpacesSupport.Unknown)
+    .fold(onSuccess = { SpacesSupport.Supported }, onFailure = { (it as? XrpcException)?.spacesSupport() ?: SpacesSupport.Unknown })
+
+/** What a refused probe says ([probeSpacesSupport]). */
+private fun XrpcException.spacesSupport(): SpacesSupport =
+    when {
+        status == HttpStatusCode.BadRequest.value && message.orEmpty().startsWith(Space.GetSpace.INVALID_PARAMS) -> SpacesSupport.Supported
+        status == HttpStatusCode.Unauthorized.value || status == HttpStatusCode.Forbidden.value -> SpacesSupport.Unknown
+        isXrpcError && (status == HttpStatusCode.NotImplemented.value || status in CLIENT_ERRORS) -> SpacesSupport.Unsupported
+        else -> SpacesSupport.Unknown
+    }
+
+private val CLIENT_ERRORS = 400..499
 
 /**
  * A non-public save refused before anything was written because the athlete's PDS doesn't host spaces ([SpacesSupport.Unsupported]). Unlike

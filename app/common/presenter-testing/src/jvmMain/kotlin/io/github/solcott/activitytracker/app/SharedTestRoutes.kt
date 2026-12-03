@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.app
 
+import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 
 /**
@@ -20,5 +23,20 @@ internal fun MockRequestHandleScope.sharedTestRoute(path: String): HttpResponseD
                 headers = json,
             )
         else -> null
+    }
+}
+
+/**
+ * The fake PDS's answer to the app's spaces probe, `getSpace` without its `space` (`probeSpacesSupport`): the lexicon refusal a PDS with
+ * Spaces gives when [supported], else 501 `MethodNotImplemented` as from the AppView a PDS without them forwards it to. Null for any other
+ * request.
+ */
+internal fun MockRequestHandleScope.spacesProbeAnswer(request: HttpRequestData, supported: Boolean): HttpResponseData? {
+    if (request.url.encodedPath != "/xrpc/com.atproto.space.getSpace" || request.url.parameters["space"] != null) return null
+    val json = headersOf("Content-Type", "application/json")
+    return if (supported) {
+        respond("""{"error":"InvalidRequest","message":"${Space.GetSpace.INVALID_PARAMS}"}""", HttpStatusCode.BadRequest, json)
+    } else {
+        respond("""{"error":"MethodNotImplemented","message":"Method Not Implemented"}""", HttpStatusCode.NotImplemented, json)
     }
 }

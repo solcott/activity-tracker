@@ -68,7 +68,7 @@ class GrantStatusTest {
 
     @Test
     fun aPdsWithoutSpacesIsReportedWhateverTheGrant() = runTest {
-        pds.spacesAlpha = null
+        pds.spacesSupported = false
         val s = pds.session(scope = "atproto transition:generic")
         s.clients.resolveSpacesSupport()
 
@@ -77,7 +77,7 @@ class GrantStatusTest {
 
     @Test
     fun unknownSupportLeavesItToTheGrant() = runTest {
-        pds.describeServerUnreachable = true
+        pds.spacesProbeUnreachable = true
         val s = pds.session()
         s.clients.resolveSpacesSupport()
 

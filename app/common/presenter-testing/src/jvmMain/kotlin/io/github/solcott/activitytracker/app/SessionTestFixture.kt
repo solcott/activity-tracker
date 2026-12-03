@@ -142,10 +142,10 @@ class SessionTestFixture {
     var scope = OAuthClientConfig.DEFAULT_SCOPE
 
     /**
-     * The `spacesAlpha` flag the PDS's `describeServer` answers with, which [repos] reads as the app does at session start; left out while
-     * null.
+     * Whether the PDS serves Spaces, which [repos] probes as the app does at session start (`getSpace` without its `space`): the lexicon
+     * refusal a PDS with Spaces answers, else 501 `MethodNotImplemented` as from the AppView a PDS without them forwards it to.
      */
-    var spacesAlpha: Boolean? = true
+    var spacesSupported = true
 
     /** Every request fails as a dropped connection would, while set. */
     var offline = false
@@ -274,6 +274,9 @@ class SessionTestFixture {
                 sharedTestRoute(request.url.encodedPath)?.let {
                     return@MockEngine it
                 }
+                spacesProbeAnswer(request, spacesSupported)?.let {
+                    return@MockEngine it
+                }
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.repo.getRecord" -> {
                         val record = if (request.url.parameters["collection"] == Nsid.FEED_ACTIVITY) activityRecord else profileRecord
@@ -371,8 +374,7 @@ class SessionTestFixture {
                     }
 
                     "/xrpc/com.atproto.server.describeServer" -> {
-                        val flag = spacesAlpha?.let { ""","spacesAlpha":$it""" }.orEmpty()
-                        respond("""{"did":"did:web:pds.test","availableUserDomains":[".test"]$flag}""", headers = json)
+                        respond("""{"did":"did:web:pds.test","availableUserDomains":[".test"]}""", headers = json)
                     }
 
                     "/xrpc/com.atproto.space.createSpace" -> {
