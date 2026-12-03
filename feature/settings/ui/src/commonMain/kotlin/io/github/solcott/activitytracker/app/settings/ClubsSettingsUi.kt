@@ -3,6 +3,10 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -12,6 +16,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -19,8 +24,9 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 
 /**
- * Settings → Clubs (clubs/club-feed): the default new activities start from, as a switch with its one line and More, then a card of the
- * athlete's clubs, each with its own switch, and what turning one off does under it.
+ * Settings → Clubs (clubs/club-feed, clubs/club-stats): the default new activities start from and whether club stats list the athlete at
+ * all, as switches with their one line and More, then a card of the athlete's clubs, each a strip naming both choices that opens to its
+ * Feed and Stats switches, and what turning one off does under it.
  */
 @CircuitInject(ClubsSettingsScreen::class, SessionScope::class)
 @Composable
@@ -46,6 +52,15 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
                     ClubsSettingsTexts.defaultExplanation,
                     ClubsSettingsTexts.status(state),
                 )
+                AppStripDivider()
+                SettingSwitch(
+                    ClubsSettingsTexts.statsTitle.string(),
+                    state.listedInStats != false,
+                    state.canChangeStatsDefault,
+                    { state.eventSink(ClubsSettingsEvent.ListedInStatsChanged(it)) },
+                    ClubsSettingsTexts.statsExplanation,
+                    null,
+                )
             }
         }
         if (clubs.isEmpty()) {
@@ -54,20 +69,37 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
             }
         } else {
             item(key = "clubs") {
+                var open by rememberSaveable { mutableStateOf<String?>(null) }
                 SettingsCard(ClubsSettingsTexts.clubsHeading.string()) {
                     clubs.forEachIndexed { index, club ->
                         if (index > 0) AppStripDivider()
-                        AppSwitchRow(
-                            club.name,
-                            club.shown,
-                            { state.eventSink(ClubsSettingsEvent.ClubShownChanged(club.did, it)) },
-                            enabled = state.canChangeClubs,
-                            placement = HighlightPlacement.Fill,
-                        )
+                        ClubStrip(state, club, open == club.did) { open = if (open == club.did) null else club.did }
                     }
                 }
                 AppSectionFooter(ClubsSettingsTexts.clubsNote.string(), Modifier.padding(top = 8.dp))
             }
         }
+    }
+}
+
+/** One club: its name over both choices, opening to its Feed switch and its Stats switch, dimmed with why while stats list no one. */
+@Composable
+private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen: Boolean, onToggle: () -> Unit) {
+    AppSummaryStrip(club.name, ClubsSettingsTexts.clubSummary(state, club).string(), isOpen, onToggle) {
+        AppSwitchRow(
+            ClubsSettingsTexts.feedSwitch.string(),
+            club.shown,
+            { state.eventSink(ClubsSettingsEvent.ClubShownChanged(club.did, it)) },
+            enabled = state.canChangeClubs,
+            placement = HighlightPlacement.Fill,
+        )
+        AppSwitchRow(
+            ClubsSettingsTexts.statsSwitch.string(),
+            state.listedIn(club),
+            { state.eventSink(ClubsSettingsEvent.ClubListedChanged(club.did, it)) },
+            summary = ClubsSettingsTexts.statsOffEverywhere.string().takeIf { state.listedInStats == false },
+            enabled = state.canChangeClubStats,
+            placement = HighlightPlacement.Fill,
+        )
     }
 }

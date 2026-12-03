@@ -63,11 +63,17 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
 
     val rows =
         choices?.let { current ->
-            content.copy(data = content.data.map { it.copy(shown = current.shownIn(Did(it.did))) }.toImmutableList())
+            content.copy(
+                data =
+                    content.data
+                        .map { it.copy(shown = current.shownIn(Did(it.did)), listed = Did(it.did) !in current.statsHiddenClubs) }
+                        .toImmutableList(),
+            )
         } ?: content
     return ClubsSettingsState(
         clubs = rows,
         showByDefault = choices?.let { !it.hideByDefault },
+        listedInStats = choices?.let { !it.statsHidden },
         canUse = prefs.canUse,
         saving = flights.isRunning(SAVE),
         error = error,
@@ -80,11 +86,25 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
                     save(current.copy(hideByDefault = !event.show)) { prefs.setShowByDefault(event.show) }
                 }
             is ClubsSettingsEvent.ClubShownChanged -> {
-                val current = choices ?: ClubFeedChoices.DEFAULT
                 val club = Did(event.club)
-                val hidden = if (event.show) current.hiddenClubs - club else current.hiddenClubs + club
-                save(current.copy(hiddenClubs = hidden)) { prefs.setShownIn(club, event.show) }
+                save((choices ?: ClubFeedChoices.DEFAULT).withShown(club, event.show)) { prefs.setShownIn(club, event.show) }
+            }
+            is ClubsSettingsEvent.ListedInStatsChanged ->
+                choices?.let { current ->
+                    save(current.copy(statsHidden = !event.listed)) { prefs.setStatsHidden(!event.listed) }
+                }
+            is ClubsSettingsEvent.ClubListedChanged -> {
+                val club = Did(event.club)
+                save((choices ?: ClubFeedChoices.DEFAULT).withListed(club, event.listed)) { prefs.setClubStatsHidden(club, !event.listed) }
             }
         }
     }
 }
+
+/** These choices with [club]'s feed shown or hidden. */
+private fun ClubFeedChoices.withShown(club: Did, show: Boolean): ClubFeedChoices =
+    copy(hiddenClubs = if (show) hiddenClubs - club else hiddenClubs + club)
+
+/** These choices with [club]'s stats listing [listed] or not. */
+private fun ClubFeedChoices.withListed(club: Did, listed: Boolean): ClubFeedChoices =
+    copy(statsHiddenClubs = if (listed) statsHiddenClubs - club else statsHiddenClubs + club)

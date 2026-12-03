@@ -31,7 +31,7 @@ struct SettingsPagesSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubsSettingsView(state: state) }, named: sample)
     }
 
-    @Test(arguments: ["noClubs", "keptOffByDefault", "saveFailed", "signInAgain"])
+    @Test(arguments: ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "signInAgain"])
     func clubsSettingsVariants(sample: String) throws {
         let state = try #require(Samples.clubsSettingsVariants[sample])
         assertAppSnapshot(of: NavigationStack { ClubsSettingsView(state: state) }, named: sample)
@@ -41,7 +41,8 @@ struct SettingsPagesSnapshotTests {
         #expect(Set(Samples.activityDefaults.keys) == ["loaded", "loading", "locked", "saveFailed", "saving", "capped"])
         #expect(Set(Samples.segmentsAndGroups.keys) == ["loaded", "loading", "signInAgain", "saveFailed"])
         #expect(Set(Samples.clubsSettings.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
-        #expect(Set(Samples.clubsSettingsVariants.keys) == ["noClubs", "keptOffByDefault", "saveFailed", "signInAgain"])
+        #expect(
+            Set(Samples.clubsSettingsVariants.keys) == ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "signInAgain"])
     }
 
     @Test func activityDefaultsBesideTheList() throws {

@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Settings → Clubs (clubs/club-feed), drawn from the states `ClubsSettingsPresenter` publishes: the default new activities start from,
-/// with its line and More, then a switch per club the athlete is in and what turning one off does. The words, and when each switch can
-/// be changed, are Kotlin's (`ClubsSettingsTexts`, `ClubsSettingsState`), shared with the Compose page.
+/// Settings → Clubs (clubs/club-feed, clubs/club-stats), drawn from the states `ClubsSettingsPresenter` publishes: the default new
+/// activities start from and whether club stats list the athlete at all, each with its line and More, then a strip per club the athlete
+/// is in, naming both choices and opening to its Feed and Stats switches, and what turning one off does. The words, and when each switch
+/// can be changed, are Kotlin's (`ClubsSettingsTexts`, `ClubsSettingsState`), shared with the Compose page.
 struct ClubsSettingsView: View {
     let state: ClubsSettingsState
+    /// The club whose strip is open, by DID.
+    @State private var open: String?
 
     var body: some View {
         // The clubs are read from `rows`, never from the content's erased value, which an empty list can't be read through.
@@ -24,21 +27,17 @@ struct ClubsSettingsView: View {
                     title: Text(texts.defaultTitle), isOn: state.showByDefault != false, enabled: state.canChangeDefault,
                     explanation: texts.defaultExplanation, note: texts.status(state: state)
                 ) { send(ClubsSettingsEvent.ShowByDefaultChanged(show: $0)) }
+                SettingSwitchRow(
+                    title: Text(texts.statsTitle), isOn: state.listedInStats != false, enabled: state.canChangeStatsDefault,
+                    explanation: texts.statsExplanation, note: nil
+                ) { send(ClubsSettingsEvent.ListedInStatsChanged(listed: $0)) }
             }
             if clubs.isEmpty {
                 EmptyMessage(texts.noClubs).listStatusRow()
             } else {
                 Section {
                     ForEach(clubs, id: \.did) { club in
-                        Toggle(
-                            isOn: Binding(
-                                get: { club.shown }, set: { send(ClubsSettingsEvent.ClubShownChanged(club: club.did, show: $0)) })
-                        ) {
-                            Text(verbatim: club.name)
-                        }
-                        // The accent, as the default's switch above (SettingSwitchRow).
-                        .tint(.accentColor)
-                        .disabled(!state.canChangeClubs)
+                        strip(club)
                     }
                 } header: {
                     SectionHeader(Text(texts.clubsHeading))
@@ -47,6 +46,36 @@ struct ClubsSettingsView: View {
                 }
             }
             FormErrorSection(state.error)
+        }
+    }
+
+    /// One club: its name over both choices, opening to its Feed switch and its Stats switch, dimmed with why while stats list no one.
+    private func strip(_ club: ClubFeedChoiceRow) -> some View {
+        let texts = ClubsSettingsTexts.shared
+        return DisclosureGroup(isExpanded: .strip(club.did, of: $open)) {
+            Toggle(
+                isOn: Binding(get: { club.shown }, set: { send(ClubsSettingsEvent.ClubShownChanged(club: club.did, show: $0)) })
+            ) {
+                Text(texts.feedSwitch)
+            }
+            // The accent, as the defaults' switches above (SettingSwitchRow).
+            .tint(.accentColor)
+            .disabled(!state.canChangeClubs)
+            Toggle(
+                isOn: Binding(
+                    get: { state.listedIn(row: club) }, set: { send(ClubsSettingsEvent.ClubListedChanged(club: club.did, listed: $0)) })
+            ) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(texts.statsSwitch)
+                    if state.listedInStats == false {
+                        Text(texts.statsOffEverywhere).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .tint(.accentColor)
+            .disabled(!state.canChangeClubStats)
+        } label: {
+            StripLabel(Text(verbatim: club.name), summary: Text(texts.clubSummary(state: state, row: club)))
         }
     }
 

@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -13,19 +15,44 @@ import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Settings → Clubs (clubs/club-feed): the default, then a switch per club. */
+/** Settings → Clubs (clubs/club-feed, clubs/club-stats): the two defaults, then a strip per club with its Feed and Stats switches. */
 @OptIn(ExperimentalTestApi::class)
 class ClubsSettingsUiTest {
     @Test
-    fun eachClubHasItsOwnSwitch() = runComposeUiTest {
+    fun eachClubSummarisesBothChoicesAndOpensToItsSwitches() = runComposeUiTest {
         val events = mutableListOf<ClubsSettingsEvent>()
         setContent {
             AppPreview { ClubsSettingsUi(ClubsSettingsSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) }
         }
         onNodeWithText("Show my activities in club feeds").assertIsOn()
-        onNodeWithText("Wasatch Gravel Collective").performScrollTo().assertIsOff()
+        onNodeWithText("List me in club stats").assertIsOn()
+        onNodeWithText("Not in feed · In stats").performScrollTo()
+        onNodeWithText("In feed · Not in stats").performScrollTo()
         onNodeWithText("Lone Peak Runners").performScrollTo().performClick()
+        onNodeWithText("Feed").performScrollTo().assertIsOn().performClick()
         assertEquals(ClubsSettingsEvent.ClubShownChanged("did:plc:lonepeak", false), events.last())
+        onNodeWithText("Stats").performScrollTo().assertIsOn().performClick()
+        assertEquals(ClubsSettingsEvent.ClubListedChanged("did:plc:lonepeak", false), events.last())
+    }
+
+    @Test
+    fun theStatsDefaultSendsItsChoice() = runComposeUiTest {
+        val events = mutableListOf<ClubsSettingsEvent>()
+        setContent {
+            AppPreview { ClubsSettingsUi(ClubsSettingsSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) }
+        }
+        onNodeWithText("List me in club stats").performScrollTo().performClick()
+        assertEquals(ClubsSettingsEvent.ListedInStatsChanged(false), events.last())
+    }
+
+    @Test
+    fun withStatsOffEverywhereEachClubsStatsSwitchIsDimmedAndSaysWhy() = runComposeUiTest {
+        setContent { AppPreview { ClubsSettingsUi(ClubsSettingsSamples.variants.getValue("statsOffEverywhere")) } }
+        // Two clubs shown in feeds, both out of stats now, whatever their own switches say.
+        onAllNodesWithText("In feed · Not in stats").assertCountEquals(2)
+        onNodeWithText("Lone Peak Runners").performScrollTo().performClick()
+        onNodeWithText("Off for every club", substring = true).performScrollTo()
+        onNodeWithText("Stats").assertIsOff().assertIsNotEnabled()
     }
 
     @Test
@@ -49,7 +76,8 @@ class ClubsSettingsUiTest {
     fun anOldSignInIsToldToSignInAgain() = runComposeUiTest {
         setContent { AppPreview { ClubsSettingsUi(ClubsSettingsSamples.variants.getValue("signInAgain")) } }
         onNodeWithText("Sign in again to choose where your activities show.").assertExists()
-        onNodeWithText("Lone Peak Runners").performScrollTo().assertIsNotEnabled()
+        onNodeWithText("Lone Peak Runners").performScrollTo().performClick()
+        onNodeWithText("Feed").performScrollTo().assertIsNotEnabled()
     }
 
     @Test

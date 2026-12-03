@@ -12,13 +12,15 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Whether the athlete's activities show in club feeds (clubs/club-feed): a page of Settings holding the default new activities start from,
- * then a switch per club the athlete is in. Each is saved at once, and a failed save shows the earlier value with what failed.
+ * Where the athlete shows in their clubs (clubs/club-feed, clubs/club-stats): a page of Settings holding the default new activities start
+ * from and whether club stats list them at all, then a strip per club the athlete is in with its Feed and Stats switches. Each is saved at
+ * once, and a failed save shows the earlier value with what failed.
  */
 @CircuitSerializable(SessionScope::class) data object ClubsSettingsScreen : SettingsPage
 
-/** One of the athlete's clubs, and whether its feed shows their activities. */
-@Immutable data class ClubFeedChoiceRow(val did: String, val name: String, val avatar: String?, val shown: Boolean)
+/** One of the athlete's clubs: whether its feed shows their activities, and whether its stats list them (when stats list them at all). */
+@Immutable
+data class ClubFeedChoiceRow(val did: String, val name: String, val avatar: String?, val shown: Boolean, val listed: Boolean = true)
 
 @Immutable
 data class ClubsSettingsState(
@@ -26,6 +28,8 @@ data class ClubsSettingsState(
     val clubs: ContentState<ImmutableList<ClubFeedChoiceRow>> = ContentState(persistentListOf()),
     /** Whether new activities start shown in club feeds; null while it's unknown (not read yet, or unreadable). */
     val showByDefault: Boolean? = null,
+    /** Whether club stats list the athlete at all; null while it's unknown. Off, no club's stats list them, whatever each club's switch. */
+    val listedInStats: Boolean? = null,
     /** Whether this session can save the choices: false for one signed in before its `space:` grant listed them. */
     val canUse: Boolean = true,
     /** Whether a save of any choice is running: one at a time, so a failure can show the value before it. */
@@ -48,6 +52,17 @@ data class ClubsSettingsState(
     /** Whether a club's switch can be changed now. */
     val canChangeClubs: Boolean
         get() = canUse && !saving
+
+    /** Whether "List me in club stats" can be changed now. */
+    val canChangeStatsDefault: Boolean
+        get() = canUse && listedInStats != null && !saving
+
+    /** Whether each club's Stats switch can be changed now: not while stats list the athlete nowhere, which the switch says instead. */
+    val canChangeClubStats: Boolean
+        get() = canChangeClubs && listedInStats != false
+
+    /** Whether [row]'s club stats list the athlete, counting the default: what its Stats switch and summary show. */
+    fun listedIn(row: ClubFeedChoiceRow): Boolean = listedInStats != false && row.listed
 }
 
 sealed interface ClubsSettingsEvent {
@@ -59,6 +74,12 @@ sealed interface ClubsSettingsEvent {
     /** Shows the athlete's activities, past and future, in [club]'s feed, or keeps all of them off it. */
     data class ClubShownChanged(val club: String, val show: Boolean) : ClubsSettingsEvent
 
+    /** Lists the athlete in every club's stats they haven't left one by one, or in none. */
+    data class ListedInStatsChanged(val listed: Boolean) : ClubsSettingsEvent
+
+    /** Lists the athlete in [club]'s totals and leaderboard, or leaves them out of both. */
+    data class ClubListedChanged(val club: String, val listed: Boolean) : ClubsSettingsEvent
+
     /** Loads the clubs again after a failed load. */
     data object Retry : ClubsSettingsEvent
 }
@@ -69,6 +90,25 @@ object ClubsSettingsTexts {
     val defaultTitle: AppText = AppText.named("settings_clubs_default")
     val defaultExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_clubs_default_line"), AppText.named("settings_clubs_default_more"))
+
+    val statsTitle: AppText = AppText.named("settings_clubs_stats_default")
+    val statsExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_clubs_stats_default_line"), AppText.named("settings_clubs_stats_default_more"))
+
+    /** A club strip's switches. */
+    val feedSwitch: AppText = AppText.named("settings_clubs_feed")
+    val statsSwitch: AppText = AppText.named("settings_clubs_stats")
+
+    /** Under a club's Stats switch while stats list the athlete nowhere. */
+    val statsOffEverywhere: AppText = AppText.named("settings_clubs_stats_off_everywhere")
+
+    /** A club strip's summary, naming both choices: "In feed · In stats". */
+    fun clubSummary(state: ClubsSettingsState, row: ClubFeedChoiceRow): AppText =
+        AppText.named(
+            "settings_clubs_pair",
+            AppText.named(if (row.shown) "settings_clubs_in_feed" else "settings_clubs_not_in_feed"),
+            AppText.named(if (state.listedIn(row)) "settings_clubs_in_stats" else "settings_clubs_not_in_stats"),
+        )
 
     val clubsHeading: AppText = AppText.named("settings_clubs_yours")
     val clubsNote: AppText = AppText.named("settings_clubs_yours_note")

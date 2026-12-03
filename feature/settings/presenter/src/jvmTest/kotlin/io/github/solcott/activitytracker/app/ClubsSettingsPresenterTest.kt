@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
@@ -89,5 +90,37 @@ class ClubsSettingsPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertNull(fixture.clubPrefs)
+    }
+
+    /** clubs/club-stats: one club's Stats switch saves it to the athlete's `self` space beside the feed choices. */
+    @Test
+    fun leavingOneClubsStatsSavesIt() = runTest {
+        val repos = repos()
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+            val loaded = awaitUntil { it.clubs.hasLoaded && it.listedInStats != null }
+            assertEquals(true, loaded.listedIn(loaded.rows.single()), "no record: listed")
+            loaded.eventSink(ClubsSettingsEvent.ClubListedChanged(lonePeak, false))
+            val off = awaitUntil { !it.saving && it.rows.singleOrNull()?.listed == false }
+            assertNull(off.error)
+            assertEquals(true, off.rows.single().shown, "the feed choice stays")
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
+        assertEquals(listOf(lonePeak), saved.getValue("statsHiddenClubs").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    /** clubs/club-stats, Stats default off: saved at once, and each club's Stats switch can't be changed until it's back on. */
+    @Test
+    fun leavingEveryClubsStatsSavesItAndHoldsEachClubsSwitch() = runTest {
+        val repos = repos()
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+            awaitUntil { it.listedInStats == true && it.clubs.hasLoaded }.eventSink(ClubsSettingsEvent.ListedInStatsChanged(false))
+            val off = awaitUntil { !it.saving && it.listedInStats == false }
+            assertFalse(off.canChangeClubStats)
+            assertFalse(off.listedIn(off.rows.single()))
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
+        assertEquals("true", saved.getValue("statsHidden").jsonPrimitive.content)
     }
 }
