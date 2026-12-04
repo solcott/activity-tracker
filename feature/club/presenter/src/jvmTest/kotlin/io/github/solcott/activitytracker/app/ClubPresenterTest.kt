@@ -408,10 +408,10 @@ class ClubPresenterTest {
     private var ownActivities = emptyList<ActivityView>()
 
     /** The segments the athlete starred, by rkey, with the names `getSegment` serves. */
-    private var starred = mapOf<String, String>()
+    private var starred = emptyMap<String, String>()
 
     /** The dive sites `getDiveSite` serves, by rkey; any other is NotFound. */
-    private var sites = mapOf<String, String>()
+    private var sites = emptyMap<String, String>()
 
     /** Every `club.thread` written to a discussion space, as the `space.putRecord` body. */
     private val threadPuts = CopyOnWriteArrayList<String>()
@@ -445,6 +445,7 @@ class ClubPresenterTest {
         embedSources = ClubThreadEmbedSources(feed, stars, SegmentRepository(clients), DiveSiteRepository(clients))
     }
 
+    @Suppress("LongMethod") // One fake AppView and host answering every call the club page, discussions and listing make.
     private suspend fun clubs(scope: String = OAuthClientConfig.DEFAULT_SCOPE): ClubRepository {
         val test = signedInTestSession(http, scope = scope)
         auth =

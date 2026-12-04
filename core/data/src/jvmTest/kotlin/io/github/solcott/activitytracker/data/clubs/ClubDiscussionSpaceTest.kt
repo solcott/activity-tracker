@@ -31,8 +31,6 @@ class ClubDiscussionSpaceTest : ClubRepositoryFixture() {
 
     private fun discussionCreates() = bodies("com.atproto.space.createSpace").filter { it.str("spaceType") == Nsid.SPACE_CLUB_DISCUSSION }
 
-    private fun updates() = bodies("com.atproto.space.updateSpace")
-
     private fun JsonObject.publicRead() = getValue("policy").jsonObject["publicRead"]?.jsonPrimitive?.content
 
     @Test
