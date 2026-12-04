@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.location.SensorReading
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -57,10 +58,13 @@ class KableSensorHub(private val access: BluetoothAccess, private val clock: Clo
             send(SensorLink.Lost)
             return@channelFlow
         }
+        // Kable keeps an observation across disconnects, so it's stopped here: a channelFlow ends only once its children have, and the
+        // session tries again only once this flow ends.
+        var observing: Job? = null
         try {
             peripheral.connect()
             send(SensorLink.Connected(describe(peripheral, device)))
-            launch {
+            observing = launch {
                 peripheral.observe(characteristicOf(HEART_RATE_SERVICE, HEART_RATE_MEASUREMENT)).collect { value ->
                     HeartRateMeasurement.bpm(value)?.let {
                         send(SensorLink.Reading(SensorReading(clock.now(), ReadingChannel.HeartRate, it)))
@@ -73,6 +77,7 @@ class KableSensorHub(private val access: BluetoothAccess, private val clock: Clo
         } catch (_: Exception) {
             // Out of range, turned off or refused: reported as lost below.
         } finally {
+            observing?.cancel()
             peripheral.close()
         }
         send(SensorLink.Lost)
