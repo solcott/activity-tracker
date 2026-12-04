@@ -358,6 +358,9 @@ Every page that browses places on a map (Trails & roads, Dive sites) is the map 
 ### Place row
 Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows); in a lazy list each row draws its share of the card (`Modifier.lazyCardRow`), so the card is never one composable.
 
+### Place page
+A single place's page (a segment, a dive site) opens the same way: the map, the sport or "Dive site" and its status over the name, a figures card of Stat Blocks in thirds, and two leader cards side by side (a segment's Leaderboard and Mayor; a dive site's Top regular and your dives). A dive site then folds Conditions, Names and About into one card of summary strips, all closed on arrival and kept as left on return. Wide, it is one centred column, the figures and leader cards on one row.
+
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
 - **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
@@ -417,6 +420,8 @@ No map and figures card: the page already shows them. In a wide window the side 
 
 ### Save bar
 A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. The top bar keeps only the way out (Back; Cancel on iOS), which asks before dropping changes; Save is never in the top bar too. Used by Edit activity, Edit gear and Edit collection; other edit forms take it when they're redesigned.
+
+A create form takes the same bar to publish: what it makes public over its parts ("Publishes the site" over "Ring, centre, name · for anyone to reuse") and one filled Publish, unavailable with the reason on its line ("Name the site to publish"), with progress while publishing. Used by Create dive site and Create segment.
 
 ### Gear item row
 Every list of gear (the gear list, a collection, Edit collection) draws an item one way (`GearItemRow` in `:app-common-ui`; `GearItemRow` in `iosApp/iosApp/Design`): a 44px thumbnail (the type's icon on a tonal tile without a photo), the name, its kind with the owner's audience mark, and its main total trailing, value over unit. Retired items carry the small Retired badge.
