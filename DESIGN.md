@@ -364,7 +364,8 @@ A single place's page (a segment, a dive site) opens the same way: the map, the 
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
 - **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
-- **Over the map:** back, the sport chip and the status pill (`AppStatusPill`; iOS `StatusPill`) float at the top; map actions (Recenter, camera) sit on its trailing edge, 48px round.
+- **Over the map:** back, the sport chip and the status pill (`AppStatusPill`; iOS `StatusPillButton`) float at the top; map actions (Recenter, camera) sit on its trailing edge, 48px round. The pill holds the GPS glyph, then the heart rate status, and is one button that opens the Sensors sheet, read as one sentence ("GPS is good, heart rate 142. Sensors"). It carries the rate at every sheet height.
+- **Sensors:** the Sensors sheet (a modal bottom sheet; iOS a `.sheet` at medium and large) lists each kind's paired sensor with its state and Forget, then Look for nearby sensors, nearest first. The same content is Settings' Sensors page.
 - **The sheet** has three heights, and the controls stay at its bottom at every height:
   - down: time, distance and the main control;
   - middle: a 60px time (the recording's time with pauses left out, labelled Time; moving time is a tile) over three figures and the controls;
@@ -385,6 +386,15 @@ A target glyph with three signal bars, drawn one way on every platform (`AppGpsS
 - **Lost:** error, slashed.
 
 It sits in the status pill with any sensor beside it. A change to Weak or Lost is also said once in words in the sheet. See The Status Is Ink Rule.
+
+### Heart rate status
+A heart beside the GPS glyph, in ink, drawn one way on every platform (`AppHeartStatus`; iOS `HeartStatus`):
+- **Not paired:** an outlined heart, the way into pairing.
+- **Connecting:** an outlined heart with three muted dots.
+- **Connected:** a filled heart and the rate in tabular figures, so the pill keeps its width.
+- **Lost:** an outlined heart slashed, ink muted, never the error colour: the recording goes on without it. The sheet says so once in words, beside the same glyph, never in an error banner.
+
+With the sheet up, a paired sensor adds Heart rate figures to the tiles' choices (a sport still on its default tiles shows Heart rate in Max speed's place while connected) and a Heart rate zones card under the tiles: its heading outside, the current zone and its time with a dot in the zone's palette colour, over the zone strip of time so far. Without zones it says why and links to Training zones.
 
 ### Month grid
 A list of dated items that can run to months (an import batch, an imported batch) shows a month grid over it.

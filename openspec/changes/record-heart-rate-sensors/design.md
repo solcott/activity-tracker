@@ -40,13 +40,11 @@ The user answered the open questions on 2026-12-04:
 
 **1. A `core/sensors` module around sensor kinds; Kable only on phones.**
 - **Common code (commonMain):**
-  - `SensorKind`: `HeartRate` now; `Power`, `SpeedCadence`, `Location`, `Shifting` and others later. Each kind names its GATT service, its parser and the stream channels it fills.
-  - `SensorDevice`: the platform identifier, kind, advertised name, and what the Device Information Service gives: maker, model, serial, firmware. It also holds the battery percent from the Battery Service.
-  - `SensorReading(at, channel, value)`: one integer reading on a `StreamChannel`, the same channel names the streams lexicon uses.
+  - In `core/location`, beside `SensorFeed`, since recording events carry them: `SensorKind` (`HeartRate` now; `Power`, `SpeedCadence`, `Location`, `Shifting` and others later, each naming its GATT service, its parser and the `ReadingChannel`s it fills); `SensorDevice` (the platform identifier, kind, advertised name, and what the Device Information Service gives: maker, model, serial, firmware, plus the Battery Service's percent); and `SensorReading(at, channel, value)`, one integer reading on a `ReadingChannel` named as the stream channel it fills.
   - `HeartRateMeasurement.parse(bytes)` for characteristic 0x2A37: the 8- or 16-bit rate, and the sensor-contact bits ("contact not detected" is no reading). Energy and R-R are skipped.
   - `SensorHub`: `isSupported`, `scan(kind): Flow<FoundSensor>`, `connect(device): Flow<SensorLink>` (`Connecting`, `Connected(device info)`, `Reading(SensorReading)`, `Lost`).
   - `PairedSensors`: the store (decision 3).
-- **Platform code:** `KableSensorHub` in `androidMain` and `iosMain` binds `SensorHub` over Kable. `nonMobileMain` binds `UnsupportedSensorHub` (`isSupported = false`), as `UnsupportedLocationTracker` does, so desktop and web carry no Bluetooth dependency.
+- **Platform code:** `KableSensorHub` in a `mobileMain` source set (Android and iOS; a `mobile` group in the KMP convention) binds `SensorHub` over Kable, with a platform `knownPeripheral(identifier)` (Kable builds a peripheral from an Android MAC address and from an iOS UUID with different functions) and a `BluetoothAccess` per platform for Bluetooth's state. `nonMobileMain` binds `UnsupportedSensorHub` (`isSupported = false`), as `UnsupportedLocationTracker` does, so desktop and web carry no Bluetooth dependency.
 - **Dependency direction:** `core/location` gains a small `SensorFeed` interface (the live readings and the connected devices), with `SensorFeed.None` as its default. `ActivityRecorder` takes one, as it takes `LocationTracker`. `core/sensors` implements it, so `core/location` doesn't depend on Bluetooth.
 - **Why Kable:** it covers both phones, scans by service, reconnects through its flows, has opt-in iOS state restoration, is Apache 2.0, and is the most-used KMP BLE library (0.46.0, November 2026). *Alternatives:* Blue Falcon (unclear licence, scanning by service undocumented) and hand-written GATT wrappers (more to own, against Prefer libraries).
 
@@ -68,7 +66,7 @@ The user answered the open questions on 2026-12-04:
 **4. Connections live while Record is open or a recording is in progress (`SensorSession`, app-scoped).**
 - `SensorSession` holds one connection per paired sensor. It connects when Record is first composed (so the pill shows the rate on Ready) and when a recording starts or is resumed. It disconnects when neither holds, that is, when Record leaves composition with the recorder idle.
 - **It never runs otherwise:** no scanning or connecting in the background, and none at app start.
-- **Drop-outs:** on `Lost` it retries until the session ends: at once, then every 2 s, backing off to every 10 s. It uses the coroutines' `retryWhen`, so there's no hand-rolled scheduler. A reading older than 5 s counts as no reading for the pill and the stream.
+- **Drop-outs:** on `Lost` it retries until the session ends: at once, then every 2 s, backing off to every 10 s. One loop per sensor, a connection then a wait (`SensorSession.retryDelay`), cancelled with the session. A reading older than 5 s counts as no reading for the pill and the stream.
 - **State the UI reads:** `SensorSession.status: StateFlow<Map<SensorKind, SensorStatus>>` (`NotPaired`, `Connecting`, `Connected(bpm, battery)`, `Lost`), plus the readings flow that `SensorFeed` exposes.
 
 **5. Readings are recording events, journaled like samples.**
@@ -102,7 +100,7 @@ The user answered the open questions on 2026-12-04:
 - **Up height:**
   - The heart rate figures are choices in every tile's menu.
   - With a sensor connected, a sport still on its default tiles shows Heart rate in place of Max speed, so a first ride with a strap shows it without setup. A sport whose tiles the athlete chose keeps them.
-  - Under the tiles, while a sensor is paired, a Heart rate zones card (heading outside, above it) holds the current zone, "Z3 Tempo · 12:40" with the zone's label in its palette colour beside ink text, over the zone strip of time so far (`ZoneStrip` / `ZoneStripBar`, the zone palette).
+  - Under the tiles, while a sensor is paired, a Heart rate zones card (heading outside, above it) holds the current zone, "Z3 Tempo · 12:40" in ink beside a dot in the zone's palette colour (palette text would fail contrast for the yellow zones), over the zone strip of time so far (`ZoneStrip` / `ZoneStripBar`, the zone palette).
   - With no zones set, the card says "Set your heart rate zones to see time in each" with a link to Training zones (Settings' `-api`). Before any reading, the strip is empty and the line reads "No heart rate yet".
 - **Sensors sheet:** as decision 2. On iOS, a SwiftUI `.sheet` with `List` rows. On Android, a Material modal bottom sheet with `AppListItem` rows.
 - **Settings page:** the same content as a page with the app's settings scaffold, listed as "Sensors" with the summary "Heart rate strap" or "None paired".
