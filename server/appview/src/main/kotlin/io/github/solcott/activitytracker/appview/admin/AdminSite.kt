@@ -29,11 +29,7 @@ import io.ktor.server.routing.route
 import java.time.Duration as JavaDuration
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -70,17 +66,6 @@ class AdminSite(
             .build()
 
     private class PendingSignIn(val authorization: PendingAuthorization, val client: OAuthClientConfig, val browserHash: String)
-
-    /** Prunes expired sessions and old audit entries now and every [interval] until [scope] ends. */
-    fun startMaintenance(scope: CoroutineScope, interval: Duration = 24.hours) {
-        scope.launch {
-            while (true) {
-                runSuspendCatching { sessions.prune() }
-                runSuspendCatching { audit.prune() }
-                delay(interval)
-            }
-        }
-    }
 
     /** Mounts the site under `/admin`. */
     fun install(parent: Route) {

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.appview.admin.AccountsPage
+import io.github.solcott.activitytracker.appview.admin.AdminMaintenance
 import io.github.solcott.activitytracker.appview.admin.AdminOAuth
 import io.github.solcott.activitytracker.appview.admin.AdminPage
 import io.github.solcott.activitytracker.appview.admin.AdminSite
@@ -330,6 +331,13 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         // The moderator audit log keeps entries a little over a year.
         val accessLog = ModerationAccessLog(db)
         supervisor.loop(WorkerNames.MODERATION_ACCESS_LOG) { accessLog.run(it) }
+        // The admin site's expired sessions and old audit entries (admin/admin-site), with the site, which only the worker mounts.
+        if (config.admins.isNotEmpty()) {
+            val adminMaintenance = AdminMaintenance(db)
+            supervisor.loop(WorkerNames.ADMIN_MAINTENANCE) { adminMaintenance.run(it) }
+        } else {
+            registry.disabled(WorkerNames.ADMIN_MAINTENANCE, WorkerKind.LOOP, "APPVIEW_ADMINS is not set")
+        }
         // Operators' reindexes (admin/repo-reindex); each run is launched in the supervisor's scope and outlives the round that started it.
         supervisor.loop(WorkerNames.REPO_REINDEXER) { reindexer.run(supervisor.scope, it) }
         // Land managers' live trail status (segments/official-trail-status), from the mapping files the operator configured.
@@ -436,7 +444,6 @@ fun Application.appView(
         }
     }
     val admin = adminOAuth?.takeIf { config.admins.isNotEmpty() }?.let { AdminSite(config, db, it, adminPages) }
-    admin?.startMaintenance(this)
     routing {
         // Mounted beside the rest, outside its any-host CORS: no other origin may read an admin page (admin/admin-site).
         admin?.install(this)
