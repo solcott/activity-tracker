@@ -3,11 +3,7 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +33,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -58,38 +55,47 @@ fun PlaceRow(
     control: (@Composable () -> Unit)? = null,
 ) {
     val nameStyle = MaterialTheme.typography.bodyLarge
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (mark != null && mark.draws) {
-            // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a swatch, so a
-            // ring's or an unrated row's name lines up with a trail's.
-            Box(
-                Modifier.align(Alignment.Top).width(SWATCH_LENGTH).height(with(LocalDensity.current) { nameStyle.lineHeight.toDp() }),
-                contentAlignment = Alignment.Center,
-            ) {
-                PlaceMark(mark)
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(name.string(), style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (line != null) {
-                Text(
-                    line.string(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+    AppItemRow(
+        title = { Text(name.string(), style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier,
+        placement = null,
+        lineSpacing = 0.dp,
+        leading =
+            if (mark != null && mark.draws) {
+                {
+                    // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a
+                    // swatch, so a ring's or an unrated row's name lines up with a trail's.
+                    Box(
+                        Modifier.align(Alignment.Top)
+                            .width(SWATCH_LENGTH)
+                            .height(with(LocalDensity.current) { nameStyle.lineHeight.toDp() }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlaceMark(mark)
+                    }
+                }
+            } else null,
+        trailing = {
+            if (value != null) {
+                AppStat(
+                    value.value.string(),
+                    value.unit.string(),
+                    valueStyle = MaterialTheme.typography.titleSmall,
+                    horizontalAlignment = Alignment.End,
                 )
             }
-        }
-        if (value != null) {
-            AppStat(
-                value.value.string(),
-                value.unit.string(),
-                valueStyle = MaterialTheme.typography.titleSmall,
-                horizontalAlignment = Alignment.End,
+            control?.invoke()
+        },
+    ) {
+        if (line != null) {
+            Text(
+                line.string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        control?.invoke()
     }
 }
 

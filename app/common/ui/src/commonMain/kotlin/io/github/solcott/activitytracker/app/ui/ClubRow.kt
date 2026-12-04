@@ -1,21 +1,14 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.club.ClubTexts
+import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 
 /**
@@ -33,30 +26,28 @@ fun ClubRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val name = club.displayName
-    Row(
-        modifier.fillMaxWidth().highlight(placement = placement).clickable(onClick = onClick).highlightInset(placement = placement),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // The text wraps before the badge or action at its end, at any text size, and a long line ends in an ellipsis.
+    AppItemRow(
+        title = { Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier,
+        onClick = onClick,
+        placement = placement,
+        leading = { Avatar(club.avatar, name, 48.dp) },
+        trailing = { if (trailing != null) trailing() else ClubTexts.role(club)?.let { MarkBadge(it.string()) } },
     ) {
-        Avatar(club.avatar, name, 48.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // The text wraps before the badge or action at its end, at any text size, and a long line ends in an ellipsis.
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            ClubTexts.summary(club)?.let {
-                Text(
-                    it.string(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        ClubTexts.summary(club)?.let {
             Text(
-                ClubTexts.members(club).string(),
+                it.string(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        if (trailing != null) trailing() else ClubTexts.role(club)?.let { MarkBadge(it.string()) }
+        Text(
+            ClubTexts.members(club).string(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

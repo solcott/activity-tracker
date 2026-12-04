@@ -4,12 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -19,9 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -29,6 +24,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -63,18 +60,27 @@ fun GearItemRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
+    AppItemRow(
         // The highlight first, so a caller's own click (a tick in a picker) draws inside it too.
-        Modifier.fillMaxWidth()
-            .highlight(placement = placement)
-            .then(modifier)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .highlightInset(clickable = onClick != null, placement = placement),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        GearTile(type, photoUrl)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        modifier =
+            Modifier.highlight(placement = placement)
+                .then(modifier)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .highlightInset(clickable = onClick != null, placement = placement),
+        placement = null,
+        leading = { GearTile(type, photoUrl) },
+        trailing = {
+            if (totalValue != null) {
+                AppStat(
+                    totalValue,
+                    totalUnit.orEmpty(),
+                    valueStyle = MaterialTheme.typography.titleMedium,
+                    horizontalAlignment = Alignment.End,
+                )
+            }
+            trailing?.invoke(this)
+        },
+        title = {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -89,34 +95,22 @@ fun GearItemRow(
                 )
                 if (retired && retiredLabel != null) MarkBadge(retiredLabel)
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(kind, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                visibility?.let {
-                    AudienceMark(
-                        VisibilityTexts.mark(it).string(),
-                        VisibilityTexts.markDescription(it).string(),
-                        VisibilityTexts.markIcon(it),
-                    )
-                }
-            }
-        }
-        if (totalValue != null) {
-            Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.End) {
-                Text(
-                    totalValue,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
+        },
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(kind, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            visibility?.let {
+                AudienceMark(
+                    VisibilityTexts.mark(it).string(),
+                    VisibilityTexts.markDescription(it).string(),
+                    VisibilityTexts.markIcon(it),
                 )
-                totalUnit?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1) }
             }
         }
-        trailing?.invoke(this)
     }
 }
 
