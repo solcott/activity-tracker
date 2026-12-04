@@ -49,16 +49,13 @@ import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.NotExists
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.neq
@@ -211,8 +208,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
             Activities.selectAll()
                 .where {
                     (Activities.authorDid eq did) and
-                        visibleTo(viewer) and
-                        unhidden(viewer, Activities.authorDid, Activities.uri) and
+                        listedActivityRows(viewer) and
                         (Activities.startedAt greaterEq since) and
                         (Activities.startedAt less until) and
                         sport and
@@ -396,10 +392,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
             activitiesCount =
                 Activities.selectAll()
                     .where {
-                        (Activities.authorDid eq did) and
-                            visibleTo(viewer) and
-                            unhidden(viewer, Activities.authorDid, Activities.uri) and
-                            not(isMember())
+                        (Activities.authorDid eq did) and listedActivityRows(viewer) and not(isMember())
                     }
                     .count(),
             followersCount = Follows.selectAll().where { (Follows.subjectDid eq did) and followShownTo(viewer, Follows.authorDid) }.count(),
@@ -513,28 +506,20 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
  * The activity rows feeds show [viewer]: those they may see, not hidden from them by a label, and not shown as another activity. A people
  * list's latest activity ([latestActivities]) follows it too, so a list row never shows an activity a feed leaves out.
  */
-internal fun feedRows(viewer: Did?): Op<Boolean> =
-    visibleTo(viewer) and unhidden(viewer, Activities.authorDid, Activities.uri) and shownInFeeds()
+internal fun feedRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) and shownInFeeds()
+
+/**
+ * The activity rows a list or count may show [viewer]: those they may see ([visibleTo]) and not hidden from them by a label on the activity
+ * or its athlete ([unhidden], their own excepted). Feeds also leave out recordings and members ([feedRows]).
+ */
+internal fun listedActivityRows(viewer: Did?): Op<Boolean> = visibleTo(viewer) and unhidden(viewer, Activities.authorDid, Activities.uri)
 
 /**
  * Leaves out a member of a combined activity ([isMember]): the feed shows the combined activity, listing its members. Leaves out another
  * recording of an activity that's indexed, is an activity in its own right and has the same visibility too: the feed shows that one,
  * listing its recordings. A recording whose activity is gone, is itself a recording, or is at another visibility shows on its own.
  */
-private fun shownInFeeds(): Op<Boolean> {
-    val recorded = Activities.alias("recorded")
-    val notRecording =
-        Activities.recordingOf.isNull() or
-            NotExists(
-                recorded.select(recorded[Activities.uri]).where {
-                    (recorded[Activities.uri] eq Activities.recordingOf) and
-                        recorded[Activities.recordingOf].isNull() and
-                        (recorded[Activities.visibility] eq Activities.visibility)
-                },
-            )
-    // A member of a combined activity shows only as that one.
-    return notRecording and not(isMember())
-}
+private fun shownInFeeds(): Op<Boolean> = notRecording() and not(isMember())
 
 class XrpcError(val status: Int, val error: String, override val message: String, override val cause: Throwable? = null) :
     Exception(message, cause)

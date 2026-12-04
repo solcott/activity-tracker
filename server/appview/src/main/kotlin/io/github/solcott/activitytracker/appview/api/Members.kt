@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.MemberView
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.NotExists
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.alias
@@ -19,8 +20,10 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 
@@ -67,6 +70,23 @@ internal fun validClaim(
                             (earlierCombined[Activities.visibility] eq memberVisibility)
                     },
             ),
+        )
+}
+
+/**
+ * The current [Activities] row isn't a recording of another activity that's indexed, isn't itself a recording and has the same visibility:
+ * feeds show that one instead, listing its recordings. A recording whose activity is gone, is itself a recording, or is at another
+ * visibility stands on its own (feeds and club stats alike).
+ */
+internal fun notRecording(): Op<Boolean> {
+    val recorded = Activities.alias("recorded")
+    return Activities.recordingOf.isNull() or
+        NotExists(
+            recorded.select(recorded[Activities.uri]).where {
+                (recorded[Activities.uri] eq Activities.recordingOf) and
+                    recorded[Activities.recordingOf].isNull() and
+                    (recorded[Activities.visibility] eq Activities.visibility)
+            },
         )
 }
 

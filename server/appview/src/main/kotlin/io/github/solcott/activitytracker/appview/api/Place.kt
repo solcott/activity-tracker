@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
@@ -130,10 +129,7 @@ internal fun Place.servedTo(viewer: Did?): Op<Boolean> = served(viewer, author, 
  * through it.
  */
 internal fun Place.usesVisibleTo(viewer: Did?): Op<Boolean> =
-    uses.rowsVisibleTo(viewer) and
-        visibleTo(viewer) and
-        unhidden(viewer, Activities.authorDid, Activities.uri) and
-        exists(table.select(uri).where { (uri eq usePlace) and servedTo(viewer) })
+    uses.rowsVisibleTo(viewer) and listedActivityRows(viewer) and exists(table.select(uri).where { (uri eq usePlace) and servedTo(viewer) })
 
 /** Places search lists to [viewer]: active ones, and proposed ones they created or have used ([Place.used]). */
 internal fun Place.listedTo(viewer: Did?): Op<Boolean> {

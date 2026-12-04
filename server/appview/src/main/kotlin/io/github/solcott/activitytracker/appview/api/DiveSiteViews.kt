@@ -3,6 +3,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
@@ -205,9 +206,7 @@ class DiveSiteViews(
             visitsWithActivities()
                 .select(DiveSiteVisits.startedOn, DiveSiteVisits.minTemperature, DiveSiteVisits.visibilityCm, DiveSiteVisits.maxDepthCm)
                 .where {
-                    (DiveSiteVisits.siteUri eq params.site.value) and
-                        visitsVisibleTo(viewer) and
-                        visibleTo(viewer, DiveSiteVisits.diveTier, DiveSiteVisits.authorDid, DiveSiteVisits.activityUri, null)
+                    (DiveSiteVisits.siteUri eq params.site.value) and visitsVisibleTo(viewer) and DiveTierOfVisits.rowsVisibleTo(viewer)
                 }
                 .orderBy(DiveSiteVisits.startedOn to SortOrder.DESC, DiveSiteVisits.activityUri to SortOrder.DESC)
                 .limit(GetDiveSiteConditions.MAX_DIVES)
@@ -334,6 +333,13 @@ internal fun visitsWithActivities() = DiveSiteVisits.join(Activities, JoinType.I
 
 /** Visits over [visitsWithActivities] that [viewer] may see ([Place.usesVisibleTo]). */
 internal fun visitsVisibleTo(viewer: Did?): Op<Boolean> = DiveSitePlace.usesVisibleTo(viewer)
+
+/** [DiveSiteVisits] at their Dive category's tier ([DiveSiteVisits.diveTier]), which the conditions copied from each dive are served at. */
+private object DiveTierOfVisits : ActivityTierRow {
+    override val visibility = DiveSiteVisits.diveTier
+    override val authorDid = DiveSiteVisits.authorDid
+    override val activityUri = DiveSiteVisits.activityUri
+}
 
 /** Each of [activities]' visited site that [viewer] may see the visit to, as a brief view (`activityView.diveSite`). */
 internal fun JdbcTransaction.diveSitesOf(activities: List<String>, viewer: Did?): Map<String, DiveSiteViewBasic> {
