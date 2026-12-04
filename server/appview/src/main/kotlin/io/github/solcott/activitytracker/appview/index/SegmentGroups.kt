@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -104,10 +105,9 @@ private fun JdbcTransaction.namersAlong(kind: String, line: List<GeoPoint>, exce
  * its own transaction, until none is left. Indexing gives new ones theirs, so it's run once on start; it resumes where it stopped. Returns
  * how many it gave segment groups to.
  */
-internal suspend fun assignMissingGroups(db: Database, batch: Int = ROUTE_BATCH): Int {
-    var total = 0
-    while (true) {
-        val done = db.tx {
+internal suspend fun assignMissingGroups(db: Database, batch: Int = ROUTE_BATCH): Int =
+    drainBatches(batch) {
+        db.tx {
             val missing =
                 Segments.select(Segments.uri)
                     .where { Segments.groupUri.isNull() }
@@ -118,10 +118,7 @@ internal suspend fun assignMissingGroups(db: Database, batch: Int = ROUTE_BATCH)
             for (uri in missing) assignGroup(uri)
             missing.size
         }
-        total += done
-        if (done < batch) return total
     }
-}
 
 /** [assignMissingGroups] run once on start, logging how many it gave segment groups to, or why it stopped. */
 internal suspend fun assignMissingGroups(db: Database, log: Logger) {

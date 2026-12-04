@@ -25,10 +25,12 @@ import io.github.solcott.activitytracker.appview.index.dropPairsOfActivities
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfActivity
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfTracks
 import io.github.solcott.activitytracker.appview.index.recheckDiveSiteDuplicatesOf
+import io.github.solcott.activitytracker.appview.index.replaceCells
 import io.github.solcott.activitytracker.appview.index.siteCentre
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
+import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
-import io.github.solcott.activitytracker.appview.ops.attempt
+import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -61,7 +63,6 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.yield
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -145,7 +146,7 @@ class SegmentMatcher(
      * success when every step in it did, else its last failure.
      */
     suspend fun run(worker: WorkerHandle = WorkerHandle.None): Nothing {
-        val guard = Guard(worker)
+        val guard = RoundGuard(worker, log)
         guard("Backfilling segment tracks") { backfill() }
         guard("Activating the importer's segments") { activateImporterSegments() }
         guard("Activating the importer's dive sites") { activateImporterSites() }
@@ -304,9 +305,9 @@ class SegmentMatcher(
     }
 
     /** Runs every due job, [BATCH] at a time, oldest first, and returns how many ran. Exposed for tests. */
-    suspend fun runDue(): Int {
-        var ran = 0
-        while (true) {
+    suspend fun runDue(): Int =
+        // Until none is due: a job may queue others due at once (a segment's tracks), which this same call runs.
+        drainBatches(1) {
             val now = clock.now().toEpochMilliseconds()
             val batch = db.tx {
                 SegmentMatchJobs.selectAll()
@@ -323,14 +324,9 @@ class SegmentMatcher(
                         )
                     }
             }
-            if (batch.isEmpty()) return ran
-            for (job in batch) {
-                run(job)
-                ran++
-            }
-            yield()
+            for (job in batch) run(job)
+            batch.size
         }
-    }
 
     private data class Queued(val kind: String, val subject: String, val enqueuedAt: Long, val attempts: Int, val firstFailedAt: Long?)
 
@@ -466,11 +462,7 @@ class SegmentMatcher(
         db.tx {
             // Matching may have gone off, or the track changed, while the blob was fetched.
             if (trackToMatch(trackUri) != track) return@tx
-            SegmentTrackCells.deleteWhere { SegmentTrackCells.trackUri eq trackUri }
-            SegmentTrackCells.batchInsert(cells) {
-                this[SegmentTrackCells.cell] = it
-                this[SegmentTrackCells.trackUri] = trackUri
-            }
+            replaceCells(SegmentTrackCells, SegmentTrackCells.trackUri, SegmentTrackCells.cell, trackUri, cells)
             if (track.segments) {
                 val group = track.group
                 if (group != null) {
@@ -810,21 +802,6 @@ class SegmentMatcher(
         val record = AtJson.decodeFromString(ActivityRecord.serializer(), activity[Activities.record])
         val offset = ZoneOffset.ofTotalSeconds((record.utcOffset ?: 0) * SECONDS_PER_MINUTE)
         return java.time.Instant.ofEpochMilli(record.startedAt.toEpochMilliseconds()).atOffset(offset).toLocalDate().toString()
-    }
-
-    /** Runs steps so a failing one is logged and reported, never thrown, and reports each [round] that had no failure as a success. */
-    private inner class Guard(private val worker: WorkerHandle) {
-        private var failed = false
-
-        suspend operator fun invoke(what: String, block: suspend () -> Unit) {
-            if (worker.attempt(log, what, block) == null) failed = true
-        }
-
-        suspend fun round(block: suspend () -> Unit) {
-            failed = false
-            block()
-            if (!failed) worker.success()
-        }
     }
 
     private val TimedPoint.point

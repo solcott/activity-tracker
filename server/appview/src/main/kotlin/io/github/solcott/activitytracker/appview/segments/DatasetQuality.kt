@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
+import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
@@ -20,7 +21,6 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSource
 import io.github.solcott.activitytracker.location.medianOf
 import kotlin.math.roundToInt
 import kotlin.time.Clock
-import kotlinx.coroutines.yield
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import org.jetbrains.exposed.v1.core.and
@@ -129,15 +129,7 @@ class DatasetQualityPasses(
     private val importer: Did?,
 ) {
     /** Refits every line marked since, [REFIT_BATCH] at a time; how many. Exposed for tests. */
-    suspend fun refitLines(): Int {
-        var refitted = 0
-        while (true) {
-            val n = db.tx { refitMarkedLines(activeAthletes, REFIT_BATCH) }
-            refitted += n
-            if (n < REFIT_BATCH) return refitted
-            yield()
-        }
-    }
+    suspend fun refitLines(): Int = drainBatches(REFIT_BATCH) { db.tx { refitMarkedLines(activeAthletes, REFIT_BATCH) } }
 
     /** The `quality` job: every imported line's fit and each dataset's quality ([computeDatasetQuality]). Exposed for tests. */
     suspend fun computeQuality() {

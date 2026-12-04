@@ -119,11 +119,7 @@ private fun JdbcTransaction.repathAround(uri: AtUri, pieces: List<List<GeoPoint>
         PathSegments.select(PathSegments.segmentUri)
             .where { PathSegments.pathUri eq uri.value }
             .mapTo(mutableSetOf()) { it[PathSegments.segmentUri] }
-    PathCellIndex.deleteWhere { pathUri eq uri.value }
-    PathCellIndex.batchInsert(cells) {
-        this[PathCellIndex.cell] = it
-        this[PathCellIndex.pathUri] = uri.value
-    }
+    replaceCells(PathCellIndex, PathCellIndex.pathUri, PathCellIndex.cell, uri.value, cells)
     PathSegments.deleteWhere { pathUri eq uri.value }
     // A new or moved path can take segments from a neighbour, or give them up, so each segment near it is worked out again.
     repathSegments(before + segmentsIn(cells))

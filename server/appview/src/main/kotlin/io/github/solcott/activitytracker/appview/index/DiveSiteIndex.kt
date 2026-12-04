@@ -30,7 +30,6 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -232,10 +231,5 @@ private fun JdbcTransaction.deleteDiveSites(uris: List<String>, jobs: SegmentJob
     linkPromoted(promoted)
 }
 
-private fun JdbcTransaction.replaceDiveSiteCells(uri: String, centre: GeoPoint, radius: Int) {
-    DiveSiteCells.deleteWhere { siteUri eq uri }
-    DiveSiteCells.batchInsert(SegmentCells.cellsOf(centre, radius.toDouble())) {
-        this[DiveSiteCells.cell] = it
-        this[DiveSiteCells.siteUri] = uri
-    }
-}
+private fun JdbcTransaction.replaceDiveSiteCells(uri: String, centre: GeoPoint, radius: Int) =
+    replaceCells(DiveSiteCells, DiveSiteCells.siteUri, DiveSiteCells.cell, uri, SegmentCells.cellsOf(centre, radius.toDouble()))

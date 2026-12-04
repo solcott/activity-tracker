@@ -36,7 +36,9 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.toE7
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -354,11 +356,18 @@ private fun JdbcTransaction.resampleTerrain(uri: String, jobs: SegmentJobs, now:
     jobs.enqueueElevation(uri, now)
 }
 
-private fun JdbcTransaction.replaceSegmentCells(uri: String, line: List<GeoPoint>) {
-    SegmentCellIndex.deleteWhere { segmentUri eq uri }
-    SegmentCellIndex.batchInsert(SegmentCells.cellsOf(line)) {
-        this[SegmentCellIndex.cell] = it
-        this[SegmentCellIndex.segmentUri] = uri
+private fun JdbcTransaction.replaceSegmentCells(uri: String, line: List<GeoPoint>) =
+    replaceCells(SegmentCellIndex, SegmentCellIndex.segmentUri, SegmentCellIndex.cell, uri, SegmentCells.cellsOf(line))
+
+/**
+ * Replaces [key]'s rows in the cell table [table] ([owner] its key column, [cell] its 0.01° cell) with one per [cells]: the cells a
+ * segment, a path, a dive site or a segment track passes through, so lookups by cell find it without reading every line.
+ */
+internal fun JdbcTransaction.replaceCells(table: Table, owner: Column<String>, cell: Column<Long>, key: String, cells: Iterable<Long>) {
+    table.deleteWhere { owner eq key }
+    table.batchInsert(cells) {
+        this[cell] = it
+        this[owner] = key
     }
 }
 

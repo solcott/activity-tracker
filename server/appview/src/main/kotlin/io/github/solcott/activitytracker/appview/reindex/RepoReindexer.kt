@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.index.RepoWriteResult
 import io.github.solcott.activitytracker.appview.ipld.CarFile
 import io.github.solcott.activitytracker.appview.ipld.CarLimits
 import io.github.solcott.activitytracker.appview.ipld.RepoFormatException
+import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.attempt
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -180,17 +181,25 @@ class RepoReindexer(
      * reported to [worker] (dev/worker-telemetry); a run's own failure is its row's, not the worker's.
      */
     suspend fun run(scope: CoroutineScope, worker: WorkerHandle = WorkerHandle.None): Nothing {
-        var recovered = worker.attempt(log, "Marking interrupted reindexes") { recoverInterrupted() } != null
+        val guard = RoundGuard(worker, log)
+        // Runs left running are marked once; a round that fails to is no success, and the next tries again.
+        var recovered = false
         var lastPrune = 0L
         while (true) {
-            if (!recovered) recovered = worker.attempt(log, "Marking interrupted reindexes") { recoverInterrupted() } != null
-            var ok = worker.attempt(log, "Starting queued reindexes") { launchDue(scope) } != null
-            val now = clock.now().toEpochMilliseconds()
-            if (now - lastPrune >= PRUNE_INTERVAL.inWholeMilliseconds) {
-                ok = worker.attempt(log, "Pruning old reindexes") { prune() } != null && ok
-                lastPrune = now
+            guard.round {
+                if (!recovered) {
+                    guard("Marking interrupted reindexes") {
+                        recoverInterrupted()
+                        recovered = true
+                    }
+                }
+                guard("Starting queued reindexes") { launchDue(scope) }
+                val now = clock.now().toEpochMilliseconds()
+                if (now - lastPrune >= PRUNE_INTERVAL.inWholeMilliseconds) {
+                    guard("Pruning old reindexes") { prune() }
+                    lastPrune = now
+                }
             }
-            if (ok && recovered) worker.success()
             withTimeoutOrNull(POLL_INTERVAL) { wakeups.receive() }
         }
     }

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.isMember
+import io.github.solcott.activitytracker.appview.api.notRecording
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
@@ -8,12 +9,11 @@ import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import java.time.LocalDate
-import org.jetbrains.exposed.v1.core.NotExists
 import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -58,22 +58,6 @@ internal fun countsInStats(): Op<Boolean> =
         Activities.startedOn.isNotNull() and
         not(isMember()) and
         plausibleSpeed()
-
-/**
- * Not a recording of another activity that's indexed, isn't itself a recording and has the same visibility: the rule feeds show one by
- * (`shownInFeeds`), so a recording whose activity is gone counts in its place.
- */
-private fun notRecording(): Op<Boolean> {
-    val recorded = Activities.alias("recorded")
-    return Activities.recordingOf.isNull() or
-        NotExists(
-            recorded.select(recorded[Activities.uri]).where {
-                (recorded[Activities.uri] eq Activities.recordingOf) and
-                    recorded[Activities.recordingOf].isNull() and
-                    (recorded[Activities.visibility] eq Activities.visibility)
-            },
-        )
-}
 
 /** `time * cap >= distance * 1000` for the sports with a cap, time being moving time or else elapsed; any distance for those without. */
 private fun plausibleSpeed(): Op<Boolean> {
@@ -222,8 +206,8 @@ internal suspend fun backfillStatTotals(db: Database): Int {
                 }
             }
     }
-    var built = 0
-    while (true) {
+    // Until a batch finds no athlete left: each one built leaves the selection.
+    return drainBatches(1) {
         val authors = db.tx {
             Activities.select(Activities.authorDid)
                 .where { Activities.authorDid notInSubQuery AthleteStatTotalsBuilt.select(AthleteStatTotalsBuilt.did) }
@@ -231,14 +215,13 @@ internal suspend fun backfillStatTotals(db: Database): Int {
                 .limit(BACKFILL_BATCH)
                 .map { it[Activities.authorDid] }
         }
-        if (authors.isEmpty()) return built
         for (author in authors) {
             db.tx {
                 recomputeStatTotals(author, null)
                 AthleteStatTotalsBuilt.insertIgnore { it[did] = author }
             }
-            built++
         }
+        authors.size
     }
 }
 

@@ -4,6 +4,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.yield
 import org.slf4j.Logger
 
 /**
@@ -22,6 +23,25 @@ suspend fun <T : Any> WorkerHandle.attempt(log: Logger, what: String, block: sus
     }
 
 /**
+ * The steps of a worker whose rounds have several: each step [invoke]d is [attempt]ed, so a failing one is logged with its phrase and
+ * reported, never thrown, and the round goes on; a [round] in which no step failed is reported as a success. Steps outside a round (one-off
+ * backfills on start) are attempted the same way and don't count against the first round.
+ */
+class RoundGuard(private val worker: WorkerHandle, private val log: Logger) {
+    private var failed = false
+
+    suspend operator fun invoke(what: String, block: suspend () -> Unit) {
+        if (worker.attempt(log, what, block) == null) failed = true
+    }
+
+    suspend fun round(block: suspend () -> Unit) {
+        failed = false
+        block()
+        if (!failed) worker.success()
+    }
+}
+
+/**
  * Runs [round] until cancelled, [attempt]ing each and reporting it to this worker as a success when it didn't fail, then [pause]s before
  * the next one (a fixed delay, or a wait for a wakeup with a timeout).
  */
@@ -29,6 +49,20 @@ suspend fun WorkerHandle.everyRound(log: Logger, what: String, pause: suspend ()
     while (true) {
         if (attempt(log, what, round) != null) success()
         pause()
+    }
+}
+
+/**
+ * Runs [batch] until it handles fewer than [size] items, yielding between batches, and returns how many it handled in all: a backlog worked
+ * through a batch per transaction. A [size] of 1 runs until a batch handles none, for work whose batches may come short before the end.
+ */
+suspend fun drainBatches(size: Int, batch: suspend () -> Int): Int {
+    var total = 0
+    while (true) {
+        val handled = batch()
+        total += handled
+        if (handled < size) return total
+        yield()
     }
 }
 
