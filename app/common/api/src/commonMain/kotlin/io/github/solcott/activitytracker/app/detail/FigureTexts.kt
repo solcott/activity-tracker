@@ -182,8 +182,7 @@ object FigureTexts {
             is FigureValue.Text -> AppText.written(value.text)
             is FigureValue.Sensor -> LabelText.sensor(value.kind, value.manufacturer, value.model)
             is FigureValue.GearItem ->
-                AppText.named(
-                    "page_gear_item_value",
+                AppText.dotted(
                     AppText.written(value.name),
                     value.kind?.let { GearTexts.kind(value.type, it) } ?: GearTexts.type(value.type),
                 )

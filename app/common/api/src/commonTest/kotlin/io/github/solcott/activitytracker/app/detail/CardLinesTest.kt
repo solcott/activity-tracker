@@ -38,7 +38,7 @@ class CardLinesTest {
         assertNull(line.title)
         assertNull(line.detail)
         assertEquals(140.0, line.chart.average)
-        assertEquals(named("chart_marker", written("1:00"), named("unit_bpm", written("140"))), line.chart.readouts[1])
+        assertEquals(AppText.dotted(written("1:00"), named("unit_bpm", written("140"))), line.chart.readouts[1])
     }
 
     @Test
@@ -191,7 +191,7 @@ class CardLinesTest {
         assertEquals(1, line.chart.otherCount)
         assertNull(line.title)
         assertEquals(
-            named("text_dot_pair", named("unit_pressure_bar", written("200")), named("unit_pressure_bar", written("210"))),
+            AppText.dotted(named("unit_pressure_bar", written("200")), named("unit_pressure_bar", written("210"))),
             line.detail,
         )
     }

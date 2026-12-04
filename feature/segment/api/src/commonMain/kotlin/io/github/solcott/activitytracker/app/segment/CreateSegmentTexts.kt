@@ -26,7 +26,7 @@ object CreateSegmentTexts {
     fun selection(state: CreateSegmentState, units: UnitSystem): AppText {
         val sport = state.sport?.let(SegmentTexts::sportGroup) ?: AppText.written("")
         return when (val selection = state.selection) {
-            is SelectionCheck.Ok -> AppText.named("segment_create_length", StatText.distance(selection.meters, units), sport)
+            is SelectionCheck.Ok -> AppText.dotted(StatText.distance(selection.meters, units), sport)
             is SelectionCheck.TooShort ->
                 AppText.named("segment_create_too_short", sport, StatText.distance(selection.minMeters.toDouble(), units))
             is SelectionCheck.TooLong -> AppText.named("segment_create_too_long", StatText.distance(selection.maxMeters.toDouble(), units))
@@ -55,5 +55,5 @@ object CreateSegmentTexts {
 
     /** An existing segment the stretch duplicates: its name and length ("Ridge climb · 1.0 km"). */
     fun duplicate(segment: SegmentView, units: UnitSystem): AppText =
-        AppText.named("text_dot_pair", AppText.written(segment.currentName), StatText.distance(segment.distanceMeters.toDouble(), units))
+        AppText.dotted(AppText.written(segment.currentName), StatText.distance(segment.distanceMeters.toDouble(), units))
 }

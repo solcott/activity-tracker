@@ -64,7 +64,7 @@ class InvitesTextsTest {
     @Test
     fun anInvitesSummaryIsItsDistanceAndTimeOrItsTimeAlone() {
         assertEquals(
-            AppText.named("activity_invites_summary", StatText.distance(32_400.0, UnitSystem.Imperial), AppText.written("1:05:00")),
+            AppText.dotted(StatText.distance(32_400.0, UnitSystem.Imperial), AppText.written("1:05:00")),
             ActivityInvitesTexts.summary(fromBob, UnitSystem.Imperial),
         )
         assertEquals(AppText.written("1:05:00"), ActivityInvitesTexts.summary(invite(bob, distance = null), UnitSystem.Metric))

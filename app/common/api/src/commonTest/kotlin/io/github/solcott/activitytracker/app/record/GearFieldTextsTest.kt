@@ -29,13 +29,12 @@ class GearFieldTextsTest {
     @Test
     fun aLineNamesTheKindOrTypeAndWhoSeesIt() {
         assertEquals(
-            AppText.named("page_gear_item_value", GearTexts.kind("bike", "road"), LabelText.visibility(Visibility.FOLLOWERS)),
+            AppText.dotted(GearTexts.kind("bike", "road"), LabelText.visibility(Visibility.FOLLOWERS)),
             GearFieldTexts.line(bike),
         )
         assertEquals(
-            AppText.named(
-                "page_gear_item_value",
-                AppText.named("page_gear_item_value", GearTexts.type("shoes"), LabelText.visibility(Visibility.PUBLIC)),
+            AppText.dotted(
+                AppText.dotted(GearTexts.type("shoes"), LabelText.visibility(Visibility.PUBLIC)),
                 AppText.named("gear_field_retired"),
             ),
             GearFieldTexts.line(shoes.copy(retired = true)),

@@ -112,7 +112,7 @@ class EditRulesTest {
             )
         assertTrue(recording.offersTrim && recording.offersCombine && recording.offersPeople)
         assertEquals(
-            AppText.named("activity_form_line", AppText.written("1:42:10"), StatText(42300.0)),
+            AppText.dotted(AppText.written("1:42:10"), StatText(42300.0)),
             recording.trimSummary(UnitSystem.Metric),
         )
         assertEquals(AppText.written("Edge 840"), recording.combineSummary())

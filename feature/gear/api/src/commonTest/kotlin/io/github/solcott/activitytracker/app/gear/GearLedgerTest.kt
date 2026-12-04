@@ -89,7 +89,7 @@ class GearLedgerTest {
         assertEquals(GearTexts.distance(3_200_000, metric), ledger.hero)
         assertEquals(distance, ledger.heroLabel)
         assertEquals(
-            AppText.named("gear_total_joined", distance, AppText.named("gear_ledger_starting", GearTexts.distance(2_000_000, metric))),
+            AppText.dotted(distance, AppText.named("gear_ledger_starting", GearTexts.distance(2_000_000, metric))),
             ledger.heroNote,
         )
         assertEquals(listOf(activities, movingTime, days), labels(ledger.figures))

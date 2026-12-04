@@ -97,12 +97,11 @@ object GearListTexts {
      */
     fun detail(row: GearRow, showRetired: Boolean): AppText {
         val detail =
-            AppText.named(
-                "gear_total_joined",
+            AppText.dotted(
                 row.kind?.let { GearTexts.kind(row.type, it) } ?: GearTexts.type(row.type),
                 LabelText.visibility(row.visibility),
             )
-        return if (showRetired && row.retired) AppText.named("gear_total_joined", detail, AppText.named("gear_retired")) else detail
+        return if (showRetired && row.retired) AppText.dotted(detail, AppText.named("gear_retired")) else detail
     }
 
     /** The row's kind line: its kind within its type, or its type when it has none, "Gravel", "Helmet". */

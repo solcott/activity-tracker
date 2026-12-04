@@ -67,6 +67,6 @@ object BatchCalendar {
                 AppText.count("import_summary_combined", batch.combinedToSave).takeIf { batch.combinedToSave > 0 },
                 AppText.count("import_summary_ignored", batch.ignoredCount).takeIf { batch.ignoredCount > 0 },
             )
-        return parts.reduce { line, next -> AppText.named("activity_form_line", line, next) }
+        return checkNotNull(AppText.dotted(parts))
     }
 }

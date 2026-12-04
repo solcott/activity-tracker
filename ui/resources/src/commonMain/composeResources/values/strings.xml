@@ -68,7 +68,6 @@
     <string name="activity_invites_tab_pending">Invites</string>
     <string name="activity_invites_tab_declined">Declined</string>
     <string name="activity_invites_from">%1$s added you</string>
-    <string name="activity_invites_summary">%1$s · %2$s</string>
     <string name="activity_invites_none">No invites</string>
     <string name="activity_invites_none_declined">No declined invites</string>
     <string name="activity_invites_declined_help">Only you know you declined these. You can still accept them.</string>
@@ -526,7 +525,6 @@
     </plurals>
     <string name="feed_uploading">Uploading %1$s</string>
     <string name="feed_uploading_and_imported">Uploading %1$s and %2$d imported</string>
-    <string name="feed_uploading_with_other">%1$s · %2$s</string>
     <string name="feed_imports_waiting">%1$s waiting</string>
     <string name="feed_imports_paused">Imports paused</string>
     <string name="import_view_uploads">View uploads</string>
@@ -649,7 +647,6 @@
     <string name="settings_clubs_feed">Feed</string>
     <string name="settings_clubs_stats">Stats</string>
     <string name="settings_clubs_stats_off_everywhere">Off for every club</string>
-    <string name="settings_clubs_pair">%1$s · %2$s</string>
     <string name="settings_clubs_in_feed">In feed</string>
     <string name="settings_clubs_not_in_feed">Not in feed</string>
     <string name="settings_clubs_in_stats">In stats</string>
@@ -955,7 +952,6 @@
     <string name="zones_summary_value_watts">%1$s W</string>
     <string name="zones_summary_value_pace">%1$s %2$s</string>
     <string name="action_edit">Edit</string>
-    <string name="zones_strip_pair">%1$s · %2$s</string>
     <string name="zones_strip_max">max %1$s bpm</string>
     <string name="zones_strip_none">No thresholds yet</string>
     <string name="zones_strip_uses_default">Uses your default thresholds</string>
@@ -975,7 +971,6 @@
     <string name="zones_history_default">Default</string>
     <string name="zones_history_default_help">Used by every sport that doesn't have its own</string>
     <string name="zones_history_sport_help">%1$s activities use these; the rest come from Default</string>
-    <string name="zones_history_summary">%1$s · %2$s</string>
     <plurals name="zones_history_thresholds">
         <item quantity="one">%1$d threshold</item>
         <item quantity="other">%1$d thresholds</item>
@@ -1178,7 +1173,6 @@
     <string name="edit_profile_height_in_row">Height (in)</string>
     <string name="edit_profile_clear">Clear</string>
     <string name="edit_profile_not_set">Not set</string>
-    <string name="edit_profile_summary_pair">%1$s · %2$s</string>
     <string name="edit_profile_now_hidden">%1$s: public until now. Hiding removes it from your profile, but anyone may already have a copy.</string>
     <string name="detail_location">Location</string>
     <string name="detail_birth_date">Birthdate</string>
@@ -1306,7 +1300,6 @@
     <string name="segment_browse_search_everywhere">Search everywhere</string>
     <string name="segment_browse_away">%1$s away</string>
     <string name="segment_browse_both_ways">Both ways</string>
-    <string name="segment_browse_details">%1$s · %2$s</string>
     <string name="segment_browse_show_on_map">Show on map</string>
     <string name="segment_browse_open">Open</string>
     <string name="path_kind_trail">Trail</string>
@@ -1488,7 +1481,6 @@
         <item quantity="other">Reports on %1$s of %2$s segments, last 14 days</item>
     </plurals>
     <string name="path_photos_title">Photos from all segments</string>
-    <string name="path_segment_condition">%1$s · %2$s</string>
     <!-- Official trail status (segments/official-trail-status): what the land manager says, credited to them. -->
     <string name="official_closed_by">Closed by %1$s</string>
     <string name="official_open_per">Open per %1$s</string>
@@ -2008,7 +2000,6 @@
     <string name="activity_form_untitled">No title</string>
     <string name="activity_form_no_description">No description</string>
     <string name="activity_form_no_dive_site">Not named</string>
-    <string name="activity_form_line">%1$s · %2$s</string>
     <plurals name="activity_form_narrower">
         <item quantity="one">%1$d detail narrower</item>
         <item quantity="other">%1$d details narrower</item>
@@ -2228,7 +2219,6 @@
     <string name="detail_category_dive_help">Depth, gases, deco and tank pressures. The dive summary shows with the activity.</string>
     <string name="detail_category_gear">Gear</string>
     <string name="detail_category_gear_help">The gear you used. Each item also shows only to the people who may see it.</string>
-    <string name="detail_category_lock">%1$s · %2$s</string>
     <string name="detail_category_lock_description">%1$s: visible to %2$s</string>
     <string name="core_charts_widening_title">Show its elevation and distance charts?</string>
     <string name="core_charts_widening_body">This activity's charts were all visible to fewer people than the activity. Elevation, distance and temperature always show with the activity, so saving makes them visible to: %1$s.</string>
@@ -2252,7 +2242,6 @@
     <string name="chart_gears_help">Rear gear over the ride, 1 being the largest cog.</string>
     <string name="chart_avg_max">Avg %1$s · Max %2$s</string>
     <string name="chart_max_only">Max %1$s</string>
-    <string name="chart_marker">%1$s · %2$s</string>
     <string name="chart_marker_elevation">%1$s · %2$s · %3$s</string>
     <string name="chart_gear_value">Gear %1$s</string>
     <string name="chart_description">%1$s over the activity: average %2$s, maximum %3$s</string>
@@ -2523,7 +2512,6 @@
     <string name="page_tank_pressure">Tank %1$d highest pressure</string>
     <string name="page_sensor">Sensor</string>
     <string name="page_gear_item">Gear</string>
-    <string name="page_gear_item_value">%1$s · %2$s</string>
     <string name="gear_field_title">Gear</string>
     <string name="gear_field_none">No gear</string>
     <string name="gear_field_choose">Choose gear</string>
@@ -2651,7 +2639,6 @@
     <string name="combine_starts_after">Starts %1$s after this one ends</string>
     <string name="combine_ends_before">Ends %1$s before this one starts</string>
     <string name="combine_none">No other activities within 12 hours of this one.</string>
-    <string name="combine_row">%1$s · %2$s</string>
     <!-- A suggested activity: its title, then when it started and how long it lasted in parentheses. -->
     <string name="combine_suggested_activity">%1$s (%2$s)</string>
 
@@ -2681,7 +2668,6 @@
     <string name="segment_your_rides">Your rides</string>
     <string name="segment_no_efforts">You have no efforts on this segment yet</string>
     <string name="segment_created_by">By %1$s</string>
-    <string name="segment_length_type">%1$s · %2$s</string>
     <string name="segment_elevation_range">%1$s high · %2$s low</string>
     <string name="segment_figure_distance">Distance</string>
     <string name="segment_figure_gain">Gain</string>
@@ -2853,7 +2839,6 @@
     <string name="segment_create_start">Start of the stretch</string>
     <string name="segment_create_end">End of the stretch</string>
     <string name="segment_create_along">%1$s along the route</string>
-    <string name="segment_create_length">%1$s · %2$s</string>
     <string name="segment_create_too_short">%1$s segments must be at least %2$s</string>
     <string name="segment_create_too_long">Segments can be at most %1$s</string>
     <string name="segment_create_crosses_gap">This stretch crosses a privacy zone, a hidden start or end, or a break in the recording</string>
@@ -2876,7 +2861,6 @@
     <string name="segment_name_proposals">Proposed names</string>
     <string name="segment_name_proposed_by">By %1$s</string>
     <string name="segment_name_totals">%1$d up · %2$d down</string>
-    <string name="place_name_proposal_line">%1$s · %2$s</string>
     <string name="segment_name_propose">Propose a name</string>
     <string name="segment_name_edit">Edit name</string>
     <string name="segment_name_delete">Delete proposal</string>
@@ -2959,7 +2943,6 @@
     <string name="starred_segments_title">Starred segments</string>
     <string name="starred_segments_empty">Star a segment to keep it here</string>
     <string name="starred_segment_unavailable">This segment is no longer available</string>
-    <string name="starred_segments_summary">%1$s · %2$s</string>
     <!-- Gear (gear/gear-items) -->
     <string name="settings_gear">Gear</string>
     <string name="gear_title">Gear</string>
@@ -3020,7 +3003,6 @@
     <string name="gear_page_activity_count">Activities</string>
     <string name="gear_total_none">No activities yet</string>
     <string name="gear_total_hours">%1$d h</string>
-    <string name="gear_total_joined">%1$s · %2$s</string>
     <!-- A list of names, each next one joined on: "Ride, Run". -->
     <string name="text_list_pair">%1$s, %2$s</string>
 
@@ -3093,7 +3075,6 @@
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
     </plurals>
-    <string name="club_summary_pair">%1$s · %2$s</string>
     <string name="club_role_owner">Owner</string>
     <string name="club_role_admin">Admin</string>
     <string name="club_role_moderator">Moderator</string>
@@ -3140,7 +3121,6 @@
         <item quantity="one">%1$s member</item>
         <item quantity="other">%1$s members</item>
     </plurals>
-    <string name="club_stats_summary">%1$s · %2$s</string>
     <string name="club_stats_leaderboard">Leaderboard</string>
     <string name="club_stats_empty_thisWeek">No activities this week yet</string>
     <string name="club_stats_empty_lastWeek">No activities last week</string>
@@ -3541,7 +3521,6 @@
         <item quantity="one">%1$d refused</item>
         <item quantity="other">%1$d refused</item>
     </plurals>
-    <string name="uploads_import_counts">%1$s · %2$s</string>
     <plurals name="uploads_import_skipped">
         <item quantity="one">%1$d skipped</item>
         <item quantity="other">%1$d skipped</item>

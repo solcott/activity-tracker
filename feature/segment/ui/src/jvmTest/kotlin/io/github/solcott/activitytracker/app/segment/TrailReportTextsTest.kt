@@ -193,7 +193,7 @@ class TrailReportTextsTest {
         val ridge = card.segments.first()
         assertTrue(ridge.closed)
         assertEquals(
-            AppText.named("path_segment_condition", AppText.named("trail_condition_closed"), AppText.named("trail_age_yesterday")),
+            AppText.dotted(AppText.named("trail_condition_closed"), AppText.named("trail_age_yesterday")),
             card.closedLine(ridge.uri),
         )
         assertNull(card.closedLine(card.segments.last().uri))

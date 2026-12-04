@@ -100,7 +100,7 @@ object ZoneTexts {
      * Coggan (5) · Needs threshold power").
      */
     fun kindSummary(model: ZoneModel, zones: List<Zone>?): AppText =
-        if (zones != null) model(model) else AppText.named("zones_strip_pair", model(model), needs(model.basis))
+        if (zones != null) model(model) else AppText.dotted(model(model), needs(model.basis))
 
     /** What a model still needs, in brief: "Needs threshold power". */
     fun needs(basis: ZoneBasis): AppText =

@@ -35,8 +35,7 @@ object PlaceNameTexts {
 
     /** Who proposed [proposal] and its totals: "By @bob.test · 3 up · 1 down", the counts grouped. */
     fun proposedBy(proposal: SegmentNameProposalView): AppText =
-        AppText.named(
-            "place_name_proposal_line",
+        AppText.dotted(
             AppText.named("segment_name_proposed_by", LabelText.handle(proposal.proposer.handle.value)),
             AppText.named("segment_name_totals", AppText.whole(proposal.up), AppText.whole(proposal.down)),
         )

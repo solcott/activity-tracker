@@ -285,7 +285,7 @@ object TrailContributionTexts {
                     else -> TrailTexts.season(trail)
                 }
             }
-        return values.take(SUMMARY_VALUES).reduceOrNull { a, b -> AppText.named("segment_browse_details", a, b) }
+        return values.take(SUMMARY_VALUES).let(AppText::dotted)
     }
 
     /** Per detail, the segments whose adopted community value differs from [path]'s. */
@@ -478,8 +478,7 @@ object TrailContributionTexts {
     private fun sheetSource(info: TrailDetailInfo): AppText {
         val from = AppText.named("trail_from", sourceText(info.source, info.riders))
         val confirmed = info.confirmations?.takeIf { it > 0 } ?: return from
-        return AppText.named(
-            "segment_browse_details",
+        return AppText.dotted(
             from,
             AppText.count("trail_confirmed_count", confirmed),
         )

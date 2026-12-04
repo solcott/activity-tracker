@@ -34,7 +34,7 @@ object LabelText {
     /** "Power meter · SRAM", "Heart rate monitor · Garmin HRM 200": what a sensor is, then its make and model where known. */
     fun sensor(kind: String, manufacturer: String?, model: String?): AppText {
         val name = listOfNotNull(manufacturer, model).joinToString(" ").ifEmpty { null }
-        return name?.let { AppText.named("text_dot_pair", sensorType(kind), AppText.written(it)) } ?: sensorType(kind)
+        return name?.let { AppText.dotted(sensorType(kind), AppText.written(it)) } ?: sensorType(kind)
     }
 
     /** The name of a sport picker group. */

@@ -29,7 +29,7 @@ object PathTexts {
         (listOf(kind(path), StatText.distance(path.lengthMeters.toDouble(), units)) +
                 profile?.let { PathProfileTexts.climb(it, units) }.orEmpty() +
                 pathSportParts(path, path.sports))
-            .reduce { line, next -> AppText.named("segment_browse_details", line, next) }
+            .let { checkNotNull(AppText.dotted(it)) }
 
     /** A segment group's row: its name, as browse names it. */
     fun name(group: SegmentGroupRow): AppText = SegmentBrowseTexts.groupName(group)
@@ -56,8 +56,7 @@ object PathTexts {
      * segments".
      */
     fun details(section: PathListItem.Section, units: UnitSystem): AppText =
-        AppText.named(
-            "segment_browse_details",
+        AppText.dotted(
             SegmentBrowseTexts.details(section.summary, units),
             AppText.count("path_segment_count", section.rows.size),
         )

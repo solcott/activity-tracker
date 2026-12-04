@@ -22,7 +22,7 @@ class CreateSegmentTextsTest {
     fun anOkStretchReadsItsLengthAndSportGroup() {
         val units = UnitSystem.Imperial
         assertEquals(
-            AppText.named("segment_create_length", StatText.distance(960.0, units), ride),
+            AppText.dotted(StatText.distance(960.0, units), ride),
             CreateSegmentTexts.selection(loaded, units),
         )
         assertFalse(CreateSegmentTexts.selectionFails(loaded))

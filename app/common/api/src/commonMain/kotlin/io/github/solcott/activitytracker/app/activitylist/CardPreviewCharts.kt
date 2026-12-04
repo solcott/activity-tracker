@@ -73,7 +73,7 @@ object CardPreviewCharts {
             readouts =
                 values
                     .mapIndexed { i, v ->
-                        AppText.named("chart_marker", AppText.written(StatText.duration((i * step).toLong())), depthText(v, units))
+                        AppText.dotted(AppText.written(StatText.duration((i * step).toLong())), depthText(v, units))
                     }
                     .toImmutableList(),
             description = depthCaption(record, units) ?: AppText.named("card_preview_depth"),
@@ -95,8 +95,7 @@ object CardPreviewCharts {
         record.skiRuns.orEmpty().take(SHOWN_RUNS).mapIndexed { i, run ->
             CardRunRow(
                 AppText.named("card_run", AppText.whole(i + 1)),
-                AppText.named(
-                    "text_dot_pair",
+                AppText.dotted(
                     AppText.written(StatText.duration(run.elapsed)),
                     StatText.elevation(run.descent.toDouble(), units),
                 ),

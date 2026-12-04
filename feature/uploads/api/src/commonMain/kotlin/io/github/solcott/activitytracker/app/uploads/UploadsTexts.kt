@@ -132,7 +132,7 @@ object UploadImportTexts {
         val refused = AppText.countOrNull("uploads_import_refused", group.refused)
         val skipped = AppText.countOrNull("uploads_import_skipped", group.skipped)
         return when {
-            refused != null && skipped != null -> AppText.named("uploads_import_counts", refused, skipped)
+            refused != null && skipped != null -> AppText.dotted(refused, skipped)
             else -> refused ?: skipped
         }
     }

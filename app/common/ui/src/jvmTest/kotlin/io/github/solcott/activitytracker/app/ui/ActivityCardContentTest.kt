@@ -174,7 +174,7 @@ class ActivityCardContentTest {
         assertEquals(named("activity_visibility_badge_followers"), card.badge())
         val lock = card.locks().single()
         assertEquals(
-            named("detail_category_lock", named("detail_category_heartRate"), named("activity_visibility_badge_self")),
+            AppText.dotted(named("detail_category_heartRate"), named("activity_visibility_badge_self")),
             lock.text.withoutFallbacks(),
         )
     }
@@ -227,7 +227,7 @@ class ActivityCardContentTest {
         val mosaic = card(ActivityCardSamples.mosaic)
         val together = assertNotNull(mosaic.together())
         assertEquals(
-            named("card_after_author", named("text_dot_pair", mosaic.start(Fixed.NOW, TimeZone.UTC), together)),
+            named("card_after_author", AppText.dotted(mosaic.start(Fixed.NOW, TimeZone.UTC), together)),
             mosaic.authorDetail(Fixed.NOW, TimeZone.UTC),
         )
         assertTrue("card_after_author" in Res.allStringResources)

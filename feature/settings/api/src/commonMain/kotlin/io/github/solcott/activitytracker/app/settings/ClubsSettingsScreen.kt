@@ -111,8 +111,7 @@ object ClubsSettingsTexts {
 
     /** A club strip's summary, naming both choices: "In feed · In stats". */
     fun clubSummary(state: ClubsSettingsState, row: ClubFeedChoiceRow): AppText =
-        AppText.named(
-            "settings_clubs_pair",
+        AppText.dotted(
             AppText.named(if (row.shown) "settings_clubs_in_feed" else "settings_clubs_not_in_feed"),
             AppText.named(if (state.listedIn(row)) "settings_clubs_in_stats" else "settings_clubs_not_in_stats"),
         )

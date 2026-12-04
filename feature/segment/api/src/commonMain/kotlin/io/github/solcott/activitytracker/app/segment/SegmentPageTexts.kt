@@ -25,8 +25,7 @@ object SegmentPageTexts {
 
     /** The heading's first line (segments/segment-page): what it is and its status ("Ride · Active", "Ski lift · Proposed"). */
     fun heading(segment: SegmentView): AppText =
-        AppText.named(
-            "segment_length_type",
+        AppText.dotted(
             SegmentTexts.type(segment.record.sport, segment.record.kind),
             PlaceTexts.status(segment.status) ?: AppText.named("segment_status_active"),
         )

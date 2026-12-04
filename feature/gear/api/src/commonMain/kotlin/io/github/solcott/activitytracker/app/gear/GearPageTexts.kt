@@ -34,19 +34,17 @@ object GearPageTexts {
     fun maker(gear: GearView): AppText? = listOfNotNull(gear.brand, gear.model).joinToString(" ").ifEmpty { null }?.let(AppText::written)
 
     /** The identity line under the item's name: "Salsa Cutthroat · Gravel", or its kind alone with no brand or model. */
-    fun identityLine(gear: GearView): AppText =
-        maker(gear)?.let { AppText.named("gear_total_joined", it, kindLine(gear)) } ?: kindLine(gear)
+    fun identityLine(gear: GearView): AppText = maker(gear)?.let { AppText.dotted(it, kindLine(gear)) } ?: kindLine(gear)
 
     /** Who may see the item (the owner's page only) and Retired, "Public · Retired"; null when neither shows. */
     fun notes(page: GearPage): AppText? {
         val notes = listOfNotNull(page.visibility?.let(LabelText::visibility), AppText.named("gear_retired").takeIf { page.retired })
-        return notes.reduceOrNull { joined, next -> AppText.named("gear_total_joined", joined, next) }
+        return notes.let(AppText::dotted)
     }
 
     /** A component's kind and its main total: "Chain · 32 km". */
     fun componentLine(component: GearComponent, units: UnitSystem): AppText =
-        AppText.named(
-            "gear_total_joined",
+        AppText.dotted(
             kindLine(component.gear),
             GearTexts.mainTotal(GearType.mainTotal(component.gear.type), component.totals, units),
         )
@@ -62,8 +60,7 @@ object GearPageTexts {
 
     /** The Previous strip's summary: how many came off and their names, newest first, "2 earlier · Chain #3, Chain #2". */
     fun previousSummary(previous: List<GearComponent>): AppText =
-        AppText.named(
-            "gear_total_joined",
+        AppText.dotted(
             AppText.count("gear_previous_count", previous.size),
             AppText.joined(previous.map { AppText.written(it.gear.name) }) ?: AppText.written(""),
         )

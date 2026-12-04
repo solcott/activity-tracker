@@ -155,8 +155,7 @@ object StarredSegmentsTexts {
 
     /** A starred segment's line: its length in [units] and its type ("1.6 km · Ride", "1.2 km · Ski lift"). */
     fun summary(segment: SegmentView, units: UnitSystem): AppText =
-        AppText.named(
-            "starred_segments_summary",
+        AppText.dotted(
             StatText.distance(segment.distanceMeters.toDouble(), units),
             SegmentTexts.type(segment.record.sport, segment.record.kind),
         )

@@ -60,22 +60,20 @@ object EditGearTexts {
 
     /** The Type strip's summary: the type, then its kind when it has one, "Bike · Gravel". */
     fun typeSummary(type: String, kind: String?): AppText =
-        GearType.knownKind(type, kind)?.let { AppText.named("gear_total_joined", GearTexts.type(type), GearTexts.kind(type, it)) }
-            ?: GearTexts.type(type)
+        GearType.knownKind(type, kind)?.let { AppText.dotted(GearTexts.type(type), GearTexts.kind(type, it)) } ?: GearTexts.type(type)
 
     /** The Name and notes strip's summary: the name, then the notes ("Gravel bike · Bought used in 2024"); "No name yet" without one. */
     fun nameSummary(name: String, notes: String): AppText {
         val named = name.trim().ifEmpty { null }?.let(AppText::written) ?: AppText.named("gear_name_summary_none")
         val noted = notes.trim().ifEmpty { null } ?: return named
-        return AppText.named("gear_total_joined", named, AppText.written(noted))
+        return AppText.dotted(named, AppText.written(noted))
     }
 
     /** The Brand, model and weight strip's summary: "Rivendell Appaloosa · 11.2 kg" (or lb), "No brand or model" with none. */
     fun makerSummary(brand: String, model: String, weightGrams: String, units: UnitSystem): AppText {
         val maker = listOf(brand.trim(), model.trim()).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { null }?.let(AppText::written)
         val weight = weightGrams.trim().toLongOrNull()?.takeIf { it > 0 }?.let { StatText.weight(it, units) }
-        return listOfNotNull(maker, weight).reduceOrNull { a, b -> AppText.named("gear_total_joined", a, b) }
-            ?: AppText.named("gear_maker_summary_none")
+        return listOfNotNull(maker, weight).let(AppText::dotted) ?: AppText.named("gear_maker_summary_none")
     }
 
     /** The Photo strip's summary: "Added" or "No photo". */
@@ -100,7 +98,7 @@ object EditGearTexts {
                 parseDecimal(hours)?.takeIf { it > 0 }?.let { AppText.named("gear_total_hours", AppText.written(number(it))) },
                 acquiredOn?.let { AppText.named("gear_acquired_on", date(it)) },
             )
-        return parts.reduceOrNull { a, b -> AppText.named("gear_total_joined", a, b) } ?: AppText.named("gear_starting_summary_none")
+        return parts.let(AppText::dotted) ?: AppText.named("gear_starting_summary_none")
     }
 
     /** The save bar's first line: "New item" or "New collection" for a new one; else how many changes ("2 changes"), or "No changes". */

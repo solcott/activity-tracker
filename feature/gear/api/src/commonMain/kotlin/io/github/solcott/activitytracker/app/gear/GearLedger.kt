@@ -82,7 +82,7 @@ data class GearLedger(
             val hero = heroMeasure.value(usage.totals, units)
             val heroLabel = heroMeasure.label
             val starting = startingText(usage.starting, units)
-            val heroNote = starting?.let { AppText.named("gear_total_joined", heroLabel, it) } ?: heroLabel
+            val heroNote = starting?.let { AppText.dotted(heroLabel, it) } ?: heroLabel
             val candidates = order(main).filter { it != heroMeasure }
             val nonZero = candidates.filter { it.amount(usage.totals) > 0 }
             val figures = (nonZero + candidates.filter { it in CORE && it !in nonZero }).take(FIGURES)
@@ -113,7 +113,7 @@ data class GearLedger(
                     starting?.distance?.takeIf { it > 0 }?.let { GearTexts.distance(it, units) },
                     starting?.time?.takeIf { it > 0 }?.let { GearTexts.hours(it) },
                 )
-            val joined = parts.reduceOrNull { joined, next -> AppText.named("gear_total_joined", joined, next) } ?: return null
+            val joined = parts.let(AppText::dotted) ?: return null
             return AppText.named("gear_ledger_starting", joined)
         }
 

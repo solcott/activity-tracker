@@ -127,8 +127,7 @@ class UploadsTextsTest {
         )
         assertEquals(AppText.named("uploads_import_progress", written("412"), written("1,362")), UploadImportTexts.progress(group))
         assertEquals(
-            AppText.named(
-                "uploads_import_counts",
+            AppText.dotted(
                 AppText.Plural("uploads_import_refused", 1, persistentListOf(written("1"))),
                 AppText.Plural("uploads_import_skipped", 3, persistentListOf(written("3"))),
             ),

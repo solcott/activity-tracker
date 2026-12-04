@@ -49,7 +49,7 @@ object PathConditionsTexts {
             name = segment.name,
             lead =
                 shown.take(2).map(TrailReportTexts::tag).reduceOrNull { first, next ->
-                    AppText.named("path_segment_condition", first, next)
+                    AppText.dotted(first, next)
                 },
             riders = TrailReportTexts.leadLine(c, now, zone),
             closed = closed || official != null,
@@ -57,8 +57,7 @@ object PathConditionsTexts {
                 c.latestAt
                     ?.takeIf { closed }
                     ?.let {
-                        AppText.named(
-                            "path_segment_condition",
+                        AppText.dotted(
                             TrailReportTexts.tag(TrailCondition.CLOSED),
                             TrailReportTexts.age(it, now, zone),
                         )

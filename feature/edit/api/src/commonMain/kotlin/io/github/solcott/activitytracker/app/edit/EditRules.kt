@@ -99,7 +99,7 @@ data class EditRecording(
     fun trimSummary(units: UnitSystem): AppText {
         val time = AppText.written(StatText.duration(elapsedSeconds))
         val distance = distanceMeters?.takeIf { it > 0 } ?: return time
-        return AppText.named("activity_form_line", time, StatText.distance(distance.toDouble(), units))
+        return AppText.dotted(time, StatText.distance(distance.toDouble(), units))
     }
 
     /** Combine's line: how many recordings a combined activity is made of, else its device; null when the record names none. */

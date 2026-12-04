@@ -31,8 +31,7 @@ object GearTexts {
         if (totals.activities == 0L && totals.distance == 0L && totals.movingTime == 0L) return AppText.named("gear_total_none")
         return when (main) {
             GearMainTotal.DISTANCE -> distance(totals.distance, units)
-            GearMainTotal.DAYS_AND_VERTICAL ->
-                AppText.named("gear_total_joined", days(totals.days), StatText.elevation(totals.elevationLoss.toDouble(), units))
+            GearMainTotal.DAYS_AND_VERTICAL -> AppText.dotted(days(totals.days), StatText.elevation(totals.elevationLoss.toDouble(), units))
             GearMainTotal.DIVES -> dives(totals.dives ?: 0)
             GearMainTotal.TIME -> hours(totals.movingTime)
         }

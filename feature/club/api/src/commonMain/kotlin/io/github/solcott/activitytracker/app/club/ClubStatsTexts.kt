@@ -93,8 +93,7 @@ object ClubStatsTexts {
 
     /** The line under the figures: "48 activities · 17 members". */
     fun summary(total: ClubStatsTotal): AppText =
-        AppText.named(
-            "club_stats_summary",
+        AppText.dotted(
             AppText.count("club_stats_activities", total.count),
             AppText.count("club_stats_members", total.members),
         )
@@ -130,7 +129,7 @@ object ClubStatsTexts {
     fun entryDetail(entry: ClubLeaderEntry, sport: String, rankBy: String, units: UnitSystem): AppText {
         val others = (figureKinds(sport) + ClubRankBy.COUNT).distinct().filter { it != rankBy }.take(2)
         val texts = others.map { figure(it, entry.distance, entry.movingTime, entry.elevationGain, entry.count, units) }
-        return texts.reduce { a, b -> AppText.named("club_stats_summary", a, b) }
+        return checkNotNull(AppText.dotted(texts))
     }
 
     /** A board row's rank. */

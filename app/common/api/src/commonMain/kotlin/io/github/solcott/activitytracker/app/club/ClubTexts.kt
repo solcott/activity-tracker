@@ -20,8 +20,7 @@ object ClubTexts {
     fun place(club: ClubViewBasic): AppText? = club.homeLocation?.name?.takeIf { it.isNotBlank() }?.let(AppText::written)
 
     /** The sports and the place on one line ("Ride · Draper, Utah"), or null with neither. */
-    fun summary(club: ClubViewBasic): AppText? =
-        listOfNotNull(sports(club), place(club)).reduceOrNull { first, next -> AppText.named("club_summary_pair", first, next) }
+    fun summary(club: ClubViewBasic): AppText? = listOfNotNull(sports(club), place(club)).let(AppText::dotted)
 
     /** The viewer's role label, the highest they hold that's shown (Owner, Admin, Moderator), or null for a member. */
     fun role(club: ClubViewBasic): AppText? = role(club.viewer?.roles.orEmpty())

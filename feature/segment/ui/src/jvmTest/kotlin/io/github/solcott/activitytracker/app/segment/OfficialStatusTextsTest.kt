@@ -52,8 +52,7 @@ class OfficialStatusTextsTest {
         assertTrue(band.closed)
         assertEquals(AppText.named("official_closed_by", AppText.written("Draper City")), band.title)
         assertEquals(
-            AppText.named(
-                "path_segment_condition",
+            AppText.dotted(
                 AppText.named("official_since_time", AppText.Time(since.epochSeconds)),
                 AppText.named("official_checked", AppText.Time(checked.epochSeconds)),
             ),

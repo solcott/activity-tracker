@@ -34,7 +34,7 @@ class GearPageTextsTest {
         GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/c"), "Chain #3", GearType.COMPONENT, kind = "chain")
     private val page = GearPage(bike, GearUsage(totals, emptyList(), emptyList()), retired = false, isOwner = true)
 
-    private fun joined(a: AppText, b: AppText) = AppText.named("gear_total_joined", a, b)
+    private fun joined(a: AppText, b: AppText) = AppText.dotted(a, b)
 
     private fun state(page: GearPage?, error: UiError? = null) =
         GearState(content = ContentState(page), activities = pagedStateOf(), error = error)

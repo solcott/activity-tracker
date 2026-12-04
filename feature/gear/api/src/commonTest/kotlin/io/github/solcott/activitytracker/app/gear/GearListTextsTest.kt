@@ -19,7 +19,7 @@ class GearListTextsTest {
     private val bike = GearRow("3kgear1", "Gravel bike", GearType.BIKE, null, Visibility.PUBLIC, null)
     private val totals = GearTotals(activities = 1, movingTime = 0, distance = 3_200_000, elevationGain = 0, elevationLoss = 0, days = 1)
 
-    private fun joined(a: AppText, b: AppText) = AppText.named("gear_total_joined", a, b)
+    private fun joined(a: AppText, b: AppText) = AppText.dotted(a, b)
 
     @Test
     fun theDetailIsTheKindOrTypeAndWhoMaySeeIt() {

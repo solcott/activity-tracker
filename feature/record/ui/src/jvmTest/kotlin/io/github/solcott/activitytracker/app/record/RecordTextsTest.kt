@@ -50,7 +50,7 @@ class RecordTextsTest {
     fun lapsReadNewestFirstWithTheCurrentMarked() {
         val laps = sample("laps").laps.map { RecordTexts.lap(it, UnitSystem.Metric).label }
         assertEquals(
-            AppText.named("activity_form_line", AppText.named("record_lap_number", AppText.whole(3)), AppText.named("record_lap_now")),
+            AppText.dotted(AppText.named("record_lap_number", AppText.whole(3)), AppText.named("record_lap_now")),
             laps[0],
         )
         assertEquals(AppText.named("record_lap_number", AppText.whole(2)), laps[1])

@@ -114,7 +114,7 @@ object FeedUploadTexts {
             }
         val other = AppText.count("feed_other_changes", uploads.other)
         return when {
-            activities != null && uploads.other > 0 -> AppText.named("feed_uploading_with_other", activities, other)
+            activities != null && uploads.other > 0 -> AppText.dotted(activities, other)
             activities != null -> activities
             else -> AppText.count("feed_pending_writes", uploads.other)
         }
@@ -159,8 +159,7 @@ object ImportCardTexts {
     fun summary(card: ImportCardView, units: UnitSystem): AppText {
         val sports = card.sports.map { AppText.named("import_card_sport", LabelText.sport(it.sport), AppText.whole(it.count.toInt())) }
         val distance = card.distance?.let { StatText.distance(it.toDouble(), units) }
-        return (sports + listOfNotNull(distance)).reduceOrNull { line, next -> AppText.named("text_dot_pair", line, next) }
-            ?: AppText.written("")
+        return (sports + listOfNotNull(distance)).let(AppText::dotted) ?: AppText.written("")
     }
 
     /** The routes the card draws, at most [ImportCardView.MAX_ROUTES]. */

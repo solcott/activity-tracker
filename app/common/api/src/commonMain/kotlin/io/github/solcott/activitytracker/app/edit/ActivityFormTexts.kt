@@ -29,7 +29,7 @@ object ActivityFormTexts {
             title.trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: placeholder ?: AppText.named("activity_form_untitled")
         val about = description.trim().lineSequence().firstOrNull { it.isNotBlank() }?.trim()
         val aboutText = about?.let(AppText::written) ?: AppText.named("activity_form_no_description")
-        return AppText.named("activity_form_line", shownTitle, aboutText)
+        return AppText.dotted(shownTitle, aboutText)
     }
 
     /** The title strip's line for a form with a title alone (Join activity's copy): the [title] typed so far, or [placeholder]. */
@@ -47,12 +47,9 @@ object ActivityFormTexts {
     fun visibilitySummary(fields: VisibilityFields): AppText {
         val audience = LabelText.visibility(fields.activity)
         val narrower = fields.categories.count { Visibility.known(it.visibility) != Visibility.known(fields.activity) }
-        val line =
-            if (narrower == 0) audience
-            else AppText.named("activity_form_line", audience, AppText.count("activity_form_narrower", narrower))
+        val line = if (narrower == 0) audience else AppText.dotted(audience, AppText.count("activity_form_narrower", narrower))
         // Kept off club feeds (clubs/club-feed): said last, since it changes no one's view of the activity.
-        return if (fields.clubsShown == false) AppText.named("activity_form_line", line, AppText.named("activity_form_not_in_clubs"))
-        else line
+        return if (fields.clubsShown == false) AppText.dotted(line, AppText.named("activity_form_not_in_clubs")) else line
     }
 
     /** The Show in club feeds switch's title and the line under it (clubs/club-feed). */

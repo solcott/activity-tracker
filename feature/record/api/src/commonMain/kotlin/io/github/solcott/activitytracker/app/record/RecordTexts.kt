@@ -93,7 +93,7 @@ object RecordTexts {
 
     /** The sheet pulled down: the time and the distance on one line, "42:00 · 15.3 km". */
     fun brief(state: RecordState, units: UnitSystem): AppText =
-        AppText.named("activity_form_line", elapsed(state), StatText.distance(state.distanceMeters, units))
+        AppText.dotted(elapsed(state), StatText.distance(state.distanceMeters, units))
 
     /** The figures under the time: the distance, the sport's average rate when it has one, and the climb. */
     fun stats(state: RecordState, units: UnitSystem): List<LabeledText> =
@@ -155,11 +155,10 @@ object RecordTexts {
     /** One lap in the sheet's list: "Lap 3" (or "Lap 3 · Now" for the current one) over its time and distance. */
     fun lap(row: LapRow, units: UnitSystem): LabeledText {
         val number = AppText.named("record_lap_number", AppText.whole(row.number))
-        val label = if (row.current) AppText.named("activity_form_line", number, AppText.named("record_lap_now")) else number
+        val label = if (row.current) AppText.dotted(number, AppText.named("record_lap_now")) else number
         return LabeledText(
             label,
-            AppText.named(
-                "activity_form_line",
+            AppText.dotted(
                 AppText.written(StatText.duration(row.seconds)),
                 StatText.distance(row.distanceMeters, units),
             ),

@@ -127,7 +127,7 @@ object ActivityPageTexts {
         val visited = activity.diveSite
         if (visited != null) {
             val name = AppText.written(visited.name)
-            return PlaceTexts.status(visited.status)?.let { AppText.named("text_dot_pair", name, it) } ?: name
+            return PlaceTexts.status(visited.status)?.let { AppText.dotted(name, it) } ?: name
         }
         return activity.record.dive?.site?.let(AppText::written)
     }

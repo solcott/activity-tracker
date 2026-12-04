@@ -705,17 +705,6 @@
         }
       }
     },
-    "activity_form_line" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "activity_form_narrower" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -910,17 +899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No declined invites"
-          }
-        }
-      }
-    },
-    "activity_invites_summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -1966,17 +1944,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leg spring stiffness"
-          }
-        }
-      }
-    },
-    "chart_marker" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -3972,28 +3939,6 @@
         }
       }
     },
-    "club_stats_summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "club_summary_pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "club_tab_about" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4287,17 +4232,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Combine"
-          }
-        }
-      }
-    },
-    "combine_row" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -6102,17 +6036,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heart rate"
-          }
-        }
-      }
-    },
-    "detail_category_lock" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -8929,17 +8852,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None listed"
-          }
-        }
-      }
-    },
-    "edit_profile_summary_pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -12178,17 +12090,6 @@
         }
       }
     },
-    "feed_uploading_with_other" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "field_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15155,17 +15056,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ h"
-          }
-        }
-      }
-    },
-    "gear_total_joined" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -20714,17 +20604,6 @@
         }
       }
     },
-    "page_gear_item_value" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "page_group_cadence" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21660,17 +21539,6 @@
         }
       }
     },
-    "path_segment_condition" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "path_segment_count" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21942,17 +21810,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You follow"
-          }
-        }
-      }
-    },
-    "place_name_proposal_line" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -24542,17 +24399,6 @@
         }
       }
     },
-    "segment_browse_details" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "segment_browse_locating" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24835,17 +24681,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "End of the stretch"
-          }
-        }
-      }
-    },
-    "segment_create_length" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -25253,17 +25088,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You: %1$@ · #%2$@"
-          }
-        }
-      }
-    },
-    "segment_length_type" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -26518,17 +26342,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not in stats"
-          }
-        }
-      }
-    },
-    "settings_clubs_pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -29015,17 +28828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Star a segment to keep it here"
-          }
-        }
-      }
-    },
-    "starred_segments_summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -35531,17 +35333,6 @@
         }
       }
     },
-    "uploads_import_counts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "uploads_import_of" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37071,17 +36862,6 @@
         }
       }
     },
-    "zones_history_summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "zones_history_thresholds" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37573,17 +37353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No thresholds yet"
-          }
-        }
-      }
-    },
-    "zones_strip_pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }

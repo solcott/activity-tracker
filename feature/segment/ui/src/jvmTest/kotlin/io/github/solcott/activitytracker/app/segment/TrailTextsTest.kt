@@ -79,8 +79,7 @@ class TrailTextsTest {
         val rows = TrailTexts.rows(trail, SegmentSportGroup.RIDE)
         assertEquals(listOf("trail_detail_surface", "trail_detail_mtb", "trail_detail_dog"), rows.map { (it.label as AppText.Named).name })
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
+            AppText.dotted(
                 AppText.named("trail_surface_share", AppText.written("70"), AppText.named("trail_surface_paved")),
                 AppText.named("trail_surface_share", AppText.written("30"), AppText.named("trail_surface_gravel")),
             ),
@@ -208,9 +207,8 @@ class TrailTextsTest {
                 openUntil = "10-15",
             )
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
-                AppText.named("segment_browse_details", AppText.named("trail_surface_only_dirt"), AppText.named("trail_width_singletrack")),
+            AppText.dotted(
+                AppText.dotted(AppText.named("trail_surface_only_dirt"), AppText.named("trail_width_singletrack")),
                 AppText.named("trail_dog_leashed"),
             ),
             TrailTexts.summary(trail),

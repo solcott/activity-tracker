@@ -207,17 +207,17 @@ class EditGearTextsTest {
     @Test
     fun theStripsSummariseTheirValues() {
         assertEquals(
-            AppText.named("gear_total_joined", GearTexts.type(GearType.BIKE), GearTexts.kind(GearType.BIKE, "gravel")),
+            AppText.dotted(GearTexts.type(GearType.BIKE), GearTexts.kind(GearType.BIKE, "gravel")),
             EditGearTexts.typeSummary(GearType.BIKE, "gravel"),
         )
         assertEquals(GearTexts.type(GearType.HELMET), EditGearTexts.typeSummary(GearType.HELMET, null))
         assertEquals(AppText.written("Gravel bike"), EditGearTexts.nameSummary(" Gravel bike ", ""))
         assertEquals(
-            AppText.named("gear_total_joined", AppText.named("gear_name_summary_none"), AppText.written("Bought used")),
+            AppText.dotted(AppText.named("gear_name_summary_none"), AppText.written("Bought used")),
             EditGearTexts.nameSummary("", "Bought used"),
         )
         assertEquals(
-            AppText.named("gear_total_joined", AppText.written("Rivendell Appaloosa"), StatText.weight(11_200, UnitSystem.Metric)),
+            AppText.dotted(AppText.written("Rivendell Appaloosa"), StatText.weight(11_200, UnitSystem.Metric)),
             EditGearTexts.makerSummary("Rivendell", "Appaloosa", "11200", UnitSystem.Metric),
         )
         assertEquals(
@@ -234,8 +234,7 @@ class EditGearTextsTest {
     fun beforeTrackingSummarisesTheStartingUsageAndTheAcquiredDate() {
         val acquired = LocalDate(2024, 3, 2)
         assertEquals(
-            AppText.named(
-                "gear_total_joined",
+            AppText.dotted(
                 AppText.named("unit_distance_km", AppText.written(formatWhole(2_000))),
                 AppText.named("gear_acquired_on", DateText.of(acquired)),
             ),

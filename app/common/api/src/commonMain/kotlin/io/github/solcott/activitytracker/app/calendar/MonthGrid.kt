@@ -136,7 +136,7 @@ object MonthGrid {
         val items = AppText.count("month_grid_items", marks.items)
         val said =
             if (marks.decisions > 0) {
-                AppText.named("activity_form_line", items, AppText.count("month_grid_decisions", marks.decisions))
+                AppText.dotted(items, AppText.count("month_grid_decisions", marks.decisions))
             } else {
                 items
             }

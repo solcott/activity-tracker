@@ -91,8 +91,7 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
 
     /** "Open for votes · 4 up · 1 down"; null without a proposal. */
     fun proposalStatus(): AppText? = proposal?.let {
-        AppText.named(
-            "text_dot_pair",
+        AppText.dotted(
             status(it.status),
             AppText.named("segment_name_totals", AppText.whole(it.up), AppText.whole(it.down)),
         )
@@ -143,7 +142,7 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
 
     /** "Bob · Followers" over the quoted post; null without one. */
     fun quotedHeader(): AppText? = quoted?.let {
-        AppText.named("text_dot_pair", AppText.written(it.author.shownName), LabelText.visibility(it.visibilityOrPublic))
+        AppText.dotted(AppText.written(it.author.shownName), LabelText.visibility(it.visibilityOrPublic))
     }
 
     /** "Proposes “Wiggly Woods”" for a quoted post sharing a proposal; null otherwise. */

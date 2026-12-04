@@ -69,8 +69,7 @@ class SegmentBoardTextNamesTest {
     @Test
     fun aStarredSegmentReadsItsLengthAndType() {
         assertEquals(
-            AppText.named(
-                "starred_segments_summary",
+            AppText.dotted(
                 StatText.distance(SegmentSamples.segment.distanceMeters.toDouble(), UnitSystem.Metric),
                 SegmentTexts.type(SegmentSamples.segment.record.sport, null),
             ),

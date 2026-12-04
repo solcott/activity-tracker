@@ -31,7 +31,7 @@ object OfficialStatusTexts {
     fun detail(status: OfficialStatus, now: Instant, zone: TimeZone): AppText {
         val checked = AppText.named("official_checked", moment(status.checkedAt, now, zone))
         val since = status.since?.let { since(it, now, zone) } ?: return checked
-        return AppText.named("path_segment_condition", since, checked)
+        return AppText.dotted(since, checked)
     }
 
     /** "Since 8:15 AM" today, "Since yesterday", else "Since October 26, 2026". */

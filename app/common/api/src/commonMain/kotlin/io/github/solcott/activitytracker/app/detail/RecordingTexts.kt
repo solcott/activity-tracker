@@ -79,8 +79,7 @@ object RecordingTexts {
         return AppText.named(
             "combine_suggested_activity",
             record.title?.let(AppText::written) ?: LabelText.activityType(record.activityType),
-            AppText.named(
-                "combine_row",
+            AppText.dotted(
                 FigureTexts.value(start, UnitSystem.Metric, now, zone),
                 AppText.written(StatText.duration(record.elapsedTime)),
             ),

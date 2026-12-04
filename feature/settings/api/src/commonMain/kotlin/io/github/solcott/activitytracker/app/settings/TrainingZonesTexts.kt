@@ -81,8 +81,7 @@ object TrainingZonesTexts {
                 }
             }
         }
-        return values.reduceOrNull { list, next -> AppText.named("zones_strip_pair", list, next) }
-            ?: AppText.named(if (isSport) "zones_strip_uses_default" else "zones_strip_none")
+        return values.let(AppText::dotted) ?: AppText.named(if (isSport) "zones_strip_uses_default" else "zones_strip_none")
     }
 
     private fun bpm(value: Long?): AppText? = value?.let { AppText.named("zones_summary_value_bpm", AppText.written(it.toString())) }

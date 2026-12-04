@@ -83,8 +83,7 @@ class FeedTextsTest {
         assertNull(FeedUploadTexts.uploading(UploadSummary(refused = 1)))
         val both = UploadSummary(own = 1, imported = 950, other = 3)
         assertEquals(
-            AppText.named(
-                "feed_uploading_with_other",
+            AppText.dotted(
                 AppText.named("feed_uploading_and_imported", plural("feed_uploading_activities", 1), AppText.written(formatWhole(950))),
                 plural("feed_other_changes", 3),
             ),

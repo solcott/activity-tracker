@@ -44,7 +44,7 @@ class GearTextsTest {
         val days = AppText.Plural("gear_total_days", 14, persistentListOf(written(14)))
         for (units in UnitSystem.entries) {
             assertEquals(
-                AppText.named("gear_total_joined", days, StatText.elevation(41_000.0, units)),
+                AppText.dotted(days, StatText.elevation(41_000.0, units)),
                 GearTexts.mainTotal(GearMainTotal.DAYS_AND_VERTICAL, totals(days = 14, vertical = 41_000), units),
             )
         }

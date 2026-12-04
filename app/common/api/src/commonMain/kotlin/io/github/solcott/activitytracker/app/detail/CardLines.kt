@@ -192,7 +192,7 @@ object CardLines {
                 val at = time(sample.seconds)
                 nearestY(heights, sample.seconds.toDouble())?.let { height ->
                     AppText.named("chart_marker_elevation", at, text(values[i]), StreamUnits.text(StreamKind.Elevation, height, units))
-                } ?: AppText.named("chart_marker", at, text(values[i]))
+                } ?: AppText.dotted(at, text(values[i]))
             }
         val breaks = breakMarks(series)
         val notes =
@@ -272,9 +272,7 @@ object CardLines {
 
     /** Several tanks' maxima, "200 bar · 180 bar"; null without one. */
     fun tanksDetail(tanks: List<LineSeries>, units: UnitSystem): AppText? =
-        tanks
-            .mapNotNull { it.max?.let { max -> StreamUnits.valueText(StreamKind.TankPressure, max, units) } }
-            .reduceOrNull { a, b -> AppText.named("text_dot_pair", a, b) }
+        tanks.mapNotNull { it.max?.let { max -> StreamUnits.valueText(StreamKind.TankPressure, max, units) } }.let(AppText::dotted)
 
     /** What a chart of [count] tanks shows, for a screen reader. */
     fun tanksHelp(count: Int): AppText = AppText.named("chart_tank_pressure_help", AppText.written("$count"))
@@ -320,7 +318,7 @@ object CardLines {
                         ChartTick(i.toDouble(), durationLabel(p.seconds)).takeIf { p.seconds in CURVE_STATS }
                     },
                 yLabel = watts,
-                readouts = curve.map { AppText.named("chart_marker", durationLabel(it.seconds), watts(it.watts.toDouble())) },
+                readouts = curve.map { AppText.dotted(durationLabel(it.seconds), watts(it.watts.toDouble())) },
                 description = powerCurveDescription(curve),
                 axis = ChartAxis.of(points.map { it.y }),
             )
@@ -372,7 +370,7 @@ object CardLines {
                         val gear = gearText(p.y.roundToInt())
                         nearestY(heights, p.x)?.let {
                             AppText.named("chart_marker_elevation", at, gear, StreamUnits.text(StreamKind.Elevation, it, units))
-                        } ?: AppText.named("chart_marker", at, gear)
+                        } ?: AppText.dotted(at, gear)
                     },
                 description = gearsHelp,
                 axis = axis,

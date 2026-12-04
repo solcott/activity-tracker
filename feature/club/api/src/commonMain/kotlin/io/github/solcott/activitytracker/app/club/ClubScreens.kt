@@ -162,7 +162,7 @@ object ClubPageTexts {
     /** The compact identity row's line on Feed: the club's place and member count, or the count alone. */
     fun compactLine(state: ClubState): AppText? =
         state.membersText?.let { members ->
-            state.view?.basic?.let(ClubTexts::place)?.let { place -> AppText.named("club_summary_pair", place, members) } ?: members
+            state.view?.basic?.let(ClubTexts::place)?.let { place -> AppText.dotted(place, members) } ?: members
         }
 
     /** What the feed says with nothing in it. */

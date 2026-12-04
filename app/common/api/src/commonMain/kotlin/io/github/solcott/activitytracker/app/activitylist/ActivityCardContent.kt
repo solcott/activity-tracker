@@ -186,7 +186,7 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
      */
     fun authorDetail(now: Instant, zone: TimeZone): AppText {
         val start = start(now, zone)
-        return AppText.named("card_after_author", together()?.let { AppText.named("text_dot_pair", start, it) } ?: start)
+        return AppText.named("card_after_author", together()?.let { AppText.dotted(start, it) } ?: start)
     }
 
     /** The lines its labels show above it (`ModerationTexts.notices`). */

@@ -128,9 +128,8 @@ class ImportActivityTextsTest {
         assertEquals(
             AppText.named(
                 "import_duplicate_existing",
-                AppText.named(
-                    "text_dot_pair",
-                    AppText.named("text_dot_pair", AppText.named("import_duplicate_untitled"), DateText.at(logged.start.epochSeconds, 0)),
+                AppText.dotted(
+                    AppText.dotted(AppText.named("import_duplicate_untitled"), DateText.at(logged.start.epochSeconds, 0)),
                     AppText.written("Fenix 7"),
                 ),
             ),

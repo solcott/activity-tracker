@@ -57,7 +57,7 @@ data class TrailDetail(
 data class VaryingSegment(val uri: String, val name: String, val value: AppText, val source: AppText) {
     /** The line under its name, both UIs': its [value] then its [source], "Gravel · Community". */
     val detail: AppText
-        get() = AppText.named("segment_browse_details", value, source)
+        get() = AppText.dotted(value, source)
 }
 
 /**
@@ -279,7 +279,7 @@ object TrailTexts {
     /** The row label of the detail [key] (a lexicon `TrailDetail` name). */
     fun labelOf(key: String): AppText = named(LABEL_KEYS.entries.firstOrNull { it.value == key }?.key ?: "trail_detail_smoothness")
 
-    private fun joined(first: AppText, next: AppText): AppText = named("segment_browse_details", first, next)
+    private fun joined(first: AppText, next: AppText): AppText = AppText.dotted(first, next)
 
     private fun named(name: String, vararg args: AppText): AppText = AppText.named(name, *args)
 

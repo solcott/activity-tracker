@@ -152,7 +152,7 @@ object EditProfileTexts {
                         AppText.written(it),
                     )
                 }
-        return listOfNotNull(height, weight).reduceOrNull { first, next -> AppText.named("edit_profile_summary_pair", first, next) }
+        return listOfNotNull(height, weight).let(AppText::dotted)
     }
 }
 

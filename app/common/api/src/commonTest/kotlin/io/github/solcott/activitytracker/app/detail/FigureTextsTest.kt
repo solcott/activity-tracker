@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.AppText.Companion.named
 import io.github.solcott.activitytracker.app.text.AppText.Companion.whole
 import io.github.solcott.activitytracker.app.text.AppText.Companion.written
@@ -41,14 +42,14 @@ class FigureTextsTest {
 
     @Test
     fun aSensorIsItsKindThenItsMakeAndModel() {
-        assertEquals(named("text_dot_pair", LabelText.sensorType("power"), written("SRAM Red")), LabelText.sensor("power", "SRAM", "Red"))
+        assertEquals(AppText.dotted(LabelText.sensorType("power"), written("SRAM Red")), LabelText.sensor("power", "SRAM", "Red"))
         assertEquals(LabelText.sensorType("power"), LabelText.sensor("power", null, null))
     }
 
     @Test
     fun staminaJoinsItsRangeAndMinimum() {
         assertEquals(
-            named("text_dot_pair", named("page_stamina_range", written("100"), written("70")), named("page_stamina_min", written("48"))),
+            AppText.dotted(named("page_stamina_range", written("100"), written("70")), named("page_stamina_min", written("48"))),
             value(FigureValue.Stamina(100, 70, 48)),
         )
     }

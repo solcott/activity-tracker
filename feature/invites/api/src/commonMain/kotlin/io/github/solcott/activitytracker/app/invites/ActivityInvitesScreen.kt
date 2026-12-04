@@ -51,7 +51,7 @@ object ActivityInvitesTexts {
     fun summary(invite: InviteView, units: UnitSystem): AppText {
         val time = AppText.written(StatText.duration(invite.record.elapsedTime))
         val distance = invite.record.distance ?: return time
-        return AppText.named("activity_invites_summary", StatText.distance(distance.toDouble(), units), time)
+        return AppText.dotted(StatText.distance(distance.toDouble(), units), time)
     }
 }
 

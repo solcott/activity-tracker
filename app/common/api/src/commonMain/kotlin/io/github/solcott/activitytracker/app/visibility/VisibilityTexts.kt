@@ -121,7 +121,7 @@ object VisibilityTexts {
 
     /** A detail [category] stored at the narrower [visibility], as its lock reads ("Heart rate · Only me"); null for a public tier. */
     fun lock(category: String, visibility: String): AppText? =
-        badge(visibility)?.let { AppText.named("detail_category_lock", LabelText.detailCategory(category), it) }
+        badge(visibility)?.let { AppText.dotted(LabelText.detailCategory(category), it) }
 
     /** What a screen reader says for [lock] ("Heart rate: visible to Only me"); null for a public tier. */
     fun lockDescription(category: String, visibility: String): AppText? =

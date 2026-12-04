@@ -36,8 +36,7 @@ object CombinePickerTexts {
     fun detail(activity: ActivityView, now: Instant, zone: TimeZone): AppText {
         val record = activity.record
         val start = FigureValue.StartTime(record.startedAt.epochSeconds, record.utcOffset, dateOnly = false)
-        return AppText.named(
-            "combine_row",
+        return AppText.dotted(
             FigureTexts.value(start, UnitSystem.Metric, now, zone),
             AppText.written(StatText.duration(record.elapsedTime)),
         )

@@ -53,7 +53,7 @@ object ImportActivityTexts {
                 AppText.countOrNull("import_before_save_devices", state.newDevices.cards.size),
                 LabelText.visibility(state.visibility.activity),
             )
-        return parts.reduce { line, next -> AppText.named("activity_form_line", line, next) }
+        return checkNotNull(AppText.dotted(parts))
     }
 
     /** The From card's title, over where the file came from. */
@@ -61,8 +61,7 @@ object ImportActivityTexts {
 
     /** Where a single file came from: its name, then its device when the file names one, "ride.fit · Garmin Edge 840". */
     fun fromLine(preview: ImportPreview): AppText =
-        preview.device?.let { AppText.named("activity_form_line", AppText.written(preview.fileName), AppText.written(it)) }
-            ?: AppText.written(preview.fileName)
+        preview.device?.let { AppText.dotted(AppText.written(preview.fileName), AppText.written(it)) } ?: AppText.written(preview.fileName)
 
     private const val BYTES_PER_MB = 1024L * 1024
 
@@ -549,7 +548,7 @@ object ImportActivityTexts {
 
     private fun spaced(texts: List<AppText>): AppText = texts.reduce { a, b -> AppText.named("text_space_pair", a, b) }
 
-    private fun dotted(texts: List<AppText>): AppText = texts.reduce { a, b -> AppText.named("text_dot_pair", a, b) }
+    private fun dotted(texts: List<AppText>): AppText = checkNotNull(AppText.dotted(texts))
 
     /** Names joined with commas ("a, b, c"). */
     private fun commaList(texts: List<AppText>): AppText = AppText.joined(texts) ?: AppText.written("")

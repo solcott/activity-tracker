@@ -15,14 +15,13 @@ object GearFieldTexts {
     /** What an item is and who may see it, "Road bike · Followers", and "· Retired" after a retired one. */
     fun line(option: GearOption): AppText {
         val what = option.kind?.let { GearTexts.kind(option.type, it) } ?: GearTexts.type(option.type)
-        val detail = AppText.named("page_gear_item_value", what, LabelText.visibility(option.visibility))
-        return if (option.retired) AppText.named("page_gear_item_value", detail, AppText.named("gear_field_retired")) else detail
+        val detail = AppText.dotted(what, LabelText.visibility(option.visibility))
+        return if (option.retired) AppText.dotted(detail, AppText.named("gear_field_retired")) else detail
     }
 
     /** A collection in the Add collection menu: its name and how many of its items exist, "Race day · 3 items". */
     fun collection(collection: GearCollectionOption): AppText =
-        AppText.named(
-            "page_gear_item_value",
+        AppText.dotted(
             AppText.written(collection.name),
             AppText.count("gear_collection_count", collection.count),
         )

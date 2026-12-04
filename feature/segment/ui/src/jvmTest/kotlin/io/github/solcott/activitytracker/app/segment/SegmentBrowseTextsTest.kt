@@ -61,10 +61,8 @@ class SegmentBrowseTextsTest {
         val segment = (run.row as BrowseRow.Group).group.shown
         val units = UnitSystem.Metric
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
-                AppText.named(
-                    "segment_browse_details",
+            AppText.dotted(
+                AppText.dotted(
                     StatText.distance(segment.distanceMeters.toDouble(), units),
                     SegmentTexts.type(segment.record.sport, segment.record.kind),
                 ),
@@ -95,10 +93,8 @@ class SegmentBrowseTextsTest {
         assertEquals(AppText.written("Ann's"), SegmentBrowseTexts.groupName(ann))
         val units = UnitSystem.Metric
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
-                AppText.named(
-                    "segment_browse_details",
+            AppText.dotted(
+                AppText.dotted(
                     StatText.distance(ann.shown.distanceMeters.toDouble(), units),
                     AppText.joined(listOf("ride", "run", "hike").map(SegmentTexts::sportGroup))!!,
                 ),
@@ -125,8 +121,7 @@ class SegmentBrowseTextsTest {
         val stretch = bothWays("Lupine Hiking → Potato Hill", "ride", "run")
         assertEquals(AppText.written("Lupine Hiking ↔ Potato Hill"), SegmentBrowseTexts.groupName(stretch))
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
+            AppText.dotted(
                 StatText.distance(2_100.0, units),
                 AppText.joined(listOf("ride", "run").map(SegmentTexts::sportGroup))!!,
             ),
@@ -147,10 +142,8 @@ class SegmentBrowseTextsTest {
         val clarks = SegmentGroupRow.groupOf(listOf(SegmentBrowseSamples.clarksRide))
         assertEquals(AppText.written("Clarks"), SegmentBrowseTexts.groupName(clarks))
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
-                AppText.named(
-                    "segment_browse_details",
+            AppText.dotted(
+                AppText.dotted(
                     StatText.distance(2_022.0, units),
                     SegmentTexts.type(SegmentSportGroup.RIDE, null),
                 ),
@@ -190,7 +183,7 @@ class SegmentBrowseTextsTest {
                 AppText.Plural("path_segment_count", 21, persistentListOf(AppText.written("21"))),
             )
         assertEquals(
-            parts.reduce { line, next -> AppText.named("segment_browse_details", line, next) },
+            checkNotNull(AppText.dotted(parts)),
             SegmentBrowseTexts.details(row, units),
         )
     }
@@ -200,8 +193,7 @@ class SegmentBrowseTextsTest {
         val path = PathSamples.oneWay.content.data.path!!
         val sports = { list: List<String> -> AppText.joined(list.map(SegmentTexts::sportGroup))!! }
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
+            AppText.dotted(
                 sports(listOf("run", "hike")),
                 AppText.named("segment_sports_one_way_uphill", sports(listOf("ride"))),
             ),
@@ -230,11 +222,9 @@ class SegmentBrowseTextsTest {
         val mixed = SegmentGroupRow.groupOf(foot + SegmentBrowseSamples.clarksRide.copy(group = foot.first().uri))
         val sports = { list: List<String> -> AppText.joined(list.map(SegmentTexts::sportGroup))!! }
         assertEquals(
-            AppText.named(
-                "segment_browse_details",
+            AppText.dotted(
                 StatText.distance(mixed.shown.distanceMeters.toDouble(), units),
-                AppText.named(
-                    "segment_browse_details",
+                AppText.dotted(
                     AppText.named("segment_sports_both_ways", sports(listOf("run", "hike"))),
                     AppText.named("segment_sports_one_way_uphill", sports(listOf("ride"))),
                 ),
@@ -286,7 +276,7 @@ class SegmentBrowseTextsTest {
                 AppText.named("segment_browse_away", StatText.distance(trail.metersAway.toDouble(), units)),
             )
         assertEquals(
-            parts.reduce { line, next -> AppText.named("segment_browse_details", line, next) },
+            checkNotNull(AppText.dotted(parts)),
             SegmentBrowseTexts.details(trail, units),
         )
         val road = SegmentBrowseSamples.runs[2].row as BrowseRow.Path

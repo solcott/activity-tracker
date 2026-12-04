@@ -27,8 +27,7 @@ object ThresholdHistoryTexts {
 
     /** "3 thresholds · 7 values". */
     fun summary(group: ThresholdHistoryGroup): AppText =
-        AppText.named(
-            "zones_history_summary",
+        AppText.dotted(
             count("zones_history_thresholds", group.thresholds.size),
             count("zones_history_values", group.valueCount),
         )

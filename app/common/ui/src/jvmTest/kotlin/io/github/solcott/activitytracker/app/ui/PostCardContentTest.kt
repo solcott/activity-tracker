@@ -69,8 +69,7 @@ class PostCardContentTest {
         )
         assertEquals(named("post_card_proposes", AppText.written("Wiggly Woods")), card.proposes())
         assertEquals(
-            named(
-                "text_dot_pair",
+            AppText.dotted(
                 named("post_status_open"),
                 named("segment_name_totals", AppText.written("4"), AppText.written("1")),
             ),
@@ -121,7 +120,7 @@ class PostCardContentTest {
     fun quotes() {
         val quote = card(PostCardSamples.quote)
         assertNotNull(quote.quoted)
-        assertEquals(named("text_dot_pair", AppText.written("Bob"), named("visibility_followers")), quote.quotedHeader())
+        assertEquals(AppText.dotted(AppText.written("Bob"), named("visibility_followers")), quote.quotedHeader())
         assertEquals(named("post_card_proposes", AppText.written("Wiggly Woods")), quote.quotedProposes())
         assertNull(quote.quotedLink)
         assertNull(quote.proposal)

@@ -160,12 +160,9 @@ class BatchCalendarTest {
         assertEquals(2, batch.combinedToSave)
         assertEquals(1, batch.ignoredCount)
         assertEquals(
-            AppText.named(
-                "activity_form_line",
-                AppText.named(
-                    "activity_form_line",
-                    AppText.named(
-                        "activity_form_line",
+            AppText.dotted(
+                AppText.dotted(
+                    AppText.dotted(
                         AppText.count("import_summary_to_save", 13),
                         AppText.count("import_summary_new", 11),
                     ),

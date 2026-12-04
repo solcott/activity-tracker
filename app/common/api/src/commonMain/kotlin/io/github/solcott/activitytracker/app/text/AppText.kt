@@ -34,6 +34,7 @@ sealed interface AppText {
      */
     @Immutable data class Time(val epochSeconds: Long, val utcOffsetMinutes: Int? = null) : AppText
 
+    @Suppress("TooManyFunctions") // One builder per kind of text, so both UIs resolve the same choices.
     companion object {
         /** The shared string named [name] with [args] in its placeholders. */
         fun named(name: String, vararg args: AppText): AppText = Named(name, args.toList().toImmutableList())
@@ -64,6 +65,12 @@ sealed interface AppText {
 
         /** [texts] as a list, each next one joined on by `text_list_pair` ("Ride, Run, Swim"); null for none. */
         fun joined(texts: List<AppText>): AppText? = texts.reduceOrNull { list, next -> named("text_list_pair", list, next) }
+
+        /** [texts] on one line, each next one joined on by `text_dot_pair` ("Ride · 12 km · Draper"); null for none. */
+        fun dotted(texts: List<AppText>): AppText? = texts.reduceOrNull { line, next -> named(DOT_PAIR, line, next) }
+
+        /** [first] and each of [next] on one line, joined by `text_dot_pair` ("Ride · 12 km"). */
+        fun dotted(first: AppText, vararg next: AppText): AppText = next.fold(first) { line, text -> named(DOT_PAIR, line, text) }
 
         /** [texts] as sentences of one paragraph, each next one joined on by `text_sentence_pair` (a space); null for none. */
         fun sentences(texts: List<AppText>): AppText? = texts.reduceOrNull { first, next -> named("text_sentence_pair", first, next) }
@@ -99,6 +106,9 @@ fun AppText.resolve(source: TextSource): String =
         is AppText.Plural -> source.plural(name, quantity, args.map { it.resolve(source) }) ?: name
         is AppText.Time -> source.time(epochSeconds, utcOffsetMinutes)
     }
+
+/** The string [AppText.dotted] joins with: "%1$s · %2$s". */
+private const val DOT_PAIR = "text_dot_pair"
 
 /** A plural's form for a [Long] count, held to an [Int]. */
 private fun pluralQuantity(quantity: Long): Int = quantity.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
