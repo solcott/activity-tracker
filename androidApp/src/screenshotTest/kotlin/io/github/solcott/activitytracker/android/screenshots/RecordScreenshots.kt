@@ -61,4 +61,29 @@ private fun RecordSheetUp() {
     ScreenPreview { RecordLayout(RecordSamples.all.getValue("laps"), sheet = MapSheetDetent.Full) }
 }
 
+/** On a segment, dark and at large text: its card in the figures' place and its line amber on the map. */
+@PreviewTest
+@PreviewRecordVariants
+@Composable
+private fun RecordOnSegmentVariants() {
+    ScreenPreview { RecordUi(RecordSamples.all.getValue("onSegment")) }
+}
+
+/** A segment just finished, dark and at large text. */
+@PreviewTest
+@PreviewRecordVariants
+@Composable
+private fun RecordSegmentDoneVariants() {
+    ScreenPreview { RecordUi(RecordSamples.all.getValue("segmentDone")) }
+}
+
+/** Pulled up on a segment: the Segments group with the live card and those done. */
+@PreviewTest
+@PreviewRecordPhone
+@PreviewRecordVariants
+@Composable
+private fun RecordSegmentsUp() {
+    ScreenPreview { RecordLayout(RecordSamples.all.getValue("segments"), sheet = MapSheetDetent.Full) }
+}
+
 class RecordStates : OtherSamples<RecordState>(RecordSamples.all + RecordSamples.variants)

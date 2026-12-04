@@ -84,13 +84,28 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
             RecordPhase.Ready -> ReadySheet(state)
             RecordPhase.Finishing -> FinishSheet(state)
             else -> {
-                Timer(state)
-                // Pulled up, the tiles carry these figures.
+                val segments = state.segments
+                // Pulled up, the tiles carry these figures, and the Segments group the live card and those done.
                 if (detent == MapSheetDetent.Full) {
+                    Timer(state)
                     Tiles(state)
+                    SegmentsGroup(segments)
                     Laps(state)
                 } else {
-                    Figures(RecordTexts.stats(state, units).toImmutableList())
+                    val done = segments.justDone
+                    val card = segments.current
+                    if (done != null) {
+                        // For a few seconds the segment's time leads, over the smaller time.
+                        SegmentDoneCard(done)
+                        Timer(state, small = true)
+                    } else if (card != null) {
+                        // The segment card takes the figures' place, and the time makes room for it.
+                        Timer(state, label = RecordTexts.timeWithDistance(state, units).string(), small = true)
+                        SegmentCard(card)
+                    } else {
+                        Timer(state)
+                        Figures(RecordTexts.stats(state, units).toImmutableList())
+                    }
                 }
             }
         }
@@ -183,19 +198,19 @@ private fun LostBanner(text: String) {
     }
 }
 
-/** The 60sp time over its label, muted while paused. */
+/** The 60sp time over its label, muted while paused; [small], 44sp, while a segment card shares the sheet. */
 @Composable
-internal fun Timer(state: RecordState) {
+internal fun Timer(state: RecordState, label: String = RecordTexts.timeLabel.string(), small: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
             RecordTexts.elapsed(state).string(),
-            style = MaterialTheme.typography.displayLarge.copy(fontSize = 60.sp),
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = if (small) 44.sp else 60.sp),
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             color = if (state.phase == RecordPhase.Paused) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
         )
         Text(
-            RecordTexts.timeLabel.string(),
+            label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -139,4 +139,35 @@ class RecordUiTest {
         onNodeWithText("Undo").performClick()
         assertEquals(RecordEvent.UndoPhoto, sent)
     }
+
+    @Test
+    fun onASegmentItsCardTakesTheFiguresPlace() = runComposeUiTest {
+        setContent { AppPreview { RecordLayout(sample("onSegment")) } }
+        onNodeWithTag(RecordTags.SEGMENT_CARD).assertExists()
+        onNodeWithText("Corner Canyon Climb").assertExists()
+        onNodeWithText("1.2 of 2.0 km").assertExists()
+        onNodeWithText("\u22120:12").assertExists()
+        onNodeWithText("Time · ", substring = true).assertExists()
+        onNodeWithText("Elevation").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSegmentJustDoneShowsItsTime() = runComposeUiTest {
+        setContent { AppPreview { RecordLayout(sample("segmentDone")) } }
+        onNodeWithTag(RecordTags.SEGMENT_DONE).assertExists()
+        onNodeWithText("6:31").assertExists()
+        onNodeWithText("12 s faster than your best").assertExists()
+        onNodeWithTag(RecordTags.SEGMENT_CARD).assertDoesNotExist()
+    }
+
+    @Test
+    fun pulledUpTheSegmentsGroupListsThoseDone() = runComposeUiTest {
+        setContent { AppPreview { RecordLayout(sample("segments"), sheet = MapSheetDetent.Full) } }
+        onNodeWithTag(RecordTags.SEGMENTS).assertExists()
+        onNodeWithText("Segments").assertExists()
+        onNodeWithTag(RecordTags.SEGMENT_CARD).assertExists()
+        onNodeWithText("Lower Rush").assertExists()
+        onNodeWithText("Done · 18 s faster than your best").assertExists()
+        onNodeWithText("Clark's to Ann's").assertExists()
+    }
 }

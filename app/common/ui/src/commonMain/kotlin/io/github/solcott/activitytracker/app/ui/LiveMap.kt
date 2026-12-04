@@ -28,14 +28,20 @@ import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.value.LineCap
+import org.maplibre.compose.expressions.value.LineJoin
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.rememberGeoJsonSource
 
 /**
  * A live recording's map (DESIGN.md "Live capture"): the [route] so far in the route colour from its start, the athlete's [position], and a
- * pin at each of [pins] (photos taken on the way). While [following] it keeps [position] in view above the [coveredBottom] a sheet hides;
- * the athlete's first touch calls [onPan], and the caller's Recenter sets [following] again. Filling its space.
+ * pin at each of [pins] (photos taken on the way), and the route's highlight, the segment the athlete is on (record/live-segments), wider
+ * in the amber accent. While [following] it keeps [position] in view above the [coveredBottom] a sheet hides; the athlete's first touch
+ * calls [onPan], and the caller's Recenter sets [following] again. Filling its space.
  */
 @Composable
 fun LiveMap(
@@ -53,6 +59,8 @@ fun LiveMap(
         return
     }
     val color = MaterialTheme.colorScheme.primary
+    val highlightColor = MaterialTheme.colorScheme.tertiary
+    val highlight = route?.highlight
     val style = rememberAppMapStyle()
     val markers = remember(route) { route?.let { RouteMarkers.of(it) } }
     val mapState =
@@ -60,6 +68,17 @@ fun LiveMap(
             // MapLibre Compose can't replace a source's data, so each new point makes the line's source again.
             key(route) {
                 RouteLayers(lineGeoJson(route?.pieces?.map { it.points }.orEmpty()), markers?.copy(end = null), color) {
+                    key(highlight) {
+                        val stretch = rememberGeoJsonSource(lineGeoJson(listOfNotNull(highlight?.points)))
+                        LineLayer(
+                            id = "route-highlight",
+                            source = stretch,
+                            color = const(highlightColor),
+                            width = const(HIGHLIGHT_WIDTH),
+                            cap = const(LineCap.Round),
+                            join = const(LineJoin.Round),
+                        )
+                    }
                     MarkerLayer("photo-pins", pins, PIN_RADIUS, fill = color, ring = Color.White)
                 }
             }
@@ -101,10 +120,11 @@ fun LiveMap(
 private const val FOLLOW_ZOOM = 16.0
 private val PIN_RADIUS = 6.dp
 private val POSITION_RADIUS = 8.dp
+private val HIGHLIGHT_WIDTH = 5.dp
 
 /**
  * [LiveMap] drawn without tiles, for previews and screenshots: the route's pieces fitted to the space above [coveredBottom] on the
- * surface's variant, its start, the photo pins and the position.
+ * surface's variant, its highlight, its start, the photo pins and the position.
  */
 @Composable
 internal fun LiveMapSketch(
@@ -115,10 +135,11 @@ internal fun LiveMapSketch(
     coveredBottom: Dp = 0.dp,
 ) {
     val line = MaterialTheme.colorScheme.primary
+    val accent = MaterialTheme.colorScheme.tertiary
     val surface = MaterialTheme.colorScheme.surface
     val ground = MaterialTheme.colorScheme.surfaceVariant
     Canvas(modifier.fillMaxSize().background(ground)) {
-        val points = route?.pieces?.flatMap { it.points }.orEmpty() + listOfNotNull(position)
+        val points = route?.pieces?.flatMap { it.points }.orEmpty() + route?.highlight?.points.orEmpty() + listOfNotNull(position)
         if (points.isEmpty()) return@Canvas
         val pad = 48.dp.toPx()
         val height = (size.height - coveredBottom.toPx()).coerceAtLeast(pad * 3)
@@ -132,11 +153,13 @@ internal fun LiveMapSketch(
                 (size.width / 2 + (p.lng - (west + east) / 2) * scale).toFloat(),
                 (height / 2 - (p.lat - (south + north) / 2) * scale).toFloat(),
             )
-        route?.pieces?.forEach { piece ->
+        fun stroke(points: List<GeoPoint>, color: Color, width: Dp) {
             val path = Path()
-            piece.points.forEachIndexed { i, p -> place(p).let { if (i == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }
-            drawPath(path, line, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            points.forEachIndexed { i, p -> place(p).let { if (i == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }
+            drawPath(path, color, style = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+        route?.pieces?.forEach { stroke(it.points, line, 4.dp) }
+        route?.highlight?.let { stroke(it.points, accent, 6.dp) }
         route?.start?.let {
             drawCircle(surface, 7.dp.toPx(), place(it))
             drawCircle(RouteMarkers.START_COLOR, 5.dp.toPx(), place(it))
