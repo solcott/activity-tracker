@@ -36,7 +36,10 @@ internal fun havingBefore(aggregate: ExpressionWithColumnType<Long?>, key: Colum
     return (aggregate less sortValue) or ((aggregate eq sortValue) and (key less keyValue))
 }
 
-/** [keysetAfter] for an aggregate in a `GROUP BY … HAVING` keyset, such as each thread's first place, broken by [key]. */
+/**
+ * [keysetAfter] for an aggregate in a `GROUP BY … HAVING` keyset, such as each thread's first place, or one read from a grouped subquery (a
+ * leaderboard's bests), broken by [key].
+ */
 internal fun havingAfter(aggregate: ExpressionWithColumnType<Long?>, key: Column<String>, cursor: String?): Op<Boolean> {
     val (sortValue, keyValue) = cursor?.let(::parseCursor) ?: return Op.TRUE
     return (aggregate greaterEq sortValue) and ((aggregate greater sortValue) or ((aggregate eq sortValue) and (key greater keyValue)))

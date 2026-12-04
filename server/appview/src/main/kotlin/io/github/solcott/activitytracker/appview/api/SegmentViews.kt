@@ -121,14 +121,12 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
-import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
-import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.min
@@ -1157,11 +1155,7 @@ class SegmentViews(
         val athlete = ranked[SegmentEfforts.authorDid]
         val best = ranked[BEST_TIME]
         val place = ranked[PLACE]
-        val after =
-            cursor?.let(::parseCursor)?.let { (sort, key) ->
-                val at = longLiteral(sort)
-                (best greaterEq at) and ((best greater at) or ((best eq at) and (athlete greater key)))
-            } ?: Op.TRUE
+        val after = havingAfter(best, athlete, cursor)
         val own = me?.let { athlete eq it } ?: Op.FALSE
         val ownFirst = Case().When(own, intLiteral(0)).Else(intLiteral(1))
         val rows = customPlanned {
