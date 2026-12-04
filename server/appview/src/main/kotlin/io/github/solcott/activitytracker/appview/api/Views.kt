@@ -289,7 +289,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         if (uris != null && params.root != null) invalidRequest("uris and root can't be given together")
         val on = requireInteractable(params.uri, viewer)
         val athlete = on.author
-        val listed = (Comments.subjectUri inList on.uris) and commentsListedFor(viewer, on.subject)
+        val listed = (Comments.subjectUri inList on.uris) and (on.subject.uri inList on.uris) and commentsListedFor(viewer, on.subject)
         val root = params.root
         when {
             uris != null -> {
@@ -323,7 +323,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val rows =
             admittedLikes(on.subject)
                 .select(Likes.authorDid, latest)
-                .where { (Likes.subjectUri inList on.uris) and likesShownTo(viewer, on.subject) }
+                .where { (Likes.subjectUri inList on.uris) and (on.subject.uri inList on.uris) and likesShownTo(viewer, on.subject) }
                 .groupBy(Likes.authorDid)
                 .having { havingBefore(latest, Likes.authorDid, params.cursor) }
                 .orderBy(latest to SortOrder.DESC, Likes.authorDid to SortOrder.DESC)

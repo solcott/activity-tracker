@@ -13,7 +13,9 @@ import org.jetbrains.exposed.v1.jdbc.select
 
 // The like and comment counts activity and post views carry, by the rules getLikes and getComments list by. Each takes the subjects to
 // read as [countedAs]' keys and counts each toward its value: a combined activity takes its members' likes and comments (each post counts
-// as itself).
+// as itself). Each also limits the subject side to the same URIs: redundant with the join, but Postgres doesn't carry the list across it,
+// so
+// without it a page with many likes hashes every subject (docs/perf/appview-read-path.md, problem 4).
 
 /**
  * Distinct givers of the likes on each of [countedAs]' subjects that [viewer] is shown ([likesShownTo]), counted toward the subject each is
@@ -23,7 +25,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 internal fun JdbcTransaction.likeCounts(subject: Subject, countedAs: Map<String, String>, viewer: Did?): Map<String, Long> =
     admittedLikes(subject)
         .select(Likes.subjectUri, Likes.authorDid)
-        .where { (Likes.subjectUri inList countedAs.keys) and likesShownTo(viewer, subject) }
+        .where { (Likes.subjectUri inList countedAs.keys) and (subject.uri inList countedAs.keys) and likesShownTo(viewer, subject) }
         .withDistinct()
         .toList()
         .groupBy({ countedAs.getValue(it[Likes.subjectUri]) }) { it[Likes.authorDid] }
@@ -38,7 +40,12 @@ internal fun JdbcTransaction.commentCounts(subject: Subject, countedAs: Map<Stri
     val count = Comments.uri.count()
     return admittedComments(subject)
         .select(Comments.subjectUri, count)
-        .where { (Comments.subjectUri inList countedAs.keys) and commentsVisibleTo(viewer, subject) and not(hiddenByAthlete(subject)) }
+        .where {
+            (Comments.subjectUri inList countedAs.keys) and
+                (subject.uri inList countedAs.keys) and
+                commentsVisibleTo(viewer, subject) and
+                not(hiddenByAthlete(subject))
+        }
         .groupBy(Comments.subjectUri)
         .toList()
         .groupBy({ countedAs.getValue(it[Comments.subjectUri]) }) { it[count] }
