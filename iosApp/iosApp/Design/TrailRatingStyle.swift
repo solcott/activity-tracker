@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 /// How a map draws a run by its rating level (segments/trail-ratings, ui/ios-design-system), as the shared `TrailRatingColors` does: white,
@@ -29,6 +30,30 @@ enum TrailRatingStyle {
     static let lineStroke = StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
     static let casingStroke = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
     static let centre = StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round)
+
+    /// Draws a run on a canvas (a swatch, a map's stand-in): its casing, its line and Extreme's white centre. A line that isn't a trail (a
+    /// dive site's outline) is the accent colour alone, with no casing (DESIGN.md "Map lines": trail runs sit on a casing).
+    static func stroke(_ path: Path, in context: GraphicsContext, rating: TrailRating?, trail: Bool = true) {
+        if trail {
+            context.stroke(path, with: .color(casing(rating)), style: casingStroke)
+        }
+        context.stroke(path, with: .color(line(rating, trail: trail)), style: lineStroke)
+        if trail && isDouble(rating) {
+            context.stroke(path, with: .color(.white), style: centre)
+        }
+    }
+
+    /// The same run on MapKit's map, through `coordinates`.
+    @MapContentBuilder
+    static func run(_ coordinates: [CLLocationCoordinate2D], rating: TrailRating?, trail: Bool) -> some MapContent {
+        if trail {
+            MapPolyline(coordinates: coordinates).stroke(casing(rating), style: casingStroke)
+        }
+        MapPolyline(coordinates: coordinates).stroke(line(rating, trail: trail), style: lineStroke)
+        if trail && isDouble(rating) {
+            MapPolyline(coordinates: coordinates).stroke(.white, style: centre)
+        }
+    }
 }
 
 /// A short sample of how a map draws a level's line, read as the level's name; nothing for an unrated row unless `showsUnrated`.
@@ -42,11 +67,7 @@ struct RatingSwatch: View {
                 var path = Path()
                 path.move(to: CGPoint(x: 3, y: size.height / 2))
                 path.addLine(to: CGPoint(x: size.width - 3, y: size.height / 2))
-                context.stroke(path, with: .color(TrailRatingStyle.casing(rating)), style: TrailRatingStyle.casingStroke)
-                context.stroke(path, with: .color(TrailRatingStyle.line(rating)), style: TrailRatingStyle.lineStroke)
-                if TrailRatingStyle.isDouble(rating) {
-                    context.stroke(path, with: .color(.white), style: TrailRatingStyle.centre)
-                }
+                TrailRatingStyle.stroke(path, in: context, rating: rating)
             }
             .frame(width: 20, height: 8)
             .accessibilityLabel(rating.map { Text($0.label) } ?? Text(.trailRatingUnrated))

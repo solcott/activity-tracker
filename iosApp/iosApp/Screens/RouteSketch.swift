@@ -27,10 +27,7 @@ struct RouteSketch: View {
     private func draw(_ shape: RouteShape, in context: inout GraphicsContext) {
         var line = Path()
         for piece in shape.pieces.elements(as: RoutePiece.self) {
-            let points = piece.points.elements(as: ShapePoint.self).map(Self.point)
-            guard let first = points.first else { continue }
-            line.move(to: first)
-            for point in points.dropFirst() { line.addLine(to: point) }
+            line.addPath(Path(polyline: piece.cgPoints))
         }
         if area {
             context.stroke(line, with: .color(.primary), style: RouteMarkerStyle.areaLine)
@@ -39,19 +36,16 @@ struct RouteSketch: View {
         }
         // A highlighted stretch (a new segment's) over the line, wider.
         if let highlight = shape.highlight {
-            let points = highlight.points.elements(as: ShapePoint.self).map(Self.point)
-            if let first = points.first {
-                var stretch = Path()
-                stretch.move(to: first)
-                for point in points.dropFirst() { stretch.addLine(to: point) }
+            let stretch = Path(polyline: highlight.cgPoints)
+            if !stretch.isEmpty {
                 context.stroke(stretch, with: .color(RouteMarkerStyle.highlightColor), style: RouteMarkerStyle.highlight)
             }
         }
         let breaks = shape.breaks.elements(as: RouteBreak.self)
         for gap in breaks {
             var connector = Path()
-            connector.move(to: Self.point(gap.stop))
-            connector.addLine(to: Self.point(gap.resume))
+            connector.move(to: gap.stop.cgPoint)
+            connector.addLine(to: gap.resume.cgPoint)
             context.stroke(
                 connector, with: .color(RouteMarkerStyle.breakColor), style: RouteMarkerStyle.connector)
         }
@@ -68,12 +62,10 @@ struct RouteSketch: View {
     private func marker(
         at point: ShapePoint, fill: Color, ring: Color, ringWidth: CGFloat = RouteMarkerStyle.ring, in context: inout GraphicsContext
     ) {
-        let center = Self.point(point)
+        let center = point.cgPoint
         context.fill(Path(ellipseIn: Self.circle(center, RouteMarkerStyle.radius)), with: .color(ring))
         context.fill(Path(ellipseIn: Self.circle(center, RouteMarkerStyle.radius - ringWidth)), with: .color(fill))
     }
-
-    private static func point(_ point: ShapePoint) -> CGPoint { CGPoint(x: point.x, y: point.y) }
 
     private static func circle(_ center: CGPoint, _ radius: CGFloat) -> CGRect {
         CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)

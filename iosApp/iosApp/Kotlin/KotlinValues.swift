@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import OrgJetbrainsKotlinxKotlinxIoBytestring
+import SwiftUI
 
 // Kotlin values as Swift takes them and back (dev/ios-swift-interop).
 
@@ -22,6 +23,36 @@ extension GeoPoint {
 extension MapLine {
     /// The line's points as MapKit takes them, in order.
     var coordinates: [CLLocationCoordinate2D] { points.elements(as: GeoPoint.self).map(\.coordinate) }
+}
+
+extension MapSegment {
+    /// The segment's points as MapKit takes them, in order.
+    var coordinates: [CLLocationCoordinate2D] { points.elements(as: GeoPoint.self).map(\.coordinate) }
+}
+
+extension ShapePoint {
+    /// A point Kotlin placed on a stand-in tile (`RouteShape`, `SegmentsMap.sketch`), as a canvas takes it.
+    var cgPoint: CGPoint { CGPoint(x: x, y: y) }
+}
+
+extension RoutePiece {
+    /// The piece's points on its tile, in order.
+    var cgPoints: [CGPoint] { points.elements(as: ShapePoint.self).map(\.cgPoint) }
+}
+
+extension AppPackage.SketchedSegment {
+    /// The segment's points on its tile, in order.
+    var cgPoints: [CGPoint] { points.elements(as: ShapePoint.self).map(\.cgPoint) }
+}
+
+extension Path {
+    /// A line through `points` in order; empty with none.
+    init(polyline points: [CGPoint]) {
+        self.init()
+        guard let first = points.first else { return }
+        move(to: first)
+        for point in points.dropFirst() { addLine(to: point) }
+    }
 }
 
 extension KotlinActivityType {

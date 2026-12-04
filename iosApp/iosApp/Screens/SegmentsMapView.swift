@@ -88,29 +88,18 @@ private struct LiveSegmentsMap: View {
                 // By URI and role: MapKit keeps an overlay whose identity is unchanged as it was drawn, so a run selected or hovered
                 // is made anew in its highlight, on top in Kotlin's drawing order.
                 ForEach(lines, id: \.mapIdentity) { line in
-                    let coordinates = line.points.elements(as: GeoPoint.self).map(\.coordinate)
+                    let coordinates = line.coordinates
                     switch line.role {
                     case .Lift:
                         MapPolyline(coordinates: coordinates).stroke(Color(.systemGray), style: SegmentsMapStyle.lift)
                     case .Selected where selectionHalo:
-                        // Browse: the run's own colour on its casing, over a wide violet halo.
+                        // Browse: the run drawn as it is, over a wide violet halo.
                         MapPolyline(coordinates: coordinates).stroke(SegmentsMapStyle.haloColor, style: SegmentsMapStyle.halo)
-                        if line.trail {
-                            MapPolyline(coordinates: coordinates).stroke(
-                                TrailRatingStyle.casing(line.rating), style: TrailRatingStyle.casingStroke)
-                        }
-                        MapPolyline(coordinates: coordinates).stroke(
-                            TrailRatingStyle.line(line.rating, trail: line.trail), style: TrailRatingStyle.lineStroke)
+                        TrailRatingStyle.run(coordinates, rating: line.rating, trail: line.trail)
                     case .Selected:
                         MapPolyline(coordinates: coordinates).stroke(Color(.like), style: SegmentsMapStyle.selected)
                     default:
-                        let rating = line.rating
-                        MapPolyline(coordinates: coordinates).stroke(TrailRatingStyle.casing(rating), style: TrailRatingStyle.casingStroke)
-                        MapPolyline(coordinates: coordinates).stroke(
-                            TrailRatingStyle.line(rating, trail: line.trail), style: TrailRatingStyle.lineStroke)
-                        if TrailRatingStyle.isDouble(rating) {
-                            MapPolyline(coordinates: coordinates).stroke(.white, style: TrailRatingStyle.centre)
-                        }
+                        TrailRatingStyle.run(coordinates, rating: line.rating, trail: line.trail)
                     }
                 }
                 ForEach(lines.filter { closed.contains($0.uri) }, id: \.uri) { line in
@@ -199,8 +188,7 @@ enum SegmentsMapGeometry {
 
     /// Where a line's Closed label stands: halfway along its positions, or nil for a line with none.
     static func middle(of line: MapSegment) -> CLLocationCoordinate2D? {
-        let points = line.points.elements(as: GeoPoint.self).map(\.coordinate)
-        return middle(points.map { CGPoint(x: $0.longitude, y: $0.latitude) }).map {
+        return middle(line.coordinates.map { CGPoint(x: $0.longitude, y: $0.latitude) }).map {
             CLLocationCoordinate2D(latitude: $0.y, longitude: $0.x)
         }
     }
@@ -261,31 +249,15 @@ private struct SegmentsSketch: View {
     var body: some View {
         Canvas { context, size in
             for line in map.sketch(width: size.width, height: size.height, pad: 16) {
-                let points = line.points.elements(as: ShapePoint.self).map { CGPoint(x: $0.x, y: $0.y) }
-                guard let first = points.first else { continue }
-                var path = Path()
-                path.move(to: first)
-                for point in points.dropFirst() { path.addLine(to: point) }
+                let path = Path(polyline: line.cgPoints)
+                guard !path.isEmpty else { continue }
                 switch line.role {
                 case .Lift: context.stroke(path, with: .color(Color(.systemGray)), style: SegmentsMapStyle.lift)
                 case .Selected where selectionHalo:
                     context.stroke(path, with: .color(SegmentsMapStyle.haloColor), style: SegmentsMapStyle.halo)
-                    if line.trail {
-                        context.stroke(path, with: .color(TrailRatingStyle.casing(line.rating)), style: TrailRatingStyle.casingStroke)
-                    }
-                    context.stroke(
-                        path, with: .color(TrailRatingStyle.line(line.rating, trail: line.trail)), style: TrailRatingStyle.lineStroke)
+                    TrailRatingStyle.stroke(path, in: context, rating: line.rating, trail: line.trail)
                 case .Selected: context.stroke(path, with: .color(Color(.like)), style: SegmentsMapStyle.selected)
-                default:
-                    // A dive site's outline stays as it was: the accent colour, with no casing on the plain tile.
-                    if line.trail {
-                        context.stroke(path, with: .color(TrailRatingStyle.casing(line.rating)), style: TrailRatingStyle.casingStroke)
-                    }
-                    context.stroke(
-                        path, with: .color(TrailRatingStyle.line(line.rating, trail: line.trail)), style: TrailRatingStyle.lineStroke)
-                    if TrailRatingStyle.isDouble(line.rating) {
-                        context.stroke(path, with: .color(.white), style: TrailRatingStyle.centre)
-                    }
+                default: TrailRatingStyle.stroke(path, in: context, rating: line.rating, trail: line.trail)
                 }
             }
         }
@@ -297,7 +269,7 @@ private struct SegmentsSketch: View {
                     let drawn = map.drawn.elements(as: MapSegment.self)
                     let placed = map.sketch(width: geometry.size.width, height: geometry.size.height, pad: 16)
                     ForEach(Array(zip(drawn, placed).enumerated()), id: \.offset) { _, pair in
-                        let points = pair.1.points.elements(as: ShapePoint.self).map { CGPoint(x: $0.x, y: $0.y) }
+                        let points = pair.1.cgPoints
                         let open = (coveredTop + 40)...max(coveredTop + 40, geometry.size.height - coveredBottom - 8)
                         if closed.contains(pair.0.uri), let spot = SegmentsMapGeometry.labelSpot(points, open: open) {
                             ClosedBadge().fixedSize().position(x: spot.x, y: spot.y - 14)
