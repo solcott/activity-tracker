@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.appview.ops
 
 import java.sql.Connection
 import java.sql.DriverManager
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.system.exitProcess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,7 @@ class WorkerLock private constructor(private val connection: Connection?) : Auto
         private val WATCH_INTERVAL = 10.seconds
         private const val VALID_TIMEOUT_SECONDS = 5
         private const val EXIT_LOST_LOCK = 70
+        private const val EXIT_NO_LOCK = 1
 
         /**
          * Waits until this process holds the lock for [url], asking again every [retry]. Only PostgreSQL has advisory locks: for any other
@@ -86,9 +89,18 @@ class WorkerLock private constructor(private val connection: Connection?) : Auto
             }
         }
 
-        /** [acquire]'s lock for a process with [roles], or null for one without the worker role, which takes none. */
-        suspend fun forRoles(roles: Set<AppViewRole>, url: String, user: String, password: String): WorkerLock? =
-            if (AppViewRole.WORKER in roles) acquire(url, user, password) else null
+        /**
+         * [acquire] for the worker role's start-up, which waits in the background while the server is up: a database that can't be reached
+         * ends the process, as it did when the lock was taken before the server started.
+         */
+        suspend fun acquireOrExit(url: String, user: String, password: String): WorkerLock =
+            try {
+                acquire(url, user, password)
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                if (e is CancellationException) throw e
+                log.error("Couldn't take the worker lock; stopping", e)
+                exitProcess(EXIT_NO_LOCK)
+            }
 
         private fun tryLock(connection: Connection): Boolean =
             connection.prepareStatement("SELECT pg_try_advisory_lock(?)").use { statement ->

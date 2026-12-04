@@ -113,9 +113,10 @@ import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import java.io.File
 import kotlin.time.Clock
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
 
@@ -165,12 +166,18 @@ fun main() {
     val blockBackfill = BskyBlockBackfill(db, indexer, guarded, pds)
     val clubs = syncer?.let { ClubDiscovery.of(db, it, indexer, outbound, pds, Did(config.serviceDid), signingKey) }
     val accounts = AccountsPage(db, indexer, blockBackfill, reindexer, syncer)
-    // One worker at a time (dev/appview-roles): a second one, or the next in a rolling deploy, waits here until the first has stopped.
-    val workerLock = runBlocking { WorkerLock.forRoles(config.roles, config.databaseUrl, config.databaseUser, config.databasePassword) }
     embeddedServer(Netty, port = config.port) {
+            // One worker at a time (dev/appview-roles): a second one, or the next in a rolling deploy, takes the lock once the first has
+            // stopped. Only its workers wait for it; the server, probes included, is up meanwhile, so a rolling deploy can go ahead.
+            val workerLock =
+                if (AppViewRole.WORKER in config.roles) {
+                    async { WorkerLock.acquireOrExit(config.databaseUrl, config.databaseUser, config.databasePassword) }
+                } else {
+                    null
+                }
             // Started before the routes are, so the health page is given them (admin/ingest-health); nothing is served until `start`.
             // Only the worker runs them, and only it mounts the admin site, whose actions drive them.
-            val supervisor = WorkerSupervisor(this, workers)
+            val supervisor = WorkerSupervisor(this, workers, ready = workerLock)
             val started =
                 startWorkers(
                     supervisor,
@@ -288,11 +295,11 @@ private class WorkerInputs(
  * Starts every background worker under [supervisor] (dev/worker-telemetry), by the names its registry and the metrics know them by. A
  * worker configuration switches off is registered as disabled, with the reason.
  */
-private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: WorkerLock?, inputs: WorkerInputs): StartedWorkers? =
+private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferred<WorkerLock>?, inputs: WorkerInputs): StartedWorkers? =
     with(inputs) {
-        // Only the worker role, holding [lock], runs any (dev/appview-roles); an API process runs none.
+        // Only the worker role, once it holds [lock] (the supervisor waits for it), runs any (dev/appview-roles); an API process runs none.
         lock ?: return null
-        launch { lock.watch() }
+        launch { lock.await().watch() }
         val registry = supervisor.registry
         val jetstream = config.jetstreamUrl?.let { JetstreamConsumer(outbound.http, it, db, indexer) }
         if (jetstream != null) supervisor.stream(WorkerNames.JETSTREAM) { jetstream.run(it) }

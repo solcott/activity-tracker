@@ -24,12 +24,14 @@ import org.slf4j.LoggerFactory
  * Runs the AppView's background workers (dev/worker-telemetry), each reporting to [registry]. A worker whose run ends with an error, or a
  * loop or stream whose run ends at all, is run again after a pause doubling from [FIRST_PAUSE] to [MAX_PAUSE], reset once a run has lasted
  * [HEALTHY_RUN]. Workers run under one [SupervisorJob], a child of [parent]'s, so a crash stops no other worker, and cancelling [parent]
- * (shutdown) stops them all without a restart. A fatal [VirtualMachineError] isn't caught.
+ * (shutdown) stops them all without a restart. A fatal [VirtualMachineError] isn't caught. With [ready], every worker waits for it before
+ * its first run (the worker lock, dev/appview-roles), so the server is up meanwhile.
  */
 class WorkerSupervisor(
     parent: CoroutineScope,
     val registry: WorkerRegistry,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val ready: Deferred<*>? = null,
 ) {
     private val log = LoggerFactory.getLogger(WorkerSupervisor::class.java)
     private val runners = ConcurrentHashMap<String, Runner>()
@@ -53,6 +55,7 @@ class WorkerSupervisor(
         return scope.launch(CoroutineName(name)) {
             var crashes = 0
             try {
+                ready?.await()
                 while (true) {
                     registry.started(name)
                     val mark = timeSource.markNow()
