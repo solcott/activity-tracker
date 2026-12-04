@@ -8,6 +8,8 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
@@ -366,5 +368,42 @@ class SegmentGeometryTest {
     fun theDistanceToALineIsToItsNearestStretch() {
         val line = listOf(GeoPoint(0.0, 0.0), GeoPoint(0.0, 0.001))
         assertEquals(10.0, SegmentGeometry.distanceToLineMeters(GeoPoint(10.0 / 111_195.0, 0.0005), line), absoluteTolerance = 0.01)
+    }
+
+    private fun openOver(line: List<GeoPoint>, piece: List<TimedPoint>) = SegmentGeometry.openPass(piece, SegmentGeometry.resample(line))
+
+    @Test
+    fun openPassPartWayAlong() {
+        val whole = track(listOf(0.0 to -100.0, 0.0 to 1100.0))
+        val finished = passesOver(straight, whole).single()
+        // Cut 600 m into the segment: open, started when the finished pass would start.
+        val part = whole.takeWhile { it.t <= 700.0 / 5.0 }
+        val open = assertNotNull(openOver(straight, part))
+        assertNear(finished.start, open.start)
+        assertNear(600.0, open.alongMeters, 15.0)
+        assertTrue(passesOver(straight, part).isEmpty())
+    }
+
+    @Test
+    fun noOpenPassBeforeLeavingTheStartOrAfterFinishing() {
+        val whole = track(listOf(0.0 to -100.0, 0.0 to 1100.0))
+        assertNull(openOver(straight, whole.takeWhile { it.t <= 105.0 / 5.0 }), "still at the start")
+        assertNull(openOver(straight, whole), "finished")
+    }
+
+    @Test
+    fun noOpenPassOffTheLine() {
+        // Leaves to the east 400 m in, beyond the corridor.
+        val off = track(listOf(0.0 to -100.0, 0.0 to 400.0, 300.0 to 500.0))
+        assertNull(openOver(straight, off))
+    }
+
+    @Test
+    fun openPassOnTheSecondLapOfALoop() {
+        val lap = listOf(0.0 to 0.0, 250.0 to 0.0, 250.0 to 250.0, 0.0 to 250.0, 0.0 to 0.0)
+        val piece = track(listOf(-50.0 to 0.0) + lap + listOf(250.0 to 0.0, 250.0 to 100.0))
+        assertEquals(1, passesOver(loop, piece).size)
+        val open = assertNotNull(openOver(loop, piece))
+        assertNear(350.0, open.alongMeters, 15.0)
     }
 }

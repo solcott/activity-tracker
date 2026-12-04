@@ -18,6 +18,11 @@ data class TimedPoint(val lat: Double, val lng: Double, val t: Double, val altM:
 data class SegmentPass(val start: Double, val end: Double)
 
 /**
+ * A pass under way ([SegmentGeometry.openPass]): the track time it began, in seconds, and how far along the segment it has got, in meters.
+ */
+data class OpenPass(val start: Double, val alongMeters: Double)
+
+/**
  * The geometry segment matching shares between the AppView and clients: the precision-6 lines `feed.segment` stores, their length and
  * reference points, detecting a track's passes over them, and telling whether two segments are duplicates.
  */
@@ -126,7 +131,7 @@ object SegmentGeometry {
                 if (distanceMeters(piece[runEnd].point, start) < distanceMeters(piece[closest].point, start)) closest = runEnd
             }
             val followed = follow(piece, closest, ref, endRadius, corridor)
-            if (followed == null) {
+            if (followed !is Followed) {
                 i = runEnd + 1
             } else {
                 val end = followed.end
@@ -141,6 +146,51 @@ object SegmentGeometry {
             }
         }
         return passes
+    }
+
+    /**
+     * The pass of [piece] over [ref] that has begun but not finished when [piece] ends, as [passes] would find it once the track goes on:
+     * one that got past the start of the line and still follows it at [piece]'s last sample. Its [OpenPass.start] is the time [passes]
+     * would give it, and [OpenPass.alongMeters] how far along the line it has reached. Null when none is open; with several, the earliest.
+     */
+    fun openPass(
+        piece: List<TimedPoint>,
+        ref: List<GeoPoint>,
+        startRadius: Double = START_RADIUS_M,
+        endRadius: Double = END_RADIUS_M,
+        corridor: Double = CORRIDOR_M,
+    ): OpenPass? {
+        if (piece.size < 2 || ref.size < 2) return null
+        val start = ref.first()
+        var found: OpenPass? = null
+        var i = 0
+        while (i < piece.size && found == null) {
+            if (distanceMeters(piece[i].point, start) > startRadius) {
+                i++
+                continue
+            }
+            var runEnd = i
+            var closest = i
+            while (runEnd + 1 < piece.size && distanceMeters(piece[runEnd + 1].point, start) <= startRadius) {
+                runEnd++
+                if (distanceMeters(piece[runEnd].point, start) < distanceMeters(piece[closest].point, start)) closest = runEnd
+            }
+            when (val followed = follow(piece, closest, ref, endRadius, corridor)) {
+                is Followed -> {
+                    i = followed.end
+                    if (followed.end == closest) i++
+                }
+                is Open ->
+                    if (followed.leftStart != Int.MAX_VALUE) {
+                        val along = minOf(followed.reached * REFERENCE_SPACING_M, lengthMeters(ref))
+                        found = OpenPass(startTime(piece, i, minOf(runEnd, followed.leftStart - 1), closest, ref), along)
+                    } else {
+                        i = runEnd + 1
+                    }
+                Failed -> i = runEnd + 1
+            }
+        }
+        return found
     }
 
     /**
@@ -249,11 +299,22 @@ object SegmentGeometry {
      * [Int.MAX_VALUE] if none was before the finish), [arrived], the first sample near the end once the last stretch was reached, and
      * [end], the one it finishes at.
      */
-    private data class Followed(val leftStart: Int, val arrived: Int, val end: Int)
+    private data class Followed(val leftStart: Int, val arrived: Int, val end: Int) : Follow
 
-    /** How a pass from [from] followed the line, or null when it fails. */
+    /** How a pass from a sample followed the line: [Followed] to the finish, [Failed], or [Open] when the samples ran out first. */
+    private sealed interface Follow
+
+    /** The pass went backwards, cut a corner or left the corridor. */
+    private data object Failed : Follow
+
+    /**
+     * The samples ran out while the pass still followed the line: [reached], the reference point reached, and [leftStart] as in [Followed].
+     */
+    private data class Open(val reached: Int, val leftStart: Int) : Follow
+
+    /** How a pass from [from] followed the line. */
     @Suppress("ReturnCount") // Each way a pass fails, and where it finishes.
-    private fun follow(piece: List<TimedPoint>, from: Int, ref: List<GeoPoint>, endRadius: Double, corridor: Double): Followed? {
+    private fun follow(piece: List<TimedPoint>, from: Int, ref: List<GeoPoint>, endRadius: Double, corridor: Double): Follow {
         val last = ref.lastIndex
         // The reference point reached so far.
         var reached = 0
@@ -276,10 +337,10 @@ object SegmentGeometry {
                     nearest = s
                 }
             }
-            if (nearestDistance > corridor) return null
+            if (nearestDistance > corridor) return Failed
             val now = if (distanceMeters(p, ref[nearest + 1]) < distanceMeters(p, ref[nearest])) nearest + 1 else nearest
             // Every reference point skipped over must lie near the track between the two samples, or the track cut a corner.
-            for (j in reached + 1..now) if (toSegmentMeters(ref[j], prev, p) > corridor) return null
+            for (j in reached + 1..now) if (toSegmentMeters(ref[j], prev, p) > corridor) return Failed
             reached = maxOf(reached, now)
             k++
             if (reached >= 2 && leftStart == Int.MAX_VALUE) leftStart = k
@@ -287,7 +348,7 @@ object SegmentGeometry {
                 return Followed(leftStart, k, closestToEnd(piece, k, ref[last], endRadius))
             }
         }
-        return null
+        return Open(reached, leftStart)
     }
 
     /** The sample closest to [end] from [k] on, while samples stay within [endRadius] of it and keep getting closer. */
