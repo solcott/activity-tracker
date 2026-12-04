@@ -41,7 +41,7 @@ An Only me activity SHALL never count. Whether the activity is kept off club fee
 - **THEN** the ride counts once
 
 ### Requirement: Stats never reveal an activity
-Club stats SHALL serve only totals per member and per club: distance, moving time, elevation gain and an activity count, with the number of members contributing. They SHALL never serve an activity, its URI, its start time, its place or its own figures.
+Club stats SHALL serve only totals per member and per club: distance, moving time, elevation gain and an activity count, with the number of members contributing. Totals SHALL count only the members the club's leaderboard shows the viewer, so blocked and hidden members are left out of both. They SHALL never serve an activity, its URI, its start time, its place or its own figures.
 
 #### Scenario: One activity in the period
 - **WHEN** a member has a single counted activity this week

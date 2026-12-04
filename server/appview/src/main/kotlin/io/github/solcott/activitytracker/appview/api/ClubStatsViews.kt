@@ -54,7 +54,9 @@ class ClubStatsViews(
         val scope = with(clubs) { statsScope(params.club, viewer) }
         val period = periodOf(params.period)
         val window = windowOf(period)
-        val bySport = sportTotals(scope.listed, window)
+        // The members the leaderboard shows this viewer, so the totals are theirs.
+        val shown = shownTo(viewer, scope.listed).let { shown -> scope.listed.filter { it in shown } }
+        val bySport = sportTotals(shown, window)
         val sports = bySport.entries.filter { it.value.count > 0 }.sortedByDescending { it.value.count }.map { it.key }
         val sport =
             params.sport?.also(::requireSport)
@@ -62,14 +64,14 @@ class ClubStatsViews(
                 ?: sports.firstOrNull()
                 ?: scope.clubSports.firstOrNull()?.let { ClubStatSport.of(it, null) }
                 ?: ClubStatSport.RIDE
-        val members = memberTotals(scope.listed, sport, window).filterValues { it.count > 0 }
+        val members = memberTotals(shown, sport, window).filterValues { it.count > 0 }
         val total = members.values.fold(Totals.ZERO, Totals::plus)
         GetClubStats.Output(
             sport = sport,
             period = period,
             total = ClubStatsTotal(total.distance, total.movingTime, total.elevationGain, total.count, members.size),
             sports = sports,
-            everCounted = sports.isNotEmpty() || everCounted(scope.listed),
+            everCounted = sports.isNotEmpty() || everCounted(shown),
         )
     }
 
