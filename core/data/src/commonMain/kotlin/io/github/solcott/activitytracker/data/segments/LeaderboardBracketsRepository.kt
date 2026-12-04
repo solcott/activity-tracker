@@ -136,13 +136,14 @@ class LeaderboardBracketsRepository(
 
     /** The record; null when it can't be read now. */
     private suspend fun read(): Read? =
-        clients.readSelfSetting(
-            canUse,
-            Nsid.ACTOR_LEADERBOARD_BRACKETS,
-            LeaderboardBracketsRecord.RKEY,
-            LeaderboardBracketsRecord.serializer(),
-            notFound = Read(on = false, brackets = null),
-        ) { record ->
-            Read(on = true, record?.let { LeaderboardBrackets(it.ageGroup, it.weightClass, it.gender) })
-        }
+        if (!canUse) null
+        else
+            clients.readSelfSetting(
+                Nsid.ACTOR_LEADERBOARD_BRACKETS,
+                LeaderboardBracketsRecord.RKEY,
+                LeaderboardBracketsRecord.serializer(),
+                notFound = Read(on = false, brackets = null),
+            ) { record ->
+                Read(on = true, record?.let { LeaderboardBrackets(it.ageGroup, it.weightClass, it.gender) })
+            }
 }

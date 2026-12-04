@@ -131,14 +131,15 @@ class SegmentPrefsRepository(private val clients: SessionClients, private val cl
 
     /** The record's settings; null when it can't be read now. A record that doesn't decode counts as off: any client can write it. */
     private suspend fun read(): Read? =
-        clients.readSelfSetting(
-            canUse,
-            Nsid.ACTOR_SEGMENT_PREFS,
-            SegmentPrefsRecord.RKEY,
-            SegmentPrefsRecord.serializer(),
-            notFound = Read(SegmentMatching.NEVER_ASKED, hidden = false),
-        ) { record ->
-            record?.let { Read(if (it.matching) SegmentMatching.ON else SegmentMatching.OFF, it.hideFromLeaderboards == true) }
-                ?: Read(SegmentMatching.OFF, hidden = false)
-        }
+        if (!canUse) null
+        else
+            clients.readSelfSetting(
+                Nsid.ACTOR_SEGMENT_PREFS,
+                SegmentPrefsRecord.RKEY,
+                SegmentPrefsRecord.serializer(),
+                notFound = Read(SegmentMatching.NEVER_ASKED, hidden = false),
+            ) { record ->
+                record?.let { Read(if (it.matching) SegmentMatching.ON else SegmentMatching.OFF, it.hideFromLeaderboards == true) }
+                    ?: Read(SegmentMatching.OFF, hidden = false)
+            }
 }

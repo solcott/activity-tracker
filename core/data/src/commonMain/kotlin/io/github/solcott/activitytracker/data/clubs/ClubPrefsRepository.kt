@@ -137,20 +137,21 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
 
     /** The stored choices; null when they can't be read now. No record, or one that doesn't decode, is the defaults. */
     private suspend fun read(): ClubFeedChoices? =
-        clients.readSelfSetting(
-            canUse,
-            Nsid.ACTOR_CLUB_PREFS,
-            ClubPrefsRecord.RKEY,
-            ClubPrefsRecord.serializer(),
-            notFound = ClubFeedChoices.DEFAULT,
-        ) { record ->
-            record?.let {
-                ClubFeedChoices(
-                    hideByDefault = it.hideByDefault == true,
-                    hiddenClubs = it.hiddenClubs.orEmpty().toSet(),
-                    statsHidden = it.statsHidden == true,
-                    statsHiddenClubs = it.statsHiddenClubs.orEmpty().toSet(),
-                )
-            } ?: ClubFeedChoices.DEFAULT
-        }
+        if (!canUse) null
+        else
+            clients.readSelfSetting(
+                Nsid.ACTOR_CLUB_PREFS,
+                ClubPrefsRecord.RKEY,
+                ClubPrefsRecord.serializer(),
+                notFound = ClubFeedChoices.DEFAULT,
+            ) { record ->
+                record?.let {
+                    ClubFeedChoices(
+                        hideByDefault = it.hideByDefault == true,
+                        hiddenClubs = it.hiddenClubs.orEmpty().toSet(),
+                        statsHidden = it.statsHidden == true,
+                        statsHiddenClubs = it.statsHiddenClubs.orEmpty().toSet(),
+                    )
+                } ?: ClubFeedChoices.DEFAULT
+            }
 }

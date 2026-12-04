@@ -91,15 +91,16 @@ class GroupPrefsRepository(private val clients: SessionClients, private val cloc
 
     /** The stored choice; null when it can't be read now. A record that doesn't decode counts as off: any client can write it. */
     private suspend fun read(): GroupChoice? =
-        clients.readSelfSetting(
-            canUse,
-            Nsid.ACTOR_GROUP_PREFS,
-            GroupPrefsRecord.RKEY,
-            GroupPrefsRecord.serializer(),
-            notFound = GroupChoice.NEVER_ASKED,
-        ) { record ->
-            record?.let { GroupChoice.of(it.mode) } ?: GroupChoice.OFF
-        }
+        if (!canUse) null
+        else
+            clients.readSelfSetting(
+                Nsid.ACTOR_GROUP_PREFS,
+                GroupPrefsRecord.RKEY,
+                GroupPrefsRecord.serializer(),
+                notFound = GroupChoice.NEVER_ASKED,
+            ) { record ->
+                record?.let { GroupChoice.of(it.mode) } ?: GroupChoice.OFF
+            }
 }
 
 /**

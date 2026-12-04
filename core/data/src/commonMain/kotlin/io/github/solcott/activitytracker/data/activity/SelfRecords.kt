@@ -29,18 +29,16 @@ internal suspend fun <T> SessionClients.writeSelfRecord(collection: String, rkey
 
 /**
  * A one-record setting as the session reads it now ([readSelfRecord]): [found] of the record (null when it doesn't decode), or [notFound]
- * with none; null when it can't be read now: a session that [canUse] says may not, a refusal or a failure. The settings that read their
- * record once per session ask again after such a null.
+ * with none; null when it can't be read now: a refusal or a failure. Callers check first that the session may read it at all. The settings
+ * that read their record once per session ask again after such a null.
  */
 internal suspend fun <T, V : Any> SessionClients.readSelfSetting(
-    canUse: Boolean,
     collection: String,
     rkey: String,
     serializer: KSerializer<T>,
     notFound: V,
     found: (T?) -> V,
 ): V? {
-    if (!canUse) return null
     return when (val read = runSuspendCatching { readSelfRecord(collection, rkey, serializer) }.getOrNull()) {
         is SpaceRead.Found -> found(read.value)
         SpaceRead.NotFound -> notFound
