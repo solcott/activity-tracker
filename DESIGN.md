@@ -246,7 +246,7 @@ Most pages are a column of cards, some under a section heading.
 - **Tiles inside a card:** one tonal step up from the card (`AppCardColors.tile`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
 
 ### Wide windows
-Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. A pane is never set beside an empty area: once a page knows nothing will fill its content side (an activity with no charts, segments or lifts), it lays out as one readable column instead, deciding only after its loads end so a full page never flips. Map pages (trails, segments, dive sites) follow map browse's own split instead.
+Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. A pane is never set beside an empty area: once a page knows nothing will fill its content side (an activity with no charts, segments or lifts), it lays out as one readable column instead, deciding only after its loads end so a full page never flips. Map pages (trails, segments, dive sites) follow Map browse's split instead (under Components).
 
 ## Elevation & Depth
 
@@ -346,6 +346,17 @@ Settings opens with a search field over its cards (Compose `SearchField`; iOS th
 
 ### Privacy zones map
 The zones as stored, on a map card: each a dashed ink circle (2px, never violet) at its stored, offset centre with its radius, its name on a surface chip at the centre, fitted to every circle whole (`ZonesMap`). Static, so a drag scrolls the page. Where no tiles load (previews, screenshots, the web) the same circles are drawn on a plain tonal ground. No zones, no map.
+
+### Map browse
+Every page that browses places on a map (Trails & roads, Dive sites) is the map over its list, with the selection made visible (`MapBrowseLayout` in `:app-common-ui`; iOS `MapBrowse.swift`):
+- **The map** spans the width under the search field, about two fifths of a phone's height, with Recenter on its trailing edge and no legend: each row's swatch carries the level.
+- **The heading** starts the list: "In this area · 12" (the rows shown after the filters), or "Results" while a name is searched. The filters are menu chips on its line that say their value ("Sport", then "Ride"), filled while they narrow, wrapping under it when they don't fit.
+- **A selection pins its card** between the heading and the rows, outside the scroll: the mark and name with a clear button, a muted line of what it is, up to three Stat Blocks (Length, Segments, Away), and the one filled action, Open. The selected row stays in the list, marked; a second tap on it still opens. The card enters and leaves with the strip spring.
+- **Wide windows:** from Expanded the header, heading, card and rows sit in the 400dp pane beside the map. Web, with no map, shows the pane's content as one readable column.
+- **An enlarged map** (a segment's, an activity's route) is the map over one card: three Stat Blocks, then any data credit, never laid over the map.
+
+### Place row
+Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows).
 
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
@@ -520,6 +531,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** list three or more choices as rows in their strip, each with a line saying what it means.
 - **Do** fold a long explanation under More, after one line of its own, and never a destructive action's consequences.
 - **Do** draw every listed person with the person row, and section lists of connections by relationship.
+- **Do** draw every listed place with the place row, and pin a selected place's card over the list beside its map.
 - **Do** send anything someone asks of the athlete to the Inbox.
 - **Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.
 - **Do** state on sign-in, and after a report, only what the app guarantees.

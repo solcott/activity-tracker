@@ -45,13 +45,20 @@ data class ClubsSettingsState(
     val rows: ImmutableList<ClubFeedChoiceRow>
         get() = clubs.data
 
+    /** The default's switch: on unless the athlete keeps activities off club feeds, so on too while the choice is unknown. */
+    val defaultSwitchOn: Boolean
+        get() = showByDefault != false
+
     /** Whether the default can be changed now: a session that can use it, the choice read, and no save running. */
     val canChangeDefault: Boolean
         get() = canUse && showByDefault != null && !saving
 
-    /** Whether a club's switch can be changed now. */
+    /**
+     * Whether a club's switch can be changed now: as [canChangeDefault]. Until the choices are read, a switch shows on whatever another
+     * device saved, so it isn't offered.
+     */
     val canChangeClubs: Boolean
-        get() = canUse && !saving
+        get() = canChangeDefault
 
     /** Whether "List me in club stats" can be changed now. */
     val canChangeStatsDefault: Boolean

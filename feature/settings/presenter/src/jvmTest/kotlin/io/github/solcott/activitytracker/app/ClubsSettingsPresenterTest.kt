@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -74,6 +75,35 @@ class ClubsSettingsPresenterTest {
         }
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertEquals("true", saved.getValue("hideByDefault").jsonPrimitive.content)
+    }
+
+    /** One save at a time: a switch changed while another saves is ignored, never shown and then dropped. */
+    @Test
+    fun aChangeWhileSavingIsIgnored() = runTest {
+        val repos = repos()
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+            val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault == true }
+            val gate = CompletableDeferred<Unit>()
+            fixture.gate = gate
+            loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
+            val saving = awaitUntil { it.saving }
+            assertFalse(saving.canChangeClubs, "the switches wait for the save")
+            saving.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(false))
+            testScheduler.runCurrent()
+            // Ignored, the change publishes no state; before, it showed until the first save ended and then went back.
+            runCatching { expectMostRecentItem() }
+                .getOrNull()
+                ?.let {
+                    assertEquals(true, it.showByDefault, "the change made meanwhile isn't shown")
+                }
+            fixture.gate = null
+            gate.complete(Unit)
+            val done = awaitUntil { !it.saving && it.rows.singleOrNull()?.shown == false }
+            assertEquals(true, done.showByDefault)
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
+        assertNull(saved["hideByDefault"], "only the first change was saved")
     }
 
     /** clubs/club-feed, Save fails: the switch returns to its earlier value and the page says it couldn't save. */

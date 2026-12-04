@@ -45,8 +45,9 @@ Compose:
     # The unit preference is ambient like the theme: every stat formatter reads it, so threading it through each State would add noise.
     # LocalUiPlatform is part of the theme, and LocalIsNavRoot is navigation state App provides to every screen's top bar. LocalIsPaneRoot
     # and LocalSettingsPane are navigation state too: the list-detail decoration tells a detail pane's first page to drop its back button,
-    # and the Settings list which page shows beside it. LocalDarkTheme is the theme's own flag, which a map's tiles follow.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme
+    # and the Settings list which page shows beside it. LocalDarkTheme is the theme's own flag, which a map's tiles follow. LocalAutoFocus
+    # is a harness switch like the clock's: the screenshot suite turns it off so no field opens the keyboard layoutlib can't show.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true

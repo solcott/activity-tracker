@@ -4,18 +4,14 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
-import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GearComponent
 import io.github.solcott.activitytracker.lexicon.app.GearMountView
-import io.github.solcott.activitytracker.lexicon.app.GearSportTotals
-import io.github.solcott.activitytracker.lexicon.app.GearStarting
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GearUsage
 import io.github.solcott.activitytracker.lexicon.app.GearView
-import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.pagedStateOf
@@ -39,8 +35,6 @@ class GearPageTextsTest {
     private val page = GearPage(bike, GearUsage(totals, emptyList(), emptyList()), retired = false, isOwner = true)
 
     private fun joined(a: AppText, b: AppText) = AppText.named("gear_total_joined", a, b)
-
-    private fun labels(figures: List<GearFigure>) = figures.map { it.label }
 
     private fun state(page: GearPage?, error: UiError? = null) =
         GearState(content = ContentState(page), activities = pagedStateOf(), error = error)
@@ -83,82 +77,11 @@ class GearPageTextsTest {
     }
 
     @Test
-    fun aBikeShowsDistanceAndGainButNoVertical() {
-        val figures = GearPageTexts.figures(page, metric)
-        assertEquals(
-            listOf("gear_page_activity_count", "gear_page_moving_time", "gear_page_distance", "gear_page_elevation_gain", "gear_page_days")
-                .map(AppText::named),
-            labels(figures),
-        )
-        assertEquals(GearTexts.distance(64_800, metric), figures[2].value)
-    }
-
-    @Test
-    fun skisShowVerticalAndNoDistance() {
-        val skis =
-            page.copy(
-                gear = bike.copy(type = GearType.SKI, kind = null),
-                usage = GearUsage(totals.copy(distance = 0, elevationGain = 0, elevationLoss = 41_000), emptyList(), emptyList()),
-            )
-        val figures = GearPageTexts.figures(skis, metric)
-        assertEquals(
-            listOf("gear_page_activity_count", "gear_page_moving_time", "gear_page_elevation_loss", "gear_page_days").map(AppText::named),
-            labels(figures),
-        )
-        assertEquals(StatText.elevation(41_000.0, metric), figures[2].value)
-    }
-
-    @Test
-    fun aDiveItemShowsItsDivesAndBottomTime() {
-        val dive =
-            page.copy(
-                gear = bike.copy(type = GearType.DIVE_GEAR, kind = null),
-                usage = GearUsage(totals.copy(distance = 0, elevationGain = 0, dives = 3, bottomTime = 5_400), emptyList(), emptyList()),
-            )
-        val figures = GearPageTexts.figures(dive, metric)
-        assertEquals(AppText.named("gear_page_dives"), figures[figures.size - 2].label)
-        assertEquals(AppText.written("3"), figures[figures.size - 2].value)
-        assertEquals(AppText.written(StatText.duration(5_400)), figures.last().value)
-    }
-
-    @Test
-    fun startingUsageJoinsWhatItHas() {
-        assertNull(GearPageTexts.starting(null, metric))
-        assertNull(GearPageTexts.starting(GearStarting(distance = 0), metric))
-        assertEquals(
-            AppText.named("gear_page_starting", GearTexts.distance(2_000_000, metric)),
-            GearPageTexts.starting(GearStarting(distance = 2_000_000), metric),
-        )
-        assertEquals(
-            AppText.named("gear_page_starting", joined(GearTexts.distance(2_000_000, metric), GearTexts.hours(360_000))),
-            GearPageTexts.starting(GearStarting(distance = 2_000_000, time = 360_000), metric),
-        )
-    }
-
-    @Test
-    fun aBreakdownShowsOnlyWithMoreThanOneRow() {
-        val one = totals.copy(activities = 1, distance = 32_400)
-        val single = page.copy(usage = GearUsage(totals, listOf(GearSportTotals("ride", one, "gravel")), listOf(GearYearTotals(2026, one))))
-        assertTrue(GearPageTexts.bySport(single, metric).isEmpty())
-        assertTrue(GearPageTexts.byYear(single, metric).isEmpty())
-        val two =
-            page.copy(
-                usage =
-                    GearUsage(
-                        totals,
-                        listOf(GearSportTotals("ride", one, "gravel"), GearSportTotals("ride", one, "road")),
-                        listOf(GearYearTotals(2026, one), GearYearTotals(2025, one)),
-                    ),
-            )
-        val count = AppText.Plural("gear_total_activities", 1, persistentListOf(AppText.written("1")))
-        assertEquals(
-            GearFigure(
-                LabelText.activityType(io.github.solcott.activitytracker.lexicon.app.ActivityType("ride", "gravel")),
-                joined(count, GearTexts.distance(32_400, metric)),
-            ),
-            GearPageTexts.bySport(two, metric).first(),
-        )
-        assertEquals(listOf(AppText.written("2026"), AppText.written("2025")), labels(GearPageTexts.byYear(two, metric)))
+    fun aWidePagesPaneWaitsForUsageOrParts() {
+        val unused = page.copy(usage = GearUsage(totals.copy(activities = 0), emptyList(), emptyList()))
+        assertFalse(unused.hasPaneContent)
+        assertTrue(page.hasPaneContent)
+        assertTrue(unused.copy(mounts = persistentListOf(GearMountView(bike, Instant.DISTANT_PAST))).hasPaneContent)
     }
 
     @Test

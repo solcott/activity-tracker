@@ -111,9 +111,6 @@ object GearListTexts {
     /** A section's header: the gear [type]'s name, or Retired for the section of retired items, whose type is null. */
     fun section(type: String?): AppText = type?.let(GearTexts::type) ?: AppText.named("gear_retired")
 
-    /** The item's one total in [units], or null while its totals are unknown, when the row shows none. */
-    fun total(row: GearRow, units: UnitSystem): AppText? = row.totals?.let { GearTexts.mainTotal(row.mainTotal, it, units) }
-
     /**
      * The item's one total split for the row's trailing stat, value over unit: "3,200" over "km", "41,000" over "m" (vertical, which the
      * gear page leads with too), "12" over "dives", "120" over "h"; null while its totals are unknown, when the row shows none.
@@ -137,7 +134,7 @@ object GearListTexts {
                 val dives = totals.dives ?: 0
                 GearTotalParts(
                     AppText.whole(dives),
-                    AppText.Plural("gear_unit_dives", dives.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), persistentListOf()),
+                    AppText.plural("gear_unit_dives", dives),
                 )
             }
             GearMainTotal.TIME ->

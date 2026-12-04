@@ -212,6 +212,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 .where {
                     (Activities.authorDid eq did) and
                         visibleTo(viewer) and
+                        unhidden(viewer, Activities.authorDid, Activities.uri) and
                         (Activities.startedAt greaterEq since) and
                         (Activities.startedAt less until) and
                         sport and

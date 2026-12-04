@@ -39,21 +39,10 @@ struct EditActivityView: View {
                 }
             }
         }
-        .pageTitle(Text(.editActivityTitle), canGoBack: false)
-        .appToolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(.actionCancel) { send(EditActivityEvent.Back.shared) }
-            }
-        }
-        .alert(
-            Text(.editDiscardTitle),
-            isPresented: .shown(state.confirmDiscard) { send(EditActivityEvent.KeepEditing.shared) }
-        ) {
-            Button(.editDiscard, role: .destructive) { send(EditActivityEvent.Discard.shared) }
-            Button(.actionCancel, role: .cancel) {}
-        } message: {
-            Text(.editDiscardMessage)
-        }
+        .unsavedEditor(
+            title: Text(.editActivityTitle), confirmingDiscard: state.confirmDiscard, back: { send(EditActivityEvent.Back.shared) },
+            discard: { send(EditActivityEvent.Discard.shared) }, keepEditing: { send(EditActivityEvent.KeepEditing.shared) }
+        )
         .alert(
             Text(.activityVisibilityNarrowingTitle),
             isPresented: .shown(state.confirmNarrowing) { send(EditActivityEvent.CancelNarrowing.shared) }
@@ -174,10 +163,7 @@ private struct EditActivityForm: View {
                     }
                 } label: {
                     StripLabel(Text(name), summary: nil) {
-                        AudienceMark(
-                            audience: VisibilityTexts.shared.mark(visibility: category.visibility),
-                            description: VisibilityTexts.shared.markDescription(visibility: category.visibility),
-                            icon: VisibilityTexts.shared.markIcon(visibility: category.visibility))
+                        AudienceMark(visibility: category.visibility)
                     }
                 }
             }

@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
+import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
 import io.github.solcott.activitytracker.appview.labels.LabelVerifier
@@ -288,6 +289,33 @@ class HealthPageTest : AdminTestBase() {
     }
 
     // Rewinding Jetstream
+
+    @Test
+    fun skippedEventsAreListedAndAnOperatorDismissesOne() {
+        val subject = "at://did:plc:carol/app.activitytracker.graph.follow/3kf0"
+        runBlocking {
+            val frame =
+                """{"${'$'}type":"message","payload":{"${'$'}type":"network.bsky.jetstream.subscribeEvents#commit",""" +
+                    """"did":"did:plc:carol","time":"2026-11-18T11:00:00Z","operation":"create","collection":"app.activitytracker.graph.follow","rkey":"3kf0"}}"""
+            consumer.skipped.record(JetstreamEvent.decodeFrame(frame)!!, IllegalStateException("boom"))
+        }
+        healthTest { http ->
+            val viewer = http.page("/admin/health/skipped", http.signIn("bob.test")!!).bodyAsText()
+            assertTrue(subject in viewer && "IllegalStateException: boom" in viewer, viewer)
+            assertFalse("skipped/dismiss" in viewer, "a viewer has no actions")
+
+            val (cookie, csrf) = http.operator()
+            assertTrue("skipped/dismiss" in http.page("/admin/health/skipped", cookie).bodyAsText())
+            val dismiss = http.act("/admin/health/skipped/dismiss", cookie, csrf, mapOf("target" to subject))
+            assertEquals(HttpStatusCode.OK, dismiss.status)
+            assertEquals("health-skipped", dismiss.headers["HX-Trigger"])
+            assertEquals(0, consumer.skipped.count())
+            val again = http.act("/admin/health/skipped/dismiss", cookie, csrf, mapOf("target" to subject))
+            assertEquals(HttpStatusCode.UnprocessableEntity, again.status)
+            assertEquals(listOf(subject to "refused: unknown", subject to "ok"), entries().map { it.target to it.outcome })
+            assertTrue("No event was skipped" in http.page("/admin/health/skipped", cookie).bodyAsText())
+        }
+    }
 
     @Test
     fun aRewindWithinTheBoundStoresTheCursorAndRestartsJetstream() {

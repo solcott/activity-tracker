@@ -70,10 +70,20 @@ annotation class PreviewComponentVariants
 @Preview(name = "wide-dark", widthDp = 752, heightDp = 800, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
 annotation class PreviewCardVariants
 
-/** [AppPreview] sized by the preview, in the preview's theme. */
+/**
+ * [AppPreview] sized by the preview, in the preview's theme, with auto focus off: layoutlib can't show the keyboard a focused field opens
+ * and now and then crashes trying to.
+ */
 @Composable
 fun ScreenPreview(isNavRoot: Boolean = false, content: @Composable () -> Unit) {
-    AppPreview(subUis = SessionPreviewSubUis, width = null, darkTheme = isSystemInDarkTheme(), isNavRoot = isNavRoot, content = content)
+    AppPreview(
+        subUis = SessionPreviewSubUis,
+        width = null,
+        darkTheme = isSystemInDarkTheme(),
+        isNavRoot = isNavRoot,
+        autoFocus = false,
+        content = content,
+    )
 }
 
 /** Shared components stacked on the theme's background. */

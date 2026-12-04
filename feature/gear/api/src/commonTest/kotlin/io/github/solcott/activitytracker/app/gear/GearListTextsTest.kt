@@ -49,15 +49,6 @@ class GearListTextsTest {
     }
 
     @Test
-    fun theTotalWaitsForTheTotals() {
-        assertNull(GearListTexts.total(bike, UnitSystem.Metric))
-        assertEquals(
-            GearTexts.mainTotal(bike.mainTotal, totals, UnitSystem.Imperial),
-            GearListTexts.total(bike.copy(totals = totals), UnitSystem.Imperial),
-        )
-    }
-
-    @Test
     fun aCollectionCountsItsItems() =
         assertEquals(
             AppText.Plural("gear_collection_count", 4, persistentListOf(AppText.written("4"))),

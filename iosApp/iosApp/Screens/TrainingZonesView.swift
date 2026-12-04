@@ -55,10 +55,7 @@ struct TrainingZonesView: View {
                     .foregroundStyle(.secondary)
                 } label: {
                     StripLabel(Text(.zonesVisibilityHeading), summary: Text(.zonesVisibilityStripHelp)) {
-                        AudienceMark(
-                            audience: VisibilityTexts.shared.mark(visibility: state.visibility),
-                            description: VisibilityTexts.shared.markDescription(visibility: state.visibility),
-                            icon: VisibilityTexts.shared.markIcon(visibility: state.visibility))
+                        AudienceMark(visibility: state.visibility)
                     }
                 }
             }

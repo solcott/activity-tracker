@@ -20,9 +20,6 @@ import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
 import io.github.solcott.activitytracker.appview.db.ClubMembers
-import io.github.solcott.activitytracker.appview.db.ClubPrefs
-import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
-import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
@@ -36,8 +33,7 @@ import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
-import io.github.solcott.activitytracker.appview.db.GroupPrefs
-import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
+import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Origins
@@ -52,7 +48,6 @@ import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
-import io.github.solcott.activitytracker.appview.db.SegmentPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SpaceSync
@@ -793,15 +788,14 @@ class Indexer(
                 AccountRows(ActivityZones, ActivityZones.authorDid),
                 AccountRows(GearItems, GearItems.authorDid),
                 AccountRows(GearMountRows, GearMountRows.authorDid),
-                AccountRows(SegmentPrefs, SegmentPrefs.did),
-                AccountRows(GroupPrefs, GroupPrefs.did),
-                AccountRows(ClubPrefs, ClubPrefs.did),
-                AccountRows(ClubPrefsHidden, ClubPrefsHidden.did),
-                AccountRows(ClubPrefsStatsHidden, ClubPrefsStatsHidden.did),
+                // Each athlete's day and month totals per club sport, and whether they're built (clubs/club-stats).
                 AccountRows(AthleteDayTotals, AthleteDayTotals.did),
                 AccountRows(AthleteMonthTotals, AthleteMonthTotals.did),
                 AccountRows(AthleteStatTotalsBuilt, AthleteStatTotalsBuilt.did),
-                AccountRows(LeaderboardBrackets, LeaderboardBrackets.did),
+                // Jetstream events about the account that indexing skipped (admin/ingest-health).
+                AccountRows(IngestFailures, IngestFailures.did),
+                // The choices in `self` (segment matching, grouping, leaderboard brackets, club feeds).
+                *SELF_PREFS.flatMap { it.accountRows }.toTypedArray(),
                 AccountRows(SegmentCreations, SegmentCreations.authorDid),
                 AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
                 // Its block backfill's failures (dev/worker-telemetry).
@@ -857,17 +851,10 @@ class Indexer(
             )
 
         /**
-         * Segment tracks, the segment matching setting, the grouping choice, the leaderboard brackets and the club feed choices, indexed
-         * only from `self`.
+         * Segment tracks and the choices in [SELF_PREFS] (segment matching, grouping, leaderboard brackets, club feeds), indexed only from
+         * `self`.
          */
-        private val SEGMENT_COLLECTIONS =
-            setOf(
-                Nsid.FEED_SEGMENT_TRACK,
-                Nsid.ACTOR_SEGMENT_PREFS,
-                Nsid.ACTOR_GROUP_PREFS,
-                Nsid.ACTOR_LEADERBOARD_BRACKETS,
-                Nsid.ACTOR_CLUB_PREFS,
-            )
+        private val SEGMENT_COLLECTIONS = setOf(Nsid.FEED_SEGMENT_TRACK) + SELF_PREFS.map { it.collection }
         private val SELF_COLLECTIONS = TIER_COLLECTIONS + SEGMENT_COLLECTIONS + Nsid.FEED_ACTIVITY_INVITE
 
         /**

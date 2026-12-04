@@ -12,8 +12,6 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
-import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
@@ -33,46 +31,37 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 private const val MAX_REVISION_LENGTH = 32
 
 /**
- * A put of a segment track, the segment matching setting, the grouping choice, the leaderboard brackets or the club feed choices, from
- * [author]'s `self` space. The first three queue the tracks they make matchable; the matcher itself checks the settings
- * ([usableSegmentTracks][io.github.solcott.activitytracker.appview.db.usableSegmentTracks],
+ * A put of a segment track or one of the [SELF_PREFS] (the segment matching setting, the grouping choice, the leaderboard brackets, the
+ * club feed choices), from [author]'s `self` space. A track and the first two queue the tracks they make matchable; the matcher itself
+ * checks the settings ([usableSegmentTracks][io.github.solcott.activitytracker.appview.db.usableSegmentTracks],
  * [groupableTracks][io.github.solcott.activitytracker.appview.db.groupableTracks]).
  */
 @Suppress("LongParameterList") // The record, where it's from, and the queue.
 internal fun JdbcTransaction.upsertSegments(collection: String, json: JsonObject, author: Did, uri: AtUri, jobs: SegmentJobs, now: Long) {
-    if (collection == Nsid.ACTOR_CLUB_PREFS) {
-        upsertClubPrefs(AtJson.decodeFromJsonElement(ClubPrefsRecord.serializer(), json), author, uri)
-    } else if (collection == Nsid.ACTOR_GROUP_PREFS) {
-        upsertGroupPrefs(AtJson.decodeFromJsonElement(GroupPrefsRecord.serializer(), json), author, uri, jobs, now)
-    } else if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) {
-        upsertLeaderboardBrackets(AtJson.decodeFromJsonElement(LeaderboardBracketsRecord.serializer(), json), author, uri)
-    } else if (collection == Nsid.FEED_SEGMENT_TRACK) {
+    if (collection == Nsid.FEED_SEGMENT_TRACK) {
         // Only the leaderboard exclusion changed when the points, their trimming and the group exclusion are the same: nothing to match
         // again. Leaving the group drops the activity's pairs at once; rejoining pairs it again once matched.
         val record = AtJson.decodeFromJsonElement(SegmentTrackRecord.serializer(), json)
         if (upsertSegmentTrack(record, author, uri, now)) jobs.enqueueTrack(uri.value, now)
         if (record.groupExcluded == true) dropPairsOfActivities(listOf(record.activity.value))
     } else {
-        val record = AtJson.decodeFromJsonElement(SegmentPrefsRecord.serializer(), json)
-        upsertSegmentPrefs(record, author, uri)
-        // Tracks stored while matching was off are matched once it's on.
-        if (record.matching) trackUrisOf(author).forEach { jobs.enqueueTrack(it, now) }
+        val pref = checkNotNull(selfPrefOf(collection)) { "$collection isn't indexed from self" }
+        pref.upsert(this, json, author, uri, jobs, now)
     }
 }
 
 /**
- * A delete of a segment track, with its cells, efforts, candidate riders and pairs, of the matching setting or the grouping choice, which
- * count as off, or of the leaderboard brackets, which takes the athlete off every filtered board.
+ * A delete of a segment track, with its cells, efforts, candidate riders and pairs, or of one of the [SELF_PREFS] at its rkey: the matching
+ * setting and the grouping choice count as off, the brackets take the athlete off every filtered board, and the club feed choices go back
+ * to the defaults.
  */
 internal fun JdbcTransaction.deleteSegments(collection: String, uri: AtUri) {
-    if (collection == Nsid.FEED_SEGMENT_TRACK) dropTracks(listOf(uri.value))
-    else if (collection == Nsid.ACTOR_CLUB_PREFS) {
-        if (uri.rkey == ClubPrefsRecord.RKEY) deleteClubPrefs(Did(uri.authority))
-    } else if (collection == Nsid.ACTOR_GROUP_PREFS) {
-        if (uri.rkey == GroupPrefsRecord.RKEY) deleteGroupPrefs(Did(uri.authority))
-    } else if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) {
-        if (uri.rkey == LeaderboardBracketsRecord.RKEY) LeaderboardBrackets.deleteWhere { did eq uri.authority }
-    } else if (uri.rkey == SegmentPrefsRecord.RKEY) deleteSegmentPrefs(Did(uri.authority))
+    if (collection == Nsid.FEED_SEGMENT_TRACK) {
+        dropTracks(listOf(uri.value))
+    } else {
+        val pref = checkNotNull(selfPrefOf(collection)) { "$collection isn't indexed from self" }
+        if (uri.rkey == pref.rkey) pref.delete(this, Did(uri.authority))
+    }
 }
 
 /**

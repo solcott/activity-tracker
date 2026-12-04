@@ -85,4 +85,15 @@ class AppTextTest {
     }
 
     private fun argsOf(vararg texts: String) = kotlinx.collections.immutable.persistentListOf(*texts.map(AppText::written).toTypedArray())
+
+    /** A count past an Int picks its plural form from Int.MAX_VALUE, never from whatever its low bits wrap to, and still shows whole. */
+    @Test
+    fun aLongCountPastAnIntStaysMany() {
+        val huge = Int.MAX_VALUE.toLong() + 2
+        val count = AppText.count("like_count", huge) as AppText.Plural
+        assertEquals(Int.MAX_VALUE, count.quantity)
+        assertEquals(AppText.whole(huge), count.args.single())
+        assertEquals(Int.MAX_VALUE, (AppText.plural("gear_unit_dives", huge) as AppText.Plural).quantity)
+        assertEquals(3, (AppText.count("like_count", 3L) as AppText.Plural).quantity)
+    }
 }

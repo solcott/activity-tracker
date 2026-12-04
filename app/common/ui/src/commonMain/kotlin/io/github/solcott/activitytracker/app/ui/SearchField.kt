@@ -23,13 +23,13 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A one-line search box over [query]: a search icon, a clear button while it holds text, and a Search key that hides the keyboard. With
- * [autoFocus], it opens ready to type, unless coming back to a search already made.
+ * [autoFocus], it opens ready to type, unless coming back to a search already made or [LocalAutoFocus] is off.
  */
 @Composable
 fun SearchField(query: TextFieldState, placeholder: String, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    if (autoFocus) SideEffect(Unit) { if (query.text.isEmpty()) focus.requestFocus() }
+    if (autoFocus && LocalAutoFocus.current) SideEffect(Unit) { if (query.text.isEmpty()) focus.requestFocus() }
     AppTextField(
         query,
         modifier = modifier.focusRequester(focus),

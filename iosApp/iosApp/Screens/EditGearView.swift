@@ -60,29 +60,18 @@ struct EditGearView: View {
                     }
                 }
         }
-        .pageTitle(Text(state.title), canGoBack: false)
-        .appToolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(.actionCancel) { send(EditGearEvent.Back.shared) }
-            }
-        }
+        .unsavedEditor(
+            title: Text(state.title), confirmingDiscard: state.confirmDiscard, back: { send(EditGearEvent.Back.shared) },
+            discard: { send(EditGearEvent.Discard.shared) }, keepEditing: { send(EditGearEvent.KeepEditing.shared) }
+        )
         .onChange(of: state.nameMissing) { _, missing in
             if missing { open = Self.nameStrip }
-        }
-        .alert(
-            Text(.editDiscardTitle),
-            isPresented: .shown(state.confirmDiscard) { send(EditGearEvent.KeepEditing.shared) }
-        ) {
-            Button(.editDiscard, role: .destructive) { send(EditGearEvent.Discard.shared) }
-            Button(.actionCancel, role: .cancel) {}
-        } message: {
-            Text(.editDiscardMessage)
         }
         .alert(
             Text(.gearDeleteTitle),
             isPresented: .shown(state.confirmingDelete) { send(EditGearEvent.DismissDelete.shared) }
         ) {
-            if state.canRetire && !state.isRetired {
+            if state.offersRetireOnDelete {
                 Button(.gearRetire) { send(EditGearEvent.Retire.shared) }
             }
             Button(.gearDelete, role: .destructive) { send(EditGearEvent.ConfirmDelete.shared) }
@@ -212,10 +201,7 @@ struct EditGearView: View {
                 }
             } label: {
                 StripLabel(Text(.gearEditItem), summary: nil) {
-                    AudienceMark(
-                        audience: VisibilityTexts.shared.mark(visibility: state.visibility),
-                        description: VisibilityTexts.shared.markDescription(visibility: state.visibility),
-                        icon: VisibilityTexts.shared.markIcon(visibility: state.visibility))
+                    AudienceMark(visibility: state.visibility)
                 }
             }
             let choices = state.collections.elements(as: GearCollectionChoice.self)

@@ -299,7 +299,7 @@ private fun LazyListScope.rules(state: ClubSettingsState) {
                     state.rules.forEachIndexed { index, rule ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("${index + 1}. ${rule.title}", style = MaterialTheme.typography.titleSmall)
+                                Text(ClubPageTexts.ruleHeading(index, rule.title).string(), style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     rule.text,
                                     style = MaterialTheme.typography.bodyMedium,

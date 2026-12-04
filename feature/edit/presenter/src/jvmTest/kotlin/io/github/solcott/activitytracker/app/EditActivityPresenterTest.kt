@@ -527,6 +527,25 @@ class EditActivityPresenterTest {
         }
     }
 
+    /** As the gear forms do: while a save runs there is nothing to discard, so Back leaves without asking. */
+    @Test
+    fun backWhileSavingLeavesWithoutAsking() = runTest {
+        gate = CompletableDeferred()
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitLoaded()
+            loaded.title.setTextAndPlaceCursorAtEnd("Renamed")
+            awaitUntil { it.changes.isNotEmpty() }.eventSink(EditActivityEvent.Save)
+            val saving = awaitUntil { it.saving }
+            saving.eventSink(EditActivityEvent.Back)
+            assertIs<FakeNavigator.PopEvent>(navigator.awaitPop())
+            testScheduler.runCurrent()
+            assertFalse(runCatching { expectMostRecentItem() }.getOrNull()?.confirmDiscard ?: false)
+            gate.complete(Unit)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun narrowingAPublicActivityWarnsBeforeSaving() = runTest {
         val navigator = FakeNavigator(EditActivityScreen(uri))

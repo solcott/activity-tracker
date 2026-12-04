@@ -68,7 +68,7 @@ struct GearItemView: View {
     @ViewBuilder private func loaded(_ page: GearPage) -> some View {
         let ledger = GearLedger.Companion.shared.of(page: page, units: stats.units)
         GeometryReader { geometry in
-            if sizeClass == .regular && geometry.size.width >= 840 && Self.hasPaneContent(page) {
+            if sizeClass == .regular && geometry.size.width >= 840 && page.hasPaneContent {
                 HStack(spacing: 0) {
                     List {
                         Section { GearIdentity(page: page, wide: true) }
@@ -85,12 +85,6 @@ struct GearItemView: View {
                 activities(page, ledger, paned: false)
             }
         }
-    }
-
-    /// Whether the item has anything for a pane beside its ledger, as the shared page asks.
-    private static func hasPaneContent(_ page: GearPage) -> Bool {
-        page.usage.totals.activities > 0 || page.usage.starting != nil || !page.components.elements(as: GearComponent.self).isEmpty
-            || !page.mounts.elements(as: GearMountView.self).isEmpty
     }
 
     /// The paged list: the ledger and the years (and on a phone everything else) over the activity cards.
@@ -468,10 +462,7 @@ private struct GearIdentity: View {
             if (page.isOwner && page.visibility != nil) || page.retired {
                 HStack(spacing: 8) {
                     if page.isOwner, let visibility = page.visibility {
-                        AudienceMark(
-                            audience: VisibilityTexts.shared.mark(visibility: visibility),
-                            description: VisibilityTexts.shared.markDescription(visibility: visibility),
-                            icon: VisibilityTexts.shared.markIcon(visibility: visibility))
+                        AudienceMark(visibility: visibility)
                     }
                     if page.retired {
                         MarkBadge(.gearRetired)

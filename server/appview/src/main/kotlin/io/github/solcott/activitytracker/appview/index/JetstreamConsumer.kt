@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.JetstreamCursor
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.reconnecting
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -48,6 +49,9 @@ class JetstreamConsumer(
 
     private val log = LoggerFactory.getLogger(JetstreamConsumer::class.java)
 
+    /** The events indexing failed on and skipped (admin/ingest-health). */
+    val skipped = SkippedEvents(db, clock)
+
     /**
      * The `time_us` of the last event indexed, or 0 before the first: the Jetstream lag the metrics show is now minus this
      * (dev/worker-telemetry).
@@ -82,7 +86,7 @@ class JetstreamConsumer(
         frames("$url?$query") { text ->
             val event = decode(text) ?: return@frames
             val receivedAt = clock.now().toEpochMilliseconds()
-            indexer.handle(event)
+            index(event)
             lastUs = event.witnessedAtUs
             lastReceivedAtMs.set(receivedAt)
             lastEventUs.set(lastUs)
@@ -91,6 +95,21 @@ class JetstreamConsumer(
         }
         // A cancelled connection (shutdown, or a restart that rewinds the cursor) never gets here, so it can't overwrite a rewind.
         if (processed > 0) saveCursor(lastUs)
+    }
+
+    /**
+     * Indexes [event], or records it in [skipped] and moves on when indexing it fails: one bad event must never stall the stream, which a
+     * reconnect from the stored cursor would replay forever. Cancellation, an [Error] and the database being unreachable still end the
+     * connection, so the event is retried after the reconnect instead of skipped.
+     */
+    private suspend fun index(event: JetstreamEvent) {
+        try {
+            indexer.handle(event)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            if (!SkippedEvents.skippable(e)) throw e
+            log.warn("Skipped a Jetstream {} event for {} that failed to index: {}", event::class.simpleName, event.did, ErrorSummary.of(e))
+            skipped.record(event, e)
+        }
     }
 
     /** The stored cursor in unix µs, or null before the first save (admin/ingest-health). */

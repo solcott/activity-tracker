@@ -13,6 +13,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
@@ -143,7 +144,7 @@ fun EditGearPresenter(
     }
     val shownCollections = inCollections ?: savedCollections.orEmpty()
 
-    var confirmDiscard by remember { mutableStateOf(false) }
+    val discard = rememberDiscardGuard(navigator)
 
     fun values() =
         FormValues(
@@ -279,16 +280,13 @@ fun EditGearPresenter(
         approvesFollowers = approvesFollowers,
         error = error,
         changes = changes,
-        confirmDiscard = confirmDiscard,
+        confirmDiscard = discard.confirming,
         named = name.text.isNotBlank(),
     ) { event ->
         when (event) {
-            EditGearEvent.Back -> if (changes.isEmpty() || flights.isRunning(SAVE)) navigator.pop() else confirmDiscard = true
-            EditGearEvent.Discard -> {
-                confirmDiscard = false
-                navigator.pop()
-            }
-            EditGearEvent.KeepEditing -> confirmDiscard = false
+            EditGearEvent.Back -> discard.back(changes.isNotEmpty(), saving = flights.isRunning(SAVE))
+            EditGearEvent.Discard -> discard.discard()
+            EditGearEvent.KeepEditing -> discard.keepEditing()
             EditGearEvent.Retry -> reload.retry()
             is EditGearEvent.TypeChanged -> {
                 if (event.type != type) kind = null

@@ -145,6 +145,10 @@ enum class ClubTab {
 
 /** The club page's own text (clubs/club-feed), for the shared and the native UI. */
 object ClubPageTexts {
+    /** A rule's heading, numbered from 1 by its [index]: "1. Be kind". */
+    fun ruleHeading(index: Int, title: String): AppText =
+        AppText.named("club_rule_heading", AppText.whole(index + 1), AppText.written(title))
+
     /** A tab's label on the Feed and About control. */
     fun tab(tab: ClubTab): AppText =
         AppText.named(

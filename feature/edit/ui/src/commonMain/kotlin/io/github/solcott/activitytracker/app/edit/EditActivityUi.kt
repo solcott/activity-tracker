@@ -4,14 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +34,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormTitleStrip
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
-import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -52,7 +47,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
@@ -61,16 +55,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -83,9 +71,6 @@ import io.github.solcott.activitytracker.composeApp.resources.activity_visibilit
 import io.github.solcott.activitytracker.composeApp.resources.core_charts_widening_confirm
 import io.github.solcott.activitytracker.composeApp.resources.core_charts_widening_title
 import io.github.solcott.activitytracker.composeApp.resources.edit_activity_title
-import io.github.solcott.activitytracker.composeApp.resources.edit_discard
-import io.github.solcott.activitytracker.composeApp.resources.edit_discard_message
-import io.github.solcott.activitytracker.composeApp.resources.edit_discard_title
 import io.github.solcott.activitytracker.composeApp.resources.edit_leaderboard_exclusion
 import io.github.solcott.activitytracker.composeApp.resources.edit_leaderboard_exclusion_help
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -102,48 +87,18 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(EditActivityScreen::class, SessionScope::class)
 @Composable
 fun EditActivityUi(state: EditActivityState, modifier: Modifier = Modifier) {
-    WithWindowWidth(modifier) { width ->
-        val wide = width == WindowWidth.Expanded
-        val scrollBehavior = rememberAppTopBarScrollBehavior()
-        AppScaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            topBar = {
-                AppTopBar(
-                    title = stringResource(Res.string.edit_activity_title),
-                    onBack = { state.eventSink(EditActivityEvent.Back) },
-                    scrollBehavior = scrollBehavior,
-                )
-            },
-            bottomBar = { if (!wide && state.content.data != null && state.details != null) SaveBar(state, inPane = false) },
-        ) { padding ->
-            ContentStateLayout(
-                state.content,
-                UiError.Kind.LoadActivity,
-                { state.eventSink(EditActivityEvent.Retry) },
-                contentPadding = padding,
-            ) {
-                if (wide) {
-                    Row(Modifier.fillMaxSize()) {
-                        ReadableScrollColumn(padding, Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-                            Cards(state)
-                        }
-                        Column(
-                            Modifier.width(SidePaneWidth)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .padding(padding)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(CARD_GAP),
-                        ) {
-                            SaveBar(state, inPane = true)
-                            state.preview?.let { Preview(it) }
-                        }
-                    }
-                } else {
-                    ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) { Cards(state) }
-                }
-            }
-        }
+    EditFormScaffold(
+        title = stringResource(Res.string.edit_activity_title),
+        onBack = { state.eventSink(EditActivityEvent.Back) },
+        content = state.content,
+        loadError = UiError.Kind.LoadActivity,
+        onRetry = { state.eventSink(EditActivityEvent.Retry) },
+        showsSaveBar = state.content.data != null && state.details != null,
+        saveBar = { inPane -> SaveBar(state, inPane) },
+        modifier = modifier,
+        pane = { state.preview?.let { Preview(it) } },
+    ) {
+        Cards(state)
     }
     Dialogs(state)
 }
@@ -398,17 +353,9 @@ private fun Preview(preview: EditPreview) {
 @Composable
 private fun Dialogs(state: EditActivityState) {
     if (state.confirmDiscard) {
-        AppAlertDialog(
-            title = stringResource(Res.string.edit_discard_title),
-            message = stringResource(Res.string.edit_discard_message),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.edit_discard), destructive = true) {
-                        state.eventSink(EditActivityEvent.Discard)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
-            onDismiss = { state.eventSink(EditActivityEvent.KeepEditing) },
+        DiscardChangesDialog(
+            onDiscard = { state.eventSink(EditActivityEvent.Discard) },
+            onKeepEditing = { state.eventSink(EditActivityEvent.KeepEditing) },
         )
     }
     if (state.confirmNarrowing) {
@@ -443,5 +390,4 @@ private fun Dialogs(state: EditActivityState) {
 
 private const val ACTIVITY_STRIP = "edit_audience_activity"
 private const val CATEGORY_STRIP = "edit_audience_"
-private val CARD_GAP = 12.dp
 private val PREVIEW_MAP_HEIGHT = 160.dp

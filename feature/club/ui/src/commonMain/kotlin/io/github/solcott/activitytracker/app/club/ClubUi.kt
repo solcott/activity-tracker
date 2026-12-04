@@ -204,7 +204,7 @@ internal fun LazyListScope.details(state: ClubState, club: ClubView) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.rules.forEachIndexed { index, rule ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("${index + 1}. ${rule.title}", style = MaterialTheme.typography.titleSmall)
+                            Text(ClubPageTexts.ruleHeading(index, rule.title).string(), style = MaterialTheme.typography.titleSmall)
                             Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

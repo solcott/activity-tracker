@@ -9,6 +9,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
@@ -71,7 +72,7 @@ fun EditGearCollectionPresenter(
             notes.setTextAndPlaceCursorAtEnd(read.collection?.record?.notes.orEmpty())
             members = read.members
         }
-    var confirmDiscard by remember { mutableStateOf(false) }
+    val discard = rememberDiscardGuard(navigator)
     // Counted against the collection as read, or a new one's blank form.
     val changes =
         GearChange.of(
@@ -121,17 +122,13 @@ fun EditGearCollectionPresenter(
         saving = flights.isRunning(EditGearCollectionEvent.Save),
         error = error,
         changes = if (rkey == null || seed != null) changes else persistentListOf(),
-        confirmDiscard = confirmDiscard,
+        confirmDiscard = discard.confirming,
         named = name.text.isNotBlank(),
     ) { event ->
         when (event) {
-            EditGearCollectionEvent.Back ->
-                if (changes.isEmpty() || flights.isRunning(EditGearCollectionEvent.Save)) navigator.pop() else confirmDiscard = true
-            EditGearCollectionEvent.Discard -> {
-                confirmDiscard = false
-                navigator.pop()
-            }
-            EditGearCollectionEvent.KeepEditing -> confirmDiscard = false
+            EditGearCollectionEvent.Back -> discard.back(changes.isNotEmpty(), saving = flights.isRunning(EditGearCollectionEvent.Save))
+            EditGearCollectionEvent.Discard -> discard.discard()
+            EditGearCollectionEvent.KeepEditing -> discard.keepEditing()
             EditGearCollectionEvent.Retry -> reload.retry()
             is EditGearCollectionEvent.Add ->
                 members = (members + event.rkeys.filter { it !in members && it in byRkey }).take(GearCollectionRecord.MAX_ITEMS)

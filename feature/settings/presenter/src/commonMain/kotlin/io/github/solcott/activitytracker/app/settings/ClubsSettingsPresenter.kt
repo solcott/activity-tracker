@@ -50,6 +50,8 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
         }
 
     fun save(next: ClubFeedChoices, write: suspend () -> Unit) {
+        // One save at a time: a change made meanwhile would show, then be dropped with the flight it couldn't start.
+        if (flights.isRunning(SAVE)) return
         error = null
         pending = next
         flights.launchAction(SAVE, UiError.Kind.SaveClubFeedChoice, { error = it }) {
@@ -85,18 +87,21 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
                 choices?.let { current ->
                     save(current.copy(hideByDefault = !event.show)) { prefs.setShowByDefault(event.show) }
                 }
-            is ClubsSettingsEvent.ClubShownChanged -> {
-                val club = Did(event.club)
-                save((choices ?: ClubFeedChoices.DEFAULT).withShown(club, event.show)) { prefs.setShownIn(club, event.show) }
-            }
+            // Only once the choices are read (canChangeClubs): before that a row's switch doesn't show what's stored.
+            is ClubsSettingsEvent.ClubShownChanged ->
+                choices?.let { current ->
+                    val club = Did(event.club)
+                    save(current.withShown(club, event.show)) { prefs.setShownIn(club, event.show) }
+                }
             is ClubsSettingsEvent.ListedInStatsChanged ->
                 choices?.let { current ->
                     save(current.copy(statsHidden = !event.listed)) { prefs.setStatsHidden(!event.listed) }
                 }
-            is ClubsSettingsEvent.ClubListedChanged -> {
-                val club = Did(event.club)
-                save((choices ?: ClubFeedChoices.DEFAULT).withListed(club, event.listed)) { prefs.setClubStatsHidden(club, !event.listed) }
-            }
+            is ClubsSettingsEvent.ClubListedChanged ->
+                choices?.let { current ->
+                    val club = Did(event.club)
+                    save(current.withListed(club, event.listed)) { prefs.setClubStatsHidden(club, !event.listed) }
+                }
         }
     }
 }

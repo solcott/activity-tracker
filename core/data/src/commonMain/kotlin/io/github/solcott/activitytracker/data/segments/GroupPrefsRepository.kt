@@ -2,9 +2,7 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.SpaceRead
-import io.github.solcott.activitytracker.data.activity.readSelfRecord
+import io.github.solcott.activitytracker.data.activity.readSelfSetting
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -92,19 +90,16 @@ class GroupPrefsRepository(private val clients: SessionClients, private val cloc
     }
 
     /** The stored choice; null when it can't be read now. A record that doesn't decode counts as off: any client can write it. */
-    private suspend fun read(): GroupChoice? {
-        if (!canUse) return null
-        val read = runSuspendCatching {
-            clients.readSelfRecord(Nsid.ACTOR_GROUP_PREFS, GroupPrefsRecord.RKEY, GroupPrefsRecord.serializer())
+    private suspend fun read(): GroupChoice? =
+        clients.readSelfSetting(
+            canUse,
+            Nsid.ACTOR_GROUP_PREFS,
+            GroupPrefsRecord.RKEY,
+            GroupPrefsRecord.serializer(),
+            notFound = GroupChoice.NEVER_ASKED,
+        ) { record ->
+            record?.let { GroupChoice.of(it.mode) } ?: GroupChoice.OFF
         }
-            .getOrNull()
-        return when (read) {
-            is SpaceRead.Found -> read.value?.let { GroupChoice.of(it.mode) } ?: GroupChoice.OFF
-            SpaceRead.NotFound -> GroupChoice.NEVER_ASKED
-            SpaceRead.NoAccess,
-            null -> null
-        }
-    }
 }
 
 /**

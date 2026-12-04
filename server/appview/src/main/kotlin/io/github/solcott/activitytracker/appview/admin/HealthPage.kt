@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.ops.RestartRefusal
 import io.github.solcott.activitytracker.appview.ops.WorkerKind
 import io.github.solcott.activitytracker.appview.ops.WorkerNames
@@ -20,11 +21,11 @@ import kotlinx.html.textInput
 import kotlinx.html.tr
 
 /**
- * How ingest and background work stand (admin/ingest-health): workers, Jetstream, labelers, space syncing and database size, each a
- * fragment the page loads, and the operator actions that restart a worker and rewind Jetstream. It shows identifiers, states, counts,
- * sizes, times and recorded error summaries only. Its summary's tiles follow the fixed rules in [tilesOf].
+ * How ingest and background work stand (admin/ingest-health): workers, Jetstream, labelers, skipped events, space syncing and database
+ * size, each a fragment the page loads, and the operator actions that restart a worker and rewind Jetstream. It shows identifiers, states,
+ * counts, sizes, times and recorded error summaries only. Its summary's tiles follow the fixed rules in [tilesOf].
  */
-@Suppress("TooManyFunctions") // The page, its five sections, its two actions and its summary.
+@Suppress("TooManyFunctions") // The page, its six sections, its three actions and its summary.
 class HealthPage(private val sources: HealthSources) : AdminPage {
     override val path = PATH
     override val title = "Health"
@@ -44,6 +45,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
                 healthSection("workers", "Workers", load = false, workers)
                 healthSection("jetstream", "Jetstream", load = false, jetstream)
                 healthSection("labelers", "Labelers", load = false, labelers)
+                healthSection("skipped", "Skipped events", load = true) { p("muted") { +"Loading…" } }
                 healthSection("spaces", "Space syncing", load = true) { p("muted") { +"Loading…" } }
                 healthSection("database", "Database", load = true) { p("muted") { +"Loading…" } }
             }
@@ -51,10 +53,12 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
         get("$path/workers") { workersSection(admin, now).let { fragment(it) } }
         get("$path/jetstream") { jetstreamSection(admin, now).let { fragment(it) } }
         get("$path/labelers") { labelersSection(now).let { fragment(it) } }
+        get("$path/skipped") { skippedSection(admin, now).let { fragment(it) } }
         get("$path/spaces") { spacesSection(now).let { fragment(it) } }
         get("$path/database") { databaseSection().let { fragment(it) } }
         action("$path/workers/restart", "restart-worker") { restartWorker() }
         action("$path/jetstream/rewind", "rewind-jetstream") { rewindJetstream() }
+        action("$path/skipped/dismiss", "dismiss-skipped-event") { dismissSkipped() }
     }
 
     override suspend fun summary(now: Instant): List<Tile> = tilesOf(snapshot(), now)
@@ -76,6 +80,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
             labelersOpen = sources.workers.labelSubscribers.map { it.connected.get() },
             spaces = if (sources.syncing) sources.spaceCounts() else null,
             databaseBytes = sources.sizes.read()?.databaseBytes,
+            skippedEvents = consumer?.skipped?.count(),
         )
     }
 
@@ -189,6 +194,51 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
         }
     }
 
+    private suspend fun skippedSection(admin: Admin, now: Instant): FlowContent.() -> Unit {
+        val skipped = sources.workers.jetstream?.skipped ?: return { p { +"Jetstream is off: JETSTREAM_URL is not set." } }
+        val count = skipped.count()
+        val recent = skipped.recent()
+        val headers =
+            listOf("Subject", "Account", "Kind", "Collection", "Event time", "Attempts", "Last error", "First failed", "Last failed")
+                .plus(listOfNotNull("".takeIf { admin.isOperator }))
+        return {
+            stats { stat("Skipped events", count.toString(), skippedStatus(count)) }
+            p("muted") {
+                +"Events indexing failed on are skipped so Jetstream keeps going, and kept here for "
+                +"${IngestFailures.RETENTION.inWholeDays} days. Fix the cause, then reindex the account or rewind Jetstream to "
+                +"replay them, and dismiss the row."
+            }
+            if (recent.isEmpty()) p { +"No event was skipped." }
+            else
+                dataTable(headers, numeric = setOf("Attempts")) {
+                    recent.forEach { e ->
+                        tr {
+                            td { +e.subject }
+                            td { +e.did }
+                            td("muted") { +e.kind }
+                            td { +e.collection.orEmpty() }
+                            timeCell(e.eventTime, now)
+                            num(e.attempts)
+                            td { +e.lastError }
+                            timeCell(e.firstFailedAt, now)
+                            timeCell(e.failedAt, now)
+                            if (admin.isOperator)
+                                td {
+                                    actionForm(
+                                        "/admin/$PATH/skipped/dismiss",
+                                        "Dismiss",
+                                        admin.csrfToken,
+                                        OUTCOME_ID,
+                                        target = e.subject,
+                                        inline = true,
+                                    )
+                                }
+                        }
+                    }
+                }
+        }
+    }
+
     private suspend fun spacesSection(now: Instant): FlowContent.() -> Unit {
         if (!sources.syncing) return { p { +"Space syncing is off: APPVIEW_SIGNING_KEY is not set." } }
         val counts = sources.spaceCounts()
@@ -246,6 +296,20 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
         return refusal?.let { refusedRestart(it, name.orEmpty()) } ?: ActionResult("Restarted $name.")
     }
 
+    private suspend fun ActionCall.dismissSkipped(): ActionResult {
+        val skipped = sources.workers.jetstream?.skipped
+        val subject = target
+        return when {
+            skipped == null -> ActionResult.refused("off", "Jetstream is off.")
+            subject == null -> ActionResult.refused("invalid-target", "Name the skipped event to dismiss.")
+            !skipped.dismiss(subject) -> ActionResult.refused("unknown", "No skipped event is kept for $subject.")
+            else -> {
+                call.response.headers.append(HX_TRIGGER, "health-skipped")
+                ActionResult("Dismissed $subject.")
+            }
+        }
+    }
+
     private suspend fun ActionCall.rewindJetstream(): ActionResult {
         val consumer = sources.workers.jetstream ?: return ActionResult.refused("off", "Jetstream is off.")
         val previous = consumer.storedCursorUs()
@@ -278,7 +342,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
     }
 
     companion object {
-        val SECTIONS = listOf("workers", "jetstream", "labelers", "spaces", "database")
+        val SECTIONS = listOf("workers", "jetstream", "labelers", "skipped", "spaces", "database")
 
         /** A worker starting for longer than this is `warn` (admin/ingest-health, "Workers tile thresholds"). */
         val WORKER_STARTING_WARN = 1.minutes
@@ -298,6 +362,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
                 val status = if (open == s.labelersOpen.size) TileStatus.Ok else TileStatus.Bad
                 add(Tile("Labeler streams open", "$open of ${s.labelersOpen.size}", status, "/admin/$PATH#labelers"))
             }
+            s.skippedEvents?.let { add(Tile("Skipped events", it.toString(), skippedStatus(it), "/admin/$PATH#skipped")) }
             add(
                 s.spaces?.let { Tile("Failing spaces", it.failing.toString(), spacesStatus(it), "/admin/$PATH#spaces") }
                     ?: Tile("Failing spaces", "Syncing off", null, "/admin/$PATH#spaces"),
@@ -331,6 +396,9 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
                 else -> TileStatus.Ok
             }
 
+        /** Any skipped event is `warn`: it's data the index is missing until an operator replays it (admin/ingest-health). */
+        private fun skippedStatus(count: Long): TileStatus = if (count > 0) TileStatus.Warn else TileStatus.Ok
+
         private fun spacesStatus(c: HealthSources.SpaceCounts): TileStatus =
             when {
                 c.failingOther > 0 -> TileStatus.Bad
@@ -360,6 +428,8 @@ data class HealthSnapshot(
     val labelersOpen: List<Boolean>,
     val spaces: HealthSources.SpaceCounts?,
     val databaseBytes: Long?,
+    /** How many skipped Jetstream events are kept; null with Jetstream off. */
+    val skippedEvents: Long? = null,
 )
 
 /**

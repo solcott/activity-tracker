@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
+import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
@@ -37,6 +38,23 @@ class HideTest : ModerationTestBase() {
         // Bob sees his own as before.
         assertEquals(2, client.query(GetAuthorActivities.method, bob, "?actor=$bob").activities.size)
         assertEquals(2L, client.query(GetProfile.method, bob, "?actor=$bob").activitiesCount)
+    }
+
+    @Test
+    fun aHiddenActivityLeavesTheByStartListForOthersButNotItsAthlete() = testApplication {
+        start()
+        listOf(alice, bob).forEach(::profile)
+        post(bob, "3kb1")
+        post(bob, "3kb2")
+        label(activityUri(bob, "3kb1"), "!hide")
+
+        val window = "?actor=$bob&since=2026-10-01T00:00:00Z&until=2026-11-01T00:00:00Z"
+        for (viewer in listOf(alice, null)) {
+            val page = client.query(GetAuthorActivitiesByStart.method, viewer, window).activities.map { it.uri.rkey }
+            assertEquals(listOf("3kb2"), page, "hidden from $viewer")
+        }
+        val own = client.query(GetAuthorActivitiesByStart.method, bob, window).activities.map { it.uri.rkey }
+        assertEquals(setOf("3kb1", "3kb2"), own.toSet(), "bob's own duplicate search still finds it")
     }
 
     @Test

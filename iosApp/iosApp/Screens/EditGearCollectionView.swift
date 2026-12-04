@@ -37,23 +37,12 @@ struct EditGearCollectionView: View {
                     }
                 }
         }
-        .pageTitle(Text(state.title), canGoBack: false)
-        .appToolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(.actionCancel) { send(EditGearCollectionEvent.Back.shared) }
-            }
-        }
+        .unsavedEditor(
+            title: Text(state.title), confirmingDiscard: state.confirmDiscard, back: { send(EditGearCollectionEvent.Back.shared) },
+            discard: { send(EditGearCollectionEvent.Discard.shared) }, keepEditing: { send(EditGearCollectionEvent.KeepEditing.shared) }
+        )
         .onChange(of: state.nameMissing) { _, missing in
             if missing { nameOpen = true }
-        }
-        .alert(
-            Text(.editDiscardTitle),
-            isPresented: .shown(state.confirmDiscard) { send(EditGearCollectionEvent.KeepEditing.shared) }
-        ) {
-            Button(.editDiscard, role: .destructive) { send(EditGearCollectionEvent.Discard.shared) }
-            Button(.actionCancel, role: .cancel) {}
-        } message: {
-            Text(.editDiscardMessage)
         }
         .sheet(isPresented: $adding) {
             AddItemsSheet(others: state.others.elements(as: GearRow.self)) { rkeys in

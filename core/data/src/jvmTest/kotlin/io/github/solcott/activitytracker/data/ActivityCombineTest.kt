@@ -142,6 +142,21 @@ class ActivityCombineTest {
     }
 
     @Test
+    fun aCombinedActivityKeptOffClubFeedsStaysOffWhenRebuilt() = runTest {
+        val s = pds.session()
+        val (watch, edge) = s.two()
+        val combined = s.manager.combine(view(watch), view(edge))
+        s.manager.edit(
+            view(combined),
+            ActivityEdit(title = "Lunch loop", description = "", diveSite = null, media = emptyList(), clubsHidden = true),
+        )
+        val phone = s.activities.publish(draft("Phone", start = "2026-10-14T09:05:00Z", minutes = 50))
+
+        assertEquals(combined, s.manager.combine(view(combined), view(phone)))
+        assertEquals(true, view(combined).record.clubsHidden, "a rebuild keeps the combined activity's own choice")
+    }
+
+    @Test
     fun aThirdActivityJoinsTheCombinedOne() = runTest {
         val s = pds.session()
         val (watch, edge) = s.two()

@@ -3213,6 +3213,17 @@
         }
       }
     },
+    "club_rule_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
     "club_rules" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14759,17 +14770,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No activities with this gear yet."
-          }
-        }
-      }
-    },
-    "gear_page_starting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes %1$@ before tracking"
           }
         }
       }

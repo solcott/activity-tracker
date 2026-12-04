@@ -28,11 +28,7 @@ class GearPageTextNamesTest {
         val component = page.components.first()
         val past = page.previous.first()
         val texts =
-            UnitSystem.entries.flatMap { units ->
-                (GearPageTexts.figures(page, units) + GearPageTexts.bySport(page, units) + GearPageTexts.byYear(page, units)).flatMap {
-                    listOf(it.label, it.value)
-                } + listOfNotNull(GearPageTexts.starting(page.usage.starting, units), GearPageTexts.componentLine(component, units))
-            } +
+            UnitSystem.entries.map { units -> GearPageTexts.componentLine(component, units) } +
                 listOfNotNull(
                     GearPageTexts.kindLine(page.gear),
                     GearPageTexts.notes(page),
