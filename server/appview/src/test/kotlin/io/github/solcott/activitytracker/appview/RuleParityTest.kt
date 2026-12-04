@@ -1,17 +1,28 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.Subject
+import io.github.solcott.activitytracker.appview.api.accountServed
 import io.github.solcott.activitytracker.appview.api.admittedComments
+import io.github.solcott.activitytracker.appview.api.blocked
+import io.github.solcott.activitytracker.appview.api.blockedAmong
+import io.github.solcott.activitytracker.appview.api.boardShows
 import io.github.solcott.activitytracker.appview.api.commentTier
 import io.github.solcott.activitytracker.appview.api.commentsVisibleTo
 import io.github.solcott.activitytracker.appview.api.feedRows
+import io.github.solcott.activitytracker.appview.api.isAccountServed
+import io.github.solcott.activitytracker.appview.api.isBlocked
+import io.github.solcott.activitytracker.appview.api.notBlocked
 import io.github.solcott.activitytracker.appview.api.pairRuleHolds
+import io.github.solcott.activitytracker.appview.api.served
 import io.github.solcott.activitytracker.appview.api.visibleTo
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
+import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
+import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.segments.mayPair
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -31,18 +42,22 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
 /**
  * Rules kept twice, once in Kotlin and once as SQL (or as two SQL shapes), checked against each other over the same fixtures, so a change
  * to one side that the other misses fails here: `mayPair` against `pairRuleHolds`, `SpaceAccess.canRead` against `visibleTo`'s tier
  * admission (over every follow, approval and block between two athletes too), `commentTier` against `commentsVisibleTo`, and the recording
- * rule `hydrate` lists recordings by (in Kotlin, at their primary's visibility) against the one feeds hide them by (`feedRows`, in SQL).
+ * rule `hydrate` lists recordings by (in Kotlin, at their primary's visibility) against the one feeds hide them by (`feedRows`, in SQL),
+ * `isBlocked` and `blockedAmong` against `blocked`, and `isAccountServed` against `accountServed` and `served`.
  *
  * Alice is the athlete. Bob follows her; carol and she follow each other; dave follows no one she knows but erin, whose follows need
  * approval and who hasn't approved him; erin follows alice, who blocks her.
@@ -321,6 +336,86 @@ class RuleParityTest : CommentTestBase() {
                 assertEquals(canRead, admitted, "bob reading alice's $tier tier in $state")
                 assertEquals(expected, canRead, "bob reading alice's $tier tier in $state, by hand")
             }
+        }
+    }
+
+    @Test
+    fun isBlockedAndBlockedAmongAgreeWithBlocked() {
+        // Every block state through the indexer's Bluesky path, then each way through the interactions space's graph.block.
+        val states = matrix(alice, bob).map { it.block }.distinct()
+        fun check(blocker: String?) {
+            transaction(db) {
+                for ((a, b) in listOf(alice to bob, bob to alice)) {
+                    val sql = Actors.select(Actors.did).where { (Actors.did eq b) and blocked(stringParam(a), Actors.did) }.any()
+                    val notBlockedSql = Actors.select(Actors.did).where { (Actors.did eq b) and notBlocked(Did(a), Actors.did) }.any()
+                    assertEquals(blocker != null, sql, "blocked($a, $b) with a block by $blocker")
+                    assertEquals(sql, isBlocked(a, b), "isBlocked($a, $b) with a block by $blocker")
+                    assertEquals(sql, b in blockedAmong(a, listOf(b, carol)), "blockedAmong($a) with a block by $blocker")
+                    assertEquals(!sql, notBlockedSql, "notBlocked($a, $b) with a block by $blocker")
+                    assertEquals(!sql, Actors.select(Actors.did).where { (Actors.did eq b) and boardShows(Did(a), Actors.did) }.any())
+                }
+                assertEquals(emptySet(), blockedAmong(alice, listOf(carol)), "a third party is in no block")
+            }
+        }
+        commit(carol, Nsid.ACTOR_PROFILE, "self", """{"displayName":"c"}""")
+        for (blocker in states) {
+            apply(alice, bob, matrix(alice, bob).first { it.block == blocker })
+            check(blocker)
+        }
+        apply(alice, bob, matrix(alice, bob).first { it.block == null })
+        for (blocker in listOf(alice, bob)) {
+            val subject = if (blocker == alice) bob else alice
+            val space = SpaceUri.of(Did(blocker), Nsid.SPACE_ATHLETE, AthleteSpace.INTERACTIONS)
+            val json = AtJson.parseToJsonElement("""{"subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""").jsonObject
+            runBlocking { indexer.spaceWrite(space, Nsid.GRAPH_BLOCK, subject, "bafyblock", json) }
+            check(blocker)
+            runBlocking { indexer.spaceDelete(space, Nsid.GRAPH_BLOCK, subject) }
+            check(null)
+        }
+    }
+
+    @Test
+    fun isAccountServedAgreesWithAccountServed() {
+        // Alice is active, bob deactivated, carol taken down by label, erin both; dave has no actors row at all.
+        listOf(alice, bob, carol, erin).forEach { commit(it, Nsid.ACTOR_PROFILE, "self", """{"displayName":"${it.last()}"}""") }
+        transaction(db) { Actors.update({ Actors.did inList listOf(bob, erin) }) { it[status] = "deactivated" } }
+        val labeler = "did:plc:labeler"
+        LabelSources.trusted = listOf(labeler)
+        try {
+            runBlocking {
+                LabelStore(db, labeler, null)
+                    .apply(labeler, 1, listOf(testLabel(labeler, carol, "!takedown"), testLabel(labeler, erin, "!takedown")))
+            }
+            val expected = mapOf(alice to true, bob to false, carol to false, dave to true, erin to false)
+            transaction(db) {
+                // One row naming each account in a column of a table other than `actors`, which the rule's own subquery reads.
+                expected.keys.forEach { account ->
+                    ActivityGroupPairs.insert {
+                        it[activityA] = "at://$account/${Nsid.FEED_ACTIVITY}/3ka"
+                        it[activityB] = "at://$account/${Nsid.FEED_ACTIVITY}/3kb"
+                        it[authorA] = account
+                        it[authorB] = account
+                        it[visibilityA] = Visibility.PUBLIC
+                        it[visibilityB] = Visibility.PUBLIC
+                        it[matchedAt] = 0
+                    }
+                }
+                for ((account, served) in expected) {
+                    val sql = ActivityGroupPairs.selectAll().where { accountServed(stringParam(account)) }.limit(1).any()
+                    assertEquals(served, sql, "accountServed($account)")
+                    assertEquals(sql, isAccountServed(account, viewer = null), "isAccountServed($account)")
+                    for (viewer in listOf(alice, bob, carol, dave, erin).map(::Did)) {
+                        val rowSql =
+                            ActivityGroupPairs.selectAll()
+                                .where { (ActivityGroupPairs.authorA eq account) and served(viewer, ActivityGroupPairs.authorA) }
+                                .any()
+                        assertEquals(rowSql, isAccountServed(account, viewer), "served($account) to ${viewer.value}")
+                        if (viewer.value == account) assertTrue(isAccountServed(account, viewer), "$account to themselves")
+                    }
+                }
+            }
+        } finally {
+            LabelSources.trusted = emptyList()
         }
     }
 

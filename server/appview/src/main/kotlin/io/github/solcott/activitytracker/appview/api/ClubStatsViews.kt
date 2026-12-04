@@ -32,8 +32,6 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -117,9 +115,7 @@ class ClubStatsViews(
             val hidden =
                 Actors.select(Actors.did)
                     .where {
-                        (Actors.did inList members) and
-                            ((blocked(stringParam(viewer.value), Actors.did)) or labelled(Actors.did, LabelValues.HIDE)) and
-                            not(Actors.did eq viewer.value)
+                        (Actors.did inList members) and not(boardShows(viewer, Actors.did))
                     }
                     .map { it[Actors.did] }
                     .toSet()

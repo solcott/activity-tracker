@@ -56,6 +56,13 @@ internal fun recordShownTo(
     cid: Column<String>? = null,
 ): Op<Boolean> = notBlocked(viewer, author) and served(viewer, author, record, cid) and unhidden(viewer, author, record)
 
+/**
+ * An [account] a board or total may show [viewer] (clubs/club-stats): in no block with them either way ([notBlocked]) and without `!hide`
+ * ([unhidden]), the viewer always seeing themselves. Unlike [accountShownTo] it doesn't ask [served]: a board's scope judges that apart.
+ */
+internal fun boardShows(viewer: Did, account: Column<String>): Op<Boolean> =
+    notBlocked(viewer, account) and unhiddenTo(stringParam(viewer.value), account)
+
 /** [recordShownTo], less the authors [viewer] mutes ([notMuted]): what a list or count of others' rows shows them. */
 internal fun recordListedTo(
     viewer: Did?,
