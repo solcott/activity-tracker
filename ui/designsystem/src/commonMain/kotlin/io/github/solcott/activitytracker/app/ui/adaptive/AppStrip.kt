@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -82,11 +83,13 @@ fun AppStripDivider(modifier: Modifier = Modifier) {
 }
 
 /**
- * One strip of an [AppStripCard]: [title] in `bodyLarge` over [summary], muted and at most two lines, anything [trailing] (who sees it),
- * and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight filling the card to its edges. A [note] about the
- * group (a warning that it changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone
- * wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no
- * [content], what it opens lives outside the card (the trail page's detail cards).
+ * One strip of an [AppStripCard]: anything [leading] (a report's author's avatar), [title] in `bodyLarge` over [summary], muted and at most
+ * two lines, anything [trailing] (who sees it), and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight
+ * filling the card to its edges. A [note] about the group (a warning that it changed) shows under the row whether it's open or not.
+ * [onClickLabel] says what a tap does where "expand" alone wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content]
+ * grows out from under the row on [StripMotion]; with no [content], what it opens lives outside the card (the trail page's detail cards). A
+ * strip that has nothing to open yet ([opens] false: a dive site with no conditions) is the title and summary alone, with no chevron and no
+ * control.
  */
 @Composable
 fun AppSummaryStrip(
@@ -96,23 +99,31 @@ fun AppSummaryStrip(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     rowModifier: Modifier = Modifier,
+    leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     note: (@Composable () -> Unit)? = null,
     onClickLabel: String? = null,
+    opens: Boolean = true,
+    muted: Boolean = false,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(modifier) {
+        val row = rowModifier.fillMaxWidth().highlight(placement = HighlightPlacement.Fill)
         Row(
-            rowModifier
-                .fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Fill)
-                .stripToggle(isOpen, onToggle, onClickLabel)
-                .highlightInset(placement = HighlightPlacement.Fill),
+            (if (opens) row.stripToggle(isOpen, onToggle, onClickLabel) else row.semantics(mergeDescendants = true) {}).highlightInset(
+                clickable = opens,
+                placement = HighlightPlacement.Fill,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            leading?.invoke(this)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                )
                 summary?.let {
                     Text(
                         it,
@@ -124,10 +135,10 @@ fun AppSummaryStrip(
                 }
             }
             trailing?.invoke(this)
-            AppStripChevron(isOpen)
+            if (opens) AppStripChevron(isOpen)
         }
         note?.let { Box(Modifier.padding(bottom = 12.dp)) { it() } }
-        if (content != null) {
+        if (content != null && opens) {
             AnimatedVisibility(visible = isOpen, enter = StripMotion.enter, exit = StripMotion.exit) {
                 Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
             }

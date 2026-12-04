@@ -4,12 +4,16 @@ import SwiftUI
 /// over a muted line ("Title, Who sees it"), and the filled Save at the trailing end. At the bottom of a page it sits in a
 /// `safeAreaInset` on the bar material with a hairline above; `inPane` draws it as a card at the top of a wide page's side pane. The two
 /// lines are read together, and VoiceOver hears them change.
+///
+/// A create form takes the same bar to publish: what it makes public over its parts ("Publishes the site" over "Ring, centre, name · for
+/// anyone to reuse"), or why it can't yet, and Publish; `busy` shows progress inside it while publishing.
 struct SaveBar: View {
     let title: Text
     let line: Text?
     let saveLabel: any AppText
     var enabled = true
     var inPane = false
+    var busy = false
     let save: () -> Void
 
     var body: some View {
@@ -39,6 +43,42 @@ struct SaveBar: View {
             AppButton(saveLabel, filled: true, action: save)
                 .controlSize(.large)
                 .disabled(!enabled)
+                // While it runs, the progress sits inside the pill, which keeps its width.
+                .overlay {
+                    if busy {
+                        Capsule().fill(Color(.tertiarySystemFill)).overlay { AppProgress(small: true) }
+                    }
+                }
+        }
+    }
+}
+
+/// A form with its `SaveBar` (DESIGN.md "Save bar"): the bar at the bottom in a `safeAreaInset`, or once a side pane fits (`SidePane`)
+/// atop a 400-point pane beside the form, as Edit activity lays it out. `showsBar` false (a create form that has nothing to publish) draws
+/// the form alone.
+struct FormWithSaveBar<Content: View, Bar: View>: View {
+    var showsBar = true
+    @ViewBuilder let form: () -> Content
+    @ViewBuilder let bar: (_ inPane: Bool) -> Bar
+
+    var body: some View {
+        if showsBar {
+            SidePaneReader { wide in
+                if wide {
+                    HStack(alignment: .top, spacing: 0) {
+                        form()
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 12) { bar(true) }.padding(16)
+                        }
+                        .frame(width: SidePane.width)
+                        .background(Color(.systemGroupedBackground))
+                    }
+                } else {
+                    form().safeAreaInset(edge: .bottom, spacing: 0) { bar(false) }
+                }
+            }
+        } else {
+            form()
         }
     }
 }

@@ -15,3 +15,22 @@ private fun SaveBars() {
         AppSaveBar("1 change", "Sport", "Save", onSave = {}, inPane = true)
     }
 }
+
+/** The save bar's publish form on a create form: ready, unavailable with its reason, and publishing (DESIGN.md "Save bar"). */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun PublishBars() {
+    ComponentPreview {
+        AppSaveBar("Publishes the site", "Ring, centre, name · for anyone to reuse", "Publish", onSave = {})
+        AppSaveBar("Publishes the site", "Name the site to publish", "Publish", onSave = {}, enabled = false)
+        AppSaveBar(
+            "Publishes the segment",
+            "Line and name · public whatever this activity's visibility",
+            "Publishing…",
+            onSave = {},
+            enabled = false,
+            busy = true,
+        )
+    }
+}

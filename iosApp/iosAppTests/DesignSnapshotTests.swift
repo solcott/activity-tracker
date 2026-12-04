@@ -20,6 +20,9 @@ struct DesignSnapshotTests {
     }
 
     @Test func saveBars() { assertAppSnapshot(of: DesignGallery.saveBars, size: CGSize(width: 393, height: 340), named: "saveBars") }
+    @Test func publishBars() {
+        assertAppSnapshot(of: DesignGallery.publishBars, size: CGSize(width: 393, height: 300), named: "publishBars")
+    }
 
     @Test func choiceButtons() { assertAppSnapshot(of: DesignGallery.choiceButtons, size: panel, named: "choiceButtons") }
 

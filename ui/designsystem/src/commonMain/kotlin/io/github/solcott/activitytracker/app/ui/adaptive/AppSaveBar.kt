@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
  * sees it"; none for a bar with one line), then the filled [saveLabel]. At the bottom of a phone or narrow window it is a bar on the
  * surface with a hairline on top; [inPane] draws it as a card at the top of a wide window's side pane instead. [enabled] is off while
  * nothing has changed or a save runs. The two lines are a live region, so a screen reader hears the count change.
+ *
+ * A create form takes the same bar to publish (DESIGN.md "Save bar"): what it makes public over its parts ("Publishes the site" over "Ring,
+ * centre, name · for anyone to reuse"), or why it can't yet on the [line], and [saveLabel] "Publish"; [busy] shows progress beside it while
+ * publishing.
  */
 @Composable
 fun AppSaveBar(
@@ -38,6 +42,7 @@ fun AppSaveBar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     inPane: Boolean = false,
+    busy: Boolean = false,
 ) {
     val content: @Composable (Modifier) -> Unit = { padding ->
         Row(padding.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -53,6 +58,7 @@ fun AppSaveBar(
                     )
                 }
             }
+            if (busy) AppProgressIndicator(Modifier.testTag(AppSaveBarTags.PROGRESS), small = true)
             AppButton(onClick = onSave, modifier = Modifier.testTag(AppSaveBarTags.SAVE), enabled = enabled) { Text(saveLabel) }
         }
     }

@@ -620,6 +620,28 @@
             .background(Color(.systemGroupedBackground))
         }
 
+        /// The save bar's publish form on a create form (DESIGN.md "Save bar"): ready, unavailable with its reason, and publishing.
+        static var publishBars: some View {
+            VStack(spacing: 16) {
+                SaveBar(
+                    title: Text(verbatim: "Publishes the site"), line: Text(verbatim: "Ring, centre, name · for anyone to reuse"),
+                    saveLabel: written("Publish")
+                ) {}
+                SaveBar(
+                    title: Text(verbatim: "Publishes the site"), line: Text(verbatim: "Name the site to publish"),
+                    saveLabel: written("Publish"),
+                    enabled: false
+                ) {}
+                SaveBar(
+                    title: Text(verbatim: "Publishes the segment"),
+                    line: Text(verbatim: "Line and name · public whatever this activity's visibility"), saveLabel: written("Publish"),
+                    enabled: false, busy: true
+                ) {}
+            }
+            .padding(.vertical, 16)
+            .background(Color(.systemGroupedBackground))
+        }
+
         /// Notices (DESIGN.md "Notices"): one alone, one with More and an action, numbered rows on their grey discs, and Done beside a
         /// destructive Block, outlined in red.
         static var notices: some View {
@@ -969,6 +991,7 @@
     #Preview("Buttons") { DesignGallery.buttons }
     #Preview("Notices") { DesignGallery.notices }
     #Preview("Save bars") { DesignGallery.saveBars }
+    #Preview("Publish bars") { DesignGallery.publishBars }
     #Preview("GPS status") { DesignGallery.gpsStatus }
     #Preview("Activity form") { DesignGallery.activityForm }
     #Preview("Choice buttons") { DesignGallery.choiceButtons }
