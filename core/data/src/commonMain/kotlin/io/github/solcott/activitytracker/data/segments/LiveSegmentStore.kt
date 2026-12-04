@@ -15,14 +15,12 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.location.DegreeGrid
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LiveTarget
 import io.github.solcott.activitytracker.location.SegmentGeometry
+import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.dataresult.Outcome
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.sync.Mutex
@@ -43,10 +41,11 @@ data class LiveSegment(
 )
 
 /**
- * The live segments near the athlete (record/live-segments): loaded from the AppView by 0.05° tile (about 5.5 km), the tile they're in and
- * each neighbour within [COVER_METERS], for one segment sport group, and kept in Room for the signed-in account. A tile loaded within
- * [REFRESH_AFTER] isn't loaded again, one older than [KEEP_FOR] is deleted, and a failed load keeps what's there. Nothing is loaded or
- * returned while segment matching is off: the setting as read this session, else as last read on this device.
+ * The live segments near the athlete (record/live-segments): loaded from the AppView by 0.05° tile (about 5.5 km, a [DegreeGrid] wrapping
+ * at the antimeridian), the tile they're in and each neighbour within [COVER_METERS], for one segment sport group, and kept in Room for the
+ * signed-in account. A tile loaded within [REFRESH_AFTER] isn't loaded again, one older than [KEEP_FOR] is deleted, and a failed load keeps
+ * what's there. Nothing is loaded or returned while segment matching is off: the setting as read this session, else as last read on this
+ * device.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -91,13 +90,13 @@ class LiveSegmentStore(
     }
 
     private suspend fun load(group: String, tile: Long, now: Long) {
-        val (minLat, minLng) = cornerOf(tile)
+        val corner = TILES.cornerOf(tile)
         val box =
             SearchSegments.Params(
-                minLat = (minLat * E7).roundToInt(),
-                minLng = (minLng * E7).roundToInt(),
-                maxLat = ((minLat + TILE_DEGREES) * E7).roundToInt(),
-                maxLng = ((minLng + TILE_DEGREES) * E7).roundToInt(),
+                minLat = corner.lat.toE7(),
+                minLng = corner.lng.toE7(),
+                maxLat = (corner.lat + TILE_DEGREES).toE7(),
+                maxLng = (corner.lng + TILE_DEGREES).toE7(),
                 sport = group,
             )
         when (val read = segments.areaSegments(box, cap = TILE_CAP, withPaths = false)) {
@@ -159,29 +158,13 @@ class LiveSegmentStore(
         /** The statuses the AppView matches (segments/segment-efforts). */
         private val LIVE_STATUSES = setOf(SegmentStatus.PROPOSED, SegmentStatus.ACTIVE)
 
-        private const val E7 = 1e7
-        private const val METERS_PER_DEGREE = 111_320.0
         private const val TILES_PER_DEGREE = 20
-        private const val LAT_FACTOR = 100_000L
-        private const val DEGREES_PER_HALF_TURN = 180.0
+
+        /** The tiles, which wrap at the antimeridian so a tile past 180° loads the one across it. */
+        private val TILES = DegreeGrid(TILES_PER_DEGREE, wrapsLongitude = true)
 
         /** The tile holding [position] and each neighbour within [COVER_METERS] of it. */
-        fun tilesAround(position: GeoPoint): List<Long> {
-            val dLat = COVER_METERS / METERS_PER_DEGREE
-            val dLng = COVER_METERS / (METERS_PER_DEGREE * cos(position.lat * PI / DEGREES_PER_HALF_TURN).coerceAtLeast(0.01))
-            val lats = (index(position.lat - dLat)..index(position.lat + dLat))
-            val lngs = (index(position.lng - dLng)..index(position.lng + dLng))
-            return lats.flatMap { la -> lngs.map { ln -> la * LAT_FACTOR + ln } }
-        }
-
-        /** The south-west corner of [tile], in degrees. */
-        private fun cornerOf(tile: Long): Pair<Double, Double> {
-            val la = (tile + LAT_FACTOR / 2).floorDiv(LAT_FACTOR)
-            val ln = tile - la * LAT_FACTOR
-            return la.toDouble() / TILES_PER_DEGREE to ln.toDouble() / TILES_PER_DEGREE
-        }
-
-        private fun index(degrees: Double): Long = floor(degrees * TILES_PER_DEGREE).toLong()
+        fun tilesAround(position: GeoPoint): List<Long> = TILES.cellsOf(position, COVER_METERS).toList()
 
         private fun matchingKey(account: Did) = "liveSegments.matching.${account.value}"
 

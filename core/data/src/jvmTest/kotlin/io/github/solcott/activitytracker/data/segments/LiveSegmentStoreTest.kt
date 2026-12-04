@@ -110,6 +110,16 @@ class LiveSegmentStoreTest {
     }
 
     @Test
+    fun nearTheAntimeridianTheTileAcrossIsLoaded() = runTest {
+        matching(true)
+        serve()
+        store().near(GeoPoint(-17.82, 179.995), "ride")
+        assertEquals(2, searches())
+        assertTrue(pds.appViewAsked.any { "minLng=-1800000000" in it && "maxLng=-1799500000" in it }, "the tile east of 180°")
+        assertTrue(pds.appViewAsked.none { "maxLng=1800500000" in it }, "no box runs past 180°")
+    }
+
+    @Test
     fun aTileIsLoadedAgainOnlyAfterADay() = runTest {
         matching(true)
         serve(view("1"))
