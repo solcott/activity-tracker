@@ -5,18 +5,21 @@ import SwiftUI
 /// alike: the layout, and for the two browse pages, which follow Kotlin's `MapBrowseState`, the header, the map, the list's states and the
 /// row marks.
 
-/// How the map pages lay out, as the shared pages do: side by side from 600 points wide, the list column 380 wide; on a phone the map
-/// takes 1.2 shares of the height to the list's 1.
+/// How the map pages lay out, as the shared pages do (DESIGN.md "Map browse"): side by side from a regular width of 840 points, the list
+/// pane 400 wide; on a phone the map takes two fifths of the height under the header.
 enum SegmentBrowseLayout {
-    static let sideBySide: CGFloat = 600
-    static let listWidth: CGFloat = 380
-    static let mapShare: CGFloat = 1.2 / 2.2
+    static let sideBySide: CGFloat = 840
+    static let listWidth: CGFloat = 400
+    static let mapShare: CGFloat = 0.4
 }
 
-/// A map page's layout: on a phone the header, then the map over the list; on a wider window the header over the list in a column beside
-/// the map.
-struct MapBrowseLayout<Header: View, Map: View, ListContent: View>: View {
+/// A map page's layout: on a phone the header, then the map over the heading, the pinned selection and the list; on a wider window the
+/// header, heading, selection and list in a pane beside the map. The selection sits outside the list's scroll, so it stays while the rows
+/// scroll.
+struct MapBrowseLayout<Header: View, Heading: View, Selection: View, Map: View, ListContent: View>: View {
     @ViewBuilder let header: Header
+    @ViewBuilder let heading: Heading
+    @ViewBuilder let selection: Selection
     @ViewBuilder let map: Map
     @ViewBuilder let list: ListContent
     @State private var width: CGFloat = 0
@@ -27,6 +30,8 @@ struct MapBrowseLayout<Header: View, Map: View, ListContent: View>: View {
                 HStack(spacing: 0) {
                     VStack(spacing: 0) {
                         header
+                        heading
+                        selection
                         list
                     }
                     .frame(width: SegmentBrowseLayout.listWidth)
@@ -40,6 +45,8 @@ struct MapBrowseLayout<Header: View, Map: View, ListContent: View>: View {
                     GeometryReader { geometry in
                         VStack(spacing: 0) {
                             map.frame(height: geometry.size.height * SegmentBrowseLayout.mapShare)
+                            heading
+                            selection
                             list
                         }
                     }
@@ -55,10 +62,69 @@ struct MapBrowseLayout<Header: View, Map: View, ListContent: View>: View {
     }
 }
 
-extension MapBrowseLayout where Header == EmptyView {
+extension MapBrowseLayout where Heading == EmptyView, Selection == EmptyView {
+    /// A page with no heading or selection over its list (the Trail page, whose list starts with its own).
+    init(@ViewBuilder header: () -> Header, @ViewBuilder map: () -> Map, @ViewBuilder list: () -> ListContent) {
+        self.init(header: header, heading: { EmptyView() }, selection: { EmptyView() }, map: map, list: list)
+    }
+}
+
+/// A browse list's heading ("In this area · 12", "Results") with the page's filter chips trailing, wrapping under it when they don't fit.
+struct MapBrowseHeading<Chips: View>: View {
+    let heading: (any AppText)?
+    @ViewBuilder let chips: Chips
+
+    var body: some View {
+        FlowRow(spacing: 8, lineSpacing: 6) {
+            if let heading {
+                Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+            }
+            chips
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+}
+
+extension MapBrowseHeading where Chips == EmptyView {
+    init(heading: (any AppText)?) {
+        self.init(heading: heading) { EmptyView() }
+    }
+}
+
+/// A browse page's pinned selection: the card of the selected place, entering and leaving with the strip spring, or nothing.
+struct MapBrowseSelection: View {
+    let selection: BrowseSelection?
+    let clear: () -> Void
+    let open: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let selection {
+                BrowseSelectionCard(selection: selection, clear: clear, open: open)
+                    .padding(16)
+                    .background(
+                        Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .background(Color(uiColor: .systemGroupedBackground))
+        .stripMotion(selection.map { AppStrings.string($0.name) })
+    }
+}
+
+extension MapBrowseLayout where Header == EmptyView, Heading == EmptyView, Selection == EmptyView {
     /// A page with no header over its list (the Trail page, whose list starts with its own).
     init(@ViewBuilder map: () -> Map, @ViewBuilder list: () -> ListContent) {
-        self.init(header: { EmptyView() }, map: map, list: list)
+        self.init(header: { EmptyView() }, heading: { EmptyView() }, selection: { EmptyView() }, map: map, list: list)
     }
 }
 
@@ -248,7 +314,8 @@ extension MapBrowseHeader where Extra == EmptyView {
     }
 }
 
-/// A browse page's map: the lines Kotlin chose on the native map, the viewport and taps sent back to it.
+/// A browse page's map: the lines Kotlin chose on the native map, the viewport and taps sent back to it, with no legend: each row's
+/// swatch carries the level.
 struct MapBrowseMap: View {
     let browse: MapBrowseState
     let memory: SegmentsMapMemory
@@ -288,6 +355,8 @@ struct MapBrowseList<Names: View, Area: View>: View {
                     messageText(shows).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
+            // The browse ground: the pinned card and the card of rows sit on it (DESIGN.md "Map browse").
+            .background(Color(uiColor: .systemGroupedBackground))
             .onChange(of: browse.selected?.value) { _, selected in
                 guard let selected else { return }
                 withAnimation { proxy.scrollTo(selected, anchor: .center) }
@@ -321,14 +390,21 @@ struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
                 if let capped {
                     EmptyMessage(capped).listStatusRow()
                 }
-                ForEach(items, id: id) { item in
-                    row(item)
-                }
-                if items.isEmpty {
+                if !items.isEmpty {
+                    // One card of rows (Card rows), on the browse ground.
+                    Section {
+                        ForEach(items, id: id) { item in
+                            row(item)
+                        }
+                    }
+                } else {
                     EmptyMessage(none).listStatusRow()
                 }
             }
-            .listStyle(.plain)
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            // Close under the heading or the pinned card, as the card sits under the heading.
+            .contentMargins(.top, 4, for: .scrollContent)
         }
     }
 }
@@ -351,7 +427,8 @@ struct MapBrowseNames<Item, Row: View>: View {
         } empty: {
             MapBrowseNoResults(browse: browse, text: noResults)
         }
-        .listStyle(.plain)
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
     }
 }
 

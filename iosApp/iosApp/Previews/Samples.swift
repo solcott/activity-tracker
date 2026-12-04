@@ -202,7 +202,7 @@
             }
         }
         static var combinedPage: ActivityDetailPage { DetailPackage.ActivityDetailSamples.shared.combinedPage }
-        static var routeMap: [String: RouteMapState] { AppPackage.map.RouteMapSamples.shared.all }
+        static var routeMap: [String: RouteMapState] { AppPackage.map.RouteMapSamples.shared.variants }
         static var mediaGallery: [String: MediaGalleryState] {
             AppPackage.media.MediaGallerySamples.shared.all.merging(AppPackage.media.MediaGallerySamples.shared.variants) { $1 }
         }

@@ -22,6 +22,13 @@ struct DiveSiteBrowseView: View {
     var body: some View {
         MapBrowseLayout {
             MapBrowseHeader(browse: state.browse, query: query, searchLabel: DiveSiteBrowseTexts.shared.searchLabel)
+        } heading: {
+            MapBrowseHeading(heading: state.heading)
+        } selection: {
+            MapBrowseSelection(
+                selection: state.selection(units: stats.units),
+                clear: { state.browse.eventSink(state.browse.clearSelectionEvent) },
+                open: { if let open = state.openSelectedEvent { send(open) } })
         } map: {
             MapBrowseMap(browse: state.browse, memory: memory)
         } list: {
@@ -39,7 +46,7 @@ struct DiveSiteBrowseView: View {
             area: state.area, errorKind: .LoadAreaDiveSites, items: state.areaSites, id: \.site.uri.value,
             capped: state.areaCapped ? DiveSiteBrowseTexts.shared.capped : nil, none: DiveSiteBrowseTexts.shared.noneHere, retry: retry
         ) { browsed in
-            row(browsed.site, details: DiveSiteBrowseTexts.shared.details(browsed: browsed, units: stats.units))
+            row(browsed.site, away: DiveSiteBrowseTexts.shared.awayParts(metersAway: browsed.metersAway, units: stats.units))
         }
     }
 
@@ -49,17 +56,20 @@ struct DiveSiteBrowseView: View {
             noResults: DiveSiteBrowseTexts.shared.noResults(state: state), retry: retry,
             loadMore: { send(DiveSiteBrowseEvent.LoadMore.shared) }
         ) { site in
-            row(site, details: DiveSiteBrowseTexts.shared.details(site: site, units: stats.units))
+            row(site, away: nil)
         }
     }
 
-    /// A site: its current name, then its details line. A tap selects it, showing it on the map, and a tap on the selected one opens it
-    /// (Kotlin decides which), as segment browse's rows do; the selected one is marked.
-    private func row(_ site: DiveSiteView, details: any AppText) -> some View {
+    /// A site as a place row: its violet ring, current name and radius, and how far `away` an area site is. A tap selects it, showing
+    /// it on the map and pinning its card, and a tap on the selected one opens it (Kotlin decides which), as segment browse's rows do; the
+    /// selected one is marked.
+    private func row(_ site: DiveSiteView, away: ValueParts?) -> some View {
         let selected = state.isSelected(site: site)
-        return AppItemRow(Text(verbatim: site.currentName), lines: [Text(details)], opens: { send(state.tapRowEvent(site: site)) }) {
-            EmptyView()
-        }
+        return PlaceRow(
+            mark: .site, name: Text(verbatim: site.currentName),
+            line: Text(DiveSiteBrowseTexts.shared.line(site: site, units: stats.units)),
+            value: away, opens: { send(state.tapRowEvent(site: site)) }
+        )
         .mapBrowseRow(selected: selected)
     }
 

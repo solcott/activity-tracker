@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The athlete's starred segments, newest star first (segments/segment-favorites), drawn from the states `StarredSegmentsPresenter`
-/// publishes, a page at a time: each segment with its name and its length and type, opening it, and a filled star that unstars it; a
+/// publishes, a page at a time: each segment as a place row (its swatch, name, what it is and its length), opening it, and a filled star
+/// that unstars it; a
 /// star whose segment is gone, which opens nothing and can still be unstarred. What a row says, when a star opens or unstars, and the
 /// notice that the session must sign in again are Kotlin's (`StarredSegmentsTexts`, `StarredSegmentsState`), shared with the Compose
 /// page. It is pushed over the athlete's own profile.
@@ -45,20 +46,17 @@ struct StarredSegmentsView: View {
         }
         .disabled(state.isRemoving(starred: starred))
         if let segment = starred.segment, state.canOpen(starred: starred) {
-            AppItemRow(
-                Text(verbatim: segment.currentName),
-                lines: [Text(StarredSegmentsTexts.shared.summary(segment: segment, units: stats.units))],
+            PlaceRow(
+                mark: .rating(StarredSegmentsTexts.shared.rating(segment: segment)), name: Text(verbatim: segment.currentName),
+                line: Text(StarredSegmentsTexts.shared.line(segment: segment)),
+                value: StarredSegmentsTexts.shared.lengthParts(segment: segment, units: stats.units),
                 opens: { send(StarredSegmentsEvent.Open(uri: starred.uri)) }
             ) {
-                EmptyView()
-            } trailing: {
                 unstar
             }
         } else {
-            // A segment that's gone opens nothing, and its star still unstars it.
-            AppItemRow(Text(.starredSegmentUnavailable).foregroundStyle(.secondary)) {
-                EmptyView()
-            } trailing: {
+            // A segment that's gone opens nothing, has no mark or length, and its star still unstars it.
+            PlaceRow(mark: .none, name: Text(.starredSegmentUnavailable).foregroundStyle(.secondary), line: nil, value: nil, opens: nil) {
                 unstar
             }
         }

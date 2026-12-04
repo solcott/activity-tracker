@@ -8,15 +8,19 @@ import SwiftUI
 /// A menu holding an inline picker, as `AppPickerRow`'s, so the menu checks the chosen option itself.
 struct AppMenuChip<Value: Hashable>: View {
     private let name: String?
+    private let shown: String?
     private let filled: Bool
     private let selection: Binding<Value>
     private let options: [Value]
     private let optionLabel: (Value) -> String
 
+    /// `shown`, when given, is what the chip says in place of the chosen option (a filter's name at its first choice, "Sport").
     init(
-        _ name: String?, filled: Bool, selection: Binding<Value>, options: [Value], optionLabel: @escaping (Value) -> String
+        _ name: String?, shown: String? = nil, filled: Bool, selection: Binding<Value>, options: [Value],
+        optionLabel: @escaping (Value) -> String
     ) {
         self.name = name
+        self.shown = shown
         self.filled = filled
         self.selection = selection
         self.options = options
@@ -24,7 +28,8 @@ struct AppMenuChip<Value: Hashable>: View {
     }
 
     var body: some View {
-        let shown = optionLabel(selection.wrappedValue)
+        let chosen = optionLabel(selection.wrappedValue)
+        let shown = self.shown ?? chosen
         Menu {
             Picker(selection: selection) {
                 ForEach(options, id: \.self) { option in
@@ -39,7 +44,7 @@ struct AppMenuChip<Value: Hashable>: View {
         }
         .chipStyle(filled: filled)
         .accessibilityLabel(Text(verbatim: name ?? shown))
-        .accessibilityValue(Text(verbatim: name == nil ? "" : shown))
+        .accessibilityValue(Text(verbatim: name == nil ? "" : chosen))
     }
 }
 

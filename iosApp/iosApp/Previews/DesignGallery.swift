@@ -293,6 +293,41 @@
             }
         }
 
+        /// Places as every list of them shows them (DESIGN.md "Place row"): browse's area rows with their swatch and distance, a dive site
+        /// with its ring, and a starred segment with its length and star.
+        static var placeRows: some View {
+            List {
+                Section {
+                    if let browse = Samples.segmentBrowse["loaded"] {
+                        ForEach(browse.areaRows.prefix(3), id: \.row.key.value) { run in
+                            PlaceRow(
+                                mark: .rating(run.row.rating), name: Text(SegmentBrowseTexts.shared.name(row: run.row)),
+                                line: Text(SegmentBrowseTexts.shared.line(run: run, units: UnitSystem.Metric)),
+                                value: SegmentBrowseTexts.shared.awayParts(metersAway: run.metersAway, units: UnitSystem.Metric), opens: {})
+                        }
+                    }
+                    if let sites = Samples.diveSiteBrowse["loaded"], let site = sites.areaSites.first {
+                        PlaceRow(
+                            mark: .site, name: Text(verbatim: site.site.currentName),
+                            line: Text(DiveSiteBrowseTexts.shared.line(site: site.site, units: UnitSystem.Metric)),
+                            value: DiveSiteBrowseTexts.shared.awayParts(metersAway: site.metersAway, units: UnitSystem.Metric), opens: {})
+                    }
+                }
+            }
+        }
+
+        /// A map browse selection's pinned card (DESIGN.md "Map browse"): a trail's, with Length, Segments and Away, and a dive site's.
+        static var selectionCards: some View {
+            List {
+                if let trail = Samples.segmentBrowse["selectedTrail"]?.selection(units: UnitSystem.Metric) {
+                    Section { BrowseSelectionCard(selection: trail, clear: {}, open: {}) }
+                }
+                if let site = Samples.diveSiteBrowse["selected"]?.selection(units: UnitSystem.Metric) {
+                    Section { BrowseSelectionCard(selection: site, clear: {}, open: {}) }
+                }
+            }
+        }
+
         /// People as every list of them shows them (DESIGN.md "Person row"): a mutual and a follower with their badges, sports and latest
         /// activity, someone followed, a request waiting for approval, and someone with nothing to show, with a list's own action.
         static var personRows: some View {
@@ -504,7 +539,8 @@
             .background(Color(.systemGroupedBackground))
         }
 
-        /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of browse's sample map, every level.
+        /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of a sample map, every level (the
+        /// Trail page's; browse's map has none).
         static var ratings: some View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 16) {
@@ -950,6 +986,8 @@
     #Preview("Images") { DesignGallery.images }
     #Preview("Item rows") { DesignGallery.itemRows }
     #Preview("Gear item rows") { DesignGallery.gearItemRows }
+    #Preview("Place rows") { DesignGallery.placeRows }
+    #Preview("Selection cards") { DesignGallery.selectionCards }
     #Preview("Person rows") { DesignGallery.personRows }
     #Preview("Filter menus") { DesignGallery.menuChips }
     #Preview("Chip pieces") { DesignGallery.chipPieces }

@@ -1,0 +1,60 @@
+import SwiftUI
+
+/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring, or nothing.
+enum PlaceMark {
+    case rating(TrailRating?)
+    case site
+    case none
+
+    /// The mark a Kotlin selection names: its site ring, or its line's rating.
+    init(_ selection: BrowseSelection) {
+        self = selection.isSite ? .site : .rating(selection.rating)
+    }
+
+    @ViewBuilder var view: some View {
+        switch self {
+        case .rating(let rating): RatingSwatch(rating: rating)
+        // As wide as a swatch, so a dive site's name lines up with a trail's.
+        case .site: Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(width: 12, height: 12).frame(width: 20)
+        case .none: EmptyView()
+        }
+    }
+}
+
+/// A place in a list (DESIGN.md "Place row", the shared `PlaceRow`'s counterpart): its mark, its name, the muted line of what it is, how
+/// far away it is or its length as a figure at the end of the name's first line (value over unit), then any trailing control (a starred
+/// segment's star). It goes in the system's `List`, whose cells fill their section. `opens` is the tap on the row.
+struct PlaceRow<Control: View>: View {
+    private let mark: PlaceMark
+    private let name: Text
+    private let line: Text?
+    private let value: ValueParts?
+    private let opens: (() -> Void)?
+    private let control: Control
+
+    init(
+        mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, opens: (() -> Void)?, @ViewBuilder control: () -> Control
+    ) {
+        self.mark = mark
+        self.name = name
+        self.line = line
+        self.value = value
+        self.opens = opens
+        self.control = control()
+    }
+
+    var body: some View {
+        AppItemRow(name, lines: line.map { [$0] } ?? [], opens: opens) {
+            mark.view
+        } trailing: {
+            control
+        }
+        .figure(value.map { AppItemFigure(value: Text($0.value), caption: Text($0.unit)) })
+    }
+}
+
+extension PlaceRow where Control == EmptyView {
+    init(mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, opens: (() -> Void)?) {
+        self.init(mark: mark, name: name, line: line, value: value, opens: opens) { EmptyView() }
+    }
+}

@@ -1,14 +1,12 @@
 import SwiftUI
 
 /// A segment's enlarged map (segments/segment-map-viewer), drawn from the states `SegmentMapPresenter` publishes: the segment's line on the
-/// native route map filling the page, panned and zoomed north-up with Recenter, titled with the segment's name, and its data credit over
-/// the map's top-leading corner, with the line framed below it. What the credit says is Kotlin's (`SegmentCreditTexts`), shared with the
-/// Compose page and the segment page.
+/// native route map, panned and zoomed north-up with Recenter, titled with the segment's name, over a card of its first three figures and
+/// then its data credit, so nothing lies over the line. What the figures and credit say is Kotlin's (`SegmentPageTexts`,
+/// `SegmentCreditTexts`), shared with the Compose page and the segment page.
 struct SegmentMapView: View {
     let state: SegmentMapState
-
-    /// The credit's height, so the line is framed below it rather than under it.
-    @State private var creditHeight: CGFloat = 0
+    @Environment(\.stats) private var stats
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadSegment, retry: retry) {
@@ -21,28 +19,34 @@ struct SegmentMapView: View {
     }
 
     private func loaded(_ content: SegmentMapContent) -> some View {
-        ZStack(alignment: .topLeading) {
-            if let map = content.routeMap {
-                RouteMapView(
-                    map: map, height: nil, interactive: true,
-                    overlayTop: content.credit == nil ? 0 : creditHeight + SegmentMapLayout.margin)
-            }
-            VStack(spacing: 8) {
-                if let credit = content.credit {
-                    CreditBox(credit: credit)
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            creditHeight = $0
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        let figures = state.figures(units: stats.units)
+        return VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                if let map = content.routeMap {
+                    RouteMapView(map: map, height: nil, interactive: true)
                 }
-                RefreshStatusView(state: state.content, errorKind: .LoadSegment, retry: retry)
+                RefreshStatusView(state: state.content, errorKind: .LoadSegment, retry: retry).padding(SegmentMapLayout.margin)
             }
-            .padding(SegmentMapLayout.margin)
+            if !figures.isEmpty || content.credit != nil {
+                EnlargedMapCard {
+                    if !figures.isEmpty {
+                        EqualColumns(columns: EnlargedMapCard<EmptyView>.columns, spacing: 12) {
+                            ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
+                                    if let detail = figure.detail {
+                                        Text(detail).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let credit = content.credit {
+                        VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }
+                    }
+                }
+            }
         }
-        // The map runs under the home indicator and the tab bar, as a full-screen map does.
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func retry() {
@@ -50,26 +54,28 @@ struct SegmentMapView: View {
     }
 }
 
-/// Where the enlarged map keeps its credit: in from the map's corner, narrow enough to leave Recenter clear on a phone.
-enum SegmentMapLayout {
-    static let margin: CGFloat = 8
-    static let creditWidth: CGFloat = 260
-}
-
-/// A segment's data credit on a box that reads over any tiles: OpenStreetMap's linking to its copyright page, then the licence.
-struct CreditBox: View {
-    let credit: SegmentCredit
+/// The card under an enlarged map (DESIGN.md "Map browse"): its figures in thirds as `StatBlock`s, then anything after them (a segment's
+/// credit), on the grouped background's raised card.
+struct EnlargedMapCard<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            CreditLines(credit: credit, compact: true)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .frame(maxWidth: SegmentMapLayout.creditWidth, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 12) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(16)
+            // The grouped ground under the map, so the card reads as one.
+            .background(Color(uiColor: .systemGroupedBackground))
     }
+
+    /// The figures' thirds, kept even when a segment lacks one.
+    static var columns: Int { 3 }
+}
+
+/// How far from the map's edges the enlarged map keeps its refresh status.
+enum SegmentMapLayout {
+    static let margin: CGFloat = 8
 }
 
 #if DEBUG
