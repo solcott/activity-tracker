@@ -147,7 +147,11 @@ The AppView SHALL serve attendee lists, RSVP answers and "who went" only to a cl
 - **THEN** that athlete is in neither the attendee list nor the Going count they see
 
 ### Requirement: The Events tab lists upcoming events, then past ones
-The Events tab SHALL list upcoming events by start time, then past events from the last 90 days, most recent first, paged. Each row SHALL show a date block, the name, the time and meeting place, the Going count, the member's own answer, and a Cancelled, Time changed or Full badge when one applies. Times SHALL be shown in the event's time zone, with the viewer's own time added when their zone differs.
+The Events tab SHALL list upcoming events by start time, showing a weekly series once at its next uncancelled date with a way to its other dates, then past events from the last 90 days, most recent first, paged. Each row SHALL show a date block, the name, the time and meeting place, the Going count, the member's own answer, and a Cancelled, Time changed or Full badge when one applies. Times SHALL be shown in the event's time zone, with the viewer's own time added when their zone differs.
+
+#### Scenario: Weekly series
+- **WHEN** a club has a Tuesday ride repeating for 8 weeks
+- **THEN** Upcoming shows it once at its next Tuesday, saying "Every Tuesday" and "7 more dates", which lists the other dates
 
 #### Scenario: Empty
 - **WHEN** a member opens Events for a club with no upcoming events

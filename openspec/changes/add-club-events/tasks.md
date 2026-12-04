@@ -20,7 +20,7 @@
   - `rsvpDetails` holds `paceGroup`.
   
   Mirror them, and verify with round-trip tests.
-- [ ] 1.3 Add `club/getEvents.json` (club, `when`: upcoming or past, cursor, limit), `club/getEvent.json` (uri), `club/getEventActivities.json` (uri, cursor), `club/getUpcomingEvents.json` (limit, at most 3, each event with its club), `club/getCalendarFeed.json` and `club/resetCalendarFeed.json`.
+- [ ] 1.3 Add `club/getEvents.json` (club, `when`: upcoming or past, optional `series`, cursor, limit; `#eventView` gains `moreDates`), `club/getEvent.json` (uri), `club/getEventActivities.json` (uri, cursor), `club/getUpcomingEvents.json` (limit, at most 3, each event with its club), `club/getCalendarFeed.json` and `club/resetCalendarFeed.json`.
   - `club/defs.json` gains `#eventView`:
     - the event's fields and details
     - status, Going count, the viewer's RSVP and pace group
@@ -68,8 +68,9 @@
   - past from the last 90 days, newest first
   - a keyset cursor
   - the Going count per viewer, with blocks applied and the cap honoured
+  - upcoming returns each series once at its next uncancelled date, with `moreDates`; `series` lists one series' dates, cancelled included; past doesn't group
   
-  Verify with tests for ordering, paging without repeats, a cancelled event staying in place, and the count with a blocked attendee.
+  Verify with tests for ordering, paging without repeats, a cancelled event staying in place, the count with a blocked attendee, a series shown once with its next date moving on when that one is cancelled, and a series' own dates list.
 - [ ] 3.2a Add `club.getUpcomingEvents`. It returns the next upcoming events that aren't cancelled, across the clubs where the viewer is a confirmed member and the club is `FULL`, soonest first, each with its club and the viewer's own answer. Verify with tests for:
   - two clubs interleaved by start
   - a cancelled event left out
@@ -127,6 +128,7 @@ The UI follows the brief in design.md's UI section.
   `ClubEventTexts` in `-api` holds the date block, the time with the viewer's own time, the badges (Cancelled, Time changed, Full), the answer badge, the waitlist place, and the empty and off lines. Verify with presenter tests for the tabs offered to a member, to a Public club's non-member and to a members-only club's non-member, for "Turn on" only for owners and admins, for the scope-missing prompt, and for the series top-up running only for organisers.
 - [ ] 5.2 Compose `ClubEventsUi`:
   - event rows with a date block, the name, the time and place, the Going `AppStat`, and the Cancelled and Time changed neutral badges
+  - series grouping: a series once at its next date with "Every Tuesday · 7 more dates", opening its dates list
   - New event for organisers, "No upcoming events", the members' off state, and the admins' "Turn on events"
   
   Add samples in `:app-fixtures`, a UI test, a `ContentLoadingConformanceTest` entry and screenshots. Verify `:feature-club-ui:jvmTest` and the screenshot suite pass after updating references, and look at them.

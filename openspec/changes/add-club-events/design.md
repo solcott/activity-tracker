@@ -114,11 +114,12 @@
   - `CLUB_SCOPE` gains creating `space.clubEvents` and writing `calendar.event` and `club.eventDetails` there.
   - The user `space:` scope gains `space.clubEvents` with `calendar.rsvp` and `club.rsvpDetails`.
   - Moderators act as the club only for events, through the group session their role signs in to. The host maps the moderator's grant.
+- **Series in the list.** `club.getEvents` with `when: upcoming` returns each series once, at its next date that isn't cancelled, with `moreDates` (its other upcoming dates). `club.getEvents` with a `series` id returns that series' upcoming dates, cancelled ones included. Grouping in the query keeps paging honest: a page never splits a series. `when: past` doesn't group.
 - **Coming up.** `club.getUpcomingEvents` (cursorless, limit 3) returns the next upcoming, uncancelled events across the viewer's clubs where they are a confirmed member, each with its club and the viewer's own answer. It answers with the same admission as `getEvents`, so the AppView serves nothing new.
 
 ## UI
 
-Shaped with Impeccable on 2026-12-04 and confirmed by the user. It stays inside the Trailhead Board (DESIGN.md) and the Clubs surface brief.
+Shaped with Impeccable on 2026-12-04 and confirmed by the user. The layout was chosen the same day from three phone sketches (seed:3f1eae6ef4864006): the user picked the Ride notice board over the Meeting-point map and Weekly rides first, taking series grouping from the latter and keeping the map for the event page. It stays inside the Trailhead Board (DESIGN.md) and the Clubs surface brief.
 
 ### Job and audience
 - **Mode:** Operate.
@@ -164,6 +165,12 @@ A list view: the header folds and the row pins.
   - Under the title, the badges Cancelled (the name dims to ink muted), Time changed and Full.
   
   The card opens the event page and holds no action of its own.
+- **Series grouping.** A weekly series shows in Upcoming once, at its next date that isn't cancelled, so a club's Tuesday ride never fills the list eight times.
+  - Its card adds a line under the place: a repeat icon, "Every Tuesday", and a text link "7 more dates".
+  - The link opens the series' dates as a list of compact rows: date, time, Going count and the member's answer. Each row opens that date's event page.
+  - A cancelled date of a series stays in that list with its badge.
+  - One-off events list as ordinary cards between the series by date.
+  - Past ungroups: each date that has passed is its own card.
 - A "Past" heading follows with the same cards, paged, with muted date blocks.
 - **States:**
   - loading and failed
@@ -172,7 +179,11 @@ A list view: the header folds and the row pins.
   - the admins' "Turn on events", and its sign-in-as-the-club note
 
 ### Event page (`ClubEventScreen`)
-- **Header:** the club header's mosaic form. The route or meeting-point map is the big tile, beside the club cover. With no map, it's a plain title card.
+- **Header:** the club header's mosaic form. The map is the big tile, beside the club cover:
+  - the meeting point as an ink pin labelled "Meet here"
+  - the route segment or path in the chart violet when there is one
+  
+  The map leads the page, since this is where the meeting point matters. With no map, it's a plain title card.
 - **Title block:**
   - the name in headline
   - a large date line ("Sat, Dec 6 · 6:30 – 8:30 AM MST"), with the viewer's own time muted under it
