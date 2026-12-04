@@ -229,6 +229,50 @@ class ClubViewsTest : ClubFixture() {
     }
 
     @Test
+    fun aClubInABlockWithTheViewerServesThemNoMembersFeedOrStats() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol, CLUB).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersPublic = true,
+            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member")),
+        )
+        val queries =
+            listOf(
+                Nsid.CLUB_GET_MEMBERS to "club=$CLUB",
+                Nsid.CLUB_GET_CLUB_FEED to "club=$CLUB",
+                Nsid.CLUB_GET_CLUB_STATS to "club=$CLUB",
+                Nsid.CLUB_GET_CLUB_LEADERBOARD to "club=$CLUB&sport=ride",
+            )
+        suspend fun statuses(viewer: String) = queries.map { (nsid, query) -> client.query(nsid, query, viewer).status }
+        assertEquals(List(queries.size) { HttpStatusCode.OK }, statuses(bob))
+        assertEquals(List(queries.size) { HttpStatusCode.OK }, statuses(carol))
+
+        // Bob blocks an owner; the club's own account blocks Carol. Each is answered as if the club didn't exist, as getClub does.
+        commit(
+            bob,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb1",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$alice","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+        commit(
+            CLUB,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb2",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$carol","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+        for (viewer in listOf(bob, carol)) {
+            assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB, "club=$CLUB", viewer).status)
+            for ((nsid, query) in queries) {
+                val response = client.query(nsid, query, viewer)
+                assertEquals(HttpStatusCode.BadRequest, response.status, "$nsid for $viewer")
+                assertTrue("ClubNotFound" in response.bodyAsText(), "$nsid for $viewer")
+            }
+        }
+    }
+
+    @Test
     fun aClubWithNoProfileStillShowsAndRanksAfterHomedClubs() = testApplication {
         application { appView(config, db, verifier) }
         club(CLUB, "Lone Peak Riders", withProfile = false, memberships = mapOf(alice to listOf("owner", "member")))
@@ -379,6 +423,9 @@ class ClubViewsTest : ClubFixture() {
         profile(alice)
         ridersClub(membersSynced = false)
         assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", alice).status)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_STATS, "club=$CLUB", alice).status)
+        // Its last synced members are still listed until they're dropped (clubs/club-records).
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", alice).status)
     }
 
     @Test
