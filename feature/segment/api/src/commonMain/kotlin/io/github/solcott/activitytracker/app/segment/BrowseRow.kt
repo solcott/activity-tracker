@@ -56,6 +56,14 @@ sealed interface BrowseRow {
         /** Whether it's a road rather than a trail. */
         val road: Boolean
             get() = path.kind == PathKind.ROAD
+
+        /** The sport groups the row names: with one chosen, that one; else the whole path's, as served. */
+        internal val shownSports: List<String>
+            get() = sport?.let(::listOf) ?: path.sports
+
+        /** How many segment groups the row counts: with a sport chosen, the ones the list knows of there; else the path's, as served. */
+        internal val shownGroupCount: Int
+            get() = if (sport != null && groups.isNotEmpty()) groups.size else path.groupCount
     }
 
     /** A segment group on no path (segments/segment-groups), drawn and opened as its shown segment. */

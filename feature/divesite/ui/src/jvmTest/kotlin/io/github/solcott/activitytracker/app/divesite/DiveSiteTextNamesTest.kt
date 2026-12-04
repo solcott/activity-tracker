@@ -130,13 +130,7 @@ class DiveSiteTextNamesTest {
     fun everyNameBrowseChoosesHasItsString() {
         val browse = DiveSiteBrowseSamples
         val texts =
-            UnitSystem.entries.flatMap { units ->
-                listOf(
-                    DiveSiteBrowseTexts.details(browse.sites.first(), units),
-                    DiveSiteBrowseTexts.details(browse.sites.first().site, units),
-                )
-            } +
-                BrowseList.entries.mapNotNull(DiveSiteBrowseTexts::message) +
+            BrowseList.entries.mapNotNull(DiveSiteBrowseTexts::message) +
                 NameScope.entries.map(MapBrowseTexts::scope) +
                 listOf(
                     DiveSiteBrowseTexts.searchLabel,

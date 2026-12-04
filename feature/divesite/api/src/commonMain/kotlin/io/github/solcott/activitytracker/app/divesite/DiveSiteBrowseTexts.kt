@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import kotlinx.collections.immutable.toImmutableList
@@ -14,17 +13,6 @@ import kotlinx.collections.immutable.toImmutableList
 /** What dive site browse says (dive-sites/site-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
 object DiveSiteBrowseTexts {
     val searchLabel: AppText = AppText.named("dive_site_browse_search_label")
-
-    /** A name result's line under its name: its radius ("Within 150 m of its centre"). */
-    fun details(site: DiveSiteView, units: UnitSystem): AppText = DiveSiteTexts.radius(site, units)
-
-    /** An area site's line under its name: its radius and how far its centre is from the map's centre. */
-    fun details(browsed: BrowsedSite, units: UnitSystem): AppText =
-        AppText.named(
-            "segment_browse_details",
-            DiveSiteTexts.radius(browsed.site, units),
-            AppText.named("segment_browse_away", StatText.distance(browsed.metersAway.toDouble(), units)),
-        )
 
     /** What the list says in place of sites or results ([BrowseList.Names] and [BrowseList.Area] show those); null for those two. */
     fun message(list: BrowseList): AppText? =

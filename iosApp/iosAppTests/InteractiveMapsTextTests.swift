@@ -81,13 +81,10 @@ struct InteractiveMapsTextTests {
         #expect(AppStrings.string(PathTexts.shared.allSections(allExpanded: collapsed.allSectionsExpanded)) == "Expand all")
     }
 
-    @Test func siteBrowseListsTheSamplesSitesWithTheirDetails() throws {
+    @Test func siteBrowseListsTheSamplesSites() throws {
         let state = try #require(Samples.diveSiteBrowse["loaded"])
         #expect(state.browse.listShows() == .Area)
         #expect(state.areaSites.count == 3)
-        let details = AppStrings.string(DiveSiteBrowseTexts.shared.details(browsed: state.areaSites[0], units: .Metric))
-        #expect(details.hasSuffix("away"))
-        #expect(details.contains(" · "))
     }
 
     @Test func aTapOnTheSiteMapSelectsThroughKotlin() throws {

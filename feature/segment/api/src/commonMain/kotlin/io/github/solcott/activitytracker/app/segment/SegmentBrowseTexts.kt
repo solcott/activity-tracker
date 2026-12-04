@@ -92,8 +92,7 @@ object SegmentBrowseTexts {
      * the same one way, else the others plain and then each one-way wording after its sport groups ("Run, Hike · Ride uphill only"); just
      * the sports when none does.
      */
-    fun pathSports(path: PathView, sports: List<String>): AppText? =
-        pathSportParts(path, sports).reduceOrNull { line, next -> AppText.named("segment_browse_details", line, next) }
+    fun pathSports(path: PathView, sports: List<String>): AppText? = pathSportParts(path, sports).let(AppText::dotted)
 
     /** What a path is: "Trail" or "Road". */
     fun kind(path: BrowseRow.Path): AppText = AppText.named(if (path.road) "path_kind_road" else "path_kind_trail")
@@ -160,11 +159,10 @@ object SegmentBrowseTexts {
         val (line, length, count, open) =
             when (row) {
                 is BrowseRow.Path -> {
-                    val sports = row.sport?.let(::listOf) ?: row.path.sports
-                    val count = if (row.sport != null && row.groups.isNotEmpty()) row.groups.size else row.path.groupCount
-                    val parts = listOf(kind(row)) + pathSportParts(row.path, sports)
+                    val count = row.shownGroupCount
+                    val parts = listOf(kind(row)) + pathSportParts(row.path, row.shownSports)
                     SelectionParts(
-                        parts.reduce { a, b -> AppText.named("segment_browse_details", a, b) },
+                        checkNotNull(AppText.dotted(parts)),
                         row.path.lengthMeters.toDouble(),
                         count,
                         if (row.road) "map_browse_open_road" else "map_browse_open_trail",
@@ -179,7 +177,7 @@ object SegmentBrowseTexts {
                         if (group.ways.isEmpty()) listOfNotNull(types, BOTH_WAYS.takeIf { group.bothWays })
                         else sportsAndWays(group.ways, plainFirst = false) { types }
                     SelectionParts(
-                        parts.reduce { a, b -> AppText.named("segment_browse_details", a, b) },
+                        checkNotNull(AppText.dotted(parts)),
                         group.shown.distanceMeters.toDouble(),
                         group.members.size,
                         "map_browse_open_segment",
@@ -213,16 +211,14 @@ private fun joined(row: BrowseRow, metersAway: Int?, units: UnitSystem): AppText
         is BrowseRow.Group -> joined(row.group, metersAway, units)
         is BrowseRow.Path -> {
             // With one sport group chosen, the row says what that group holds where the list knows it; else the whole path's, as served.
-            val sports = row.sport?.let(::listOf) ?: row.path.sports
-            val count = if (row.sport != null && row.groups.isNotEmpty()) row.groups.size else row.path.groupCount
             val parts =
                 listOf(SegmentBrowseTexts.kind(row), StatText.distance(row.path.lengthMeters.toDouble(), units)) +
-                    pathSportParts(row.path, sports) +
+                    pathSportParts(row.path, row.shownSports) +
                     listOfNotNull(
-                        AppText.count("path_segment_count", count),
+                        AppText.count("path_segment_count", row.shownGroupCount),
                         metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) },
                     )
-            parts.reduce { line, next -> AppText.named("segment_browse_details", line, next) }
+            checkNotNull(AppText.dotted(parts))
         }
     }
 
@@ -268,7 +264,7 @@ private fun sportsAndWays(ways: List<SportWay>, plainFirst: Boolean, types: () -
             else -> sports
         }
     }
-    return listOf(parts.reduce { line, next -> AppText.named("segment_browse_details", line, next) })
+    return listOf(checkNotNull(AppText.dotted(parts)))
 }
 
 private fun joined(group: SegmentGroupRow, metersAway: Int?, units: UnitSystem): AppText {
@@ -299,5 +295,5 @@ private fun joined(length: AppText, types: AppText?, bothWays: AppText?, metersA
             bothWays,
             metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) },
         )
-    return parts.reduce { line, next -> AppText.named("segment_browse_details", line, next) }
+    return checkNotNull(AppText.dotted(parts))
 }
