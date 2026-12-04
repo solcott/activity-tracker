@@ -22,11 +22,15 @@ The AppView SHALL store an account's handle only when the handle its DID documen
 - **THEN** the AppView stores `handle.invalid`
 
 ### Requirement: When handles are checked
-The AppView SHALL verify an account's handle the first time it indexes anything from that account, whenever a Jetstream `#identity` event names that account, and again in the background once the account's last check is more than 24 hours old.
+The AppView SHALL verify an account's handle soon after the first time it indexes anything from that account, whenever a Jetstream `#identity` event names that account, and again in the background once the account's last check is more than 24 hours old.
 
 #### Scenario: First record from an account
 - **WHEN** the AppView indexes the first record from a DID it has never seen
-- **THEN** it verifies that DID's claimed handle before storing the account
+- **THEN** it stores the account as `handle.invalid` at once, without waiting for any lookup, makes its check due ahead of the rest of what's due, and shows the handle once the background check verifies it
+
+#### Scenario: Burst of new accounts
+- **WHEN** records from many accounts the AppView has never seen arrive together
+- **THEN** indexing goes on without waiting for any lookup, and their checks run in the background one after another, paced
 
 #### Scenario: Identity event
 - **WHEN** a Jetstream `#identity` event arrives for a known account, with or without a handle
@@ -49,7 +53,7 @@ When a handle check can't reach the DID document or every handle lookup fails to
 
 #### Scenario: Lookup down for a new account
 - **WHEN** the first check for a new account can't reach any handle lookup
-- **THEN** the account is stored as `handle.invalid` and re-checked later, and shows its handle once a check succeeds
+- **THEN** the account stays `handle.invalid` and is re-checked later, and shows its handle once a check succeeds
 
 ### Requirement: Lookups by handle match only verified handles
 Every AppView query that takes an actor as a handle SHALL find an account only under a handle it verified. A query for `handle.invalid` SHALL find no one.
