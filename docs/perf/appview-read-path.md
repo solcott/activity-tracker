@@ -2,7 +2,7 @@
 
 Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
 with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
-This report proposes fixes and changes no production code; each fix is to be reviewed and landed separately.
+It proposed fixes to be landed separately; problems 1, 4 and 5 have since been fixed (see "After fixes 1, 4 and 5").
 
 ## Summary
 
@@ -18,6 +18,29 @@ This report proposes fixes and changes no production code; each fix is to be rev
   problem 4). An index on `activities(started_at, uri)` takes the club feed from 887 to 34 ms (problem 5).
 - **What holds up.** `checkAccess`, follower lists, likes, profiles, segment search and comment threads stay well under 100 ms at this
   scale with JIT off.
+
+## After fixes 1, 4 and 5
+
+Problems 1, 4 and 5 are fixed: the AppView's pool turns JIT off on each PostgreSQL connection (`DatabaseFactory.dataSource`, which the
+harness now opens too), like and comment counts and lists also limit the subject side to the page's URIs, and `V90` adds
+`activities_started_idx`. Rerun on 2026-12-03 against one seed, without and then with the like and comment change (p50 ms; "before" is
+the earlier JIT-off run on its own seed):
+
+| Read | Viewer | Before | Fixes 1 and 5 | Fixes 1, 4 and 5 |
+|---|---|---:|---:|---:|
+| getTimeline p1 | average | 299 | 273 | 226 |
+| getTimeline p1 | follower of popular | 243 | 190 | 129 |
+| getTimeline p11 | average | 240 | 197 | 144 |
+| getAuthorActivities popular | stranger | 185 | 167 | 95 |
+| getAuthorActivities popular | logged out | 362 | 325 | 88 |
+| getAuthorActivities followed | average | 188 | 175 | 97 |
+| getClubFeed | member | 675 | 59 | 61 |
+| getActivity public | stranger | 22 | 16 | 17 |
+| getLikes (219) | stranger | 9 | 7 | 7 |
+
+Fix 4 changed no plan where a page held one subject (`getActivity`, `getLikes`, `getComments` stay within noise). The first run after a
+fresh seed read 3 to 10 times slower on several small reads while the laptop was busy, and isn't counted. Problems 2, 3 and 6 are still
+open: leaderboards take 0.6 to 4.5 s, and signed-in Mayors still flips between about 1 s and 11 s from call to call.
 
 ## How to rerun it
 
