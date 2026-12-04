@@ -10,7 +10,7 @@ Defines a club's stats: which members' activities count toward its totals and le
 A club's stats SHALL count an activity only when all of the following hold:
 - it belongs to a confirmed member of the club who is listed in its stats
 - its visibility is Public, Followers or Mutuals
-- it is not a second recording of another activity
+- it is not a second recording of another activity that is still indexed at the same visibility (as feeds show it)
 - neither it nor its account is taken down
 - its average speed is within its sport's cap, where the sport has one
 

@@ -11,7 +11,9 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import java.time.LocalDate
+import org.jetbrains.exposed.v1.core.NotExists
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -45,16 +47,33 @@ internal const val STAT_SPORT_REQUIRED = "countsInStats admits only rows with a 
 private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a start day"
 
 /**
- * The current [Activities] row counts in club stats, apart from takedowns: a Public, Followers or Mutuals primary activity (not a second
- * recording, not a valid member of a combined one) with a club sport and a local date, and an average speed within its sport's cap.
+ * The current [Activities] row counts in club stats, apart from takedowns: a Public, Followers or Mutuals activity the feeds show on its
+ * own (not a second recording of one still indexed, not a valid member of a combined one) with a club sport and a local date, and an
+ * average speed within its sport's cap.
  */
 internal fun countsInStats(): Op<Boolean> =
     (Activities.visibility inList STAT_TIERS) and
-        Activities.recordingOf.isNull() and
+        notRecording() and
         Activities.statSport.isNotNull() and
         Activities.startedOn.isNotNull() and
         not(isMember()) and
         plausibleSpeed()
+
+/**
+ * Not a recording of another activity that's indexed, isn't itself a recording and has the same visibility: the rule feeds show one by
+ * (`shownInFeeds`), so a recording whose activity is gone counts in its place.
+ */
+private fun notRecording(): Op<Boolean> {
+    val recorded = Activities.alias("recorded")
+    return Activities.recordingOf.isNull() or
+        NotExists(
+            recorded.select(recorded[Activities.uri]).where {
+                (recorded[Activities.uri] eq Activities.recordingOf) and
+                    recorded[Activities.recordingOf].isNull() and
+                    (recorded[Activities.visibility] eq Activities.visibility)
+            },
+        )
+}
 
 /** `time * cap >= distance * 1000` for the sports with a cap, time being moving time or else elapsed; any distance for those without. */
 private fun plausibleSpeed(): Op<Boolean> {
@@ -75,7 +94,10 @@ private fun plausibleSpeed(): Op<Boolean> {
     return (Activities.statSport inList uncapped) or withinCap
 }
 
-/** The local days [activity]'s totals sit on: its own, and its claimed members', whose counting follows its claim. */
+/**
+ * The local days [activity]'s totals sit on: its own, its claimed members', whose counting follows its claim, and its recordings', whose
+ * counting follows whether it's indexed.
+ */
 internal fun JdbcTransaction.statDaysOf(activity: String): Set<Long> {
     val own = Activities.select(Activities.startedOn).where { Activities.uri eq activity }.mapNotNull { it[Activities.startedOn] }
     val members =
@@ -85,7 +107,9 @@ internal fun JdbcTransaction.statDaysOf(activity: String): Set<Long> {
     val memberDays =
         if (members.isEmpty()) emptyList()
         else Activities.select(Activities.startedOn).where { Activities.uri inList members }.mapNotNull { it[Activities.startedOn] }
-    return (own + memberDays).toSet()
+    val recordingDays =
+        Activities.select(Activities.startedOn).where { Activities.recordingOf eq activity }.mapNotNull { it[Activities.startedOn] }
+    return (own + memberDays + recordingDays).toSet()
 }
 
 /**
