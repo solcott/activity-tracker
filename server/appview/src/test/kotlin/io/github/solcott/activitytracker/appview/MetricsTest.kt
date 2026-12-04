@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
+import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
@@ -112,6 +113,27 @@ class MetricsTest {
         val text = scrape()
         assertEquals(2.0, text.sample("""appview_segment_jobs_total{kind="track",outcome="done"}"""))
         assertEquals(1.0, text.sample("""appview_segment_jobs_total{kind="tiers",outcome="dead"}"""))
+    }
+
+    @Test
+    fun spacesDueToSyncAreTheBacklog() {
+        val now = clock.now.toEpochMilliseconds()
+        runBlocking {
+            db.tx {
+                listOf("followers" to now - 1, "mutuals" to now, "self" to now + 60_000).forEach { (skey, next) ->
+                    SpaceSync.insert {
+                        it[space] = "at:space/did:plc:alice/app.activitytracker.space.athlete/$skey"
+                        it[authorityDid] = "did:plc:alice"
+                        it[nextAttemptAt] = next
+                        it[createdAt] = now
+                    }
+                }
+            }
+        }
+        val text = scrape()
+        assertEquals(3.0, text.sample("appview_space_sync_spaces"))
+        assertEquals(2.0, text.sample("appview_space_sync_due"), "a space due later isn't backlog")
+        assertFalse("did:plc:alice" in text, "no space is ever named")
     }
 
     @Test

@@ -66,6 +66,7 @@ class AppViewMetrics(
         val failedJobs: Map<String, Long> = emptyMap(),
         val spaces: Long = 0,
         val failingSpaces: Long = 0,
+        val dueSpaces: Long = 0,
         val fetchFailures: Map<String, Long> = emptyMap(),
         val backfillPending: Long = 0,
         val backfillBackingOff: Long = 0,
@@ -80,6 +81,7 @@ class AppViewMetrics(
         }
         gauge("appview.space.sync.spaces", "Spaces being synced") { counts.spaces }
         gauge("appview.space.sync.failing", "Spaces whose last sync failed") { counts.failingSpaces }
+        gauge("appview.space.sync.due", "Spaces due to sync now: the syncer's backlog") { counts.dueSpaces }
         for (kind in listOf(ActivityStreamFetchFailures.KIND_CONTENT, ActivityStreamFetchFailures.KIND_UNAVAILABLE)) {
             gauge("appview.stream.fetch.failures", "Remembered stream fetch failures, by kind", "kind", kind) {
                 counts.fetchFailures[kind] ?: 0
@@ -168,6 +170,7 @@ class AppViewMetrics(
                 failedJobs = countBy(SegmentJobFailures, SegmentJobFailures.kind),
                 spaces = SpaceSync.selectAll().count(),
                 failingSpaces = SpaceSync.selectAll().where { SpaceSync.failures greater 0 }.count(),
+                dueSpaces = SpaceSync.selectAll().where { SpaceSync.nextAttemptAt lessEq now }.count(),
                 fetchFailures = countBy(ActivityStreamFetchFailures, ActivityStreamFetchFailures.kind),
                 backfillPending = Actors.selectAll().where { Actors.bskyBlocksSyncedAt.isNull() }.count(),
                 backfillBackingOff = BskyBlockBackfillFailures.selectAll().count(),
