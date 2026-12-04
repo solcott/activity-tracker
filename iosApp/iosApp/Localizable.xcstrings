@@ -2960,6 +2960,50 @@
         }
       }
     },
+    "club_listing_ask_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ shows its members to people who aren't in it. If you say yes, they'll see you in its member list, and your activities they can already see in its feed. You can change this in Settings → Clubs."
+          }
+        }
+      }
+    },
+    "club_listing_ask_not_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "club_listing_ask_show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me"
+          }
+        }
+      }
+    },
+    "club_listing_ask_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show you to non-members?"
+          }
+        }
+      }
+    },
     "club_make_admin" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3059,24 +3103,24 @@
         }
       }
     },
-    "club_members_anyone_line" : {
+    "club_members_shown" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anyone who can see the club sees who's in it."
+            "value" : "Show members to anyone"
           }
         }
       }
     },
-    "club_members_only_line" : {
+    "club_members_shown_line" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only members see who's in it."
+            "value" : "People who aren't members see the members who choose to be listed, and those members' activities they can already see."
           }
         }
       }
@@ -3627,6 +3671,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wants to join"
+          }
+        }
+      }
+    },
+    "club_show_me_to_non_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me to non-members"
           }
         }
       }
@@ -5122,7 +5177,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@ · %3$@"
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -5354,39 +5409,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Who can join"
-          }
-        }
-      }
-    },
-    "create_club_members" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Who can see members"
-          }
-        }
-      }
-    },
-    "create_club_members_anyone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anyone"
-          }
-        }
-      }
-    },
-    "create_club_members_only" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Members only"
           }
         }
       }
@@ -9824,6 +9846,17 @@
         }
       }
     },
+    "error_club_members_private" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a club's members can see who's in it, so its members list can't be shown to anyone else"
+          }
+        }
+      }
+    },
     "error_club_session_missing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10997,6 +11030,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save where your activities show"
+          }
+        }
+      }
+    },
+    "error_save_club_listing_choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save whether non-members see you in this club"
           }
         }
       }
@@ -27310,6 +27354,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In stats"
+          }
+        }
+      }
+    },
+    "settings_clubs_listing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me to non-members"
           }
         }
       }

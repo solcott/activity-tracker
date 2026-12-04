@@ -147,11 +147,19 @@ struct ClubSettingsView: View {
                         options: texts.joinOptions.elements(as: ChoiceOption.self), selected: state.joinPolicy, enabled: !busy,
                         isOpen: .strip("join", of: $open)
                     ) { send(ClubSettingsEvent.JoinPolicyChanged(policy: $0)) }
-                    ChoiceStripRow(
-                        title: Text(.createClubMembers), summary: Text(texts.membersVisibility(public: state.membersPublic)),
-                        options: texts.membersOptions.elements(as: ChoiceOption.self), selected: state.membersPublicValue, enabled: !busy,
-                        isOpen: .strip("members", of: $open)
-                    ) { send(state.membersChosen(key: $0)) }
+                    // For a Public or Unlisted club only, saved at once.
+                    if state.offersMembersShown {
+                        Toggle(
+                            isOn: Binding(get: { state.membersShown }, set: { send(ClubSettingsEvent.MembersShownChanged(shown: $0)) })
+                        ) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(CreateClubTexts.shared.membersShown)
+                                Text(CreateClubTexts.shared.membersShownLine).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(.accentColor)
+                        .disabled(busy)
+                    }
                 } header: {
                     SectionHeader(.clubSettingsAccess)
                 }

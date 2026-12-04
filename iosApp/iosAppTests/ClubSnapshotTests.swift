@@ -12,7 +12,7 @@ struct ClubSnapshotTests {
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
         "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
-        "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed",
+        "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed", "askListing",
     ]
     nonisolated private static let feedSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
@@ -21,16 +21,18 @@ struct ClubSnapshotTests {
     nonisolated private static let boardSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let statsVariants = ["other", "emptyWeek", "never", "notListed", "hiddenEverywhere", "nonMember"]
+    nonisolated private static let statsVariants = ["other", "emptyWeek", "never", "notListed", "hiddenEverywhere"]
     nonisolated private static let invitePeopleSamples = ["blank", "loaded", "none", "noInbox", "noSession"]
     nonisolated private static let settingsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let settingsVariants = ["admin", "moderator", "saveFailed", "noSession", "handOver"]
+    nonisolated private static let settingsVariants = [
+        "admin", "moderator", "saveFailed", "noSession", "handOver", "membersShown", "private",
+    ]
     nonisolated private static let searchSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let searchVariants = ["blank", "nearMe"]
     nonisolated private static let createSamples = [
-        "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing",
+        "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing", "membersShown",
     ]
 
     @Test(arguments: homeSamples)

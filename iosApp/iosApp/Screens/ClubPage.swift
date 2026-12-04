@@ -55,6 +55,24 @@ struct ClubPage: View {
         } message: {
             Text(.clubLeaveBody)
         }
+        // Asked once, on first being a member of a club that shows its members; each answer closes it.
+        .alert(
+            Text(ClubPageTexts.shared.listingAskTitle),
+            isPresented: Binding(get: { state.askingListing }, set: { _ in })
+        ) {
+            Button {
+                send(ClubEvent.AnswerListing(show: true))
+            } label: {
+                Text(ClubPageTexts.shared.listingAskShow)
+            }
+            Button(role: .cancel) {
+                send(ClubEvent.AnswerListing(show: false))
+            } label: {
+                Text(ClubPageTexts.shared.listingAskNotNow)
+            }
+        } message: {
+            Text(ClubPageTexts.shared.listingAskBody(state: state))
+        }
     }
 
     /// The bar's title: empty while the header card shows the name, the name once it has scrolled away, and Club before it loads.
@@ -334,6 +352,12 @@ struct ClubPage: View {
                 if let listed = state.listedHere {
                     Toggle(isOn: Binding(get: { listed }, set: { send(ClubEvent.SetListedHere(listed: $0)) })) {
                         Text(ClubStatsTexts.shared.listMeHere)
+                    }
+                }
+                // Whether non-members see the member in the list of a club that shows its members (clubs/club-membership).
+                if let shown = state.shownToNonMembers {
+                    Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownToNonMembers(shown: $0)) })) {
+                        Text(ClubPageTexts.shared.showMeToNonMembers)
                     }
                 }
                 Button(role: .destructive) {
