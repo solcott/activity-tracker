@@ -129,3 +129,11 @@ private struct StripMotion<Value: Equatable>: ViewModifier {
         content.animation(reduceMotion ? nil : .strip, value: value)
     }
 }
+
+extension Binding where Value == Bool {
+    /// A strip's open state as a disclosure group binds it: open while `isOpen` says so, and opening or closing sends `toggle`, the screen's
+    /// own event, so which strip is open stays the presenter's.
+    static func strip(isOpen: @escaping () -> Bool, toggle: @escaping () -> Void) -> Binding<Bool> {
+        Binding(get: isOpen, set: { open in if open != isOpen() { toggle() } })
+    }
+}

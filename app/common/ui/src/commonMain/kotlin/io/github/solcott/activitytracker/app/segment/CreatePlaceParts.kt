@@ -3,7 +3,9 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +16,13 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.errorText
+import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
 
 // Pieces the Create segment and Create dive site screens share.
@@ -71,5 +78,71 @@ fun CreatePlaceMapCard(modifier: Modifier = Modifier, under: (@Composable () -> 
             map()
             under?.invoke()
         }
+    }
+}
+
+/**
+ * A create form's publish bar (DESIGN.md "Save bar"): [title] over [line], what publishing makes public or why it can't, and Publish
+ * ("Publishing…" and busy while [publishing]).
+ */
+@Composable
+fun CreatePlacePublishBar(title: String, line: String, publishing: Boolean, enabled: Boolean, inPane: Boolean, onPublish: () -> Unit) {
+    AppSaveBar(
+        title = title,
+        line = line,
+        saveLabel = CreatePlaceTexts.publish(publishing).string(),
+        onSave = onPublish,
+        enabled = enabled,
+        inPane = inPane,
+        busy = publishing,
+    )
+}
+
+/**
+ * A create form's Name strip: [title] over the name as typed, or "Not named yet", opening [name]'s field labelled [fieldLabel]. [modifier]
+ * reaches the strip's row (a test tag).
+ */
+@Composable
+@Suppress("LongParameterList") // The strip's text, its field, and its toggle.
+fun CreatePlaceNameStrip(
+    title: String,
+    name: TextFieldState,
+    fieldLabel: String,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    AppSummaryStrip(
+        title = title,
+        summary = CreatePlaceTexts.nameSummary(name.text.toString()).string(),
+        isOpen = isOpen,
+        onToggle = onToggle,
+        rowModifier = modifier,
+    ) {
+        AppTextField(
+            name,
+            label = fieldLabel,
+            enabled = enabled,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/**
+ * A create form's Who sees it strip: [summary] under its title, opening [note], what publishing makes public, muted. [modifier] reaches the
+ * strip's row.
+ */
+@Composable
+fun CreatePlaceVisibilityStrip(summary: String, note: String, isOpen: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    AppSummaryStrip(
+        title = CreatePlaceTexts.visibilityTitle.string(),
+        summary = summary,
+        isOpen = isOpen,
+        onToggle = onToggle,
+        rowModifier = modifier,
+    ) {
+        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

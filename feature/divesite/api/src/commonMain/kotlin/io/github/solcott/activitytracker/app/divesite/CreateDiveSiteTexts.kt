@@ -1,10 +1,14 @@
 package io.github.solcott.activitytracker.app.divesite
 
+import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 
-/** What the dive site form says (dive-sites/site-creation, dev/shared-display-text), chosen here for the shared and the native form. */
+/**
+ * What the dive site form says (dive-sites/site-creation, dev/shared-display-text), chosen here for the shared and the native form; what it
+ * shares with the segment form is [CreatePlaceTexts].
+ */
 object CreateDiveSiteTexts {
     /** "Radius: 100 m", in meters or feet. */
     fun radius(meters: Int, units: UnitSystem): AppText =
@@ -19,18 +23,6 @@ object CreateDiveSiteTexts {
     /** Under the slider, opened: what the radius decides. */
     val radiusHelp: AppText = AppText.named("create_dive_site_radius_help")
 
-    /** The Name strip's title. */
-    val nameTitle: AppText = AppText.named("segment_create_name")
-
-    /** The Name strip's summary: the name as typed, trimmed, or "Not named yet". */
-    fun nameSummary(name: String): AppText = name.trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: unnamed
-
-    /** A form's name strip with nothing typed. */
-    val unnamed: AppText = AppText.named("create_place_unnamed")
-
-    /** The Who sees it strip's title. */
-    val visibilityTitle: AppText = AppText.named("activity_form_visibility")
-
     /** The Who sees it strip's summary: "Public: the ring, its centre and the name". */
     val visibilitySummary: AppText = AppText.named("create_dive_site_who")
 
@@ -43,13 +35,10 @@ object CreateDiveSiteTexts {
      */
     fun barLine(state: CreateDiveSiteState): AppText =
         when {
-            state.limitReached -> AppText.named("create_place_bar_limit")
+            state.limitReached -> CreatePlaceTexts.limitLine
             !state.named -> AppText.named("create_dive_site_bar_unnamed")
             else -> AppText.named("create_dive_site_bar_line")
         }
-
-    /** Publish, or "Publishing…" while it runs. */
-    fun publish(publishing: Boolean): AppText = AppText.named(if (publishing) "action_publishing" else "segment_create_publish")
 
     /** Why no site can be made from the dive. */
     fun unavailable(reason: CreateDiveSiteUnavailable): AppText =

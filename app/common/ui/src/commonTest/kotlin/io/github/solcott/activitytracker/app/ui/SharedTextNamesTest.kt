@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.record.GearCollectionOption
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearOption
+import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.segment.TrailRating
@@ -167,6 +168,8 @@ class SharedTextNamesTest {
                 listOf(false, true).map { VisibilityTexts.lockedNote(VisibilityFields(canChoose = false, spacesUnsupported = it)) } +
                 NameScope.entries.map(MapBrowseTexts::scope) +
                 listOf(MapBrowseTexts.searchEverywhere, MapBrowseTexts.locating) +
+                listOf(CreatePlaceTexts.nameTitle, CreatePlaceTexts.unnamed, CreatePlaceTexts.visibilityTitle, CreatePlaceTexts.limitLine) +
+                listOf(false, true).map(CreatePlaceTexts::publish) +
                 listOf(false, true).flatMap { touch -> listOf(false, true).map { MapBrowseTexts.rowAction(it, touch) } } +
                 // The string an unknown sensor falls back to.
                 (LabelText.sensorType("unknown") as AppText.Named).fallback!!

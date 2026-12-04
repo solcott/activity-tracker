@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,12 +16,10 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRangeSlider
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.segment_create_duplicates
@@ -63,14 +60,13 @@ fun CreateSegmentUi(state: CreateSegmentState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PublishBar(state: CreateSegmentState, inPane: Boolean) {
-    AppSaveBar(
+    CreatePlacePublishBar(
         title = CreateSegmentTexts.barTitle.string(),
         line = CreateSegmentTexts.barLine(state, LocalUnitSystem.current).string(),
-        saveLabel = CreateSegmentTexts.publish(state.publishing).string(),
-        onSave = { state.eventSink(CreateSegmentEvent.Publish) },
+        publishing = state.publishing,
         enabled = state.canPublish,
         inPane = inPane,
-        busy = state.publishing,
+        onPublish = { state.eventSink(CreateSegmentEvent.Publish) },
     )
 }
 
@@ -112,7 +108,6 @@ private fun Figures(state: CreateSegmentState) {
 private fun Strips(state: CreateSegmentState) {
     val units = LocalUnitSystem.current
     val toggle = { strip: CreateSegmentStrip -> state.eventSink(CreateSegmentEvent.ToggleStrip(strip)) }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     AppStripCard(Modifier.fillMaxWidth()) {
         AppSummaryStrip(
             title = CreateSegmentTexts.stretchTitle.string(),
@@ -142,31 +137,23 @@ private fun Strips(state: CreateSegmentState) {
             )
         }
         AppStripDivider()
-        AppSummaryStrip(
+        CreatePlaceNameStrip(
             title = CreateSegmentTexts.nameTitle(state).string(),
-            summary = CreateSegmentTexts.nameSummary(state.name.text.toString()).string(),
+            name = state.name,
+            fieldLabel = stringResource(Res.string.segment_create_name),
             isOpen = state.isOpen(CreateSegmentStrip.Name),
             onToggle = { toggle(CreateSegmentStrip.Name) },
-            rowModifier = Modifier.testTag(CreateSegmentTags.NAME),
-        ) {
-            AppTextField(
-                state.name,
-                label = stringResource(Res.string.segment_create_name),
-                enabled = !state.publishing,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+            enabled = !state.publishing,
+            modifier = Modifier.testTag(CreateSegmentTags.NAME),
+        )
         AppStripDivider()
-        AppSummaryStrip(
-            title = CreateSegmentTexts.visibilityTitle.string(),
+        CreatePlaceVisibilityStrip(
             summary = CreateSegmentTexts.visibilitySummary.string(),
+            note = CreateSegmentTexts.publicNote(state.namesActivity).string(),
             isOpen = state.isOpen(CreateSegmentStrip.Visibility),
             onToggle = { toggle(CreateSegmentStrip.Visibility) },
-            rowModifier = Modifier.testTag(CreateSegmentTags.VISIBILITY),
-        ) {
-            Text(CreateSegmentTexts.publicNote(state.namesActivity).string(), style = MaterialTheme.typography.bodyMedium, color = muted)
-        }
+            modifier = Modifier.testTag(CreateSegmentTags.VISIBILITY),
+        )
     }
 }
 

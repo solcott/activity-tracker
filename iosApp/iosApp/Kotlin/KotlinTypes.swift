@@ -554,6 +554,7 @@ typealias RouteEnds = AppPackage.RouteEnds
 typealias ShownRoute = AppPackage.ShownRoute
 typealias GeoPoint = ExportedKotlinPackages.io.github.solcott.activitytracker.location.GeoPoint
 typealias PlaceTexts = SegmentPackage.PlaceTexts
+typealias CreatePlaceTexts = SegmentPackage.CreatePlaceTexts
 typealias PlaceNameTexts = NamesPackage.PlaceNameTexts
 typealias DiveSiteScreen = DiveSitePackage.DiveSiteScreen
 typealias DiveSiteState = DiveSitePackage.DiveSiteState

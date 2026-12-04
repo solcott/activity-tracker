@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
+import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.CreditLine
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -45,13 +46,13 @@ class DiveSiteTextNamesTest {
                 listOf(
                     CreateDiveSiteTexts.radiusTitle,
                     CreateDiveSiteTexts.radiusHelp,
-                    CreateDiveSiteTexts.nameTitle,
-                    CreateDiveSiteTexts.unnamed,
-                    CreateDiveSiteTexts.visibilityTitle,
+                    CreatePlaceTexts.nameTitle,
+                    CreatePlaceTexts.unnamed,
+                    CreatePlaceTexts.visibilityTitle,
                     CreateDiveSiteTexts.visibilitySummary,
                     CreateDiveSiteTexts.barTitle,
-                    CreateDiveSiteTexts.publish(true),
-                    CreateDiveSiteTexts.publish(false),
+                    CreatePlaceTexts.publish(true),
+                    CreatePlaceTexts.publish(false),
                 ) +
                 listOf(CreateDiveSiteSamples.all.getValue(SampleKind.LOADED), CreateDiveSiteSamples.all.getValue(SampleKind.INVALID))
                     .flatMap { listOf(it, it.copy(limitReached = true)) }

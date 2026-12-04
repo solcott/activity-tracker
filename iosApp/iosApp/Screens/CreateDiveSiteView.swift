@@ -21,11 +21,9 @@ struct CreateDiveSiteView: View {
                 FormWithSaveBar {
                     CreateDiveSiteForm(state: state, map: map)
                 } bar: { inPane in
-                    let texts = CreateDiveSiteTexts.shared
-                    SaveBar(
-                        title: Text(texts.barTitle), line: Text(texts.barLine(state: state)),
-                        saveLabel: texts.publish(publishing: false), enabled: state.canPublish, inPane: inPane,
-                        busy: state.publishing
+                    CreatePlacePublishBar(
+                        title: CreateDiveSiteTexts.shared.barTitle, line: CreateDiveSiteTexts.shared.barLine(state: state),
+                        enabled: state.canPublish, publishing: state.publishing, inPane: inPane
                     ) {
                         send(CreateDiveSiteEvent.Publish.shared)
                     }
@@ -61,23 +59,14 @@ private struct CreateDiveSiteForm: View {
             Section {
                 RouteMapView(map: map).listRowInsets(EdgeInsets())
             }
-            FormErrorSection(state.actionError)
-            if state.limitReached {
-                Section {
-                    Text(.createDiveSiteLimit).foregroundStyle(.secondary)
-                }
-            }
-            if !duplicates.isEmpty {
-                Section {
-                    ForEach(duplicates, id: \.uri.value) { site in
-                        AppListRow(Text(verbatim: site.currentName), icon: .location) {
-                            state.eventSink(CreateDiveSiteEvent.OpenSite(uri: site.uri))
-                        }
+            CreatePlaceNotices(
+                error: state.actionError, limit: state.limitReached ? .createDiveSiteLimit : nil,
+                duplicatesHeader: .createDiveSiteDuplicates,
+                duplicates: duplicates.map { site in
+                    CreatePlaceDuplicate(id: site.uri.value, label: Text(verbatim: site.currentName)) {
+                        state.eventSink(CreateDiveSiteEvent.OpenSite(uri: site.uri))
                     }
-                } header: {
-                    SectionHeader(Text(.createDiveSiteDuplicates))
-                }
-            }
+                })
             Section {
                 DisclosureGroup(isExpanded: binding(.Radius)) {
                     Slider(
@@ -95,26 +84,19 @@ private struct CreateDiveSiteForm: View {
                         Text(texts.radiusValue(meters: state.radius, units: stats.units)).monospacedDigit()
                     }
                 }
-                DisclosureGroup(isExpanded: binding(.Name)) {
-                    AppTextField(label: .createDiveSiteName, model: name, state: state.name, layout: .row)
-                        .disabled(state.publishing)
-                } label: {
-                    StripLabel(Text(texts.nameTitle), summary: Text(texts.nameSummary(name: name.text)))
-                }
-                DisclosureGroup(isExpanded: binding(.Visibility)) {
-                    Text(texts.publicNote(namesDive: state.namesDive)).font(.subheadline).foregroundStyle(.secondary)
-                } label: {
-                    StripLabel(Text(texts.visibilityTitle), summary: Text(texts.visibilitySummary))
-                }
+                CreatePlaceNameStrip(
+                    isExpanded: binding(.Name), title: CreatePlaceTexts.shared.nameTitle, fieldLabel: .createDiveSiteName, model: name,
+                    state: state.name, disabled: state.publishing)
+                CreatePlaceVisibilityStrip(
+                    isExpanded: binding(.Visibility), summary: texts.visibilitySummary,
+                    note: texts.publicNote(namesDive: state.namesDive))
             }
             .stripMotion(state.openStrip)
         }
     }
 
     private func binding(_ strip: CreateDiveSiteStrip) -> Binding<Bool> {
-        Binding(
-            get: { state.isOpen(strip: strip) },
-            set: { open in if open != state.isOpen(strip: strip) { state.eventSink(CreateDiveSiteEvent.ToggleStrip(strip: strip)) } })
+        .strip(isOpen: { state.isOpen(strip: strip) }, toggle: { state.eventSink(CreateDiveSiteEvent.ToggleStrip(strip: strip)) })
     }
 }
 

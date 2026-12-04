@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.divesite
 
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -18,7 +19,7 @@ class CreateDiveSiteTextsTest {
     fun aNamedSiteIsReadyToPublish() {
         assertEquals(AppText.named("create_dive_site_bar_line"), CreateDiveSiteTexts.barLine(loaded))
         assertTrue(loaded.canPublish)
-        assertEquals(AppText.written("Ras Mohammed"), CreateDiveSiteTexts.nameSummary(loaded.name.text.toString()))
+        assertEquals(AppText.written("Ras Mohammed"), CreatePlaceTexts.nameSummary(loaded.name.text.toString()))
         assertEquals(StatText.elevation(100.0, UnitSystem.Metric), CreateDiveSiteTexts.radiusValue(loaded.radius, UnitSystem.Metric))
     }
 
@@ -26,7 +27,7 @@ class CreateDiveSiteTextsTest {
     fun anUnnamedSiteSaysToNameIt() {
         assertEquals(AppText.named("create_dive_site_bar_unnamed"), CreateDiveSiteTexts.barLine(unnamed))
         assertFalse(unnamed.canPublish)
-        assertEquals(CreateDiveSiteTexts.unnamed, CreateDiveSiteTexts.nameSummary("  "))
+        assertEquals(CreatePlaceTexts.unnamed, CreatePlaceTexts.nameSummary("  "))
     }
 
     @Test
@@ -37,7 +38,7 @@ class CreateDiveSiteTextsTest {
     @Test
     fun radiusIsOpenAtFirstAndPublishSaysWhenItRuns() {
         assertTrue(CreateDiveSiteState().isOpen(CreateDiveSiteStrip.Radius))
-        assertEquals(AppText.named("action_publishing"), CreateDiveSiteTexts.publish(publishing = true))
-        assertEquals(AppText.named("segment_create_publish"), CreateDiveSiteTexts.publish(publishing = false))
+        assertEquals(AppText.named("action_publishing"), CreatePlaceTexts.publish(publishing = true))
+        assertEquals(AppText.named("segment_create_publish"), CreatePlaceTexts.publish(publishing = false))
     }
 }

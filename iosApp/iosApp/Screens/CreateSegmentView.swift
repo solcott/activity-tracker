@@ -6,7 +6,8 @@ import SwiftUI
 /// allowance reached and a failed check or publish above the strips, then Stretch (open at first, with the two-thumb slider, and why it
 /// can't be a segment in red), Name and Who sees it as disclosure rows opened from `state.openStrip`, and Publish in the bottom `SaveBar`
 /// (atop a 400-point pane beside the form once a side pane fits). An activity that can't make a segment says why instead. What it says is
-/// Kotlin's (`CreateSegmentTexts`), shared with the Compose form.
+/// Kotlin's (`CreateSegmentTexts`, `CreatePlaceTexts`), shared with the Compose form, and its notices, Name and Who sees it and bar are
+/// `CreatePlaceSections`, shared with Create dive site.
 struct CreateSegmentView: View {
     let state: CreateSegmentState
 
@@ -24,11 +25,10 @@ struct CreateSegmentView: View {
                 FormWithSaveBar {
                     CreateSegmentForm(state: state, map: map)
                 } bar: { inPane in
-                    let texts = CreateSegmentTexts.shared
-                    SaveBar(
-                        title: Text(texts.barTitle), line: Text(texts.barLine(state: state, units: stats.units)),
-                        saveLabel: texts.publish(publishing: false), enabled: state.canPublish, inPane: inPane,
-                        busy: state.publishing
+                    CreatePlacePublishBar(
+                        title: CreateSegmentTexts.shared.barTitle,
+                        line: CreateSegmentTexts.shared.barLine(state: state, units: stats.units), enabled: state.canPublish,
+                        publishing: state.publishing, inPane: inPane
                     ) {
                         send(CreateSegmentEvent.Publish.shared)
                     }
@@ -69,23 +69,14 @@ private struct CreateSegmentForm: View {
                 )
                 .padding(.vertical, 4)
             }
-            FormErrorSection(state.actionError)
-            if state.limitReached {
-                Section {
-                    Text(.segmentCreateLimit).foregroundStyle(.secondary)
-                }
-            }
-            if !duplicates.isEmpty {
-                Section {
-                    ForEach(duplicates, id: \.uri.value) { segment in
-                        AppListRow(Text(texts.duplicate(segment: segment, units: stats.units)), icon: .location) {
-                            state.eventSink(CreateSegmentEvent.OpenSegment(uri: segment.uri))
-                        }
+            CreatePlaceNotices(
+                error: state.actionError, limit: state.limitReached ? .segmentCreateLimit : nil,
+                duplicatesHeader: .segmentCreateDuplicates,
+                duplicates: duplicates.map { segment in
+                    CreatePlaceDuplicate(id: segment.uri.value, label: Text(texts.duplicate(segment: segment, units: stats.units))) {
+                        state.eventSink(CreateSegmentEvent.OpenSegment(uri: segment.uri))
                     }
-                } header: {
-                    SectionHeader(Text(.segmentCreateDuplicates))
-                }
-            }
+                })
             Section {
                 DisclosureGroup(isExpanded: binding(.Stretch)) {
                     RangeSlider(
@@ -104,26 +95,19 @@ private struct CreateSegmentForm: View {
                         Text(texts.stretchValue(state: state, units: stats.units)).monospacedDigit()
                     }
                 }
-                DisclosureGroup(isExpanded: binding(.Name)) {
-                    AppTextField(label: .segmentCreateName, model: name, state: state.name, layout: .row)
-                        .disabled(state.publishing)
-                } label: {
-                    StripLabel(Text(texts.nameTitle(state: state)), summary: Text(texts.nameSummary(name: name.text)))
-                }
-                DisclosureGroup(isExpanded: binding(.Visibility)) {
-                    Text(texts.publicNote(namesActivity: state.namesActivity)).font(.subheadline).foregroundStyle(.secondary)
-                } label: {
-                    StripLabel(Text(texts.visibilityTitle), summary: Text(texts.visibilitySummary))
-                }
+                CreatePlaceNameStrip(
+                    isExpanded: binding(.Name), title: texts.nameTitle(state: state), fieldLabel: .segmentCreateName, model: name,
+                    state: state.name, disabled: state.publishing)
+                CreatePlaceVisibilityStrip(
+                    isExpanded: binding(.Visibility), summary: texts.visibilitySummary,
+                    note: texts.publicNote(namesActivity: state.namesActivity))
             }
             .stripMotion(state.openStrip)
         }
     }
 
     private func binding(_ strip: CreateSegmentStrip) -> Binding<Bool> {
-        Binding(
-            get: { state.isOpen(strip: strip) },
-            set: { open in if open != state.isOpen(strip: strip) { state.eventSink(CreateSegmentEvent.ToggleStrip(strip: strip)) } })
+        .strip(isOpen: { state.isOpen(strip: strip) }, toggle: { state.eventSink(CreateSegmentEvent.ToggleStrip(strip: strip)) })
     }
 }
 

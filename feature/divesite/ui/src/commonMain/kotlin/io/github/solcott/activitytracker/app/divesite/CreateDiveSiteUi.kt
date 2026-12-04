@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.divesite
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,16 +12,18 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.segment.CreatePlaceMapCard
 import io.github.solcott.activitytracker.app.segment.CreatePlaceMessage
+import io.github.solcott.activitytracker.app.segment.CreatePlaceNameStrip
 import io.github.solcott.activitytracker.app.segment.CreatePlaceNotices
+import io.github.solcott.activitytracker.app.segment.CreatePlacePublishBar
+import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
+import io.github.solcott.activitytracker.app.segment.CreatePlaceVisibilityStrip
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_duplicates
@@ -64,14 +65,13 @@ fun CreateDiveSiteUi(state: CreateDiveSiteState, modifier: Modifier = Modifier) 
 
 @Composable
 private fun PublishBar(state: CreateDiveSiteState, inPane: Boolean) {
-    AppSaveBar(
+    CreatePlacePublishBar(
         title = CreateDiveSiteTexts.barTitle.string(),
         line = CreateDiveSiteTexts.barLine(state).string(),
-        saveLabel = CreateDiveSiteTexts.publish(state.publishing).string(),
-        onSave = { state.eventSink(CreateDiveSiteEvent.Publish) },
+        publishing = state.publishing,
         enabled = state.canPublish,
         inPane = inPane,
-        busy = state.publishing,
+        onPublish = { state.eventSink(CreateDiveSiteEvent.Publish) },
     )
 }
 
@@ -115,35 +115,23 @@ private fun Strips(state: CreateDiveSiteState) {
             Text(CreateDiveSiteTexts.radiusHelp.string(), style = MaterialTheme.typography.bodySmall, color = muted)
         }
         AppStripDivider()
-        AppSummaryStrip(
-            title = CreateDiveSiteTexts.nameTitle.string(),
-            summary = CreateDiveSiteTexts.nameSummary(state.name.text.toString()).string(),
+        CreatePlaceNameStrip(
+            title = CreatePlaceTexts.nameTitle.string(),
+            name = state.name,
+            fieldLabel = stringResource(Res.string.create_dive_site_name),
             isOpen = state.isOpen(CreateDiveSiteStrip.Name),
             onToggle = { toggle(CreateDiveSiteStrip.Name) },
-            rowModifier = Modifier.testTag(CreateDiveSiteTags.NAME),
-        ) {
-            AppTextField(
-                state.name,
-                label = stringResource(Res.string.create_dive_site_name),
-                enabled = !state.publishing,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+            enabled = !state.publishing,
+            modifier = Modifier.testTag(CreateDiveSiteTags.NAME),
+        )
         AppStripDivider()
-        AppSummaryStrip(
-            title = CreateDiveSiteTexts.visibilityTitle.string(),
+        CreatePlaceVisibilityStrip(
             summary = CreateDiveSiteTexts.visibilitySummary.string(),
+            note = CreateDiveSiteTexts.publicNote(state.namesDive).string(),
             isOpen = state.isOpen(CreateDiveSiteStrip.Visibility),
             onToggle = { toggle(CreateDiveSiteStrip.Visibility) },
-            rowModifier = Modifier.testTag(CreateDiveSiteTags.VISIBILITY),
-        ) {
-            Text(
-                CreateDiveSiteTexts.publicNote(state.namesDive).string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = muted,
-            )
-        }
+            modifier = Modifier.testTag(CreateDiveSiteTags.VISIBILITY),
+        )
     }
 }
 

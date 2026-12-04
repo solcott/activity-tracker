@@ -58,16 +58,9 @@ object CreateSegmentTexts {
 
     /** The Name strip's label with the segment's sport group ("Name · Ride"). */
     fun nameTitle(state: CreateSegmentState): AppText {
-        val name = AppText.named("segment_create_name")
+        val name = CreatePlaceTexts.nameTitle
         return state.sport?.let { AppText.dotted(name, SegmentTexts.sportGroup(it)) } ?: name
     }
-
-    /** The Name strip's summary: the name as typed, trimmed, or "Not named yet". */
-    fun nameSummary(name: String): AppText =
-        name.trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: AppText.named("create_place_unnamed")
-
-    /** The Who sees it strip's title. */
-    val visibilityTitle: AppText = AppText.named("activity_form_visibility")
 
     /** The Who sees it strip's summary: "Public, whatever this activity's visibility". */
     val visibilitySummary: AppText = AppText.named("segment_create_who")
@@ -92,13 +85,10 @@ object CreateSegmentTexts {
     fun barLine(state: CreateSegmentState, units: UnitSystem): AppText =
         when {
             selectionFails(state) -> selection(state, units)
-            state.limitReached -> AppText.named("create_place_bar_limit")
+            state.limitReached -> CreatePlaceTexts.limitLine
             !state.named -> AppText.named("segment_create_bar_unnamed")
             else -> AppText.named("segment_create_bar_line")
         }
-
-    /** Publish, or "Publishing…" while it runs. */
-    fun publish(publishing: Boolean): AppText = AppText.named(if (publishing) "action_publishing" else "segment_create_publish")
 
     /** Why no segment can be made from the activity. */
     fun unavailable(reason: CreateSegmentUnavailable): AppText =

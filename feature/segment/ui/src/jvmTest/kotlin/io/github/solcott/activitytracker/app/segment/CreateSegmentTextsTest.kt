@@ -109,12 +109,12 @@ class CreateSegmentTextsTest {
                     } +
                 listOf(
                     CreateSegmentTexts.stretchTitle,
-                    CreateSegmentTexts.nameSummary(""),
-                    CreateSegmentTexts.visibilityTitle,
+                    CreatePlaceTexts.nameSummary(""),
+                    CreatePlaceTexts.visibilityTitle,
                     CreateSegmentTexts.visibilitySummary,
                     CreateSegmentTexts.barTitle,
-                    CreateSegmentTexts.publish(true),
-                    CreateSegmentTexts.publish(false),
+                    CreatePlaceTexts.publish(true),
+                    CreatePlaceTexts.publish(false),
                 )
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")

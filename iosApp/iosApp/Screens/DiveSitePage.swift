@@ -229,9 +229,7 @@ private struct DiveSiteStrips: View {
     }
 
     private func binding(_ strip: DiveSiteStrip) -> Binding<Bool> {
-        Binding(
-            get: { state.isOpen(strip: strip) },
-            set: { open in if open != state.isOpen(strip: strip) { send(DiveSiteEvent.ToggleStrip(strip: strip)) } })
+        .strip(isOpen: { state.isOpen(strip: strip) }, toggle: { send(DiveSiteEvent.ToggleStrip(strip: strip)) })
     }
 }
 
