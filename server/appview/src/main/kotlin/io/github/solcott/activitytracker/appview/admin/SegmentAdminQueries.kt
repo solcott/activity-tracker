@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.api.NameMatch
+import io.github.solcott.activitytracker.appview.api.cursorOf
+import io.github.solcott.activitytracker.appview.api.cursorParts
+import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.api.servedToAll
 import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
 import io.github.solcott.activitytracker.appview.db.ImportQuality
@@ -238,12 +241,12 @@ class SegmentAdminQueries(
     }
 
     /**
-     * Up to [PAGE_SIZE] of [dataset]'s published segments with a fit, worst first, after [cursor] (`<fit>:<uri>`): only segments served
+     * Up to [PAGE_SIZE] of [dataset]'s published segments with a fit, worst first, after [cursor] (`<fit>::<uri>`): only segments served
      * signed out, never a staged candidate.
      */
     suspend fun worstFitted(dataset: String, cursor: String? = null): FittedSegments = db.tx {
         var where = (SegmentLineFits.dataset eq dataset) and (SegmentLineFits.lineKind eq LineKind.SEGMENT) and servedSignedOut()
-        val after = cursor?.split(':', limit = 2)?.takeIf { it.size == 2 }?.let { (fit, uri) -> fit.toIntOrNull()?.let { it to uri } }
+        val after = cursor?.let { cursorParts(it, 2) }?.let { (fit, uri) -> fit.toIntOrNull()?.let { it to uri } }
         after?.let { (fit, uri) ->
             where = where and ((SegmentLineFits.fitM less fit) or ((SegmentLineFits.fitM eq fit) and (Segments.uri greater uri)))
         }
@@ -254,8 +257,7 @@ class SegmentAdminQueries(
                 .orderBy(SegmentLineFits.fitM to SortOrder.DESC, Segments.uri to SortOrder.ASC)
                 .limit(PAGE_SIZE + 1)
                 .map { FittedSegment(it[Segments.uri], it[Segments.currentName], it[Segments.status], it[SegmentLineFits.fitM]) }
-        val page = rows.take(PAGE_SIZE)
-        FittedSegments(page, page.lastOrNull()?.takeIf { rows.size > PAGE_SIZE }?.let { "${it.fitM}:${it.uri}" })
+        pageOf(rows, PAGE_SIZE, { cursorOf(it.fitM, it.uri) }, ::FittedSegments)
     }
 
     /** The segment page's state for [uri], or null when it isn't indexed. */

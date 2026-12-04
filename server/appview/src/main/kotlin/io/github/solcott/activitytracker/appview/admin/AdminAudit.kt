@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.api.cursorOf
+import io.github.solcott.activitytracker.appview.api.cursorParts
 import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.db.AdminActions
 import io.github.solcott.activitytracker.appview.db.tx
@@ -80,7 +82,7 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
                         at = Instant.fromEpochMilliseconds(it[AdminActions.at]),
                     )
                 }
-        pageOf(rows, limit, { "${it.at.toEpochMilliseconds()}:${it.id}" }, ::AuditPageOf)
+        pageOf(rows, limit, { cursorOf(it.at.toEpochMilliseconds(), it.id) }, ::AuditPageOf)
     }
 
     /** Deletes entries older than [RETENTION]; returns how many. */
@@ -89,11 +91,9 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
         AdminActions.deleteWhere { at less cutoff }
     }
 
-    /** `<acted_at>:<id>` as those two numbers, or null for anything else. */
+    /** `<acted_at>::<id>` as those two numbers, or null for anything else. */
     private fun auditPosition(cursor: String?): Pair<Long, Long>? =
-        CURSOR.matchEntire(cursor.orEmpty())?.destructured?.let { (at, id) ->
-            at.toLongOrNull()?.let { a -> id.toLongOrNull()?.let { a to it } }
-        }
+        cursor?.let { cursorParts(it, 2) }?.let { (at, id) -> at.toLongOrNull()?.let { a -> id.toLongOrNull()?.let { a to it } } }
 
     private fun paramsJson(params: Map<String, String>) =
         JsonObject(params.entries.take(MAX_PARAMS).associate { (k, v) -> k.take(MAX_ACTION) to JsonPrimitive(v.take(MAX_PARAM)) })
@@ -106,7 +106,6 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
     companion object {
         /** About 13 months. */
         val RETENTION = 395.days
-        private val CURSOR = Regex("""(\d+):(\d+)""")
         private const val MAX_ID = 255
         private const val MAX_ACTION = 128
         private const val MAX_TARGET = 512

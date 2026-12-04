@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.appview.api.cursorOf
+import io.github.solcott.activitytracker.appview.api.cursorParts
 import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
@@ -265,9 +267,9 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
         return where
     }
 
-    /** A keyset position: a time, then kind and subject. Written `<time>:<kind>:<subject>`; the subject may hold colons. */
+    /** A keyset position: a time, then kind and subject. Written `<time>::<kind>::<subject>` ([cursorOf]); the subject may hold colons. */
     private data class Cursor(val at: Long, val kind: String, val subject: String) {
-        override fun toString() = "$at:$kind:$subject"
+        override fun toString() = cursorOf(at, kind, subject)
 
         /** Rows after this position in ascending order of [at], [kind], [subject]. */
         fun after(at: Column<Long?>, kind: Column<String>, subject: Column<String>): Op<Boolean> =
@@ -280,7 +282,7 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
 
         companion object {
             fun parse(text: String?): Cursor? {
-                val parts = text?.split(':', limit = 3)?.takeIf { it.size == 3 } ?: return null
+                val parts = text?.let { cursorParts(it, 3) } ?: return null
                 return parts[0].toLongOrNull()?.let { Cursor(it, parts[1], parts[2]) }
             }
         }
