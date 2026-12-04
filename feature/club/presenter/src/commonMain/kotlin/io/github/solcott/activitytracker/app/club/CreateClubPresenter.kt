@@ -83,8 +83,10 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     }
     // Edit profile changes no handle, so it asks the host nothing.
     val host by produceRetainedState<HostAnswer?>(null) { if (editing == null) value = HostAnswer(clubs.clubHandleDomain()) }
-    // The full handle the host last said another account has, from checking as it's typed or from a create it refused.
+    // The full handle the host last said another account has, from checking it as it's typed.
     var takenHandle by rememberRetained { mutableStateOf<String?>(null) }
+    // The full handle a create was refused for: final, so a check that was already on its way can't clear it.
+    var refusedHandle by rememberRetained { mutableStateOf<String?>(null) }
     val typedHandle = host?.domain?.let { "${handle.text}$it" }?.takeIf { CreateClubLimits.isHandle(handle.text) }
     LaunchedEffect(typedHandle) {
         if (typedHandle == null) return@LaunchedEffect
@@ -161,7 +163,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             handle = handle,
             domain = host?.domain,
             hostUnavailable = host != null && host?.domain == null,
-            handleTaken = typedHandle != null && typedHandle == takenHandle,
+            handleTaken = typedHandle != null && (typedHandle == takenHandle || typedHandle == refusedHandle),
             sports = sports.toImmutableList(),
             about = about,
             avatar = avatar,
@@ -232,7 +234,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                         try {
                             clubs.create(draft)
                         } catch (e: ClubHandleTakenException) {
-                            takenHandle = e.handle
+                            refusedHandle = e.handle
                             return@launchAction
                         }
                     navigator.pop()
