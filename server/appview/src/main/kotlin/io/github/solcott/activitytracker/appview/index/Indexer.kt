@@ -137,7 +137,10 @@ class Indexer(
     terrain: Boolean = false,
     /** How many distinct athletes make a proposed segment active: what unpinning a status promotes by (segments/segment-pins). */
     segmentActiveAthletes: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
-    /** Told of each `#identity` event, so caches of identities forget the account (identity/outbound-requests). */
+    /**
+     * Told of each `#identity` event, so caches of identities forget the account, and of each account seen for the first time, so the
+     * handle sweep checks it next (identity/outbound-requests).
+     */
     val identityChanges: IdentityChanges = IdentityChanges(),
     /**
      * When the PLC directory's pause after a 429 ends (`PlcPacing`), if one is on: a handle check it made unreachable is due then, not an
@@ -158,9 +161,6 @@ class Indexer(
 
     /** The segment matcher's queue, which indexing fills in the transaction of each change that calls for a match. */
     val segmentJobs = SegmentJobs(terrain)
-
-    /** DIDs known to have an `actors` row, whose handle was checked at first sight; later checks come from [recheckHandle]. */
-    private val knownActors = ConcurrentHashMap.newKeySet<String>()
 
     /**
      * Locks by AT-URI (striped), held around each transaction that writes or deletes a record: Jetstream and the space syncer can index two
@@ -379,34 +379,21 @@ class Indexer(
         syncedSpace: SpaceUri? = null,
         guard: (() -> Boolean)? = null,
     ): RepoWriteResult {
-        val check = firstSightCheck(author)
         try {
             // Checked before the transaction: the rkey is a SHA-256, which suspends.
             if (collection == Nsid.FEED_COMMENT_HIDE) requireHideKey(uri, record)
-            return lockedOn(uri) {
-                if (guard?.invoke() == false) return@lockedOn RepoWriteResult.HELD
-                db.tx {
-                    // Locks the space's sync row until this commits, so deleteActor (which drops it first) waits for this write or skips
-                    // it.
-                    if (syncedSpace != null && SpaceSync.selectAll().where { SpaceSync.space eq syncedSpace.value }.forUpdate().empty()) {
-                        return@tx
-                    }
-                    val now = clock.now().toEpochMilliseconds()
-                    ensureActor(author, check, now)
-                    // Segment tracks and the setting come only from `self` (spaceCollections), so they have no placement to keep.
-                    if (collection in SEGMENT_COLLECTIONS) {
-                        upsertSegments(collection, record, author, uri, segmentJobs, now)
-                    } else {
-                        val activity = effortActivity(collection, uri)
-                        val before = activity?.let { matchInputs(it) }
-                        val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
-                        upsert(collection, author, uri, cid, record, placement)
-                        if (activity != null) activityChanged(activity, before, segmentJobs, now)
-                        if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
-                    }
+            var firstSight = false
+            val result =
+                lockedOn(uri) {
+                    if (guard?.invoke() == false) return@lockedOn RepoWriteResult.HELD
+                    firstSight = db.tx { write(author, collection, uri, cid, record, placement, syncedSpace) }
+                    RepoWriteResult.WRITTEN
                 }
-                RepoWriteResult.WRITTEN
-            }
+            // identity/handle-verification: a new account's row was written with no handle check, due now; the handle sweep checks
+            // it ahead of the rest of what's due (identity/outbound-requests), so indexing never waits on lookups. Told after the
+            // commit, so the sweep finds the row.
+            if (firstSight) identityChanges.handleDue(author)
+            return result
         } catch (e: SerializationException) {
             // Before IllegalArgumentException, which SerializationException extends.
             log.debug("Skipping undecodable {} record {}: {}", collection, uri, e.message)
@@ -414,6 +401,38 @@ class Indexer(
             log.debug("Skipping invalid {} record {}: {}", collection, uri, e.message)
         }
         return RepoWriteResult.INVALID
+    }
+
+    /**
+     * [index]'s transaction: the record, and [author]'s `actors` row if it's new. Returns whether that row was inserted (the account's
+     * first sight), and writes nothing when [syncedSpace] is no longer synced.
+     */
+    @Suppress("LongParameterList") // The record, and where it's from.
+    private fun JdbcTransaction.write(
+        author: Did,
+        collection: String,
+        uri: AtUri,
+        cid: String,
+        record: JsonObject,
+        placement: Placement,
+        syncedSpace: SpaceUri?,
+    ): Boolean {
+        // Locks the space's sync row until this commits, so deleteActor (which drops it first) waits for this write or skips it.
+        if (syncedSpace != null && SpaceSync.selectAll().where { SpaceSync.space eq syncedSpace.value }.forUpdate().empty()) return false
+        val now = clock.now().toEpochMilliseconds()
+        val firstSight = ensureActor(author, now)
+        // Segment tracks and the setting come only from `self` (spaceCollections), so they have no placement to keep.
+        if (collection in SEGMENT_COLLECTIONS) {
+            upsertSegments(collection, record, author, uri, segmentJobs, now)
+        } else {
+            val activity = effortActivity(collection, uri)
+            val before = activity?.let { matchInputs(it) }
+            val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
+            upsert(collection, author, uri, cid, record, placement)
+            if (activity != null) activityChanged(activity, before, segmentJobs, now)
+            if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
+        }
+        return firstSight
     }
 
     @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // The record, and where it's from; a branch per collection.
@@ -659,10 +678,11 @@ class Indexer(
     }
 
     /**
-     * Checks a known account's handle both ways again and stores the result (identity/handle-verification): the verified handle or
+     * Checks a known account's handle both ways and stores the result (identity/handle-verification): the verified handle or
      * `handle.invalid`, and the next check a day on; when the lookups can't be reached, the stored handle stays and the next check is
-     * sooner. An account with no `actors` row is left alone. Called by `HandleSweep` (which an `#identity` event makes the account due for)
-     * and by the admin site's account page (admin/account-tools). Returns the check it stored, or null when there's no `actors` row.
+     * sooner. An account with no `actors` row is left alone. Called by `HandleSweep` (which an `#identity` event, or the account's first
+     * indexed record, makes the account due for) and by the admin site's account page (admin/account-tools). Returns the check it stored,
+     * or null when there's no `actors` row.
      */
     suspend fun recheckHandle(did: Did): HandleCheck? {
         if (!actorExists(did)) return null
@@ -690,34 +710,24 @@ class Indexer(
         db.tx { Actors.update({ Actors.did eq did.value }) { it[handleCheckDueAt] = now } }
     }
 
-    /** The handle check for [author]'s first record, or null when their `actors` row already exists. */
-    private suspend fun firstSightCheck(author: Did): HandleCheck? =
-        when {
-            author.value in knownActors -> null
-            actorExists(author) -> null.also { knownActors += author.value }
-            else -> handles.check(author)
-        }
-
     private suspend fun actorExists(did: Did) = db.tx { Actors.select(Actors.did).where { Actors.did eq did.value }.any() }
 
     /**
-     * Inserts [did]'s row unless it exists, with the handle [check] found (`handle.invalid` until a check verifies one). With no check (a
-     * row seen before), it only restores a row deleted since, due for a check at once.
+     * Inserts [did]'s row unless it exists, as `handle.invalid` with its handle check due now (a null `handle_check_due_at`, which the
+     * handle sweep takes first): nothing is looked up here. Returns whether it inserted one.
      */
-    private fun JdbcTransaction.ensureActor(did: Did, check: HandleCheck?, now: Long) {
+    private fun JdbcTransaction.ensureActor(did: Did, now: Long): Boolean =
         Actors.insertIgnore {
-            it[Actors.did] = did.value
-            it[handle] = check?.let(::handleOf) ?: IdentityResolver.INVALID_HANDLE.value
-            it[handleCheckDueAt] = check?.let { found -> nextCheck(found, Instant.fromEpochMilliseconds(now)) }
-            it[indexedAt] = now
-        }
-        knownActors += did.value
-    }
+                it[Actors.did] = did.value
+                it[handle] = IdentityResolver.INVALID_HANDLE.value
+                it[handleCheckDueAt] = null
+                it[indexedAt] = now
+            }
+            .insertedCount > 0
 
     private suspend fun deleteActor(did: Did) = db.tx {
         // First, so a space sync still running finds its space gone ([spaceWrite]), or this waits for its write and then deletes it too.
         SpaceSync.deleteWhere { authorityDid eq did.value }
-        knownActors -= did.value
         val streamBlobs = streamBlobs { ActivityStreams.authorDid eq did.value }
         for (rows in ACCOUNT_ROWS) rows.table.deleteWhere { rows.account eq did.value }
         dropOrphanedStreamData(streamBlobs)

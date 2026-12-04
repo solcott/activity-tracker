@@ -58,6 +58,7 @@ class HandleVerificationTest {
     private val config = AppViewConfig.fromEnv(emptyMap())
     private val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })
 
+    /** A profile record, then the sweep the account's first sight makes it due for (identity/outbound-requests). */
     private fun profile(did: String, name: String) = runBlocking {
         indexer.handle(
             JetstreamEvent.Commit(
@@ -70,6 +71,7 @@ class HandleVerificationTest {
                 cid = "bafy$name",
             ),
         )
+        sweep.runDue()
     }
 
     private val sweep = HandleSweep(db, indexer, clock, pace = Duration.ZERO)

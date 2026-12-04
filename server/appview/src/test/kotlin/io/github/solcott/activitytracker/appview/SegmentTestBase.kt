@@ -84,6 +84,7 @@ open class SegmentTestBase(terrainDir: File? = null) {
 
     protected val indexer =
         Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" }, segmentImporter = Did(importer), terrain = terrainDir != null)
+            .checkingNewHandles()
     protected val config = AppViewConfig.fromEnv(emptyMap())
     protected val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })
 

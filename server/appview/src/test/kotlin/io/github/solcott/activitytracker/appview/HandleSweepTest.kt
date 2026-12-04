@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.appview.ops.RecordingWorker.Companion.r
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,9 +68,48 @@ class HandleSweepTest {
         transaction(db) { Actors.selectAll().where { Actors.did eq did }.single().let { it[Actors.handle] to it[Actors.handleCheckDueAt] } }
 
     @Test
+    fun aNewAccountIsStoredWithoutALookupAndCheckedByTheNextSweep() = runTest {
+        profile(alice)
+        assertEquals(0, identities.requests, "no lookup while indexing")
+        assertEquals("handle.invalid" to null, stored(alice), "due now")
+        sweep.runDue()
+        assertEquals("alice.example.com" to (clock.now + 24.hours).toEpochMilliseconds(), stored(alice))
+    }
+
+    @Test
+    fun aNewAccountIsCheckedBeforeTheBacklog() = runTest {
+        profile(bob)
+        sweep.runDue()
+        // Bob has waited longest (no due time at all) and sorts before zed; zed, just seen, still comes first.
+        transaction(db) { Actors.update({ Actors.did eq bob }) { it[handleCheckDueAt] = null } }
+        val zed = "did:plc:zed"
+        profile(zed)
+        identities.plcRequests.clear()
+        sweep.runDue()
+        assertEquals(listOf(zed, bob), identities.plcRequests)
+    }
+
+    @Test
+    fun spaceSyncedAndReindexedRecordsOfANewAccountLookNothingUp() = runTest {
+        val interactions = SpaceUri.of(Did(alice), Nsid.SPACE_ATHLETE, AthleteSpace.INTERACTIONS)
+        val block = """{"subject":"$bob","createdAt":"2026-10-26T12:00:00Z"}"""
+        indexer.spaceWrite(interactions, Nsid.GRAPH_BLOCK, bob, "bafyb", AtJson.parseToJsonElement(block).jsonObject)
+        val profile = AtJson.parseToJsonElement("""{"displayName":"Bob"}""").jsonObject
+        val watch = indexer.watch(Did(bob)).apply { snapshotRev = "3a" }
+        indexer.reindexWrite(Did(bob), Nsid.ACTOR_PROFILE, "self", "bafyp", profile, watch)
+        assertEquals(0, identities.requests, "no lookup while indexing")
+        assertEquals("handle.invalid" to null, stored(alice))
+        assertEquals("handle.invalid" to null, stored(bob))
+        sweep.runDue()
+        assertEquals("alice.example.com", stored(alice).first)
+        assertEquals("bob.example.com", stored(bob).first)
+    }
+
+    @Test
     fun dueAccountsAreCheckedAgainAndOthersAreNot() = runTest {
         profile(alice)
         profile(bob)
+        sweep.runDue()
         // Both change their handle without an event; only alice is due.
         identities.claims[alice] = "alice.new.example"
         identities.handles["alice.new.example"] = alice
@@ -97,6 +138,7 @@ class HandleSweepTest {
     @Test
     fun anUnreachableCheckIsRetriedInAnHour() = runTest {
         profile(alice)
+        sweep.runDue()
         identities.lookupsDown = true
         clock.now += 25.hours
         sweep.runDue()
@@ -127,6 +169,7 @@ class HandleSweepTest {
     fun anAccountAnIdentityEventNamedIsCheckedBeforeTheBacklog() = runTest {
         profile(alice)
         profile(bob)
+        sweep.runDue()
         // Bob has waited longest (no due time at all); alice's event still comes first.
         transaction(db) { Actors.update({ Actors.did eq bob }) { it[handleCheckDueAt] = null } }
         indexer.handle(JetstreamEvent.Identity(alice, "2026-10-26T12:00:00.000000Z", identity = JetstreamEvent.Identity.Body(alice, null)))
@@ -136,7 +179,7 @@ class HandleSweepTest {
     }
 
     @Test
-    fun aFirstSightCheckDuringAPlcPauseIsDueWhenThePauseEnds() = runTest {
+    fun aFirstCheckDuringAPlcPauseIsDueWhenThePauseEnds() = runTest {
         val pauseEnd = clock.now + 30.seconds
         val paused = Indexer(db, HandleVerifier(identities.resolver), clock, plcPausedUntil = { pauseEnd })
         identities.plcLimited = 30
@@ -151,6 +194,7 @@ class HandleSweepTest {
                 cid = "bafya",
             ),
         )
+        HandleSweep(db, paused, clock).runDue()
         assertEquals("handle.invalid" to pauseEnd.toEpochMilliseconds(), stored(alice))
     }
 

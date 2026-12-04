@@ -43,9 +43,10 @@ class AccountSummaryTest {
 
     private val indexer =
         Indexer(
-            db,
-            handles = { did -> if (did.value == "did:plc:carol") "handle.invalid" else did.value.substringAfterLast(':') + ".test" },
-        )
+                db,
+                handles = { did -> if (did.value == "did:plc:carol") "handle.invalid" else did.value.substringAfterLast(':') + ".test" },
+            )
+            .checkingNewHandles()
     private val followers = SpaceUri.of(Did(bob), Nsid.SPACE_ATHLETE, AthleteSpace.FOLLOWERS)
     private val mutuals = SpaceUri.of(Did(bob), Nsid.SPACE_ATHLETE, AthleteSpace.MUTUALS)
 

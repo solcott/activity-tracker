@@ -51,13 +51,11 @@ class JetstreamSkipTest {
             """"rkey":"3kf$n","cid":"bafyf$n","record":{"${'$'}type":"${Nsid.GRAPH_FOLLOW}","subject":"did:plc:bob","createdAt":"$at"}}}"""
     }
 
-    /** An indexer whose handle check for carol fails with a bug, the way a constraint violation or a logic error would. */
-    private fun indexer() =
-        Indexer(
-            db,
-            handles = { did -> if (did.value == CAROL) error("boom") else "${did.value.substringAfterLast(':')}.test" },
-            clock = clock,
-        )
+    /** An indexer whose writes of carol's follows break a constraint, the way a bug in a record handler would. */
+    private suspend fun indexer(): Indexer {
+        db.tx { exec("ALTER TABLE follows ADD CONSTRAINT no_carol CHECK (author_did <> '$CAROL')") }
+        return Indexer(db, handles = { did -> "${did.value.substringAfterLast(':')}.test" }, clock = clock)
+    }
 
     @Test
     fun aFailingEventIsSkippedAndTheNextIndexedOnTheSameConnection() = runBlocking {
@@ -75,7 +73,7 @@ class JetstreamSkipTest {
 
         assertEquals(1, connections.size, "no reconnect")
         assertTrue(db.tx { Follows.selectAll().where { Follows.authorDid eq ALICE }.any() }, "the next event was indexed")
-        assertFalse(db.tx { Actors.selectAll().where { Actors.did eq CAROL }.any() })
+        assertFalse(db.tx { Actors.selectAll().where { Actors.did eq CAROL }.any() }, "rolled back with the follow")
         val skipped = consumer.skipped.recent().single()
         assertEquals("at://$CAROL/${Nsid.GRAPH_FOLLOW}/3kf0", skipped.subject)
         assertEquals(CAROL, skipped.did)
@@ -83,7 +81,7 @@ class JetstreamSkipTest {
         assertEquals(Nsid.GRAPH_FOLLOW, skipped.collection)
         assertEquals(start, skipped.eventTime)
         assertEquals(1, skipped.attempts)
-        assertEquals("IllegalStateException: boom", skipped.lastError)
+        assertTrue(skipped.lastError.contains("NO_CAROL", ignoreCase = true), skipped.lastError)
     }
 
     @Test

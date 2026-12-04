@@ -49,7 +49,7 @@ import org.jetbrains.exposed.v1.jdbc.update
 /** admin/account-tools: the account page, its fragments and its four audited repairs. Alice is an operator, bob a viewer. */
 class AccountsPageTest : AdminTestBase() {
     private val handles = mutableMapOf(carol to "carol.test")
-    private val indexer = Indexer(db, { did -> handles[did.value] ?: "handle.invalid" }, clock)
+    private val indexer = Indexer(db, { did -> handles[did.value] ?: "handle.invalid" }, clock).checkingNewHandles()
 
     /** Carol's PDS holds one Bluesky block. */
     private val pdsHttp =
