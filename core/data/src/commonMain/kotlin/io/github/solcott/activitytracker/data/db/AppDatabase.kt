@@ -39,6 +39,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_11_12,
         MIGRATION_12_13,
         MIGRATION_13_14,
+        MIGRATION_14_15,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -202,6 +203,22 @@ private val MIGRATION_13_14 =
         it.runSql("CREATE INDEX IF NOT EXISTS `index_recent_searches_account_searchedAt` ON `recent_searches` (`account`, `searchedAt`)")
     }
 
+/** 14 → 15: live segments Record loaded near the athlete (record/live-segments), per account, on this device for 7 days. */
+private val MIGRATION_14_15 =
+    Migration(14, 15) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `live_segment_tile` (`account` TEXT NOT NULL, `sportGroup` TEXT NOT NULL, " +
+                "`tile` INTEGER NOT NULL, " +
+                "`fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`account`, `sportGroup`, `tile`))",
+        )
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `live_segment` (`account` TEXT NOT NULL, `sportGroup` TEXT NOT NULL, " +
+                "`tile` INTEGER NOT NULL, " +
+                "`uri` TEXT NOT NULL, `name` TEXT NOT NULL, `line` TEXT NOT NULL, `kind` TEXT NOT NULL, `lengthMeters` INTEGER NOT NULL, " +
+                "`bestSeconds` INTEGER, PRIMARY KEY(`account`, `sportGroup`, `tile`, `uri`))",
+        )
+    }
+
 @Database(
     entities =
         [
@@ -223,8 +240,10 @@ private val MIGRATION_13_14 =
             DataExportListEntity::class,
             DataExportItemEntity::class,
             RecentSearchEntity::class,
+            LiveSegmentTileEntity::class,
+            LiveSegmentEntity::class,
         ],
-    version = 14,
+    version = 15,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -247,6 +266,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dataExports(): DataExportDao
 
     abstract fun recentSearches(): RecentSearchDao
+
+    abstract fun liveSegments(): LiveSegmentDao
 }
 
 @Suppress("KotlinNoActualForExpect")

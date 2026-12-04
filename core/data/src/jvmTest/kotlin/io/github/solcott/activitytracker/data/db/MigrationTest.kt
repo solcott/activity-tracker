@@ -173,6 +173,22 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version14GainsEmptyLiveSegments() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 14)
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("3kold"), db.outbox().pending("did:plc:alice").map { it.rkey })
+        assertEquals(emptyList(), db.liveSegments().tiles("did:plc:alice", "ride", listOf(1L)))
+        val tile = LiveSegmentTileEntity("did:plc:alice", "ride", 1L, fetchedAt = 5)
+        db.liveSegments().replace(tile, listOf(LiveSegmentEntity("did:plc:alice", "ride", 1L, "at://s", "Climb", "line", "run", 1000, 400)))
+        assertEquals(listOf(400), db.liveSegments().segments("did:plc:alice", "ride", listOf(1L)).map { it.bestSeconds })
+        db.liveSegments().expire(before = 6)
+        assertEquals(emptyList(), db.liveSegments().segments("did:plc:alice", "ride", listOf(1L)))
+        db.close()
+    }
+
     private fun createVersion1(file: File) = createVersion(file, 1)
 
     /**

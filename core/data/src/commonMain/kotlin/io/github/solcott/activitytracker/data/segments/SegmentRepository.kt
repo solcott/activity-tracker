@@ -172,12 +172,13 @@ class SegmentRepository(private val clients: SessionClients) {
      * Every segment whose line passes through [box]' box (its limit and cursor are ignored), following the cursors until there are none, or
      * until [cap] segments or [maxRequests] requests, which marks the result [AreaSegments.capped] (segments/segment-browse). The cap keeps
      * whole segment groups (segments/segment-groups), each page bringing every member of its segment groups, so a trail is never listed in
-     * part.
+     * part. The paths they lie on come too, unless [withPaths] is false.
      */
     suspend fun areaSegments(
         box: SearchSegments.Params,
         cap: Int = AREA_CAP,
         maxRequests: Int = AREA_MAX_REQUESTS,
+        withPaths: Boolean = true,
     ): Outcome<AreaSegments> = outcomeOf {
         val read =
             readArea(cap, maxRequests, keyOf = SegmentView::uri) { cursor ->
@@ -185,7 +186,8 @@ class SegmentRepository(private val clients: SessionClients) {
                 pageOf(page.segments, page.cursor)
             }
         val segments = wholeGroups(read.items, cap)
-        AreaSegments(segments, read.capped, paths = pathViews(segments.flatMap { it.paths }.distinct()))
+        val paths = if (withPaths) pathViews(segments.flatMap { it.paths }.distinct()) else emptyList()
+        AreaSegments(segments, read.capped, paths = paths)
     }
 
     /**
