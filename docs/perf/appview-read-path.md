@@ -2,7 +2,8 @@
 
 Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
 with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
-It proposed fixes to be landed separately; problems 1, 4 and 5 have since been fixed (see "After fixes 1, 4 and 5").
+It proposed fixes to be landed separately; problems 1, 3, 4 and 5 have since been fixed (see "After fixes 1, 4 and 5" and "After fix
+3").
 
 ## Summary
 
@@ -41,6 +42,41 @@ the earlier JIT-off run on its own seed):
 Fix 4 changed no plan where a page held one subject (`getActivity`, `getLikes`, `getComments` stay within noise). The first run after a
 fresh seed read 3 to 10 times slower on several small reads while the laptop was busy, and isn't counted. Problems 2, 3 and 6 are still
 open: leaderboards take 0.6 to 4.5 s, and signed-in Mayors still flips between about 1 s and 11 s from call to call.
+
+## After fix 3
+
+Problem 3's fix A is in: `placesOn` reads a leaderboard's page, every rank on it and the viewer's own place from one statement, `RANK()`
+over the grouped bests in a subquery, so the `ahead` and `before` counts are gone, and the page's and the viewer's entries share one
+read of their efforts. `effortViews` reads each athlete's best per segment in one grouped query instead of one `MIN` per pair. A
+leaderboard request runs 8 statements instead of 40, and `getActivitySegments` 17 to 18 instead of 21 to 22.
+
+Measured on 2026-12-04 on one seed, main and then the fix, each a warm run (p50 ms; unchanged reads such as `getTimeline` and
+`getComments` agree within about 6% between the two runs):
+
+| Read | Viewer | Main | Fix 3 |
+|---|---|---:|---:|
+| getSegmentLeaderboard all-time | logged out | 1,536 | 709 |
+| getSegmentLeaderboard all-time | average | 1,616 | 840 |
+| getSegmentLeaderboard following | average | 644 | 520 |
+| getSegmentLeaderboard following | heavy | 981 | 630 |
+| getSegmentLeaderboard ageGroup | average | 4,661 | 1,847 |
+| getActivitySegments | stranger | 524 | 342 |
+| getActivitySegments | author | 373 | 344 |
+
+**Generic plans.** The windowed statement ran in 0.21 s for the age-group board when explained with its values filled in, but its median
+through the app was 1.38 s. The Postgres driver switches a statement to a server-side prepared statement after 5 runs, and Postgres may
+then plan it once for every parameter; for this statement that generic plan is the slow one. Forcing custom plans on the whole
+connection (`plan_cache_mode = force_custom_plan`) took the age-group board to 610 ms but made the timeline and comment threads 2 to 4
+times slower, since each of their statements was then planned on every call (about 23 ms each here). So only the windowed statement
+forces a custom plan (`customPlanned`: `SET LOCAL` around it, on PostgreSQL only). The rerun with it was taken while the laptop was
+overloaded (load average about 420), so its absolute times aren't comparable; within each run, the age-group ranking statement went from
+3.1 times the board-list statement's time to 0.47 times, and the other boards' ratios didn't change. Forcing custom plans everywhere
+didn't change Mayors (about 11.5 s either way), so Mayors' cost is problem 2's estimates, not plan caching.
+
+What's left on leaderboards: the board list (`boardsOf`, 0.4 s) is now the slowest statement on every board and could come from the same
+pass when no board is requested; fix B (denormalized bests) would remove the 12,000-row privacy check altogether. `topRank` in
+`getActivitySegments` still counts the athletes ahead for each effort (problem 6). Mayors and its `CountBoard` still use the
+`ahead`/`before` counts.
 
 ## How to rerun it
 
@@ -273,6 +309,8 @@ unchanged. Then rerun the harness on Postgres. Its result-row comparison catches
 semantics only on H2, so it's worth running the same privacy suites against the loadtest Postgres once before landing.
 
 ### 3. Segment leaderboards scan the whole board 4 times, then run one query per entry (1.6 to 4.7 s)
+
+*Fixed (fix A), see "After fix 3".*
 
 `leaderboard` computes the same aggregate over every rankable, visible effort on the segment 4 times per request:
 
