@@ -28,6 +28,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.subcircuit.SubCircuitContent
+import io.github.solcott.activitytracker.app.sensors.SensorsOuterEvent
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityForm
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
@@ -37,8 +39,10 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.MapSheetLayout
 import io.github.solcott.activitytracker.app.ui.activityTypeLabel
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGpsStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHeartStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -46,7 +50,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStatusPill
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
+import io.github.solcott.activitytracker.app.ui.adaptive.HeartGlyph
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
@@ -143,7 +149,34 @@ internal fun LiveRecord(state: RecordState, send: (RecordAction) -> Unit, initia
         middleHeight = MIDDLE_HEIGHT,
         bottom = { Controls(state, sheetState.detent, send) },
     )
+    SensorsSheetHost(state)
 }
+
+/** The Sensors sheet the pill opens (record/sensors), over Record until Done or a swipe down closes it. */
+@Composable
+private fun SensorsSheetHost(state: RecordState) {
+    val screen = state.sensorsSheet ?: return
+    val close = { state.eventSink(RecordEvent.CloseSensors) }
+    AppBottomSheet(onDismiss = close, sheetState = rememberAppSheetState()) {
+        SubCircuitContent(
+            screen,
+            outerEventSink = { event: SensorsOuterEvent ->
+                when (event) {
+                    SensorsOuterEvent.Closed -> close()
+                }
+            },
+        )
+    }
+}
+
+/** The pill's heart for the sensor's state. */
+internal fun heartGlyphOf(status: HeartSensorStatus): HeartGlyph =
+    when (status) {
+        HeartSensorStatus.NotPaired -> HeartGlyph.NotPaired
+        HeartSensorStatus.Connecting -> HeartGlyph.Connecting
+        HeartSensorStatus.Connected -> HeartGlyph.Connected
+        HeartSensorStatus.Lost -> HeartGlyph.Lost
+    }
 
 /** Back, the sport chip and the status pill floating over the map's top edge. */
 @Composable
@@ -170,7 +203,14 @@ internal fun TopRow(state: RecordState, modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.weight(1f))
-        AppStatusPill(Modifier.testTag(RecordTags.STATUS)) { AppGpsStatus(glyphOf(state.signal)) }
+        AppStatusPill(
+            onClick = { state.eventSink(RecordEvent.OpenSensors) },
+            label = RecordTexts.statusPill(state).string(),
+            modifier = Modifier.testTag(RecordTags.STATUS),
+        ) {
+            AppGpsStatus(glyphOf(state.signal))
+            AppHeartStatus(heartGlyphOf(state.heart.status), rate = state.heart.bpm?.toString())
+        }
     }
 }
 
@@ -247,6 +287,8 @@ internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
                 visibility = state.visibility,
                 enabled = !state.saving,
             )
+            // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
+            NewDevicesForm(state.newDevices, enabled = !state.saving)
         }
     }
 }

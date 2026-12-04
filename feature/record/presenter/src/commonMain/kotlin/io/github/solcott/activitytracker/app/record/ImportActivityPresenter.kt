@@ -667,7 +667,7 @@ private fun pendingThresholds(training: TrainingDetails?, activity: ImportedActi
  * import still works.
  */
 @Composable
-private fun rememberOwnProfile(profiles: ProfileRepository): OwnProfile? =
+internal fun rememberOwnProfile(profiles: ProfileRepository): OwnProfile? =
     rememberRetainedExtra(Unit) { runSuspendCatching { profiles.ownProfile() }.getOrNull() }
 
 /**

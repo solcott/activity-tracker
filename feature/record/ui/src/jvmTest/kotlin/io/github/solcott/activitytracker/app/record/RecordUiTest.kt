@@ -25,7 +25,7 @@ class RecordUiTest {
         setContent { AppPreview { RecordUi(sample(SampleKind.LOADED)) } }
         onNodeWithText("Start").assertExists()
         onNodeWithText("Start without GPS").assertDoesNotExist()
-        onNodeWithContentDescription("GPS is good").assertExists()
+        onNodeWithContentDescription("GPS is good", substring = true).assertExists()
         onAllNodesWithText("Ride").onFirst().assertExists()
     }
 
@@ -34,7 +34,7 @@ class RecordUiTest {
         setContent { AppPreview { RecordUi(sample("searching")) } }
         onNodeWithText("Start without GPS").assertExists()
         onNodeWithText("Waiting for GPS", substring = true).assertExists()
-        onNodeWithContentDescription("Searching for GPS").assertExists()
+        onNodeWithContentDescription("Searching for GPS", substring = true).assertExists()
     }
 
     @Test
@@ -81,7 +81,7 @@ class RecordUiTest {
     fun aLostFixIsSaidInTheSheet() = runComposeUiTest {
         setContent { AppPreview { RecordUi(sample("lost")) } }
         onNodeWithText("GPS is lost. Time is still recorded.").assertExists()
-        onNodeWithContentDescription("GPS is lost").assertExists()
+        onNodeWithContentDescription("GPS is lost", substring = true).assertExists()
     }
 
     @Test
@@ -169,5 +169,45 @@ class RecordUiTest {
         onNodeWithText("Lower Rush").assertExists()
         onNodeWithText("Done · 18 s faster than your best").assertExists()
         onNodeWithText("Clark's to Ann's").assertExists()
+    }
+
+    @Test
+    fun thePillIsOneButtonNamedForGpsAndHeartRateThatOpensSensors() = runComposeUiTest {
+        var sent: RecordEvent? = null
+        setContent { AppPreview { RecordUi(sample("heartRate").copy(eventSink = { sent = it })) } }
+        onNodeWithContentDescription("GPS is good, heart rate 152. Sensors").assertExists().performClick()
+        assertEquals(RecordEvent.OpenSensors, sent)
+    }
+
+    @Test
+    fun pulledUpAConnectedStrapShowsItsTileAndZones() = runComposeUiTest {
+        setContent { AppPreview { RecordLayout(sample("heartRate"), sheet = MapSheetDetent.Full) } }
+        onNodeWithText("Heart rate").assertExists()
+        onNodeWithText("Max speed").assertDoesNotExist()
+        onNodeWithTag(RecordTags.HEART_ZONES).assertExists()
+        onNodeWithText("Heart rate zones").assertExists()
+        onNodeWithText("Z3 Tempo", substring = true).assertExists()
+    }
+
+    @Test
+    fun withoutZonesTheCardLinksToTrainingZones() = runComposeUiTest {
+        var sent: RecordEvent? = null
+        setContent { AppPreview { RecordLayout(sample("heartNoZones").copy(eventSink = { sent = it }), sheet = MapSheetDetent.Full) } }
+        onNodeWithText("Set your heart rate zones to see time in each.").assertExists()
+        onNodeWithText("Set zones").performClick()
+        assertEquals(RecordEvent.OpenTrainingZones, sent)
+    }
+
+    @Test
+    fun aLostStrapIsSaidInTheSheet() = runComposeUiTest {
+        setContent { AppPreview { RecordUi(sample("heartLost")) } }
+        onNodeWithText("Heart rate sensor lost. Still recording.").assertExists()
+        onNodeWithContentDescription("heart rate sensor lost", substring = true).assertExists()
+    }
+
+    @Test
+    fun noStrapLeavesNoZonesCard() = runComposeUiTest {
+        setContent { AppPreview { RecordLayout(sample("laps"), sheet = MapSheetDetent.Full) } }
+        onNodeWithTag(RecordTags.HEART_ZONES).assertDoesNotExist()
     }
 }

@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppLinearProgress
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableList
@@ -98,8 +99,8 @@ internal fun SegmentDoneCard(row: DoneSegmentRow, modifier: Modifier = Modifier)
 @Composable
 internal fun SegmentsGroup(segments: LiveSegmentsField, modifier: Modifier = Modifier) {
     if (segments.isEmpty) return
-    Column(modifier.testTag(RecordTags.SEGMENTS), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(RecordTexts.segmentsTitle.string())
+    Column(modifier.testTag(RecordTags.SEGMENTS)) {
+        AppSectionHeader(RecordTexts.segmentsTitle.string(), gap = AppSectionHeaderGap)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             segments.current?.let { SegmentCard(it) }
             if (segments.done.isNotEmpty()) {

@@ -94,6 +94,7 @@ struct RecordView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: RecordSheetHeight.middle.detent))
                     .presentationCornerRadius(28)
                     .interactiveDismissDisabled()
+                    .sensorsSheet(state)
                     .sheet(isPresented: $takingPhoto) {
                         CameraPicker { data in
                             Task { await RecordCamera.handOff(data) { send(RecordEvent.PhotoTaken(photo: $0)) } }
@@ -136,7 +137,11 @@ struct RecordView: View {
                     .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
             }
             Spacer()
-            StatusPill { GpsStatus(GpsGlyph(state.signal)) }
+            // One button for the whole pill: it opens Sensors (record/sensors).
+            StatusPillButton(label: Text(RecordTexts.shared.statusPill(state: state)), action: { send(RecordEvent.OpenSensors.shared) }) {
+                GpsStatus(GpsGlyph(state.signal))
+                HeartStatus(HeartGlyph(state.heart.status), rate: state.heart.bpm.map { String($0) })
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -242,6 +247,7 @@ private struct RecordSheet: View {
                             if height == .up {
                                 timer()
                                 RecordTiles(state: state)
+                                RecordHeartZones(state: state)
                                 RecordSegmentsGroup(segments: segments)
                                 RecordLaps(state: state)
                             } else if let done = segments.justDone {
@@ -287,6 +293,15 @@ private struct RecordSheet: View {
             } else {
                 Text(notice).font(.subheadline).foregroundStyle(.secondary)
             }
+        }
+        if let lost = texts.heartNotice(state: state) {
+            // In ink with the slashed heart, never the error colour: the recording goes on without the strap.
+            HStack(spacing: 8) {
+                HeartStatus(.lost)
+                Text(lost).font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
         if state.recovered { Text(texts.recovered).font(.subheadline) }
         if state.saveFailed { ErrorMessage(texts.saveFailed) }
@@ -461,6 +476,42 @@ private struct TrailingIconLabelStyle: LabelStyle {
     }
 }
 
+/// Time in heart rate zones while a sensor is paired (record/sensors): its heading over a card of the zone the rate is in now and its
+/// time, the dot in the zone's colour, over the strip of time so far; without zones, why it's empty and a link to set them.
+private struct RecordHeartZones: View {
+    let state: RecordState
+
+    var body: some View {
+        let heart = state.heart
+        let texts = RecordTexts.shared
+        if heart.paired, heart.zones != nil || heart.zonesMissing {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(Text(texts.zonesHeading)).font(.headline).padding(.horizontal, 16)
+                VStack(alignment: .leading, spacing: 12) {
+                    if let zones = heart.zones {
+                        let rows = zones.rows.elements(as: ZoneRow.self)
+                        HStack(spacing: 8) {
+                            if let current = zones.current.map({ Int($0) }), rows.indices.contains(current) {
+                                Circle().fill(ZoneColors.color(rows[current].tone)).frame(width: 12, height: 12)
+                                    .accessibilityHidden(true)
+                            }
+                            // The one thing the card answers at a glance mid-effort, so it's set larger than the body.
+                            Text(texts.zoneLine(zones: zones)).font(.headline)
+                        }
+                        ZoneStripBar(rows: rows)
+                    } else {
+                        Text(texts.zonesMissing).font(.subheadline)
+                        AppTextButton(texts.setZones) { state.eventSink(RecordEvent.OpenTrainingZones.shared) }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .appCardBackground()
+            }
+        }
+    }
+}
+
 /// Six figure tiles, each choosing its figure from a menu, kept per sport on the device.
 private struct RecordTiles: View {
     let state: RecordState
@@ -569,7 +620,7 @@ private struct RecordSegmentsGroup: View {
         let done = segments.done.elements(as: DoneSegmentRow.self)
         if segments.current != nil || !done.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(texts.segmentsTitle).font(.headline).accessibilityAddTraits(.isHeader)
+                SectionHeader(Text(texts.segmentsTitle)).font(.headline).padding(.horizontal, 16)
                 VStack(spacing: 12) {
                     if let card = segments.current { RecordSegmentCard(card: card) }
                     if !done.isEmpty {
@@ -668,6 +719,8 @@ private struct RecordSaveStep: View {
             } more: {
                 EmptyView()
             }
+            // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
+            NewDevicesSections(fields: state.newDevices, enabled: !state.saving)
             if state.saving { FormProgressSection() }
         }
         .pageTitle(Text(texts.saveStepTitle), back: { state.eventSink(RecordEvent.Back.shared) }) {
@@ -735,3 +788,32 @@ enum RecordCamera {
         if let state = Samples.record["laps"] { NavigationStack { RecordView(state: state, sheet: .up) } }
     }
 #endif
+
+extension HeartGlyph {
+    /// The pill's heart for the sensor's state.
+    init(_ status: HeartSensorStatus) {
+        switch status {
+        case .NotPaired: self = .notPaired
+        case .Connecting: self = .connecting
+        case .Connected: self = .connected
+        case .Lost: self = .lost
+        }
+    }
+}
+
+extension View {
+    /// The Sensors sheet the pill opens (record/sensors), over Record's own sheet, at half height and pulled up whole.
+    fileprivate func sensorsSheet(_ state: RecordState) -> some View {
+        subScreenSheet(
+            state.sensorsSheet,
+            closed: { state.eventSink(RecordEvent.CloseSensors.shared) },
+            outerEvent: { event in
+                if event is SensorsOuterEvent.Closed { state.eventSink(RecordEvent.CloseSensors.shared) }
+            },
+            content: { (sensors: SensorsState) in
+                SensorsView(state: sensors).presentationDetents([.medium, .large])
+            },
+            question: SubScreenQuestion(
+                title: Text(verbatim: ""), asked: false, dismissed: {}, actions: { EmptyView() }, message: { EmptyView() }))
+    }
+}

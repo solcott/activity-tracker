@@ -11,9 +11,11 @@ import Testing
 struct RecordSnapshotTests {
     nonisolated private static let samples = [
         "loaded", "searching", "recording", "weak", "lost", "laps", "photoTaken", "paused", "recovered", "saveFailed", "finishing",
-        "saveStep", "onSegment", "segments", "segmentDone",
+        "saveStep", "onSegment", "segments", "heartRate", "heartConnecting", "heartLost", "heartNoZones", "sensorsOpen", "segmentDone",
     ]
-    nonisolated private static let variants = ["noPermission", "saving", "finishFailed", "run", "photosFull", "onSegmentFirstTime"]
+    nonisolated private static let variants = [
+        "noPermission", "saving", "finishFailed", "run", "photosFull", "saveStepNewStrap", "onSegmentFirstTime",
+    ]
 
     private static let tall = CGSize(width: 393, height: 1_500)
 
@@ -37,6 +39,13 @@ struct RecordSnapshotTests {
     @Test func segmentsPulledUp() throws {
         let state = try #require(Samples.record["segments"])
         assertAppSnapshot(of: screen(state, sheet: .up), size: Self.tall, named: "segmentsUp")
+    }
+
+    /// Pulled up with a strap: the Heart rate tile in Max speed's place and the zones card, then the card without zones (record/sensors).
+    @Test(arguments: ["heartRate", "heartNoZones"])
+    func heartPulledUp(sample: String) throws {
+        let state = try #require(Samples.record[sample])
+        assertAppSnapshot(of: screen(state, sheet: .up), size: Self.tall, named: "\(sample)Up")
     }
 
     @Test func locationRefused() throws {

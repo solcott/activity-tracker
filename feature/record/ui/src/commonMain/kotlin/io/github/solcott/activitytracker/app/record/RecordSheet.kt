@@ -89,6 +89,7 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
                 if (detent == MapSheetDetent.Full) {
                     Timer(state)
                     Tiles(state)
+                    HeartZones(state)
                     SegmentsGroup(segments)
                     Laps(state)
                 } else {
@@ -167,6 +168,7 @@ internal fun Notices(state: RecordState, modifier: Modifier = Modifier) {
                 )
             }
         }
+        RecordTexts.heartNotice(state)?.let { HeartLostNotice(it.string()) }
         if (state.recovered) Text(RecordTexts.recovered.string(), style = MaterialTheme.typography.bodyMedium)
         if (state.saveFailed) Text(RecordTexts.saveFailed.string(), color = MaterialTheme.colorScheme.error)
         state.photoJustTaken?.let { id ->

@@ -131,6 +131,8 @@ class RecordLiveSegmentsTest {
                 repos.figureTiles,
                 repos.recentTypes,
                 source,
+                NoSensors,
+                repos.newDeviceChoices,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)

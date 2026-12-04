@@ -78,6 +78,8 @@ class RecordFlowPresenterTest {
             repos.figureTiles,
             repos.recentTypes,
             LiveSegmentSource.None,
+            NoSensors,
+            repos.newDeviceChoices,
         )
     }
 

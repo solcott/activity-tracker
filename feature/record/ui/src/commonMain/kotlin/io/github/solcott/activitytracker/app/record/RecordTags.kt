@@ -14,4 +14,5 @@ object RecordTags {
     const val SEGMENT_CARD = "record_segment_card"
     const val SEGMENT_DONE = "record_segment_done"
     const val SEGMENTS = "record_segments"
+    const val HEART_ZONES = "record_heart_zones"
 }

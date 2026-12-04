@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.location.RecordingState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -154,6 +155,75 @@ class RecordTextsTest {
                 "record_segment_same",
                 "record_segment_done_row",
                 "record_segment_seconds",
+            )
+            .forEach { assertTrue(it in names, it) }
+    }
+
+    @Test
+    fun thePillSaysTheHeartRateOrTheSensorsState() {
+        assertEquals(AppText.named("record_heart_not_paired"), RecordTexts.heartStatus(sample("recording").heart))
+        assertEquals(AppText.named("record_heart_connecting"), RecordTexts.heartStatus(sample("heartConnecting").heart))
+        assertEquals(AppText.named("record_heart_lost"), RecordTexts.heartStatus(sample("heartLost").heart))
+        assertEquals(AppText.named("record_heart_rate_now", AppText.whole(152)), RecordTexts.heartStatus(sample("heartRate").heart))
+        assertEquals(
+            AppText.named("record_heart_waiting"),
+            RecordTexts.heartStatus(HeartField(HeartSensorStatus.Connected)),
+            "connected before its first reading",
+        )
+        assertEquals(
+            AppText.named(
+                "record_status_pill",
+                AppText.named("gps_status_good"),
+                AppText.named("record_heart_rate_now", AppText.whole(152)),
+            ),
+            RecordTexts.statusPill(sample("heartRate")),
+        )
+    }
+
+    @Test
+    fun aLostStrapIsSaidOnlyWhileRecording() {
+        assertEquals(AppText.named("record_heart_lost_notice"), RecordTexts.heartNotice(sample("heartLost")))
+        assertEquals(null, RecordTexts.heartNotice(sample("heartRate")))
+        assertEquals(null, RecordTexts.heartNotice(sample("heartLost").copy(status = RecordingState.Status.Idle)))
+    }
+
+    @Test
+    fun theZonesCardNamesTheCurrentZoneAndItsTime() {
+        val zones = requireNotNull(sample("heartRate").heart.zones)
+        assertEquals(AppText.dotted(zones.rows[2].title, zones.rows[2].time), RecordTexts.zoneLine(zones))
+        assertEquals(AppText.named("record_no_heart_rate"), RecordTexts.zoneLine(zones.copy(current = null)))
+        assertTrue(sample("heartNoZones").heart.zonesMissing)
+    }
+
+    @Test
+    fun aConnectedStrapTakesMaxSpeedsTile() {
+        val kinds = sample("heartRate").tiles.map { it.kind }
+        assertTrue(FigureKind.HeartRate in kinds)
+        assertFalse(FigureKind.MaxSpeed in kinds)
+        assertEquals(AppText.named("zones_summary_value_bpm", AppText.whole(141)), RecordTexts.bpm(141))
+        assertEquals(AppText.named("value_missing"), RecordTexts.bpm(null))
+    }
+
+    @Test
+    fun theHeartRateStringsExist() {
+        val names = Res.allStringResources.keys
+        listOf(
+                "record_tile_heart_rate",
+                "record_tile_average_heart_rate",
+                "record_tile_max_heart_rate",
+                "record_tile_lap_heart_rate",
+                "record_heart_lost_notice",
+                "record_no_heart_rate",
+                "record_zones_missing",
+                "record_set_zones",
+                "record_heart_not_paired",
+                "record_heart_connecting",
+                "record_heart_lost",
+                "record_heart_waiting",
+                "record_heart_rate_now",
+                "record_status_pill",
+                "zones_summary_value_bpm",
+                "chart_heart_rate_zones",
             )
             .forEach { assertTrue(it in names, it) }
     }

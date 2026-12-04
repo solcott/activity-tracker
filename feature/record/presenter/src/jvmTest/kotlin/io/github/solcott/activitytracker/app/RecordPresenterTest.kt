@@ -72,6 +72,8 @@ class RecordPresenterTest {
                 repos.figureTiles,
                 repos.recentTypes,
                 LiveSegmentSource.None,
+                NoSensors,
+                repos.newDeviceChoices,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
@@ -104,6 +106,8 @@ class RecordPresenterTest {
                 repos.figureTiles,
                 repos.recentTypes,
                 LiveSegmentSource.None,
+                NoSensors,
+                repos.newDeviceChoices,
             )
         }) {
             assertEquals(
@@ -138,6 +142,8 @@ class RecordPresenterTest {
                 repos.figureTiles,
                 repos.recentTypes,
                 LiveSegmentSource.None,
+                NoSensors,
+                repos.newDeviceChoices,
             )
         }) {
             val loaded = awaitUntil { it.gear.options.isNotEmpty() }
@@ -177,6 +183,8 @@ class RecordPresenterTest {
             repos.figureTiles,
             repos.recentTypes,
             LiveSegmentSource.None,
+            NoSensors,
+            repos.newDeviceChoices,
         )
     }
 
@@ -203,6 +211,8 @@ class RecordPresenterTest {
             repos.figureTiles,
             repos.recentTypes,
             LiveSegmentSource.None,
+            NoSensors,
+            repos.newDeviceChoices,
         )
     }
 
@@ -341,6 +351,8 @@ class RecordPresenterTest {
                 repos.figureTiles,
                 repos.recentTypes,
                 LiveSegmentSource.None,
+                NoSensors,
+                repos.newDeviceChoices,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)

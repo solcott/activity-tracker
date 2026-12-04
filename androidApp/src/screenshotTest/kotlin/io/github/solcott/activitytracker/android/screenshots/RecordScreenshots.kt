@@ -86,4 +86,20 @@ private fun RecordSegmentsUp() {
     ScreenPreview { RecordLayout(RecordSamples.all.getValue("segments"), sheet = MapSheetDetent.Full) }
 }
 
+/** Pulled up with a strap (record/sensors): the Heart rate tile and the zones card, and the card without zones. */
+@PreviewTest
+@PreviewRecordPhone
+@PreviewRecordVariants
+@Composable
+private fun RecordHeartUp() {
+    ScreenPreview { RecordLayout(RecordSamples.all.getValue("heartRate"), sheet = MapSheetDetent.Full) }
+}
+
+@PreviewTest
+@PreviewRecordPhone
+@Composable
+private fun RecordHeartNoZonesUp() {
+    ScreenPreview { RecordLayout(RecordSamples.all.getValue("heartNoZones"), sheet = MapSheetDetent.Full) }
+}
+
 class RecordStates : OtherSamples<RecordState>(RecordSamples.all + RecordSamples.variants)

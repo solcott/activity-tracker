@@ -119,6 +119,10 @@ object RecordTexts {
             .map(::FigureTile)
             .toImmutableList()
 
+    /** The default tiles while a heart rate sensor is connected: Heart rate in place of Max speed (record/record-screen-layout). */
+    val defaultTilesWithHeart: ImmutableList<FigureTile> =
+        defaultTiles.map { if (it.kind == FigureKind.MaxSpeed) FigureTile(FigureKind.HeartRate) else it }.toImmutableList()
+
     /** Every figure a tile can show, in the order the choice lists them. */
     val tileChoices: List<FigureTile>
         get() = FigureKind.entries.map(::FigureTile)
@@ -134,6 +138,10 @@ object RecordTexts {
             FigureKind.Climb -> AppText.named("stat_elevation")
             FigureKind.LapTime -> AppText.named("record_tile_lap_time")
             FigureKind.LapDistance -> AppText.named("record_tile_lap_distance")
+            FigureKind.HeartRate -> AppText.named("record_tile_heart_rate")
+            FigureKind.AverageHeartRate -> AppText.named("record_tile_average_heart_rate")
+            FigureKind.MaxHeartRate -> AppText.named("record_tile_max_heart_rate")
+            FigureKind.LapHeartRate -> AppText.named("record_tile_lap_heart_rate")
         }
 
     /** A tile of [kind] as it reads now: its label over its value. */
@@ -151,6 +159,10 @@ object RecordTexts {
                 FigureKind.Climb -> StatText.elevation(state.elevationGainMeters, units)
                 FigureKind.LapTime -> AppText.written(StatText.duration(state.lapSeconds))
                 FigureKind.LapDistance -> StatText.distance(state.lapDistanceMeters, units)
+                FigureKind.HeartRate -> bpm(state.heart.bpm)
+                FigureKind.AverageHeartRate -> bpm(state.heart.average)
+                FigureKind.MaxHeartRate -> bpm(state.heart.max)
+                FigureKind.LapHeartRate -> bpm(state.heart.lapAverage)
             }
         return LabeledText(tileLabel(kind, sport), value)
     }
@@ -176,6 +188,52 @@ object RecordTexts {
             GpsSignal.Lost -> AppText.named("record_gps_lost_notice")
             else -> null
         }
+    }
+
+    /** A heart rate: "142 bpm", or "–" without one. */
+    fun bpm(value: Int?): AppText =
+        value?.let { AppText.named("zones_summary_value_bpm", AppText.whole(it)) } ?: AppText.named("value_missing")
+
+    /**
+     * Said in the sheet while the heart rate sensor is lost during a recording (record/sensors, A lost sensor is retried while recording
+     * continues): once per drop-out, since a retry stays lost until the sensor is back; null otherwise.
+     */
+    fun heartNotice(state: RecordState): AppText? {
+        if (state.phase != RecordPhase.Recording && state.phase != RecordPhase.Paused) return null
+        return AppText.named("record_heart_lost_notice").takeIf { state.heart.status == HeartSensorStatus.Lost }
+    }
+
+    /** The heart rate zones card's heading. */
+    val zonesHeading: AppText = AppText.named("chart_heart_rate_zones")
+
+    /** The zones card's line: the current zone and the time in it, "Z3 Tempo · 12:40", or "No heart rate yet" before a reading. */
+    fun zoneLine(zones: LiveZonesField): AppText =
+        zones.current?.let { zones.rows.getOrNull(it) }?.let { AppText.dotted(it.title, it.time) } ?: AppText.named("record_no_heart_rate")
+
+    /** The zones card without zones: why it's empty, and its link. */
+    val zonesMissing: AppText = AppText.named("record_zones_missing")
+    val setZones: AppText = AppText.named("record_set_zones")
+
+    /** The heart in the status pill, as a screen reader says it: "heart rate 142", or the sensor's state. */
+    fun heartStatus(heart: HeartField): AppText =
+        when (heart.status) {
+            HeartSensorStatus.NotPaired -> AppText.named("record_heart_not_paired")
+            HeartSensorStatus.Connecting -> AppText.named("record_heart_connecting")
+            HeartSensorStatus.Lost -> AppText.named("record_heart_lost")
+            HeartSensorStatus.Connected ->
+                heart.bpm?.let { AppText.named("record_heart_rate_now", AppText.whole(it)) } ?: AppText.named("record_heart_waiting")
+        }
+
+    /** The status pill's accessible name: the GPS status, the heart rate or the sensor's state, and that it opens Sensors. */
+    fun statusPill(state: RecordState): AppText {
+        val gps =
+            when (state.signal) {
+                GpsSignal.Searching -> "gps_status_searching"
+                GpsSignal.Weak -> "gps_status_weak"
+                GpsSignal.Good -> "gps_status_good"
+                GpsSignal.Lost -> "gps_status_lost"
+            }
+        return AppText.named("record_status_pill", AppText.named(gps), heartStatus(state.heart))
     }
 
     /** What Finish shows while it asks: the time, the distance and the climb. */

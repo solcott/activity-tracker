@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.activityfile.toActivityDevice
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -23,6 +24,8 @@ import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.sensors.SensorsSheet
+import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
@@ -41,6 +44,7 @@ import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -49,6 +53,7 @@ import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.activitytracker.location.RecordingPhoto
 import io.github.solcott.activitytracker.location.RecordingState
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.sensors.SensorSession
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -77,12 +82,15 @@ fun RecordPresenter(
     figureTiles: RecordFigureTiles,
     recentTypes: RecentActivityTypes,
     liveSegments: LiveSegmentSource,
+    sensors: SensorSession,
+    newDeviceChoices: NewDeviceChoices,
 ): RecordState {
     val did = profiles.did
     val recording by recorder.state.collectAsState()
     val track by recorder.track.collectAsState()
     val lastFix by recorder.lastFix.collectAsState()
     val photos by recorder.photos.collectAsState()
+    val usedSensors by recorder.sensors.collectAsState()
     val title = rememberTextFieldState()
     val form = rememberDetailsForm()
     var hasPermission by remember { mutableStateOf(tracker.hasPermission()) }
@@ -92,13 +100,26 @@ fun RecordPresenter(
     var saveStep by rememberRetained { mutableStateOf(false) }
     var photoJustTaken by rememberRetained { mutableStateOf<Long?>(null) }
     var startOnFix by rememberRetained { mutableStateOf(false) }
+    var sensorsOpen by rememberRetained { mutableStateOf(false) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(RecordEvent.Save)
     // GPS recording: indoor types are for manual entry and import.
     val type = typeChoices.produce(ActivityType(Sport.RUN), outdoorOnly = true)
-    val gear = gearChoices.produce(type.selected)
-    // Offered before there's any data: what a GPS recording holds, and Gear once there's some.
-    val visibility = rememberNewActivityVisibility(defaults, gear.offering(ActivityDraft.RECORDED_CATEGORIES))
+    // The sensors the recording used choose their linked gear, as an import's devices do (gear/gear-sensors).
+    val gearSources =
+        remember(usedSensors, recording.startedAt) {
+            val devices = ActivityDraft.recordedDevices(usedSensors)?.devices.orEmpty().map { it.toActivityDevice() }
+            recording.startedAt?.takeIf { devices.isNotEmpty() }?.let { persistentListOf(GearSource(devices, it)) } ?: persistentListOf()
+        }
+    val gear = gearChoices.produce(type.selected, gearSources)
+    val newDevices = newDeviceChoices.produce(gear, gearSources)
+    // Offered before there's any data: what a GPS recording holds, Heart rate once there's any (record/sensors), and Gear once there's
+    // some.
+    val recorded =
+        if (recording.heart.count > 0) ActivityDraft.RECORDED_CATEGORIES + DetailCategory.HEART_RATE else ActivityDraft.RECORDED_CATEGORIES
+    val visibility = rememberNewActivityVisibility(defaults, gear.offering(recorded))
+    val athlete = rememberOwnProfile(profiles)
+    var athleteRead by rememberRetained { mutableStateOf(false) }
 
     // The sport the athlete recorded last leads and is chosen (record/record-screen-layout, Recent sport first), once.
     val recent by recentTypes.types.collectAsState(null)
@@ -116,11 +137,7 @@ fun RecordPresenter(
     // The figure tiles chosen for this sport on this device, else its defaults.
     val sport = type.selected.sport
     val storedTiles by remember(sport) { figureTiles.tiles(sport) }.collectAsState(null)
-    val tiles =
-        storedTiles
-            ?.mapNotNull { token -> FigureKind.entries.firstOrNull { it.name == token } }
-            ?.takeIf { it.isNotEmpty() }
-            ?.let(::figureTiles) ?: RecordTexts.defaultTiles
+    val chosenTiles = storedTiles?.mapNotNull { token -> FigureKind.entries.firstOrNull { it.name == token } }?.takeIf { it.isNotEmpty() }
 
     // A paused recording is offered for trimming (feed/activity-trim) with what it suggests; recording again drops any trim, which
     // was chosen over a shorter recording.
@@ -176,6 +193,13 @@ fun RecordPresenter(
             if (track.size < 2) null else RouteMap.of(TrackMath.encodePolyline(track), key = routeKey, highlight = highlight)
         }
     val laps = recording.lapTotals(now)
+    // The profile's training details as last read: an athlete who can't be read (offline) records without zones.
+    SideEffect { if (athlete != null) athleteRead = true }
+    val heart = rememberRecordHeart(sensors, recording, sport, athlete?.details?.training, athleteRead, now)
+    // A sport still on its default tiles shows the heart rate in place of Max speed while a strap is connected.
+    val tiles =
+        chosenTiles?.let(::figureTiles)
+            ?: if (heart.field.status == HeartSensorStatus.Connected) RecordTexts.defaultTilesWithHeart else RecordTexts.defaultTiles
     val current = laps.lastOrNull()
 
     // The Save step's photos: those taken on the way first, then those added there.
@@ -250,6 +274,9 @@ fun RecordPresenter(
         maxPhotos = ActivityMedia.MAX,
         photoJustTaken = photoJustTaken?.takeIf { id -> photos.any { it.id == id } },
         details = details,
+        heart = heart.field,
+        sensorsSheet = SensorsSheet.takeIf { sensorsOpen },
+        newDevices = if (saveStep) newDevices.fields else NewDevicesFields(),
     ) { event ->
         when (event) {
             is RecordEvent.PermissionResult -> {
@@ -341,6 +368,14 @@ fun RecordPresenter(
                 flights.launch(RecordEvent.Save) {
                     // Paused and still saved: a refused publish leaves it here to try again or discard.
                     val result = recorder.finish() ?: return@launch
+                    // New gear for the sensors goes first: a failure keeps the Save step, with nothing published.
+                    val linked = runSuspendCatching {
+                        newDevices.save(result.state.startedAt ?: clock.now())
+                    }
+                        .getOrElse { e ->
+                            error = uiErrorOf(UiError.Kind.SaveNewGear, e)
+                            return@launch
+                        }
                     val taken = recorder.photos.value.map { NewPhoto(it.bytes, it.mimeType, it.width, it.height) }
                     runSuspendCatching {
                         val saved =
@@ -355,7 +390,7 @@ fun RecordPresenter(
                                             form.description.text.toString().trim().ifEmpty { null },
                                         ),
                                     )
-                                    .copy(gear = gear.selected, photos = taken + form.newPhotos())
+                                    .copy(gear = linked.gear, photos = taken + form.newPhotos(), heartRateZones = heart.zones)
                                     .let(visibility::applyTo),
                             )
                         drafts.drop(RECORDING_DRAFT)
@@ -374,6 +409,12 @@ fun RecordPresenter(
                 // Back from the Save step returns to the Finish question with the recording kept.
                 if (saveStep) saveStep = false else navigator.pop()
             }
+
+            RecordEvent.OpenSensors -> sensorsOpen = true
+
+            RecordEvent.CloseSensors -> sensorsOpen = false
+
+            RecordEvent.OpenTrainingZones -> navigator.goTo(TrainingZonesScreen)
 
             RecordEvent.Trim -> {
                 if (trimmable) navigator.goTo(TrimScreen(draftId = RECORDING_DRAFT))

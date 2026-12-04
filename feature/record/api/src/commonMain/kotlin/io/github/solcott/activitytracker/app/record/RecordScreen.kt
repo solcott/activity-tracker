@@ -6,8 +6,10 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.detail.ZoneRow
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
+import io.github.solcott.activitytracker.app.sensors.SensorsSheet
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -45,6 +47,46 @@ enum class FigureKind {
     Climb,
     LapTime,
     LapDistance,
+    /** The current heart rate (record/sensors). */
+    HeartRate,
+    AverageHeartRate,
+    MaxHeartRate,
+    /** The current lap's average heart rate. */
+    LapHeartRate,
+}
+
+/** The heart rate sensor as the status pill draws it (record/sensors, The status pill shows the heart rate sensor). */
+enum class HeartSensorStatus {
+    NotPaired,
+    Connecting,
+    Connected,
+    Lost,
+}
+
+/**
+ * Time in heart rate zones so far (record/sensors, Heart rate zones show with the sheet up): each zone with its time and share, lowest
+ * first as the strip draws it, and which zone the rate is in now ([current], an index into [rows]; null before any reading).
+ */
+@Immutable data class LiveZonesField(val rows: ImmutableList<ZoneRow>, val current: Int? = null)
+
+/**
+ * The heart rate on Record: the paired sensor's [status], the current rate within 5 s ([bpm]), the recording's average and maximum and the
+ * current lap's average, time in zones ([zones], null without zones or a paired sensor), and [zonesMissing] while a sensor is paired but
+ * the athlete has no heart rate zones.
+ */
+@Immutable
+data class HeartField(
+    val status: HeartSensorStatus = HeartSensorStatus.NotPaired,
+    val bpm: Int? = null,
+    val average: Int? = null,
+    val max: Int? = null,
+    val lapAverage: Int? = null,
+    val zones: LiveZonesField? = null,
+    val zonesMissing: Boolean = false,
+) {
+    /** Whether a sensor is paired: the zones card shows then. */
+    val paired: Boolean
+        get() = status != HeartSensorStatus.NotPaired
 }
 
 /** One figure tile, in the sheet's order. An object, since a list of enums can't reach Swift. */
@@ -151,6 +193,12 @@ data class RecordState(
     /** The Save step's description and photos: those taken on the way first, then any added there. */
     val details: ActivityDetailsFields =
         ActivityDetailsFields(textFieldStateOf(), diveSite = null, media = persistentListOf(), maxMedia = 0, eventSink = {}),
+    /** The heart rate sensor and what it reads (record/sensors). */
+    val heart: HeartField = HeartField(),
+    /** The Sensors sheet while it's open over Record, which the status pill opens. */
+    val sensorsSheet: SensorsSheet? = null,
+    /** The Save step's strip of sensors the recording used that aren't linked to gear yet (gear/gear-sensors). */
+    val newDevices: NewDevicesFields = NewDevicesFields(),
     val eventSink: (RecordEvent) -> Unit,
 ) : CircuitUiState {
     /** Where the recording is, which decides what the sheet holds. */
@@ -238,6 +286,15 @@ sealed interface RecordEvent {
 
     /** Shows [kind] in the tile at [index] for this sport, from now on on this device. */
     data class ChooseTile(val index: Int, val kind: FigureKind) : RecordEvent
+
+    /** The status pill: opens the Sensors sheet. */
+    data object OpenSensors : RecordEvent
+
+    /** The Sensors sheet closed. */
+    data object CloseSensors : RecordEvent
+
+    /** The heart rate zones card's link, without zones: opens Training zones. */
+    data object OpenTrainingZones : RecordEvent
 }
 
 /** [rows] for Swift, which builds no immutable list: samples and snapshots. */

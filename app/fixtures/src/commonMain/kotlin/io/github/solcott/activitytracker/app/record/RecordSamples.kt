@@ -7,14 +7,19 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.calendar.DateRange
 import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
+import io.github.solcott.activitytracker.app.detail.DetailSection
+import io.github.solcott.activitytracker.app.detail.ZoneRows
+import io.github.solcott.activitytracker.app.detail.ZoneTime
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
+import io.github.solcott.activitytracker.app.sensors.SensorsSheet
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.training.ThresholdChange
+import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -147,6 +152,32 @@ object RecordSamples {
     private val onSegment: RecordState
         get() = recording.copy(route = onSegmentRoute, segments = LiveSegmentsField(current = climb))
 
+    /** 42 minutes of a ride in five heart rate zones, mostly Aerobic and Tempo, in Tempo now. */
+    private val zones: LiveZonesField
+        get() =
+            LiveZonesField(
+                ZoneRows.of(
+                        listOf(
+                            ZoneTime("1", ZoneName.Recovery, 0, 129, 240),
+                            ZoneTime("2", ZoneName.Aerobic, 130, 145, 1_140),
+                            ZoneTime("3", ZoneName.Tempo, 146, 159, 960),
+                            ZoneTime("4", ZoneName.SubThreshold, 160, 171, 180),
+                            ZoneTime("5", ZoneName.SuperThreshold, 172, null, 0),
+                        ),
+                        DetailSection.HeartRate,
+                    )
+                    .toImmutableList(),
+                current = 2,
+            )
+
+    /** A strap connected and read for the whole ride. */
+    private val connectedHeart: HeartField
+        get() = HeartField(HeartSensorStatus.Connected, bpm = 152, average = 141, max = 171, lapAverage = 149, zones = zones)
+
+    /** Recording with the strap connected: its rate in the pill, and a Heart rate tile in Max speed's place. */
+    private val withHeart: RecordState
+        get() = recording.copy(heart = connectedHeart, tiles = RecordTexts.defaultTilesWithHeart)
+
     val all: Map<String, RecordState>
         get() =
             mapOf(
@@ -170,6 +201,13 @@ object RecordSamples {
                 // Pulled up: the live segment, then those done on this ride.
                 "segments" to onSegment.copy(segments = LiveSegmentsField(current = climb, done = doneRows)),
                 // A segment just finished: its time leads for a few seconds.
+                // Heart rate (record/sensors): connected, connecting, dropped out mid-ride, and paired with no zones set.
+                "heartRate" to withHeart,
+                "heartConnecting" to recording.copy(heart = HeartField(HeartSensorStatus.Connecting)),
+                "heartLost" to withHeart.copy(heart = connectedHeart.copy(status = HeartSensorStatus.Lost, bpm = null)),
+                "heartNoZones" to withHeart.copy(heart = connectedHeart.copy(zones = null, zonesMissing = true)),
+                // The pill tapped: the Sensors sheet over Record.
+                "sensorsOpen" to withHeart.copy(sensorsSheet = SensorsSheet),
                 "segmentDone" to
                     recording.copy(
                         segments =
@@ -193,6 +231,27 @@ object RecordSamples {
                 "run" to recording.copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes)),
                 "photosFull" to recording.copy(photoCount = MAX_PHOTOS),
                 // A segment the athlete has never ridden: the distance to go instead of a gap.
+                // Saving a ride with a strap no gear is linked to yet: it's offered as gear.
+                "saveStepNewStrap" to
+                    saveStep.copy(
+                        heart = connectedHeart,
+                        newDevices =
+                            NewDevicesFields(
+                                cards =
+                                    persistentListOf(
+                                        NewDeviceCard(
+                                            "hrm",
+                                            "Garmin",
+                                            "HRM-Pro",
+                                            recorder = false,
+                                            sensorKind = SensorType.HEART_RATE,
+                                            serialTail = "4410",
+                                            type = GearType.SENSOR,
+                                            kind = "heartRate",
+                                        ),
+                                    ),
+                            ),
+                    ),
                 "onSegmentFirstTime" to onSegment.copy(segments = LiveSegmentsField(current = climb.copy(gapSeconds = null))),
             )
 
