@@ -538,6 +538,27 @@ class SegmentLeaderboardsTest : SegmentTestBase() {
     }
 
     @Test
+    fun eachOfAnActivitysSegmentsRanksItOnItsOwnBoard() = testApplication {
+        start()
+        segment("3ks", did = carol)
+        segment("3kt", path = listOf(0.0 to 0.0, 0.0 to 500.0), did = carol)
+        effort(alice, "3ka", speed = 6.0)
+        effort(bob, "3kb", speed = 5.0)
+        // Faster than Alice, but only along the first half: on 3kt and not 3ks.
+        matching(true, dave)
+        activity("3kd", did = dave)
+        track("3kd", pieces = listOf(listOf(0.0 to -100.0, 0.0 to 600.0)), did = dave, speed = 8.0)
+        matchActive()
+        matchActive("3kt")
+
+        val ranks =
+            client.xrpcOk(GetActivitySegments.method, mapOf("activity" to activityUri("3ka")), carol).efforts.associate {
+                it.segment.uri.value to it.rank
+            }
+        assertEquals(mapOf(segmentUri("3ks", carol) to 1, segmentUri("3kt", carol) to 2), ranks)
+    }
+
+    @Test
     fun reasonsTakeHiddenThenExcludedThenImplausible() = testApplication {
         start()
         segment("3ks", did = carol)
