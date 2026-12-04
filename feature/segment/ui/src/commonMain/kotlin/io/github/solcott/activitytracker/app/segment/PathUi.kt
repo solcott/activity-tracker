@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
+import io.github.solcott.activitytracker.app.ui.rememberMovable
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -102,8 +103,9 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
     ) { padding ->
         val retry = { state.eventSink(PathEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadPath, onRetry = retry, contentPadding = padding) {
+            // One map that moves between the layouts, so crossing a width keeps where it was panned and zoomed.
+            val map = rememberMovable { m: Modifier, covered: Dp -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) }
             WithWindowWidth(Modifier.fillMaxSize().padding(padding)) { width ->
-                val map = @Composable { m: Modifier, covered: Dp -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) }
                 // The profile (segments/path-profile): docked under the map beside the list when wide, else the list's first row, so
                 // everything under a phone's map scrolls together.
                 val profile = @Composable { PathProfileChart(state, hover, onScrub = { scrubbed = it }) }
