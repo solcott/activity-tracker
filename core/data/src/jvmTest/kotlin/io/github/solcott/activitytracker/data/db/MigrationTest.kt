@@ -189,6 +189,28 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version15KeepsItsRecordingAndGainsSensors() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 15)
+        BundledSQLiteDriver().open(file.path).let { connection ->
+            connection.execSQL("INSERT INTO recording (id, did, startedAt) VALUES (1, 'did:plc:alice', 0)")
+            connection.execSQL(
+                "INSERT INTO recording_event (recordingId, seq, kind, at, latitude, longitude) VALUES (1, 0, 'sample', 5, 1.0, 2.0)",
+            )
+            connection.close()
+        }
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("sample"), db.recordings().events(1).map { it.kind })
+        assertEquals(null, db.recordings().events(1).single().value)
+        db.recordings().append(1, RecordingEventEntity.KIND_READING, 6, null, null, null, null, null, channel = "HeartRate", value = 140)
+        assertEquals(140, db.recordings().events(1).last().value)
+        assertEquals(emptyList(), db.recordings().sensors(1))
+        assertEquals(emptyList(), db.pairedSensors().observe().first())
+        db.close()
+    }
+
     private fun createVersion1(file: File) = createVersion(file, 1)
 
     /**

@@ -12,6 +12,7 @@ kotlin {
             api(projects.coreActivityfile)
             api(projects.coreAtproto)
             api(projects.coreLocation)
+            api(projects.coreSensors)
             api(libs.dataresult)
             // Page, which paged reads return.
             api(libs.dataresult.uistate)

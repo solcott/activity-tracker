@@ -7,9 +7,12 @@ import io.github.solcott.activitytracker.lexicon.app.GearChange
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
 import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.ReadingChannel
+import io.github.solcott.activitytracker.location.SensorReading
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Builds an activity's [ActivityStreamData] from a file's samples or a recording, in the lexicon's integer units. */
@@ -164,21 +167,51 @@ object StreamBuilder {
         return kept.takeIf { it.isNotEmpty() && !spans }
     }
 
-    /** A phone recording that started at [startedAt]: distance, altitude and speed only. Null for fewer than two samples. */
-    fun fromLocations(samples: List<LocationSample>, startedAt: Instant): ActivityStreamData? {
-        if (samples.size < 2) return null
-        val start = startedAt
-        val time = samples.map { (it.time - start).inWholeSeconds.toInt() }
+    /**
+     * A phone recording that started at [startedAt] (record/gps-recording): distance, altitude and speed from its [samples], one row each,
+     * and heart rate from its [readings]. A sample's row takes the latest reading at most [READING_REACH] before it, else none; a second
+     * with a reading and no sample gets a row of its own with only heart rate. Without readings, exactly the samples' rows. Null for fewer
+     * than two rows.
+     */
+    fun fromRecording(samples: List<LocationSample>, readings: List<SensorReading>, startedAt: Instant): ActivityStreamData? {
+        val heart = readings.filter { it.channel == ReadingChannel.HeartRate }.sortedBy { it.at }
+        fun second(at: Instant) = (at - startedAt).inWholeSeconds.toInt()
+
+        val sampleTime = samples.map { second(it.time) }
         var total = 0.0
-        val distance = samples.mapIndexed { i, s ->
+        val sampleDistance = samples.mapIndexed { i, s ->
             if (i > 0) total += TrackMath.distanceMeters(samples[i - 1], s)
             (total * CENTI).roundToInt()
         }
+        val sampleSpeed =
+            samples.map { it.speed?.times(MILLI)?.roundToInt() }.takeIf { v -> v.any { it != null } }
+                ?: speedFrom(sampleTime, sampleDistance)
+
+        // A sample's heart rate: the latest reading at or before it, if recent enough.
+        var next = 0
+        var latest: SensorReading? = null
+        val sampleHeart = samples.map { sample ->
+            while (next < heart.size && heart[next].at <= sample.time) latest = heart[next++]
+            latest?.takeIf { sample.time - it.at <= READING_REACH }?.value
+        }
+        // Seconds with a reading and no sample, the last reading of each.
+        val sampleSeconds = sampleTime.toSet()
+        val readingRows =
+            heart.groupBy { second(it.at) }.filterKeys { it !in sampleSeconds && it >= 0 }.mapValues { (_, r) -> r.last().value }
+
+        data class Row(val time: Int, val distance: Int?, val altitude: Int?, val speed: Int?, val heartRate: Int?)
+        val rows =
+            (samples.indices.map { i ->
+                    Row(sampleTime[i], sampleDistance[i], samples[i].altitude?.times(CENTI)?.roundToInt(), sampleSpeed[i], sampleHeart[i])
+                } + readingRows.map { (t, bpm) -> Row(t, null, null, null, bpm) })
+                .sortedBy { it.time } // stable: samples keep their order within a second
+        if (rows.size < 2) return null
         return ActivityStreamData(
-            time = time,
-            distance = distance,
-            altitude = samples.map { it.altitude?.times(CENTI)?.roundToInt() }.takeIf { v -> v.any { it != null } },
-            speed = samples.map { it.speed?.times(MILLI)?.roundToInt() }.takeIf { v -> v.any { it != null } } ?: speedFrom(time, distance),
+            time = rows.map { it.time },
+            distance = rows.map { it.distance }.takeIf { v -> v.any { it != null } },
+            altitude = rows.map { it.altitude }.takeIf { v -> v.any { it != null } },
+            speed = rows.map { it.speed }.takeIf { v -> v.any { it != null } },
+            heartRate = rows.map { it.heartRate }.takeIf { v -> v.any { it != null } },
         )
     }
 
@@ -228,6 +261,9 @@ object StreamBuilder {
     private const val CENTI = 100.0
     private const val MILLI = 1000.0
     private const val SPEED_SPAN = 2
+
+    /** How long a reading stands for a sample after it: older counts as none (record/sensors). */
+    private val READING_REACH = 5.seconds
 
     /** Dive computers sample every 1 to 10 seconds; a reading further than this from every sample has no place. */
     const val MAX_GAP_SECONDS = 30

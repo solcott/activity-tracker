@@ -2,8 +2,12 @@ package io.github.solcott.activitytracker.data.recording
 
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.ReadingChannel
 import io.github.solcott.activitytracker.location.RecordingEvent
 import io.github.solcott.activitytracker.location.RecordingPhoto
+import io.github.solcott.activitytracker.location.SensorDevice
+import io.github.solcott.activitytracker.location.SensorKind
+import io.github.solcott.activitytracker.location.SensorReading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -74,5 +78,25 @@ class RoomRecordingJournalTest {
 
         journal.delete(id)
         assertEquals(emptyList(), db.recordings().photos(id))
+    }
+
+    @Test
+    fun readingsAndSensorsComeBackUntilDeleted() = runTest {
+        val strap = SensorDevice(SensorKind.HeartRate, "AA:BB", "Polar H10", "Polar", "H10", "A1B2C3D4", "5.0", 80)
+        val other = SensorDevice(SensorKind.HeartRate, "CC:DD", "HRM-Pro")
+        val id = journal.begin("did:plc:alice", start)
+        journal.useSensor(id, strap)
+        journal.append(id, RecordingEvent.Sample(sample(1)))
+        journal.append(id, RecordingEvent.Reading(SensorReading(start + 1.seconds, ReadingChannel.HeartRate, 131)))
+        journal.useSensor(id, other)
+        journal.useSensor(id, strap.copy(batteryPercent = 75))
+
+        val saved = journal.unfinished("did:plc:alice")!!
+        assertEquals(listOf(SensorReading(start + 1.seconds, ReadingChannel.HeartRate, 131)), saved.readings)
+        assertEquals(1, saved.samples.size)
+        assertEquals(listOf(strap.copy(batteryPercent = 75), other), saved.sensors, "first connected first, updated in place")
+
+        journal.delete(id)
+        assertEquals(emptyList(), db.recordings().sensors(id))
     }
 }

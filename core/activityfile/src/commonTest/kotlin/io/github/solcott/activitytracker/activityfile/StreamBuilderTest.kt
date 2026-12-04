@@ -11,11 +11,14 @@ import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.SwimStroke
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.ReadingChannel
+import io.github.solcott.activitytracker.location.SensorReading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -351,11 +354,51 @@ class StreamBuilderTest {
     @Test
     fun recordingKeepsDistanceAltitudeAndSpeed() {
         val samples = (0L..2L).map { LocationSample(47.6 + it * 1e-4, -122.3, 50.0, 11.0, 5.0, start + it.seconds) }
-        val data = assertNotNull(StreamBuilder.fromLocations(samples, start))
+        val data = assertNotNull(StreamBuilder.fromRecording(samples, emptyList(), start))
         assertEquals(listOf(0, 1, 2), data.time)
         assertEquals(listOf(5000, 5000, 5000), data.altitude)
         assertEquals(listOf(11000, 11000, 11000), data.speed)
         assertEquals(2224, data.distance!!.last()!!, 2)
+    }
+
+    @Test
+    fun recordingWithoutReadingsHasNoHeartRate() {
+        val samples = (0L..2L).map { LocationSample(47.6 + it * 1e-4, -122.3, 50.0, 11.0, 5.0, start + it.seconds) }
+        assertNull(assertNotNull(StreamBuilder.fromRecording(samples, emptyList(), start)).heartRate)
+    }
+
+    @Test
+    fun recordingReadingsJoinTheirSamples() {
+        val samples = (0L..2L).map { LocationSample(47.6 + it * 1e-4, -122.3, 50.0, 11.0, 5.0, start + it.seconds + 300.milliseconds) }
+        val readings = (0L..2L).map { SensorReading(start + it.seconds, ReadingChannel.HeartRate, 120 + it.toInt()) }
+        val data = assertNotNull(StreamBuilder.fromRecording(samples, readings, start))
+        assertEquals(listOf(0, 1, 2), data.time)
+        assertEquals(listOf(120, 121, 122), data.heartRate)
+    }
+
+    @Test
+    fun readingsWithoutGpsGetTheirOwnRows() {
+        // GPS at 0 and 1 s, then lost; the strap keeps reading at 2 and 3 s.
+        val samples = (0L..1L).map { LocationSample(47.6 + it * 1e-4, -122.3, 50.0, 11.0, 5.0, start + it.seconds) }
+        val readings = (0L..3L).map { SensorReading(start + it.seconds, ReadingChannel.HeartRate, 130 + it.toInt()) }
+        val data = assertNotNull(StreamBuilder.fromRecording(samples, readings, start))
+        assertEquals(listOf(0, 1, 2, 3), data.time)
+        assertEquals(listOf(130, 131, 132, 133), data.heartRate)
+        assertEquals(listOf(null, null), data.distance!!.drop(2))
+        assertEquals(listOf(null, null), data.altitude!!.drop(2))
+    }
+
+    @Test
+    fun aDropOutLeavesAGap() {
+        // Readings stop after 2 s; samples go on to 10 s.
+        val samples = (0L..10L).map { LocationSample(47.6 + it * 1e-4, -122.3, 50.0, 11.0, 5.0, start + it.seconds) }
+        val readings = (0L..2L).map { SensorReading(start + it.seconds, ReadingChannel.HeartRate, 140) }
+        val data = assertNotNull(StreamBuilder.fromRecording(samples, readings, start))
+        assertEquals(
+            listOf(140, 140, 140, 140, 140, 140, 140, 140, null, null, null),
+            data.heartRate,
+            "up to 5 s after the last, then none",
+        )
     }
 
     private fun assertEquals(expected: Int, actual: Int, tolerance: Int) =

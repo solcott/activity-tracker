@@ -7,11 +7,16 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.RecordingEntity
 import io.github.solcott.activitytracker.data.db.RecordingEventEntity
 import io.github.solcott.activitytracker.data.db.RecordingPhotoEntity
+import io.github.solcott.activitytracker.data.db.RecordingSensorEntity
 import io.github.solcott.activitytracker.location.JournaledRecording
 import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.ReadingChannel
 import io.github.solcott.activitytracker.location.RecordingEvent
 import io.github.solcott.activitytracker.location.RecordingJournal
 import io.github.solcott.activitytracker.location.RecordingPhoto
+import io.github.solcott.activitytracker.location.SensorDevice
+import io.github.solcott.activitytracker.location.SensorKind
+import io.github.solcott.activitytracker.location.SensorReading
 import kotlin.time.Instant
 
 /**
@@ -35,6 +40,7 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                         is RecordingEvent.Paused -> RecordingEventEntity.KIND_PAUSED
                         is RecordingEvent.Resumed -> RecordingEventEntity.KIND_RESUMED
                         is RecordingEvent.Lap -> RecordingEventEntity.KIND_LAP
+                        is RecordingEvent.Reading -> RecordingEventEntity.KIND_READING
                     },
                 at = event.at.toEpochMilliseconds(),
                 latitude = sample?.latitude,
@@ -42,8 +48,27 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                 altitude = sample?.altitude,
                 speed = sample?.speed,
                 accuracy = sample?.accuracy,
+                channel = (event as? RecordingEvent.Reading)?.reading?.channel?.name,
+                value = (event as? RecordingEvent.Reading)?.reading?.value,
             )
     }
+
+    override suspend fun useSensor(id: Long, device: SensorDevice) =
+        db.recordings()
+            .useSensor(
+                RecordingSensorEntity(
+                    recordingId = id,
+                    kind = device.kind.name,
+                    identifier = device.identifier,
+                    seq = 0,
+                    name = device.name,
+                    manufacturer = device.manufacturer,
+                    model = device.model,
+                    serialNumber = device.serialNumber,
+                    firmware = device.firmware,
+                    batteryPercent = device.batteryPercent,
+                ),
+            )
 
     override suspend fun unfinished(did: String): JournaledRecording? {
         val recording = db.recordings().latest(did) ?: return null
@@ -61,7 +86,21 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                     it.id,
                 )
             }
-        return JournaledRecording(recording.id, recording.did, Instant.fromEpochMilliseconds(recording.startedAt), events, photos)
+        val sensors =
+            db.recordings().sensors(recording.id).mapNotNull { row ->
+                val kind = SensorKind.entries.firstOrNull { it.name == row.kind } ?: return@mapNotNull null
+                SensorDevice(
+                    kind,
+                    row.identifier,
+                    row.name,
+                    row.manufacturer,
+                    row.model,
+                    row.serialNumber,
+                    row.firmware,
+                    row.batteryPercent,
+                )
+            }
+        return JournaledRecording(recording.id, recording.did, Instant.fromEpochMilliseconds(recording.startedAt), events, photos, sensors)
     }
 
     override suspend fun delete(id: Long) = db.recordings().delete(id)
@@ -93,6 +132,10 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
             RecordingEventEntity.KIND_PAUSED -> RecordingEvent.Paused(at)
             RecordingEventEntity.KIND_RESUMED -> RecordingEvent.Resumed(at)
             RecordingEventEntity.KIND_LAP -> RecordingEvent.Lap(at)
+            RecordingEventEntity.KIND_READING -> {
+                val channel = ReadingChannel.entries.firstOrNull { it.name == row.channel }
+                if (channel == null || row.value == null) null else RecordingEvent.Reading(SensorReading(at, channel, row.value))
+            }
             else -> null
         }
     }

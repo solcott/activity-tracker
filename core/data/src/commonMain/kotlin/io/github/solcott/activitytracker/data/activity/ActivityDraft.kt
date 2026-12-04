@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.activityfile.ImportedActivity
+import io.github.solcott.activitytracker.activityfile.ImportedDevice
 import io.github.solcott.activitytracker.activityfile.ImportedDevices
 import io.github.solcott.activitytracker.activityfile.ImportedDive
 import io.github.solcott.activitytracker.activityfile.StreamBuilder
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.DeviceConnection
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -22,7 +24,9 @@ import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.heldCategories
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.ReadingChannel
 import io.github.solcott.activitytracker.location.RecordingResult
+import io.github.solcott.activitytracker.location.SensorDevice
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Duration
@@ -313,25 +317,66 @@ data class ActivityDraft(
                 maxSpeedMps = state.maxSpeedMps,
                 route = samples,
                 gpx = gpxOf(samples, title, type.sport),
-                streams = StreamBuilder.fromLocations(samples, startedAt)?.let { it.copy(laps = recordedLaps(result, startedAt)) },
+                streams =
+                    StreamBuilder.fromRecording(samples, result.readings, startedAt)?.let {
+                        it.copy(laps = recordedLaps(result, startedAt))
+                    },
                 device = inAppRecorderName,
+                avgHeartRate = state.heart.average,
+                maxHeartRate = state.heart.max,
+                sensors = result.sensors.map { ActivitySensor(it.kind.fileKind.token, it.manufacturer, it.model) },
+                devices = recordedDevices(result.sensors),
             )
         }
 
         /** The laps the athlete marked while recording, as the streams keep them; null while it was one lap. */
         private fun recordedLaps(result: RecordingResult, startedAt: Instant): List<Lap>? {
             if (result.state.laps.isEmpty()) return null
-            return result.state.lapTotals(result.endedAt).map { lap ->
+            val heart = result.readings.filter { it.channel == ReadingChannel.HeartRate }
+            val totals = result.state.lapTotals(result.endedAt)
+            return totals.mapIndexed { index, lap ->
                 val moving = (lap.movingMillis / MILLIS_PER_SECOND).toInt()
+                val end = totals.getOrNull(index + 1)?.startedAt ?: result.endedAt
+                val lapHeart = heart.filter { it.at >= lap.startedAt && it.at < end }.map { it.value }
                 Lap(
                     start = (lap.startedAt - startedAt).inWholeSeconds.toInt(),
                     elapsed = lap.active.inWholeSeconds.toInt(),
                     moving = moving,
                     distance = lap.distanceMeters.roundToInt(),
                     avgSpeed = if (moving > 0) (lap.distanceMeters * MILLIS_PER_SECOND / moving).roundToInt() else null,
+                    avgHeartRate = lapHeart.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
+                    maxHeartRate = lapHeart.maxOrNull(),
                 )
             }
         }
+
+        /**
+         * A sensor used while recording, as an activity's private device (feed/activity-devices): a sensor over Bluetooth Low Energy with
+         * what it reported. The phone itself gets no recorder entry.
+         */
+        /** The sensors a recording used, as an import's devices: what's stored and what gear links match (gear/gear-sensors). */
+        fun recordedDevices(sensors: List<SensorDevice>): ImportedDevices? =
+            sensors.takeIf { it.isNotEmpty() }?.let { used -> ImportedDevices(used.map(::recordedDevice)) }
+
+        private fun recordedDevice(device: SensorDevice) =
+            ImportedDevice(
+                recorder = false,
+                kind = device.kind.fileKind,
+                manufacturer = device.manufacturer,
+                model = device.model ?: device.name,
+                serialNumber = device.serialNumber,
+                connection = DeviceConnection.BLUETOOTH_LOW_ENERGY,
+                softwareVersion = device.firmware,
+                batteryPercent = device.batteryPercent,
+            )
+
+        /** A recorded sensor's kind as a file's ([io.github.solcott.activitytracker.activityfile.SensorKind]), which devices use. */
+        private val io.github.solcott.activitytracker.location.SensorKind.fileKind
+            get() =
+                when (this) {
+                    io.github.solcott.activitytracker.location.SensorKind.HeartRate ->
+                        io.github.solcott.activitytracker.activityfile.SensorKind.HeartRate
+                }
 
         /**
          * An activity read from a file. Its track is published as GPX, like a recorded one; a dive with no GPS track gets one from where it

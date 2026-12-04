@@ -380,6 +380,72 @@ class ActivityDraftTest {
         assertTrue(kotlin.math.abs(state.distanceMeters - laps.sumOf { it.distance ?: 0 }) <= 2, "the laps add up to the whole")
     }
 
+    /** record/gps-recording, A recording is saved with its heart rate; feed/activity-devices, A recorded activity keeps its sensors. */
+    @Test
+    fun aRecordingWithAStrapSavesItsHeartRateLikeAnImport() {
+        val strap =
+            io.github.solcott.activitytracker.location.SensorDevice(
+                io.github.solcott.activitytracker.location.SensorKind.HeartRate,
+                "AA:BB",
+                "Polar H10 A1B2C3",
+                "Polar Electro Oy",
+                "H10",
+                "A1B2C3D4",
+                "5.0.0",
+                80,
+            )
+        val samples = (0..120).map { LocationSample(0.0, it * 0.0001, null, 3.0, 5.0, start + it.seconds) }
+        val readings =
+            (0..120).map {
+                io.github.solcott.activitytracker.location.SensorReading(
+                    start + it.seconds,
+                    io.github.solcott.activitytracker.location.ReadingChannel.HeartRate,
+                    if (it < 60) 120 else 160,
+                )
+            }
+        var state = RecordingState.started(null, start)
+        samples.zip(readings).forEachIndexed { i, (sample, reading) ->
+            state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Sample(sample))
+            state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Reading(reading))
+            if (i == 59) state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Lap(start + 60.seconds))
+        }
+        val end = start + 121.seconds
+        state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Paused(end))
+        val draft =
+            ActivityDraft.fromRecording(RecordingResult(state, end, samples, readings, listOf(strap)), ActivityType(Sport.RUN), null, null)
+
+        assertEquals(140, draft.avgHeartRate)
+        assertEquals(160, draft.maxHeartRate)
+        assertEquals(readings.map { it.value }, draft.streams?.heartRate)
+        assertEquals(listOf(120, 160), draft.streams?.laps?.map { it.avgHeartRate })
+        assertEquals(listOf(ActivitySensor(SensorType.HEART_RATE, "Polar Electro Oy", "H10")), draft.sensors)
+        val device = assertNotNull(draft.devices).devices.single()
+        assertFalse(device.recorder, "no recorder entry: the phone isn't a device")
+        assertEquals(SensorKind.HeartRate, device.kind)
+        assertEquals("A1B2C3D4", device.serialNumber)
+        assertEquals("bluetoothLowEnergy", device.connection)
+        assertEquals("5.0.0", device.softwareVersion)
+        assertEquals(80, device.batteryPercent)
+        assertTrue("heartRate" in draft.heldCategories(), "Who sees it offers Heart rate")
+    }
+
+    @Test
+    fun aRecordingWithoutAStrapHasNoHeartRateOrDevices() {
+        val samples = (0..10).map { LocationSample(0.0, it * 0.0001, null, 3.0, 5.0, start + it.seconds) }
+        val draft =
+            ActivityDraft.fromRecording(
+                RecordingResult(RecordingState(startedAt = start), start + 10.seconds, samples),
+                ActivityType(Sport.RUN),
+                null,
+                null,
+            )
+        assertNull(draft.avgHeartRate)
+        assertNull(draft.streams?.heartRate)
+        assertEquals(emptyList(), draft.sensors)
+        assertNull(draft.devices)
+        assertFalse("heartRate" in draft.heldCategories())
+    }
+
     @Test
     fun aRecordingOfOneLapSavesNoLaps() {
         val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)

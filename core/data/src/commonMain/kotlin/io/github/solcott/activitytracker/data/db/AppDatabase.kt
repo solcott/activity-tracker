@@ -40,6 +40,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_12_13,
         MIGRATION_13_14,
         MIGRATION_14_15,
+        MIGRATION_15_16,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -219,6 +220,26 @@ private val MIGRATION_14_15 =
         )
     }
 
+/**
+ * 15 → 16 (record/sensors): a recording's sensor readings (`reading` events with a channel and value) and the sensors that gave them, and
+ * the sensors paired on this phone.
+ */
+private val MIGRATION_15_16 =
+    Migration(15, 16) {
+        it.runSql("ALTER TABLE recording_event ADD COLUMN channel TEXT")
+        it.runSql("ALTER TABLE recording_event ADD COLUMN value INTEGER")
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `recording_sensor` (`recordingId` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                "`identifier` TEXT NOT NULL, `seq` INTEGER NOT NULL, `name` TEXT, `manufacturer` TEXT, `model` TEXT, " +
+                "`serialNumber` TEXT, `firmware` TEXT, `batteryPercent` INTEGER, PRIMARY KEY(`recordingId`, `kind`, `identifier`))",
+        )
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `paired_sensor` (`kind` TEXT NOT NULL, `identifier` TEXT NOT NULL, `name` TEXT, " +
+                "`manufacturer` TEXT, `model` TEXT, `serialNumber` TEXT, `firmware` TEXT, `batteryPercent` INTEGER, " +
+                "`pairedAt` INTEGER NOT NULL, PRIMARY KEY(`kind`))",
+        )
+    }
+
 @Database(
     entities =
         [
@@ -242,10 +263,13 @@ private val MIGRATION_14_15 =
             RecentSearchEntity::class,
             LiveSegmentTileEntity::class,
             LiveSegmentEntity::class,
+            RecordingSensorEntity::class,
+            PairedSensorEntity::class,
         ],
-    version = 15,
+    version = 16,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
+@Suppress("TooManyFunctions") // One DAO per table group.
 abstract class AppDatabase : RoomDatabase() {
     abstract fun keyValue(): KeyValueDao
 
@@ -268,6 +292,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recentSearches(): RecentSearchDao
 
     abstract fun liveSegments(): LiveSegmentDao
+
+    abstract fun pairedSensors(): PairedSensorDao
 }
 
 @Suppress("KotlinNoActualForExpect")
@@ -547,13 +573,62 @@ data class RecordingEventEntity(
     val altitude: Double? = null,
     val speed: Double? = null,
     val accuracy: Double? = null,
+    /** A [KIND_READING]'s channel and value. */
+    val channel: String? = null,
+    val value: Int? = null,
 ) {
     companion object {
         const val KIND_SAMPLE = "sample"
         const val KIND_PAUSED = "paused"
         const val KIND_RESUMED = "resumed"
         const val KIND_LAP = "lap"
+        const val KIND_READING = "reading"
     }
+}
+
+/** A sensor that connected during a recording (record/sensors), in the order [seq] they first did, with what it last reported. */
+@Entity(tableName = "recording_sensor", primaryKeys = ["recordingId", "kind", "identifier"])
+@Suppress("LongParameterList") // One column per field of the sensor.
+class RecordingSensorEntity(
+    val recordingId: Long,
+    val kind: String,
+    val identifier: String,
+    val seq: Int,
+    val name: String? = null,
+    val manufacturer: String? = null,
+    val model: String? = null,
+    val serialNumber: String? = null,
+    val firmware: String? = null,
+    val batteryPercent: Int? = null,
+) {
+    fun withSeq(seq: Int) =
+        RecordingSensorEntity(recordingId, kind, identifier, seq, name, manufacturer, model, serialNumber, firmware, batteryPercent)
+}
+
+/** The sensor paired on this phone for [kind] (record/sensors), for every account; kept across sign-out until forgotten. */
+@Entity(tableName = "paired_sensor")
+@Suppress("LongParameterList") // One column per field of the sensor.
+class PairedSensorEntity(
+    @PrimaryKey val kind: String,
+    val identifier: String,
+    val name: String? = null,
+    val manufacturer: String? = null,
+    val model: String? = null,
+    val serialNumber: String? = null,
+    val firmware: String? = null,
+    val batteryPercent: Int? = null,
+    val pairedAt: Long,
+)
+
+@Dao
+interface PairedSensorDao {
+    @Query("SELECT * FROM paired_sensor ORDER BY kind") fun observe(): Flow<List<PairedSensorEntity>>
+
+    @Query("SELECT * FROM paired_sensor WHERE kind = :kind") suspend fun get(kind: String): PairedSensorEntity?
+
+    @Upsert suspend fun put(entity: PairedSensorEntity)
+
+    @Query("DELETE FROM paired_sensor WHERE kind = :kind") suspend fun delete(kind: String)
 }
 
 /**
@@ -575,14 +650,15 @@ class RecordingPhotoEntity(
 )
 
 @Dao
+@Suppress("TooManyFunctions") // The recording, its events and photos, and the sensors it read, each with its own queries (record/sensors).
 interface RecordingDao {
     @Insert suspend fun begin(entity: RecordingEntity): Long
 
     /** Saves an event after the recording's last one. */
     @Query(
-        "INSERT INTO recording_event (recordingId, seq, kind, at, latitude, longitude, altitude, speed, accuracy) " +
-            "SELECT :recordingId, COALESCE(MAX(seq) + 1, 0), :kind, :at, :latitude, :longitude, :altitude, :speed, :accuracy " +
-            "FROM recording_event WHERE recordingId = :recordingId",
+        "INSERT INTO recording_event (recordingId, seq, kind, at, latitude, longitude, altitude, speed, accuracy, channel, value) " +
+            "SELECT :recordingId, COALESCE(MAX(seq) + 1, 0), :kind, :at, :latitude, :longitude, :altitude, :speed, :accuracy, " +
+            ":channel, :value FROM recording_event WHERE recordingId = :recordingId",
     )
     @Suppress("LongParameterList") // One bind parameter per column.
     suspend fun append(
@@ -594,7 +670,29 @@ interface RecordingDao {
         altitude: Double?,
         speed: Double?,
         accuracy: Double?,
+        channel: String? = null,
+        value: Int? = null,
     )
+
+    @Upsert suspend fun putSensor(entity: RecordingSensorEntity)
+
+    @Query("SELECT seq FROM recording_sensor WHERE recordingId = :recordingId AND kind = :kind AND identifier = :identifier")
+    suspend fun sensorSeq(recordingId: Long, kind: String, identifier: String): Int?
+
+    @Query("SELECT COALESCE(MAX(seq) + 1, 0) FROM recording_sensor WHERE recordingId = :recordingId")
+    suspend fun nextSensorSeq(recordingId: Long): Int
+
+    /** Keeps a sensor of the recording: a new one after those already kept, a known one updated where it was. */
+    @Transaction
+    suspend fun useSensor(sensor: RecordingSensorEntity) {
+        val seq = sensorSeq(sensor.recordingId, sensor.kind, sensor.identifier) ?: nextSensorSeq(sensor.recordingId)
+        putSensor(sensor.withSeq(seq))
+    }
+
+    @Query("SELECT * FROM recording_sensor WHERE recordingId = :recordingId ORDER BY seq")
+    suspend fun sensors(recordingId: Long): List<RecordingSensorEntity>
+
+    @Query("DELETE FROM recording_sensor WHERE recordingId = :recordingId") suspend fun deleteSensors(recordingId: Long)
 
     @Query("SELECT * FROM recording WHERE did = :did ORDER BY id DESC LIMIT 1") suspend fun latest(did: String): RecordingEntity?
 
@@ -618,6 +716,7 @@ interface RecordingDao {
     suspend fun delete(recordingId: Long) {
         deleteEvents(recordingId)
         deletePhotos(recordingId)
+        deleteSensors(recordingId)
         deleteRecording(recordingId)
     }
 }

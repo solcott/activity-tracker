@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.location
 
 import kotlin.math.abs
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** What happens to a recording, in order: what [RecordingState.apply] folds and the journal keeps. */
@@ -21,6 +22,53 @@ sealed interface RecordingEvent {
 
     /** The athlete marked a lap: the current one ends and the next starts here. */
     data class Lap(override val at: Instant) : RecordingEvent
+
+    /** A connected sensor's reading (record/sensors), kept only while recording. */
+    data class Reading(val reading: SensorReading) : RecordingEvent {
+        override val at: Instant
+            get() = reading.at
+    }
+}
+
+/**
+ * Heart rate so far while recording: the [latest] reading and when it came, and what the average and maximum are made of, for the whole
+ * recording and the current lap.
+ */
+data class HeartTotals(
+    val latest: Int? = null,
+    val latestAt: Instant? = null,
+    val sum: Long = 0,
+    val count: Int = 0,
+    val max: Int? = null,
+    val lapSum: Long = 0,
+    val lapCount: Int = 0,
+) {
+    val average: Int?
+        get() = if (count > 0) ((sum + count / 2) / count).toInt() else null
+
+    val lapAverage: Int?
+        get() = if (lapCount > 0) ((lapSum + lapCount / 2) / lapCount).toInt() else null
+
+    /** The latest reading if it came within [STALE] of [now], else null: an old reading counts as none (record/sensors). */
+    fun current(now: Instant): Int? = latest?.takeIf { latestAt != null && now - latestAt <= STALE }
+
+    internal fun add(reading: SensorReading) =
+        copy(
+            latest = reading.value,
+            latestAt = reading.at,
+            sum = sum + reading.value,
+            count = count + 1,
+            max = maxOf(max ?: reading.value, reading.value),
+            lapSum = lapSum + reading.value,
+            lapCount = lapCount + 1,
+        )
+
+    internal fun newLap() = copy(lapSum = 0, lapCount = 0)
+
+    companion object {
+        /** How old a reading may be and still count. */
+        val STALE: Duration = 5.seconds
+    }
 }
 
 /** Where a lap after the first started: when, the recording's active time, distance and moving time at that moment. */
@@ -62,6 +110,8 @@ data class RecordingState(
     val saveFailed: Boolean = false,
     /** Where each lap after the first started, in order; empty while the recording is one lap. */
     val laps: List<LapMark> = emptyList(),
+    /** Heart rate read while recording; empty without a sensor. */
+    val heart: HeartTotals = HeartTotals(),
 ) {
     enum class Status {
         Idle,
@@ -106,7 +156,8 @@ data class RecordingState(
                 else copy(status = Status.Paused, activeBeforeSegment = elapsed(event.at), segmentStartedAt = null, last = null)
             is RecordingEvent.Lap ->
                 if (status != Status.Recording) this
-                else copy(laps = laps + LapMark(event.at, elapsed(event.at), distanceMeters, movingMillis))
+                else copy(laps = laps + LapMark(event.at, elapsed(event.at), distanceMeters, movingMillis), heart = heart.newLap())
+            is RecordingEvent.Reading -> if (status != Status.Recording) this else accept(event.reading)
             is RecordingEvent.Resumed ->
                 if (status != Status.Paused) this
                 else
@@ -118,6 +169,11 @@ data class RecordingState(
                         climbBase = null,
                         recovered = false,
                     )
+        }
+
+    private fun accept(reading: SensorReading): RecordingState =
+        when (reading.channel) {
+            ReadingChannel.HeartRate -> copy(heart = heart.add(reading))
         }
 
     private fun accept(sample: LocationSample): RecordingState {
@@ -162,5 +218,14 @@ data class RecordingState(
     }
 }
 
-/** A finished recording: its state, when it ended, and every accepted sample in order. */
-data class RecordingResult(val state: RecordingState, val endedAt: Instant, val samples: List<LocationSample> = emptyList())
+/**
+ * A finished recording: its state, when it ended, every accepted sample in order, every reading kept while recording, and the sensors that
+ * gave them, in the order they first connected.
+ */
+data class RecordingResult(
+    val state: RecordingState,
+    val endedAt: Instant,
+    val samples: List<LocationSample> = emptyList(),
+    val readings: List<SensorReading> = emptyList(),
+    val sensors: List<SensorDevice> = emptyList(),
+)

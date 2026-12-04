@@ -35,6 +35,7 @@ class ActivityRecorder(
     private val journal: RecordingJournal = RecordingJournal.None,
     private val foreground: RecordingForeground = RecordingForeground.None,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val sensorFeed: SensorFeed = SensorFeed.None,
 ) {
     val state: StateFlow<RecordingState>
         field = MutableStateFlow(RecordingState())
@@ -50,6 +51,10 @@ class ActivityRecorder(
     val track: StateFlow<List<LocationSample>>
         field = MutableStateFlow(emptyList())
 
+    /** The sensors that connected while recording, in the order they first did (record/sensors). */
+    val sensors: StateFlow<List<SensorDevice>>
+        field = MutableStateFlow(emptyList())
+
     /** The photos taken while recording, in order, kept with the recording until it's published or discarded. */
     val photos: StateFlow<List<RecordingPhoto>>
         field = MutableStateFlow(emptyList())
@@ -60,6 +65,9 @@ class ActivityRecorder(
 
     /** Every accepted sample, in order. Only touched under [mutex]. */
     private val samples = mutableListOf<LocationSample>()
+
+    /** Every reading kept while recording, in order. Only touched under [mutex]. */
+    private val readings = mutableListOf<SensorReading>()
     private var collector: Job? = null
 
     /** The journal's id for the recording in progress; null when idle or not saved. */
@@ -110,9 +118,7 @@ class ActivityRecorder(
         val now = clock.now()
         command {
             if (state.value.status != RecordingState.Status.Idle) return@command
-            samples.clear()
-            track.value = emptyList()
-            photos.value = emptyList()
+            clearRecording()
             val id = did?.let { saving { journal.begin(it, now) } }
             if (did != null && id == null) {
                 setState(RecordingState(saveFailed = true))
@@ -147,12 +153,12 @@ class ActivityRecorder(
         stopCollecting()
         val now = clock.now()
         record(RecordingEvent.Paused(now))
-        RecordingResult(state.value, now, samples.toList())
+        result(now)
     }
 
     /** What's recorded so far, without pausing or saving anything, or null while idle: for a trim offered before finishing. */
     suspend fun snapshot(): RecordingResult? = mutex.withLock {
-        if (state.value.status == RecordingState.Status.Idle) null else RecordingResult(state.value, clock.now(), samples.toList())
+        if (state.value.status == RecordingState.Status.Idle) null else result(clock.now())
     }
 
     /** Forgets the recording once its activity is queued for publishing. */
@@ -174,10 +180,12 @@ class ActivityRecorder(
             stopForSignOut()
         }
         val saved = saving { journal.unfinished(did) } ?: return@withLock
-        samples.clear()
+        clearRecording()
         samples += saved.samples
+        readings += saved.readings
         track.value = samples.toList()
         photos.value = saved.photos
+        sensors.value = saved.sensors
         recordingId = saved.id
         // It stopped at its last event; saving that pause keeps the gap out of its time however many more times it's recovered.
         if (saved.events.lastOrNull() !is RecordingEvent.Paused) {
@@ -194,9 +202,7 @@ class ActivityRecorder(
         if (state.value.status == RecordingState.Status.Idle) return
         stopCollecting()
         record(RecordingEvent.Paused(clock.now()))
-        samples.clear()
-        track.value = emptyList()
-        photos.value = emptyList()
+        clearRecording()
         recordingId = null
         setState(RecordingState())
     }
@@ -206,6 +212,33 @@ class ActivityRecorder(
         lastFix.value = sample
         if ((sample.accuracy ?: 0.0) > RecordingState.MAX_ACCURACY_M) return@withLock
         record(RecordingEvent.Sample(sample))
+    }
+
+    /** Keeps [reading] while recording; one while paused or idle changes nothing and isn't saved. */
+    internal suspend fun onReading(reading: SensorReading) = mutex.withLock { record(RecordingEvent.Reading(reading)) }
+
+    /** Keeps [device] as a sensor of the recording in progress, with what it reports now. */
+    internal suspend fun onSensor(device: SensorDevice) = mutex.withLock {
+        if (state.value.status == RecordingState.Status.Idle) return@withLock
+        val id = recordingId
+        if (id != null && saving { journal.useSensor(id, device) } == null) {
+            setState(state.value.copy(saveFailed = true))
+            return@withLock
+        }
+        val known = sensors.value
+        sensors.value = if (known.any { it.sameSensor(device) }) known.map { if (it.sameSensor(device)) device else it } else known + device
+    }
+
+    private fun result(endedAt: kotlin.time.Instant) =
+        RecordingResult(state.value, endedAt, samples.toList(), readings.toList(), sensors.value)
+
+    /** Forgets the recording's samples, readings, photos and sensors. Only called under [mutex]. */
+    private fun clearRecording() {
+        samples.clear()
+        readings.clear()
+        track.value = emptyList()
+        photos.value = emptyList()
+        sensors.value = emptyList()
     }
 
     /**
@@ -218,9 +251,13 @@ class ActivityRecorder(
         val saved = after != before && recordingId.let { id -> id == null || saving { journal.append(id, event) } != null }
         when {
             saved -> {
-                if (event is RecordingEvent.Sample) {
-                    samples += event.sample
-                    track.value = samples.toList()
+                when (event) {
+                    is RecordingEvent.Sample -> {
+                        samples += event.sample
+                        track.value = samples.toList()
+                    }
+                    is RecordingEvent.Reading -> readings += event.reading
+                    else -> Unit
                 }
                 setState(after.copy(saveFailed = false))
             }
@@ -233,9 +270,7 @@ class ActivityRecorder(
         stopCollecting()
         recordingId?.let { id -> saving { journal.delete(id) } }
         recordingId = null
-        samples.clear()
-        track.value = emptyList()
-        photos.value = emptyList()
+        clearRecording()
         lastFix.value = null
         setState(RecordingState())
     }
@@ -259,7 +294,11 @@ class ActivityRecorder(
 
     private fun collect() {
         if (collector?.isActive == true) return
-        collector = scope.launch { tracker.updates().collect { onSample(it) } }
+        collector = scope.launch {
+            launch { sensorFeed.connected.collect { onSensor(it) } }
+            launch { sensorFeed.readings.collect { onReading(it) } }
+            tracker.updates().collect { onSample(it) }
+        }
     }
 
     private fun stopCollecting() {

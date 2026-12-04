@@ -25,6 +25,9 @@ interface RecordingJournal {
 
     suspend fun removePhoto(photoId: Long)
 
+    /** Keeps [device] as a sensor of the recording [id], replacing what was kept for it (its battery, say) when it connects again. */
+    suspend fun useSensor(id: Long, device: SensorDevice)
+
     /** Saves nothing: for recorders with no account, and tests that don't look. */
     object None : RecordingJournal {
         override suspend fun begin(did: String, startedAt: Instant): Long = 0
@@ -38,6 +41,8 @@ interface RecordingJournal {
         override suspend fun addPhoto(id: Long, photo: RecordingPhoto): Long = 0
 
         override suspend fun removePhoto(photoId: Long) = Unit
+
+        override suspend fun useSensor(id: Long, device: SensorDevice) = Unit
     }
 }
 
@@ -66,10 +71,16 @@ data class JournaledRecording(
     val startedAt: Instant,
     val events: List<RecordingEvent>,
     val photos: List<RecordingPhoto> = emptyList(),
+    /** The sensors used, in the order they first connected. */
+    val sensors: List<SensorDevice> = emptyList(),
 ) {
     /** The accepted samples, in order. */
     val samples: List<LocationSample>
         get() = events.filterIsInstance<RecordingEvent.Sample>().map { it.sample }
+
+    /** The readings kept, in order. */
+    val readings: List<SensorReading>
+        get() = events.filterIsInstance<RecordingEvent.Reading>().map { it.reading }
 }
 
 /** A [RecordingJournal] in memory, for tests: a new recorder over the same journal is the app started again after it was killed. */
@@ -110,6 +121,14 @@ class InMemoryRecordingJournal : RecordingJournal {
     override suspend fun removePhoto(photoId: Long) {
         for ((id, recording) in recordings.entries.toList()) {
             recordings[id] = recording.copy(photos = recording.photos.filter { it.id != photoId })
+        }
+    }
+
+    override suspend fun useSensor(id: Long, device: SensorDevice) {
+        check(!failing) { "disk full" }
+        recordings[id]?.let { recording ->
+            val others = recording.sensors.map { if (it.sameSensor(device)) device else it }
+            recordings[id] = recording.copy(sensors = if (recording.sensors.any { it.sameSensor(device) }) others else others + device)
         }
     }
 
