@@ -1203,6 +1203,11 @@ object SpaceSync : Table("space_sync") {
     val setHash = binary("set_hash").nullable()
     /** When the current run of `SpaceNotFound` answers began, epoch millis; null while there's none. */
     val notFoundSince = long("not_found_since").nullable()
+    /**
+     * How many notices the space has had: a sync that sees it grow while it ran is due again at once, since it may have read the log before
+     * the write. Kept here, not in memory, so a notice an API process answered reaches the worker's sync (dev/appview-roles).
+     */
+    val notices = integer("notices").default(0)
     val nextAttemptAt = long("next_attempt_at")
     val createdAt = long("created_at")
     override val primaryKey = PrimaryKey(space)

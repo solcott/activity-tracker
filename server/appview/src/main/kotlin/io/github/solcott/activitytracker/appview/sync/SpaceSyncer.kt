@@ -39,6 +39,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -112,9 +113,6 @@ class SpaceSyncer(
      * when they were forced stores a set hash again.
      */
     private val forced = ConcurrentHashMap.newKeySet<String>()
-
-    /** Spaces notified while a sync of them ran, which may have read the log before the write: they're pulled again at once. */
-    private val renotified = ConcurrentHashMap.newKeySet<String>()
 
     /**
      * An athlete says their tier or interactions [space] exists, or a club's space was found. Idempotent; the space is synced soon after.
@@ -229,7 +227,6 @@ class SpaceSyncer(
                 .computeIfAbsent(space.value) { Mutex() }
                 .withLock {
                     val state = db.tx { SpaceSync.selectAll().where { SpaceSync.space eq space.value }.singleOrNull() } ?: return
-                    renotified.remove(space.value)
                     try {
                         val now = clock.now()
                         val registeredUntil = state[SpaceSync.registeredUntil]
@@ -248,7 +245,9 @@ class SpaceSyncer(
                                 it[SpaceSync.lastError] = null
                                 it[SpaceSync.lastErrorAt] = null
                                 it[SpaceSync.syncedAt] = clock.now().toEpochMilliseconds()
-                                val next = if (renotified.contains(space.value)) clock.now() else clock.now() + reconcileInterval
+                                // A notice while this ran may have come after the log was read: pull again at once.
+                                val noticed = noticesOf(space) != state[SpaceSync.notices]
+                                val next = if (noticed) clock.now() else clock.now() + reconcileInterval
                                 it[nextAttemptAt] = next.toEpochMilliseconds()
                             }
                         }
@@ -416,7 +415,6 @@ class SpaceSyncer(
         log.info("{} {}; dropping it", space, reason)
         indexOf(space).drop(space)
         db.tx { SpaceSync.deleteWhere { SpaceSync.space eq space.value } }
-        renotified.remove(space.value)
         outcomes.outcome(SyncOutcome.DROPPED)
     }
 
@@ -443,12 +441,23 @@ class SpaceSyncer(
         outcomes.outcome(SyncOutcome.FAILED)
     }
 
+    /**
+     * Makes [space] due now and counts the notice, so a sync running meanwhile, in this process or the worker's (dev/appview-roles), pulls
+     * again when it ends. Only this process's loop is woken; the worker's finds it on its next poll.
+     */
     private suspend fun dueNow(space: SpaceUri) {
         val now = clock.now().toEpochMilliseconds()
-        renotified.add(space.value)
-        db.tx { SpaceSync.update({ SpaceSync.space eq space.value }) { it[nextAttemptAt] = now } }
+        db.tx {
+            SpaceSync.update({ SpaceSync.space eq space.value }) {
+                it[nextAttemptAt] = now
+                it[notices] = notices + 1
+            }
+        }
         wakeups.trySend(Unit)
     }
+
+    private fun noticesOf(space: SpaceUri): Int? =
+        SpaceSync.select(SpaceSync.notices).where { SpaceSync.space eq space.value }.singleOrNull()?.get(SpaceSync.notices)
 
     companion object {
         /** The tiers that hold non-public activities. The public tier never does. */
