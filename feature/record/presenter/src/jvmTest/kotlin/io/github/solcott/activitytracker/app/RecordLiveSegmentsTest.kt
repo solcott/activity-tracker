@@ -26,8 +26,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -59,6 +61,26 @@ class RecordLiveSegmentsTest {
         override suspend fun privacy(): LivePrivacy = LivePrivacy()
     }
 
+    /** About 330 m east from 0.011° to 0.014°, further along a longer ride. */
+    private val laterLine = listOf(GeoPoint(0.0, 0.011), GeoPoint(0.0, 0.014))
+    private val later =
+        sprint.copy(
+            uri = "at://did:plc:carol/app.activitytracker.feed.segment/later",
+            name = "Later Sprint",
+            line = laterLine,
+            lengthMeters = 334,
+            bestSeconds = null,
+            target = LiveTarget("at://did:plc:carol/app.activitytracker.feed.segment/later", laterLine, 25.0, 25.0, 30.0),
+        )
+
+    /** The sprint's tiles near the start, and only the later sprint's once the athlete has ridden into new tiles. */
+    private inner class MovingSource : LiveSegmentSource {
+        override suspend fun near(position: GeoPoint, group: String): List<LiveSegment> =
+            if (position.lng < 0.0085) listOf(sprint) else listOf(later)
+
+        override suspend fun privacy(): LivePrivacy = LivePrivacy()
+    }
+
     /** The sprint, with zones that can't be read. */
     private inner class UnreadZones : LiveSegmentSource {
         override suspend fun near(position: GeoPoint, group: String): List<LiveSegment> = listOf(sprint)
@@ -82,12 +104,13 @@ class RecordLiveSegmentsTest {
         clock: Clock,
         source: LiveSegmentSource = Source(listOf(sprint)),
         navigator: FakeNavigator = FakeNavigator(RecordScreen),
+        tracker: LocationTracker = FakeLocationTracker(samples),
         check: suspend app.cash.turbine.ReceiveTurbine<RecordState>.() -> Unit,
     ) {
         val repos = fixture.repos()
         val recorder =
             ActivityRecorder(
-                FakeLocationTracker(samples),
+                tracker,
                 clock,
                 InMemoryRecordingJournal(),
                 dispatcher = StandardTestDispatcher(testScheduler),
@@ -153,6 +176,31 @@ class RecordLiveSegmentsTest {
             val caught = awaitUntil { it.segments.done.isNotEmpty() }
             assertNull(caught.segments.justDone)
             assertEquals(40L, caught.segments.done.single().seconds)
+        }
+    }
+
+    @Test
+    fun segmentsDoneStayAfterRidingIntoNewTiles() = runTest {
+        // Two and a half minutes east: the sprint, then new tiles holding only the later sprint, which is done too.
+        val long = (0..150).map { LocationSample(0.0, it * 0.0001, null, speed = 11.0, accuracy = 5.0, time = start + it.seconds) }
+        val clock = StepClock(start + 150.seconds)
+        // The fixes past the sprint wait until it is done, so the sprint's tiles are matched before the new ones load.
+        val sprintDone = CompletableDeferred<Unit>()
+        val gated =
+            object : LocationTracker {
+                override fun hasPermission() = true
+
+                override fun updates(): Flow<LocationSample> = flow {
+                    long.take(70).forEach { emit(it) }
+                    sprintDone.await()
+                    long.drop(70).forEach { emit(it) }
+                }
+            }
+        record(long, clock, source = MovingSource(), tracker = gated) {
+            awaitUntil { state -> state.segments.done.any { it.name == "Equator Sprint" } }
+            sprintDone.complete(Unit)
+            val both = awaitUntil { state -> state.segments.done.any { it.name == "Later Sprint" } }
+            assertEquals(listOf("Later Sprint", "Equator Sprint"), both.segments.done.map { it.name }, "newest first")
         }
     }
 

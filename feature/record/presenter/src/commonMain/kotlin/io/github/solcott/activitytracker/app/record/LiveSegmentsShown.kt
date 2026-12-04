@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LiveDone
 import io.github.solcott.activitytracker.location.LiveOpen
-import io.github.solcott.activitytracker.location.LiveResults
 import io.github.solcott.activitytracker.location.LiveSegmentMatcher
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -71,13 +70,25 @@ internal fun rememberLiveSegments(
             if (cut == null || loaded.isEmpty()) null
             else LiveSegmentMatcher(loaded.map { it.target }, cut.zones, cut.hiddenStartMeters, cut.breakSeconds, cut.breakMeters)
         }
-    var results by rememberRetained { mutableStateOf(LiveResults()) }
-    var seen by rememberRetained { mutableStateOf<Set<LiveDone>>(emptySet()) }
+    var open by rememberRetained { mutableStateOf<List<LiveOpen>>(emptyList()) }
+    // Every pass done on this ride, in the order they finished: a matcher made for new tiles knows only their segments, so what earlier
+    // ones found is kept here.
+    var done by rememberRetained { mutableStateOf<List<LiveDone>>(emptyList()) }
     var justDone by rememberRetained { mutableStateOf<LiveDone?>(null) }
     val latestTrack by rememberUpdatedState(track)
+    // A new recording starts with no track: what the last one found goes.
+    LaunchedEffect(Unit) {
+        snapshotFlow { latestTrack().isEmpty() }
+            .collect { empty ->
+                if (empty) {
+                    done = emptyList()
+                    justDone = null
+                }
+            }
+    }
     LaunchedEffect(matcher) {
         if (matcher == null) {
-            results = LiveResults(done = results.done)
+            open = emptyList()
             return@LaunchedEffect
         }
         snapshotFlow { latestTrack() }
@@ -85,10 +96,10 @@ internal fun rememberLiveSegments(
             .collect { growing ->
                 @Suppress("InjectDispatcher") // Pure CPU work with nothing to swap in tests; presenters have no dispatcher to inject.
                 val found = withContext(Dispatchers.Default) { matcher.update(growing) }
-                val fresh = found.done.filter { it !in seen }
+                val fresh = found.done.filter { it !in done }
                 justDone = fresh.lastOrNull { clock.now() - it.end <= JUST_DONE_WITHIN } ?: justDone
-                seen = seen + fresh
-                results = found
+                if (fresh.isNotEmpty()) done = (done + fresh).sortedBy { it.end }
+                open = found.open
             }
     }
     LaunchedEffect(justDone) {
@@ -98,7 +109,7 @@ internal fun rememberLiveSegments(
         }
     }
 
-    return shownOf(results.open, results.done, justDone, known, now)
+    return shownOf(open, done, justDone, known, now)
 }
 
 /** Read [source]'s privacy, again every [PRIVACY_RETRY] while it can't be read; null until then. */
