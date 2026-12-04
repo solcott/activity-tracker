@@ -35,7 +35,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
-// Indexing of clubs (clubs/club-records) from their meta, members and club spaces, which the space syncer reads with the AppView's app
+// Indexing of clubs (clubs/club-records) from their meta, members, club and discussion spaces, which the space syncer reads with the
+// AppView's app
 // role (sync/ClubSpaces.kt). Records are untrusted: decoded with the shared models, held to the lexicons' limits, keyed by club DID. A
 // club's other writers (its members) are read only for their confirmation (ClubSpaces.syncWriters).
 
@@ -52,7 +53,18 @@ object ClubSpaceTypes {
             Nsid.ATGRP_META to setOf(Nsid.ATGRP_ABOUT, Nsid.ATGRP_CONFIG, POLICY),
             Nsid.ATGRP_MEMBERS to setOf(Nsid.ATGRP_MEMBERSHIP, Nsid.ATGRP_ROLE, Nsid.ATGRP_RULE, POLICY),
             Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE),
+            // The club's own copy holds only its pins; members' copies are read as writers ([WRITER_COLLECTIONS]).
+            Nsid.SPACE_CLUB_DISCUSSION to setOf(Nsid.CLUB_PIN),
         )
+
+    /**
+     * The collections indexed from members' copies of a club's discussion space (clubs/club-discussions): threads, and the comments and
+     * likes on them. Never from the club's own copy, and nothing else from members'.
+     */
+    val WRITER_COLLECTIONS = setOf(Nsid.CLUB_THREAD, Nsid.FEED_COMMENT, Nsid.FEED_LIKE)
+
+    /** Whether [space] is a club's discussion space. */
+    fun isDiscussion(space: SpaceUri): Boolean = space.type == Nsid.SPACE_CLUB_DISCUSSION && space.skey == SKEY
 
     /** Whether [space] is a club space this AppView syncs. */
     fun isClubSpace(space: SpaceUri): Boolean = space.type in COLLECTIONS && space.skey == SKEY
@@ -60,7 +72,7 @@ object ClubSpaceTypes {
     /** The collections indexed from [space]; empty for any other space. */
     fun collections(space: SpaceUri): Set<String> = if (isClubSpace(space)) COLLECTIONS.getValue(space.type) else emptySet()
 
-    /** [club]'s three spaces. */
+    /** [club]'s four spaces. */
     fun spacesOf(club: Did): List<SpaceUri> = COLLECTIONS.keys.map { SpaceUri.of(club, it, SKEY) }
 }
 
@@ -75,6 +87,7 @@ internal fun JdbcTransaction.clubRkeys(space: SpaceUri, collection: String): Set
                 .toSet()
         Nsid.ATGRP_ROLE -> ClubRoles.select(ClubRoles.rkey).where { ClubRoles.clubDid eq club }.map { it[ClubRoles.rkey] }.toSet()
         Nsid.ATGRP_RULE -> ClubRules.select(ClubRules.rkey).where { ClubRules.clubDid eq club }.map { it[ClubRules.rkey] }.toSet()
+        Nsid.CLUB_PIN -> clubPinRkeys(space.authority)
         // A singleton: deleting it when the listing lacks it only clears what it set.
         else -> setOf(ClubSpaceTypes.SKEY)
     }
@@ -112,6 +125,7 @@ internal fun JdbcTransaction.upsertClubRecord(space: SpaceUri, collection: Strin
         Nsid.ATGRP_MEMBERSHIP -> upsertMembership(club, rkey, AtJson.decodeFromJsonElement(MembershipRecord.serializer(), record), now)
         Nsid.ATGRP_ROLE -> upsertRole(club, rkey, AtJson.decodeFromJsonElement(RoleRecord.serializer(), record))
         Nsid.ATGRP_RULE -> upsertRule(club, rkey, AtJson.decodeFromJsonElement(RuleRecord.serializer(), record))
+        Nsid.CLUB_PIN -> upsertClubPin(club, rkey, record, now)
         else -> throw IllegalArgumentException("$collection isn't a club collection")
     }
 }
@@ -199,6 +213,7 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
         }
         Nsid.ATGRP_ROLE -> ClubRoles.deleteWhere { (clubDid eq club) and (ClubRoles.rkey eq rkey) }
         Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
+        Nsid.CLUB_PIN -> deleteClubPin(space.authority, rkey)
     }
 }
 
@@ -212,6 +227,8 @@ internal fun JdbcTransaction.dropClubSpace(space: SpaceUri, now: Long) {
         ClubMembers.deleteWhere { clubDid eq space.authority.value }
         Clubs.update({ Clubs.did eq space.authority.value }) { it[writersCursor] = null }
     }
+    // Threads, comments and likes come from members' copies, not the club's: they go with the space too.
+    if (ClubSpaceTypes.isDiscussion(space)) dropClubDiscussion(space)
 }
 
 /**
@@ -264,6 +281,7 @@ internal fun JdbcTransaction.updateClubAccess(club: Did, space: SpaceUri, synced
 
 /** Every club row naming [did], when its account goes: the club itself if [did] is one, and [did]'s place in every club. */
 internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
+    deleteClubDiscussionRowsOf(did)
     ClubMembers.deleteWhere { memberDid eq did.value }
     ClubMembers.deleteWhere { clubDid eq did.value }
     ClubRoles.deleteWhere { clubDid eq did.value }

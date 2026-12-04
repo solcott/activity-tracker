@@ -43,7 +43,7 @@ class ClubSyncTest : SpaceSyncFixture() {
     private val members = SpaceUri.of(club, Nsid.ATGRP_MEMBERS, "self")
     private val clubSpace = SpaceUri.of(club, Nsid.SPACE_CLUB, "self")
     private val member = SpaceMember(credentials, pds.client)
-    private val clubSyncer = SpaceSyncer(db, indexer, member, clock, clubs = ClubSpaces(db, member, clock))
+    private val clubSyncer = SpaceSyncer(db, indexer, member, clock, clubs = ClubSpaces(db, member, indexer, clock))
     private val joiner =
         ClubJoiner(
             pds.client,
@@ -251,12 +251,12 @@ class ClubSyncTest : SpaceSyncFixture() {
         syncClubs()
         assertEquals(ClubAccess.FULL, clubRow()!![Clubs.access])
 
-        // A repeated notice is harmless: the same three spaces, still one club, and no new request, so a member's notice never undoes an
+        // A repeated notice is harmless: the same four spaces, still one club, and no new request, so a member's notice never undoes an
         // owner turning the app's access off.
         val asked = pds.joinRequests.size
         assertTrue(runBlocking { discovery.notified(club, Did(bob)) })
         syncClubs()
-        assertEquals(3, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
+        assertEquals(4, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
         assertEquals(1, transaction(db) { Clubs.selectAll().count() })
         assertEquals(asked, pds.joinRequests.size)
 

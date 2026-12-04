@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.api.ActivityStreamsViews
 import io.github.solcott.activitytracker.appview.api.ActorSearch
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.ClubDiscussionViews
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.ClubStatsViews
 import io.github.solcott.activitytracker.appview.api.ClubViews
@@ -151,7 +152,7 @@ fun main() {
             it,
             notFoundGrace = config.spaceNotFoundGrace,
             outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None,
-            clubs = ClubSpaces(db, it),
+            clubs = ClubSpaces(db, it, indexer),
         )
     }
     // An operator's reindex of one account (admin/repo-reindex): its DID document resolved afresh, its repo fetched through [guarded].
@@ -540,7 +541,8 @@ private fun Route.publicRoutes(
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
     val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid))
-    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, verifier)
+    val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
+    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, verifier)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
 }

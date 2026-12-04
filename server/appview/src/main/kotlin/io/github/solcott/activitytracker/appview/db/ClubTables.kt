@@ -38,6 +38,8 @@ object Clubs : Table("clubs") {
     val access = varchar("access", 16).default("unavailable")
     /** The members space's `listWriters` cursor: confirmations are read for writers after it. */
     val writersCursor = varchar("writers_cursor", 64).nullable()
+    /** The discussion space's `listWriters` cursor: writer repos are read again after it (clubs/club-discussions). */
+    val discussionWritersCursor = varchar("discussion_writers_cursor", 64).nullable()
     val createdAt = long("created_at")
     val updatedAt = long("updated_at")
     override val primaryKey = PrimaryKey(did)
@@ -152,4 +154,51 @@ object AthleteMonthTotals : Table("athlete_month_totals") {
 object AthleteStatTotalsBuilt : Table("athlete_stat_totals_built") {
     val did = varchar("did", 255)
     override val primaryKey = PrimaryKey(did)
+}
+
+/**
+ * A thread (`club.thread`, clubs/club-discussions) from a member's copy of a club's discussion space, held to the lexicon's limits. Dated
+ * by when it was first indexed ([indexedAt], [dayUtc] for the daily per-author limit), which a rewrite keeps.
+ */
+object ClubThreads : Table("club_threads") {
+    val uri = varchar("uri", 512)
+    val cid = varchar("cid", 255)
+    val clubDid = varchar("club_did", 255)
+    val authorDid = varchar("author_did", 255)
+    val rkey = varchar("rkey", 512)
+    val title = text("title")
+    val text = text("text").nullable()
+    /** The record's facets as a JSON array; null for none. */
+    val facets = text("facets").nullable()
+    /** The kept photos (`boundedPhotos`) as a JSON array of `#image`; null for none. */
+    val images = text("images").nullable()
+    /** `activity`, `segment`, `diveSite`, or `unknown` for an embed this AppView can't show; null for none. */
+    val embedKind = varchar("embed_kind", 16).nullable()
+    val embedUri = varchar("embed_uri", 512).nullable()
+    /** As the record gives it, capped at [indexedAt]. */
+    val createdAt = long("created_at")
+    val indexedAt = long("indexed_at")
+    val dayUtc = varchar("day_utc", 10)
+    /** The discussion space's URI: comments and likes on the thread count only from there. */
+    val origin = varchar("origin", 512)
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/** A `club.pin` from the club's own copy of its discussion space. The latest per subject counts. */
+object ClubPins : Table("club_pins") {
+    val uri = varchar("uri", 512)
+    val clubDid = varchar("club_did", 255)
+    val subjectUri = varchar("subject_uri", 512)
+    /** A `ClubPinKind`, unknown read as a pin. */
+    val kind = varchar("kind", 16)
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+}
+
+/** Each writer repo of a club's discussion space, at the revision its records were last read at. */
+object ClubDiscussionWriters : Table("club_discussion_writers") {
+    val clubDid = varchar("club_did", 255)
+    val writerDid = varchar("writer_did", 255)
+    val rev = varchar("rev", 32)
+    override val primaryKey = PrimaryKey(clubDid, writerDid)
 }
