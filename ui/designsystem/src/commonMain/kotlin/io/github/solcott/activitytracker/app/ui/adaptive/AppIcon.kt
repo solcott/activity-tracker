@@ -62,6 +62,7 @@ enum class AppIcon(
     ChevronUp(Icons.Filled.KeyboardArrowUp, "chevron.up"),
     Delete(Icons.Filled.Delete, "trash"),
     More(Icons.Filled.MoreVert, "ellipsis.circle"),
+    Pin(MaterialIcons.PushPin, "pin.fill"),
     Hide(MaterialIcons.VisibilityOff, "eye.slash"),
     Unhide(MaterialIcons.Visibility, "eye"),
     Ungroup(MaterialIcons.CallSplit, "arrow.branch"),

@@ -22,6 +22,8 @@ import kotlinx.collections.immutable.persistentListOf
  * @property count the subject's comment count, already moved by the viewer's own changes the AppView hasn't caught up with.
  * @property author the subject's author, whose hides count: "Hidden by" names them to a commenter.
  * @property isOwn the subject is the viewer's own, so they may hide others' comments on it.
+ * @property readOnly the viewer may read the comments but not write: no field, Reply or like (a club thread's non-member,
+ *   clubs/club-discussions). They may still page, mute, block and report.
  */
 @Immutable
 data class CommentsState(
@@ -34,6 +36,7 @@ data class CommentsState(
     val isOwn: Boolean,
     val count: Long,
     val error: UiError? = null,
+    val readOnly: Boolean = false,
     val eventSink: (CommentEvent) -> Unit = {},
 )
 

@@ -131,7 +131,7 @@ object CommentsTexts {
     /**
      * The viewer replies to any listed comment that isn't hidden, deletes their own comments, hides or unhides others' on their own
      * subject, and mutes, blocks or reports the author of anyone else's, Report only with a labeler configured ([reportAvailable]). A
-     * placeholder and a just-sent comment never come here.
+     * placeholder and a just-sent comment never come here. A [CommentsState.readOnly] list offers no Reply.
      */
     fun actions(comment: CommentView, state: CommentsState, reportAvailable: Boolean): ImmutableSet<CommentAction> {
         val hidden = comment.hidden == true
@@ -144,7 +144,7 @@ object CommentsTexts {
             }
         val others = comment.author.did != state.viewerDid
         return listOfNotNull(
-                CommentAction.Reply.takeIf { !hidden },
+                CommentAction.Reply.takeIf { !hidden && !state.readOnly },
                 manage,
                 CommentAction.MuteAuthor.takeIf { others },
                 CommentAction.BlockAuthor.takeIf { others },
@@ -214,6 +214,9 @@ object CommentsTexts {
      * only its commenter and the subject's author still see.
      */
     fun offersLike(comment: CommentView, viewer: Did): Boolean = comment.author.did != viewer && comment.hidden != true
+
+    /** [offersLike] in [state]'s list, which offers none while it's [CommentsState.readOnly]. */
+    fun offersLike(comment: CommentView, state: CommentsState): Boolean = !state.readOnly && offersLike(comment, state.viewerDid)
 
     /** "3 likes": a comment's like count, spoken. */
     fun likeCount(count: Long): AppText = AppText.count("like_count", count)
@@ -340,7 +343,7 @@ object CommentsTexts {
             hidden = hidden,
             hiddenNote = if (hidden) hiddenNote(state) else null,
             offersReply = CommentAction.Reply in actions,
-            offersLike = offersLike(comment, state.viewerDid),
+            offersLike = offersLike(comment, state),
             liked = comment.viewer?.like != null,
             likeCount = comment.likeCount ?: 0,
             menu = menu(actions, comment.uri),

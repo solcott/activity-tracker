@@ -182,6 +182,16 @@ class PostCardContentTest {
     }
 
     @Test
+    fun aReadOnlyListOffersNoReplyOrLikeButKeepsTheMenu() {
+        val comment = fakeComment("3kc1", carol)
+        val state = comments(isOwn = false, CommentThread(comment.uri, comment, persistentListOf())).copy(readOnly = true)
+        val row = CommentsTexts.rows(state, reportAvailable = false).single()
+        assertFalse(row.offersReply || row.offersLike)
+        assertFalse(CommentsTexts.offersLike(comment, state))
+        assertEquals(listOf(CommentAction.MuteAuthor, CommentAction.BlockAuthor), row.menu.map { it.action })
+    }
+
+    @Test
     fun aHiddenCommentOnTheViewersOwnPost() {
         val hidden = fakeComment("3kc2", carol).copy(hidden = true)
         val state = comments(isOwn = true, CommentThread(hidden.uri, hidden, persistentListOf()))
