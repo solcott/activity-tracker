@@ -57,7 +57,8 @@ Create club SHALL ask for:
 - optionally a home place and area, an avatar, a cover and a description
 - who can find the club: Public, Unlisted or Private, default Public
 - who can join: Anyone, Approve requests or Invite only, default Approve requests
-- who can see members: Anyone or Members only, default Members only
+
+It SHALL NOT offer a choice of who can see members: the club host keeps every club's member list to its members (club-membership), so only members see it.
 
 Create SHALL be disabled until there is a name and a sport. A failed create SHALL keep everything entered and say what failed.
 
@@ -83,7 +84,7 @@ A moderator SHALL see only join requests and members. Each change SHALL be saved
 - **THEN** the app says it couldn't save, and the earlier policy stays shown
 
 ### Requirement: Owners also manage admins and owners
-An owner SHALL also be able to make and remove admins and owners, set the three access choices and "Show this club in Activity Tracker", hand the club over, and delete the club. No one else SHALL be offered these.
+An owner SHALL also be able to make and remove admins and owners, set the two access choices (who can find the club, who can join) and "Show this club in Activity Tracker", hand the club over, and delete the club. No one else SHALL be offered these.
 
 #### Scenario: Admin's view
 - **WHEN** an admin opens Manage club

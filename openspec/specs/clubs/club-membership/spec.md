@@ -85,12 +85,12 @@ Another owner SHALL be removed in two steps: made a member, then removed. Someon
 
 ### Requirement: Who sees a club's members
 - The member count SHALL be served to anyone who may see the club.
-- Member rows SHALL be served only to viewers the club's `members` space admits for reading: anyone, when the club shows its members to Anyone, otherwise only its confirmed members.
+- Member rows SHALL be served only to viewers the club's `members` space admits for reading, which is only its confirmed members: on Atmosphere Groups `member` always reads and writes that space and nobody else reads it, and the host refuses any policy that opens it to anyone (`MembersSpaceFixed`). The app SHALL NOT offer to show a club's members to anyone else, and SHALL say so, not just that a save failed, if the host ever refuses such a change.
 - A block between a viewer and a member SHALL leave that member out of the viewer's list.
 - Each member row SHALL carry the member's roles, shown only as Owner, Admin or Moderator labels.
 
 #### Scenario: Private member list
-- **WHEN** a non-member opens a club that shows members to Members only
+- **WHEN** a non-member opens a club
 - **THEN** they see the member count and no member rows
 
 #### Scenario: Block
