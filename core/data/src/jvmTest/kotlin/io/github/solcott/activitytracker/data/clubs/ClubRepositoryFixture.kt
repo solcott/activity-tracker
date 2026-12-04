@@ -202,16 +202,20 @@ open class ClubRepositoryFixture {
                         """"grants":[{"role":"member","read":true}],"publicRead":$public}}""",
                 )
             }
-            method == "com.atproto.space.getRecord" && request.url.parameters["collection"] == Nsid.CLUB_PROFILE ->
-                json(
-                    """{"uri":"x","cid":"bafy","value":{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],""" +
-                        """"createdAt":"2026-12-01T10:00:00Z","cover":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreicover"},""" +
-                        """"mimeType":"image/jpeg","size":3}$membersShownField}}""",
+            method == Nsid.ATGRP_LIST_SPACE_RECORDS && request.url.parameters["collection"] == Nsid.CLUB_PROFILE ->
+                spaceRecords(
+                    request,
+                    Nsid.CLUB_PROFILE,
+                    """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],"createdAt":"2026-12-01T10:00:00Z",""" +
+                        """"cover":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreicover"},"mimeType":"image/jpeg","size":3}""" +
+                        """$membersShownField}""",
                 )
-            method == "com.atproto.space.getRecord" ->
-                json(
-                    """{"uri":"x","cid":"bafy","value":{"${'$'}type":"org.atgrp.about","displayName":"Lone Peak Riders",""" +
-                        """"avatar":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiavatar"},"mimeType":"image/jpeg","size":3}}}""",
+            method == Nsid.ATGRP_LIST_SPACE_RECORDS ->
+                spaceRecords(
+                    request,
+                    "org.atgrp.about",
+                    """{"${'$'}type":"org.atgrp.about","displayName":"Lone Peak Riders",""" +
+                        """"avatar":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiavatar"},"mimeType":"image/jpeg","size":3}}""",
                 )
             method == "com.atproto.space.createSpace" -> json("""{"space":"at:space/${club.value}/${Nsid.SPACE_CLUB}/self"}""")
             method == "com.atproto.space.putRecord" -> json("""{"uri":"at:space/x/y/z/${club.value}/c/r","cid":"bafy"}""")
@@ -236,6 +240,13 @@ open class ClubRepositoryFixture {
             else -> json("{}")
         }
     }
+
+    /** A `listSpaceRecords` answer holding the club's own `self` record in [collection], as the host lists it. */
+    private fun MockRequestHandleScope.spaceRecords(request: HttpRequestData, collection: String, value: String) =
+        json(
+            """{"records":[{"uri":"${request.url.parameters["space"]}/${club.value}/$collection/self","cid":"bafy",""" +
+                """"repo":"${club.value}","value":$value,"createdAt":"2026-12-01T10:00:00Z"}]}""",
+        )
 
     protected fun bodyOf(request: HttpRequestData) =
         (request.body as? TextContent)?.text ?: (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString().orEmpty()

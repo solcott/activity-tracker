@@ -111,6 +111,20 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun theClubsOwnRecordsAreReadAtItsHostAsTheAthlete() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        repository.saveMembersShown(club, shown = true)
+        val read = calls.first { it.second == Nsid.ATGRP_LIST_SPACE_RECORDS }
+        assertEquals("host.test", read.first)
+        assertTrue("group=${club.value.replace(":", "%3A")}" in read.third, read.third)
+        val minted = calls.indexOfFirst { it.second == "com.atproto.server.getServiceAuth" && Nsid.ATGRP_LIST_SPACE_RECORDS in it.third }
+        assertTrue(minted in 0..<calls.indexOf(read), "with the athlete's service auth for the host")
+        assertTrue(calls.none { it.second == "com.atproto.space.getRecord" }, "the host's getRecord wants a space credential")
+    }
+
+    @Test
     fun aPrivateClubNeverShowsItsMembers() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft.copy(metaPublic = false, profile = draft.profile.copy(membersShown = true)))

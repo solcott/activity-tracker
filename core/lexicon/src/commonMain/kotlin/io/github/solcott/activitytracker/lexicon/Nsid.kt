@@ -307,6 +307,9 @@ object Nsid {
 
     /** group-host's own (0.10.0): redeem an invite code to become one of the founders it starts groups for (`atgrp.RedeemInviteCode`). */
     const val ATGRP_REDEEM_INVITE_CODE = "org.atgrp.internal.redeemInviteCode"
+
+    /** group-host's own: a group space's records, for a signed-in caller its policy lets read (`atgrp.ListSpaceRecords`). */
+    const val ATGRP_LIST_SPACE_RECORDS = "org.atgrp.internal.listSpaceRecords"
     const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
     const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
     const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"

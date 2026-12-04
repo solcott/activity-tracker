@@ -60,6 +60,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinRequest
 import io.github.solcott.activitytracker.lexicon.atgrp.LeaveGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atgrp.ListSpaceRecords
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ProvisionGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
@@ -69,6 +70,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
 import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
@@ -885,9 +887,14 @@ class ClubRepository(
         asClub(club) { it.putRecord(space, collection, rkey, record) }
     }
 
-    /** [club]'s own `self` record in [collection] of [space], read through its session; null when there is none. */
+    /**
+     * [club]'s own `self` record in [collection] of [space]; null when there is none. Read at the host as the athlete ([ListSpaceRecords]):
+     * the host's `getRecord` wants a space credential, which the club's own session doesn't hold.
+     */
     private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
-        val record = asClub(club) { it.getRecord(space, collection, SELF) } ?: return null
+        val params = ListSpaceRecords.Params(club, space, collection, ListSpaceRecords.MAX_LIMIT)
+        val records = asMember(club) { it.query(ListSpaceRecords.method, params) }.records
+        val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == SELF } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)
     }
 
