@@ -126,10 +126,12 @@ internal fun Place.servedTo(viewer: Did?): Op<Boolean> = served(viewer, author, 
  * (segments/segment-efforts, segment-leaderboards, dive-sites/site-visits): admitted to the use's tier and to its activity's row
  * ([visibleTo]), neither the activity nor its athlete hidden from them by a label ([unhidden], as feeds leave them out; their own
  * excepted), on a place served to them ([servedTo]). Every effort, leaderboard, Mayors board, Regulars board and visit list or count goes
- * through it.
+ * through it; [viewerSets] checks the viewer's follows and blocks as sets ([visibleTo]).
  */
-internal fun Place.usesVisibleTo(viewer: Did?): Op<Boolean> =
-    uses.rowsVisibleTo(viewer) and listedActivityRows(viewer) and exists(table.select(uri).where { (uri eq usePlace) and servedTo(viewer) })
+internal fun Place.usesVisibleTo(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
+    uses.rowsVisibleTo(viewer, viewerSets) and
+        listedActivityRows(viewer, viewerSets) and
+        exists(table.select(uri).where { (uri eq usePlace) and servedTo(viewer) })
 
 /** Places search lists to [viewer]: active ones, and proposed ones they created or have used ([Place.used]). */
 internal fun Place.listedTo(viewer: Did?): Op<Boolean> {

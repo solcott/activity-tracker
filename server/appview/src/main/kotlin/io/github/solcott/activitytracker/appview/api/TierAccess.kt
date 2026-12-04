@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.TierRow
 import io.github.solcott.activitytracker.lexicon.Did
@@ -11,7 +12,9 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.select
@@ -21,17 +24,23 @@ import org.jetbrains.exposed.v1.jdbc.select
  * ([SpaceAccess]): public to anyone, followers to effective followers, mutuals to effective follows both ways, and everything to the
  * athlete, except that two athletes in a block see nothing of each other. An unknown tier admits only the athlete. A null viewer sees
  * public rows only. Rows of an account that isn't served, or of a [record] taken down at [cid], are the athlete's alone ([served]); a query
- * over another table than `activities` names its own activity column as [record], with no [cid].
+ * over another table than `activities` names its own activity column as [record], with no [cid]. With [viewerSets] the same rules read the
+ * viewer's follows and blocks as sets ([admitsBySets]), for a query whose per-row checks Postgres misjudges.
  */
+@Suppress("LongParameterList") // The tier's columns, and how to check the viewer's graph.
 internal fun visibleTo(
     viewer: Did?,
     visibility: Column<String> = Activities.visibility,
     author: Column<String> = Activities.authorDid,
     record: Column<String>? = Activities.uri,
     cid: Column<String>? = Activities.cid,
+    viewerSets: Boolean = false,
 ): Op<Boolean> =
-    if (viewer == null) (visibility eq Visibility.PUBLIC) and servedToAll(author, record, cid)
-    else admits(stringParam(viewer.value), visibility, author) and served(stringParam(viewer.value), author, record, cid)
+    when {
+        viewer == null -> (visibility eq Visibility.PUBLIC) and servedToAll(author, record, cid)
+        viewerSets -> admitsBySets(viewer.value, visibility, author) and served(stringParam(viewer.value), author, record, cid)
+        else -> admits(stringParam(viewer.value), visibility, author) and served(stringParam(viewer.value), author, record, cid)
+    }
 
 /**
  * Rows the athlete in [viewer], a column of the outer query, may see: [visibleTo] for a viewer that varies per row, such as a like's giver.
@@ -45,8 +54,9 @@ internal fun visibleTo(
     cid: Column<String>? = Activities.cid,
 ): Op<Boolean> = admits(viewer, visibility, author) and served(viewer, author, record, cid)
 
-/** The rows of a [TierRow] table [viewer] may see: [visibleTo] over its tier, author and served record. */
-internal fun TierRow.rowsVisibleTo(viewer: Did?): Op<Boolean> = visibleTo(viewer, visibility, authorDid, servedRecord, servedCid)
+/** The rows of a [TierRow] table [viewer] may see: [visibleTo] over its tier, author and served record, by [viewerSets] when asked. */
+internal fun TierRow.rowsVisibleTo(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
+    visibleTo(viewer, visibility, authorDid, servedRecord, servedCid, viewerSets)
 
 /** A viewer in a block with the athlete ([blocked]) is admitted to nothing of theirs, Public included. */
 private fun admits(viewer: Expression<String>, visibility: Column<String>, author: Column<String>): Op<Boolean> {
@@ -56,6 +66,26 @@ private fun admits(viewer: Expression<String>, visibility: Column<String>, autho
         (author eq viewer) or
         ((visibility eq Visibility.FOLLOWERS) and follower) or
         ((visibility eq Visibility.MUTUALS) and follower and followedBack)) and not(blocked(viewer, author))
+}
+
+/**
+ * [admits] for a known [viewer], by the same rules, with the viewer's effective follows ([effectivelyFollowedBy]), effective followers
+ * ([effectiveFollowersOf]) and blocks either way read as uncorrelated sets rather than checked per row. Postgres reads each set once and
+ * estimates it from statistics, where the per-row `EXISTS` chains make it guess one row and pick nested loops that can take 18 s (Mayors,
+ * docs/perf/appview-read-path.md, problem 2). For a viewer who follows thousands the sets can make other plans worse, so queries opt in one
+ * at a time. The block columns are `NOT NULL`, so `NOT IN` has no `NULL` trap.
+ */
+private fun admitsBySets(viewer: String, visibility: Column<String>, author: Column<String>): Op<Boolean> {
+    val follower = author inSubQuery effectivelyFollowedBy(viewer)
+    val followedBack = author inSubQuery effectiveFollowersOf(viewer)
+    val blockedByViewer = Blocks.select(Blocks.subjectDid).where { Blocks.authorDid eq viewer }
+    val blockingViewer = Blocks.select(Blocks.authorDid).where { Blocks.subjectDid eq viewer }
+    return ((visibility eq Visibility.PUBLIC) or
+        (author eq viewer) or
+        ((visibility eq Visibility.FOLLOWERS) and follower) or
+        ((visibility eq Visibility.MUTUALS) and follower and followedBack)) and
+        (author notInSubQuery blockedByViewer) and
+        (author notInSubQuery blockingViewer)
 }
 
 /** An effective follow matching [pair], correlated to the outer query's author column. */

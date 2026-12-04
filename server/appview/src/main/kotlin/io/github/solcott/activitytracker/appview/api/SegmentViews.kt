@@ -981,7 +981,8 @@ class SegmentViews(
                 return@tx GetSegmentMayors.Output(emptyList(), board = requested, boards = listOfNotNull(requested))
             val (served, boards) = boardsOf(viewer, params.segment.value, requested)
             if (served == null) return@tx GetSegmentMayors.Output(emptyList())
-            val board = boardOf(viewer, params.segment.value, served, since, following, until) and brackets
+            // By sets: the per-row checks made Postgres plan this board as a nested loop taking up to 18 s (docs/perf, problem 2).
+            val board = boardOf(viewer, params.segment.value, served, since, following, until, viewerSets = true) and brackets
             val page = mayorBoard.page(board, params.cursor, Paging.clamp(params.limit))
             val own = viewer?.let { mayorBoard.entryOf(board, it.value) }
             GetSegmentMayors.Output(mayorEntries(page.entries), own?.let { mayorEntries(listOf(it)).single() }, page.next, served, boards)
@@ -1080,7 +1081,7 @@ class SegmentViews(
 
     /**
      * The efforts on [segment]'s [board] (a [SegmentBoard] type) that [viewer] may see and that are [rankable], from [since] and before
-     * [until] (each a `YYYY-MM-DD`) when given.
+     * [until] (each a `YYYY-MM-DD`) when given; [viewerSets] checks the viewer's follows and blocks as sets ([visibleTo]).
      */
     @Suppress("LongParameterList") // The board's filters.
     private fun boardOf(
@@ -1090,13 +1091,14 @@ class SegmentViews(
         since: String?,
         following: Boolean,
         until: String? = null,
+        viewerSets: Boolean = false,
     ): Op<Boolean> {
         val type =
             if (board == SegmentBoard.E_BIKE) SegmentEfforts.eBike eq true
             else (SegmentEfforts.eBike eq false) and (Activities.sport eq board)
         return (SegmentEfforts.segmentUri eq segment) and
             type and
-            SegmentPlace.usesVisibleTo(viewer) and
+            SegmentPlace.usesVisibleTo(viewer, viewerSets) and
             rankable() and
             (since?.let { SegmentEfforts.startedOn greaterEq it } ?: Op.TRUE) and
             (until?.let { SegmentEfforts.startedOn less it } ?: Op.TRUE) and

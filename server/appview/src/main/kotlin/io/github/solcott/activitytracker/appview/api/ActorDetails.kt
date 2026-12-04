@@ -55,6 +55,10 @@ internal fun effectivelyFollows(author: Expression<String>, subject: Expression<
 internal fun effectivelyFollowedBy(author: String): Query =
     Follows.select(Follows.subjectDid).where { (Follows.authorDid eq author) and effectiveFollow() }
 
+/** The accounts that effectively follow [subject] ([effectiveFollow]), as a subquery: [effectivelyFollowedBy]'s mirror. */
+internal fun effectiveFollowersOf(subject: String): Query =
+    Follows.select(Follows.authorDid).where { (Follows.subjectDid eq subject) and effectiveFollow() }
+
 /**
  * Rows whose [author] is [viewer] or an account in [followed], the viewer's [effectivelyFollowedBy]: whose rows a timeline or a following
  * board takes. Callers that test several columns pass one [followed] query to all of them.

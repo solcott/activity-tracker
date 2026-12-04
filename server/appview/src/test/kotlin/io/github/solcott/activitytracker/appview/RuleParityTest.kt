@@ -325,6 +325,13 @@ class RuleParityTest : CommentTestBase() {
                     transaction(db) {
                         Activities.select(Activities.uri).where { (Activities.uri eq uri("3k$tier")) and visibleTo(Did(bob)) }.any()
                     }
+                val bySets =
+                    transaction(db) {
+                        Activities.select(Activities.uri)
+                            .where { (Activities.uri eq uri("3k$tier")) and visibleTo(Did(bob), viewerSets = true) }
+                            .any()
+                    }
+                assertEquals(admitted, bySets, "bob reading alice's $tier tier in $state, by sets")
                 val expected =
                     !state.blocked &&
                         when (tier) {

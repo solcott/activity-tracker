@@ -512,7 +512,8 @@ internal fun feedRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) an
  * The activity rows a list or count may show [viewer]: those they may see ([visibleTo]) and not hidden from them by a label on the activity
  * or its athlete ([unhidden], their own excepted). Feeds also leave out recordings and members ([feedRows]).
  */
-internal fun listedActivityRows(viewer: Did?): Op<Boolean> = visibleTo(viewer) and unhidden(viewer, Activities.authorDid, Activities.uri)
+internal fun listedActivityRows(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
+    visibleTo(viewer, viewerSets = viewerSets) and unhidden(viewer, Activities.authorDid, Activities.uri)
 
 /**
  * Leaves out a member of a combined activity ([isMember]): the feed shows the combined activity, listing its members. Leaves out another
