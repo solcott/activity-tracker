@@ -529,6 +529,10 @@ object CreateClubSamples {
 
 /** Invite people (clubs/club-invites): a search for "da" finding Dana, and two invites sent. */
 object ClubInvitePeopleSamples {
+    /** The results through ui/content-loading's states, for a typed name. */
+    val paged: Map<String, ClubInvitePeopleState>
+        get() = pagedSamples(listOf(dana), Unit) { ClubInvitePeopleState(textFieldStateOf("da"), textFieldStateOf(""), it) }
+
     private val sent: ImmutableList<SentClubInvite>
         get() =
             persistentListOf(
@@ -541,23 +545,31 @@ object ClubInvitePeopleSamples {
     val all: Map<String, ClubInvitePeopleState>
         get() =
             mapOf(
-                "blank" to ClubInvitePeopleState(textFieldStateOf(""), textFieldStateOf("")),
+                // Nothing typed: the search is off, so the results are an empty answer, as the presenter gives.
+                "blank" to ClubInvitePeopleState(textFieldStateOf(""), textFieldStateOf(""), PagedStates.end(emptyList(), Unit)),
                 SampleKind.LOADED to
                     ClubInvitePeopleState(
                         textFieldStateOf("da"),
                         textFieldStateOf("Come ride with us on Saturday."),
-                        results = persistentListOf(dana),
+                        results = PagedStates.end(listOf(dana), Unit),
                         sent = sent,
                     ),
-                "none" to ClubInvitePeopleState(textFieldStateOf("zz"), textFieldStateOf(""), sent = sent),
+                "none" to
+                    ClubInvitePeopleState(textFieldStateOf("zz"), textFieldStateOf(""), PagedStates.end(emptyList(), Unit), sent = sent),
                 "noInbox" to
                     ClubInvitePeopleState(
                         textFieldStateOf("da"),
                         textFieldStateOf(""),
-                        results = persistentListOf(dana),
+                        results = PagedStates.end(listOf(dana), Unit),
                         error = UiError(UiError.Kind.ClubInboxMissing),
                     ),
-                "noSession" to ClubInvitePeopleState(textFieldStateOf(""), textFieldStateOf(""), canInvite = false),
+                "noSession" to
+                    ClubInvitePeopleState(
+                        textFieldStateOf(""),
+                        textFieldStateOf(""),
+                        PagedStates.end(emptyList(), Unit),
+                        canInvite = false,
+                    ),
             )
 }
 

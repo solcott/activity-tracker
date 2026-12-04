@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleSamples
+import io.github.solcott.activitytracker.app.club.ClubInvitePeopleUi
 import io.github.solcott.activitytracker.app.club.ClubSamples
 import io.github.solcott.activitytracker.app.club.ClubSearchSamples
 import io.github.solcott.activitytracker.app.club.ClubSearchUi
@@ -182,6 +184,7 @@ class ContentLoadingConformanceTest {
             entry({ ClubSamples.stats }, "48 activities") { ClubUi(it) },
             entry({ ClubSamples.board }, "Carol") { ClubUi(it) },
             entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
+            entry({ ClubInvitePeopleSamples.paged }, "Dana") { ClubInvitePeopleUi(it) },
             entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },
             entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },

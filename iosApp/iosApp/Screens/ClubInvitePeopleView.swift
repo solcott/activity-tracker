@@ -26,20 +26,7 @@ struct ClubInvitePeopleView: View {
                 if let error = state.error {
                     ErrorMessage(error).listStatusRow()
                 }
-                if let empty = state.emptyText {
-                    EmptyMessage(empty).listStatusRow()
-                }
-                let results = state.results.elements(as: ProfileViewBasic.self)
-                if !results.isEmpty {
-                    Section {
-                        ForEach(results, id: \.did.value) { athlete in
-                            AccountRow(athlete) {
-                                AppButton(.clubInviteSend, small: true) { send(ClubInvitePeopleEvent.Invite(did: athlete.did.value)) }
-                                    .disabled(state.isBusy(did: athlete.did.value))
-                            }
-                        }
-                    }
-                }
+                results
                 let sent = state.sent.elements(as: SentClubInvite.self)
                 if let title = state.sentTitle, !sent.isEmpty {
                     Section {
@@ -58,6 +45,42 @@ struct ClubInvitePeopleView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(Text(.clubInvitePeople))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The athletes found a page at a time, with the search's progress or failure and Retry where `PagedShown` puts them (the rule
+    /// `PagedList` follows), kept between the fields and the invites sent.
+    @ViewBuilder private var results: some View {
+        let shown = PagedShown.Companion.shared.of(state: state.results, errorKind: .SearchAthletes)
+        let retry = { send(ClubInvitePeopleEvent.Retry.shared) }
+        if let above = shown.above {
+            PagedStatusRow(status: above, layout: .row, retry: retry)
+        }
+        let results = state.results.items.compactMap { $0 as? ProfileViewBasic }
+        if !results.isEmpty {
+            Section {
+                ForEach(results, id: \.did.value) { athlete in
+                    AccountRow(athlete) {
+                        AppButton(.clubInviteSend, small: true) { send(ClubInvitePeopleEvent.Invite(did: athlete.did.value)) }
+                            .disabled(state.isBusy(did: athlete.did.value))
+                    }
+                    .onAppear {
+                        if athlete.did.value == results.last?.did.value && state.results.canLoadMore {
+                            send(ClubInvitePeopleEvent.LoadMore.shared)
+                        }
+                    }
+                }
+            }
+        }
+        if shown.showsEmpty, let empty = state.emptyText {
+            EmptyMessage(empty).listStatusRow()
+        }
+        if let below = shown.below {
+            if shown.firstPage {
+                FirstLoadStatus(error: below.failedError, inList: true, retry: retry)
+            } else {
+                PagedStatusRow(status: below, retry: retry)
+            }
+        }
     }
 
     private func send(_ event: any ClubInvitePeopleEvent) {

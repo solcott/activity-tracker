@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
@@ -19,6 +20,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.pagedFooter
+import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_invite_message
@@ -40,6 +43,8 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
         title = stringResource(Res.string.club_invite_people),
         onBack = { state.eventSink(ClubInvitePeopleEvent.Back) },
         modifier = modifier,
+        canLoadMore = state.canInvite && state.results.canLoadMore,
+        onLoadMore = { state.eventSink(ClubInvitePeopleEvent.LoadMore) },
     ) {
         if (!state.canInvite) {
             item(key = "session") { ClubSignInNote(state.signingIn, { state.eventSink(ClubInvitePeopleEvent.SignInAsClub) }) }
@@ -52,8 +57,9 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
             }
         }
         state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
-        state.emptyText?.let { text -> item(key = "empty") { EmptyListText(text.string()) } }
-        items(state.results, key = { "found/${it.did.value}" }) { athlete ->
+        val retry = { state.eventSink(ClubInvitePeopleEvent.Retry) }
+        pagedRefreshStatus(state.results, UiError.Kind.SearchAthletes, retry)
+        items(state.results.items, key = { "found/${it.did.value}" }) { athlete ->
             PersonRow(athlete, onClick = null, placement = HighlightPlacement.Gutter) {
                 AppSecondaryButton(
                     onClick = { state.eventSink(ClubInvitePeopleEvent.Invite(athlete.did.value)) },
@@ -63,6 +69,7 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
                 }
             }
         }
+        pagedFooter(state.results, UiError.Kind.SearchAthletes, retry) { state.emptyText?.let { EmptyListText(it.string()) } }
         state.sentTitle?.let { title -> item(key = "sentTitle") { AppSectionHeader(title.string()) } }
         items(state.sent, key = { "sent/${it.rkey}" }) { sent ->
             PersonRow(sent.invitee, onClick = null, placement = HighlightPlacement.Gutter) {

@@ -11,10 +11,10 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
-import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.rememberRowFollows
+import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -24,11 +24,7 @@ import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import io.github.solcott.uistate.OnKeyChange
-import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
 
 /** A recent search's write, keyed by account. */
 private data class RecordKey(val did: Did)
@@ -47,15 +43,11 @@ fun AthleteSearchPresenter(
     // Saveable, so the query (and with it the results) is still there on coming back from an athlete's profile.
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val enabled = trimmed.isNotEmpty()
     // A new query keeps the last results until its first page answers; the debounce is part of that first page, so typing again cancels it.
     val results =
-        rememberRetainedPaging(trimmed, idOf = ProfileViewBasic::did, onKeyChange = OnKeyChange.KeepItems, enabled = enabled) { cursor ->
-            flow {
-                if (cursor == null) delay(SEARCH_DEBOUNCE)
-                // Offset paging can repeat an athlete when the index changes between pages; the paging drops the repeat.
-                emit(athletes.searchPage(trimmed, cursor))
-            }
+        rememberSearchPaging(trimmed, idOf = ProfileViewBasic::did) { cursor ->
+            // Offset paging can repeat an athlete when the index changes between pages; the paging drops the repeat.
+            athletes.searchPage(trimmed, cursor)
         }
 
     // Saveable like both search boxes, so a restored Segments search isn't hidden under Athletes.

@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
-import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
+import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
@@ -18,17 +18,14 @@ import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.ContentState
-import io.github.solcott.uistate.OnKeyChange
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.circuit.Paging
 import io.github.solcott.uistate.circuit.produceRetainedContentState
-import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
@@ -259,14 +256,9 @@ fun <T, M> MapBrowse.nameResults(
     load: suspend (box: MapViewport?, viewport: MapViewport?, cursor: String?) -> Outcome<Page<T, M>>,
 ): Paging<T, M> {
     val currentViewport by rememberUpdatedState(viewport)
-    return rememberRetainedPaging(query, scope, *keys, idOf = idOf, onKeyChange = OnKeyChange.KeepItems, enabled = query.isNotEmpty()) {
-        cursor ->
-        flow {
-            if (cursor == null) {
-                delay(SEARCH_DEBOUNCE)
-                nameViewport = currentViewport
-            }
-            emit(load(nameBox(nameViewport), nameViewport, cursor))
-        }
+    return rememberSearchPaging(query, scope, *keys, idOf = idOf) { cursor ->
+        // After the pause, so the area searched is where the map stopped.
+        if (cursor == null) nameViewport = currentViewport
+        load(nameBox(nameViewport), nameViewport, cursor)
     }
 }

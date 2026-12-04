@@ -8,17 +8,13 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.produceRetainedState
 import com.slack.circuit.runtime.Navigator
-import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
+import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import io.github.solcott.uistate.OnKeyChange
-import io.github.solcott.uistate.circuit.rememberRetainedPaging
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
 
 /**
  * Club search (clubs/club-search): by name, narrowed to one sport, and nearest first with Near me, which ranks from where the athlete's
@@ -36,16 +32,8 @@ fun ClubSearchPresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedR
     val enabled = trimmed.isNotEmpty() || sport != null || near != null
     // A new search keeps the last results until its first page answers; only typing waits for the debounce.
     val results =
-        rememberRetainedPaging(
-            SearchKey(trimmed, sport, near),
-            idOf = ClubViewBasic::did,
-            onKeyChange = OnKeyChange.KeepItems,
-            enabled = enabled,
-        ) { cursor ->
-            flow {
-                if (cursor == null && trimmed.isNotEmpty()) delay(SEARCH_DEBOUNCE)
-                emit(clubs.searchPage(trimmed, sport, near, cursor))
-            }
+        rememberSearchPaging(trimmed, sport, near, idOf = ClubViewBasic::did, enabled = enabled) { cursor ->
+            clubs.searchPage(trimmed, sport, near, cursor)
         }
     return ClubSearchState(query, results.state, sport, nearMe && home != null, offersNearMe = home != null) { event ->
         when (event) {
@@ -58,6 +46,3 @@ fun ClubSearchPresenter(navigator: Navigator, clubs: ClubRepository, feed: FeedR
         }
     }
 }
-
-/** What a search is for: a new one starts the results again. */
-private data class SearchKey(val query: String, val sport: String?, val near: GeoPoint?)

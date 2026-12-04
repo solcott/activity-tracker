@@ -77,6 +77,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import io.ktor.client.HttpClient
@@ -103,6 +104,9 @@ class ClubPresenterTest {
 
     /** Whether the club's host fails every call but `describeServer`. */
     private var failingHost = false
+
+    /** Whether the athlete search fails. */
+    private var failingSearch = false
 
     /** What `getClubViews` serves. */
     private var clubViews = emptyList<ClubViewBasic>()
@@ -159,6 +163,8 @@ class ClubPresenterTest {
                         )
                     path.endsWith(GetClub.method.nsid) ->
                         respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
+                    failingSearch && path.endsWith(SearchActors.method.nsid) ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(SearchActors.method.nsid) ->
                         respond(
                             AtJson.encodeToString(
@@ -682,10 +688,28 @@ class ClubPresenterTest {
         presenterTestOf({ ClubInvitePeoplePresenter(screen, FakeNavigator(screen), repository, athletes, signIn) }) {
             val blank = awaitUntil { !it.canInvite }
             blank.query.edit { append("da") }
-            val found = awaitUntil { it.results.isNotEmpty() }
-            assertEquals(listOf("Dana"), found.results.map { it.displayName }, "Bob is already a member")
+            val found = awaitUntil { it.results.items.isNotEmpty() }
+            assertEquals(listOf("Dana"), found.results.items.map { it.displayName }, "Bob is already a member")
             found.eventSink(ClubInvitePeopleEvent.Invite("did:plc:dana"))
             assertEquals(UiError.Kind.ClubSessionMissing, awaitUntil { it.error != null }.error?.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedInviteSearchSaysWhyAndRetries() = runTest {
+        failingSearch = true
+        val repository = clubs()
+        val athletes = AthleteSearchRepository(signedInTestSession(http).clients)
+        val screen = ClubInvitePeopleScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubInvitePeoplePresenter(screen, FakeNavigator(screen), repository, athletes, signIn) }) {
+            val blank = awaitUntil { !it.canInvite }
+            blank.query.edit { append("da") }
+            val failed = awaitUntil { it.results.refresh is LoadStatus.Failed }
+            assertTrue(failed.results.items.isEmpty())
+            failingSearch = false
+            failed.eventSink(ClubInvitePeopleEvent.Retry)
+            assertEquals(listOf("Dana"), awaitUntil { it.results.items.isNotEmpty() }.results.items.map { it.displayName })
             cancelAndIgnoreRemainingEvents()
         }
     }
