@@ -369,6 +369,11 @@ A screen used mid-effort (recording) is a map with a figures sheet, not a form.
   - down: time, distance and the main control;
   - middle: a 60px time (the recording's time with pauses left out, labelled Time; moving time is a tile) over three figures and the controls;
   - up: figure tiles, laps and more.
+- **Live segments** (only while segment matching is on; nothing here is written or posted):
+  - On a segment, the middle height's time drops to 44px over "Time · 26.1 km", and a segment card takes the figures' place. The card holds the name, "1.2 of 2.0 km", a progress bar in the progress colour, and two Stat Blocks: elapsed, and vs your best ("−0:12"), or to go when there's no best.
+  - The segment's line is drawn amber over the route on the map: a highlighted stretch, per The Amber Is Kudos Rule.
+  - For a few seconds after the end, a Segment done card leads the sheet over the 44px time, with no figures: the segment's time leads, its name beside it, and how it compares with the athlete's best is muted under them. It doesn't show for a segment found while catching up after the screen was off.
+  - Up, a Segments heading sits over the live card, then a card of this ride's done segments, newest first: each is its name over "Done · 18 s faster than your best", with the time trailing.
 - **Controls** are 64px pills: the main action filled violet, the other outlined. Anything to describe the activity waits for the Save step.
 - **The sheet** looks and drags like the platform's own, never a hand-built panel: SwiftUI detents on iOS, and on Android, desktop and web the shared `MapSheetLayout` in Material's sheet look, since Material's bottom sheet has only two heights.
 
