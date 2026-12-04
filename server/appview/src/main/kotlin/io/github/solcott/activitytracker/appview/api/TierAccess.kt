@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
-import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.TierRow
 import io.github.solcott.activitytracker.lexicon.Did
@@ -14,7 +13,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.select
@@ -59,34 +57,50 @@ internal fun TierRow.rowsVisibleTo(viewer: Did?, viewerSets: Boolean = false): O
     visibleTo(viewer, visibility, authorDid, servedRecord, servedCid, viewerSets)
 
 /** A viewer in a block with the athlete ([blocked]) is admitted to nothing of theirs, Public included. */
-private fun admits(viewer: Expression<String>, visibility: Column<String>, author: Column<String>): Op<Boolean> {
-    val follower = followExists((Follows.authorDid eq viewer) and (Follows.subjectDid eq author))
-    val followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq viewer))
-    return ((visibility eq Visibility.PUBLIC) or
-        (author eq viewer) or
-        ((visibility eq Visibility.FOLLOWERS) and follower) or
-        ((visibility eq Visibility.MUTUALS) and follower and followedBack)) and not(blocked(viewer, author))
-}
+private fun admits(viewer: Expression<String>, visibility: Column<String>, author: Column<String>): Op<Boolean> =
+    tierAdmits(
+        viewer,
+        visibility,
+        author,
+        follower = followExists((Follows.authorDid eq viewer) and (Follows.subjectDid eq author)),
+        followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq viewer)),
+        unblocked = not(blocked(viewer, author)),
+    )
 
 /**
  * [admits] for a known [viewer], by the same rules, with the viewer's effective follows ([effectivelyFollowedBy]), effective followers
- * ([effectiveFollowersOf]) and blocks either way read as uncorrelated sets rather than checked per row. Postgres reads each set once and
- * estimates it from statistics, where the per-row `EXISTS` chains make it guess one row and pick nested loops that can take 18 s (Mayors,
- * docs/perf/appview-read-path.md, problem 2). For a viewer who follows thousands the sets can make other plans worse, so queries opt in one
- * at a time. The block columns are `NOT NULL`, so `NOT IN` has no `NULL` trap.
+ * ([effectiveFollowersOf]) and blocks either way ([notBlockedBySets]) read as uncorrelated sets rather than checked per row. Postgres reads
+ * each set once and estimates it from statistics, where the per-row `EXISTS` chains make it guess one row and pick nested loops that can
+ * take 18 s (Mayors, docs/perf/appview-read-path.md, problem 2). For a viewer who follows thousands the sets can make other plans worse, so
+ * queries opt in one at a time.
  */
-private fun admitsBySets(viewer: String, visibility: Column<String>, author: Column<String>): Op<Boolean> {
-    val follower = author inSubQuery effectivelyFollowedBy(viewer)
-    val followedBack = author inSubQuery effectiveFollowersOf(viewer)
-    val blockedByViewer = Blocks.select(Blocks.subjectDid).where { Blocks.authorDid eq viewer }
-    val blockingViewer = Blocks.select(Blocks.authorDid).where { Blocks.subjectDid eq viewer }
-    return ((visibility eq Visibility.PUBLIC) or
+private fun admitsBySets(viewer: String, visibility: Column<String>, author: Column<String>): Op<Boolean> =
+    tierAdmits(
+        stringParam(viewer),
+        visibility,
+        author,
+        follower = author inSubQuery effectivelyFollowedBy(viewer),
+        followedBack = author inSubQuery effectiveFollowersOf(viewer),
+        unblocked = notBlockedBySets(viewer, author),
+    )
+
+/**
+ * The tier rule both forms share, given how each reads the graph: public to anyone, followers to an effective [follower], mutuals to one
+ * [followedBack] too, everything to the athlete, and nothing at all unless [unblocked].
+ */
+@Suppress("LongParameterList") // The tier's columns and the three reads of the viewer's graph.
+private fun tierAdmits(
+    viewer: Expression<String>,
+    visibility: Column<String>,
+    author: Column<String>,
+    follower: Op<Boolean>,
+    followedBack: Op<Boolean>,
+    unblocked: Op<Boolean>,
+): Op<Boolean> =
+    ((visibility eq Visibility.PUBLIC) or
         (author eq viewer) or
         ((visibility eq Visibility.FOLLOWERS) and follower) or
-        ((visibility eq Visibility.MUTUALS) and follower and followedBack)) and
-        (author notInSubQuery blockedByViewer) and
-        (author notInSubQuery blockingViewer)
-}
+        ((visibility eq Visibility.MUTUALS) and follower and followedBack)) and unblocked
 
 /** An effective follow matching [pair], correlated to the outer query's author column. */
 private fun followExists(pair: Op<Boolean>): Op<Boolean> = exists(Follows.select(Follows.uri).where { pair and effectiveFollow() })

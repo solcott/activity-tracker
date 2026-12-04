@@ -18,6 +18,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -33,6 +34,14 @@ internal fun blocked(a: Expression<String>, b: Expression<String>): Op<Boolean> 
 /** A [Blocks] row made by either of [a] and [b] against the other: the one rule [blocked] and [isBlocked] share. */
 private fun blockBetween(a: Expression<String>, b: Expression<String>): Op<Boolean> =
     ((Blocks.authorDid eq a) and (Blocks.subjectDid eq b)) or ((Blocks.authorDid eq b) and (Blocks.subjectDid eq a))
+
+/**
+ * No block either way between [viewer] and [author], [blocked]'s rule read as two uncorrelated sets of the viewer's blocks rather than
+ * checked per row (`visibleTo`'s `viewerSets`). The block columns are `NOT NULL`, so `NOT IN` has no `NULL` trap.
+ */
+internal fun notBlockedBySets(viewer: String, author: Column<String>): Op<Boolean> =
+    (author notInSubQuery Blocks.select(Blocks.subjectDid).where { Blocks.authorDid eq viewer }) and
+        (author notInSubQuery Blocks.select(Blocks.authorDid).where { Blocks.subjectDid eq viewer })
 
 /** [blocked] for a known [viewer]; a null viewer (signed out) is in no block. */
 internal fun notBlocked(viewer: Did?, other: Expression<String>): Op<Boolean> =
