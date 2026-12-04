@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -69,7 +70,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_save
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_visibility
-import io.github.solcott.activitytracker.composeApp.resources.create_club_members
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import kotlinx.collections.immutable.toImmutableList
@@ -125,7 +125,6 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
 private const val PROFILE = "profile"
 private const val VISIBILITY = "visibility"
 private const val JOIN = "join"
-private const val MEMBERS = "members"
 
 /** Name and description as a strip opening to their fields and Save, then Edit profile for sports, home and photos. */
 private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
@@ -174,7 +173,10 @@ private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggl
     }
 }
 
-/** Who can see the club, who can join and who can see members: each a strip naming the choice, opening to every choice and its meaning. */
+/**
+ * Who can see the club and who can join, each a strip naming the choice that opens to every choice and its meaning, then, for a Public or
+ * Unlisted club, Show members to anyone.
+ */
 private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "access") {
         val enabled = state.canAct && !state.saving
@@ -207,18 +209,15 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
                         onSelect = { state.eventSink(ClubSettingsEvent.JoinPolicyChanged(it)) },
                     )
                 }
-                AppStripDivider()
-                AppSummaryStrip(
-                    stringResource(Res.string.create_club_members),
-                    ClubSettingsTexts.membersVisibility(state.membersPublic).string(),
-                    open == MEMBERS,
-                    { toggle(MEMBERS) },
-                ) {
-                    ChoiceOptions(
-                        ClubSettingsTexts.membersOptions,
-                        state.membersPublicValue,
+                if (state.offersMembersShown) {
+                    AppStripDivider()
+                    AppSwitchRow(
+                        CreateClubTexts.membersShown.string(),
+                        state.membersShown,
+                        { state.eventSink(ClubSettingsEvent.MembersShownChanged(it)) },
+                        summary = CreateClubTexts.membersShownLine.string(),
                         enabled = enabled,
-                        onSelect = { state.eventSink(state.membersChosen(it)) },
+                        placement = HighlightPlacement.Fill,
                     )
                 }
             }

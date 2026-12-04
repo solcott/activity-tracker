@@ -115,6 +115,7 @@
     <string name="error_load_club_stats">Couldn't load the club's stats</string>
     <string name="error_load_club_leaderboard">Couldn't load the leaderboard</string>
     <string name="error_save_club_stats_choice">Couldn't save whether you're listed in club stats</string>
+    <string name="error_save_club_listing_choice">Couldn't save whether non-members see you in this club</string>
     <string name="error_create_club">Couldn't create the club</string>
     <string name="error_search_places">Couldn't search places</string>
     <string name="error_search_clubs">Couldn't search clubs</string>
@@ -135,6 +136,7 @@
     <string name="error_club_last_owner">A club keeps one to three owners. Hand it over before you leave, or make someone else owner first</string>
     <string name="error_club_inbox_missing">They need to open Clubs in the app before a club can invite them</string>
     <string name="error_club_host_closed">This club host only creates clubs for people it has invited</string>
+    <string name="error_club_members_private">Only a club's members can see who's in it, so its members list can't be shown to anyone else</string>
     <string name="error_club_session_missing">Sign in as the club to manage it on this device</string>
     <string name="error_sign_in_as_club">Couldn't sign in as the club. Only its owners, admins and moderators can</string>
     <string name="error_load_club_threads">Couldn't load the discussions</string>
@@ -652,6 +654,7 @@
     <string name="settings_clubs_stats_default_more">A club's totals count its members' Public, Followers and Mutuals activities; Only me never does. Turned off, you're left out of every club's totals and leaderboards.</string>
     <string name="settings_clubs_feed">Feed</string>
     <string name="settings_clubs_stats">Stats</string>
+    <string name="settings_clubs_listing">Show me to non-members</string>
     <string name="settings_clubs_stats_off_everywhere">Off for every club</string>
     <string name="settings_clubs_in_feed">In feed</string>
     <string name="settings_clubs_not_in_feed">Not in feed</string>
@@ -3114,18 +3117,15 @@
     <string name="create_club_cover">Cover photo</string>
     <string name="create_club_photo_pick">Choose</string>
     <string name="create_club_photo_remove">Remove</string>
-    <string name="create_club_access_summary">%1$s · %2$s · %3$s</string>
+    <string name="create_club_access_summary">%1$s · %2$s</string>
     <string name="create_club_find">Who can find it</string>
     <string name="create_club_join">Who can join</string>
-    <string name="create_club_members">Who can see members</string>
     <string name="create_club_visibility_public">Public</string>
     <string name="create_club_visibility_public_help">Anyone can find it in search and read its page.</string>
     <string name="create_club_visibility_unlisted">Unlisted</string>
     <string name="create_club_visibility_unlisted_help">Not in search; anyone with its link can read its page.</string>
     <string name="create_club_visibility_private">Private</string>
     <string name="create_club_visibility_private_help">Only members can read its page.</string>
-    <string name="create_club_members_anyone">Anyone</string>
-    <string name="create_club_members_only">Members only</string>
     <string name="create_club_create">Create club</string>
     <string name="create_club_create_short">Create</string>
     <string name="club_title">Club</string>
@@ -3142,8 +3142,6 @@
     <string name="club_join_open_line">People join at once, with no one to let them in.</string>
     <string name="club_join_approval_line">People ask to join, and an owner, admin or moderator lets them in.</string>
     <string name="club_join_invite_line">People join only when the club invites them.</string>
-    <string name="club_members_anyone_line">Anyone who can see the club sees who's in it.</string>
-    <string name="club_members_only_line">Only members see who's in it.</string>
     <string name="club_visibility_unlisted">Unlisted</string>
     <string name="club_visibility_private">Private</string>
     <string name="club_about">About</string>
@@ -3195,6 +3193,13 @@
     <string name="club_thread_pin_sign_in">Sign in as the club again to pin threads</string>
     <string name="club_threads_heading">Threads</string>
     <string name="club_list_me_here">List me in this club's stats</string>
+    <string name="club_show_me_to_non_members">Show me to non-members</string>
+    <string name="club_members_shown">Show members to anyone</string>
+    <string name="club_members_shown_line">People who aren't members see the members who choose to be listed, and those members' activities they can already see.</string>
+    <string name="club_listing_ask_title">Show you to non-members?</string>
+    <string name="club_listing_ask_body">%1$s shows its members to people who aren't in it. If you say yes, they'll see you in its member list, and your activities they can already see in its feed. You can change this in Settings → Clubs.</string>
+    <string name="club_listing_ask_show">Show me</string>
+    <string name="club_listing_ask_not_now">Not now</string>
     <string name="club_stat_sport_ride">Ride</string>
     <string name="club_stat_sport_eBike">E-bike</string>
     <string name="club_stat_sport_run">Run</string>

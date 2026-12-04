@@ -76,8 +76,8 @@ data class CreateClubState(
     val visibility: String = ClubVisibility.PUBLIC,
     /** A [JoinPolicy] value; Approve requests by default. */
     val joinPolicy: String = JoinPolicy.APPROVAL,
-    /** Whether anyone may see the members; Members only by default. */
-    val membersPublic: Boolean = false,
+    /** "Show members to anyone", off by default; created only while [offersMembersShown]. */
+    val membersShown: Boolean = false,
     val creating: Boolean = false,
     /** Why the last create failed; everything entered stays. */
     val error: UiError? = null,
@@ -118,6 +118,10 @@ data class CreateClubState(
     /** The form's one primary button is enabled: Create club, or Save in Edit profile. */
     val canSubmit: Boolean
         get() = if (editing) canSave else canCreate
+
+    /** Show members to anyone is offered for a Public or Unlisted club being created; a Private club never shows its members. */
+    val offersMembersShown: Boolean
+        get() = !editing && visibility != ClubVisibility.PRIVATE
 
     /** Whether the club has an avatar: one picked, or the saved one kept. */
     val hasAvatar: Boolean
@@ -176,7 +180,7 @@ sealed interface CreateClubEvent {
 
     data class JoinPolicyChanged(val joinPolicy: String) : CreateClubEvent
 
-    data class MembersPublicChanged(val public: Boolean) : CreateClubEvent
+    data class MembersShownChanged(val shown: Boolean) : CreateClubEvent
 
     /** [jpeg] is already downscaled and compressed ([CreateClubLimits]). */
     data class AvatarPicked(val jpeg: ByteString) : CreateClubEvent
@@ -251,13 +255,12 @@ object CreateClubTexts {
             },
         )
 
-    /** The Access strip's summary: "Public · Approve requests · Members only". */
+    /** The Access strip's summary: "Public · Approve requests". */
     fun access(state: CreateClubState): AppText =
         AppText.named(
             "create_club_access_summary",
             visibility(state.visibility),
             joinPolicy(state.joinPolicy),
-            members(state.membersPublic),
         )
 
     /** Public, Unlisted or Private. */
@@ -276,8 +279,9 @@ object CreateClubTexts {
             },
         )
 
-    /** Anyone or Members only. */
-    fun members(public: Boolean): AppText = AppText.named(if (public) "create_club_members_anyone" else "create_club_members_only")
+    /** "Show members to anyone" and what it means, in Create club and Manage club. */
+    val membersShown: AppText = AppText.named("club_members_shown")
+    val membersShownLine: AppText = AppText.named("club_members_shown_line")
 
     /** The choices each Access row offers, in order. */
     val visibilities: ImmutableList<String> = persistentListOf(ClubVisibility.PUBLIC, ClubVisibility.UNLISTED, ClubVisibility.PRIVATE)

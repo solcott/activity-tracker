@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -96,12 +97,41 @@ class ClubUiTest {
         show({ CreateClubUi(CreateClubSamples.filled) }) {
             onNodeWithText("Ride, Run").assertExists()
             onNodeWithText("Draper, Utah").assertExists()
-            onNodeWithText("Public · Approve requests · Members only").assertExists()
+            onNodeWithText("Public · Approve requests").assertExists()
             onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsEnabled()
         }
         show({ CreateClubUi(CreateClubSamples.all.getValue("blank")) }) {
             onNodeWithText("Pick at least one").assertExists()
             onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsNotEnabled()
+        }
+    }
+
+    @Test
+    fun aMemberIsAskedOnceWhetherNonMembersMaySeeThem() {
+        val events = mutableListOf<ClubEvent>()
+        show({ ClubUi(ClubSamples.variants.getValue("askListing").copy(eventSink = { events += it })) }) {
+            onNodeWithText("Show you to non-members?").assertExists()
+            onNodeWithText("Not now").performClick()
+            assertEquals(ClubEvent.AnswerListing(show = false), events.last())
+            onNodeWithText("Show me").performClick()
+            assertEquals(ClubEvent.AnswerListing(show = true), events.last())
+        }
+    }
+
+    @Test
+    fun aNonMemberOfAClubThatShowsMembersGetsFeedAndAboutButNoStats() =
+        show({ ClubUi(ClubSamples.variants.getValue("outsiderOpenFeed")) }) {
+            onNodeWithText("Feed").assertExists()
+            onNodeWithText("Stats").assertDoesNotExist()
+        }
+
+    @Test
+    fun createOffersShowMembersToAnyoneInItsAccessStrip() {
+        val events = mutableListOf<CreateClubEvent>()
+        show({ CreateClubUi(CreateClubSamples.filled.copy(eventSink = { events += it })) }) {
+            onNodeWithText("Public · Approve requests").performScrollTo().performClick()
+            onNodeWithText("Show members to anyone").performScrollTo().assertIsOff().performClick()
+            assertEquals(CreateClubEvent.MembersShownChanged(true), events.last())
         }
     }
 

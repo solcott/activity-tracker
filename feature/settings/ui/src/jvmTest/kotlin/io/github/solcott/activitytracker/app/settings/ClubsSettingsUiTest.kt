@@ -36,6 +36,19 @@ class ClubsSettingsUiTest {
     }
 
     @Test
+    fun onlyAClubThatShowsItsMembersOffersShowMeToNonMembers() = runComposeUiTest {
+        val events = mutableListOf<ClubsSettingsEvent>()
+        setContent {
+            AppPreview { ClubsSettingsUi(ClubsSettingsSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) }
+        }
+        onNodeWithText("Wasatch Gravel Collective").performScrollTo().performClick()
+        onNodeWithText("Show me to non-members").assertDoesNotExist()
+        onNodeWithText("Lone Peak Runners").performScrollTo().performClick()
+        onNodeWithText("Show me to non-members").performScrollTo().assertIsOn().performClick()
+        assertEquals(ClubsSettingsEvent.ClubNonMembersChanged("did:plc:lonepeak", false), events.last())
+    }
+
+    @Test
     fun theStatsDefaultSendsItsChoice() = runComposeUiTest {
         val events = mutableListOf<ClubsSettingsEvent>()
         setContent {

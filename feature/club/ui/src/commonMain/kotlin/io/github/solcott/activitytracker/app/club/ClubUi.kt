@@ -180,6 +180,17 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
             onDismiss = { confirmingLeave = false },
         )
     }
+    if (state.askingListing) {
+        AppConfirmDialog(
+            title = ClubPageTexts.listingAskTitle.string(),
+            message = ClubPageTexts.listingAskBody(state).string(),
+            confirmLabel = ClubPageTexts.listingAskShow.string(),
+            destructive = false,
+            onConfirm = { state.eventSink(ClubEvent.AnswerListing(show = true)) },
+            onDismiss = { state.eventSink(ClubEvent.AnswerListing(show = false)) },
+            cancelLabel = ClubPageTexts.listingAskNotNow.string(),
+        )
+    }
 }
 
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
@@ -327,6 +338,13 @@ internal fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
                         add(
                             AppMenuItem(ClubStatsTexts.listMeHere.string(), checked = listed) {
                                 state.eventSink(ClubEvent.SetListedHere(!listed))
+                            },
+                        )
+                    }
+                    state.shownToNonMembers?.let { shown ->
+                        add(
+                            AppMenuItem(ClubPageTexts.showMeToNonMembers.string(), checked = shown) {
+                                state.eventSink(ClubEvent.SetShownToNonMembers(!shown))
                             },
                         )
                     }

@@ -177,6 +177,18 @@ object ClubPageTexts {
 
     /** The Member menu's switch for this club's feed. */
     val showMineHere: AppText = AppText.named("club_show_mine_here")
+
+    /** The Member menu's switch for this club's member list, offered where the club shows its members. */
+    val showMeToNonMembers: AppText = AppText.named("club_show_me_to_non_members")
+
+    /** The question asked once on joining a club that shows its members, and its answers. */
+    val listingAskTitle: AppText = AppText.named("club_listing_ask_title")
+
+    fun listingAskBody(state: ClubState): AppText =
+        AppText.named("club_listing_ask_body", AppText.written(state.view?.basic?.displayName.orEmpty()))
+
+    val listingAskShow: AppText = AppText.named("club_listing_ask_show")
+    val listingAskNotNow: AppText = AppText.named("club_listing_ask_not_now")
 }
 
 /** A club's totals for one club sport and period, as loaded (clubs/club-stats). */
@@ -262,6 +274,13 @@ data class ClubState(
     val signingInAsClub: Boolean = false,
     /** The New thread sheet, or null while it's closed. */
     val compose: ClubThreadDraft? = null,
+    /**
+     * Whether non-members see the viewer in this club's member list (the Member menu's Show me to non-members), or null when it isn't
+     * offered: not a member, the club doesn't show its members, or their choices can't be read or written now.
+     */
+    val shownToNonMembers: Boolean? = null,
+    /** The one question asked on first being a member of a club that shows its members: may non-members see you? */
+    val askingListing: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -378,16 +397,24 @@ data class ClubState(
                 else -> ClubDiscussionTexts.off
             }
 
-    /** The Feed, Discussions, Stats and About choice, or empty when only About is offered. */
+    /**
+     * The Feed, Discussions, Stats and About choice: all four for members, Feed and About for a non-member of a club that shows its members
+     * (discussions and stats stay members-only), or empty when the page is About alone.
+     */
     val tabs: ImmutableList<ClubTab>
-        get() = if (canReadFeed) ClubTab.entries.toImmutableList() else persistentListOf()
+        get() =
+            when {
+                !canReadFeed -> persistentListOf()
+                isMember -> ClubTab.entries.toImmutableList()
+                else -> persistentListOf(ClubTab.Feed, ClubTab.About)
+            }
 
     /** The tab shown: About until the club loads and whenever Feed isn't offered. */
     val tab: ClubTab
         get() =
             when {
                 !canReadFeed -> ClubTab.About
-                else -> chosenTab ?: if (isMember) ClubTab.Feed else ClubTab.About
+                else -> chosenTab?.takeIf { it in tabs } ?: if (isMember) ClubTab.Feed else ClubTab.About
             }
 
     /** The feed's loaded activities, a copy Swift can read. */
@@ -543,4 +570,10 @@ sealed interface ClubEvent {
 
     /** Signs in as the club again, so discussions can be turned on. */
     data object SignInAsClub : ClubEvent
+
+    /** The Member menu's Show me to non-members, saved at once. */
+    data class SetShownToNonMembers(val shown: Boolean) : ClubEvent
+
+    /** Answers the listing question: Show me, or Not now (which saves nothing). Either way it isn't asked again here. */
+    data class AnswerListing(val show: Boolean) : ClubEvent
 }

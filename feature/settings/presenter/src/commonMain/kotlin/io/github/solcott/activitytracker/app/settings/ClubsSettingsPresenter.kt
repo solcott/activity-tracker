@@ -44,7 +44,15 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
             clubs.myClubsOutcome().map { outcome ->
                 outcome.mapData { list ->
                     list
-                        .map { ClubFeedChoiceRow(it.did.value, it.displayName.ifBlank { it.handle.value }, it.avatar, shown = true) }
+                        .map {
+                            ClubFeedChoiceRow(
+                                it.did.value,
+                                it.displayName.ifBlank { it.handle.value },
+                                it.avatar,
+                                shown = true,
+                                membersShown = it.membersShown == true,
+                            )
+                        }
                         .toImmutableList()
                 }
             }
@@ -60,7 +68,13 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
         choices?.let { current ->
             content.mapContent { list ->
                 list
-                    .map { it.copy(shown = current.shownIn(Did(it.did)), listed = Did(it.did) !in current.statsHiddenClubs) }
+                    .map {
+                        it.copy(
+                            shown = current.shownIn(Did(it.did)),
+                            listed = Did(it.did) !in current.statsHiddenClubs,
+                            toNonMembers = current.shownToNonMembers(Did(it.did)),
+                        )
+                    }
                     .toImmutableList()
             }
         } ?: content
@@ -93,6 +107,12 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
                 choices?.let { current ->
                     val club = Did(event.club)
                     save(current.withListed(club, event.listed)) { prefs.setClubStatsHidden(club, !event.listed) }
+                }
+            is ClubsSettingsEvent.ClubNonMembersChanged ->
+                choices?.let { current ->
+                    val club = Did(event.club)
+                    val listed = if (event.shown) current.listedClubs + club else current.listedClubs - club
+                    save(current.copy(listedClubs = listed)) { prefs.setListedIn(club, event.shown) }
                 }
         }
     }

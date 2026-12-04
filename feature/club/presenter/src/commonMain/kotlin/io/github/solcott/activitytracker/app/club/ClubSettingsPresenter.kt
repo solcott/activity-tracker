@@ -60,7 +60,7 @@ fun ClubSettingsPresenter(
     var joinPolicy by rememberRetained { mutableStateOf<String?>(null) }
     var visibility by rememberRetained { mutableStateOf<String?>(null) }
     var editingRule by rememberRetained { mutableStateOf<String?>(null) }
-    var membersPublic by rememberRetained { mutableStateOf<Boolean?>(null) }
+    var membersShown by rememberRetained { mutableStateOf<Boolean?>(null) }
     var appAccess by rememberRetained { mutableStateOf<Boolean?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
     var members by rememberRetained { mutableStateOf(emptyList<ClubMemberView>()) }
@@ -101,7 +101,7 @@ fun ClubSettingsPresenter(
 
     val shownPolicy = joinPolicy ?: club?.basic?.joinPolicy.orEmpty()
     val shownVisibility = visibility ?: club?.basic?.visibility ?: ClubVisibility.PUBLIC
-    val shownMembersPublic = membersPublic ?: (club?.memberListVisibility == ClubMemberListVisibility.ANYONE)
+    val shownMembersShown = membersShown ?: (club?.memberListVisibility == ClubMemberListVisibility.ANYONE)
     val shownAppAccess = appAccess ?: (club?.basic?.access != ClubAccess.UNAVAILABLE)
     val shownRules = rules ?: club?.rules.orEmpty()
 
@@ -149,7 +149,7 @@ fun ClubSettingsPresenter(
         about = about,
         joinPolicy = shownPolicy,
         visibility = shownVisibility,
-        membersPublic = shownMembersPublic,
+        membersShown = shownMembersShown,
         appAccess = shownAppAccess,
         requests = requests.toImmutableList(),
         members = members.toImmutableList(),
@@ -181,27 +181,27 @@ fun ClubSettingsPresenter(
             }
             is ClubSettingsEvent.VisibilityChanged -> {
                 val before = visibility
-                val membersBefore = membersPublic
+                val shownBefore = membersShown
                 visibility = event.visibility
-                // A Private club closes its members list too (ClubRepository.saveVisibility).
-                if (event.visibility == ClubVisibility.PRIVATE) membersPublic = false
+                // A Private club stops showing its members (ClubRepository.saveVisibility).
+                if (event.visibility == ClubVisibility.PRIVATE) membersShown = false
                 save(
                     SAVE,
                     UiError.Kind.SaveClub,
                     {
                         visibility = before
-                        membersPublic = membersBefore
+                        membersShown = shownBefore
                     },
                 ) { did ->
                     clubs.saveVisibility(did, event.visibility)
                 }
             }
-            ClubSettingsEvent.EditProfile -> club?.let { navigator.goTo(EditClubProfileScreen(it.basic.did.value)) }
-            is ClubSettingsEvent.MembersPublicChanged -> {
-                val before = membersPublic
-                membersPublic = event.public
-                save(SAVE, UiError.Kind.SaveClub, { membersPublic = before }) { did -> clubs.saveMembersPublic(did, event.public) }
+            is ClubSettingsEvent.MembersShownChanged -> {
+                val before = membersShown
+                membersShown = event.shown
+                save(SAVE, UiError.Kind.SaveClub, { membersShown = before }) { did -> clubs.saveMembersShown(did, event.shown) }
             }
+            ClubSettingsEvent.EditProfile -> club?.let { navigator.goTo(EditClubProfileScreen(it.basic.did.value)) }
             is ClubSettingsEvent.AppAccessChanged ->
                 if (event.on) {
                     val before = appAccess

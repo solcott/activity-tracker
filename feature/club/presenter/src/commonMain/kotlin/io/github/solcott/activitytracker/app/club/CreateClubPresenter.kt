@@ -108,7 +108,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     var pin by rememberRetained { mutableStateOf<Pair<Int, Int>?>(null) }
     var visibility by rememberSaveable { mutableStateOf(ClubVisibility.PUBLIC) }
     var joinPolicy by rememberSaveable { mutableStateOf(JoinPolicy.APPROVAL) }
-    var membersPublic by rememberSaveable { mutableStateOf(false) }
+    var membersShown by rememberSaveable { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
 
     val query = placeQuery.text.trim().toString()
@@ -180,7 +180,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             pinName = pinName,
             visibility = visibility,
             joinPolicy = joinPolicy,
-            membersPublic = membersPublic,
+            membersShown = membersShown,
             creating = flights.isRunning(CREATE),
             error = error,
             editing = editing != null,
@@ -204,7 +204,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             CreateClubEvent.ClearHome -> home = null
             is CreateClubEvent.VisibilityChanged -> visibility = event.visibility
             is CreateClubEvent.JoinPolicyChanged -> joinPolicy = event.joinPolicy
-            is CreateClubEvent.MembersPublicChanged -> membersPublic = event.public
+            is CreateClubEvent.MembersShownChanged -> membersShown = event.shown
             CreateClubEvent.DismissError -> error = null
             is CreateClubEvent.AvatarPicked -> avatar = event.jpeg
             CreateClubEvent.RemoveAvatar -> {
@@ -282,7 +282,6 @@ private fun draftOf(state: CreateClubState): ClubDraft {
         about = AboutRecord(state.name.text.trim().toString(), description = state.about.text.trim().toString().ifEmpty { null }),
         joinPolicy = state.joinPolicy,
         metaPublic = state.visibility != ClubVisibility.PRIVATE,
-        membersPublic = state.membersPublic,
         profile =
             ClubProfileRecord(
                 sports = state.sports,
@@ -291,6 +290,7 @@ private fun draftOf(state: CreateClubState): ClubDraft {
                 homeArea = home?.area,
                 kind = ClubKind.CLUB,
                 unlisted = (state.visibility == ClubVisibility.UNLISTED).takeIf { it },
+                membersShown = (state.membersShown && state.offersMembersShown).takeIf { it },
             ),
         avatar = state.avatar?.toByteArray(),
         cover = state.cover?.toByteArray(),

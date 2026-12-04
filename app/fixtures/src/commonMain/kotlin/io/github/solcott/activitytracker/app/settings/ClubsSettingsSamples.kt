@@ -11,7 +11,7 @@ import kotlinx.collections.immutable.persistentListOf
 object ClubsSettingsSamples {
     private val clubs: ImmutableList<ClubFeedChoiceRow> =
         persistentListOf(
-            ClubFeedChoiceRow("did:plc:lonepeak", "Lone Peak Runners", null, shown = true),
+            ClubFeedChoiceRow("did:plc:lonepeak", "Lone Peak Runners", null, shown = true, membersShown = true, toNonMembers = true),
             ClubFeedChoiceRow("did:plc:wasatch", "Wasatch Gravel Collective", null, shown = false),
             ClubFeedChoiceRow("did:plc:nordic", "Solitude Nordic Club", null, shown = true, listed = false),
         )

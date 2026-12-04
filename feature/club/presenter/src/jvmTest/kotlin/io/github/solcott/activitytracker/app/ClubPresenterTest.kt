@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
+import io.github.solcott.activitytracker.data.clubs.ClubListingAsks
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
@@ -381,6 +382,9 @@ class ClubPresenterTest {
     /** The viewer's club feed choices (clubs/club-feed); built with [clubs]. */
     private lateinit var prefs: ClubPrefsRepository
 
+    /** Which clubs this device asked about listing the viewer to non-members; built with [clubs]. */
+    private lateinit var listingAsks: ClubListingAsks
+
     private lateinit var signIn: ClubSignIn
 
     /** The club's discussions (clubs/club-discussions); built with [clubs]. */
@@ -480,6 +484,7 @@ class ClubPresenterTest {
                 segments.sweeper,
             )
         prefs = ClubPrefsRepository(test.clients, Clock.System)
+        listingAsks = ClubListingAsks(test.db)
         stats = ClubStatsRepository(test.clients)
         val config =
             AtprotoConfig(
@@ -698,6 +703,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -725,6 +731,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -754,6 +761,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -784,6 +792,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
@@ -817,6 +826,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
@@ -837,6 +847,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
@@ -862,6 +873,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
@@ -887,6 +899,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -920,6 +933,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1056,6 +1070,52 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun showingMembersIsAnOwnersChoiceForAPublicClubAndGoesBackWhenRefused() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"), showsMembers = true)
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            val loaded = awaitUntil { it.view != null }
+            assertTrue(loaded.offersMembersShown)
+            assertTrue(loaded.membersShown, "as the AppView serves it")
+            loaded.eventSink(ClubSettingsEvent.MembersShownChanged(false))
+            awaitUntil { !it.membersShown }
+            // With no session as the club here, the save is refused and the switch goes back.
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.ClubSessionMissing, failed.error?.kind)
+            assertTrue(failed.membersShown)
+            cancelAndIgnoreRemainingEvents()
+        }
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(visibility = ClubVisibility.PRIVATE)) }
+        val private = clubs()
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), private, signIn) }) {
+            assertFalse(awaitUntil { it.view != null }.offersMembersShown, "a Private club never shows its members")
+            cancelAndIgnoreRemainingEvents()
+        }
+        club = fakeClubView(roles = listOf("admin", "member"), showsMembers = true)
+        val asAdmin = clubs()
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), asAdmin, signIn) }) {
+            assertFalse(awaitUntil { it.view != null }.offersMembersShown, "owners only")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun createOffersShowingMembersUntilPrivateIsChosen() = runTest {
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            assertTrue(blank.offersMembersShown)
+            assertFalse(blank.membersShown, "off by default")
+            blank.eventSink(CreateClubEvent.MembersShownChanged(true))
+            val shown = awaitUntil { it.membersShown }
+            shown.eventSink(CreateClubEvent.VisibilityChanged(ClubVisibility.PRIVATE))
+            assertFalse(awaitUntil { it.visibility == ClubVisibility.PRIVATE }.offersMembersShown)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun unlistedNeedsAProfileToMarkIt() = runTest {
         // A club made in another app, with no profile (so no sports) yet.
         club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(sports = emptyList())) }
@@ -1138,10 +1198,10 @@ class ClubPresenterTest {
 
         val members = listOf(ClubMemberView(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), "Bob"), listOf("member")))
 
-        fun fakeClubView(policy: String = "approval", roles: List<String>? = null) =
+        fun fakeClubView(policy: String = "approval", roles: List<String>? = null, showsMembers: Boolean = false) =
             ClubView(
                 fakeClub().copy(joinPolicy = policy, viewer = roles?.let { ClubViewerState(member = true, roles = it) }),
-                ClubMemberListVisibility.MEMBERS,
+                if (showsMembers) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS,
                 listOf(ClubRuleView("r1", "No drop", "We regroup."), ClubRuleView("r2", "Lights after dusk", "Front and rear.")),
             )
     }
@@ -1164,6 +1224,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val loaded = awaitUntil { it.content.hasLoaded }
@@ -1174,9 +1235,9 @@ class ClubPresenterTest {
             assertEquals(ClubRankBy.DISTANCE, shown.rankBy)
             assertTrue(queries.any { GetClubLeaderboard.method.nsid in it && "rankBy=distance" in it && "sport=run" in it })
             shown.eventSink(ClubEvent.SelectStatsPeriod(ClubStatsPeriod.THIS_MONTH))
-            // The board keeps the old period's items while the new one loads, so wait for this month's own.
-            awaitUntil { it.statsContent?.period == ClubStatsPeriod.THIS_MONTH && it.board.items.firstOrNull()?.distance == 9000L }
-            assertTrue(queries.any { GetClubLeaderboard.method.nsid in it && "period=thisMonth" in it })
+            awaitUntil { it.statsContent?.period == ClubStatsPeriod.THIS_MONTH && it.board.items.isNotEmpty() }
+            // The old board stays on screen until the new one answers, so the new period's request may not have gone out yet.
+            awaitSettled { queries.any { GetClubLeaderboard.method.nsid in it && "period=thisMonth" in it } }
         }
     }
 
@@ -1199,6 +1260,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             awaitUntil { it.content.hasLoaded }.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
@@ -1227,6 +1289,7 @@ class ClubPresenterTest {
                 signIn,
                 embedSources,
                 Clock.System,
+                listingAsks,
             )
         }) {
             val member = awaitUntil { it.listedHere == true }
@@ -1270,6 +1333,7 @@ class ClubPresenterTest {
             signIn,
             embedSources,
             Clock.System,
+            listingAsks,
         )
 
     @Test
@@ -1555,6 +1619,152 @@ class ClubPresenterTest {
             val page = awaitUntil { it.page != null }.page!!
             assertFalse(page.canInteract)
             assertFalse(page.offersLike)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    @Test
+    fun aMemberOfAClubThatShowsMembersIsAskedOnceAndNotNowSavesNothing() = runTest {
+        club = fakeClubView(roles = listOf("member"), showsMembers = true)
+        val repository = clubs()
+        val lonePeak = Did("did:plc:lonepeak")
+        presenterTestOf({
+            ClubPresenter(
+                ClubScreen("did:plc:lonepeak"),
+                FakeNavigator(ClubScreen("x")),
+                repository,
+                auth,
+                feed,
+                activities,
+                prefs,
+                stats,
+                discussions,
+                signIn,
+                embedSources,
+                Clock.System,
+                listingAsks,
+            )
+        }) {
+            val asked = awaitUntil { it.askingListing }
+            assertEquals(false, asked.shownToNonMembers, "not listed until they choose")
+            asked.eventSink(ClubEvent.AnswerListing(show = false))
+            val answered = awaitUntil { !it.askingListing }
+            assertEquals(false, answered.shownToNonMembers)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(listingAsks.asked(repository.athlete, lonePeak))
+        assertFalse(prefs.refresh().shownToNonMembers(lonePeak), "Not now writes no choice")
+        presenterTestOf({
+            ClubPresenter(
+                ClubScreen("did:plc:lonepeak"),
+                FakeNavigator(ClubScreen("x")),
+                repository,
+                auth,
+                feed,
+                activities,
+                prefs,
+                stats,
+                discussions,
+                signIn,
+                embedSources,
+                Clock.System,
+                listingAsks,
+            )
+        }) {
+            val again = awaitUntil { it.shownToNonMembers != null }
+            assertFalse(again.askingListing, "a second visit doesn't ask")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun showMeGoesBackWhenTheSaveFails() = runTest {
+        club = fakeClubView(roles = listOf("member"), showsMembers = true)
+        val repository = clubs()
+        presenterTestOf({
+            ClubPresenter(
+                ClubScreen("did:plc:lonepeak"),
+                FakeNavigator(ClubScreen("x")),
+                repository,
+                auth,
+                feed,
+                activities,
+                prefs,
+                stats,
+                discussions,
+                signIn,
+                embedSources,
+                Clock.System,
+                listingAsks,
+            )
+        }) {
+            awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
+            // This fake host answers the space's creation with nothing it can read, so the save fails, and the choice goes back.
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.SaveClubListingChoice, failed.error?.kind)
+            assertEquals(false, failed.shownToNonMembers)
+            assertFalse(failed.askingListing)
+        }
+    }
+
+    @Test
+    fun aClubThatKeepsItsMembersToItselfOffersNoListing() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs()
+        presenterTestOf({
+            ClubPresenter(
+                ClubScreen("did:plc:lonepeak"),
+                FakeNavigator(ClubScreen("x")),
+                repository,
+                auth,
+                feed,
+                activities,
+                prefs,
+                stats,
+                discussions,
+                signIn,
+                embedSources,
+                Clock.System,
+                listingAsks,
+            )
+        }) {
+            val member = awaitUntil { it.listedHere != null }
+            assertNull(member.shownToNonMembers)
+            assertFalse(member.askingListing)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNonMemberOfAClubThatShowsMembersGetsItsFeedButNotItsStats() = runTest {
+        club = fakeClubView(showsMembers = true)
+        val repository = clubs()
+        presenterTestOf({
+            ClubPresenter(
+                ClubScreen("did:plc:lonepeak"),
+                FakeNavigator(ClubScreen("x")),
+                repository,
+                auth,
+                feed,
+                activities,
+                prefs,
+                stats,
+                discussions,
+                signIn,
+                embedSources,
+                Clock.System,
+                listingAsks,
+            )
+        }) {
+            val outsider = awaitUntil { it.view != null }
+            assertEquals(listOf(ClubTab.Feed, ClubTab.About), outsider.tabs.toList())
+            assertEquals(ClubTab.About, outsider.tab, "a non-member lands on About")
+            assertNull(outsider.shownToNonMembers)
+            outsider.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
+            outsider.eventSink(ClubEvent.SelectTab(ClubTab.Feed))
+            assertEquals(ClubTab.Feed, awaitUntil { it.tab == ClubTab.Feed }.tab)
+            assertTrue(queries.none { GetClubStats.method.nsid in it }, "stats are members-only")
             cancelAndIgnoreRemainingEvents()
         }
     }

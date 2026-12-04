@@ -82,7 +82,10 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
     }
 }
 
-/** One club: its name over both choices, opening to its Feed switch and its Stats switch, dimmed with why while stats list no one. */
+/**
+ * One club: its name over both choices, opening to its Feed switch and its Stats switch, dimmed with why while stats list no one, and, for
+ * a club that shows its members, Show me to non-members.
+ */
 @Composable
 private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen: Boolean, onToggle: () -> Unit) {
     AppSummaryStrip(club.name, ClubsSettingsTexts.clubSummary(state, club).string(), isOpen, onToggle) {
@@ -101,5 +104,14 @@ private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen
             enabled = state.canChangeClubStats,
             placement = HighlightPlacement.Fill,
         )
+        if (state.offersNonMembers(club)) {
+            AppSwitchRow(
+                ClubsSettingsTexts.nonMembersSwitch.string(),
+                club.toNonMembers,
+                { state.eventSink(ClubsSettingsEvent.ClubNonMembersChanged(club.did, it)) },
+                enabled = state.canChangeClubs,
+                placement = HighlightPlacement.Fill,
+            )
+        }
     }
 }
