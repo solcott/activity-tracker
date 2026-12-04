@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.db
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import javax.sql.DataSource
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.flywaydb.core.Flyway
@@ -43,8 +44,10 @@ object DatabaseFactory {
 }
 
 /**
- * Runs [block] in a transaction on [Dispatchers.IO]. Exposed runs a suspend transaction's blocking JDBC calls on the caller's dispatcher,
- * and the workers run on the application's context, which names none (so `Dispatchers.Default`, one thread a core): a slow query there
- * would hold up every coroutine sharing those threads, and two transactions waiting on each other's row locks could deadlock them.
+ * Runs [block] in a transaction on [io], by default [Dispatchers.IO]. Exposed runs a suspend transaction's blocking JDBC calls on the
+ * caller's dispatcher, and the workers run on the application's context, which names none (so `Dispatchers.Default`, one thread a core): a
+ * slow query there would hold up every coroutine sharing those threads, and two transactions waiting on each other's row locks could
+ * deadlock them.
  */
-suspend fun <T> Database.tx(block: JdbcTransaction.() -> T): T = withContext(Dispatchers.IO) { suspendTransaction(this@tx) { block() } }
+suspend fun <T> Database.tx(io: CoroutineDispatcher = Dispatchers.IO, block: JdbcTransaction.() -> T): T =
+    withContext(io) { suspendTransaction(this@tx) { block() } }

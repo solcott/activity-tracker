@@ -6,6 +6,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.system.exitProcess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -19,7 +20,7 @@ import org.slf4j.LoggerFactory
  * A worker that loses the connection can no longer tell whether another took the lock, so [watch] ends the process: it is restarted and
  * waits its turn again.
  */
-class WorkerLock private constructor(private val connection: Connection?) : AutoCloseable {
+class WorkerLock private constructor(private val connection: Connection?, private val io: CoroutineDispatcher) : AutoCloseable {
     /** Whether a database lock is held; false where there's none to take (H2 in tests and local runs). */
     val held: Boolean
         get() = connection != null
@@ -32,7 +33,7 @@ class WorkerLock private constructor(private val connection: Connection?) : Auto
         val connection = connection ?: return
         while (true) {
             delay(interval)
-            val alive = withContext(Dispatchers.IO) { runCatching { connection.isValid(VALID_TIMEOUT_SECONDS) }.getOrDefault(false) }
+            val alive = withContext(io) { runCatching { connection.isValid(VALID_TIMEOUT_SECONDS) }.getOrDefault(false) }
             if (!alive) {
                 log.error("Lost the worker lock's database connection; stopping so no second worker runs beside this one")
                 onLost()
@@ -52,40 +53,42 @@ class WorkerLock private constructor(private val connection: Connection?) : Auto
         internal const val KEY = 0x4154_5752_4b52_4c4bL
 
         private val WATCH_INTERVAL = 10.seconds
+        private val RETRY_INTERVAL = 5.seconds
         private const val VALID_TIMEOUT_SECONDS = 5
         private const val EXIT_LOST_LOCK = 70
         private const val EXIT_NO_LOCK = 1
 
         /**
-         * Waits until this process holds the lock for [url], asking again every [retry]. Only PostgreSQL has advisory locks: for any other
-         * database (H2) it returns at once with no lock held, and a single worker is assumed.
+         * Waits until this process holds the lock for [url], asking again every few seconds. Only PostgreSQL has advisory locks: for any
+         * other database (H2) it returns at once with no lock held, and a single worker is assumed. [connect]'s and the lock's blocking
+         * JDBC calls run on [io].
          */
         suspend fun acquire(
             url: String,
             user: String,
             password: String,
-            retry: Duration = 5.seconds,
+            io: CoroutineDispatcher = Dispatchers.IO,
             connect: () -> Connection = { DriverManager.getConnection(url, user, password) },
         ): WorkerLock {
-            if (!url.startsWith("jdbc:postgresql:")) return WorkerLock(null)
+            if (!url.startsWith("jdbc:postgresql:")) return WorkerLock(null, io)
             var waiting = false
             while (true) {
-                val connection = withContext(Dispatchers.IO) { connect() }
+                val connection = withContext(io) { connect() }
                 val locked =
                     try {
-                        withContext(Dispatchers.IO) { tryLock(connection) }
+                        withContext(io) { tryLock(connection) }
                     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         connection.close()
                         throw e
                     }
                 if (locked) {
                     if (waiting) log.info("Took the worker lock")
-                    return WorkerLock(connection)
+                    return WorkerLock(connection, io)
                 }
                 connection.close()
                 if (!waiting) log.warn("Another AppView worker holds the worker lock; waiting for it to stop")
                 waiting = true
-                delay(retry)
+                delay(RETRY_INTERVAL)
             }
         }
 
