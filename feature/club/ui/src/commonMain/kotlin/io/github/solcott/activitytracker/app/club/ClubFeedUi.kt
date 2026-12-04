@@ -23,9 +23,6 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.ListNote
-import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -39,13 +36,8 @@ import kotlinx.collections.immutable.toImmutableList
  * The header folded for Feed and Stats in a narrow window: the avatar, the name, and the place with the member count on one row, with the
  * Member menu at its end; any other action stays full width under it, since joining is the one thing a non-member does here.
  */
-internal fun LazyListScope.compactIdentity(state: ClubState, retry: () -> Unit, leave: () -> Unit) {
-    item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-    item(key = HEADER_KEY) { CompactHeader(state, leave) }
-    if (state.action != ClubAction.Member) item(key = "action") { MainAction(state, leave) }
-    state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
-    state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
-}
+internal fun LazyListScope.compactIdentity(state: ClubState, retry: () -> Unit, leave: () -> Unit) =
+    identityItems(state, retry, leave, showsAction = state.action != ClubAction.Member) { CompactHeader(state, leave) }
 
 @Composable
 private fun CompactHeader(state: ClubState, leave: () -> Unit) {

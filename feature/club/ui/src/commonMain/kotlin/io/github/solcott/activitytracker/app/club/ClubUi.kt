@@ -48,10 +48,9 @@ import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -65,7 +64,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.club_about
 import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
@@ -89,7 +87,6 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -164,27 +161,40 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     }
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.club_leave_title, name),
             message = stringResource(Res.string.club_leave_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.club_leave), destructive = true) {
-                        confirmingLeave = false
-                        state.eventSink(ClubEvent.Leave)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.club_leave),
+            destructive = true,
+            onConfirm = {
+                confirmingLeave = false
+                state.eventSink(ClubEvent.Leave)
+            },
             onDismiss = { confirmingLeave = false },
         )
     }
 }
 
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
-private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) {
+private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) =
+    identityItems(state, retry, leave, showsAction = true) {
+        Header(club, state.mosaic, state.membersText, state.members, state.viewerRole)
+    }
+
+/**
+ * What every club header has around it: the refresh status, the [header], the main action when [showsAction], why an action failed, and
+ * what the page says of a club the AppView reads only in part.
+ */
+internal fun LazyListScope.identityItems(
+    state: ClubState,
+    retry: () -> Unit,
+    leave: () -> Unit,
+    showsAction: Boolean,
+    header: @Composable () -> Unit,
+) {
     item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-    item(key = HEADER_KEY) { Header(club, state.mosaic, state.membersText, state.members, state.viewerRole) }
-    item(key = "action") { MainAction(state, leave) }
+    item(key = HEADER_KEY) { header() }
+    if (showsAction) item(key = "action") { MainAction(state, leave) }
     state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
     state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
 }

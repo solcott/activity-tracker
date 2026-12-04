@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.string
@@ -27,13 +28,21 @@ internal fun LinkedSensorRow(
     onAction: () -> Unit,
     enabled: Boolean = true,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    LinkedSensorRow(sensor) {
+        AppTextButton(onClick = onAction, Modifier.semantics { contentDescription = actionDescription }, enabled = enabled) { Text(action) }
+    }
+}
+
+/** A device as [LinkedSensorRow] shows it, [verticalPadding] above and below, with [trailing] (its control) at the end. */
+@Composable
+internal fun LinkedSensorRow(sensor: LinkedSensor, verticalPadding: Dp = 4.dp, trailing: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = verticalPadding), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(LinkedSensorTexts.name(sensor).string(), style = MaterialTheme.typography.bodyLarge)
             LinkedSensorTexts.detail(sensor)?.let {
                 Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        AppTextButton(onClick = onAction, Modifier.semantics { contentDescription = actionDescription }, enabled = enabled) { Text(action) }
+        trailing()
     }
 }
