@@ -1,0 +1,369 @@
+# AppView read path at scale
+
+Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
+with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
+This report proposes fixes and changes no production code; each fix is to be reviewed and landed separately.
+
+## Summary
+
+- **The single biggest cost is Postgres JIT, not the queries.** Stock settings JIT-compile every privacy-heavy statement, which adds 2 to
+  8 s per statement. A timeline page takes 9 to 13 s with JIT on and 0.24 to 0.5 s with JIT off. Turning JIT off is a setting on the
+  AppView's connections, not a code change (problem 1).
+- **The privacy predicates' main cost is wrong row estimates, not the time to run them.** Correlated `EXISTS` chains make Postgres
+  estimate 1 row, and it then picks nested-loop plans that can take 18 s (Mayors for a signed-in viewer). Rewriting the viewer-constant
+  checks as uncorrelated sets brought that statement to 119 ms with identical rows. It isn't a uniform win, though: two queries for a
+  heavy follower got slower (problem 2).
+- **Segment leaderboards do 4 full-board scans plus one query per entry (40 statements),** taking 0.5 to 4.7 s (problem 3).
+- **Cheap predicate and index fixes.** A redundant `uri IN (...)` stops a whole-table hash in like and comment counts (472 to 51 ms;
+  problem 4). An index on `activities(started_at, uri)` takes the club feed from 887 to 34 ms (problem 5).
+- **What holds up.** `checkAccess`, follower lists, likes, profiles, segment search and comment threads stay well under 100 ms at this
+  scale with JIT off.
+
+## How to rerun it
+
+The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.
+
+```bash
+docker run -d --name appview-loadtest -e POSTGRES_USER=appview -e POSTGRES_PASSWORD=appview -e POSTGRES_DB=appview -p 5440:5432 \
+  postgres:17-alpine -c shared_buffers=512MB -c work_mem=16MB -c maintenance_work_mem=512MB -c max_wal_size=4GB -c synchronous_commit=off
+LOADTEST_JDBC_URL=jdbc:postgresql://localhost:5440/appview scripts/gradlew-queued.sh :server-appview:loadTest
+# Again without reseeding, e.g. after an index or setting change:
+LOADTEST_JDBC_URL=... LOADTEST_SKIP_SEED=true LOADTEST_OUT=build/lt2 scripts/gradlew-queued.sh :server-appview:loadTest
+docker rm -f appview-loadtest
+```
+
+The task fails unless `LOADTEST_JDBC_URL` names a `jdbc:postgresql:` database, and it refuses the local stack's port 5433. The seeder
+drops and recreates schema `public`, so the database must be a throwaway one. Seed sizes can be changed with `LOADTEST_ATHLETES`,
+`_ACTIVITIES`, `_LIKES`, `_COMMENTS`, `_SEGMENTS`, `_EFFORTS`, `_POSTS`, `_BLOCKS` and `_MUTES`. Run counts are set with `LOADTEST_RUNS`
+(default 30) and `LOADTEST_WARMUP` (default 5).
+
+- **Seeder** (`Seeder.kt` and `resources/loadtest/*.sql`). It applies the real Flyway migrations (`DatabaseFactory.migrate`, including
+  `db/vendor/postgresql`) and fills most tables with set-based SQL. Segments (with their cells, boxes and statuses) and posts (with their
+  quote chains) go through the real `Indexer`, so their derived rows are exactly what production writes.
+- **Harness** (`Harness.kt`). It starts the real `appView(...)` module in Ktor's `TestApplication` on that database. Requests carry
+  service-auth JWTs signed by one test key, which a `ServiceAuthVerifier` accepts for every DID. Each read gets 5 warm-up calls, then 30
+  timed calls. A `GlobalStatementInterceptor` (`StatementLog.kt`) records every SQL statement with its arguments filled in. For each
+  read, the harness then runs `EXPLAIN (ANALYZE, BUFFERS)` on the slowest statement and on any statement over 5 ms. It writes
+  `results.md`, `statements.txt` and `plans/`.
+
+## Data
+
+| Table | Rows | Notes |
+|---|---:|---|
+| actors | 10,001 | 200 have `followPolicy: approve` (2%) |
+| follows | 746,727 | Each athlete follows a median of 60 (lognormal). The top 200 athletes have 2,000 to 5,000 followers each; the most followed has 5,013. Athletes 9,001 to 9,020 follow about 2,040 each. Follower counts: p50 23, p90 29, p99 2,202 |
+| follow_approvals | 3,550 | 80% of followers of approving athletes |
+| blocks | 4,999 | 2,446 in repos, 2,553 in interactions spaces; skewed toward popular athletes |
+| mutes | 3,000 | |
+| activities | 300,000 | Over 2 years: public 210k, followers 45k, mutuals 30k, self 15k |
+| activity_details / activity_streams | 89,903 / 180,244 | |
+| activity_gear | 43,066 | |
+| likes | 1,372,213 | Drawn from each author's followers (1.5M draws, minus duplicates) |
+| comments | 268,477 | 75% top level, the rest replies; with audiences; 1% hidden |
+| posts / reposts | 3,000 / 2,000 | Proposal shares and quote chains; 10% in a followers space |
+| segments | 5,000 | All active (importer). Half in a 0.3° city cluster, half over 3° |
+| segment_efforts / segment_tracks | 767,747 / 153,550 | The hottest segment has 18,254 efforts; 1% are implausibly fast; 2% of tracks are excluded from leaderboards |
+| club_members | 3,738 | 5 clubs; the first has 2,474 confirmed members |
+| labels | 38 | `!takedown` / `!hide` from the trusted labeler |
+
+The full seed took 434 s on a laptop (Apple Silicon, shared with other builds). The slowest steps were likes (81 s), efforts (101 s),
+segments indexed in 8 parallel lanes (76 s) and posts indexed one at a time (55 s). The database came to 3.5 GB.
+
+The seed has no import batches or cards, group pairs, activity invites, dive sites or trail reports. Reads that depend on those tables are
+measured against empty tables here.
+
+## Results
+
+The *JIT on* column is a stock `postgres:17` (`jit = on`, `jit_above_cost = 100000`), which is what the compose file runs and what a
+default managed Postgres runs. *JIT off* is the same data and code with `ALTER DATABASE appview SET jit = off`. *Custom plans* adds
+`plan_cache_mode = force_custom_plan` on top of JIT off (see problem 2). Times are milliseconds per request, end to end through Ktor.
+Statement counts are per request. The machine was shared with other Gradle builds, so treat differences under about 20% as noise.
+
+| Read | Viewer | JIT on p50 / p95 | JIT off p50 / p95 | Custom plans p50 / p95 | Statements | Slowest statement, JIT off | Response |
+|---|---|---:|---:|---:|---:|---:|---|
+| getTimeline p1 | average | 8,812 / 10,608 | 299 / 382 | 676 / 702 | 37 | 90 | feed=30 |
+| getTimeline p1 | heavy | 12,543 / 43,950 | 461 / 491 | 793 / 827 | 23 | 342 | feed=30 |
+| getTimeline p1 | follower of popular | 10,731 / 13,815 | 243 / 292 | 722 / 749 | 39 | 68 | feed=30 |
+| getTimeline p11 | average | 870 / 8,340 | 240 / 264 | 736 / 768 | 39 | 74 | feed=30 |
+| getTimeline p11 | heavy | 1,060 / 1,248 | 505 / 524 | 806 / 831 | 23 | 346 | feed=30 |
+| getAuthorActivities own | average | 29 / 45 | 32 / 44 | 206 / 220 | 20 | 15 | activities=30 |
+| getAuthorActivities followed | average | 173 / 185 | 188 / 214 | 353 / 374 | 22 | 110 | activities=30 |
+| getAuthorActivities popular | stranger | 175 / 348 | 184 / 199 | 349 / 364 | 22 | 102 | activities=30 |
+| getAuthorActivities popular | follower | 260 / 508 | 207 / 220 | 368 / 383 | 22 | 113 | activities=30 |
+| getAuthorActivities popular | mutual | 196 / 208 | 206 / 218 | 366 / 392 | 22 | 109 | activities=30 |
+| getAuthorActivities popular | logged out | 344 / 372 | 362 / 387 | 292 / 314 | 20 | 230 | activities=30 |
+| getActivity public+details+gear | stranger | 22 / 213 | 22 / 220 | 200 / 215 | 18 | 4 | comments=0 |
+| getActivity public+details+gear | follower | 17 / 20 | 25 / 34 | 199 / 217 | 18 | 4 | comments=0 |
+| getActivity public+details+gear | mutual | 18 / 24 | 20 / 35 | 199 / 212 | 18 | 4 | comments=0 |
+| getActivity public+details+gear | logged out | 14 / 58 | 14 / 69 | 56 / 62 | 17 | 3 | comments=0 |
+| getActivity followers tier | follower | 20 / 25 | 26 / 48 | 198 / 210 | 18 | 6 | comments=0 |
+| getComments thread page (54) | follower | 60 / 223 | 71 / 235 | 752 / 781 | 27 | 4 | comments=30 threads=30 |
+| getComments thread page (54) | stranger | 44 / 71 | 72 / 86 | 750 / 781 | 27 | 4 | comments=30 threads=30 |
+| getComments thread page (54) | logged out | 29 / 120 | 51 / 134 | 368 / 388 | 26 | 4 | comments=30 threads=30 |
+| getLikes (219) | stranger | 7 / 22 | 9 / 27 | 34 / 36 | 5 | 4 | likes=30 |
+| getLikes (219) | logged out | 9 / 37 | 8 / 24 | 22 / 28 | 5 | 4 | likes=30 |
+| getProfile popular | stranger | 53 / 96 | 59 / 79 | 57 / 59 | 16 | 37 | sports=2 |
+| getProfile popular | follower | 54 / 97 | 60 / 115 | 58 / 63 | 16 | 38 | sports=2 |
+| getProfile popular | logged out | 45 / 84 | 51 / 58 | 36 / 41 | 9 | 37 | sports=2 |
+| getProfile own | average | 7 / 10 | 9 / 10 | 25 / 28 | 7 | 4 | sports=2 |
+| getFollowers popular (5013) | stranger | 16 / 36 | 18 / 40 | 38 / 43 | 17 | 8 | followers=30 |
+| getFollowers popular (5013) | logged out | 8 / 13 | 8 / 16 | 8 / 12 | 8 | 4 | followers=30 |
+| getFollows heavy (2043) | average | 21 / 30 | 21 / 30 | 40 / 52 | 17 | 9 | follows=30 |
+| getSegmentLeaderboard all-time | logged out | 1,643 / 1,998 | 1,628 / 1,739 | 509 / 537 | 39 | 515 | entries=30 boards=1 |
+| getSegmentLeaderboard all-time | average | 2,197 / 13,196 | 1,841 / 2,088 | 1,710 / 1,745 | 40 | 498 | entries=30 boards=1 |
+| getSegmentLeaderboard following | average | 1,355 / 12,160 | 689 / 874 | 1,239 / 1,290 | 40 | 469 | entries=30 boards=1 |
+| getSegmentLeaderboard following | heavy | 1,338 / 1,532 | 962 / 1,065 | 1,458 / 1,494 | 40 | 468 | entries=30 boards=1 |
+| getSegmentLeaderboard ageGroup | average | 5,848 / 13,616 | 4,685 / 5,956 | 1,755 / 1,777 | 40 | 1,378 | entries=30 boards=1 |
+| getSegmentMayors | logged out | 553 / 586 | 518 / 545 | 215 / 230 | 7 | 339 | entries=30 boards=1 |
+| getSegmentMayors | average | 22,532 / 27,916 | 1,190 / 11,368 | 10,447 / 10,669 | 8 | 395 | entries=30 boards=1 |
+| searchSegments city box | logged out | 50 / 60 | 47 / 52 | 21 / 23 | 9 | 36 | segments=30 |
+| searchSegments city box | average | 30 / 42 | 26 / 33 | 31 / 38 | 9 | 19 | segments=30 |
+| searchSegments 1° box | average | 50 / 59 | 42 / 56 | 51 / 61 | 9 | 28 | segments=30 |
+| getActivitySegments | author | 610 / 871 | 406 / 477 | 725 / 744 | 24 | 96 | efforts=5 |
+| getActivitySegments | stranger | 611 / 700 | 406 / 424 | 740 / 773 | 23 | 95 | efforts=5 |
+| getClubFeed | member | 1,960 / 2,296 | 675 / 704 | 855 / 880 | 20 | 643 | activities=30 |
+| getClubStats | member | 78 / 108 | 77 / 99 | 100 / 108 | 11 | 20 | sports=4 |
+| getClubLeaderboard run | member | 54 / 60 | 48 / 57 | 68 / 74 | 11 | 17 | entries=30 |
+| checkAccess followers | follower | 2 / 5 | 2 / 4 | 4 / 5 | 4 | 0 | read=true,write=false |
+| checkAccess mutuals | mutual | 5 / 6 | 4 / 5 | 6 / 9 | 5 | 2 | read=true,write=false |
+| checkAccess mutuals | stranger | 3 / 3 | 2 / 2 | 4 / 4 | 4 | 0 | read=false,write=false |
+| searchActors 'athlete12' | average | 22 / 139 | 19 / 22 | 38 / 44 | 11 | 11 | actors=30 |
+| searchActors 'Athlete 77' | average | 16 / 22 | 15 / 19 | 32 / 35 | 11 | 6 | actors=30 |
+
+Each viewer, picked from the seed by `Subjects.kt`:
+
+- **average**: the athlete closest to the median of 60 follows.
+- **heavy**: follows 2,043 athletes.
+- **popular**: the most followed athlete, with 5,013 followers. It is read by a **stranger** (neither follows the other), a
+  **follower** and a **mutual**, none of whom is in any block, mute or label.
+
+`checkAccess` is the managed-space call a PDS makes for one reader. The comment thread is the activity with the most top-level comments
+(54).
+
+## Problems, ranked by impact
+
+### 1. Postgres JIT compiles every big privacy query, for 2 to 8 s per statement
+
+The privacy predicates make the planner's cost estimates huge: the timeline's posts query is costed at 1.15M. Every estimate is over
+`jit_above_cost` and `jit_optimize_above_cost`, so each execution compiles, optimizes and inlines over 1,000 LLVM functions, which
+takes 2.4 to 7.8 s, and then runs in 10 to 200 ms. Exposed's statements aren't cached long enough for that compile to pay off. This
+alone makes every timeline page take 9 to 13 s, the following leaderboards about 2.6 s more, and the club feed 1.3 s more.
+
+```
+-- getTimeline p1 / average: the posts page (postRows), median 6,994 ms
+Limit  (cost=2796.08..1157211.03 rows=19) (actual time=6009.157..6031.863 rows=30 loops=1)
+  ->  Nested Loop Anti Join  (...) (actual time=171.928..194.628 rows=30 loops=1)
+        ...
+JIT:
+  Functions: 1291
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 51.067 ms, Inlining 82.113 ms, Optimization 2764.085 ms, Emission 3135.875 ms, Total 6033.140 ms
+Execution Time: 6086.597 ms
+```
+
+The plan tree under the `Limit` finishes in 195 ms; the other 5.8 s is JIT. With JIT off, the same statement runs in 11.5 ms.
+
+**Fix: turn JIT off for the AppView's connections.** This is Postgres-only, and it is connection config rather than a migration (the
+database name differs per deploy). In `DatabaseFactory`, when the URL is `jdbc:postgresql:`, set Hikari's
+`connectionInitSql = "SET jit = off"`, or `ALTER ROLE appview SET jit = off` in the deploy. Expected gain, measured: timeline p1 goes
+from 8.8 to 12.5 s down to 0.24 to 0.46 s, and Mayors (average) from 22.5 s down to 1.2 s at p50. Raising `jit_above_cost` would work
+too, but these costs are already inflated by misestimates (problem 2), so no threshold is safe.
+
+*Verification:* this changes no results. The test suite runs on H2, which never sees the setting. Rerun the harness to confirm the
+latency.
+
+### 2. Per-row privacy subqueries make the planner guess 1 row, then pick nested-loop plans that blow up (Mayors: 18 s for one statement)
+
+`visibleTo` for a signed-in viewer is an OR of tiers. Each tier is a correlated `EXISTS` over `follows`, and inside it sit
+`effectiveFollow()` (two more `EXISTS`) and `blocked()` (an `EXISTS` over an OR of two pairs). Postgres gives each correlated `EXISTS`
+a fixed selectivity guess, and the guesses multiply. The Mayors query for the average viewer estimates 205 efforts on the segment, then
+83, then 1, when there are 1,503. With an outer side of "1 row", a nested loop that seq-scans `segment_tracks` on every iteration looks
+cheapest:
+
+```
+-- getSegmentMayors / average: per-athlete effort counts on the hottest segment, 14,800 ms median (22,263 ms in EXPLAIN)
+Nested Loop  (cost=1852532.69..1869426.05 rows=1) (actual time=180.714..19991.472 rows=1425 loops=1)
+  Join Filter: ((segment_efforts.track_uri)::text = (segment_tracks.uri)::text)
+  Rows Removed by Join Filter: 108035883
+  ->  Nested Loop  (cost=1852532.69..1861489.68 rows=1) (actual time=180.594..225.135 rows=1449 loops=1)
+        ->  Merge Anti Join  (...rows=81) (actual ... rows=1449 loops=1)
+              ->  Bitmap Heap Scan on segment_efforts  (cost=1060.86..1852385.13 rows=205) (actual ... rows=1503 loops=1)
+  ->  Seq Scan on segment_tracks  (cost=0.00..6052.50 rows=150709) (actual time=0.002..8.066 rows=74560 loops=1449)
+        Filter: (NOT leaderboard_excluded)
+```
+
+The logged-out viewer's query is just `visibility = 'public'`, so it gets a sane plan for the same board: 553 ms in all.
+
+The same estimate collapse explains why the in-app medians sit far above EXPLAIN of the same SQL with literal values. pgjdbc switches to
+server-prepared statements after 5 executions, and Postgres then may adopt a *generic* plan, whose estimates are worse still. The
+ageGroup board's slowest statement takes 1,378 ms in the app and 197 ms in EXPLAIN; Mayors (average) is bimodal, p50 1.2 s and p95
+11.4 s, with JIT off. With `plan_cache_mode = force_custom_plan`, every execution
+plans with the real values. That fixes the boards whose generic plans were the bad ones: ageGroup goes from 4.7 s to 1.8 s, and the
+logged-out leaderboard from 1.6 s to 0.5 s. But Mayors (average) then takes 10.4 s on *every* call, because the custom plan is the
+18-second nested loop above. And planning these predicates turns out to be expensive in its own right: `getActivity` goes from 20 to
+200 ms, and the comment thread page from 70 to 750 ms, with the same statements and the same plans.
+
+**Fix A: compute the viewer's follow and block sets once per request, as uncorrelated subqueries or arrays.** For a known viewer `V`,
+`admits` can be written without correlating to the row's author:
+
+```
+visibility = 'public'
+OR author = V
+OR (visibility = 'followers' AND author IN (effectivelyFollowedBy(V)))
+OR (visibility = 'mutuals'   AND author IN (effectivelyFollowedBy(V)) AND author IN (effectiveFollowersOf(V)))
+AND author NOT IN (SELECT subject_did FROM blocks WHERE author_did = V UNION ALL SELECT author_did FROM blocks WHERE subject_did = V)
+```
+
+`effectivelyFollowedBy` already exists and keeps `effectiveFollow()` inside. `effectiveFollowersOf(V)` is the mirror: `follows` where
+`subject_did = V`, with `effectiveFollow()`. Each is computed once (a hashed SubPlan) instead of once per row, and the planner estimates
+it from real statistics. This is H2-portable. It applies only to `visibleTo(viewer: Did?)`; the per-row-viewer overload (like givers)
+stays correlated. `blocks.author_did` and `subject_did` are `NOT NULL`, so `NOT IN` has no NULL trap.
+
+Measured by rewriting the captured statements' viewer-constant `EXISTS` this way (see Tools) and comparing on the same
+database, JIT off, minimum of 2 runs, same result rows in every case:
+
+| Statement | Correlated | Rewritten |
+|---|---:|---:|
+| Mayors counts, average viewer | 18,293 ms | 119 ms |
+| Author activities likes hydrate, follower viewer | 205 ms | 28 ms |
+| Activity segments rank count, stranger | 65 ms | 38 ms |
+| Leaderboard page, average, all-time | 305 ms | 278 ms |
+| Timeline p1 posts / activities, average | 11 / 34 ms | 11 / 32 ms |
+| Leaderboard following, heavy viewer (2,043 follows) | 307 ms | **1,334 ms** |
+| Timeline p1 reposts, heavy viewer | 609 ms | **3,388 ms** |
+
+Uncorrelated `IN` isn't a win everywhere: for a viewer who follows 2,000 athletes, the hashed set is large, and the planner sometimes
+picks a worse join order. So land it per query, guarded by the harness: Mayors, boards and `getAuthorActivities` first. Leave the
+timeline's author filter as it is, since it already uses `ownOrFollowed` with an uncorrelated `IN`. The alternative is to read the sets
+into Kotlin once per request and bind them as one array parameter, `author = ANY(?)`. That is Postgres-only unless Exposed's array
+`anyFrom` is confirmed to render on H2 too (H2 2.x has arrays, but check `TestH2`). It also stays one parameter however many athletes
+the viewer follows, which matters because of the comment in `Views.timeline`.
+
+**Not a fix: `plan_cache_mode = force_custom_plan`.** As measured above, it trades a few bad generic plans for planning cost on every
+call (+150 to 700 ms on ordinary reads) and keeps the bad custom plans. Leave the default. The planning cost is a second reason for fix
+A: each correlated `EXISTS` chain is planned anew wherever `visibleTo` appears, and a page query holds dozens of them.
+
+*Verification for A:* `RuleParityTest` already checks `SpaceAccess.canRead` against `visibleTo`'s tier admission for every combination
+of follow, approval and block between two athletes. Run it plus `ActivityVisibilityTest`, `BlocksTest`, `FollowRequestsTest`,
+`DetailVisibilityTest`, `SegmentLeaderboardsTest`, `SegmentMayorsTest`, `CommentThreadsTest`, `QuoteChainsTest` and `TimelineRepostsTest`
+unchanged. Then rerun the harness on Postgres. Its result-row comparison catches any set difference at scale. Those tests cover the
+semantics only on H2, so it's worth running the same privacy suites against the loadtest Postgres once before landing.
+
+### 3. Segment leaderboards scan the whole board 4 times, then run one query per entry (1.6 to 4.7 s)
+
+`leaderboard` computes the same aggregate over every rankable, visible effort on the segment 4 times per request:
+
+1. `boardsOf` counts per type.
+2. The page itself (`bests`).
+3. `ahead` counts athletes ahead of the first entry.
+4. `before` counts athletes ahead, breaking ties.
+
+Each pass does the full privacy check on about 12,000 efforts, at 300 to 500 ms each, or 1.4 s for the ageGroup board. On top of that,
+`effortViews` runs one `SELECT MIN(elapsed_s)` per (athlete, segment) pair on the page. That is an **N+1: 30 extra statements per page**,
+which is why a leaderboard request runs 39 to 40 statements. Mayors does the same, with 3 full passes and 7 to 8 statements.
+
+```
+-- getSegmentLeaderboard all-time / logged out: the page query, 516 ms median
+Limit  (actual time=138.263..148.925 rows=30)
+  ->  Sort ->  GroupAggregate  (actual ... rows=4817)
+        ->  Nested Loop Semi Join  (actual ... rows=12083)
+              ->  Gather Merge -> Merge Anti Join ... (7 levels of anti joins: actors.status, labels x3, blocks, prefs, exclusions)
+                    ->  Bitmap Heap Scan on segment_efforts  (rows=12953)  Rows Removed by Filter: 5494
+```
+
+**Fix A (H2-portable query rewrite):** compute the board once:
+
+```sql
+SELECT author_did, best, RANK() OVER (ORDER BY best), ROW_NUMBER() OVER (ORDER BY best, author_did)
+FROM (bests ...) b
+```
+
+Window functions work on both H2 and Postgres. Read the page, its competition ranks and the total from that one result, and drop the
+separate `ahead`/`before` counts. The board list (`boardsOf`) can come from the same scan when no board is requested, with
+`GROUP BY e_bike, sport` over the same filtered rows. Batch `effortViews`' bests as one
+`GROUP BY author_did, segment_uri ... WHERE author_did IN (...) AND segment_uri IN (...)`, keeping only the pairs on the page. Expected:
+40 statements down to about 8, and 1.6 to 1.8 s down to about 0.5 s for the all-time board (one pass instead of four, no N+1).
+
+**Fix B (denormalized, later):** keep each athlete's best per (segment, board type, effort tier) in a table the matcher maintains. A
+viewer's board is then the minimum over the tiers they're admitted to, which turns a 12,000-row privacy check into about one row per
+athlete. That's more work and needs its own review, because a best must still drop with the track, the activity, the setting and the
+segment, as `deleteEfforts` does now.
+
+*Verification:* `SegmentLeaderboardsTest` (ranks, ties, the earliest of equal times, brackets, following) and `SegmentMayorsTest`
+unchanged, plus comparing the harness's leaderboard response bodies before and after.
+
+### 4. Like and comment counts hash all 300,000 activities on every page (0.1 to 0.6 s per list)
+
+`admittedLikes` and `admittedComments` join `likes` (or `comments`) to the subject table and filter
+`likes.subject_uri IN (<page's uris>)`. Postgres doesn't carry that `ANY` across the join to `activities.uri`, so for any page whose like
+count is more than a few hundred, it builds a hash of the entire `activities` table:
+
+```
+-- getAuthorActivities popular / logged out: viewer-likes hydrate, 230 ms median, 578 ms in EXPLAIN
+Hash Join  (actual time=518.038..555.183 rows=3282 loops=1)
+  Hash Cond: ((likes.subject_uri)::text = (activities.uri)::text)
+  ->  Index Scan using likes_subject_idx on likes  (actual ... rows=3282)
+        Index Cond: ((subject_uri)::text = ANY ('{...30 uris...}'))
+  ->  Hash  (actual time=516.617..516.618 rows=300000)  Batches: 2  Memory Usage: 24164kB
+        ->  Seq Scan on activities  (actual time=0.032..395.321 rows=300000)
+```
+
+**Fix (H2-portable predicate):** also constrain the subject side, `subject.uri inList uris`, wherever the like or comment side is
+constrained. It is redundant, because the join condition already makes the two equal, so the semantics can't change. Measured with
+the same statement: 472 ms down to 51 ms. Every activity list hydrates this way (`likeCounts`, `viewerLikes`, `commentCounts`), so the
+gain applies to the timeline, profiles, club feeds and author pages. Expected: about −150 ms on `getAuthorActivities` for a popular
+athlete, and it grows linearly with the activity count.
+
+*Verification:* `PostInteractionsTest`, `CommentLikesTest`, `CommentThreadsTest`, `ActivityVisibilityTest` (counts per viewer), unchanged.
+
+### 5. The club feed checks privacy on every member activity before sorting (0.7 s, linear in the club's size)
+
+The club feed is ordered by `started_at DESC, uri DESC`. `activities` has only `(author_did, started_at)`, no global `started_at`
+index, so Postgres fetches all 52,020 activities of the club's 2,474 members, runs the full privacy chain on each (73,670 privacy
+subplan calls), then keeps the top 30:
+
+```
+-- getClubFeed / member, 643 ms median (JIT off)
+Limit -> Sort  (top-N heapsort)  Sort Key: activities.started_at DESC, activities.uri DESC
+  ->  Nested Loop Anti Join  (cost=1.40..8274091.83 rows=871) (actual time=45.912..1429.587 rows=52020 loops=1)
+        ->  Seq Scan on club_members (rows=2474)
+        ->  Memoize -> Index Scan using activities_author_batch_idx on activities (rows=21 loops=2474)
+```
+
+**Fix (H2-portable index, `db/migration`):** `CREATE INDEX activities_started_idx ON activities (started_at, uri)`. Postgres can then
+walk it backward and stop after 30 rows that pass. Measured by creating it briefly on the loadtest database (then dropping it): 887 ms
+down to 34 ms. The cost is one more index on the hottest write table. A separate step, not measured here: club feeds and the timeline
+could share fix 2A's per-request sets.
+
+*Verification:* `ClubViewsTest` (club feed order, prefs, hidden activities, blocks) unchanged; `MigrationVersionsTest` for the new
+migration.
+
+### 6. `getActivitySegments` ranks each effort with its own full-board counts (N+1 per effort, 0.4 s for 5 efforts)
+
+`topRank` runs `ahead(...)`, a `COUNT(*)` over the whole board, plus an id check for **each** effort on the activity. On top of that
+come `effortViews`' per-pair `MIN` queries (problem 3). An activity with 5 efforts runs 23 to 24 statements, and the time grows with
+both the effort count and each segment's board size. **Fix:** with problem 3's single-pass board this becomes one windowed query per
+segment, or batch all of the activity's segments into one `GROUP BY segment_uri, author_did` best table and rank in one pass. This is
+H2-portable. *Verification:* `SegmentEffortsTest`, `SegmentLeaderboardsTest`.
+
+### 7. Smaller things
+
+- **Timeline reposts** (`api/Reposts.kt`) read every repost of every followed author, check each one's privacy, then sort. There's no
+  index walk on `reposts.sort_at` across authors. With 2,000 reposts in all it takes 90 ms (average viewer) to 345 ms (heavy), and it
+  grows linearly with repost volume. It's the next timeline cost after JIT. A `(sort_at)` index walk, like the activities query's
+  `activities_sort_idx` plan, is the likely fix.
+- **`getProfile`** spends about 37 ms on one statement for a popular athlete; it's fine at this scale.
+- **N+1 check.** The timeline's 23 to 39 statements are batched per page (`hydrate`, `postViews` use `inList`), with no N+1. The only
+  N+1s found are `effortViews`' bests (problems 3 and 6) and `topRank`'s per-effort counts (problem 6).
+- **Fast paths that hold up.** `checkAccess` takes 2 to 5 ms; follower and follow lists of 5,000 and 2,000 take 8 to 21 ms;
+  `getLikes`, 8 to 9 ms; `searchActors`, 15 to 19 ms; `searchSegments`, 26 to 47 ms; `getActivity`, 14 to 26 ms; the comment thread page,
+  50 to 72 ms; club stats and the club leaderboard, 48 to 77 ms.
+- **Write path, an aside.** Indexing took about 15 ms per segment with 8 lanes (about 74 ms one at a time) and about 18 ms per post. That
+  is the indexer's normal path, not measured further.
+
+## Tools
+
+The `EXPLAIN` statements and plans are in the harness output, under `server/appview/build/loadtest/` by default. The rewrite
+experiments under problem 2 used a small script that turns viewer-constant follow and block `EXISTS` in a captured statement into
+uncorrelated `IN`, then runs both versions with `EXPLAIN (ANALYZE)` and compares their result rows. It isn't committed, because it
+rewrites SQL text; the real change belongs in `TierAccess.kt`.
