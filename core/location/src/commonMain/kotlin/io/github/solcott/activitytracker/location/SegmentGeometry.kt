@@ -115,35 +115,16 @@ object SegmentGeometry {
         corridor: Double = CORRIDOR_M,
     ): List<SegmentPass> {
         if (piece.size < 2 || ref.size < 2) return emptyList()
-        val start = ref.first()
         val passes = mutableListOf<SegmentPass>()
-        var i = 0
-        while (i < piece.size) {
-            if (distanceMeters(piece[i].point, start) > startRadius) {
-                i++
-                continue
-            }
-            // The closest sample of this run within the start circle.
-            var runEnd = i
-            var closest = i
-            while (runEnd + 1 < piece.size && distanceMeters(piece[runEnd + 1].point, start) <= startRadius) {
-                runEnd++
-                if (distanceMeters(piece[runEnd].point, start) < distanceMeters(piece[closest].point, start)) closest = runEnd
-            }
-            val followed = follow(piece, closest, ref, endRadius, corridor)
-            if (followed !is Followed) {
-                i = runEnd + 1
-            } else {
-                val end = followed.end
+        forEachStartRun(piece, ref, startRadius, endRadius, corridor) { run, followed ->
+            if (followed is Followed) {
                 passes +=
                     SegmentPass(
-                        startTime(piece, i, minOf(runEnd, followed.leftStart - 1), closest, ref),
-                        endTime(piece, followed.arrived, end, ref, endRadius),
+                        startTime(piece, run.first, minOf(run.last, followed.leftStart - 1), run.closest, ref),
+                        endTime(piece, followed.arrived, followed.end, ref, endRadius),
                     )
-                // A loop's end is its next lap's start.
-                i = end
-                if (end == closest) i++
             }
+            true
         }
         return passes
     }
@@ -161,10 +142,39 @@ object SegmentGeometry {
         corridor: Double = CORRIDOR_M,
     ): OpenPass? {
         if (piece.size < 2 || ref.size < 2) return null
-        val start = ref.first()
         var found: OpenPass? = null
+        forEachStartRun(piece, ref, startRadius, endRadius, corridor) { run, followed ->
+            if (followed is Open && followed.leftStart != Int.MAX_VALUE) {
+                val along = minOf(followed.reached * REFERENCE_SPACING_M, lengthMeters(ref))
+                found = OpenPass(startTime(piece, run.first, minOf(run.last, followed.leftStart - 1), run.closest, ref), along)
+                false
+            } else {
+                true
+            }
+        }
+        return found
+    }
+
+    /** A run of samples within the start circle: its [first] and [last], and the one [closest] to the start. */
+    private data class StartRun(val first: Int, val last: Int, val closest: Int)
+
+    /**
+     * Each run of [piece]'s samples within [startRadius] of [ref]'s start, in order, with how a pass from its sample closest to the start
+     * followed the line ([follow]), until [visit] returns false: what [passes] and [openPass] both scan. After a pass that finished the
+     * scan goes on from its finish, since a loop's end is its next lap's start; after any other, from past the run.
+     */
+    @Suppress("LongParameterList") // The track, the line and the pass's tolerances.
+    private inline fun forEachStartRun(
+        piece: List<TimedPoint>,
+        ref: List<GeoPoint>,
+        startRadius: Double,
+        endRadius: Double,
+        corridor: Double,
+        visit: (StartRun, Follow) -> Boolean,
+    ) {
+        val start = ref.first()
         var i = 0
-        while (i < piece.size && found == null) {
+        while (i < piece.size) {
             if (distanceMeters(piece[i].point, start) > startRadius) {
                 i++
                 continue
@@ -175,22 +185,10 @@ object SegmentGeometry {
                 runEnd++
                 if (distanceMeters(piece[runEnd].point, start) < distanceMeters(piece[closest].point, start)) closest = runEnd
             }
-            when (val followed = follow(piece, closest, ref, endRadius, corridor)) {
-                is Followed -> {
-                    i = followed.end
-                    if (followed.end == closest) i++
-                }
-                is Open ->
-                    if (followed.leftStart != Int.MAX_VALUE) {
-                        val along = minOf(followed.reached * REFERENCE_SPACING_M, lengthMeters(ref))
-                        found = OpenPass(startTime(piece, i, minOf(runEnd, followed.leftStart - 1), closest, ref), along)
-                    } else {
-                        i = runEnd + 1
-                    }
-                Failed -> i = runEnd + 1
-            }
+            val followed = follow(piece, closest, ref, endRadius, corridor)
+            if (!visit(StartRun(i, runEnd, closest), followed)) return
+            i = if (followed is Followed) followed.end + (if (followed.end == closest) 1 else 0) else runEnd + 1
         }
-        return found
     }
 
     /**
