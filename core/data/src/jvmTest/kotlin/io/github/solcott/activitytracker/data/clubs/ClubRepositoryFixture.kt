@@ -86,6 +86,12 @@ open class ClubRepositoryFixture {
     protected var joinRequestsForbidden = false
     protected var notifyIndexes = true
 
+    /** Whether the club's stored profile shows its members to non-members. */
+    protected var profileMembersShown = false
+
+    private val membersShownField
+        get() = if (profileMembersShown) ""","membersShown":true""" else ""
+
     /** The athlete's inbox's `listWriters` answer; null while the inbox doesn't exist. */
     protected var inboxWriters: String? = null
 
@@ -200,7 +206,7 @@ open class ClubRepositoryFixture {
                 json(
                     """{"uri":"x","cid":"bafy","value":{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],""" +
                         """"createdAt":"2026-12-01T10:00:00Z","cover":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreicover"},""" +
-                        """"mimeType":"image/jpeg","size":3}}}""",
+                        """"mimeType":"image/jpeg","size":3}$membersShownField}}""",
                 )
             method == "com.atproto.space.getRecord" ->
                 json(
@@ -313,7 +319,6 @@ open class ClubRepositoryFixture {
             about = AboutRecord("Lone Peak Riders", description = "Dawn rides"),
             joinPolicy = JoinPolicy.INVITE,
             metaPublic = true,
-            membersPublic = false,
             profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), Instant.parse("2026-12-01T10:00:00Z")),
         )
 

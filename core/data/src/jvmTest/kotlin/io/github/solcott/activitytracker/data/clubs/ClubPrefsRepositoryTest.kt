@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.clubs
 
 import io.github.solcott.activitytracker.data.FakeAthletePds
+import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -119,5 +120,38 @@ class ClubPrefsRepositoryTest {
         assertEquals(ClubFeedChoices.DEFAULT, repo.load())
         assertTrue(runCatching { repo.setShownIn(lonePeak, false) }.isFailure)
         assertNull(stored())
+    }
+
+    @Test
+    fun beingListedIsSavedBesideTheOtherChoices() = runTest {
+        val repo = prefs()
+        repo.setShownIn(nordic, false)
+        assertFalse(prefs().load().shownToNonMembers(lonePeak), "nobody is listed without choosing to be")
+
+        repo.setListedIn(lonePeak, true)
+        assertEquals(listOf(lonePeak), stored()?.listedClubs)
+        assertEquals(listOf(nordic), stored()?.hiddenClubs, "the feed choice stays")
+        assertNull(pds.stored[pds.repo]?.get(key), "never in the public repo")
+        assertTrue(prefs().load().shownToNonMembers(lonePeak), "another session reads it")
+
+        prefs().setStatsHidden(true)
+        repo.setListedIn(lonePeak, false)
+        assertNull(stored()?.listedClubs, "off leaves no list")
+        assertEquals(true, stored()?.statsHidden, "another device's choice kept")
+    }
+
+    @Test
+    fun theListingQuestionIsAskedOncePerAccountAndClub() = runTest {
+        val db = inMemoryDatabase()
+        val asks = ClubListingAsks(db)
+        val athlete = Did("did:plc:alice")
+        assertFalse(asks.asked(athlete, lonePeak))
+
+        asks.markAsked(athlete, lonePeak)
+        assertTrue(ClubListingAsks(db).asked(athlete, lonePeak), "kept on the device")
+        assertFalse(asks.asked(athlete, nordic))
+        assertFalse(asks.asked(Did("did:plc:bob"), lonePeak), "per account")
+        assertNull(stored(), "Not now writes no record")
+        db.close()
     }
 }

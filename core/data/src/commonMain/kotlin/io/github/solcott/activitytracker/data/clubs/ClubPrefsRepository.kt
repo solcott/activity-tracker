@@ -22,18 +22,23 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Whether the athlete's activities show in club feeds (clubs/club-feed): [hideByDefault] starts each new activity kept off them, and
  * [hiddenClubs]' feeds show none of their activities. And whether they're in club stats (clubs/club-stats): [statsHidden] leaves every
- * club's totals and boards, and [statsHiddenClubs] those clubs'.
+ * club's totals and boards, and [statsHiddenClubs] those clubs'. And which clubs that show their members list them to non-members
+ * ([listedClubs]; clubs/club-membership), none by default.
  */
 data class ClubFeedChoices(
     val hideByDefault: Boolean = false,
     val hiddenClubs: Set<Did> = emptySet(),
     val statsHidden: Boolean = false,
     val statsHiddenClubs: Set<Did> = emptySet(),
+    val listedClubs: Set<Did> = emptySet(),
 ) {
     fun shownIn(club: Did): Boolean = club !in hiddenClubs
 
     /** Whether [club]'s stats list the athlete: neither left for every club nor for it. */
     fun listedInStats(club: Did): Boolean = !statsHidden && club !in statsHiddenClubs
+
+    /** Whether [club], if it shows its members, lists the athlete to non-members. */
+    fun shownToNonMembers(club: Did): Boolean = club in listedClubs
 
     companion object {
         /** No record: every club's feed shows their activities. */
@@ -102,6 +107,14 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
         it.copy(statsHiddenClubs = if (hidden) it.statsHiddenClubs + club else it.statsHiddenClubs - club)
     }
 
+    /**
+     * Saves whether [club] lists the athlete to its non-members (when it shows its members). Throws if it can't be saved, keeping the
+     * earlier choice.
+     */
+    suspend fun setListedIn(club: Did, listed: Boolean): ClubFeedChoices = save {
+        it.copy(listedClubs = if (listed) it.listedClubs + club else it.listedClubs - club)
+    }
+
     private suspend fun save(change: (ClubFeedChoices) -> ClubFeedChoices): ClubFeedChoices = mutex.withLock {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_CLUB_PREFS)
         // Read first, so a choice another device saved since isn't dropped.
@@ -117,10 +130,14 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
         ) {
             "At most ${ClubPrefsRecord.MAX_HIDDEN_CLUBS} clubs' stats can be left"
         }
+        require(changed.listedClubs.size <= ClubPrefsRecord.MAX_HIDDEN_CLUBS || changed.listedClubs.size <= before.listedClubs.size) {
+            "At most ${ClubPrefsRecord.MAX_HIDDEN_CLUBS} clubs can list you"
+        }
         val choices =
             changed.copy(
                 hiddenClubs = changed.hiddenClubs.sortedBy { it.value }.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).toSet(),
                 statsHiddenClubs = changed.statsHiddenClubs.sortedBy { it.value }.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).toSet(),
+                listedClubs = changed.listedClubs.sortedBy { it.value }.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).toSet(),
             )
         val record =
             ClubPrefsRecord(
@@ -129,6 +146,7 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
                 hiddenClubs = choices.hiddenClubs.toList().ifEmpty { null },
                 statsHidden = choices.statsHidden.takeIf { it },
                 statsHiddenClubs = choices.statsHiddenClubs.toList().ifEmpty { null },
+                listedClubs = choices.listedClubs.toList().ifEmpty { null },
             )
         clients.writeSelfRecord(Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY, ClubPrefsRecord.serializer(), record)
         current.value = choices
@@ -151,6 +169,7 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
                         hiddenClubs = it.hiddenClubs.orEmpty().toSet(),
                         statsHidden = it.statsHidden == true,
                         statsHiddenClubs = it.statsHiddenClubs.orEmpty().toSet(),
+                        listedClubs = it.listedClubs.orEmpty().toSet(),
                     )
                 } ?: ClubFeedChoices.DEFAULT
             }

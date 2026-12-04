@@ -100,8 +100,7 @@ data class ClubDraft(
     val joinPolicy: String,
     /** Whether the club's meta is public (Public or Unlisted); [ClubProfileRecord.unlisted] tells the two apart. */
     val metaPublic: Boolean,
-    /** Whether the club shows its members to anyone. */
-    val membersPublic: Boolean,
+    /** Written as the club at creation; its [ClubProfileRecord.membersShown] is the owner's "Show members to anyone". */
     val profile: ClubProfileRecord,
     /** The club's picture as a JPEG, uploaded as the club; null for none. */
     val avatar: ByteArray? = null,
@@ -123,6 +122,12 @@ class ClubDiscussionScopeMissingException(val club: Did) : Exception("Sign in as
 
 /** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */
 class ClubHostClosedException : Exception("The club host creates clubs only for people it has admitted")
+
+/**
+ * The club host refused a change to the members space's policy (`MembersSpaceFixed`): on Atmosphere Groups `member` always reads and writes
+ * there and nobody else reads it, so a club's members list is never shown to anyone outside it.
+ */
+class ClubMembersPrivateException(cause: Throwable) : Exception("The club host keeps the members list to members", cause)
 
 /**
  * The athlete's club writes (clubs/club-hosting, clubs/club-membership, clubs/club-invites), never through the AppView:
@@ -372,14 +377,15 @@ class ClubRepository(
         val club = pendingCreate(draft.handle) ?: provision(hostUrl, draft)
         writeRoles(club)
         createClubSpace(club, draft)
-        createDiscussionSpace(club, publicRead = draft.membersPublic)
+        createDiscussionSpace(club)
         // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
         val avatar = draft.avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
         if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
         val cover = draft.cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
-        val profile = draft.profile.copy(cover = cover ?: draft.profile.cover)
+        // A Private club never shows its members to non-members.
+        val profile =
+            draft.profile.copy(cover = cover ?: draft.profile.cover, membersShown = draft.profile.membersShown?.takeIf { draft.metaPublic })
         putAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, SELF, ClubProfileRecord.serializer(), profile)
-        if (draft.membersPublic) setMembersPublic(club, true)
         admitAppView(club)
         if (draft.joinPolicy != JoinPolicy.APPROVAL) setConfig(club, ConfigRecord(draft.joinPolicy))
         confirm(club)
@@ -622,8 +628,8 @@ class ClubRepository(
 
     /**
      * Takes [visibility] (a [ClubVisibility] value; design D7): Public and Unlisted have `meta` and the club space read by anyone, Private
-     * by the club's roles only, with its members space closed to outsiders too, and the profile's `unlisted` tells Public from Unlisted.
-     * Each space keeps its other grants.
+     * by the club's roles only, and the profile's `unlisted` tells Public from Unlisted. Each space keeps its other grants. The members
+     * space is never touched: the host keeps it to members whatever the club's visibility (`MembersSpaceFixed`).
      */
     suspend fun saveVisibility(club: Did, visibility: String) {
         val public = visibility != ClubVisibility.PRIVATE
@@ -633,22 +639,35 @@ class ClubRepository(
         require(profile != null || visibility != ClubVisibility.UNLISTED) { "$club has no profile to mark Unlisted" }
         setPublicRead(club, spaceOf(club, Nsid.ATGRP_META), public)
         setPublicRead(club, spaceOf(club, Nsid.SPACE_CLUB), public)
-        // A Private club shows no one outside it who its members are: its members space closes too (Show members to anyone goes off).
-        if (!public) setMembersPublic(club, false)
-        if (profile != null) setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }))
+        // Going Private also turns off showing members, so a club made public again doesn't reopen its list unasked.
+        val shown = profile?.membersShown?.takeIf { public }
+        if (profile != null)
+            setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }, membersShown = shown))
+        notifyAppView(club)
+    }
+
+    /**
+     * Turns the club's "Show members to anyone" on or off (clubs/club-membership): the profile's `membersShown`, by which the AppView lists
+     * to signed-in non-members the members who chose to be listed. The members space itself stays members-only. Needs a profile.
+     */
+    suspend fun saveMembersShown(club: Did, shown: Boolean) {
+        val profile =
+            checkNotNull(getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())) {
+                "$club has no profile to show members on"
+            }
+        setProfile(club, profile.copy(membersShown = shown.takeIf { it }))
         notifyAppView(club)
     }
 
     /**
      * Turns discussions on for [club], created before them (clubs/club-discussions "Admins turn discussions on for an existing club"):
-     * makes its discussion space, read by anyone exactly when its members space is, and has the club tell the AppView, which starts syncing
+     * makes its discussion space, read only by its roles, and has the club tell the AppView, which starts syncing
      * it at once. A club session granted before discussions is refused first ([ClubDiscussionScopeMissingException]), creating nothing: the
      * admin signs in as the club again. Running it again on a club that has the space changes nothing.
      */
     suspend fun turnOnDiscussions(club: Did) {
         requireDiscussionScope(club)
-        val membersPublic = publicRead(club, spaceOf(club, Nsid.ATGRP_MEMBERS)) ?: false
-        createDiscussionSpace(club, membersPublic)
+        createDiscussionSpace(club)
         notifyAsClub(club)
     }
 
@@ -660,29 +679,20 @@ class ClubRepository(
         sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_DISCUSSION) } ?: false
 
     /**
-     * Rewrites [club]'s discussion space's public reading when it differs from its members space's (clubs/club-discussions "The discussion
-     * space follows who can see members"), for Club settings to run as it opens: a save that failed halfway, or a change made elsewhere, is
-     * put right. Nothing happens for a club without discussions, or when the athlete doesn't act as the club. Returns whether it rewrote
-     * it.
+     * Closes [club]'s discussion space to anyone outside its roles when it's still open (clubs/club-discussions), for Club settings to run
+     * as it opens: a club whose discussions once followed a members space read by anyone is put right. Nothing happens for a club without
+     * discussions, or when the athlete doesn't act as the club. Returns whether it rewrote it.
      */
     suspend fun reconcileDiscussionVisibility(club: Did): Boolean {
         if (!sessions.has(club)) return false
-        val discussion = publicRead(club, clubDiscussionSpace(club))
-        val members = publicRead(club, spaceOf(club, Nsid.ATGRP_MEMBERS))
-        val differs = discussion != null && members != null && discussion != members
-        if (differs) setPublicRead(club, clubDiscussionSpace(club), members == true)
-        return differs
+        val open = publicRead(club, clubDiscussionSpace(club)) == true
+        if (open) setPublicRead(club, clubDiscussionSpace(club), false)
+        return open
     }
 
     /** Takes [policy] (open, approval or invite) as the club's join policy. */
     suspend fun saveJoinPolicy(club: Did, policy: String) {
         setConfig(club, ConfigRecord(policy))
-        notifyAppView(club)
-    }
-
-    /** Shows the members to anyone, or to members only. */
-    suspend fun saveMembersPublic(club: Did, public: Boolean) {
-        setMembersPublic(club, public)
         notifyAppView(club)
     }
 
@@ -824,31 +834,14 @@ class ClubRepository(
     }
 
     /**
-     * Shows the members space to anyone or to its roles only, keeping every grant the host or an owner gave it, and the discussion space
-     * with it when the club has one (clubs/club-discussions). When the discussion space's change fails, the members space is put back as it
-     * was and the failure thrown, so the save fails whole and the old choice stays.
-     */
-    private suspend fun setMembersPublic(club: Did, public: Boolean) {
-        val members = spaceOf(club, Nsid.ATGRP_MEMBERS)
-        val was = publicRead(club, members) ?: false
-        setPublicRead(club, members, public)
-        try {
-            if (publicRead(club, clubDiscussionSpace(club)) != null) setPublicRead(club, clubDiscussionSpace(club), public)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            if (e is CancellationException) throw e
-            runSuspendCatching { setPublicRead(club, members, was) }.onFailure { e.addSuppressed(it) }
-            throw e
-        }
-    }
-
-    /**
      * The club's discussion space (clubs/club-discussions): members and moderators read it and write their threads, comments and likes in
-     * their own copies; owners and admins too, and write the club's pins as the club; the AppView only reads. Read by anyone when
-     * [publicRead], as the members space is. Refused first for a club session granted before discussions; one that exists already is kept.
+     * their own copies; owners and admins too, and write the club's pins as the club; the AppView only reads. Never read by anyone else, as
+     * the members space isn't (the host's `MembersSpaceFixed`). Refused first for a club session granted before discussions; one that
+     * exists already is kept.
      */
-    private suspend fun createDiscussionSpace(club: Did, publicRead: Boolean) {
+    private suspend fun createDiscussionSpace(club: Did) {
         requireDiscussionScope(club)
-        asClub(club) { it.createSpace(Nsid.SPACE_CLUB_DISCUSSION, SELF, discussionSpacePolicy(publicRead)) }
+        asClub(club) { it.createSpace(Nsid.SPACE_CLUB_DISCUSSION, SELF, discussionSpacePolicy(publicRead = false)) }
     }
 
     /** Refuses, before anything is written, a session as [club] that can't create its discussion space ([canTurnOnDiscussions]). */
@@ -901,8 +894,17 @@ class ClubRepository(
     /** Whether anyone may read [club]'s [space], as the host holds its policy; null when there's no such space. */
     private suspend fun publicRead(club: Did, space: SpaceUri): Boolean? = asClub(club) { it.publicRead(space) }
 
-    /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
-    private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) = asClub(club) { it.setPublicRead(space, public) }
+    /**
+     * Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. The host refuses this for the members
+     * space ([ClubMembersPrivateException]).
+     */
+    private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) {
+        try {
+            asClub(club) { it.setPublicRead(space, public) }
+        } catch (e: XrpcException) {
+            throw if (e.error == MEMBERS_SPACE_FIXED) ClubMembersPrivateException(e) else e
+        }
+    }
 
     private suspend fun deleteAsClub(club: Did, space: SpaceUri, collection: String, rkey: String) {
         asClub(club) { it.deleteRecord(space, collection, rkey) }
@@ -932,6 +934,9 @@ class ClubRepository(
 
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
         const val NOT_ALLOWED = "NotAllowed"
+
+        /** The host's refusal of a members-space policy that opens it to anyone or takes `member`'s reads or writes. */
+        const val MEMBERS_SPACE_FIXED = "MembersSpaceFixed"
         const val NOT_FOUND = 404
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
         const val PROVISION_DESCRIPTION_CHARS = 3000
