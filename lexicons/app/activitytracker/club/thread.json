@@ -1,0 +1,60 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.thread",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A thread in a club's discussions (clubs/club-discussions), written by a member into their own copy of the club's app.activitytracker.space.clubDiscussion space, never their repo. Its URI is repo-style (at://<author>/app.activitytracker.club.thread/<rkey>), which feed.comment, feed.like and club.pin name. The AppView ignores one in a repo or any other space, one with an empty or overlong title or an overlong text, one from an author who has never been a member of the club, and the 11th and later from one author in one club in a UTC day.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["title", "createdAt"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 1200, "maxGraphemes": 120, "description": "Not blank." },
+          "text": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000 },
+          "facets": {
+            "type": "array",
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+            "description": "Links and tags in text, by UTF-8 byte range."
+          },
+          "images": {
+            "type": "array",
+            "maxLength": 4,
+            "items": { "type": "ref", "ref": "app.activitytracker.feed.activity#image" },
+            "description": "Photos with alt text, re-encoded by the client without their metadata, location included. Blobs in the author's copy of the space."
+          },
+          "embed": {
+            "type": "union",
+            "refs": ["#activity", "#segment", "#diveSite"],
+            "description": "What the thread shares, at most one. An open union: later clients may add other kinds, which the AppView ignores until it knows them."
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "description": "Shares an activity, shown only to viewers who may see it.",
+      "required": ["subject"],
+      "properties": {
+        "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.activity." }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "description": "Shares a segment (a trail), shown only to viewers who may see it.",
+      "required": ["subject"],
+      "properties": {
+        "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.segment." }
+      }
+    },
+    "diveSite": {
+      "type": "object",
+      "description": "Shares a dive site, shown only to viewers who may see it.",
+      "required": ["subject"],
+      "properties": {
+        "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.diveSite." }
+      }
+    }
+  }
+}

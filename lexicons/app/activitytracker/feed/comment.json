@@ -4,13 +4,13 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A comment on an activity or a post (app.activitytracker.feed.post), told apart by the subject's collection, or a reply to one of its comments.",
+      "description": "A comment on an activity, a post (app.activitytracker.feed.post) or a club discussion thread (app.activitytracker.club.thread), told apart by the subject's collection, or a reply to one of its comments. A comment on a thread is stored in the commenter's copy of the club's app.activitytracker.space.clubDiscussion space, carries no audience, and is shown to whoever may read the club's discussions (clubs/club-discussions).",
       "key": "tid",
       "record": {
         "type": "object",
         "required": ["subject", "text", "createdAt"],
         "properties": {
-          "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef" },
+          "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.activity, app.activitytracker.feed.post or app.activitytracker.club.thread commented on." },
           "text": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
           "createdAt": { "type": "string", "format": "datetime" },
           "audience": {
@@ -18,7 +18,7 @@
             "knownValues": ["public", "followers", "mutuals", "self"],
             "description": "Who the comment was written for (app.activitytracker.actor.defs#visibility). For a top-level comment, the visibility of the activity or post as the commenter's view showed it; for a reply, the narrower of that and the audience of the comment it answers. Absent means public. A comment written for public is stored in the commenter's repo, and any other in their app.activitytracker.space.athlete interactions space. The comment is shown only to viewers its audience admits, even if the activity or post is later made wider."
           },
-          "reply": { "type": "ref", "ref": "#replyRef", "description": "Present on a reply. subject still names the activity or post." }
+          "reply": { "type": "ref", "ref": "#replyRef", "description": "Present on a reply. subject still names the activity, post or thread." }
         }
       }
     },

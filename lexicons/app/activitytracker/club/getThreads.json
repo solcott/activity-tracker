@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getThreads",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A club's discussion threads (clubs/club-discussions): pinned ones first, newest pin first, then the rest by last activity, newest first, each with only the start of its text. Leaves out threads by athletes the viewer is in a block with or mutes. Served to a viewer who may read the club's feed (clubs/club-feed), while the AppView fully reads the club; NotAllowed to anyone else. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "club": { "type": "string", "format": "did" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        },
+        "required": ["club"]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["threads"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "threads": {
+              "type": "array",
+              "items": { "type": "ref", "ref": "app.activitytracker.club.defs#threadView" }
+            }
+          }
+        }
+      },
+      "errors": [{ "name": "ClubNotFound" }, { "name": "NotAllowed" }]
+    }
+  }
+}

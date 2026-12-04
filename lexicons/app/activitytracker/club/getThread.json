@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getThread",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "One club discussion thread with its full text (clubs/club-discussions), to a viewer who may read its club's feed (clubs/club-feed), while the AppView fully reads the club, with no block either way and not by an athlete the viewer mutes. Anything else, a thread that isn't indexed included, is NotFound. Its comments are listed by app.activitytracker.feed.getComments naming the thread. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["uri"],
+        "properties": {
+          "uri": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.club.thread." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["thread"],
+          "properties": {
+            "thread": { "type": "ref", "ref": "app.activitytracker.club.defs#threadView" }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound" }]
+    }
+  }
+}
