@@ -26,9 +26,10 @@ import org.slf4j.LoggerFactory
  * Checks stored handles again once they're due (identity/handle-verification, identity/outbound-requests): actors whose
  * `handle_check_due_at` is null or past, oldest first, one at a time through [Indexer.recheckHandle], which sets the next due time, [pace]
  * apart so a burst of `#identity` events reaches the PLC directory and the handle lookups as a trickle. A round works until nothing is due,
- * then waits [POLL_INTERVAL] or until an `#identity` event wakes it. Accounts an `#identity` event named go ahead of the rest of what's
- * due, so a changed handle shows within a batch however long the backlog is. While [plcPausedUntil] says the directory asked to slow down
- * (a 429), it waits that out before the next check.
+ * then waits [POLL_INTERVAL] or until an `#identity` event or a new account wakes it. Accounts an `#identity` event named, and accounts the
+ * indexer has just seen first (whose rows it writes as `handle.invalid`, due now, with no lookup), go ahead of the rest of what's due, so a
+ * changed or new handle shows within a batch however long the backlog is. While [plcPausedUntil] says the directory asked to slow down (a
+ * 429), it waits that out before the next check.
  */
 class HandleSweep(
     private val db: Database,
@@ -40,14 +41,21 @@ class HandleSweep(
     private val log = LoggerFactory.getLogger(HandleSweep::class.java)
     private val wakeups = Channel<Unit>(Channel.CONFLATED)
 
-    /** DIDs `#identity` events named since they were last checked, bounded: past [MAX_CHANGED] they wait their turn among the due. */
+    /**
+     * DIDs `#identity` events named, and new accounts, since they were last checked, bounded: past [MAX_CHANGED] they wait their turn among
+     * the due.
+     */
     private val changed = ConcurrentHashMap.newKeySet<String>()
 
     init {
-        indexer.identityChanges.onChange { did ->
-            if (changed.size < MAX_CHANGED) changed += did.value
-            wakeups.trySend(Unit)
-        }
+        indexer.identityChanges.onChange(::checkNext)
+        indexer.identityChanges.onHandleDue(::checkNext)
+    }
+
+    /** Puts [did] ahead of the rest of what's due (while [changed] has room) and wakes the sweep. */
+    private fun checkNext(did: Did) {
+        if (changed.size < MAX_CHANGED) changed += did.value
+        wakeups.trySend(Unit)
     }
 
     /** Runs until cancelled, reporting each round to [worker]. */
