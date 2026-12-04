@@ -79,6 +79,11 @@ internal fun notRepostedLater(viewer: Did, followed: Query): Op<Boolean> = not(l
  * A page of [viewer]'s timeline reposts before [cursor], newest first, each the latest of its post there and later than the post itself
  * would be placed (a tie goes to the post), so a post comes at most once. Rows hold both the repost's and the post's columns; their key is
  * the repost's URI. [authors] says which posts the timeline holds as themselves.
+ *
+ * The reposts are walked newest first in growing batches by the viewer and those in [followed] alone, a cheap read, and the whole rule runs
+ * only on each batch's rows, until the page is full or the reposts run out. Run over every followed athlete's reposts at once, the rule's
+ * privacy and block checks cost a heavy follower 0.3 s or more for a 30-row page (docs/perf/appview-read-path.md, problem 7). The batches
+ * are consecutive in feed order and the rule is the same, so the page is the one a single statement would give.
  */
 internal fun JdbcTransaction.timelineRepostPage(
     viewer: Did,
@@ -86,18 +91,48 @@ internal fun JdbcTransaction.timelineRepostPage(
     authors: Op<Boolean>,
     limit: Int,
     cursor: String?,
-): List<ResultRow> =
-    admittedReposts()
-        .selectAll()
-        .where {
-            timelineReposts(viewer, followed) and
-                keysetBefore(Reposts.sortAt, Reposts.uri, cursor) and
-                not(laterTimelineRepost(viewer, followed, Reposts.sortAt, Reposts.uri)) and
-                not(authors and (Posts.sortAt greaterEq Reposts.sortAt))
+): List<ResultRow> {
+    val order = arrayOf(Reposts.sortAt to SortOrder.DESC, Reposts.uri to SortOrder.DESC)
+    val page = mutableListOf<ResultRow>()
+    var from = cursor
+    var size = limit * FIRST_BATCH_PAGES
+    do {
+        val batch =
+            Reposts.select(Reposts.uri, Reposts.sortAt)
+                .where { ownOrFollowed(Reposts.authorDid, viewer.value, followed) and keysetBefore(Reposts.sortAt, Reposts.uri, from) }
+                .orderBy(*order)
+                .limit(size)
+                .toList()
+        if (batch.isNotEmpty()) {
+            page +=
+                admittedReposts()
+                    .selectAll()
+                    .where {
+                        (Reposts.uri inList batch.map { it[Reposts.uri] }) and
+                            timelineReposts(viewer, followed) and
+                            not(laterTimelineRepost(viewer, followed, Reposts.sortAt, Reposts.uri)) and
+                            not(authors and (Posts.sortAt greaterEq Reposts.sortAt))
+                    }
+                    .orderBy(*order)
+                    .limit(limit - page.size)
+                    .toList()
+            from = batch.last().let { cursorOf(it[Reposts.sortAt], it[Reposts.uri]) }
         }
-        .orderBy(Reposts.sortAt to SortOrder.DESC, Reposts.uri to SortOrder.DESC)
-        .limit(limit)
-        .toList()
+        // A short batch was the last of the reposts.
+        val more = batch.size == size
+        size = minOf(size * BATCH_GROWTH, MAX_BATCH)
+    } while (more && page.size < limit)
+    return page
+}
+
+/** The first batch of [timelineRepostPage], in pages: most of a followed athlete's reposts are usually shown. */
+private const val FIRST_BATCH_PAGES = 2
+
+/** How much each further batch of [timelineRepostPage] grows, so a sparse timeline still takes few round trips. */
+private const val BATCH_GROWTH = 4
+
+/** The largest batch of [timelineRepostPage]: its URIs are one statement's parameters. */
+private const val MAX_BATCH = 2_000
 
 /** Why each of the repost [rows] is in [viewer]'s timeline, by repost URI: its reposter, and how many others there reposted the post. */
 internal fun JdbcTransaction.repostReasons(
