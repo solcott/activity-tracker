@@ -15,6 +15,7 @@ struct iOSApp: App {  // swiftlint:disable:this type_name
         // Before launch finishes, as BGTaskScheduler requires. Queued writes upload in the background (data/outbox), batch saves go on
         // and resume after the app is stopped (feed/batch-import), and data exports too (auth/data-export).
         IosApp.shared.registerBackgroundTasks(fitDecoder: SwiftFitDecoder())
+        IosApp.shared.enableBluetoothRestoration()
         host = IosApp.shared.host(fitDecoder: SwiftFitDecoder())
     }
 

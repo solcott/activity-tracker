@@ -1,16 +1,20 @@
 package io.github.solcott.activitytracker.android
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.deviceRegion
@@ -51,11 +55,28 @@ class RecordingService : Service() {
             this,
             NOTIFICATION_ID,
             notification(recorder.state.value),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+            foregroundTypes(),
         )
         if (following == null) following = scope.launch { follow() }
         // A killed recording is recovered on the next launch, never restarted from the background.
         return START_NOT_STICKY
+    }
+
+    /**
+     * Location, and the connected device too while a sensor is paired and Bluetooth may connect (record/sensors), so a strap stays
+     * connected with the screen off. Android refuses the connected-device type without that permission, so it's asked for only then.
+     */
+    private fun foregroundTypes(): Int {
+        val sensors = (application as ActivityTrackerApplication).graph.sensorSession
+        val paired = sensors.status.value.isNotEmpty()
+        val bluetooth =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        return if (paired && bluetooth) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        } else {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        }
     }
 
     override fun onDestroy() {

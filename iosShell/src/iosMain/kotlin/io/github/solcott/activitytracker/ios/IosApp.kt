@@ -122,6 +122,15 @@ object IosApp {
         IosDataExports.register(fitDecoder)
     }
 
+    /**
+     * Turns on CoreBluetooth state restoration before anything uses Bluetooth (record/sensors), so iOS relaunches the app for the
+     * recording's strap and keeps it paired; the recording itself is offered back, never resumed by itself. `iOSApp.swift` calls it from
+     * its initializer.
+     */
+    fun enableBluetoothRestoration() {
+        io.github.solcott.activitytracker.sensors.enableBluetoothRestoration()
+    }
+
     /** Asks iOS to run each background task later. `iOSApp.swift` calls it when the app goes to the background. */
     fun scheduleBackgroundTasks() {
         IosBackgroundUploads.schedule()

@@ -9,11 +9,16 @@
 	<!-- Record's camera (RecordView's CameraPicker); iOS ends an app that opens the camera without this. -->
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used to take photos for an activity while you record it.</string>
+	<!-- A Bluetooth heart rate strap (record/sensors), found and read while Record is open or recording. -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Bluetooth is used to connect your heart rate sensor and record your heart rate.</string>
 	<!-- Recording goes on with the screen locked; IosLocationTracker turns allowsBackgroundLocationUpdates on. -->
 	<!-- Queued writes upload in the background (IosBackgroundUploads, data/outbox). -->
+	<!-- The strap keeps reading with the screen locked, and iOS restores it after ending the app (KableSensorHub, record/sensors). -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>bluetooth-central</string>
 		<string>processing</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>

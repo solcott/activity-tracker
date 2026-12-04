@@ -25,6 +25,8 @@ kotlin {
 
             // The iOS graph and host, and the background tasks.
             implementation(projects.appGraph)
+            // Bluetooth state restoration, turned on at launch (record/sensors).
+            implementation(projects.coreSensors)
             // EditProfileLimits, the avatar's size and quality.
             implementation(projects.featureProfileApi)
         }

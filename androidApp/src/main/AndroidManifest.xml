@@ -11,6 +11,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- A batch import is saved in a foreground job (feed/batch-import), so Android doesn't freeze it once the athlete leaves. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- A Bluetooth heart rate strap (record/sensors): found and connected while Record is open or recording, never for location, and
+         kept connected with the screen off through the recording service's connectedDevice type. Android 11 and older ask the old way. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
     <!-- No backup or device transfer: the Room database caches other athletes' non-public activities and queues full tracks, and its
          OAuth state is sealed by a Keystore key that never leaves the device. Everything else lives in the athlete's PDS. -->
@@ -74,7 +85,7 @@
         <service
             android:name=".RecordingService"
             android:exported="false"
-            android:foregroundServiceType="location">
+            android:foregroundServiceType="location|connectedDevice">
             <intent-filter>
                 <!-- AndroidRecordingForeground.ACTION_START, sent in this package only. -->
                 <action android:name="io.github.solcott.activitytracker.recording.START" />
