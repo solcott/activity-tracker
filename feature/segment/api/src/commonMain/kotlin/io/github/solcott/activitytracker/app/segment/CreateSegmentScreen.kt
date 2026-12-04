@@ -60,15 +60,31 @@ data class CreateSegmentState(
     val publishing: Boolean = false,
     /** Why the last check or publish failed; never a loading failure, which is [content]'s. */
     val actionError: UiError? = null,
+    /** The one strip open (Stretch at first, and again when the stretch can't be a segment); null with all closed. */
+    val openStrip: CreateSegmentStrip? = CreateSegmentStrip.Stretch,
     val eventSink: (CreateSegmentEvent) -> Unit = {},
 ) : CircuitUiState {
     /** A stretch that can be a segment, a name, and nothing pending. */
     val canPublish: Boolean
         get() = selection is SelectionCheck.Ok && named && !publishing && !limitReached
 
+    /** Whether [strip] is the one open. */
+    fun isOpen(strip: CreateSegmentStrip): Boolean = openStrip == strip
+
+    /** Whether the form and its publish bar show: the activity has a route a segment can be made from. */
+    val showsForm: Boolean
+        get() = unavailable == null && route != null
+
     /** The route as a route map draws it, with [highlight] over it; null while loading. */
     val routeMap: RouteMap?
         get() = route?.let { RouteMap.of(it, routeGaps, highlight = highlight) }
+}
+
+/** The strips of the segment form, which open one at a time. */
+enum class CreateSegmentStrip {
+    Stretch,
+    Name,
+    Visibility,
 }
 
 /** Why a segment can't be created from an activity. */
@@ -112,4 +128,7 @@ sealed interface CreateSegmentEvent {
 
     /** Opens an existing segment the stretch duplicates. */
     data class OpenSegment(val uri: AtUri) : CreateSegmentEvent
+
+    /** Opens [strip], closing the one open, or closes it when it's the one open. */
+    data class ToggleStrip(val strip: CreateSegmentStrip) : CreateSegmentEvent
 }

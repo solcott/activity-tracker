@@ -49,6 +49,8 @@ data class DiveSiteState(
     val viewerDid: String = "",
     /** Labeled photos the viewer revealed on this screen. */
     val revealed: Revealed = Revealed(),
+    /** The one strip open under the leader cards (Conditions, Names or About); null with all closed, as on arrival. */
+    val openStrip: DiveSiteStrip? = null,
     val eventSink: (DiveSiteEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s site: the last loaded, or null before the first. */
@@ -74,6 +76,13 @@ data class DiveSiteState(
     /** The site's open name proposals, for a UI that can't read the lexicon view's list. */
     val proposals: ImmutableList<SegmentNameProposalView>
         get() = site?.nameProposals.orEmpty().toImmutableList()
+
+    /** Whether the Conditions strip opens: the site has conditions, else it reads "No conditions yet" and stays closed. */
+    val offersConditionsStrip: Boolean
+        get() = DiveSitePageTexts.offersConditions(conditions)
+
+    /** Whether [strip] is the one open. */
+    fun isOpen(strip: DiveSiteStrip): Boolean = openStrip == strip
 
     /** The site's adopted names, newest first. */
     val history: ImmutableList<SegmentNameAdoption>
@@ -103,4 +112,7 @@ sealed interface DiveSiteEvent {
 
     /** Opens the site's Regulars board; offered only for an active site. */
     data object OpenRegulars : DiveSiteEvent
+
+    /** Opens [strip], closing the one open, or closes it when it's the one open. */
+    data class ToggleStrip(val strip: DiveSiteStrip) : DiveSiteEvent
 }

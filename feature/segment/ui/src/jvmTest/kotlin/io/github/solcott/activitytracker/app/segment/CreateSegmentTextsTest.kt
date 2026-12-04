@@ -59,6 +59,29 @@ class CreateSegmentTextsTest {
     }
 
     @Test
+    fun theFiguresUnderTheMapGiveTheLengthAndStart() {
+        val units = UnitSystem.Metric
+        val figures = CreateSegmentTexts.figures(loaded, units)
+        assertEquals(listOf("segment_create_figure_length", "segment_create_figure_start").map(AppText::named), figures.map { it.label })
+        assertEquals(listOf(StatText.distance(960.0, units), StatText.distance(480.0, units)), figures.map { it.value })
+        val short = checkNotNull(CreateSegmentSamples.all[SampleKind.INVALID])
+        assertEquals(listOf(AppText.named("segment_create_figure_start")), CreateSegmentTexts.figures(short, units).map { it.label })
+    }
+
+    @Test
+    fun theBarSaysWhatPublishesOrWhyItCant() {
+        val units = UnitSystem.Metric
+        assertEquals(AppText.named("segment_create_bar_line"), CreateSegmentTexts.barLine(loaded, units))
+        val unnamed = checkNotNull(CreateSegmentSamples.variants["unnamed"])
+        assertEquals(AppText.named("segment_create_bar_unnamed"), CreateSegmentTexts.barLine(unnamed, units))
+        val short = checkNotNull(CreateSegmentSamples.all[SampleKind.INVALID])
+        assertEquals(CreateSegmentTexts.selection(short, units), CreateSegmentTexts.barLine(short, units))
+        assertEquals(CreateSegmentTexts.selection(short, units), CreateSegmentTexts.stretchSummary(short, units))
+        assertEquals(null, CreateSegmentTexts.stretchSummary(loaded, units))
+        assertEquals(AppText.dotted(AppText.named("segment_create_name"), ride), CreateSegmentTexts.nameTitle(loaded))
+    }
+
+    @Test
     fun everyNameTheFormChoosesHasItsString() {
         val states = CreateSegmentSamples.all.values + CreateSegmentSamples.variants.values
         val duplicate = checkNotNull(CreateSegmentSamples.variants["duplicate"]).duplicates.first()
@@ -72,7 +95,27 @@ class CreateSegmentTextsTest {
                 CreateSegmentTexts.range +
                 CreateSegmentTexts.startThumb +
                 CreateSegmentTexts.endThumb +
-                CreateSegmentTexts.along(480.0, UnitSystem.Metric)
+                CreateSegmentTexts.along(480.0, UnitSystem.Metric) +
+                states
+                    .filter { it.sport != null }
+                    .flatMap { state ->
+                        listOf(
+                            CreateSegmentTexts.nameTitle(state),
+                            CreateSegmentTexts.stretchValue(state, UnitSystem.Metric),
+                            CreateSegmentTexts.barLine(state, UnitSystem.Metric),
+                            CreateSegmentTexts.barLine(state.copy(limitReached = true), UnitSystem.Metric),
+                            CreateSegmentTexts.barLine(state.copy(named = false), UnitSystem.Metric),
+                        ) + CreateSegmentTexts.figures(state, UnitSystem.Metric).flatMap { listOf(it.value, it.label) }
+                    } +
+                listOf(
+                    CreateSegmentTexts.stretchTitle,
+                    CreateSegmentTexts.nameSummary(""),
+                    CreateSegmentTexts.visibilityTitle,
+                    CreateSegmentTexts.visibilitySummary,
+                    CreateSegmentTexts.barTitle,
+                    CreateSegmentTexts.publish(true),
+                    CreateSegmentTexts.publish(false),
+                )
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

@@ -51,15 +51,31 @@ data class CreateDiveSiteState(
     val publishing: Boolean = false,
     /** Why the last check or publish failed; never a loading failure, which is [content]'s. */
     val actionError: UiError? = null,
+    /** The one strip open (Radius at first); null with all closed. */
+    val openStrip: CreateDiveSiteStrip? = CreateDiveSiteStrip.Radius,
     val eventSink: (CreateDiveSiteEvent) -> Unit = {},
 ) : CircuitUiState {
     /** A site that can be made, a name, and nothing pending. */
     val canPublish: Boolean
         get() = unavailable == null && outline != null && named && !publishing && !limitReached
 
+    /** Whether [strip] is the one open. */
+    fun isOpen(strip: CreateDiveSiteStrip): Boolean = openStrip == strip
+
+    /** Whether the form and its publish bar show: the site can be made from the dive. */
+    val showsForm: Boolean
+        get() = unavailable == null && outline != null
+
     /** The site's outline as a route map draws it, with no start or end marked; null until it can be made. */
     val routeMap: RouteMap?
         get() = outline?.let { RouteMap.of(it, ends = RouteEnds.HIDDEN) }
+}
+
+/** The strips of the dive site form, which open one at a time. */
+enum class CreateDiveSiteStrip {
+    Radius,
+    Name,
+    Visibility,
 }
 
 /** Why a site can't be created from a dive. */
@@ -91,4 +107,7 @@ sealed interface CreateDiveSiteEvent {
 
     /** Opens an existing site the position duplicates. */
     data class OpenSite(val uri: AtUri) : CreateDiveSiteEvent
+
+    /** Opens [strip], closing the one open, or closes it when it's the one open. */
+    data class ToggleStrip(val strip: CreateDiveSiteStrip) : CreateDiveSiteEvent
 }

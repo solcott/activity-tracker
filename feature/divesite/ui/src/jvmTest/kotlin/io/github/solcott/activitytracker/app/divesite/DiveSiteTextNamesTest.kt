@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.divesite
 import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
@@ -40,7 +41,21 @@ class DiveSiteTextNamesTest {
         val texts =
             UnitSystem.entries.map { CreateDiveSiteTexts.radius(100, it) } +
                 CreateDiveSiteUnavailable.entries.map(CreateDiveSiteTexts::unavailable) +
-                CreateDiveSiteTexts.publicNote(namesDive = true)
+                CreateDiveSiteTexts.publicNote(namesDive = true) +
+                listOf(
+                    CreateDiveSiteTexts.radiusTitle,
+                    CreateDiveSiteTexts.radiusHelp,
+                    CreateDiveSiteTexts.nameTitle,
+                    CreateDiveSiteTexts.unnamed,
+                    CreateDiveSiteTexts.visibilityTitle,
+                    CreateDiveSiteTexts.visibilitySummary,
+                    CreateDiveSiteTexts.barTitle,
+                    CreateDiveSiteTexts.publish(true),
+                    CreateDiveSiteTexts.publish(false),
+                ) +
+                listOf(CreateDiveSiteSamples.all.getValue(SampleKind.LOADED), CreateDiveSiteSamples.all.getValue(SampleKind.INVALID))
+                    .flatMap { listOf(it, it.copy(limitReached = true)) }
+                    .map(CreateDiveSiteTexts::barLine)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
@@ -79,7 +94,28 @@ class DiveSiteTextNamesTest {
                     PlaceNameTexts.voteDown(bobs),
                     PlaceNameTexts.historyEntry(renamed.history.single(), TimeZone.UTC),
                     PlaceNameTexts.historyBy(renamed.history.single()),
-                )
+                    PlaceNameTexts.summary("Blue Hole", 2, canPropose = false),
+                    PlaceNameTexts.summary("Blue Hole", 0, canPropose = true),
+                    DiveSitePageTexts.conditionsTitle,
+                    DiveSitePageTexts.conditionsNone,
+                    DiveSitePageTexts.namesTitle,
+                    DiveSitePageTexts.aboutTitle,
+                    DiveSitePageTexts.topRegular,
+                    DiveSitePageTexts.yourDives,
+                    DiveSitePageTexts.yourDivesNone,
+                    DiveSitePageTexts.monthColumns.month,
+                    DiveSitePageTexts.monthColumns.water,
+                    DiveSitePageTexts.monthColumns.visibility,
+                    DiveSitePageTexts.monthColumns.dives,
+                    DiveSitePageTexts.yourDivesValue(fakeRegularEntry(rank = 4, visits = 6)),
+                    DiveSitePageTexts.yourRank(fakeRegularEntry(rank = 4, visits = 6)),
+                ) +
+                (statuses + site).flatMap { listOf(DiveSitePageTexts.eyebrow(it), DiveSitePageTexts.aboutSummary(it)) } +
+                UnitSystem.entries.flatMap { units ->
+                    DiveSitePageTexts.figures(site, conditions, units).flatMap { listOf(it.value, it.label) } +
+                        DiveSitePageTexts.conditionsSummary(conditions, units) +
+                        DiveSitePageTexts.months(conditions, units).flatMap { listOf(it.month, it.water, it.visibility, it.dives) }
+                }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
+import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -68,6 +71,56 @@ class TrailReportTextsTest {
             indexedAt = now - 2.days,
             current = true,
         )
+
+    @Test
+    fun aReportStripSummarisesItsTagsAndPhotos() {
+        val rows = TrailReportSamples.reports.reports.items
+        val mayas = rows.first()
+        assertEquals(
+            AppText.dotted(
+                AppText.named(
+                    "text_list_pair",
+                    TrailReportTexts.tag(TrailCondition.MUDDY),
+                    TrailReportTexts.tag(TrailCondition.DOWNED_TREE),
+                ),
+                AppText.count("trail_report_photos", 2),
+            ),
+            mayas.summary,
+        )
+        assertNull(mayas.copy(tags = persistentListOf(), photos = persistentListOf()).summary)
+        assertEquals(AppText.count("trail_report_photos", 2), mayas.copy(tags = persistentListOf()).summary)
+    }
+
+    @Test
+    fun everyNameTheReportStripsChooseHasItsString() {
+        val rows = TrailReportSamples.reports.reports.items
+        val texts =
+            rows.mapNotNull { it.summary } + listOf(true, false).map { TrailReportTexts.heading(it, 3) } + TrailReportTexts.heading(true, 1)
+        fun names(text: AppText): List<String> =
+            when (text) {
+                is AppText.Named -> listOf(text.name) + text.args.flatMap(::names)
+                is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)
+                else -> emptyList()
+            }
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    @Test
+    fun headingsCountTheirSection() {
+        assertEquals(
+            AppText.dotted(AppText.named("trail_reports_recent"), AppText.count("trail_reports_count", 5)),
+            TrailReportTexts.heading(current = true, count = 5),
+        )
+        assertEquals(
+            AppText.dotted(AppText.named("trail_reports_older"), AppText.whole(3)),
+            TrailReportTexts.heading(current = false, count = 3),
+        )
+        val state = TrailReportSamples.reports
+        assertEquals(state.reports.items.first().uri, state.openReport, "the newest open at first")
+        assertTrue(state.endsSection(1))
+        assertFalse(state.endsSection(0))
+    }
 
     private fun plural(name: String, count: Int, vararg args: AppText) = AppText.Plural(name, count, persistentListOf(*args))
 

@@ -339,6 +339,14 @@ object TrailReportTexts {
     /** "Last 14 days" over the [current] reports, "Older" over the rest. */
     fun heading(current: Boolean): AppText = AppText.named(if (current) "trail_reports_recent" else "trail_reports_older")
 
+    /** [heading] with its section's [count]: "Last 14 days · 5 reports", "Older · 3". */
+    fun heading(current: Boolean, count: Int): AppText =
+        AppText.dotted(heading(current), if (current) AppText.count("trail_reports_count", count) else AppText.whole(count))
+
+    /** A report strip's summary: its tags and how many photos it has ("Muddy, Downed tree · 2 photos"); null with neither. */
+    fun summary(row: TrailReportRow): AppText? =
+        AppText.dotted(listOfNotNull(AppText.joined(row.tags.toList()), AppText.countOrNull("trail_report_photos", row.photos.size)))
+
     /** "82 / 300" under the note. */
     fun noteCount(length: Int): AppText =
         AppText.named("trail_report_note_count", AppText.whole(length), AppText.whole(TrailReportRecord.MAX_NOTE_GRAPHEMES))

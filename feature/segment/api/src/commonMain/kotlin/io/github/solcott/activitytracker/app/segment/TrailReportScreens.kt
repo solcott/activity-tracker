@@ -30,16 +30,28 @@ data class TrailReportsState(
     val reporting: Reporting = Reporting(),
     /** Why the last delete or block failed. */
     val error: UiError? = null,
+    /** The one report open to its note and photos (the newest at first); null with all closed. */
+    val openReport: String? = null,
     val eventSink: (TrailReportsEvent) -> Unit = {},
 ) : CircuitUiState {
     /**
-     * "Last 14 days" or "Older" over the row at [index] of [reports]' items when it starts its section (the first row, or the first older
-     * one), else null.
+     * "Last 14 days · 5 reports" or "Older · 3" over the row at [index] of [reports]' items when it starts its section (the first row, or
+     * the first older one), counting the section's rows read so far; else null.
      */
     fun heading(index: Int): AppText? {
         val row = reports.items.getOrNull(index) ?: return null
-        val previous = reports.items.getOrNull(index - 1)
-        return if (previous == null || previous.current != row.current) TrailReportTexts.heading(row.current) else null
+        val starts = reports.items.getOrNull(index - 1)?.current != row.current
+        return TrailReportTexts.heading(row.current, reports.items.count { it.current == row.current }).takeIf { starts }
+    }
+
+    /** Whether [row] is the one open. */
+    fun isOpen(row: TrailReportRow): Boolean = openReport == row.uri
+
+    /** Whether [row] is the last of its section, so its card ends under it. */
+    fun endsSection(index: Int): Boolean {
+        val row = reports.items.getOrNull(index) ?: return false
+        val next = reports.items.getOrNull(index + 1)
+        return next == null || next.current != row.current
     }
 }
 
@@ -67,6 +79,14 @@ data class TrailReportRow(
     val shownPhotos: List<PhotoThumb>
         get() = photos.toList()
 
+    /** The strip's title: who posted it and when ("Maya Chen · 2 days ago"). */
+    val title: AppText
+        get() = AppText.dotted(AppText.written(author), age)
+
+    /** The strip's summary: its tags and photo count ("Muddy, Downed tree · 2 photos"); null with neither. */
+    val summary: AppText?
+        get() = TrailReportTexts.summary(this)
+
     /** Block's confirmation, naming the report's author. */
     val blockTitle: AppText
         get() = BlockTexts.confirmTitle(AppText.written(author))
@@ -92,6 +112,9 @@ sealed interface TrailReportsEvent {
     data class OpenPhoto(val uri: String, val position: Int) : TrailReportsEvent
 
     data object DismissError : TrailReportsEvent
+
+    /** Opens the report [uri], closing the one open, or closes it when it's the one open. */
+    data class ToggleReport(val uri: String) : TrailReportsEvent
 }
 
 /**
@@ -154,6 +177,8 @@ data class TrailPhotoPage(
      */
     val official: Boolean = false,
     val credit: CreditLine? = null,
+    /** The author's avatar, for the caption's person row; null without one. */
+    val avatar: String? = null,
 ) {
     /** "2 days ago · with a report: Muddy, Downed tree", or just the age. */
     val caption: AppText

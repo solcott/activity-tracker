@@ -33,6 +33,16 @@ object PlaceNameTexts {
     fun shows(proposals: Int, history: Int, canPropose: Boolean, fields: PlaceNameFields): Boolean =
         proposals > 0 || history > 0 || canPropose || fields.error != null
 
+    /**
+     * A Names strip's summary: the [currentName] with how many [proposals] are open ("Blue Hole · 2 proposals to vote on"), or with Propose
+     * a name when none is and the viewer [canPropose] ("Blue Hole · Propose a name"), else the name alone.
+     */
+    fun summary(currentName: String, proposals: Int, canPropose: Boolean): AppText {
+        val name = AppText.written(currentName)
+        val more = AppText.countOrNull("place_names_open", proposals) ?: propose.takeIf { canPropose } ?: return name
+        return AppText.dotted(name, more)
+    }
+
     /** Who proposed [proposal] and its totals: "By @bob.test · 3 up · 1 down", the counts grouped. */
     fun proposedBy(proposal: SegmentNameProposalView): AppText =
         AppText.dotted(
