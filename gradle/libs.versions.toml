@@ -71,6 +71,8 @@ garminFit = "21.223.0"
 xmlutil = "1.0.2.1"
 # Google encoded polylines (core/location). The spatialk line maplibre-compose already pulls in.
 spatialk = "0.8.0"
+# Bluetooth Low Energy on the phones (core/sensors mobileMain): heart rate straps (record/sensors).
+kable = "0.46.0"
 # CSV parsing (Strava export activities.csv, core/activityfile).
 kotlinCsv = "2.1.0"
 # androidx artifact that Compose Multiplatform's runtime already resolves to; @Immutable/@Stable for modules without Compose.
@@ -214,6 +216,7 @@ normalize = { module = "com.doist.x:normalize", version.ref = "normalize" }
 kmp-zlib = { module = "no.synth:kmp-zlib", version.ref = "kmpZlib" }
 xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlutil" }
 spatialk-polyline-encoding = { module = "org.maplibre.spatialk:polyline-encoding", version.ref = "spatialk" }
+kable-core = { module = "com.juul.kable:kable-core", version.ref = "kable" }
 kotlin-csv = { module = "com.jsoizo:kotlin-csv", version.ref = "kotlinCsv" }
 
 room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }

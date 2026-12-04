@@ -114,6 +114,13 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
                         // TODO add other non-Apple targets here.
                     }
                 }
+                // Android and iOS: the phones, which record (Bluetooth sensors, core/sensors).
+                if (hasGroup("mobile")) {
+                    group("mobile") {
+                        @Suppress("UnstableApiUsage") withAndroid()
+                        group("native")
+                    }
+                }
                 // Desktop and web: no GPS recording, only manual entry.
                 if (hasGroup("nonMobile")) {
                     group("nonMobile") {

@@ -53,6 +53,7 @@ listOf(
         "core/lexicon",
         "core/atproto",
         "core/location",
+        "core/sensors",
         "core/activityfile",
         "core/data",
         "core/textfield",
