@@ -9,11 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.uiErrorOf
+import io.github.solcott.activitytracker.app.optimisticSettingOf
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.fieldsOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 
@@ -24,14 +23,20 @@ import io.github.solcott.activitytracker.data.activity.VisibilityChoice
  */
 @Stable
 class DefaultVisibilitySettings
-internal constructor(private val defaults: ActivityDefaults, private val flights: SingleFlight, private val onError: (UiError?) -> Unit) {
-    internal var shown by mutableStateOf<VisibilityChoice?>(null)
+internal constructor(private val defaults: ActivityDefaults, flights: SingleFlight, private val onError: (UiError?) -> Unit) {
+    /** What was read or last saved; null until read. */
+    internal var stored by mutableStateOf<VisibilityChoice?>(null)
+
+    private val setting = optimisticSettingOf<VisibilityChoice>(flights, KEY)
+
+    private val shown: VisibilityChoice?
+        get() = setting.shown(stored)
 
     val fields: VisibilityFields?
         get() = shown?.let { fieldsOf(it, defaults.canChoose, ::onEvent).copy(spacesUnsupported = defaults.spacesUnsupported) }
 
     val saving: Boolean
-        get() = flights.isRunning(KEY)
+        get() = setting.saving
 
     fun onEvent(event: VisibilityEvent) {
         val shown = shown ?: return
@@ -51,15 +56,11 @@ internal constructor(private val defaults: ActivityDefaults, private val flights
     private fun save(choice: VisibilityChoice) {
         val before = shown ?: return
         if (choice == before || !defaults.canChoose || saving) return
-        shown = choice
         onError(null)
-        flights.launch(KEY) {
-            // Saved capped, but shown as chosen, so narrowing the activity and widening it again gives the categories back.
-            runSuspendCatching { defaults.save(choice) }
-                .onFailure { e ->
-                    shown = before
-                    onError(uiErrorOf(UiError.Kind.SaveSettings, e))
-                }
+        // Saved capped, but shown as chosen, so narrowing the activity and widening it again gives the categories back.
+        setting.save(choice, UiError.Kind.SaveSettings, onError) {
+            defaults.save(choice)
+            stored = choice
         }
     }
 
@@ -76,6 +77,6 @@ internal fun rememberDefaultVisibilitySettings(
     onError: (UiError?) -> Unit,
 ): DefaultVisibilitySettings {
     val settings = remember { DefaultVisibilitySettings(defaults, flights, onError) }
-    LaunchedEffect(settings) { settings.shown = defaults.refresh() }
+    LaunchedEffect(settings) { settings.stored = defaults.refresh() }
     return settings
 }

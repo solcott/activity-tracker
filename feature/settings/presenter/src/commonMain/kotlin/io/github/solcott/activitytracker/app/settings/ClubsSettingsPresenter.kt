@@ -4,14 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.rememberOptimisticSetting
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.clubs.ClubFeedChoices
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
@@ -31,15 +32,15 @@ private const val SAVE = "save"
 @Composable
 fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: ClubPrefsRepository): ClubsSettingsState {
     var error by remember { mutableStateOf<UiError?>(null) }
-    var retry by remember { mutableIntStateOf(0) }
+    val reload = rememberReload()
     val flights = rememberSingleFlight()
     // Read again on opening, as another device may have changed them; a save shows its value until it fails.
     LaunchedEffect(Unit) { prefs.refresh() }
     val stored by prefs.current.collectAsState()
-    var pending by remember { mutableStateOf<ClubFeedChoices?>(null) }
-    val choices = pending ?: stored
+    val setting = rememberOptimisticSetting<ClubFeedChoices>(flights, SAVE)
+    val choices = setting.shown(stored)
     val content =
-        produceRetainedContentState<ImmutableList<ClubFeedChoiceRow>>(persistentListOf(), retry) {
+        produceRetainedContentState<ImmutableList<ClubFeedChoiceRow>>(persistentListOf(), reload.key) {
             clubs.myClubsOutcome().map { outcome ->
                 outcome.mapData { list ->
                     list
@@ -50,39 +51,30 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
         }
 
     fun save(next: ClubFeedChoices, write: suspend () -> Unit) {
-        // One save at a time: a change made meanwhile would show, then be dropped with the flight it couldn't start.
-        if (flights.isRunning(SAVE)) return
+        if (setting.saving) return
         error = null
-        pending = next
-        flights.launchAction(SAVE, UiError.Kind.SaveClubFeedChoice, { error = it }) {
-            try {
-                write()
-            } finally {
-                pending = null
-            }
-        }
+        setting.save(next, UiError.Kind.SaveClubFeedChoice, { error = it }, write)
     }
 
     val rows =
         choices?.let { current ->
-            content.copy(
-                data =
-                    content.data
-                        .map { it.copy(shown = current.shownIn(Did(it.did)), listed = Did(it.did) !in current.statsHiddenClubs) }
-                        .toImmutableList(),
-            )
+            content.mapContent { list ->
+                list
+                    .map { it.copy(shown = current.shownIn(Did(it.did)), listed = Did(it.did) !in current.statsHiddenClubs) }
+                    .toImmutableList()
+            }
         } ?: content
     return ClubsSettingsState(
         clubs = rows,
         showByDefault = choices?.let { !it.hideByDefault },
         listedInStats = choices?.let { !it.statsHidden },
         canUse = prefs.canUse,
-        saving = flights.isRunning(SAVE),
+        saving = setting.saving,
         error = error,
     ) { event ->
         when (event) {
             ClubsSettingsEvent.Back -> navigator.pop()
-            ClubsSettingsEvent.Retry -> retry++
+            ClubsSettingsEvent.Retry -> reload.retry()
             is ClubsSettingsEvent.ShowByDefaultChanged ->
                 choices?.let { current ->
                     save(current.copy(hideByDefault = !event.show)) { prefs.setShowByDefault(event.show) }

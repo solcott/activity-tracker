@@ -162,11 +162,14 @@ fun GearPresenter(
             GearEvent.Edit -> uri.rkey?.takeIf { isOwner }?.let { navigator.goTo(EditGearScreen(it)) }
             is GearEvent.ToggleCollection -> {
                 error = null
-                flights.launch(GearEvent.ToggleCollection::class) {
+                flights.launchAction(
+                    GearEvent.ToggleCollection::class,
+                    { gearErrorOf(UiError.Kind.SaveGearCollection, it) },
+                    { error = it },
+                ) {
                     val now = owned.filter { uri in it.items }.map { it.rkey }.toSet()
                     val wanted = if (event.rkey in now) now - event.rkey else now + event.rkey
-                    runSuspendCatching { collections.setMembership(uri, wanted) }
-                        .onFailure { error = gearErrorOf(UiError.Kind.SaveGearCollection, it) }
+                    collections.setMembership(uri, wanted)
                 }
             }
             is GearEvent.OpenGear -> navigator.goTo(GearScreen(event.uri))

@@ -12,11 +12,11 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.formContent
+import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AvatarEdit
@@ -130,8 +130,9 @@ fun EditProfilePresenter(
                             followPolicy = followPolicy(approveFollowers == true),
                             sports = sports,
                         )
-                    flights.launch(EditProfileEvent.Save) {
-                        runSuspendCatching { profiles.save(edit) }.onSuccess { navigator.pop() }.onFailure { error = saveError(it) }
+                    flights.launchAction(EditProfileEvent.Save, ::saveError, { error = it }) {
+                        profiles.save(edit)
+                        navigator.pop()
                     }
                 }
             }

@@ -10,10 +10,9 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.rememberOptimisticSetting
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.OwnProfile
@@ -46,16 +45,16 @@ fun TrainingZonesPresenter(navigator: Navigator, profiles: ProfileRepository, un
         loaded.data?.let { own -> savedHere?.let { own.copy(visibility = DetailGroup.Training.withVisibility(own.visibility, it)) } ?: own }
     // Why saving the visibility failed; never a loading failure, which is [loaded]'s.
     var error by remember { mutableStateOf<UiError?>(null) }
-    // Picked and not yet saved, shown in place of the saved visibility until the save lands.
-    var pickedVisibility by remember { mutableStateOf<String?>(null) }
     val flights = rememberSingleFlight()
-    val savingVisibility = flights.isRunning(VISIBILITY)
+    // Picked and not yet saved, shown in place of the saved visibility until the save lands.
+    val visibilitySetting = rememberOptimisticSetting<String>(flights, VISIBILITY)
+    val savingVisibility = visibilitySetting.saving
 
     val savedVisibility = profile?.let { DetailGroup.Training.visibility(it.visibility) } ?: Visibility.SELF
     val zones = remember(profile, unitSystem) { profile?.let { zonesOf(it, unitSystem) } }
     return TrainingZonesState(
         content = loaded.mapContent { zones },
-        visibility = pickedVisibility ?: savedVisibility,
+        visibility = visibilitySetting.pending ?: savedVisibility,
         savingVisibility = savingVisibility,
         error = error,
     ) { event ->
@@ -66,12 +65,9 @@ fun TrainingZonesPresenter(navigator: Navigator, profiles: ProfileRepository, un
             is TrainingZonesEvent.VisibilityChanged ->
                 if (profile != null && !savingVisibility && event.visibility != savedVisibility) {
                     error = null
-                    pickedVisibility = event.visibility
-                    flights.launch(VISIBILITY) {
-                        runSuspendCatching { profiles.updateTraining(event.visibility) }
-                            .onSuccess { savedHere = event.visibility }
-                            .onFailure { error = uiErrorOf(UiError.Kind.SaveZones, it) }
-                        pickedVisibility = null
+                    visibilitySetting.save(event.visibility, UiError.Kind.SaveZones, { error = it }) {
+                        profiles.updateTraining(event.visibility)
+                        savedHere = event.visibility
                     }
                 }
             is TrainingZonesEvent.EditSport -> navigator.goTo(SportZonesScreen(event.sport))

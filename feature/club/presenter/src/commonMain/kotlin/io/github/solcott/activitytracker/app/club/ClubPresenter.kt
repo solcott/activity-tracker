@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.activitylist.showLocalLike
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.rememberOptimisticSetting
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -76,14 +77,14 @@ fun ClubPresenter(
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     var chosenTab by rememberRetained { mutableStateOf<ClubTab?>(null) }
-    // Show my activities here as switched on this page, ahead of the save; null goes by the stored choice.
-    var shownOverride by rememberRetained { mutableStateOf<Boolean?>(null) }
+    // Show my activities here as switched on this page, ahead of the save; it goes by the stored choice otherwise.
+    val shownSetting = rememberOptimisticSetting<Boolean>(flights, ShownHereSave)
     val choices by prefs.current.collectAsState()
     // Stats choices (clubs/club-stats): the sport picked (null: the AppView's), the period and the ranking (null: the sport's default).
     var statsSport by rememberRetained { mutableStateOf<String?>(null) }
     var statsPeriod by rememberRetained { mutableStateOf(ClubStatsPeriod.THIS_WEEK) }
     var chosenRankBy by rememberRetained { mutableStateOf<String?>(null) }
-    var listedOverride by rememberRetained { mutableStateOf<Boolean?>(null) }
+    val listedSetting = rememberOptimisticSetting<Boolean>(flights, ListedHereSave)
     val statsReload = rememberReload()
 
     // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
@@ -144,14 +145,14 @@ fun ClubPresenter(
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
-    val shownHere = club?.basic?.did?.takeIf { shell.isMember && prefs.canUse }?.let { did -> shownOverride ?: choices?.shownIn(did) }
+    val shownHere = club?.basic?.did?.takeIf { shell.isMember && prefs.canUse }?.let { did -> shownSetting.shown(choices?.shownIn(did)) }
     val listedHere =
         club
             ?.basic
             ?.did
             ?.takeIf { shell.isMember && prefs.canUse }
             ?.let { did ->
-                listedOverride ?: choices?.let { did !in it.statsHiddenClubs }
+                listedSetting.shown(choices?.let { did !in it.statsHiddenClubs })
             }
 
     fun act(kind: UiError.Kind, block: suspend (Did) -> Unit) {
@@ -235,22 +236,10 @@ fun ClubPresenter(
             is ClubEvent.Activity -> activityEvents(event.event)
             is ClubEvent.SetShownHere -> {
                 val did = club?.basic?.did
-                // One save at a time: a switch made meanwhile would show, then be dropped with the flight it couldn't start.
-                if (did != null && shownHere != null && !flights.isRunning(ShownHereSave)) {
-                    shownOverride = event.show
+                // One save at a time; a failure brings the earlier value back with what failed (clubs/club-feed).
+                if (did != null && shownHere != null && !shownSetting.saving) {
                     error = null
-                    flights.launchAction(
-                        ShownHereSave,
-                        UiError.Kind.SaveClubFeedChoice,
-                        {
-                            // The earlier value comes back with what failed (clubs/club-feed).
-                            shownOverride = null
-                            error = it
-                        },
-                    ) {
-                        prefs.setShownIn(did, event.show)
-                        shownOverride = null
-                    }
+                    shownSetting.save(event.show, UiError.Kind.SaveClubFeedChoice, { error = it }) { prefs.setShownIn(did, event.show) }
                 }
             }
             is ClubEvent.SelectStatsSport -> statsSport = event.sport
@@ -261,19 +250,10 @@ fun ClubPresenter(
             ClubEvent.RetryBoard -> board.retry()
             is ClubEvent.SetListedHere -> {
                 val did = club?.basic?.did
-                if (did != null && listedHere != null) {
-                    listedOverride = event.listed
+                if (did != null && listedHere != null && !listedSetting.saving) {
                     error = null
-                    flights.launchAction(
-                        ListedHereSave,
-                        UiError.Kind.SaveClubStatsChoice,
-                        {
-                            listedOverride = null
-                            error = it
-                        },
-                    ) {
+                    listedSetting.save(event.listed, UiError.Kind.SaveClubStatsChoice, { error = it }) {
                         prefs.setClubStatsHidden(did, !event.listed)
-                        listedOverride = null
                         // The totals and the viewer's own place follow the choice when read again.
                         statsReload.retry()
                     }
