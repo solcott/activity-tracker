@@ -242,6 +242,16 @@ typealias ClubRoleOption = ClubPackage.ClubRoleOption
 typealias SentClubInvite = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.SentClubInvite
 typealias ClubJoinRequest = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 typealias ClubMemberView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubMemberView
+// Club discussions (clubs/club-discussions): the club page's Discussions, the New thread sheet and a thread's page.
+typealias ClubDiscussionTexts = ClubPackage.ClubDiscussionTexts
+typealias ClubThreadDraft = ClubPackage.ClubThreadDraft
+typealias ClubThreadDraftEvent = ClubPackage.ClubThreadDraftEvent
+typealias ClubThreadMenuItem = ClubPackage.ClubThreadMenuItem
+typealias ClubThreadScreen = ClubPackage.ClubThreadScreen
+typealias ClubThreadState = ClubPackage.ClubThreadState
+typealias ClubThreadPage = ClubPackage.ClubThreadPage
+typealias ClubThreadEvent = ClubPackage.ClubThreadEvent
+typealias ClubThreadView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 
 // Activity invites (feed/activity-invites): accepting one and the owner's Add people, and the lexicon views they list.
 typealias InvitesPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.invites
