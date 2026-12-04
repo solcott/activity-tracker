@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.api.isMember
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
+import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
@@ -87,9 +88,14 @@ internal fun JdbcTransaction.statDaysOf(activity: String): Set<Long> {
     return (own + memberDays).toSet()
 }
 
-/** Rebuilds [author]'s totals for [days] (and the months holding them) from their activities, or every day and month when null. */
+/**
+ * Rebuilds [author]'s totals for [days] (and the months holding them) from their activities, or every day and month when null. Holds
+ * [author]'s `actors` row first, so two recomputes of one athlete (Jetstream's, the space syncer's, the backfill's) run one after the
+ * other, each reading the activities the one before committed, instead of both writing totals that miss the other's activity.
+ */
 internal fun JdbcTransaction.recomputeStatTotals(author: String, days: Set<Long>?) {
     if (days != null && days.isEmpty()) return
+    Actors.select(Actors.did).where { Actors.did eq author }.forUpdate().toList()
     val dayRows =
         Activities.select(
                 Activities.statSport,
