@@ -25,8 +25,7 @@ struct ClubSettingsView: View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubSettingsEvent.Retry.shared) }) {
             form
         }
-        .navigationTitle(Text(.clubManage))
-        .navigationBarTitleDisplayMode(.inline)
+        .pageTitle(Text(.clubManage))
         .confirmationDialog(handOverTitle, isPresented: handingOver, titleVisibility: .visible) {
             Button {
                 send(ClubSettingsEvent.ConfirmHandOver(stayAdmin: true))
@@ -77,11 +76,11 @@ struct ClubSettingsView: View {
     }
 
     private var turningAppAccessOff: Binding<Bool> {
-        Binding(get: { state.confirmingAppAccessOff }, set: { if !$0 { send(ClubSettingsEvent.CancelAppAccessOff.shared) } })
+        .shown(state.confirmingAppAccessOff) { send(ClubSettingsEvent.CancelAppAccessOff.shared) }
     }
 
     private var deleting: Binding<Bool> {
-        Binding(get: { state.confirmingDelete }, set: { if !$0 { send(ClubSettingsEvent.CancelDelete.shared) } })
+        .shown(state.confirmingDelete) { send(ClubSettingsEvent.CancelDelete.shared) }
     }
 
     private var deleteTitle: Text {
@@ -90,7 +89,7 @@ struct ClubSettingsView: View {
     }
 
     private var handingOver: Binding<Bool> {
-        Binding(get: { state.handOverTo != nil }, set: { if !$0 { send(ClubSettingsEvent.CancelHandOver.shared) } })
+        .shown(state.handOverTo != nil) { send(ClubSettingsEvent.CancelHandOver.shared) }
     }
 
     private var handOverTitle: Text {
@@ -289,7 +288,7 @@ struct ClubSettingsView: View {
                 if state.editingRule != nil {
                     AppTextButton(.actionCancel) { send(ClubSettingsEvent.CancelRuleEdit.shared) }
                 }
-                AppButton(state.editingRule != nil ? LocalizedStringResource.clubSettingsSaveRule : .clubSettingsAddRule, small: true) {
+                AppButton(ClubSettingsTexts.shared.ruleAction(editing: state.editingRule != nil), small: true) {
                     send(ClubSettingsEvent.AddRule.shared)
                 }
                 .disabled(!state.canAddRule || !state.canAct)

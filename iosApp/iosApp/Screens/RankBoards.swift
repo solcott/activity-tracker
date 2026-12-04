@@ -221,42 +221,37 @@ struct LeaderCardView: View {
     let open: () -> Void
 
     var body: some View {
-        Button(action: open) {
-            HStack {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    if let leader {
-                        let name = AppPackage.getShownName(leader)
-                        HStack(spacing: 12) {
-                            Avatar(url: leader.avatar, name: name, size: 36)
-                            if stacked {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    if let value {
-                                        Text(value).font(.headline).monospacedDigit()
-                                    }
-                                    Text(verbatim: name).font(.subheadline).lineLimit(1)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
-                                Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
+        AppListRow(opens: open) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                if let leader {
+                    let name = AppPackage.getShownName(leader)
+                    HStack(spacing: 12) {
+                        Avatar(url: leader.avatar, name: name, size: 36)
+                        if stacked {
+                            VStack(alignment: .leading, spacing: 0) {
                                 if let value {
-                                    Text(value).fontWeight(.semibold).monospacedDigit()
+                                    Text(value).font(.headline).monospacedDigit()
                                 }
+                                Text(verbatim: name).font(.subheadline).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
+                            if let value {
+                                Text(value).fontWeight(.semibold).monospacedDigit()
                             }
                         }
-                    } else if let none {
-                        Text(none).foregroundStyle(.secondary)
                     }
-                    if let own {
-                        Text(own).font(.footnote).foregroundStyle(.secondary)
-                    }
+                } else if let none {
+                    Text(none).foregroundStyle(.secondary)
                 }
-                DisclosureMark()
+                if let own {
+                    Text(own).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .foregroundStyle(.primary)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

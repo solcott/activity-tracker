@@ -294,6 +294,15 @@ sealed interface ClubSettingsEvent {
 
 /** What Manage club says (dev/shared-display-text). */
 object ClubSettingsTexts {
+    /** The rule form's button: Save rule while a rule is being edited, else Add rule. */
+    fun ruleAction(editing: Boolean): AppText = AppText.named(if (editing) "club_settings_save_rule" else "club_settings_add_rule")
+
+    /**
+     * Manage club's and Invite people's button without a session as the club on this device (design D6): Sign in as the club, or that it
+     * waits for the browser while [signingIn].
+     */
+    fun signIn(signingIn: Boolean): AppText = AppText.named(if (signingIn) "club_signing_in" else "club_sign_in_as")
+
     /** The Profile card's strip, which opens to the name and description fields and Save. */
     val nameAndDescription: AppText = AppText.named("club_settings_name_description")
 

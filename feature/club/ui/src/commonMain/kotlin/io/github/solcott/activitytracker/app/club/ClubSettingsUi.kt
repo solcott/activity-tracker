@@ -52,7 +52,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile_
 import io.github.solcott.activitytracker.composeApp.resources.club_manage
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_about
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_access
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_add_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_delete_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_edit_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over
@@ -69,7 +68,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_title
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_save
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_save_rule
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_visibility
 import io.github.solcott.activitytracker.composeApp.resources.create_club_members
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -318,12 +316,7 @@ private fun LazyListScope.rules(state: ClubSettingsState) {
                             }
                         }
                         AppButton(onClick = { state.eventSink(ClubSettingsEvent.AddRule) }, enabled = state.canAct && state.canAddRule) {
-                            Text(
-                                stringResource(
-                                    if (state.editingRule != null) Res.string.club_settings_save_rule
-                                    else Res.string.club_settings_add_rule,
-                                ),
-                            )
+                            Text(ClubSettingsTexts.ruleAction(editing = state.editingRule != null).string())
                         }
                     }
                 }

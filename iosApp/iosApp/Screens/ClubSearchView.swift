@@ -41,8 +41,7 @@ struct ClubSearchView: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .follows(query, state: state.query)
-        .navigationTitle(Text(.clubsFind))
-        .navigationBarTitleDisplayMode(.inline)
+        .pageTitle(Text(.clubsFind))
     }
 
     /// The sport, any by default, and Near me when the app knows where the athlete goes.
@@ -62,7 +61,7 @@ struct ClubSearchView: View {
                     selection: Binding(get: { state.nearMe }, set: { send(ClubSearchEvent.NearMeChanged(on: $0)) }),
                     options: [false, true]
                 ) { near in
-                    String(localized: near ? .clubSearchNear : .clubSearchAnywhere)
+                    AppStrings.string(ClubSearchTexts.shared.place(nearMe: near))
                 }
             }
         }

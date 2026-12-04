@@ -67,13 +67,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
             Section {
                 map().listRowInsets(EdgeInsets())
                 if !figures.isEmpty {
-                    HStack(alignment: .top, spacing: 16) {
-                        ForEach(figures.indices, id: \.self) { index in
-                            StatBlock(value: Text(figures[index].value), label: Text(figures[index].label), alignment: .leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    FigureRow(figures, spacing: 16).padding(.vertical, 4)
                 }
             }
         }
@@ -204,17 +198,9 @@ struct ActivityFormGearStrip: View {
     @State private var choosing = false
 
     var body: some View {
-        Button {
-            choosing = true
-        } label: {
-            HStack(spacing: 8) {
-                StripLabel(Text(ActivityFormTexts.shared.gearTitle), summary: Text(GearFieldTexts.shared.summary(field: gear)))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                DisclosureMark()
-            }
-            .contentShape(Rectangle())
+        AppListRow(opens: { choosing = true }) {
+            StripLabel(Text(ActivityFormTexts.shared.gearTitle), summary: Text(GearFieldTexts.shared.summary(field: gear)))
         }
-        .buttonStyle(.plain)
         .disabled(!enabled)
         .sheet(isPresented: $choosing) {
             GearFieldSheet(field: gear)
@@ -237,16 +223,27 @@ struct ActivityFormVisibilityStrip: View {
             rows.categoryPickers.disabled(!enabled)
             Text(VisibilityTexts.shared.activityNote(fields: fields)).font(.footnote).foregroundStyle(.secondary)
             // Offered only to an athlete in a club (clubs/club-feed); it changes no one's view of the activity, so it's never locked.
-            if let shown = fields.clubsShown {
-                Toggle(isOn: Binding(get: { shown }, set: { fields.eventSink(VisibilityEvent.ClubsShownChanged(shown: $0)) })) {
-                    Text(ActivityFormTexts.shared.clubsShownTitle)
-                    Text(ActivityFormTexts.shared.clubsShownHelp)
-                }
-                .disabled(!enabled)
-            }
+            ClubsShownToggle(fields: fields, enabled: enabled)
         } label: {
             StripLabel(
                 Text(ActivityFormTexts.shared.visibilityTitle), summary: Text(ActivityFormTexts.shared.visibilitySummary(fields: fields)))
+        }
+    }
+}
+
+/// Whether the activity shows in the athlete's clubs' feeds and stats (clubs/club-feed), a switch with what it means, while `fields` offer
+/// it (`VisibilityFields.clubsShown`): to an athlete in a club, or while the activity is kept off.
+struct ClubsShownToggle: View {
+    let fields: VisibilityFields
+    var enabled = true
+
+    var body: some View {
+        if let shown = fields.clubsShown {
+            Toggle(isOn: Binding(get: { shown }, set: { fields.eventSink(VisibilityEvent.ClubsShownChanged(shown: $0)) })) {
+                Text(ActivityFormTexts.shared.clubsShownTitle)
+                Text(ActivityFormTexts.shared.clubsShownHelp)
+            }
+            .disabled(!enabled)
         }
     }
 }

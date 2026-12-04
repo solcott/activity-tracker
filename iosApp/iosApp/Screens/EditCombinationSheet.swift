@@ -91,12 +91,7 @@ private struct DataSourcesSection: View {
                 AppProgress(small: true).frame(maxWidth: .infinity)
             }
             if let error = sources.error {
-                ErrorMessage(error, layout: .row)
-                Button {
-                    send(ActivityDetailEvent.RetrySources.shared)
-                } label: {
-                    Text(texts.retry)
-                }
+                ErrorMessage(error, layout: .row) { send(ActivityDetailEvent.RetrySources.shared) }
             }
             ForEach(Array(sources.kinds.elements(as: DataSourceRow.self).enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 8) {

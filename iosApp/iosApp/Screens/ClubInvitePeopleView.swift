@@ -37,14 +37,13 @@ struct ClubInvitePeopleView: View {
                             }
                         }
                     } header: {
-                        Text(title)
+                        SectionHeader(Text(title))
                     }
                 }
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(Text(.clubInvitePeople))
-        .navigationBarTitleDisplayMode(.inline)
+        .pageTitle(Text(.clubInvitePeople))
     }
 
     /// The athletes found a page at a time, with the search's progress or failure and Retry where `PagedShown` puts them (the rule

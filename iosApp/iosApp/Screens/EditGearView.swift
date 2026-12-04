@@ -259,7 +259,7 @@ struct EditGearView: View {
                 Text(retired)
             }
             HStack(spacing: 12) {
-                AppSecondaryButton(state.isRetired ? .gearUnretire : .gearRetire) {
+                AppSecondaryButton(EditGearTexts.shared.retire(retired: state.isRetired)) {
                     send(state.isRetired ? EditGearEvent.Unretire.shared : EditGearEvent.Retire.shared)
                 }
                 .disabled(!state.canRetire)

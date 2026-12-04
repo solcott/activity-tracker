@@ -107,7 +107,6 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_sports_done
 import io.github.solcott.activitytracker.composeApp.resources.gear_starting_help
 import io.github.solcott.activitytracker.composeApp.resources.gear_starting_time
 import io.github.solcott.activitytracker.composeApp.resources.gear_type
-import io.github.solcott.activitytracker.composeApp.resources.gear_unretire
 import io.github.solcott.activitytracker.composeApp.resources.gear_visibility_help
 import io.github.solcott.activitytracker.composeApp.resources.gear_weight
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -426,7 +425,7 @@ private fun LifeCard(state: EditGearState) {
                         onClick = { send(if (state.isRetired) EditGearEvent.Unretire else EditGearEvent.Retire) },
                         enabled = state.canRetire,
                     ) {
-                        Text(stringResource(if (state.isRetired) Res.string.gear_unretire else Res.string.gear_retire))
+                        Text(EditGearTexts.retire(state.isRetired).string())
                     }
                     AppDestructiveButton(onClick = { send(EditGearEvent.Delete) }, enabled = state.enabled) {
                         Text(stringResource(Res.string.gear_delete))

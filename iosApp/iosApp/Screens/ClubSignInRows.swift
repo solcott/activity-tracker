@@ -9,7 +9,7 @@ struct ClubSignInRows: View {
     var body: some View {
         ErrorMessage(UiError(kind: .ClubSessionMissing, reason: nil)).listStatusRow()
         Section {
-            AppButton(signingIn ? LocalizedStringResource.clubSigningIn : .clubSignInAs, wide: true, action: signIn).disabled(signingIn)
+            AppButton(ClubSettingsTexts.shared.signIn(signingIn: signingIn), wide: true, action: signIn).disabled(signingIn)
         }
     }
 }

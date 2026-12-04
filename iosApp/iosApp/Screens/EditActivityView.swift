@@ -4,20 +4,18 @@ import SwiftUI
 /// `EditActivityPresenter` publishes, in three headed sections by what each changes: About it (the sport, title and description, photos,
 /// gear and a dive's site, each a strip folded to one line), Who sees it (the activity's audience, then each detail category with its
 /// mark, each opening to its choices) and The recording (Trim, Combine and People, unavailable under "Save your changes first" while
-/// anything is unsaved, and Leave out of leaderboards). Save sits in `SaveBar`, naming what changed: at the bottom, or from 840 points at
-/// a regular width at the top of a 400-point pane beside the form, over the activity as its audience will see it. Cancel leads the bar,
+/// anything is unsaved, and Leave out of leaderboards). Save sits in `SaveBar`, naming what changed: at the bottom, or once a side pane fits
+/// (`SidePane`) at the top of a 400-point pane beside the form, over the activity as its audience will see it. Cancel leads the bar,
 /// since leaving asks first when something changed (the stack's own back would leave without asking). Saving asks first when it would
 /// narrow a Public activity or widen its core charts, as the shared form does. What follows a rule is Kotlin's (`EditActivityTexts`).
 struct EditActivityView: View {
     let state: EditActivityState
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadActivity, retry: { send(EditActivityEvent.Retry.shared) }) {
             if let details = state.details, let sport = state.sport {
-                GeometryReader { geometry in
-                    if sizeClass == .regular && geometry.size.width >= 840 {
+                SidePaneReader { wide in
+                    if wide {
                         HStack(alignment: .top, spacing: 0) {
                             EditActivityForm(state: state, details: details, sport: sport)
                             ScrollView {
@@ -29,7 +27,7 @@ struct EditActivityView: View {
                                 }
                                 .padding(16)
                             }
-                            .frame(width: 400)
+                            .frame(width: SidePane.width)
                             .background(Color(.systemGroupedBackground))
                         }
                     } else {
@@ -139,42 +137,27 @@ private struct EditActivityForm: View {
         let canChoose = enabled && fields.canChoose
         let categories = fields.categories.elements(as: CategoryVisibility.self)
         return Section {
-            DisclosureGroup(isExpanded: binding(Self.activityStrip)) {
-                ChoiceList(
-                    Text(texts.activityAudienceTitle), options: texts.activityOptions(fields: fields),
-                    selected: fields.activity, enabled: canChoose
-                ) {
-                    fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0))
-                }
-            } label: {
-                StripLabel(Text(texts.activityAudienceTitle), summary: Text(LabelText.shared.visibility(visibility: fields.activity)))
+            ChoiceStripRow(
+                title: Text(texts.activityAudienceTitle), summary: Text(LabelText.shared.visibility(visibility: fields.activity)),
+                options: texts.activityOptions(fields: fields), selected: fields.activity, enabled: canChoose,
+                isOpen: binding(Self.activityStrip)
+            ) {
+                fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0))
             }
             ForEach(categories, id: \.category) { category in
-                let name = VisibilityTexts.shared.categoryName(fields: fields, category: category.category)
-                DisclosureGroup(isExpanded: binding("category:" + category.category)) {
-                    if let help = VisibilityTexts.shared.categoryHelp(category: category.category) {
-                        Text(help).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    ChoiceList(
-                        Text(name), options: texts.categoryOptions(fields: fields),
-                        selected: category.visibility, enabled: canChoose
-                    ) {
-                        fields.eventSink(VisibilityEvent.CategoryChanged(category: category.category, visibility: $0))
-                    }
-                } label: {
-                    StripLabel(Text(name), summary: nil) {
-                        AudienceMark(visibility: category.visibility)
-                    }
+                ChoiceStripRow(
+                    title: Text(VisibilityTexts.shared.categoryName(fields: fields, category: category.category)), summary: nil,
+                    options: texts.categoryOptions(fields: fields), selected: category.visibility, enabled: canChoose,
+                    isOpen: binding("category:" + category.category),
+                    help: VisibilityTexts.shared.categoryHelp(category: category.category)
+                ) {
+                    AudienceMark(visibility: category.visibility)
+                } choose: {
+                    fields.eventSink(VisibilityEvent.CategoryChanged(category: category.category, visibility: $0))
                 }
             }
             // Offered to an athlete in a club, or while the activity is kept off (clubs/club-feed); saved with the rest.
-            if let shown = fields.clubsShown {
-                Toggle(isOn: Binding(get: { shown }, set: { fields.eventSink(VisibilityEvent.ClubsShownChanged(shown: $0)) })) {
-                    Text(ActivityFormTexts.shared.clubsShownTitle)
-                    Text(ActivityFormTexts.shared.clubsShownHelp)
-                }
-                .disabled(!enabled)
-            }
+            ClubsShownToggle(fields: fields, enabled: enabled)
         } header: {
             SectionHeader(Text(texts.audienceTitle))
         } footer: {
@@ -267,18 +250,12 @@ private struct EditPreviewCard: View {
                         clock.text(start).font(.footnote).foregroundStyle(.secondary)
                     }
                     Text(preview.title()).font(.headline)
-                    HStack(alignment: .top, spacing: 16) {
-                        let figures = preview.stats(units: stats.units)
-                        ForEach(figures.indices, id: \.self) { index in
-                            StatBlock(value: Text(figures[index].value), label: Text(figures[index].label), alignment: .leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
+                    FigureRow(preview.stats(units: stats.units), spacing: 16)
                 }
                 .padding(16)
             }
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .appCardBackground()
+            .appCardShape()
         }
     }
 }

@@ -20,16 +20,9 @@ struct TrailConditionsSection: View {
                     // One card with the riders' word under it, not two rows.
                     .listRowSeparator(.hidden)
             }
-            Button {
-                send(TrailReportEvent.OpenReports.shared)
-            } label: {
-                HStack(spacing: 12) {
-                    summary.frame(maxWidth: .infinity, alignment: .leading)
-                    DisclosureMark()
-                }
-                .contentShape(Rectangle())
+            AppListRow(opens: { send(TrailReportEvent.OpenReports.shared) }) {
+                summary
             }
-            .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             let photos = card.shownPhotos
@@ -376,19 +369,13 @@ struct TrailReportSheetView: View {
                     Spacer()
                     if preparing { AppProgress(small: true) }
                 }
-                Button {
-                    send(TrailReportEvent.OpenAddPhotos.shared)
-                } label: {
-                    HStack {
-                        Label {
-                            Text(.trailPhotosFromRides)
-                        } icon: {
-                            Image(.ride)
-                        }
-                        .foregroundStyle(.tint)
-                        Spacer()
-                        DisclosureMark()
+                AppListRow(opens: { send(TrailReportEvent.OpenAddPhotos.shared) }) {
+                    Label {
+                        Text(.trailPhotosFromRides)
+                    } icon: {
+                        Image(.ride)
                     }
+                    .foregroundStyle(.tint)
                 }
             }
         } header: {

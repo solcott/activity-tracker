@@ -48,10 +48,9 @@ struct CreateClubView: View {
                 access
             }
         }
-        .pageTitle(Text(state.editing ? LocalizedStringResource.clubEditProfile : .createClubTitle)) {
-            AppBarAction(
-                state.editing ? LocalizedStringResource.actionSave : .createClubCreateShort, busy: state.creating, enabled: state.canSubmit
-            ) {
+        .pageTitle(Text(CreateClubTexts.shared.title(editing: state.editing))) {
+            AppBarAction(CreateClubTexts.shared.submit(editing: state.editing, inBar: true), busy: state.creating, enabled: state.canSubmit)
+            {
                 send(CreateClubEvent.Create.shared)
             }
         }

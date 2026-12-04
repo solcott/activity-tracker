@@ -85,22 +85,11 @@ struct SettingsView: View {
 
     /// The account card: the avatar, the display name (or handle) over the handle, and that the sign-in needs renewing.
     private var accountCard: some View {
-        let selected = layout.marks(SettingsRows.account)
-        return Button {
-            open(SettingsRows.account)
-        } label: {
-            HStack(spacing: 12) {
-                AccountHeader(
-                    avatar: state.avatar, name: state.accountName, handle: state.handle,
-                    summary: SettingsTexts.shared.accountSummary(state: state))
-                Spacer(minLength: 8)
-                DisclosureMark()
-            }
-            .contentShape(Rectangle())
+        AppListRow(selected: layout.marks(SettingsRows.account), opens: { open(SettingsRows.account) }) {
+            AccountHeader(
+                avatar: state.avatar, name: state.accountName, handle: state.handle,
+                summary: SettingsTexts.shared.accountSummary(state: state))
         }
-        .buttonStyle(.plain)
-        .listRowBackground(selected ? Color.selectedRow : nil)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// What a search found, under each page's name, or that nothing matched, with a way back to the list.

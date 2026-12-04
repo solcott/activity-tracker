@@ -1,19 +1,34 @@
 import SwiftUI
 
 /// A group of content that belongs together, like a metric with its chart: an inset section on the grouped background, as the shared
-/// UI's card is on iOS.
+/// UI's card is on iOS. `padding` is how far its content sits from its edges.
 struct AppCard<Content: View>: View {
+    private let padding: CGFloat
     private let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    init(padding: CGFloat = 16, @ViewBuilder content: () -> Content) {
+        self.padding = padding
         self.content = content()
     }
 
     var body: some View {
         content
-            .padding(16)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .appCardBackground()
+    }
+}
+
+extension View {
+    /// A card's ground behind this view (`AppCard`'s): the raised grouped colour in a rounded box, for content laid out as a card that
+    /// sets its own size, such as one whose map runs to its edges (clip it with `appCardShape`).
+    func appCardBackground() -> some View {
+        background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// Clips this view to a card's rounded box, so a map or picture at its edge follows the card's corners.
+    func appCardShape() -> some View {
+        clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

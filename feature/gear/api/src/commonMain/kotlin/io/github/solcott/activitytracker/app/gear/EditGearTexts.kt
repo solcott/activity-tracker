@@ -26,6 +26,9 @@ object EditGearTexts {
     /** "Add gear" or "Edit gear". */
     fun title(isNew: Boolean): AppText = AppText.named(if (isNew) "gear_new_title" else "gear_edit_title")
 
+    /** The retire button: Put back in use for a retired item, else Retire. */
+    fun retire(retired: Boolean): AppText = AppText.named(if (retired) "gear_unretire" else "gear_retire")
+
     /** "New collection" or "Edit collection". */
     fun collectionTitle(isNew: Boolean): AppText = AppText.named(if (isNew) "gear_collection_new" else "gear_collection_edit_title")
 

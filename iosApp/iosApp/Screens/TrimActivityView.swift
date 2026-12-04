@@ -53,11 +53,11 @@ struct TrimActivityView: View {
     }
 
     private var confirming: Binding<Bool> {
-        Binding(get: { state.confirming }, set: { if !$0 && state.confirming { send(TrimEvent.CancelConfirm.shared) } })
+        .shown(state.confirming) { send(TrimEvent.CancelConfirm.shared) }
     }
 
     private var exactOpen: Binding<Bool> {
-        Binding(get: { state.exact != nil }, set: { if !$0 && state.exact != nil { send(TrimEvent.CancelExact.shared) } })
+        .shown(state.exact != nil) { send(TrimEvent.CancelExact.shared) }
     }
 
     private func send(_ event: any TrimEvent) {

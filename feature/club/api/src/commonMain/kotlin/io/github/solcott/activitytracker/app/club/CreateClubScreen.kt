@@ -217,6 +217,22 @@ private val CLUB_HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
 
 /** What Create club's strips say (dev/shared-display-text). */
 object CreateClubTexts {
+    /** The page's title: Edit profile for a club's own profile, else Create club. */
+    fun title(editing: Boolean): AppText = AppText.named(if (editing) "club_edit_profile" else "create_club_title")
+
+    /**
+     * The page's one action: Save for a club's own profile, else Create club, or Create in a bar (`inBar`), where the title beside it
+     * already names the club.
+     */
+    fun submit(editing: Boolean, inBar: Boolean = false): AppText =
+        AppText.named(
+            when {
+                editing -> "action_save"
+                inBar -> "create_club_create_short"
+                else -> "create_club_create"
+            },
+        )
+
     /** The Sports strip's summary: the chosen sports joined, or "Pick at least one". */
     fun sports(state: CreateClubState): AppText =
         AppText.joined(state.sports.map { ClubSearchTexts.sport(it) }) ?: AppText.named("create_club_sports_none")

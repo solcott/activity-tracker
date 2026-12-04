@@ -51,7 +51,7 @@ struct PathPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onGeometryChange(for: Bool.self) {
-            $0.size.width >= SegmentBrowseLayout.sideBySide
+            SidePane.fits($0.size)
         } action: {
             wide = $0
         }
@@ -408,32 +408,23 @@ struct PathConditionsSection: View {
                     .listRowSeparator(.hidden)
             }
             ForEach(card.shownSegments, id: \.uri) { row in
-                Button {
-                    open(row.uri)
-                } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: row.name).font(.body.weight(.medium))
-                            if let official = row.officialClosed {
-                                // Who closed it, in words as well as in red (segments/official-trail-status).
-                                ConditionLead(text: official, closed: true, font: .subheadline.weight(.semibold))
-                            }
-                            if let lead = row.lead {
-                                ConditionLead(
-                                    text: lead, closed: row.ridersClosed, font: .subheadline.weight(row.ridersClosed ? .semibold : .regular)
-                                )
-                            }
-                            if let riders = row.riders {
-                                Text(riders).font(.footnote).foregroundStyle(.secondary)
-                            }
+                AppListRow(background: .clear, opens: { open(row.uri) }) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: row.name).font(.body.weight(.medium))
+                        if let official = row.officialClosed {
+                            // Who closed it, in words as well as in red (segments/official-trail-status).
+                            ConditionLead(text: official, closed: true, font: .subheadline.weight(.semibold))
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        DisclosureMark()
+                        if let lead = row.lead {
+                            ConditionLead(
+                                text: lead, closed: row.ridersClosed, font: .subheadline.weight(row.ridersClosed ? .semibold : .regular)
+                            )
+                        }
+                        if let riders = row.riders {
+                            Text(riders).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.clear)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
             }

@@ -60,12 +60,9 @@ import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_save
-import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile
 import io.github.solcott.activitytracker.composeApp.resources.create_club_access
 import io.github.solcott.activitytracker.composeApp.resources.create_club_avatar
 import io.github.solcott.activitytracker.composeApp.resources.create_club_cover
-import io.github.solcott.activitytracker.composeApp.resources.create_club_create
 import io.github.solcott.activitytracker.composeApp.resources.create_club_description
 import io.github.solcott.activitytracker.composeApp.resources.create_club_find
 import io.github.solcott.activitytracker.composeApp.resources.create_club_handle
@@ -88,7 +85,6 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photos
 import io.github.solcott.activitytracker.composeApp.resources.create_club_sports
-import io.github.solcott.activitytracker.composeApp.resources.create_club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
@@ -127,7 +123,7 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AppTopBar(
-                title = stringResource(if (state.editing) Res.string.club_edit_profile else Res.string.create_club_title),
+                title = CreateClubTexts.title(state.editing).string(),
                 onBack = { state.eventSink(CreateClubEvent.Back) },
                 scrollBehavior = scrollBehavior,
             )
@@ -208,7 +204,7 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.canSubmit,
             ) {
-                Text(stringResource(if (state.editing) Res.string.action_save else Res.string.create_club_create))
+                Text(CreateClubTexts.submit(state.editing).string())
             }
         }
     }

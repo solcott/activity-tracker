@@ -24,7 +24,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.pagedRows
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.club_search_near
 import io.github.solcott.activitytracker.composeApp.resources.clubs_find
 import io.github.solcott.activitytracker.composeApp.resources.clubs_search_hint
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -67,7 +66,7 @@ fun ClubSearchUi(state: ClubSearchState, modifier: Modifier = Modifier) {
                         AppFilterChip(
                             selected = state.nearMe,
                             onClick = { state.eventSink(ClubSearchEvent.NearMeChanged(!state.nearMe)) },
-                            label = { Text(stringResource(Res.string.club_search_near)) },
+                            label = { Text(ClubSearchTexts.place(nearMe = true).string()) },
                         )
                     }
                     state.sports.forEach { sport ->

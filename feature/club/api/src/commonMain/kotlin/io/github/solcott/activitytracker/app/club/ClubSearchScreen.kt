@@ -58,6 +58,9 @@ sealed interface ClubSearchEvent {
 
 /** What club search says (dev/shared-display-text). */
 object ClubSearchTexts {
+    /** The place chip's label: Near me, or Anywhere when it doesn't narrow by place. */
+    fun place(nearMe: Boolean): AppText = AppText.named(if (nearMe) "club_search_near" else "club_search_anywhere")
+
     /** A sport chip's label. */
     fun sport(sport: String): AppText = AppText.Named("segment_sport_$sport", fallback = AppText.written(sport))
 

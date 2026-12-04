@@ -132,7 +132,7 @@ struct PersonFollowButton: View {
                 ZStack {
                     // The label keeps the button's width while the spinner shows over it.
                     Text(PeopleTexts.shared.follow(follow: follow)).opacity(pending ? 0 : 1)
-                    if pending { ProgressView().controlSize(.small) }
+                    if pending { AppProgress(small: true) }
                 }
                 // Inside a tinted bordered button `.secondary` resolves to the tint, so the quiet label names the system colour.
                 .foregroundStyle(follow == .Follow ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.secondaryLabel)))

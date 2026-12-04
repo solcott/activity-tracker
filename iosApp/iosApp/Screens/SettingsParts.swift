@@ -25,27 +25,62 @@ struct SettingSwitchRow: View {
     }
 }
 
-/// A choice in a strip: `title` over the chosen option (`summary`), opening in place to `options` as a list, each with what it means.
-struct ChoiceStripRow: View {
+/// A choice in a strip: `title` over the chosen option (`summary`), or with a mark of it at the trailing end (`accessory`, such as
+/// Edit activity's `AudienceMark`), opening in place to `options` as a list, each with what it means. `help` leads the list (what the
+/// choice covers) and `note` follows it.
+struct ChoiceStripRow<Accessory: View>: View {
     let title: Text
-    let summary: Text
+    let summary: Text?
     let options: [ChoiceOption]
     let selected: String
     let enabled: Bool
     @Binding var isOpen: Bool
-    var note: (any AppText)?
+    let help: (any AppText)?
+    let note: (any AppText)?
+    let accessory: Accessory
     let choose: (String) -> Void
+
+    init(
+        title: Text, summary: Text?, options: [ChoiceOption], selected: String, enabled: Bool, isOpen: Binding<Bool>,
+        help: (any AppText)? = nil, note: (any AppText)? = nil, @ViewBuilder accessory: () -> Accessory,
+        choose: @escaping (String) -> Void
+    ) {
+        self.title = title
+        self.summary = summary
+        self.options = options
+        self.selected = selected
+        self.enabled = enabled
+        _isOpen = isOpen
+        self.help = help
+        self.note = note
+        self.accessory = accessory()
+        self.choose = choose
+    }
 
     var body: some View {
         DisclosureGroup(isExpanded: $isOpen) {
+            if let help {
+                Text(help).font(.footnote).foregroundStyle(.secondary)
+            }
             ChoiceList(title, options: options, selected: selected, enabled: enabled, onSelect: choose)
             if let note {
                 Text(note).font(.footnote).foregroundStyle(.secondary)
             }
         } label: {
-            StripLabel(title, summary: summary)
+            StripLabel(title, summary: summary) { accessory }
         }
         .stripMotion(isOpen)
+    }
+}
+
+extension ChoiceStripRow where Accessory == EmptyView {
+    init(
+        title: Text, summary: Text?, options: [ChoiceOption], selected: String, enabled: Bool, isOpen: Binding<Bool>,
+        help: (any AppText)? = nil, note: (any AppText)? = nil, choose: @escaping (String) -> Void
+    ) {
+        self.init(
+            title: title, summary: summary, options: options, selected: selected, enabled: enabled, isOpen: isOpen, help: help, note: note,
+            accessory: { EmptyView() }, choose: choose)
     }
 }
 

@@ -52,13 +52,13 @@ struct ClubsHomeView: View {
                         }
                     }
                 } header: {
-                    Text(.clubsYours)
+                    SectionHeader(.clubsYours)
                 }
             }
             Section {
                 AppListRow(Text(.clubsSearchHint), icon: .search) { send(ClubsHomeEvent.Search.shared) }
             } header: {
-                Text(.clubsFind)
+                SectionHeader(.clubsFind)
             }
             if !nearby.isEmpty {
                 rows(nearby, header: .clubsNear)
@@ -71,7 +71,7 @@ struct ClubsHomeView: View {
         Section {
             ForEach(clubs, id: \.did.value) { club in ClubRow(club: club) { send(ClubsHomeEvent.Open(club: club.did.value)) } }
         } header: {
-            Text(header)
+            SectionHeader(header)
         }
     }
 
