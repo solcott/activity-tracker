@@ -135,20 +135,20 @@ private fun shownOf(
 ): LiveSegmentsShown {
     val current =
         open
-            .mapNotNull { open -> known[open.id]?.let { it to open } }
-            .minByOrNull { (segment, open) -> segment.lengthMeters - open.alongMeters }
-    val card = current?.let { (segment, open) ->
-        val elapsed = (now - open.start).inWholeSeconds.coerceAtLeast(0)
+            .mapNotNull { pass -> known[pass.id]?.let { it to pass } }
+            .minByOrNull { (segment, pass) -> segment.lengthMeters - pass.alongMeters }
+    val card = current?.let { (segment, pass) ->
+        val elapsed = (now - pass.start).inWholeSeconds.coerceAtLeast(0)
         val length = segment.lengthMeters.toDouble()
-        val gap = segment.bestSeconds?.let { best -> elapsed - (best * open.alongMeters / length).roundToLong() }
-        LiveSegmentCard(segment.name, open.alongMeters.coerceAtMost(length), length, elapsed, gap)
+        val gap = segment.bestSeconds?.let { best -> elapsed - (best * pass.alongMeters / length).roundToLong() }
+        LiveSegmentCard(segment.name, pass.alongMeters.coerceAtMost(length), length, elapsed, gap)
     }
-    fun row(done: LiveDone) =
+    fun row(pass: LiveDone) =
         DoneSegmentRow(
-            key = "${done.id}@${done.start.toEpochMilliseconds()}",
-            name = known[done.id]?.name.orEmpty(),
-            seconds = done.seconds,
-            bestSeconds = known[done.id]?.bestSeconds?.toLong(),
+            key = "${pass.id}@${pass.start.toEpochMilliseconds()}",
+            name = known[pass.id]?.name.orEmpty(),
+            seconds = pass.seconds,
+            bestSeconds = known[pass.id]?.bestSeconds?.toLong(),
         )
     return LiveSegmentsShown(
         LiveSegmentsField(

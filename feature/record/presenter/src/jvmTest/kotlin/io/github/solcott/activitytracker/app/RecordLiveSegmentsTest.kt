@@ -99,6 +99,7 @@ class RecordLiveSegmentsTest {
             override fun updates(): Flow<LocationSample> = emptyFlow()
         }
 
+    @Suppress("LongParameterList") // The fakes each test swaps in.
     private suspend fun TestScope.record(
         samples: List<LocationSample>,
         clock: Clock,
