@@ -166,7 +166,7 @@ class ContentLoadingConformanceTest {
             entry({ StarredSegmentsSamples.all }, "Flagstaff Climb") { StarredSegmentsUi(it) },
             entry({ SegmentBrowseSamples.all }, "Ridge Trail") { SegmentBrowseUi(it) },
             entry({ CreateSegmentSamples.all }, null) { CreateSegmentUi(it) },
-            entry({ DiveSiteSamples.all }, "Within 100 m of its centre") { DiveSiteUi(it) },
+            entry({ DiveSiteSamples.all }, "Dive site · Active") { DiveSiteUi(it) },
             entry({ DiveSiteRegularsSamples.all }, "Bob") { DiveSiteRegularsUi(it) },
             entry({ DiveSiteBrowseSamples.all }, "SS Thistlegorm") { DiveSiteBrowseUi(it) },
             entry({ CreateDiveSiteSamples.all }, null) { CreateDiveSiteUi(it) },

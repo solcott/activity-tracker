@@ -179,9 +179,47 @@ object DiveSiteSamples {
             )
         }
 
+    /** [loaded] with each strip open in turn. */
+    val conditionsOpen: DiveSiteState
+        get() = loaded.copy(openStrip = DiveSiteStrip.Conditions)
+
+    val namesOpen: DiveSiteState
+        get() = renamed.copy(openStrip = DiveSiteStrip.Names)
+
+    val aboutOpen: DiveSiteState
+        get() = loaded.copy(openStrip = DiveSiteStrip.About)
+
+    /** [loaded] for a viewer who has never dived it: Your dives reads None yet. */
+    val noViewerDives: DiveSiteState
+        get() = loaded.copy(regulars = loaded.regulars?.copy(viewer = null))
+
+    /** [loaded] with no conditions yet: the figures drop Dives and Deepest, and Conditions doesn't open. */
+    val noConditions: DiveSiteState
+        get() = loaded.copy(conditions = null)
+
+    /** [proposed] with About open: OpenStreetMap's credit, the licence and what Proposed means. */
+    val proposedAbout: DiveSiteState
+        get() = proposed.copy(openStrip = DiveSiteStrip.About)
+
+    /** [duplicate] with About open, offering Open the original. */
+    val duplicateAbout: DiveSiteState
+        get() = duplicate.copy(openStrip = DiveSiteStrip.About)
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, DiveSiteState>
-        get() = mapOf("renamed" to renamed, "votingUnavailable" to votingUnavailable, "duplicate" to duplicate)
+        get() =
+            mapOf(
+                "renamed" to renamed,
+                "votingUnavailable" to votingUnavailable,
+                "duplicate" to duplicate,
+                "conditionsOpen" to conditionsOpen,
+                "namesOpen" to namesOpen,
+                "aboutOpen" to aboutOpen,
+                "noViewerDives" to noViewerDives,
+                "noConditions" to noConditions,
+                "proposedAbout" to proposedAbout,
+                "duplicateAbout" to duplicateAbout,
+            )
 }
 
 object DiveSiteRegularsSamples {
@@ -252,6 +290,8 @@ object CreateDiveSiteSamples {
                 "checkFailed" to loadedState().copy(actionError = UiError(UiError.Kind.CheckDiveSite)),
                 "noPosition" to
                     CreateDiveSiteState(content = ContentStates.loaded(Unit), unavailable = CreateDiveSiteUnavailable.NoPosition),
+                "nameOpen" to loadedState().copy(openStrip = CreateDiveSiteStrip.Name),
+                "visibilityOpen" to loadedState().copy(namesDive = true, openStrip = CreateDiveSiteStrip.Visibility),
             )
 
     const val INSIDE_ZONE = "insideZone"

@@ -115,6 +115,7 @@ fun TrailPhotosPresenter(
                         position = photo.position,
                         segment = photo.segment.value,
                         own = photo.author.did.value == self,
+                        avatar = photo.author.avatar,
                     )
                 }
                 riders?.takeIf { sectionLead.resolved }?.let { rows -> leads + rows }?.toImmutableList()

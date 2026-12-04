@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -82,6 +84,12 @@ fun CreateSegmentPresenter(
     // Read here so typing a name gives a new state.
     val title = name.text.toString().trim()
 
+    // Retained but not saved, as the dive site page's strips: Stretch open at first, and again when the stretch stops fitting.
+    var openStrip by rememberRetained { mutableStateOf<CreateSegmentStrip?>(CreateSegmentStrip.Stretch) }
+    val refused = selection != null && selection !is SegmentSelection.Ok
+    @Suppress("UnnecessaryLaunchedEffect") // Once when the stretch turns refused: a SideEffect would keep Stretch from closing.
+    LaunchedEffect(refused) { if (refused) openStrip = CreateSegmentStrip.Stretch }
+
     val unavailable =
         when {
             seed == null -> null
@@ -110,6 +118,7 @@ fun CreateSegmentPresenter(
         limitReached = checks.limitReached,
         publishing = flights.isRunning(CreateSegmentEvent.Publish),
         actionError = checks.error,
+        openStrip = openStrip,
     ) { event ->
         when (event) {
             CreateSegmentEvent.Back -> navigator.pop()
@@ -121,6 +130,7 @@ fun CreateSegmentPresenter(
                 end = event.end
             }
             is CreateSegmentEvent.OpenSegment -> navigator.goTo(SegmentScreen(event.uri.value))
+            is CreateSegmentEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
             CreateSegmentEvent.Publish -> {
                 val line = ok?.encoded ?: return@CreateSegmentState
                 val sport = group ?: return@CreateSegmentState

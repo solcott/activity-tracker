@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsEvent
 import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsPresenter
 import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
+import io.github.solcott.activitytracker.app.divesite.DiveSiteStrip
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -32,6 +33,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -177,6 +179,53 @@ class DiveSitePresenterTest {
             failDives = false
             state.eventSink(DiveSiteEvent.RetryDives)
             awaitUntil { it.dives.items.isNotEmpty() }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun stripsStartClosedAndOpenOneAtATime() = runTest {
+        val sites = sites()
+        presenterTestOf({ DiveSitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+            val loaded = awaitUntil { it.site != null && it.conditions != null }
+            assertNull(loaded.openStrip, "all closed on arrival")
+            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Conditions))
+            awaitUntil { it.openStrip == DiveSiteStrip.Conditions }.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Names))
+            val names = awaitUntil { it.openStrip == DiveSiteStrip.Names }
+            assertFalse(names.isOpen(DiveSiteStrip.Conditions), "opening Names closes Conditions")
+            names.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Names))
+            assertNull(awaitUntil { it.openStrip == null }.openStrip)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun conditionsDoNotOpenWithoutConditions() = runTest {
+        conditions = null
+        val sites = sites()
+        presenterTestOf({ DiveSitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+            val loaded = awaitUntil { it.site != null && it.regulars != null }
+            assertFalse(loaded.offersConditionsStrip)
+            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Conditions))
+            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.About))
+            val about = awaitUntil { it.openStrip != null }
+            assertEquals(DiveSiteStrip.About, about.openStrip, "Conditions was refused")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theOpenStripIsKeptAcrossOpeningADive() = runTest {
+        val sites = sites()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ DiveSitePresenter(screen, navigator, sites, names) }) {
+            val loaded = awaitUntil { it.site != null && it.dives.items.isNotEmpty() }
+            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Names))
+            val open = awaitUntil { it.openStrip == DiveSiteStrip.Names }
+            open.eventSink(DiveSiteEvent.OpenDive(open.dives.items.first().uri))
+            navigator.awaitNextScreen()
+            // Retained with the record, which the return shows again, and never saved, so a new visit starts closed.
+            assertEquals(DiveSiteStrip.Names, open.openStrip)
             cancelAndIgnoreRemainingEvents()
         }
     }

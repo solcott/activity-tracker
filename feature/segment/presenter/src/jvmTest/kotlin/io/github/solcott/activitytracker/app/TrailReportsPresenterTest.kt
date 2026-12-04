@@ -4,11 +4,11 @@ import co.touchlab.kermit.Logger
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
+import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.segment.TrailReportsEvent
 import io.github.solcott.activitytracker.app.segment.TrailReportsPresenter
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsState
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -39,6 +39,7 @@ import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -131,12 +132,40 @@ class TrailReportsPresenterTest {
             assertEquals(listOf(alices, bobs, carols).map { it.uri.value }, rows.map { it.uri })
             assertEquals(listOf(true, true, false), rows.map { it.current })
             assertEquals(listOf(true, false, true), rows.indices.map { loaded.heading(it) != null })
-            assertEquals(AppText.named("trail_reports_recent"), loaded.heading(0))
+            assertEquals(TrailReportTexts.heading(current = true, count = 2), loaded.heading(0))
             assertNull(loaded.heading(1))
-            assertEquals(AppText.named("trail_reports_older"), loaded.heading(2))
+            assertEquals(TrailReportTexts.heading(current = false, count = 1), loaded.heading(2))
+            assertEquals(listOf(false, true, true), rows.indices.map { loaded.endsSection(it) })
             assertEquals(listOf(true, false, false), rows.map { it.own })
             assertEquals("Ann's", loaded.name)
             assertTrue(loaded.reports.canLoadMore)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theNewestOpensFirstAndOneReportIsOpenAtATime() = runTest {
+        test { _ ->
+            val loaded = awaitUntil { it.reports.items.isNotEmpty() }
+            assertEquals(alices.uri.value, loaded.openReport, "the newest open on arrival")
+            loaded.eventSink(TrailReportsEvent.ToggleReport(bobs.uri.value))
+            val bobsOpen = awaitUntil { it.openReport == bobs.uri.value }
+            assertTrue(bobsOpen.isOpen(bobsOpen.reports.items[1]))
+            assertFalse(bobsOpen.isOpen(bobsOpen.reports.items[0]), "opening one closes the other")
+            bobsOpen.eventSink(TrailReportsEvent.ToggleReport(bobs.uri.value))
+            assertNull(awaitUntil { it.openReport == null }.openReport, "tapping the open one closes it")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openingAPhotoLeavesItsReportOpen() = runTest {
+        val navigator = FakeNavigator(screen)
+        test(navigator) { _ ->
+            awaitUntil { it.reports.items.isNotEmpty() }.eventSink(TrailReportsEvent.ToggleReport(carols.uri.value))
+            awaitUntil { it.openReport == carols.uri.value }.eventSink(TrailReportsEvent.OpenPhoto(carols.uri.value, 1))
+            assertIs<TrailPhotosScreen>(navigator.awaitNextScreen())
+            // Retained on the screen's record, which a return shows again, never saved: opening the photo changes nothing that was open.
             cancelAndIgnoreRemainingEvents()
         }
     }

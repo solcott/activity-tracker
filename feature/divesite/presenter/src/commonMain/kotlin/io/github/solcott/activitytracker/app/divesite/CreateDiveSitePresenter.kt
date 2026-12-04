@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.divesite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -58,6 +59,8 @@ fun CreateDiveSitePresenter(
     val seed = rememberFormSeed(load.content) { it.activity.effectiveRecord().dive?.site?.let(name::setTextAndPlaceCursorAtEnd) }
     var radius by rememberRetained { mutableIntStateOf(DiveSiteRecord.DEFAULT_RADIUS) }
     val checks = rememberPublishChecks<DiveSiteView>()
+    // Retained but not saved, as the dive site page's strips: Radius open at first.
+    var openStrip by rememberRetained { mutableStateOf<CreateDiveSiteStrip?>(CreateDiveSiteStrip.Radius) }
     val flights = rememberSingleFlight()
 
     val activity = seed?.activity
@@ -87,12 +90,14 @@ fun CreateDiveSitePresenter(
         limitReached = checks.limitReached,
         publishing = flights.isRunning(CreateDiveSiteEvent.Publish),
         actionError = checks.error,
+        openStrip = openStrip,
     ) { event ->
         when (event) {
             CreateDiveSiteEvent.Back -> navigator.pop()
             CreateDiveSiteEvent.Retry -> load.retry()
             is CreateDiveSiteEvent.RadiusChanged -> radius = event.meters.coerceIn(DiveSiteRecord.MIN_RADIUS, DiveSiteRecord.MAX_RADIUS)
             is CreateDiveSiteEvent.OpenSite -> navigator.goTo(DiveSiteScreen(event.uri.value))
+            is CreateDiveSiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
             CreateDiveSiteEvent.Publish -> {
                 val dive = activity ?: return@CreateDiveSiteState
                 if (unavailable != null || latE7 == null || lngE7 == null) return@CreateDiveSiteState

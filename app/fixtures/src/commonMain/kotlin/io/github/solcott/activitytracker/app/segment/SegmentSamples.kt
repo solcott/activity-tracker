@@ -781,6 +781,8 @@ object CreateSegmentSamples {
                 "noRoute" to unavailable(CreateSegmentUnavailable.NoRoute),
                 "noSportGroup" to unavailable(CreateSegmentUnavailable.NoSportGroup),
                 "allHidden" to unavailable(CreateSegmentUnavailable.AllHidden),
+                "nameOpen" to loadedState().copy(openStrip = CreateSegmentStrip.Name),
+                "visibilityOpen" to loadedState().copy(namesActivity = true, openStrip = CreateSegmentStrip.Visibility),
             )
 }
 

@@ -1,10 +1,13 @@
 package io.github.solcott.activitytracker.app.divesite
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
@@ -67,6 +70,12 @@ fun DiveSitePresenter(screen: DiveSiteScreen, navigator: Navigator, sites: DiveS
             names = names,
         )
 
+    // Retained but not saved: a return from a dive keeps what was open, and a new visit starts with every strip closed.
+    var openStrip by rememberRetained { mutableStateOf<DiveSiteStrip?>(null) }
+    // A failed vote or proposal opens Names, where the failure shows.
+    @Suppress("UnnecessaryLaunchedEffect") // Once per new failure: a SideEffect would reopen Names on every state after it.
+    LaunchedEffect(placeNames.error) { if (placeNames.error != null) openStrip = DiveSiteStrip.Names }
+
     return DiveSiteState(
         content = content,
         outline = outline,
@@ -76,6 +85,7 @@ fun DiveSitePresenter(screen: DiveSiteScreen, navigator: Navigator, sites: DiveS
         names = placeNames,
         viewerDid = names.self.value,
         revealed = rememberRevealed(),
+        openStrip = openStrip,
     ) { event ->
         when (event) {
             DiveSiteEvent.Back -> navigator.pop()
@@ -89,6 +99,11 @@ fun DiveSitePresenter(screen: DiveSiteScreen, navigator: Navigator, sites: DiveS
             DiveSiteEvent.OpenOriginal -> site?.duplicateOf?.let { navigator.goTo(DiveSiteScreen(it.value)) }
             DiveSiteEvent.OpenRegulars ->
                 site?.takeIf { active }?.let { navigator.goTo(DiveSiteRegularsScreen(it.uri.value, it.currentName)) }
+            is DiveSiteEvent.ToggleStrip ->
+                // Conditions opens only when the site has some.
+                if (event.strip != DiveSiteStrip.Conditions || conditions != null) {
+                    openStrip = event.strip.takeIf { it != openStrip }
+                }
         }
     }
 }

@@ -83,6 +83,11 @@ fun TrailReportsPresenter(
             }
         }
 
+    // Retained but not saved: the newest open until the viewer picks, then theirs, kept across a return from the photo viewer.
+    var picked by rememberRetained { mutableStateOf(false) }
+    var chosen by rememberRetained { mutableStateOf<String?>(null) }
+    val openReport = if (picked) chosen else shown.items.firstOrNull()?.uri
+
     val reporting = rememberReporting(moderation) { author, _ -> flights.blockReported(author, blocks) { error = it } }
 
     /** The row at [uri] shown in the list, if [own] says whose it is. */
@@ -93,6 +98,7 @@ fun TrailReportsPresenter(
         reports = shown,
         reporting = reporting,
         error = error,
+        openReport = openReport,
     ) { event ->
         when (event) {
             TrailReportsEvent.Back -> navigator.pop()
@@ -117,6 +123,10 @@ fun TrailReportsPresenter(
                 navigator.goTo(TrailPhotosScreen(segment = screen.segment, start = before + event.position - 1))
             }
             TrailReportsEvent.DismissError -> error = null
+            is TrailReportsEvent.ToggleReport -> {
+                chosen = event.uri.takeIf { it != openReport }
+                picked = true
+            }
         }
     }
 }

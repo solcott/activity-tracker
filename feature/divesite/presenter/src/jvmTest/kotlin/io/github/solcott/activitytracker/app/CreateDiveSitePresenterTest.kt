@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteEvent
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSitePresenter
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteState
+import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteStrip
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteUnavailable
 import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -115,6 +116,20 @@ class CreateDiveSitePresenterTest : ActivityTestBase() {
     fun theNameStartsAsTheLogbooksSite() = runTest {
         ownDive(site = "Ras Mohammed")
         create { _ -> assertEquals("Ras Mohammed", awaitUntil { it.named }.name.text.toString()) }
+    }
+
+    @Test
+    fun radiusStartsOpenAndOneStripIsOpenAtATime() = runTest {
+        ownDive()
+        create { _ ->
+            val ready = awaitReady()
+            assertEquals(CreateDiveSiteStrip.Radius, ready.openStrip)
+            ready.eventSink(CreateDiveSiteEvent.ToggleStrip(CreateDiveSiteStrip.Name))
+            val name = awaitUntil { it.openStrip == CreateDiveSiteStrip.Name }
+            assertFalse(name.isOpen(CreateDiveSiteStrip.Radius))
+            name.eventSink(CreateDiveSiteEvent.ToggleStrip(CreateDiveSiteStrip.Name))
+            awaitUntil { it.openStrip == null }
+        }
     }
 
     @Test

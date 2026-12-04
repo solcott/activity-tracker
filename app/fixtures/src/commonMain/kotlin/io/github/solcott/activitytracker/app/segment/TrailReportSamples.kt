@@ -297,13 +297,27 @@ object TrailReportSamples {
     private val rows: List<TrailReportRow>
         get() = listOf(row(mayas), row(sams), row(older, own = true))
 
-    /** Every report on Wiggly Woods: two in the last 14 days, the viewer's own older one. */
+    /** Every report on Wiggly Woods: two in the last 14 days, the viewer's own older one; the newest, Maya's, open. */
     val reports: TrailReportsState
-        get() = TrailReportsState(name = "Wiggly Woods", reports = PagedStates.end(rows, Unit))
+        get() = TrailReportsState(name = "Wiggly Woods", reports = PagedStates.end(rows, Unit), openReport = mayas.uri.value)
+
+    /** [reports] with Sam's open instead, Maya's closed to its summary. */
+    val reportsAnotherOpen: TrailReportsState
+        get() = reports.copy(openReport = sams.uri.value)
+
+    /** [reports] with the viewer's own older report open, in the muted Older card. */
+    val reportsOlderOpen: TrailReportsState
+        get() = reports.copy(openReport = older.uri.value)
 
     /** The reports list's states for each paged-list kind (ui/content-loading). */
     val reportsAll: Map<String, TrailReportsState>
-        get() = pagedSamples(rows, Unit) { TrailReportsState(name = "Wiggly Woods", reports = it) } + (SampleKind.LOADED to reports)
+        get() =
+            pagedSamples(rows, Unit) { TrailReportsState(name = "Wiggly Woods", reports = it, openReport = mayas.uri.value) } +
+                (SampleKind.LOADED to reports)
+
+    /** Kept apart from [reportsAll], whose keys are the content-loading set. */
+    val reportsVariants: Map<String, TrailReportsState>
+        get() = mapOf("anotherOpen" to reportsAnotherOpen, "olderOpen" to reportsOlderOpen)
 
     /** Maya's first photo full screen, one of 16. */
     val photos: TrailPhotosState

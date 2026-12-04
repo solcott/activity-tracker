@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.segment.CreateSegmentEvent
 import io.github.solcott.activitytracker.app.segment.CreateSegmentPresenter
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.CreateSegmentState
+import io.github.solcott.activitytracker.app.segment.CreateSegmentStrip
 import io.github.solcott.activitytracker.app.segment.CreateSegmentUnavailable
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SelectionCheck
@@ -148,6 +149,22 @@ class CreateSegmentPresenterTest : ActivityTestBase() {
             assertNull(short.highlight)
             short.name.edit { replace(0, length, "Sprint") }
             assertFalse(awaitUntil { it.named }.canPublish)
+        }
+    }
+
+    @Test
+    fun stretchStartsOpenAndAStretchThatCantBeOneOpensItAgain() = runTest {
+        ownRun()
+        sport = "ride"
+        create { _ ->
+            val ready = awaitReady()
+            assertEquals(CreateSegmentStrip.Stretch, ready.openStrip)
+            ready.eventSink(CreateSegmentEvent.ToggleStrip(CreateSegmentStrip.Name))
+            val name = awaitUntil { it.openStrip == CreateSegmentStrip.Name }
+            assertFalse(name.isOpen(CreateSegmentStrip.Stretch), "one open at a time")
+            name.eventSink(CreateSegmentEvent.SelectionChanged(0f, 350f))
+            // The too-short stretch opens Stretch, where it says why.
+            awaitUntil { it.selection is SelectionCheck.TooShort && it.openStrip == CreateSegmentStrip.Stretch }
         }
     }
 
