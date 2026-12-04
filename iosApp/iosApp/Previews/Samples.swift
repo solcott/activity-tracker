@@ -44,6 +44,7 @@
         }
         static var blockList: [String: BlockListState] { ProfilePackage.BlockListSamples.shared.all }
         static var blockListVariants: [String: BlockListState] { ProfilePackage.BlockListSamples.shared.variants }
+        static var sensors: [String: SensorsState] { SensorsPackage.SensorsSamples.shared.all }
 
         /// The follow lists a profile opens; states beyond content loading apart.
         static var followList: [String: FollowListState] { ProfilePackage.FollowListSamples.shared.all }

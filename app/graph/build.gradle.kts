@@ -64,6 +64,7 @@ kotlin {
             implementation(projects.featureReportPresenter)
             implementation(projects.featureSearchPresenter)
             implementation(projects.featureSegmentPresenter)
+            implementation(projects.featureSensorsPresenter)
             implementation(projects.featureSettingsPresenter)
             implementation(projects.featureTrimPresenter)
             implementation(projects.featureUploadsPresenter)

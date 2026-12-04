@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -37,6 +38,11 @@ data class SettingsState(
     val segmentMatching: Boolean? = null,
     /** Whether new activities start shown in club feeds (clubs/club-feed); null while it's unknown (not read yet, or unreadable). */
     val clubsShownByDefault: Boolean? = null,
+    /**
+     * Sensors' row summary, the sensors paired on this phone (record/sensors); null where the phone reads none (desktop and web), which
+     * leaves the row and its search entry out.
+     */
+    val sensors: AppText? = null,
     /** The athlete is a moderator or admin on the app's labeler team: desktop and web offer Moderation. */
     val canModerate: Boolean = false,
     /** The athlete's display name, the account card's title; null until read, or without one (the card shows the handle). */

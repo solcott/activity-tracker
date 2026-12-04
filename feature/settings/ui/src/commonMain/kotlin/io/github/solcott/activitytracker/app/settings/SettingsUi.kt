@@ -24,6 +24,8 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
+import io.github.solcott.activitytracker.app.sensors.SensorsScreen
+import io.github.solcott.activitytracker.app.sensors.SensorsTexts
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.SearchField
@@ -151,6 +153,10 @@ private fun SettingsList(state: SettingsState) {
         PageRow(stringResource(Res.string.settings_zones), null, { open(TrainingZonesScreen) }, selected = pane.marks(TrainingZonesScreen))
         AppStripDivider()
         PageRow(stringResource(Res.string.settings_gear), null, { open(GearListScreen) }, selected = pane.marks(GearListScreen))
+        state.sensors?.let { summary ->
+            AppStripDivider()
+            PageRow(SensorsTexts.title.string(), summary.string(), { open(SensorsScreen) }, selected = pane.marks(SensorsScreen))
+        }
     }
     SettingsCard(stringResource(Res.string.settings_section_safety)) {
         val blocked = BlockListScreen(BlockListKind.Blocked)

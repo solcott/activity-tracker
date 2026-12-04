@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
+import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsIndex.Keys
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
@@ -96,6 +97,7 @@ internal class SearchHolders(
             Keys.DEFAULTS -> SettingsTexts.defaultVisibility(state.defaultActivityVisibility)
             Keys.PRIVACY_ZONES -> SettingsTexts.privacyZones(state.privacyZoneCount, state.hidesRouteEnds)
             Keys.SEGMENTS -> SettingsTexts.segmentMatching(state.segmentMatching)
+            Keys.SENSORS -> state.sensors
             else -> null
         }
 
@@ -276,6 +278,8 @@ internal fun searchResults(
 ): ImmutableList<SettingsResultGroup> {
     val found =
         SettingsIndex.entries.flatMapIndexed { index, entry ->
+            // Sensors only where the phone reads them.
+            if (entry.page == SettingsSearchPage.SENSORS && summaries.sensors == null) return@flatMapIndexed emptyList()
             val described = words.getOrNull(2 * index).orEmpty() + " " + words.getOrNull(2 * index + 1).orEmpty()
             holders
                 .matchesOf(entry, summaries)
@@ -311,6 +315,7 @@ internal fun pageOf(key: String): SettingsPage? =
         Keys.PACE_ZONES -> TrainingZonesScreen
         Keys.THRESHOLD_HISTORY -> ThresholdHistoryScreen
         Keys.GEAR -> GearListScreen
+        Keys.SENSORS -> SensorsScreen
         Keys.BLOCKED -> BlockListScreen(BlockListKind.Blocked)
         Keys.MUTED -> BlockListScreen(BlockListKind.Muted)
         else -> null

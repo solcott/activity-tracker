@@ -17,6 +17,8 @@ import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.sensors.PairedSensors
+import io.github.solcott.activitytracker.sensors.SensorHub
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import java.io.File
 import kotlin.test.Test
@@ -34,11 +36,24 @@ class SettingsSearchPresenterTest {
 
     private suspend fun SessionTestFixture.settings(
         navigator: FakeNavigator = FakeNavigator(SettingsScreen),
+        sensorHub: SensorHub = SettingsSensorHub(isSupported = false),
+        pairedSensors: PairedSensors = SettingsPairedSensors(),
         block: suspend app.cash.turbine.ReceiveTurbine<SettingsState>.(SessionTestFixture.Repos) -> Unit,
     ) {
         val repos = repos()
         val moderation = moderation()
-        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), moderation, repos.profiles, repos.clubPrefs) }) {
+        presenterTestOf({
+            SettingsPresenter(
+                navigator,
+                repos.clients,
+                repos.sources(),
+                moderation,
+                repos.profiles,
+                repos.clubPrefs,
+                sensorHub,
+                pairedSensors,
+            )
+        }) {
             val first = awaitItem()
             this@SettingsSearchPresenterTest.first = first
             field = first.search
@@ -59,6 +74,19 @@ class SettingsSearchPresenterTest {
     }
 
     private fun SettingsState.match(key: String): SettingsMatch? = results.orEmpty().flatMap { it.matches }.firstOrNull { it.key == key }
+
+    @Test
+    fun bluetoothFindsSensorsOnlyOnAPhone() = runTest {
+        fixture.settings(sensorHub = SettingsSensorHub(isSupported = true)) { _ ->
+            search("bluetooth")
+            assertNotNull(awaitUntil { it.match(Keys.SENSORS) != null }.match(Keys.SENSORS))
+            cancelAndIgnoreRemainingEvents()
+        }
+        fixture.settings { _ ->
+            assertNull(search("bluetooth").match(Keys.SENSORS))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun heartFindsHeartRateAndTheHeartRateZones() = runTest {

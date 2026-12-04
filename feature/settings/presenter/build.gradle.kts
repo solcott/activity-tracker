@@ -8,6 +8,8 @@ kotlin {
             // Moderation, which Settings opens full width; its pages come from the UI's rows.
             implementation(projects.featureModerationApi)
             implementation(projects.featureProfileApi)
+            // Sensors, a page of its own feature, which the list opens on phones.
+            implementation(projects.featureSensorsApi)
         }
     }
 }

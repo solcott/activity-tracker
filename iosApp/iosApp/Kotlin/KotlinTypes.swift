@@ -24,6 +24,7 @@ import FeatureRecordApi
 import FeatureReportApi
 import FeatureSearchApi
 import FeatureSegmentApi
+import FeatureSensorsApi
 import FeatureSettingsApi
 import FeatureUploadsApi
 import IoGithubSolcottDataresult
@@ -504,6 +505,19 @@ typealias ReportReasonChoice = ReportPackage.ReportReasonChoice
 typealias Reporting = ReportPackage.Reporting
 typealias ReportingEvent = ReportPackage.ReportingEvent
 typealias BlockOffer = ReportPackage.BlockOffer
+
+// Sensors (record/sensors): Settings' page and Record's sheet, one contract.
+typealias SensorsPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.sensors
+typealias SensorsScreen = SensorsPackage.SensorsScreen
+typealias SensorsSheet = SensorsPackage.SensorsSheet
+typealias SensorsState = SensorsPackage.SensorsState
+typealias SensorsEvent = SensorsPackage.SensorsEvent
+typealias SensorsOuterEvent = SensorsPackage.SensorsOuterEvent
+typealias SensorsTexts = SensorsPackage.SensorsTexts
+typealias SensorGroup = SensorsPackage.SensorGroup
+typealias PairedSensorRow = SensorsPackage.PairedSensorRow
+typealias FoundSensorRow = SensorsPackage.FoundSensorRow
+typealias SensorKind = ExportedKotlinPackages.io.github.solcott.activitytracker.location.SensorKind
 typealias ReportReason = ExportedKotlinPackages.io.github.solcott.activitytracker.data.moderation.ReportReason
 typealias NamesPackage = AppPackage.names
 typealias ProposePlaceNameScreen = NamesPackage.ProposePlaceNameScreen

@@ -53,6 +53,7 @@ android {
                 implementation(projects.featureReportUi)
                 implementation(projects.featureSearchUi)
                 implementation(projects.featureSegmentUi)
+                implementation(projects.featureSensorsUi)
                 implementation(projects.featureSettingsUi)
                 implementation(projects.featureTrimUi)
                 implementation(projects.featureUploadsUi)

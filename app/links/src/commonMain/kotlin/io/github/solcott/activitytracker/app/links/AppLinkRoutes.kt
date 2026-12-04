@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
+import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
@@ -245,6 +246,7 @@ object AppLinkRoutes {
             PrivacyZonesScreen -> AppLink.of(SETTINGS, PRIVACY_ZONES)
             SegmentsAndGroupsScreen -> AppLink.of(SETTINGS, SEGMENTS_AND_GROUPS)
             ClubsSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_CLUBS)
+            SensorsScreen -> AppLink.of(SETTINGS, SENSORS)
             ModerationScreen -> AppLink.of(SETTINGS, MODERATION)
             is BlockListScreen -> AppLink.of(SETTINGS, screen.kind.segment)
             TrainingZonesScreen -> AppLink.of(SETTINGS, TRAINING_ZONES)
@@ -415,6 +417,7 @@ object AppLinkRoutes {
                 PRIVACY_ZONES -> listOf(PrivacyZonesScreen)
                 SEGMENTS_AND_GROUPS -> listOf(SegmentsAndGroupsScreen)
                 SETTINGS_CLUBS -> listOf(ClubsSettingsScreen)
+                SENSORS -> listOf(SensorsScreen)
                 MODERATION -> listOf(ModerationScreen)
                 BLOCKED,
                 MUTED -> BlockListKind.entries.first { it.segment == rest[0] }.let { listOf(BlockListScreen(it)) }
@@ -499,6 +502,7 @@ object AppLinkRoutes {
     private const val DIVE_SITE = "dive-site"
     private const val SEARCH = "search"
     private const val CLUBS = "clubs"
+    private const val SENSORS = "sensors"
     private const val CLUB = "club"
     private const val CLUB_INVITES = "invites"
     private const val CLUB_SEARCH = "search"

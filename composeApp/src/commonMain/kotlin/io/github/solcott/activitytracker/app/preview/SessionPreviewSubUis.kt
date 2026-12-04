@@ -12,9 +12,15 @@ import io.github.solcott.activitytracker.app.names.ProposePlaceNameUi
 import io.github.solcott.activitytracker.app.report.ReportScreen
 import io.github.solcott.activitytracker.app.report.ReportState
 import io.github.solcott.activitytracker.app.report.ReportUi
+import io.github.solcott.activitytracker.app.sensors.SensorGroup
+import io.github.solcott.activitytracker.app.sensors.SensorsSheet
+import io.github.solcott.activitytracker.app.sensors.SensorsSheetUi
+import io.github.solcott.activitytracker.app.sensors.SensorsState
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.preview.PreviewSubUis
+import io.github.solcott.activitytracker.location.SensorKind
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The session's sub-screens with their real UIs, for [AppPreview]: the feed filter, reporting and segment name proposals. A new sub-screen
@@ -25,6 +31,7 @@ object SessionPreviewSubUis : PreviewSubUis {
         when (screen) {
             is FeedFilterScreen -> SubUi<FeedFilterState> { state, modifier -> FeedFilterUi(state, modifier) }
             is ReportScreen -> SubUi<ReportState> { state, modifier -> ReportUi(state, modifier) }
+            is SensorsSheet -> SubUi<SensorsState> { state, modifier -> SensorsSheetUi(state, modifier) }
             is ProposePlaceNameScreen -> SubUi<ProposePlaceNameState> { state, modifier -> ProposePlaceNameUi(state, modifier) }
             else -> null
         }
@@ -43,6 +50,8 @@ object SessionPreviewSubUis : PreviewSubUis {
                     error = null,
                     eventSink = {},
                 )
+            is SensorsSheet ->
+                SensorsState(groups = persistentListOf(SensorGroup(SensorKind.HeartRate, paired = null)), sheet = true, eventSink = {})
             else -> null
         }
 }

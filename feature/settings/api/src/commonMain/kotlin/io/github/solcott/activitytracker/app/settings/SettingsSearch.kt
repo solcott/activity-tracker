@@ -21,6 +21,7 @@ enum class SettingsSearchPage(val title: AppText) {
     CLUBS(AppText.named("settings_clubs")),
     TRAINING_ZONES(AppText.named("settings_zones")),
     GEAR(AppText.named("settings_gear")),
+    SENSORS(AppText.named("sensors_title")),
     BLOCKED(AppText.named("settings_blocked_accounts")),
     MUTED(AppText.named("settings_muted_accounts")),
 }
@@ -86,6 +87,7 @@ object SettingsIndex {
         const val PACE_ZONES = "trainingZones.pace"
         const val THRESHOLD_HISTORY = "trainingZones.history"
         const val GEAR = "gear"
+        const val SENSORS = "sensors"
         const val BLOCKED = "blocked"
         const val MUTED = "muted"
 
@@ -137,6 +139,7 @@ object SettingsIndex {
         add(Keys.PACE_ZONES, training, SettingKind.PAGE, "zones_speed_heading", "settings_search_pace_keywords")
         add(Keys.THRESHOLD_HISTORY, training, SettingKind.PAGE, "zones_history", "settings_search_history_keywords")
         add(Keys.GEAR, SettingsSearchPage.GEAR, SettingKind.PAGE, "settings_gear", "settings_search_gear_keywords")
+        add(Keys.SENSORS, SettingsSearchPage.SENSORS, SettingKind.PAGE, "sensors_title", "settings_search_sensors_keywords")
         add(Keys.BLOCKED, SettingsSearchPage.BLOCKED, SettingKind.PAGE, "settings_blocked_accounts", "settings_search_blocked_keywords")
         add(Keys.MUTED, SettingsSearchPage.MUTED, SettingKind.PAGE, "settings_muted_accounts", "settings_search_muted_keywords")
     }

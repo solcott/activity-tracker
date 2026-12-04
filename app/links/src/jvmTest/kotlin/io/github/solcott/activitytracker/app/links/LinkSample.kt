@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
+import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
@@ -148,6 +149,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(ThresholdHistoryScreen, "/settings/training-zones/history"),
             LinkSample(SportZonesScreen("ride"), "/settings/training-zones/ride"),
             LinkSample(GearListScreen, "/settings/gear"),
+            LinkSample(SensorsScreen, "/settings/sensors"),
             LinkSample(IgnoredSensorsScreen, "/settings/gear/ignored-sensors"),
             LinkSample(EditGearScreen("3kgear"), "/settings/gear/3kgear/edit"),
             LinkSample(GearCollectionScreen("3kcol"), "/settings/gear/collection/3kcol"),

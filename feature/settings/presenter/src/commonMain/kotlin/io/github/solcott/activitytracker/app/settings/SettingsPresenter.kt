@@ -14,6 +14,7 @@ import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.moderation.ModerationScreen
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.sensors.SensorsTexts
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
@@ -22,6 +23,8 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.sensors.PairedSensors
+import io.github.solcott.activitytracker.sensors.SensorHub
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 
@@ -34,6 +37,8 @@ fun SettingsPresenter(
     moderation: ModerationRepository,
     profiles: ProfileRepository,
     clubPrefs: ClubPrefsRepository,
+    sensorHub: SensorHub,
+    pairedSensors: PairedSensors,
 ): SettingsState {
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
@@ -47,6 +52,7 @@ fun SettingsPresenter(
     LaunchedEffect(Unit) { runSuspendCatching { sources.segmentPrefs.refresh() } }
     val clubChoices by clubPrefs.current.collectAsState()
     LaunchedEffect(Unit) { runSuspendCatching { clubPrefs.refresh() } }
+    val paired by remember(pairedSensors) { pairedSensors.paired }.collectAsState(emptyList())
     // Asked once a session; an AppView that can't say leaves the entry out.
     var canModerate by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { canModerate = runSuspendCatching { moderation.canModerate() }.getOrDefault(false) }
@@ -76,6 +82,7 @@ fun SettingsPresenter(
             hidesRouteEnds = (privacySettings?.hideEndsMeters ?: 0) > 0,
             segmentMatching = segments?.isOn,
             clubsShownByDefault = clubChoices?.let { !it.hideByDefault },
+            sensors = if (sensorHub.isSupported) SensorsTexts.summary(paired) else null,
             canModerate = canModerate,
             displayName = profile?.displayName,
             avatar = profile?.avatar,

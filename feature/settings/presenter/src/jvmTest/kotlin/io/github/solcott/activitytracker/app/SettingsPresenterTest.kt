@@ -4,6 +4,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.moderation.ModerationScreen
+import io.github.solcott.activitytracker.app.sensors.SensorsTexts
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
 import io.github.solcott.activitytracker.app.settings.SegmentsAndGroupsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsEvent
@@ -21,6 +22,10 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.location.SensorDevice
+import io.github.solcott.activitytracker.location.SensorKind
+import io.github.solcott.activitytracker.sensors.PairedSensors
+import io.github.solcott.activitytracker.sensors.SensorHub
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -42,12 +47,38 @@ class SettingsPresenterTest {
     private suspend fun SessionTestFixture.settings(
         navigator: FakeNavigator = FakeNavigator(SettingsScreen),
         moderation: ModerationRepository? = null,
+        sensorHub: SensorHub = SettingsSensorHub(isSupported = false),
+        pairedSensors: PairedSensors = SettingsPairedSensors(),
         block: suspend app.cash.turbine.ReceiveTurbine<SettingsState>.() -> Unit,
     ) {
         val repos = repos()
         val forModeration = moderation ?: moderation()
-        presenterTestOf({ SettingsPresenter(navigator, repos.clients, repos.sources(), forModeration, repos.profiles, repos.clubPrefs) }) {
+        presenterTestOf({
+            SettingsPresenter(
+                navigator,
+                repos.clients,
+                repos.sources(),
+                forModeration,
+                repos.profiles,
+                repos.clubPrefs,
+                sensorHub,
+                pairedSensors,
+            )
+        }) {
             block()
+        }
+    }
+
+    @Test
+    fun aPhoneListsItsPairedSensorsAndDesktopHasNoSensorsRow() = runTest {
+        val strap = SensorDevice(SensorKind.HeartRate, "AA:BB", "Polar H10")
+        fixture.settings(sensorHub = SettingsSensorHub(isSupported = true), pairedSensors = SettingsPairedSensors(listOf(strap))) {
+            awaitUntil { it.sensors == SensorsTexts.summary(listOf(strap)) }
+            cancelAndIgnoreRemainingEvents()
+        }
+        fixture.settings {
+            assertNull(awaitItem().sensors, "no Sensors page on desktop or web")
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

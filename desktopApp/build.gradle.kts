@@ -64,6 +64,8 @@ dependencies {
     implementation(projects.featureSearchUi)
     implementation(projects.featureSegmentPresenter)
     implementation(projects.featureSegmentUi)
+    implementation(projects.featureSensorsPresenter)
+    implementation(projects.featureSensorsUi)
     implementation(projects.featureSettingsPresenter)
     implementation(projects.featureSettingsUi)
     implementation(projects.featureTrimPresenter)

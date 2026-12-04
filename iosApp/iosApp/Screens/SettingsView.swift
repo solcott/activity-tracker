@@ -72,6 +72,10 @@ struct SettingsView: View {
         Section {
             row(.settingsZones, opens: SettingsRows.trainingZones)
             row(.settingsGear, opens: SettingsRows.gear)
+            // Only where the phone reads sensors; the iOS app always does.
+            if let sensors = state.sensors {
+                row(.sensorsTitle, summary: sensors, opens: SettingsRows.sensors)
+            }
         } header: {
             SectionHeader(Text(.settingsSectionTraining))
         }
@@ -209,7 +213,7 @@ struct SettingsView: View {
     }
 }
 
-/// The page each of Settings' rows opens. Three contract modules hold them: settings' own, gear's and the profile's.
+/// The page each of Settings' rows opens. Four contract modules hold them: settings' own, gear's, sensors' and the profile's.
 enum SettingsRows {
     static var account: any SettingsPage { SettingsPackage.AccountScreen.shared }
     static var activityDefaults: any SettingsPage { SettingsPackage.ActivityDefaultsScreen.shared }
@@ -218,6 +222,7 @@ enum SettingsRows {
     static var clubs: any SettingsPage { SettingsPackage.ClubsSettingsScreen.shared }
     static var trainingZones: any SettingsPage { SettingsPackage.TrainingZonesScreen.shared }
     static var gear: any SettingsPage { GearListScreen.shared }
+    static var sensors: any SettingsPage { SensorsScreen.shared }
     static var blocked: any SettingsPage { BlockListScreen(kind: .Blocked) }
     static var muted: any SettingsPage { BlockListScreen(kind: .Muted) }
 }

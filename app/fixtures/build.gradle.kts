@@ -33,6 +33,7 @@ kotlin {
             api(projects.featureReportApi)
             api(projects.featureSearchApi)
             api(projects.featureSegmentApi)
+            api(projects.featureSensorsApi)
             api(projects.featureSettingsApi)
             api(projects.featureTrimApi)
             api(projects.featureUploadsApi)

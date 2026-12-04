@@ -29,6 +29,7 @@ kotlin {
             implementation(projects.featureRecordApi)
             implementation(projects.featureSearchApi)
             implementation(projects.featureSegmentApi)
+            implementation(projects.featureSensorsApi)
             implementation(projects.featureSettingsApi)
             implementation(projects.featureTrimApi)
             implementation(projects.featureUploadsApi)
