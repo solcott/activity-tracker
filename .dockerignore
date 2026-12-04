@@ -1,0 +1,14 @@
+# The build context of docker/*.Dockerfile (the repo root). Keep secrets and machine state out of it: docker/.env holds the AppView's
+# signing key and service passwords, local.properties this machine's settings. Build outputs and caches are rebuilt in the image.
+.git
+**/.env
+docker/.env*
+!docker/.env.example
+local.properties
+.dev
+.idea
+.claude/worktrees
+**/build
+**/.gradle
+**/.kotlin
+**/node_modules
