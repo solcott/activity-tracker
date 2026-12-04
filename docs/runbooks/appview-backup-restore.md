@@ -63,18 +63,20 @@ The AppView is the managing app of every athlete space: athletes' PDSes call its
 - all `app.activitytracker.*` queries are down: feeds, profiles, segments, leaderboards, clubs;
 - the AppView's `did:web` document is unreachable too (it's served by the AppView), so PDSes can't resolve the managing app at all until it is back.
 
+With the API replicated (`APPVIEW_ROLES=api` on two or more processes, one `worker`; dev/appview-roles), one API process restarting changes none of this, and a worker outage alone stops only indexing and the admin site: `checkAccess` and queries keep answering from the database, which grows stale until the worker is back. A database outage still takes everything down.
+
 Targets: **RTO 1 hour, RPO 5 minutes** (decide finally with the host). Keep RTO plus RPO well under the production Jetstream instance's event retention **(host)**, so the restored cursor's replay covers the whole gap; past that, public records written in the gap need per-account reindexes.
 
 ## 5. Restore procedure
 
-1. **Declare and freeze.** Note the incident start. Stop every AppView instance (scale to zero) so nothing writes to the damaged database. **(host)**
+1. **Declare and freeze.** Note the incident start. Stop every AppView process, the API ones and the worker (scale to zero), so nothing writes to the damaged database. **(host)**
 2. **Pick the restore point.** Latest consistent moment before the damage (PITR), or the newest daily dump if PITR is unavailable. Prefer the newest: an older point restores follows, blocks and approvals that were since removed (see step 9).
 3. **Restore into a new database or instance**, never over the damaged one, which stays for forensics until the incident closes. **(host)** For a dump: `age -d -i <identity> appview-<date>.dump.age | pg_restore --no-owner --no-privileges --exit-on-error -d <new db>`. The restore role must be able to create the `pg_trgm` extension (a trusted extension since Postgres 13), or create it first.
 4. **Check the schema.** `SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1`. Deploy an AppView build at least that new: an older build fails Flyway validation on start. A newer build migrates forward on start.
 5. **Clear sessions.** `TRUNCATE admin_sessions;`
 6. **Point the AppView at it** (`DATABASE_URL` and credentials from the secrets manager **(host)**), with the same `APPVIEW_SIGNING_KEY` and the same `APPVIEW_DID` and `APPVIEW_PUBLIC_URL`.
-7. **Start one instance with public ingress closed** if the host allows it **(host)**. Jetstream ingestion is outbound only, so it catches up public follows, repo blocks, follow approvals and account statuses before anyone is served. Watch the admin Health page's Jetstream catch-up lag; open ingress once it's near zero. Space syncing needs ingress (PDSes call `checkAccess` for the AppView's own authorizations), so it starts only then.
-8. **Confirm health.** `GET /xrpc/_ready` answers 200; `GET /.well-known/did.json` shows the expected `#atproto` key; Health shows workers running.
+7. **Start the worker alone with public ingress closed** if the host allows it **(host)** (`APPVIEW_ROLES=worker`, or one process with both roles). Jetstream ingestion is outbound only, so it catches up public follows, repo blocks, follow approvals and account statuses before anyone is served. Watch the admin Health page's Jetstream catch-up lag; then start the API processes and open ingress once it's near zero. Space syncing needs ingress (PDSes call `checkAccess` for the AppView's own authorizations), so it starts only then.
+8. **Confirm health.** `GET /xrpc/_ready` answers 200; `GET /.well-known/did.json` shows the expected `#atproto` key; Health (on the worker: `/admin` is routed there) shows workers running.
 9. **Catch up** (next section), then close the incident and record the restore point and the gap in the audit notes.
 
 ## 6. Post-restore catch-up
