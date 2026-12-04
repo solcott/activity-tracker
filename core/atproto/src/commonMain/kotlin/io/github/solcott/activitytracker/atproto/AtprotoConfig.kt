@@ -35,16 +35,26 @@ data class OAuthClientConfig(
 ) {
     companion object {
         /**
+         * A member's grant in clubs' discussion spaces (clubs/club-discussions): reading them, and writing `club.thread`, `feed.comment`
+         * and `feed.like` into their own copy, in any club (`authority=*`; the club's host decides by their roles). The collections are
+         * named, since the space type's declaration also lists `club.pin`, which only the club writes.
+         */
+        const val CLUB_DISCUSSION_SCOPE =
+            "space:${Nsid.SPACE_CLUB_DISCUSSION}?authority=*&collection=${Nsid.CLUB_THREAD}&collection=${Nsid.FEED_COMMENT}" +
+                "&collection=${Nsid.FEED_LIKE}&action=read&action=create&action=update&action=delete"
+
+        /**
          * Scopes: identity, generic repo/blob access (narrow to `repo:<nsid>` scopes once PDSes widely support them), and the athlete space
          * type: reading any athlete's spaces (`authority=*`, still gated by each space's policy), reading their own, writing records and
          * creating and updating their own spaces. The PDS adds the space type's declared collections at sign-in, so it must resolve the
          * declaration (`lexicons/.../space/athlete.json`). Clubs add Atmosphere Groups' participation set ([AtgrpScopes.PARTICIPATE]):
          * reading clubs' meta, writing one's own confirmation in a club's members space, one's own invite inbox, and joining, leaving and
          * reporting; the PDS resolves it from `atgrp.org`'s lexicons (locally, from `lexicons.test`). It goes before the space scope, which
-         * the PDS's granted scope extends with the declared collections.
+         * the PDS's granted scope extends with the declared collections. Club discussions add writing threads, comments and likes into
+         * one's own copy of any club's discussion space ([CLUB_DISCUSSION_SCOPE]), also before the athlete space scope, which stays last.
          */
         const val DEFAULT_SCOPE =
-            "atproto transition:generic ${AtgrpScopes.PARTICIPATE} " +
+            "atproto transition:generic ${AtgrpScopes.PARTICIPATE} $CLUB_DISCUSSION_SCOPE " +
                 "space:${Nsid.SPACE_ATHLETE}?authority=*&action=read&action=read_self&action=create" +
                 "&action=update&action=delete&manage=create&manage=update&manage=delete"
 
@@ -52,12 +62,15 @@ data class OAuthClientConfig(
          * What the app asks for as a club's account (clubs/club-hosting, design D6), from `provisionGroup` or signing in to the club:
          * managing it (roles, memberships, rules, about, config) and writing its club space's profile. A group host grants a space write
          * only for the collections a scope names, reading no declaration, so the profile is named. The host narrows a grant to the member's
-         * roles. The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club itself may send to have the
-         * AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per environment.
+         * roles. It also creates the club's discussion space and writes `club.pin` there, pinning and unpinning threads
+         * (clubs/club-discussions). The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club itself may
+         * send to have the AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per environment.
          */
         const val CLUB_SCOPE =
             "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&action=read&action=create" +
-                "&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
+                "&action=update&action=delete&manage=create&manage=update " +
+                "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&action=read&action=create&action=update" +
+                "&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
         /**
          * Every scope the app may ask for, which its client metadata's `scope` declares: an authorization server, and a group host's
