@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.appview.reindex.RecentRunCounts
 import io.github.solcott.activitytracker.appview.segments.KindSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -79,7 +80,8 @@ class AdminTilesTest {
         labelers: List<Boolean> = listOf(true),
         spaces: SpaceCounts? = SpaceCounts(4, 0, 0, 0),
         bytes: Long? = 1024,
-    ) = HealthPage.tilesOf(HealthSnapshot(workers, jetstream, labelers, spaces, bytes), now).associateBy { it.label }
+        skipped: Long? = null,
+    ) = HealthPage.tilesOf(HealthSnapshot(workers, jetstream, labelers, spaces, bytes, skipped), now).associateBy { it.label }
 
     private fun us(at: Instant) = at.epochSeconds * 1_000_000 + at.nanosecondsOfSecond / 1_000
 
@@ -115,6 +117,14 @@ class AdminTilesTest {
         val disabled = health(workers = listOf(worker("a", WorkerState.RUNNING), worker("s", WorkerState.DISABLED, null)))
         assertEquals(TileStatus.Ok, disabled.getValue("Workers not running").status)
         assertEquals("0", disabled.getValue("Workers not running").value)
+    }
+
+    @Test
+    fun skippedEventsTileWarnsOnAnyAndHidesWithJetstreamOff() {
+        assertEquals(TileStatus.Ok, health(skipped = 0).getValue("Skipped events").status)
+        assertEquals(TileStatus.Warn, health(skipped = 3).getValue("Skipped events").status)
+        assertEquals("3", health(skipped = 3).getValue("Skipped events").value)
+        assertFalse("Skipped events" in health(skipped = null))
     }
 
     @Test
