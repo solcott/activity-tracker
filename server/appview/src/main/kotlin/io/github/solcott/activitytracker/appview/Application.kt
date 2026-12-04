@@ -63,8 +63,10 @@ import io.github.solcott.activitytracker.appview.labels.LabelVerifier
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.moderation.OzoneClient
 import io.github.solcott.activitytracker.appview.ops.AppViewMetrics
+import io.github.solcott.activitytracker.appview.ops.AppViewRole
 import io.github.solcott.activitytracker.appview.ops.Readiness
 import io.github.solcott.activitytracker.appview.ops.WorkerKind
+import io.github.solcott.activitytracker.appview.ops.WorkerLock
 import io.github.solcott.activitytracker.appview.ops.WorkerNames
 import io.github.solcott.activitytracker.appview.ops.WorkerRegistry
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
@@ -112,6 +114,8 @@ import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import java.io.File
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
 
@@ -161,15 +165,19 @@ fun main() {
     val blockBackfill = BskyBlockBackfill(db, indexer, guarded, pds)
     val clubs = syncer?.let { ClubDiscovery.of(db, it, indexer, outbound, pds, Did(config.serviceDid), signingKey) }
     val accounts = AccountsPage(db, indexer, blockBackfill, reindexer, syncer)
+    // One worker at a time (dev/appview-roles): a second one, or the next in a rolling deploy, waits here until the first has stopped.
+    val workerLock = runBlocking { WorkerLock.forRoles(config.roles, config.databaseUrl, config.databaseUser, config.databasePassword) }
     embeddedServer(Netty, port = config.port) {
             // Started before the routes are, so the health page is given them (admin/ingest-health); nothing is served until `start`.
+            // Only the worker runs them, and only it mounts the admin site, whose actions drive them.
             val supervisor = WorkerSupervisor(this, workers)
             val started =
                 startWorkers(
                     supervisor,
+                    workerLock,
                     WorkerInputs(config, db, outbound, indexer, syncer, spaceBlobs, log, metrics, reindexer, blockBackfill),
                 )
-            val health = HealthSources(supervisor, started, db, config.jetstreamRewindMax, syncer != null, DatabaseSizes.of(db))
+            val health = started?.let { HealthSources(supervisor, it, db, config.jetstreamRewindMax, syncer != null, DatabaseSizes.of(db)) }
             appView(
                 config,
                 db,
@@ -184,9 +192,10 @@ fun main() {
                 registrations = registrations,
                 clubs = clubs,
                 places = PlaceSearchViews.of(config.placeSearch, outbound.http),
-                adminOAuth = AtprotoAdminOAuth(guarded, identity),
-                adminPages = adminPages(config, db, indexer, health, accounts),
+                adminOAuth = health?.let { AtprotoAdminOAuth(guarded, identity) },
+                adminPages = health?.let { adminPages(config, db, indexer, it, accounts) }.orEmpty(),
                 metrics = metrics,
+                serveApi = AppViewRole.API in config.roles,
             )
             metrics?.bind(workers, started)
         }
@@ -202,7 +211,7 @@ private fun ozoneOf(config: AppViewConfig, http: HttpClient, identity: IdentityR
     }
 
 private fun logStartup(config: AppViewConfig, log: org.slf4j.Logger) {
-    log.info("Starting AppView {} at {}", config.serviceDid, config.publicUrl)
+    log.info("Starting AppView {} at {} as {}", config.serviceDid, config.publicUrl, config.roles.joinToString(" and ") { it.key })
     if (config.extraAudiences.isNotEmpty()) log.info("Also accepting service auth for {}", config.extraAudiences)
     if (config.signingKey == null)
         log.warn("APPVIEW_SIGNING_KEY isn't set: space syncing is disabled, so only public activities are served")
@@ -211,10 +220,10 @@ private fun logStartup(config: AppViewConfig, log: org.slf4j.Logger) {
 }
 
 /** The metrics of every started worker, Jetstream's lag and each labeler's stream. */
-private fun AppViewMetrics.bind(workers: WorkerRegistry, started: StartedWorkers) {
+private fun AppViewMetrics.bind(workers: WorkerRegistry, started: StartedWorkers?) {
     bindWorkers(workers)
-    started.jetstream?.let(::bindJetstream)
-    bindLabelers(started.labelSubscribers)
+    started?.jetstream?.let(::bindJetstream)
+    bindLabelers(started?.labelSubscribers.orEmpty())
 }
 
 /**
@@ -279,8 +288,11 @@ private class WorkerInputs(
  * Starts every background worker under [supervisor] (dev/worker-telemetry), by the names its registry and the metrics know them by. A
  * worker configuration switches off is registered as disabled, with the reason.
  */
-private fun startWorkers(supervisor: WorkerSupervisor, inputs: WorkerInputs): StartedWorkers =
+private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: WorkerLock?, inputs: WorkerInputs): StartedWorkers? =
     with(inputs) {
+        // Only the worker role, holding [lock], runs any (dev/appview-roles); an API process runs none.
+        lock ?: return null
+        launch { lock.watch() }
         val registry = supervisor.registry
         val jetstream = config.jetstreamUrl?.let { JetstreamConsumer(outbound.http, it, db, indexer) }
         if (jetstream != null) supervisor.stream(WorkerNames.JETSTREAM) { jetstream.run(it) }
@@ -386,6 +398,11 @@ fun Application.appView(
     metrics: AppViewMetrics? = null,
     /** Today's date for club stats' periods (clubs/club-stats). */
     clock: Clock = Clock.System,
+    /**
+     * Whether this process serves clients, PDSes and space hosts (the `api` role, dev/appview-roles). A worker alone serves only the probes
+     * and the admin site.
+     */
+    serveApi: Boolean = true,
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = listOfNotNull(config.labeler?.did, config.bskyLabeler?.did)
@@ -427,23 +444,24 @@ fun Application.appView(
                 allowHeader("atproto-proxy")
             }
             readinessRoutes(readiness)
-            publicRoutes(
-                config,
-                db,
-                verifier,
-                pds,
-                streamSource,
-                signingKey,
-                syncer,
-                spaceBlobs,
-                mediaTokens,
-                ozone,
-                segmentJobs,
-                registrations,
-                clubs,
-                places,
-                clock,
-            )
+            if (serveApi)
+                publicRoutes(
+                    config,
+                    db,
+                    verifier,
+                    pds,
+                    streamSource,
+                    signingKey,
+                    syncer,
+                    spaceBlobs,
+                    mediaTokens,
+                    ozone,
+                    segmentJobs,
+                    registrations,
+                    clubs,
+                    places,
+                    clock,
+                )
         }
     }
 }

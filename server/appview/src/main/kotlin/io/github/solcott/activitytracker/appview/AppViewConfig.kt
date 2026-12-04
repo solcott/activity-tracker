@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.admin.AdminRole
+import io.github.solcott.activitytracker.appview.ops.AppViewRole
 import io.github.solcott.activitytracker.appview.ops.RateLimits
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
@@ -126,6 +127,11 @@ data class AppViewConfig(
     val spaceNotFoundGrace: Duration = DEFAULT_SPACE_NOT_FOUND_GRACE,
     /** Requests per client a minute (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_FORWARDED_HOPS`; dev/rate-limits). Off unless read from env. */
     val rateLimits: RateLimits = RateLimits(),
+    /**
+     * What this process does (`APPVIEW_ROLES`, comma-separated `api`/`worker`; both by default; dev/appview-roles): API processes serve
+     * clients and may be replicated, and one worker runs the background workers and the admin site.
+     */
+    val roles: Set<AppViewRole> = AppViewRole.ALL,
 ) {
     /**
      * How much a reindex reads and how many run: the largest repo it fetches ([maxCarBytes], `REINDEX_MAX_CAR_BYTES`) and its most blocks
@@ -274,6 +280,7 @@ data class AppViewConfig(
                 jetstreamRewindMax = jetstreamRewindMax(env),
                 spaceNotFoundGrace = spaceNotFoundGrace(env),
                 rateLimits = RateLimits.fromEnv(env),
+                roles = AppViewRole.parse(env["APPVIEW_ROLES"]),
             )
         }
 

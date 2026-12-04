@@ -451,7 +451,13 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
         }
         call.respondText(metadata.toString(), ContentType.Application.Json)
     }
+}
 
+/**
+ * The probes, which every role serves (dev/appview-roles): the readiness check (dev/worker-telemetry), 200 while the database answers, else
+ * 503, and `_health`, the cheap liveness check that touches nothing.
+ */
+fun Route.readinessRoutes(readiness: Readiness) {
     get("/xrpc/_health") {
         call.respondText(
             buildJsonObject {
@@ -461,13 +467,6 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
             ContentType.Application.Json,
         )
     }
-}
-
-/**
- * The readiness check (dev/worker-telemetry): 200 while the database answers, else 503. `_health` stays the cheap liveness check that
- * touches nothing.
- */
-fun Route.readinessRoutes(readiness: Readiness) {
     get("/xrpc/_ready") {
         val up = readiness.databaseUp()
         call.respondText(
