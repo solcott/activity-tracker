@@ -57,14 +57,21 @@ Create club SHALL ask for:
 - optionally a home place and area, an avatar, a cover and a description
 - who can find the club: Public, Unlisted or Private, default Public
 - who can join: Anyone, Approve requests or Invite only, default Approve requests
-
-It SHALL NOT offer a choice of who can see members: the club host keeps every club's member list to its members (club-membership), so only members see it.
+- for a Public or Unlisted club, "Show members to anyone", default off, saying that non-members then see only the members who choose to be listed
 
 Create SHALL be disabled until there is a name and a sport. A failed create SHALL keep everything entered and say what failed.
 
 #### Scenario: Missing sport
 - **WHEN** an athlete has entered a name and no sport
 - **THEN** Create club is disabled
+
+#### Scenario: Private club
+- **WHEN** an athlete chooses Private
+- **THEN** Show members to anyone is not offered, and the club is created without it
+
+#### Scenario: Creator's own listing
+- **WHEN** an athlete creates a club with Show members to anyone on
+- **THEN** they are asked once, as any member joining it is, whether non-members may see them in its list
 
 ### Requirement: Managing a club
 An admin SHALL be able to:
@@ -84,11 +91,15 @@ A moderator SHALL see only join requests and members. Each change SHALL be saved
 - **THEN** the app says it couldn't save, and the earlier policy stays shown
 
 ### Requirement: Owners also manage admins and owners
-An owner SHALL also be able to make and remove admins and owners, set the two access choices (who can find the club, who can join) and "Show this club in Activity Tracker", hand the club over, and delete the club. No one else SHALL be offered these.
+An owner SHALL also be able to make and remove admins and owners, set the access choices (who can find the club, who can join, and for a Public or Unlisted club "Show members to anyone") and "Show this club in Activity Tracker", hand the club over, and delete the club. No one else SHALL be offered these.
 
 #### Scenario: Admin's view
 - **WHEN** an admin opens Manage club
 - **THEN** they see no access choices, Hand over, Delete club, Make admin or Make owner
+
+#### Scenario: Going Private
+- **WHEN** an owner makes a club that shows its members Private
+- **THEN** Show members to anyone is turned off and no longer offered, so making the club Public again doesn't show its members until an owner turns it back on
 
 ### Requirement: Clubs open from links
 A club SHALL open from `/club/{handle or DID}`, and `/clubs/invites` SHALL open the Inbox over the Clubs tab, on the web app's own paths, the app's https links and the app's scheme. A club the AppView can't read SHALL open on an "Unavailable in Activity Tracker" state.

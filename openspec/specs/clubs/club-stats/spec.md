@@ -122,19 +122,15 @@ An athlete who isn't listed in a club SHALL be on none of its boards, and none o
 - **THEN** they see its totals and board, and in their own place "You're not listed in this club's stats" with List me
 
 ### Requirement: Who may read club stats
-A club's stats SHALL be served to exactly the viewers its feed is served to:
-- its confirmed members
-- anyone, when the club lists its members to Anyone
-
-They SHALL be refused to anyone else, and for a club taken down, Limited or Unavailable.
+A club's stats SHALL be served only to its confirmed members, whether or not the club shows its members to non-members. They SHALL be refused to anyone else, and for a club taken down, Limited or Unavailable.
 
 #### Scenario: Members only
-- **WHEN** a non-member asks for the stats of a club whose members are Members only
+- **WHEN** a non-member asks for the stats of a club that doesn't show its members
 - **THEN** the AppView refuses them
 
 #### Scenario: Open club
-- **WHEN** a signed-in non-member asks for the stats of a club that lists its members to Anyone
-- **THEN** they get the same totals and board a member gets, with no own place
+- **WHEN** a signed-in non-member asks for the stats of a club that shows its members
+- **THEN** the AppView refuses them, though it serves them the club's feed
 
 ### Requirement: The club page's Stats view
 The club page SHALL offer a Stats view to every viewer who may read its stats. The view SHALL offer three choices, each naming its current choice:
