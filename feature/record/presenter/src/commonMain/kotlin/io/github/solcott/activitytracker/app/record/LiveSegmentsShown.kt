@@ -1,0 +1,131 @@
+package io.github.solcott.activitytracker.app.record
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.activitytracker.data.segments.LivePrivacy
+import io.github.solcott.activitytracker.data.segments.LiveSegment
+import io.github.solcott.activitytracker.data.segments.LiveSegmentSource
+import io.github.solcott.activitytracker.data.segments.LiveSegmentStore
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.SegmentSport
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.LiveDone
+import io.github.solcott.activitytracker.location.LiveResults
+import io.github.solcott.activitytracker.location.LiveSegmentMatcher
+import io.github.solcott.activitytracker.location.LocationSample
+import io.github.solcott.activitytracker.location.SegmentGeometry
+import kotlin.math.roundToLong
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
+
+/** Live segments as Record shows them: the field, and the line of the segment the athlete is on (precision 5), the map's highlight. */
+internal class LiveSegmentsShown(val field: LiveSegmentsField, val highlight: String?)
+
+/**
+ * The live segments (record/live-segments): loaded from [source] for [type]'s segment sport group around [position], and matched against
+ * [track] off the main thread, as it grows. Only for the athlete: nothing here writes anything. A pass that finished within
+ * [JUST_DONE_WITHIN] of being seen shows as just done for [JUST_DONE_FOR]; one found catching up after Record was away doesn't.
+ */
+@Composable
+internal fun rememberLiveSegments(
+    source: LiveSegmentSource,
+    type: ActivityType,
+    position: GeoPoint?,
+    track: () -> List<LocationSample>,
+    now: Instant,
+    clock: Clock,
+): LiveSegmentsShown {
+    val group = SegmentSport.of(type.sport, type.subSport)?.group
+
+    // Loaded again whenever the tiles around the athlete change, or the sport's group.
+    val tiles = position?.let { LiveSegmentStore.tilesAround(it) }
+    var loaded by rememberRetained { mutableStateOf<List<LiveSegment>>(emptyList()) }
+    val latestPosition by rememberUpdatedState(position)
+    LaunchedEffect(group, tiles) {
+        val here = latestPosition
+        loaded = if (group == null || here == null) emptyList() else source.near(here, group)
+    }
+    var privacy by rememberRetained { mutableStateOf<LivePrivacy?>(null) }
+    LaunchedEffect(Unit) { privacy = source.privacy() }
+
+    // Names outlive the tiles they were loaded with, so a done segment keeps its name after the athlete rides out of its tile.
+    val known = rememberRetained { mutableMapOf<String, LiveSegment>() }
+    loaded.forEach { known[it.uri] = it }
+
+    val cut = privacy
+    val matcher =
+        remember(loaded.map { it.uri }, cut) {
+            if (cut == null || loaded.isEmpty()) null else LiveSegmentMatcher(loaded.map { it.target }, cut.zones, cut.hiddenStartMeters)
+        }
+    var results by rememberRetained { mutableStateOf(LiveResults()) }
+    var seen by rememberRetained { mutableStateOf<Set<LiveDone>>(emptySet()) }
+    var justDone by rememberRetained { mutableStateOf<LiveDone?>(null) }
+    val latestTrack by rememberUpdatedState(track)
+    LaunchedEffect(matcher) {
+        if (matcher == null) {
+            results = LiveResults(done = results.done)
+            return@LaunchedEffect
+        }
+        snapshotFlow { latestTrack() }
+            .conflate()
+            .collect { growing ->
+                @Suppress("InjectDispatcher") // Pure CPU work with nothing to swap in tests; presenters have no dispatcher to inject.
+                val found = withContext(Dispatchers.Default) { matcher.update(growing) }
+                val fresh = found.done.filter { it !in seen }
+                justDone = fresh.lastOrNull { clock.now() - it.end <= JUST_DONE_WITHIN } ?: justDone
+                seen = seen + fresh
+                results = found
+            }
+    }
+    LaunchedEffect(justDone) {
+        if (justDone != null) {
+            delay(JUST_DONE_FOR)
+            justDone = null
+        }
+    }
+
+    val current =
+        results.open
+            .mapNotNull { open -> known[open.id]?.let { it to open } }
+            .minByOrNull { (segment, open) -> segment.lengthMeters - open.alongMeters }
+    val card = current?.let { (segment, open) ->
+        val elapsed = (now - open.start).inWholeSeconds.coerceAtLeast(0)
+        val length = segment.lengthMeters.toDouble()
+        val gap = segment.bestSeconds?.let { best -> elapsed - (best * open.alongMeters / length).roundToLong() }
+        LiveSegmentCard(segment.name, open.alongMeters.coerceAtMost(length), length, elapsed, gap)
+    }
+    fun row(done: LiveDone) =
+        DoneSegmentRow(
+            key = "${done.id}@${done.start.toEpochMilliseconds()}",
+            name = known[done.id]?.name.orEmpty(),
+            seconds = done.seconds,
+            bestSeconds = known[done.id]?.bestSeconds?.toLong(),
+        )
+    return LiveSegmentsShown(
+        LiveSegmentsField(
+            current = card,
+            done = results.done.asReversed().map(::row).toImmutableList(),
+            justDone = justDone?.let(::row),
+        ),
+        highlight = current?.first?.line?.let(SegmentGeometry::toPrecision5),
+    )
+}
+
+/** How recently a pass must have finished, when first seen, to show as just done. */
+internal val JUST_DONE_WITHIN = 10.seconds
+
+/** How long the Segment done card shows. */
+internal val JUST_DONE_FOR = 8.seconds

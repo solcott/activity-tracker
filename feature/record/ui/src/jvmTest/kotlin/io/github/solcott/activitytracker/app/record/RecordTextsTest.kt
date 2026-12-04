@@ -99,4 +99,62 @@ class RecordTextsTest {
     private fun actions(state: RecordState) = RecordTexts.controls(state).map { it.action }
 
     private fun sample(name: String) = checkNotNull(samples[name]) { "no sample $name" }
+
+    @Test
+    fun theSegmentCardSaysHowFarAlongAndTheGapToTheBest() {
+        val card = requireNotNull(sample("onSegment").segments.current)
+        assertEquals(
+            AppText.named("record_segment_progress_km", AppText.written("1.2"), AppText.written("2.0")),
+            RecordTexts.segmentProgress(card, UnitSystem.Metric),
+        )
+        assertEquals(
+            listOf(
+                LabeledText(AppText.named("record_segment_elapsed"), AppText.written("4:02")),
+                LabeledText(AppText.named("record_segment_vs_best"), AppText.written("\u22120:12")),
+            ),
+            RecordTexts.segmentFigures(card, UnitSystem.Metric),
+        )
+        val firstTime = requireNotNull(sample("onSegmentFirstTime").segments.current)
+        assertEquals(
+            LabeledText(AppText.named("record_segment_to_go"), StatText.distance(800.0, UnitSystem.Metric, 1)),
+            RecordTexts.segmentFigures(firstTime, UnitSystem.Metric)[1],
+        )
+    }
+
+    @Test
+    fun aDoneSegmentComparesWithTheBest() {
+        val done = requireNotNull(sample("segmentDone").segments.justDone)
+        assertEquals(
+            AppText.named("record_segment_faster", AppText.named("record_segment_seconds", AppText.whole(12L))),
+            RecordTexts.versusBest(done),
+        )
+        assertEquals(AppText.named("record_segment_same"), RecordTexts.versusBest(done.copy(seconds = 403)))
+        assertEquals(
+            AppText.named("record_segment_slower", AppText.written("1:05")),
+            RecordTexts.versusBest(done.copy(seconds = 468)),
+        )
+        val rows = sample("segments").segments.done
+        assertEquals(AppText.named("record_segment_done_row"), RecordTexts.doneLine(rows[1]), "no best, nothing to compare")
+        assertEquals(AppText.written("2:14"), RecordTexts.segmentTime(rows[0]))
+    }
+
+    @Test
+    fun theSegmentStringsExist() {
+        val names = Res.allStringResources.keys
+        listOf(
+                "record_segments",
+                "record_segment_done",
+                "record_segment_progress_km",
+                "record_segment_progress_mi",
+                "record_segment_elapsed",
+                "record_segment_vs_best",
+                "record_segment_to_go",
+                "record_segment_faster",
+                "record_segment_slower",
+                "record_segment_same",
+                "record_segment_done_row",
+                "record_segment_seconds",
+            )
+            .forEach { assertTrue(it in names, it) }
+    }
 }

@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.GpsSignal
 import io.github.solcott.activitytracker.location.RecordingState
+import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Duration.Companion.minutes
@@ -120,6 +121,32 @@ object RecordSamples {
                     saveStep = true,
                 )
 
+    /** The last stretch of the sample route, amber on the map as the segment the athlete is on. */
+    private val onSegmentRoute: RouteMap?
+        get() {
+            val points = TrackMath.decodePolylineOrNull(Fixed.POLYLINE).orEmpty()
+            return RouteMap.of(
+                Fixed.POLYLINE,
+                key = "recording:sample",
+                highlight = SegmentGeometry.toPrecision5(points.takeLast(maxOf(2, points.size / 3))),
+            )
+        }
+
+    /** 1.2 km into a 2.0 km climb after 4:02, level with a 6:43 best estimated at that point. */
+    private val climb =
+        LiveSegmentCard("Corner Canyon Climb", alongMeters = 1_200.0, lengthMeters = 2_000.0, elapsedSeconds = 242, gapSeconds = -12)
+
+    private val doneRows =
+        doneSegmentRows(
+            listOf(
+                DoneSegmentRow("lower-rush", "Lower Rush", seconds = 134, bestSeconds = 152),
+                DoneSegmentRow("clarks", "Clark's to Ann's", seconds = 302, bestSeconds = null),
+            ),
+        )
+
+    private val onSegment: RecordState
+        get() = recording.copy(route = onSegmentRoute, segments = LiveSegmentsField(current = climb))
+
     val all: Map<String, RecordState>
         get() =
             mapOf(
@@ -138,6 +165,19 @@ object RecordSamples {
                 "saveFailed" to recording.copy(saveFailed = true),
                 "finishing" to withPhotos.copy(finishing = true),
                 "saveStep" to saveStep,
+                // On a segment: its card takes the figures' place and its line is amber on the map.
+                "onSegment" to onSegment,
+                // Pulled up: the live segment, then those done on this ride.
+                "segments" to onSegment.copy(segments = LiveSegmentsField(current = climb, done = doneRows)),
+                // A segment just finished: its time leads for a few seconds.
+                "segmentDone" to
+                    recording.copy(
+                        segments =
+                            LiveSegmentsField(
+                                done = doneRows,
+                                justDone = DoneSegmentRow("climb", "Corner Canyon Climb", seconds = 391, bestSeconds = 403),
+                            ),
+                    ),
             )
 
     /**
@@ -152,6 +192,8 @@ object RecordSamples {
                 "finishFailed" to saveStep.copy(error = UiError(UiError.Kind.SaveActivity)),
                 "run" to recording.copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes)),
                 "photosFull" to recording.copy(photoCount = MAX_PHOTOS),
+                // A segment the athlete has never ridden: the distance to go instead of a gap.
+                "onSegmentFirstTime" to onSegment.copy(segments = LiveSegmentsField(current = climb.copy(gapSeconds = null))),
             )
 
     private const val MAX_PHOTOS = 10

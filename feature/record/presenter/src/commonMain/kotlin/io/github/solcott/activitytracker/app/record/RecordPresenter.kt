@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.data.activity.trim.TrimSuggestion
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
+import io.github.solcott.activitytracker.data.segments.LiveSegmentSource
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
@@ -75,6 +76,7 @@ fun RecordPresenter(
     drafts: TrimDrafts,
     figureTiles: RecordFigureTiles,
     recentTypes: RecentActivityTypes,
+    liveSegments: LiveSegmentSource,
 ): RecordState {
     val did = profiles.did
     val recording by recorder.state.collectAsState()
@@ -165,7 +167,14 @@ fun RecordPresenter(
 
     // The route so far, keyed by the recording so a new point doesn't frame the map again.
     val routeKey = recording.startedAt?.let { "recording:${it.toEpochMilliseconds()}" }
-    val route = remember(track, routeKey) { if (track.size < 2) null else RouteMap.of(TrackMath.encodePolyline(track), key = routeKey) }
+    val position = lastFix?.let { GeoPoint(it.latitude, it.longitude) }
+    // Segments matched on the phone, only for the athlete (record/live-segments): the one they're on is the route's highlight.
+    val segments = rememberLiveSegments(liveSegments, type.selected, position, { track }, now, clock)
+    val highlight = segments.highlight
+    val route =
+        remember(track, routeKey, highlight) {
+            if (track.size < 2) null else RouteMap.of(TrackMath.encodePolyline(track), key = routeKey, highlight = highlight)
+        }
     val laps = recording.lapTotals(now)
     val current = laps.lastOrNull()
 
@@ -218,7 +227,8 @@ fun RecordPresenter(
         saveStep = saveStep && recording.status != RecordingState.Status.Idle,
         signal = signal,
         route = route,
-        position = lastFix?.let { GeoPoint(it.latitude, it.longitude) },
+        position = position,
+        segments = segments.field,
         maxSpeedMps = recording.maxSpeedMps,
         laps =
             if (recording.laps.isEmpty()) {

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.record.RecordState
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
+import io.github.solcott.activitytracker.data.segments.LiveSegmentSource
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -70,6 +71,7 @@ class RecordPresenterTest {
                 TrimDrafts(),
                 repos.figureTiles,
                 repos.recentTypes,
+                LiveSegmentSource.None,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
@@ -101,6 +103,7 @@ class RecordPresenterTest {
                 TrimDrafts(),
                 repos.figureTiles,
                 repos.recentTypes,
+                LiveSegmentSource.None,
             )
         }) {
             assertEquals(
@@ -134,6 +137,7 @@ class RecordPresenterTest {
                 TrimDrafts(),
                 repos.figureTiles,
                 repos.recentTypes,
+                LiveSegmentSource.None,
             )
         }) {
             val loaded = awaitUntil { it.gear.options.isNotEmpty() }
@@ -172,6 +176,7 @@ class RecordPresenterTest {
             TrimDrafts(),
             repos.figureTiles,
             repos.recentTypes,
+            LiveSegmentSource.None,
         )
     }
 
@@ -197,6 +202,7 @@ class RecordPresenterTest {
             TrimDrafts(),
             repos.figureTiles,
             repos.recentTypes,
+            LiveSegmentSource.None,
         )
     }
 
@@ -334,6 +340,7 @@ class RecordPresenterTest {
                 drafts,
                 repos.figureTiles,
                 repos.recentTypes,
+                LiveSegmentSource.None,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)

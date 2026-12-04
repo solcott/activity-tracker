@@ -4,9 +4,12 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.location.GpsSignal
+import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -222,10 +225,70 @@ object RecordTexts {
             },
         )
 
+    /** The heading of the sheet's segment group, pulled up. */
+    val segmentsTitle: AppText = AppText.named("record_segments")
+
+    /** What the card at a segment's end says it is. */
+    val segmentDone: AppText = AppText.named("record_segment_done")
+
+    /** How far along the segment the athlete is: "1.2 of 2.0 km". */
+    fun segmentProgress(card: LiveSegmentCard, units: UnitSystem): AppText {
+        val along = formatDecimal(UnitConversions.toDistanceUnit(card.alongMeters, units), SEGMENT_DECIMALS)
+        val length = formatDecimal(UnitConversions.toDistanceUnit(card.lengthMeters, units), SEGMENT_DECIMALS)
+        val name = if (units == UnitSystem.Imperial) "record_segment_progress_mi" else "record_segment_progress_km"
+        return AppText.named(name, AppText.written(along), AppText.written(length))
+    }
+
+    /** The segment card's figures: the time since its start, then the gap to the athlete's best, or the distance to go without one. */
+    fun segmentFigures(card: LiveSegmentCard, units: UnitSystem): List<LabeledText> =
+        listOf(
+            LabeledText(AppText.named("record_segment_elapsed"), AppText.written(StatText.duration(card.elapsedSeconds))),
+            card.gapSeconds?.let { LabeledText(AppText.named("record_segment_vs_best"), AppText.written(signedDuration(it))) }
+                ?: LabeledText(AppText.named("record_segment_to_go"), StatText.distance(card.metersToGo, units, SEGMENT_DECIMALS)),
+        )
+
+    /** A done segment's time: "6:31". */
+    fun segmentTime(row: DoneSegmentRow): AppText = AppText.written(StatText.duration(row.seconds))
+
+    /** How a done segment compares with the athlete's best: "12 s faster than your best"; null without a best. */
+    fun versusBest(row: DoneSegmentRow): AppText? {
+        val best = row.bestSeconds ?: return null
+        val difference = row.seconds - best
+        val amount =
+            if (abs(difference) < SECONDS_PER_MINUTE) {
+                AppText.named("record_segment_seconds", AppText.whole(abs(difference)))
+            } else {
+                AppText.written(StatText.duration(abs(difference)))
+            }
+        return when {
+            difference < 0 -> AppText.named("record_segment_faster", amount)
+            difference > 0 -> AppText.named("record_segment_slower", amount)
+            else -> AppText.named("record_segment_same")
+        }
+    }
+
+    /** A done segment's row line: "Done · 18 s faster than your best", or "Done". */
+    fun doneLine(row: DoneSegmentRow): AppText =
+        versusBest(row)?.let { AppText.dotted(AppText.named("record_segment_done_row"), it) } ?: AppText.named("record_segment_done_row")
+
+    /** Under the smaller time while a segment card has the sheet: "Time · 26.1 km". */
+    fun timeWithDistance(state: RecordState, units: UnitSystem): AppText =
+        AppText.dotted(timeLabel, StatText.distance(state.distanceMeters, units))
+
+    /** A gap in seconds with its sign: "−0:12" ahead, "+0:05" behind, "0:00" level. */
+    private fun signedDuration(seconds: Long): String =
+        when {
+            seconds < 0 -> "\u2212" + StatText.duration(-seconds)
+            seconds > 0 -> "+" + StatText.duration(seconds)
+            else -> StatText.duration(0)
+        }
+
     /** The type is chosen before recording starts: the recorder's samples are measured for it. */
     fun typeChangeable(state: RecordState): Boolean = state.phase == RecordPhase.Ready && !state.saving
 
     private fun averageMmPerSecond(meters: Double, seconds: Long): Long? = if (seconds > 0) (meters * MILLIS / seconds).toLong() else null
 
     private const val MILLIS = 1000.0
+    private const val SEGMENT_DECIMALS = 1
+    private const val SECONDS_PER_MINUTE = 60L
 }

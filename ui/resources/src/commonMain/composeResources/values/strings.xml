@@ -1695,6 +1695,18 @@
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
+    <string name="record_segments">Segments</string>
+    <string name="record_segment_done">Segment done</string>
+    <string name="record_segment_progress_km">%1$s of %2$s km</string>
+    <string name="record_segment_progress_mi">%1$s of %2$s mi</string>
+    <string name="record_segment_elapsed">elapsed</string>
+    <string name="record_segment_vs_best">vs your best</string>
+    <string name="record_segment_to_go">to go</string>
+    <string name="record_segment_faster">%1$s faster than your best</string>
+    <string name="record_segment_slower">%1$s slower than your best</string>
+    <string name="record_segment_same">Same as your best</string>
+    <string name="record_segment_done_row">Done</string>
+    <string name="record_segment_seconds">%1$s s</string>
     <string name="field_title">Title</string>
     <string name="manual_title">Add activity</string>
     <string name="import_title">Import activity</string>

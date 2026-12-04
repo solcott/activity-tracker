@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.record.RecordPresenter
 import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.record.RecordState
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
+import io.github.solcott.activitytracker.data.segments.LiveSegmentSource
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.GpsSignal
@@ -76,6 +77,7 @@ class RecordFlowPresenterTest {
             TrimDrafts(),
             repos.figureTiles,
             repos.recentTypes,
+            LiveSegmentSource.None,
         )
     }
 

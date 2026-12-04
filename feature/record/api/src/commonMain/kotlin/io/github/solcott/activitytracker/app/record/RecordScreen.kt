@@ -56,6 +56,44 @@ enum class FigureKind {
 /** Where a photo taken while recording was taken, as a pin on the device's map only. */
 @Immutable data class PhotoMark(val id: Long, val at: GeoPoint)
 
+/**
+ * The segment the athlete is on (record/live-segments): its [name], how far along it they are of its length, the seconds since its start,
+ * and the gap to their best estimated at this point by distance (negative is ahead), or null without a best.
+ */
+@Immutable
+data class LiveSegmentCard(
+    val name: String,
+    val alongMeters: Double,
+    val lengthMeters: Double,
+    val elapsedSeconds: Long,
+    val gapSeconds: Long?,
+) {
+    /** How far along it is, from 0 to 1. */
+    val fraction: Float
+        get() = if (lengthMeters > 0) (alongMeters / lengthMeters).coerceIn(0.0, 1.0).toFloat() else 0f
+
+    val metersToGo: Double
+        get() = (lengthMeters - alongMeters).coerceAtLeast(0.0)
+}
+
+/** A segment done on this ride: its [name], its time, and the athlete's best on it when loaded, or null. [key] tells two passes apart. */
+@Immutable data class DoneSegmentRow(val key: String, val name: String, val seconds: Long, val bestSeconds: Long?)
+
+/**
+ * Live segments on Record (record/live-segments), only for the athlete: the one they're on, those done on this ride (newest first), and the
+ * one just done, shown for a few seconds. Empty while segment matching is off or none is near.
+ */
+@Immutable
+data class LiveSegmentsField(
+    val current: LiveSegmentCard? = null,
+    val done: ImmutableList<DoneSegmentRow> = persistentListOf(),
+    val justDone: DoneSegmentRow? = null,
+) {
+    /** Whether the sheet pulled up has a Segments group. */
+    val isEmpty: Boolean
+        get() = current == null && done.isEmpty()
+}
+
 @Immutable
 data class RecordState(
     val status: RecordingState.Status,
@@ -101,6 +139,8 @@ data class RecordState(
     val lapDistanceMeters: Double = 0.0,
     /** The tiles shown with the sheet up, as chosen for this sport on this device or its defaults. */
     val tiles: ImmutableList<FigureTile> = RecordTexts.defaultTiles,
+    /** The live segments: the one the athlete is on, whose line is [route]'s highlight, and those done (record/live-segments). */
+    val segments: LiveSegmentsField = LiveSegmentsField(),
     /** Where each photo taken while recording was, for the map's pins. */
     val photoMarks: ImmutableList<PhotoMark> = persistentListOf(),
     /** How many photos the recording holds, and how many an activity can. */
@@ -199,6 +239,9 @@ sealed interface RecordEvent {
     /** Shows [kind] in the tile at [index] for this sport, from now on on this device. */
     data class ChooseTile(val index: Int, val kind: FigureKind) : RecordEvent
 }
+
+/** [rows] for Swift, which builds no immutable list: samples and snapshots. */
+fun doneSegmentRows(rows: List<DoneSegmentRow>): ImmutableList<DoneSegmentRow> = rows.toImmutableList()
 
 /** [tiles] for Swift, which builds no immutable list. */
 fun figureTiles(kinds: List<FigureKind>): ImmutableList<FigureTile> = kinds.map(::FigureTile).toImmutableList()
