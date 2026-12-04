@@ -1112,12 +1112,16 @@ class SegmentViews(
      */
     private fun JdbcTransaction.boardsOf(viewer: Did?, segment: String, requested: String?): Pair<String?, List<String>> {
         val count = SegmentEfforts.id.count()
-        val listed =
+        // Planned for its own parameters, as [placesOn]' board: its generic plan took 3 times as long (docs/perf, problem 3).
+        val counts = customPlanned {
             rankedEfforts()
                 .select(SegmentEfforts.eBike, Activities.sport, count)
                 .where { (SegmentEfforts.segmentUri eq segment) and SegmentPlace.usesVisibleTo(viewer) and rankable() }
                 .groupBy(SegmentEfforts.eBike, Activities.sport)
                 .map { (if (it[SegmentEfforts.eBike]) SegmentBoard.E_BIKE else it[Activities.sport]) to it[count] }
+        }
+        val listed =
+            counts
                 .filter { (type, _) -> type in SegmentBoard.all }
                 .groupBy({ it.first }, { it.second })
                 .mapValues { (_, counts) -> counts.sum() }
@@ -1169,10 +1173,10 @@ class SegmentViews(
     /**
      * [read], planned for its own parameters on PostgreSQL. Once a prepared statement has run 5 times Postgres may switch it to one generic
      * plan for every parameter, and the generic plan for [placesOn]' windowed board took 1.4 s where a custom one takes 0.2 s
-     * (docs/perf/appview-read-path.md, problem 3), and [topRanks]' windowed boards have the same shape. Forcing custom plans on every
-     * statement would replan each of a page's statements, so only these are: `SET LOCAL` lasts to the end of the transaction, and the
-     * setting goes back to its default right after. A failed read aborts the transaction, which ends the setting with it, so only a read
-     * that succeeds resets it.
+     * (docs/perf/appview-read-path.md, problem 3); the board list's ([boardsOf]) took 3 times its custom plan's time, and [topRanks]'
+     * windowed boards have the same shape. Forcing custom plans on every statement would replan each of a page's statements, so only these
+     * are: `SET LOCAL` lasts to the end of the transaction, and the setting goes back to its default right after. A failed read aborts the
+     * transaction, which ends the setting with it, so only a read that succeeds resets it.
      */
     private fun <T> JdbcTransaction.customPlanned(read: () -> T): T {
         if (db.dialect !is PostgreSQLDialect) return read()
