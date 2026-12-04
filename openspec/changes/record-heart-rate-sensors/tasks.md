@@ -5,7 +5,7 @@
 - [x] 1.1 Add Kable (`com.juul.kable:kable-core`, latest stable) to `libs.versions.toml`, and a `core/sensors` module (KMP, the client conventions) with Kable only in `androidMain` and `iosMain`. Verify: `./gradlew :core-sensors:compileKotlinJvm :core-sensors:compileKotlinIosSimulatorArm64` and `checkIosDependencies`, and that `desktopApp`/`webApp` don't resolve Kable.
 - [x] 1.2 Common model: `SensorKind` (heart rate; room for power, speed/cadence, location, shifting), `SensorDevice`, `SensorReading(at, channel, value)`, `FoundSensor`, `SensorLink`, the `SensorHub` interface and `UnsupportedSensorHub` (`nonMobileMain`). Verify: `./gradlew :core-sensors:jvmTest`.
 - [x] 1.3 `HeartRateMeasurement.parse` for 0x2A37 (8- and 16-bit rates, sensor contact bits, skipped energy and R-R) and the 25–250 bpm noise rule. Verify: `jvmTest` with byte fixtures from the Heart Rate Service spec, including contact not detected.
-- [ ] 1.4 `KableSensorHub` (Android, iOS): scan by Heart Rate service, connect by stored identifier (with the service-filtered scan fallback), read Device Information (maker, model, serial, firmware) and Battery once, observe 0x2A37, report `Lost`. iOS state restoration on with a fixed identifier. Verify: compiles for both, and a manual check on a real strap noted in the change's status note (no BLE in CI). The iPhone half waits for a device: `docs/release-checklist.md`.
+- [x] 1.4 `KableSensorHub` (Android, iOS): scan by Heart Rate service, connect by stored identifier (with the service-filtered scan fallback), read Device Information (maker, model, serial, firmware) and Battery once, observe 0x2A37, report `Lost`. iOS state restoration on with a fixed identifier. Verify: compiles for both, and a manual check on a real strap noted in the change's status note (no BLE in CI). Android checked on a Pixel 9 Pro XL with a Garmin HRM 200 (pair, live rate, locked recording, drop-out and reconnect, Device Information on Save); the iPhone half waits for a device: `docs/release-checklist.md`.
 
 ## 2. Pairing and connections
 
@@ -37,7 +37,7 @@
 
 ## 6. Platforms
 
-- [ ] 6.1 Android manifest: `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT`, legacy `BLUETOOTH`/`BLUETOOTH_ADMIN` (`maxSdkVersion=30`), `FOREGROUND_SERVICE_CONNECTED_DEVICE`; `RecordingService` declares `location|connectedDevice` and adds `connectedDevice` only with a paired sensor and the permission. Verify: Android lint in `check`, and a manual locked-phone recording with a strap.
+- [x] 6.1 Android manifest: `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT`, legacy `BLUETOOTH`/`BLUETOOTH_ADMIN` (`maxSdkVersion=30`), `FOREGROUND_SERVICE_CONNECTED_DEVICE`; `RecordingService` declares `location|connectedDevice` and adds `connectedDevice` only with a paired sensor and the permission. Verify: Android lint in `check`, and a manual locked-phone recording with a strap (Pixel 9 Pro XL, HRM 200: the service ran as location and connected device, `0x18`).
 - [ ] 6.2 iOS `Info.plist`: `bluetooth-central` in `UIBackgroundModes`, `NSBluetoothAlwaysUsageDescription`; bind the hub and restoration in the iOS graph. Verify: the iOS build, and a manual locked-phone recording with a strap, which waits for an iPhone in `docs/release-checklist.md`.
 - [x] 6.3 Metro: bind `SensorHub`, `PairedSensors`, `SensorSession` (`AppScope`) and pass `SensorFeed` to `ActivityRecorder` on Android and iOS; desktop and web bind the unsupported hub. Verify: each app builds; desktop Settings shows no Sensors page.
 
