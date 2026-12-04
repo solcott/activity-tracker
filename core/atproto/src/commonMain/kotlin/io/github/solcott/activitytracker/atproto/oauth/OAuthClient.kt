@@ -5,7 +5,6 @@ import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.crypto.base64Url
 import io.github.solcott.activitytracker.atproto.crypto.randomToken
 import io.github.solcott.activitytracker.atproto.crypto.sha256
-import io.github.solcott.activitytracker.atproto.encodeUriComponent
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.identity.ResolvedIdentity
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -24,6 +23,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.Parameters
 import io.ktor.http.ParametersBuilder
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -130,7 +130,7 @@ class OAuthClient(
 
         val authorizeUrl =
             server.authorizationEndpoint +
-                "?client_id=${config.clientId.encodeUriComponent()}&request_uri=${par.requestUri.encodeUriComponent()}"
+                "?client_id=${config.clientId.encodeURLParameter()}&request_uri=${par.requestUri.encodeURLParameter()}"
         return AuthorizationRequest(
             authorizeUrl = authorizeUrl,
             pending =

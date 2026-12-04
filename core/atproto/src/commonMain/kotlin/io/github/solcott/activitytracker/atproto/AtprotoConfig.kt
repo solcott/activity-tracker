@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.atproto
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
+import io.ktor.http.encodeURLParameter
 
 /**
  * Network endpoints and OAuth client identity. The app ships a local-stack config (docker PLC/PDS/AppView) and a production config; see
@@ -70,25 +71,8 @@ data class OAuthClientConfig(
          */
         fun loopback(redirectUri: String, scope: String = DEFAULT_SCOPE): OAuthClientConfig {
             val declared = (scope.split(' ') + DECLARED_SCOPE.split(' ')).distinct().joinToString(" ")
-            val clientId = "http://localhost?redirect_uri=${redirectUri.encodeUriComponent()}&scope=${declared.encodeUriComponent()}"
+            val clientId = "http://localhost?redirect_uri=${redirectUri.encodeURLParameter()}&scope=${declared.encodeURLParameter()}"
             return OAuthClientConfig(clientId, redirectUri, scope)
-        }
-    }
-}
-
-private const val HEX_RADIX = 16
-private const val NIBBLE_BITS = 4
-private const val NIBBLE_MASK = 0xF
-
-internal fun String.encodeUriComponent(): String = buildString {
-    for (byte in this@encodeUriComponent.encodeToByteArray()) {
-        val c = byte.toInt().toChar()
-        if ((c.isLetterOrDigit() && byte >= 0) || c in "-_.~") {
-            append(c)
-        } else {
-            append('%')
-            append(((byte.toInt() shr NIBBLE_BITS) and NIBBLE_MASK).toString(HEX_RADIX).uppercase())
-            append((byte.toInt() and NIBBLE_MASK).toString(HEX_RADIX).uppercase())
         }
     }
 }
