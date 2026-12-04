@@ -22,9 +22,8 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ArchiveHandOffResult
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.Explanation
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
@@ -53,13 +52,11 @@ import io.github.solcott.activitytracker.composeApp.resources.account_section_ma
 import io.github.solcott.activitytracker.composeApp.resources.account_section_sign_in
 import io.github.solcott.activitytracker.composeApp.resources.account_server
 import io.github.solcott.activitytracker.composeApp.resources.account_title
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.export_data_keep_open
 import io.github.solcott.activitytracker.composeApp.resources.leave_title
 import io.github.solcott.activitytracker.composeApp.resources.profile_sign_out
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -215,16 +212,14 @@ private fun Grant(state: AccountState) {
 
 @Composable
 private fun EndDialog(ending: EndingSession, eventSink: (AccountEvent) -> Unit) {
-    AppAlertDialog(
+    AppConfirmDialog(
         title = AccountTexts.endTitle(ending).string(),
         message = AccountTexts.endMessage(ending).string(),
-        actions =
-            persistentListOf(
-                AppDialogAction(AccountTexts.endAction(ending).string(), destructive = true) {
-                    eventSink(AccountEvent.Confirm(ending.signInAgain))
-                },
-            ),
-        cancelLabel = stringResource(Res.string.action_cancel),
+        confirmLabel = AccountTexts.endAction(ending).string(),
+        destructive = true,
+        onConfirm = {
+            eventSink(AccountEvent.Confirm(ending.signInAgain))
+        },
         onDismiss = { eventSink(AccountEvent.Dismiss) },
     )
 }

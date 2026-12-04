@@ -18,9 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -29,7 +28,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.MemberView
-import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The owner's combination editor (`feed/combined-sources`): the members, each of which can be taken out (confirmed), and where each kind of
@@ -65,17 +63,15 @@ internal fun EditCombinationSheet(
     }
     removing?.let { member ->
         val remove = CombinationTexts.remove(member).string()
-        AppAlertDialog(
+        AppConfirmDialog(
             title = remove,
             message = CombinationTexts.removeMessage.string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(remove, destructive = true) {
-                        removing = null
-                        eventSink(CombinationTexts.removeEvent(member))
-                    },
-                ),
-            cancelLabel = CombinationTexts.cancel.string(),
+            confirmLabel = remove,
+            destructive = true,
+            onConfirm = {
+                removing = null
+                eventSink(CombinationTexts.removeEvent(member))
+            },
             onDismiss = { removing = null },
         )
     }

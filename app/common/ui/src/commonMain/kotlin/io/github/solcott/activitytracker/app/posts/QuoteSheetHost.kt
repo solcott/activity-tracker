@@ -15,14 +15,12 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
-import kotlinx.collections.immutable.persistentListOf
 
 /**
  * A host's quote sheet and delete confirmation (feed/quote-posts), from its [QuoteFields]: while it's quoting a post, a sheet with the post
@@ -36,16 +34,14 @@ fun QuoteSheetHost(fields: QuoteFields) {
         }
     }
     fields.confirmDelete?.let {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = QuoteSheetTexts.deleteTitle.string(),
             message = QuoteSheetTexts.deleteMessage.string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(QuoteSheetTexts.deleteConfirm.string(), destructive = true) {
-                        fields.eventSink(QuoteEvent.ConfirmDelete(true))
-                    },
-                ),
-            cancelLabel = QuoteSheetTexts.cancel.string(),
+            confirmLabel = QuoteSheetTexts.deleteConfirm.string(),
+            destructive = true,
+            onConfirm = {
+                fields.eventSink(QuoteEvent.ConfirmDelete(true))
+            },
             onDismiss = { fields.eventSink(QuoteEvent.ConfirmDelete(false)) },
         )
     }

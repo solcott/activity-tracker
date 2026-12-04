@@ -18,9 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitContent
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -28,14 +27,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import org.jetbrains.compose.resources.stringResource
 
 // A place's community names (segments/segment-names) on its screen, for any place named by proposal and vote (a segment): its original
 // name, its name history, the open proposals with their votes, Propose, and the viewer's own proposal's Edit and Delete. The host's
@@ -170,11 +165,12 @@ fun PlaceNameDialogs(fields: PlaceNameFields) {
     }
     if (fields.confirmDelete != null) {
         val delete = ProposePlaceNameTexts.delete.string()
-        AppAlertDialog(
+        AppConfirmDialog(
             title = ProposePlaceNameTexts.deleteConfirmTitle.string(),
             message = ProposePlaceNameTexts.deleteConfirmMessage.string(),
-            actions = persistentListOf(AppDialogAction(delete, destructive = true) { onConfirmDelete(true) }),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = delete,
+            destructive = true,
+            onConfirm = { onConfirmDelete(true) },
             onDismiss = { onConfirmDelete(false) },
         )
     }

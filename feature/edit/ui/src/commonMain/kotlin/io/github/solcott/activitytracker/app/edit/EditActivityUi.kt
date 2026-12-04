@@ -41,9 +41,8 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RouteMapTile
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
@@ -64,7 +63,6 @@ import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.activity_visibility_narrowing_body
 import io.github.solcott.activitytracker.composeApp.resources.activity_visibility_narrowing_confirm
 import io.github.solcott.activitytracker.composeApp.resources.activity_visibility_narrowing_title
@@ -75,7 +73,6 @@ import io.github.solcott.activitytracker.composeApp.resources.edit_leaderboard_e
 import io.github.solcott.activitytracker.composeApp.resources.edit_leaderboard_exclusion_help
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -359,30 +356,26 @@ private fun Dialogs(state: EditActivityState) {
         )
     }
     if (state.confirmNarrowing) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.activity_visibility_narrowing_title),
             message = stringResource(Res.string.activity_visibility_narrowing_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.activity_visibility_narrowing_confirm)) {
-                        state.eventSink(EditActivityEvent.ConfirmNarrowing)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.activity_visibility_narrowing_confirm),
+            destructive = false,
+            onConfirm = {
+                state.eventSink(EditActivityEvent.ConfirmNarrowing)
+            },
             onDismiss = { state.eventSink(EditActivityEvent.CancelNarrowing) },
         )
     }
     state.confirmCoreCharts?.let { visibility ->
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.core_charts_widening_title),
             message = EditActivityTexts.coreChartsBody(visibility).string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.core_charts_widening_confirm)) {
-                        state.eventSink(EditActivityEvent.ConfirmCoreCharts)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.core_charts_widening_confirm),
+            destructive = false,
+            onConfirm = {
+                state.eventSink(EditActivityEvent.ConfirmCoreCharts)
+            },
             onDismiss = { state.eventSink(EditActivityEvent.CancelCoreCharts) },
         )
     }

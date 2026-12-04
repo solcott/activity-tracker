@@ -34,10 +34,9 @@ import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.ui.AddPhotosTile
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.RemovablePhotoTile
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
@@ -73,7 +72,6 @@ import io.github.solcott.activitytracker.composeApp.resources.trail_report_sheet
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_surface
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -94,14 +92,12 @@ internal fun TrailReportSheets(fields: ReportFields, segmentName: String) {
         }
     }
     if (fields.confirmingShare) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.trail_report_share_title),
             message = stringResource(Res.string.trail_report_share_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.trail_report_share_confirm)) { send(ReportEvent.ConfirmShare(true)) },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.trail_report_share_confirm),
+            destructive = false,
+            onConfirm = { send(ReportEvent.ConfirmShare(true)) },
             onDismiss = { send(ReportEvent.ConfirmShare(false)) },
         )
     }

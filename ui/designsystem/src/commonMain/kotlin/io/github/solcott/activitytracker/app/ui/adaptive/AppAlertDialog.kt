@@ -14,7 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Asks the athlete to confirm, shown while composed: Material's alert dialog. Any number of [actions], then [cancelLabel]. Picking an
@@ -51,6 +55,32 @@ fun AppAlertDialog(
             }
         }
     }
+}
+
+/**
+ * Asks the athlete to confirm one thing: an [AppAlertDialog] with the single action [confirmLabel], in the error colour when [destructive],
+ * beside [cancelLabel] (Cancel unless given). [onConfirm] runs alone and must close the dialog itself; Cancel, a tap outside and Back call
+ * [onDismiss].
+ */
+@Composable
+fun AppConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    destructive: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    cancelLabel: String = stringResource(Res.string.action_cancel),
+) {
+    AppAlertDialog(
+        title = title,
+        message = message,
+        actions = persistentListOf(AppDialogAction(confirmLabel, destructive = destructive, onClick = onConfirm)),
+        cancelLabel = cancelLabel,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
 }
 
 @Composable

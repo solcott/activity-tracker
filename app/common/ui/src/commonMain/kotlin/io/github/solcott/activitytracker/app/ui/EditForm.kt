@@ -20,8 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -30,12 +29,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.edit_discard
 import io.github.solcott.activitytracker.composeApp.resources.edit_discard_message
 import io.github.solcott.activitytracker.composeApp.resources.edit_discard_title
 import io.github.solcott.uistate.ContentState
-import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /** The gap between an edit form's cards (DESIGN.md "Card pages"). */
@@ -103,11 +100,12 @@ fun <T> EditFormScaffold(
  */
 @Composable
 fun DiscardChangesDialog(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
-    AppAlertDialog(
+    AppConfirmDialog(
         title = stringResource(Res.string.edit_discard_title),
         message = stringResource(Res.string.edit_discard_message),
-        actions = persistentListOf(AppDialogAction(stringResource(Res.string.edit_discard), destructive = true, onClick = onDiscard)),
-        cancelLabel = stringResource(Res.string.action_cancel),
+        confirmLabel = stringResource(Res.string.edit_discard),
+        destructive = true,
+        onConfirm = onDiscard,
         onDismiss = onKeepEditing,
     )
 }

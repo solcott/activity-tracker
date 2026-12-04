@@ -13,9 +13,8 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -23,7 +22,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete_message
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete_title
@@ -31,7 +29,6 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_collection_em
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_items
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_edit
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -91,16 +88,14 @@ fun GearCollectionUi(state: GearCollectionState, modifier: Modifier = Modifier) 
         }
     }
     if (state.confirmingDelete) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.gear_collection_delete_title),
             message = stringResource(Res.string.gear_collection_delete_message),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.gear_collection_delete), destructive = true) {
-                        state.eventSink(GearCollectionEvent.ConfirmDelete)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.gear_collection_delete),
+            destructive = true,
+            onConfirm = {
+                state.eventSink(GearCollectionEvent.ConfirmDelete)
+            },
             onDismiss = { state.eventSink(GearCollectionEvent.DismissDelete) },
         )
     }

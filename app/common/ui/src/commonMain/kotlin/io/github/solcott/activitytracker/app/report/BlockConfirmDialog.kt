@@ -3,13 +3,8 @@ package io.github.solcott.activitytracker.app.report
 import androidx.compose.runtime.Composable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
-import kotlinx.collections.immutable.persistentListOf
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The one Block confirmation, wherever blocking is offered (a profile, a report's offer, a trail report or photo): [title] names who is
@@ -17,11 +12,12 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun BlockConfirmDialog(title: AppText, onBlock: () -> Unit, onDismiss: () -> Unit) {
-    AppAlertDialog(
+    AppConfirmDialog(
         title = title.string(),
         message = BlockTexts.confirmMessage.string(),
-        actions = persistentListOf(AppDialogAction(BlockTexts.confirmAction.string(), destructive = true, onClick = onBlock)),
-        cancelLabel = stringResource(Res.string.action_cancel),
+        confirmLabel = BlockTexts.confirmAction.string(),
+        destructive = true,
+        onConfirm = onBlock,
         onDismiss = onDismiss,
     )
 }

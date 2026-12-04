@@ -8,8 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -17,7 +16,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.AtUri
 import kotlinx.collections.immutable.ImmutableSet
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** The "…" menu on a comment by [author], with [actions] (at least one). */
@@ -63,17 +61,15 @@ fun CommentMenu(
     val confirmation = asking?.let { CommentsTexts.confirmation(it, AppText.written(author)) }
     if (asking != null && confirmation != null) {
         val event = if (asking == CommentAction.Delete) CommentEvent.Delete(comment) else CommentEvent.BlockAuthor(comment)
-        AppAlertDialog(
+        AppConfirmDialog(
             title = confirmation.title.string(),
             message = confirmation.message.string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(confirmation.confirm.string(), destructive = true) {
-                        confirming = null
-                        eventSink(event)
-                    },
-                ),
-            cancelLabel = CommentsTexts.cancel.string(),
+            confirmLabel = confirmation.confirm.string(),
+            destructive = true,
+            onConfirm = {
+                confirming = null
+                eventSink(event)
+            },
             onDismiss = { confirming = null },
         )
     }

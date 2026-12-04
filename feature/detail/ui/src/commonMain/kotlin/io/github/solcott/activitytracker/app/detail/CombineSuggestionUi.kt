@@ -16,13 +16,11 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent.NotNowSu
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.string
-import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 private fun suggestionMessage(suggestion: CombineSuggestionState): String =
@@ -31,19 +29,18 @@ private fun suggestionMessage(suggestion: CombineSuggestionState): String =
 /** Asked right after a save: Combine, or Not now, which leaves the suggestion on the page as a banner. */
 @Composable
 internal fun CombineSuggestionPrompt(suggestion: CombineSuggestionState, eventSink: (ActivityDetailEvent) -> Unit) {
-    AppAlertDialog(
+    AppConfirmDialog(
         title = ActivityPageTexts.combineCue(suggestion.cue).string(),
         message = suggestionMessage(suggestion),
+        confirmLabel = ActivityPageTexts.combine.string(),
+        destructive = false,
         // Combine puts the prompt off first too: the suggestion then waits on the page as a banner, busy, until the combined page opens.
-        actions =
-            persistentListOf(
-                AppDialogAction(ActivityPageTexts.combine.string()) {
-                    eventSink(NotNowSuggestion)
-                    eventSink(CombineSuggested)
-                },
-            ),
-        cancelLabel = ActivityPageTexts.notNow.string(),
+        onConfirm = {
+            eventSink(NotNowSuggestion)
+            eventSink(CombineSuggested)
+        },
         onDismiss = { eventSink(NotNowSuggestion) },
+        cancelLabel = ActivityPageTexts.notNow.string(),
     )
 }
 

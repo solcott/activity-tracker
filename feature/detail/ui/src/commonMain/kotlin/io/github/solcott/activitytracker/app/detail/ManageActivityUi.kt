@@ -9,13 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.string
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -61,17 +61,15 @@ internal fun ManageMenu(page: ActivityDetailPage, modifier: Modifier = Modifier)
     // A combined activity's members can go with it or stay, like a main activity's recordings.
     if (confirming) ConfirmDelete(manage, eventSink, onDismiss = { confirming = false })
     if (splitting) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = ActivityPageTexts.splitTitle.string(),
             message = ActivityPageTexts.splitMessage.string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(ActivityPageTexts.split.string(), destructive = true) {
-                        splitting = false
-                        eventSink(ActivityDetailEvent.Split)
-                    },
-                ),
-            cancelLabel = ActivityPageTexts.cancel.string(),
+            confirmLabel = ActivityPageTexts.split.string(),
+            destructive = true,
+            onConfirm = {
+                splitting = false
+                eventSink(ActivityDetailEvent.Split)
+            },
             onDismiss = { splitting = false },
         )
     }

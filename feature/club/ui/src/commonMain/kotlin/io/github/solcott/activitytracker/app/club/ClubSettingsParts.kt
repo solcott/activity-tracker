@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -90,30 +91,26 @@ internal fun ClubSettingsDialogs(state: ClubSettingsState) {
     val to = state.handOverTo
     val club = state.view?.basic?.displayName
     if (state.confirmingDelete && club != null) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = ClubSettingsTexts.deleteTitle(club).string(),
             message = stringResource(Res.string.club_delete_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.club_delete), destructive = true) {
-                        state.eventSink(ClubSettingsEvent.ConfirmDelete)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.club_delete),
+            destructive = true,
+            onConfirm = {
+                state.eventSink(ClubSettingsEvent.ConfirmDelete)
+            },
             onDismiss = { state.eventSink(ClubSettingsEvent.CancelDelete) },
         )
     }
     if (state.confirmingAppAccessOff) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.club_app_access_off_title),
             message = stringResource(Res.string.club_app_access_off_body),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.club_app_access_off), destructive = true) {
-                        state.eventSink(ClubSettingsEvent.ConfirmAppAccessOff)
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = stringResource(Res.string.club_app_access_off),
+            destructive = true,
+            onConfirm = {
+                state.eventSink(ClubSettingsEvent.ConfirmAppAccessOff)
+            },
             onDismiss = { state.eventSink(ClubSettingsEvent.CancelAppAccessOff) },
         )
     }

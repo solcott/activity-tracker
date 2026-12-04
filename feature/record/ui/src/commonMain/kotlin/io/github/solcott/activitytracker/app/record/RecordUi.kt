@@ -37,8 +37,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.MapSheetLayout
 import io.github.solcott.activitytracker.app.ui.activityTypeLabel
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGpsStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -54,7 +53,6 @@ import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_back
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.GpsSignal
 import kotlinx.collections.immutable.toImmutableList
@@ -98,18 +96,15 @@ fun RecordLayout(state: RecordState, modifier: Modifier = Modifier, sheet: MapSh
     }
     if (state.phase == RecordPhase.Save) SaveStep(state, modifier) else LiveRecord(state, send, sheet, modifier)
     if (confirmingDiscard) {
-        AppAlertDialog(
+        AppConfirmDialog(
             title = RecordTexts.label(RecordAction.Discard).string(),
             message = RecordTexts.discardConfirm.string(),
-            actions =
-                listOf(
-                        AppDialogAction(RecordTexts.label(RecordAction.Discard).string(), destructive = true) {
-                            confirmingDiscard = false
-                            state.eventSink(RecordEvent.Discard)
-                        },
-                    )
-                    .toImmutableList(),
-            cancelLabel = stringResource(Res.string.action_cancel),
+            confirmLabel = RecordTexts.label(RecordAction.Discard).string(),
+            destructive = true,
+            onConfirm = {
+                confirmingDiscard = false
+                state.eventSink(RecordEvent.Discard)
+            },
             onDismiss = { confirmingDiscard = false },
         )
     }

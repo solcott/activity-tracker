@@ -34,12 +34,11 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRepeatIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
@@ -73,7 +72,6 @@ import io.github.solcott.activitytracker.composeApp.resources.trim_suggest_title
 import io.github.solcott.activitytracker.composeApp.resources.trim_suggest_undo
 import io.github.solcott.activitytracker.composeApp.resources.trim_title
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -102,14 +100,12 @@ fun TrimUi(state: TrimState, modifier: Modifier = Modifier) {
     state.exact?.let { exact -> state.editor?.let { ExactSheet(exact, it, state.eventSink) } }
     if (state.confirming) {
         state.editor?.let { editor ->
-            AppAlertDialog(
+            AppConfirmDialog(
                 title = stringResource(Res.string.trim_confirm_title),
                 message = TrimTexts.confirm(editor).string(),
-                actions =
-                    persistentListOf(
-                        AppDialogAction(stringResource(Res.string.trim_save), destructive = true) { state.eventSink(TrimEvent.Confirm) },
-                    ),
-                cancelLabel = stringResource(Res.string.action_cancel),
+                confirmLabel = stringResource(Res.string.trim_save),
+                destructive = true,
+                onConfirm = { state.eventSink(TrimEvent.Confirm) },
                 onDismiss = { state.eventSink(TrimEvent.CancelConfirm) },
             )
         }

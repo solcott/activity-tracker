@@ -29,8 +29,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -63,7 +62,6 @@ import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.UploadImport
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -272,31 +270,29 @@ private fun ProgressBar(fraction: Float, height: Dp = 6.dp) {
 @Composable
 private fun Confirmations(state: UploadsState) {
     state.confirmingCancel?.let { rkey ->
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.uploads_cancel_title),
             message = stringResource(Res.string.uploads_cancel_message),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.uploads_cancel_confirm), destructive = true) {
-                        state.eventSink(UploadsEvent.ConfirmCancel(rkey))
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.uploads_keep),
+            confirmLabel = stringResource(Res.string.uploads_cancel_confirm),
+            destructive = true,
+            onConfirm = {
+                state.eventSink(UploadsEvent.ConfirmCancel(rkey))
+            },
             onDismiss = { state.eventSink(UploadsEvent.Dismiss) },
+            cancelLabel = stringResource(Res.string.uploads_keep),
         )
     }
     state.confirmingCancelRest?.let { batchId ->
-        AppAlertDialog(
+        AppConfirmDialog(
             title = stringResource(Res.string.uploads_cancel_rest_title),
             message = UploadsTexts.cancelRestMessage(state).string(),
-            actions =
-                persistentListOf(
-                    AppDialogAction(stringResource(Res.string.uploads_cancel_rest), destructive = true) {
-                        state.eventSink(UploadsEvent.ConfirmCancelRest(batchId))
-                    },
-                ),
-            cancelLabel = stringResource(Res.string.uploads_keep),
+            confirmLabel = stringResource(Res.string.uploads_cancel_rest),
+            destructive = true,
+            onConfirm = {
+                state.eventSink(UploadsEvent.ConfirmCancelRest(batchId))
+            },
             onDismiss = { state.eventSink(UploadsEvent.Dismiss) },
+            cancelLabel = stringResource(Res.string.uploads_keep),
         )
     }
 }
