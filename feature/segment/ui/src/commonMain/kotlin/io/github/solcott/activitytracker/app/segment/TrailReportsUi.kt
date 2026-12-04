@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,13 +19,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
@@ -35,7 +34,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.errorItem
+import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -49,8 +50,9 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Every report on a segment (segments/trail-reports): the last 14 days, then older ones, each with who posted it and when, its tags, note
- * and photos, and a menu offering Report and Block on someone else's and Delete on the viewer's own.
+ * Every report on a segment (segments/trail-reports): "Last 14 days · 5 reports", then "Older · 3" muted, each over one card of report
+ * strips (the author's avatar, name and age, its tags and photo count) that open in place one at a time to the tags, note and photos, the
+ * newest open at first; each with a menu offering Report and Block on someone else's and Delete on the viewer's own.
  */
 @CircuitInject(TrailReportsScreen::class, SessionScope::class)
 @Composable
@@ -62,48 +64,51 @@ fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
         modifier = modifier,
         canLoadMore = state.reports.canLoadMore,
         onLoadMore = { state.eventSink(TrailReportsEvent.LoadMore) },
+        edgeToEdge = true,
     ) {
         pagedRefreshStatus(state.reports, UiError.Kind.LoadTrailReports, retry)
         errorItem(state.error)
-        itemsIndexed(state.reports.items, key = { _, row -> row.uri }) { index, row -> ReportRow(row, state.heading(index), state) }
+        itemsIndexed(state.reports.items, key = { _, row -> row.uri }) { index, row ->
+            val heading = state.heading(index)
+            Column {
+                heading?.let { text -> AppSectionHeader(text.string(), Modifier.padding(top = if (index == 0) 0.dp else 16.dp)) }
+                Box(Modifier.lazyCardRow(first = heading != null, last = state.endsSection(index))) { ReportStrip(row, state) }
+            }
+        }
         pagedFooter(state.reports, UiError.Kind.LoadTrailReports, retry) { EmptyListText(stringResource(Res.string.trail_conditions_none)) }
     }
     ReportingHost(state.reporting)
 }
 
+/**
+ * One report as a strip: the avatar, "Maya Chen · 2 days ago" over its tags and photo count; open, its tags, note and photos, then its
+ * menu.
+ */
 @Composable
-private fun ReportRow(row: TrailReportRow, heading: AppText?, state: TrailReportsState) {
-    Column {
-        heading?.let { text -> AppSectionHeader(text.string(), Modifier.padding(top = 16.dp), inset = 0.dp) }
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(row.avatar, row.author, AVATAR_SIZE)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(row.author, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            row.age.string(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    RowMenu(row, state)
-                }
-                if (row.tags.isNotEmpty()) {
-                    FlexBox(
-                        config = {
-                            wrap(FlexWrap.Wrap)
-                            gap(8.dp)
-                        },
-                    ) {
-                        row.tags.forEach { ConditionChip(it, closed = TrailReportTexts.isClosed(it)) }
-                    }
-                }
-                row.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                if (row.photos.isNotEmpty()) ReportPhotos(row.photos) { state.eventSink(TrailReportsEvent.OpenPhoto(row.uri, it + 1)) }
+private fun ReportStrip(row: TrailReportRow, state: TrailReportsState) {
+    AppSummaryStrip(
+        title = row.title.string(),
+        summary = row.summary?.string(),
+        isOpen = state.isOpen(row),
+        onToggle = { state.eventSink(TrailReportsEvent.ToggleReport(row.uri)) },
+        rowModifier = Modifier.testTag(TrailReportsTags.strip(row.uri)),
+        leading = { Avatar(row.avatar, row.author, AVATAR_SIZE) },
+        muted = !row.current,
+    ) {
+        if (row.tags.isNotEmpty()) {
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    gap(8.dp)
+                },
+            ) {
+                row.tags.forEach { ConditionChip(it, closed = TrailReportTexts.isClosed(it)) }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        row.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        if (row.photos.isNotEmpty()) ReportPhotos(row.photos) { state.eventSink(TrailReportsEvent.OpenPhoto(row.uri, it + 1)) }
+        // The report's menu ends its opened body, so the closed line keeps only its chevron (DESIGN.md "Strips").
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RowMenu(row, state) }
     }
 }
 
@@ -150,6 +155,11 @@ private fun RowMenu(row: TrailReportRow, state: TrailReportsState) {
             onDismiss = { confirmingBlock = false },
         )
     }
+}
+
+/** Where tests find a report's strip. */
+internal object TrailReportsTags {
+    fun strip(uri: String): String = "trail-report-$uri"
 }
 
 private val AVATAR_SIZE = 40.dp

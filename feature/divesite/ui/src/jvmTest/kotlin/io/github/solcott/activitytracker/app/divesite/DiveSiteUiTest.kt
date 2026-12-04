@@ -3,6 +3,9 @@ package io.github.solcott.activitytracker.app.divesite
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
@@ -11,7 +14,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.OwnPlaceBarTag
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
@@ -22,37 +27,97 @@ import kotlin.test.assertIs
 @OptIn(ExperimentalTestApi::class)
 class DiveSiteUiTest {
     @Test
-    fun aSiteShowsItsRadiusRegularsConditionsAndDives() = runComposeUiTest {
+    fun aSiteOpensWithItsFiguresAndLeaderCards() = runComposeUiTest {
         val events = mutableListOf<DiveSiteEvent>()
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.loaded.copy(eventSink = { events += it })) } }
-        onNodeWithText("Within 100 m of its centre").assertExists()
-        onNodeWithText("Top regular · all time").assertExists()
+        onNodeWithText("Dive site · Active").assertExists()
+        onNodeWithTag(DIVE_SITE_FIGURES_TAG).assertExists()
+        onNodeWithText("100 m").assertExists()
+        onNodeWithText("42").assertExists()
+        onNodeWithText("31 m").assertExists()
+        onNodeWithText("Top regular").assertExists()
+        onNodeWithText("Your dives").assertExists()
+        onNodeWithText("6 dives").assertExists()
+        onNodeWithText("#4 on the board").assertExists()
         onNodeWithText("31 dives").performClick()
         assertEquals(DiveSiteEvent.OpenRegulars, events.single())
+        onNodeWithText("26.5 °C water · 25 m visibility · 18 m typical depth").assertExists()
+        // Closed on arrival: the months wait in the strip.
+        onNodeWithText("From 42 dives").assertDoesNotExist()
         val list = onAllNodes(hasScrollAction()).onFirst()
-        list.performScrollToNode(hasText("From 42 dives"))
-        onNodeWithText("Water 26.5 °C (24.0 °C to 29.0 °C)").assertExists()
-        onNodeWithText("Max depth 18.0 m, deepest 31.0 m").assertExists()
         list.performScrollToNode(hasText("Blue Hole wall"))
         onNodeWithText("Blue Hole wall").performClick()
         assertIs<DiveSiteEvent.OpenDive>(events.last())
     }
 
     @Test
-    fun conditionsShowInTheViewersUnits() = runComposeUiTest {
-        setContent { AppPreview(units = UnitSystem.Imperial) { DiveSiteUi(DiveSiteSamples.loaded) } }
+    fun tappingAStripAsksToOpenIt() = runComposeUiTest {
+        val events = mutableListOf<DiveSiteEvent>()
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.renamed.copy(eventSink = { events += it })) } }
+        onNodeWithTag(DiveSiteTags.CONDITIONS).performClick()
+        onNodeWithTag(DiveSiteTags.NAMES).performClick()
+        onNodeWithTag(DiveSiteTags.ABOUT).performClick()
+        assertEquals(
+            listOf(DiveSiteStrip.Conditions, DiveSiteStrip.Names, DiveSiteStrip.About).map(DiveSiteEvent::ToggleStrip),
+            events.toList(),
+        )
+    }
+
+    @Test
+    fun openConditionsShowsItsMonthsInTheViewersUnits() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { DiveSiteUi(DiveSiteSamples.conditionsOpen) } }
+        onNodeWithText("79.7 °F water", substring = true).assertExists()
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("From 42 dives"))
-        onNodeWithText("Water 79.7 °F", substring = true).assertExists()
-        onNodeWithText("Max depth 59.1 ft", substring = true).assertExists()
+        onNodeWithText("May").assertExists()
+        onNodeWithText("22 dives").assertExists()
+    }
+
+    @Test
+    fun openNamesShowsTheProposals() = runComposeUiTest {
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.namesOpen) } }
+        onNodeWithText("Shark Alley · 2 proposals to vote on").assertExists()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("The Wall"))
+        onNodeWithText("The Wall").assertExists()
+    }
+
+    @Test
+    fun namesWithNothingToShowDoesNotOpen() = runComposeUiTest {
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.loaded) } }
+        onNodeWithTag(DiveSiteTags.NAMES).assertHasNoClickAction()
+    }
+
+    @Test
+    fun aViewerWithNoDivesReadsNoneYet() = runComposeUiTest {
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.noViewerDives) } }
+        onNodeWithText("None yet").assertExists()
+    }
+
+    @Test
+    fun aSiteWithNoConditionsSaysSoAndDoesNotOpen() = runComposeUiTest {
+        val events = mutableListOf<DiveSiteEvent>()
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.noConditions.copy(eventSink = { events += it })) } }
+        onNodeWithText("No conditions yet").assertExists()
+        onNodeWithText("Deepest").assertDoesNotExist()
+        onNodeWithTag(DiveSiteTags.CONDITIONS).assertHasNoClickAction()
     }
 
     @Test
     fun anOsmSiteIsCreditedAndAProposedOneSaysSo() = runComposeUiTest {
-        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.proposed) } }
-        onNodeWithText("© OpenStreetMap contributors").assertExists()
-        onNodeWithText("Data licence: ODbL-1.0").assertExists()
-        onNodeWithText("Proposed").assertExists()
-        onNodeWithText("Top regular · all time").assertDoesNotExist()
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.proposedAbout) } }
+        onNodeWithText("Dive site · Proposed").assertExists()
+        onNodeWithText("© OpenStreetMap contributors · Data licence: ODbL-1.0").assertExists()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Within 150 m of its centre"))
+        onNodeWithText("Proposed sites become active", substring = true).assertExists()
+        onNodeWithText("Top regular").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDuplicateOpensItsOriginalFromAbout() = runComposeUiTest {
+        val events = mutableListOf<DiveSiteEvent>()
+        setContent { AppPreview { DiveSiteUi(DiveSiteSamples.duplicateAbout.copy(eventSink = { events += it })) } }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Open the original"))
+        onNodeWithText("Open the original").performClick()
+        assertEquals(DiveSiteEvent.OpenOriginal, events.single())
     }
 
     @Test
@@ -83,23 +148,44 @@ class DiveSiteUiTest {
     }
 
     @Test
-    fun creatingASiteWarnsItsPublicAndListsADuplicate() = runComposeUiTest {
+    fun creatingASiteOpensRadiusAndListsADuplicate() = runComposeUiTest {
         val events = mutableListOf<CreateDiveSiteEvent>()
         setContent {
             AppPreview {
                 CreateDiveSiteUi(CreateDiveSiteSamples.all.getValue(CreateDiveSiteSamples.DUPLICATE).copy(eventSink = { events += it }))
             }
         }
-        onNodeWithText("Radius: 100 m").assertExists()
-        onNodeWithText("will be public", substring = true).assertExists()
+        onNodeWithText("100 m").assertExists()
+        onNodeWithText("Divers within it count as diving here.").assertExists()
+        onNodeWithText("Publishes the site").assertExists()
+        onNodeWithText("Ring, centre, name · for anyone to reuse").assertExists()
         onNodeWithText("Ras Mohammed Shark Reef").performClick()
         assertIs<CreateDiveSiteEvent.OpenSite>(events.single())
+    }
+
+    @Test
+    fun publishIsUnavailableWithoutAName() = runComposeUiTest {
+        setContent { AppPreview { CreateDiveSiteUi(CreateDiveSiteSamples.all.getValue(SampleKind.INVALID)) } }
+        onNodeWithText("Not named yet").assertExists()
+        onNodeWithText("Name the site to publish").assertExists()
+        onNodeWithTag(AppSaveBarTags.SAVE).assertIsNotEnabled()
+    }
+
+    @Test
+    fun publishSendsFromTheBar() = runComposeUiTest {
+        val events = mutableListOf<CreateDiveSiteEvent>()
+        setContent {
+            AppPreview { CreateDiveSiteUi(CreateDiveSiteSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) }
+        }
+        onNodeWithTag(AppSaveBarTags.SAVE).assertIsEnabled().performClick()
+        onNodeWithTag(CreateDiveSiteTags.NAME).performClick()
+        assertEquals(listOf(CreateDiveSiteEvent.Publish, CreateDiveSiteEvent.ToggleStrip(CreateDiveSiteStrip.Name)), events.toList())
     }
 
     @Test
     fun aDiveInsideAZoneSaysWhy() = runComposeUiTest {
         setContent { AppPreview { CreateDiveSiteUi(CreateDiveSiteSamples.all.getValue(CreateDiveSiteSamples.INSIDE_ZONE)) } }
         onNodeWithText("inside one of your privacy zones", substring = true).assertExists()
-        onNodeWithText("Publish site").assertDoesNotExist()
+        onNodeWithTag(AppSaveBarTags.BAR).assertDoesNotExist()
     }
 }

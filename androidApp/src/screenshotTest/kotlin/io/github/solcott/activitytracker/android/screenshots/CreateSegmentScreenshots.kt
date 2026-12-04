@@ -23,3 +23,16 @@ private fun CreateSegmentStates(@PreviewParameter(CreateSegmentStates::class) st
 }
 
 class CreateSegmentStates : OtherSamples<CreateSegmentState>(CreateSegmentSamples.all)
+
+/** The other strips open, unnamed, a duplicate and the allowance reached (DESIGN.md "Save bar"). */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun CreateSegmentVariants(@PreviewParameter(CreateSegmentVariantStates::class) state: CreateSegmentState) {
+    ScreenPreview { CreateSegmentUi(state) }
+}
+
+class CreateSegmentVariantStates :
+    OtherSamples<CreateSegmentState>(
+        CreateSegmentSamples.variants.filterKeys { it in setOf("nameOpen", "visibilityOpen", "unnamed", "duplicate", "limitReached") },
+    )

@@ -23,3 +23,18 @@ private fun CreateDiveSiteStates(@PreviewParameter(CreateDiveSiteStates::class) 
 }
 
 class CreateDiveSiteStates : OtherSamples<CreateDiveSiteState>(CreateDiveSiteSamples.all)
+
+/** The other strips open, the allowance reached, a failed check and publishing (DESIGN.md "Save bar"). */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun CreateDiveSiteVariants(@PreviewParameter(CreateDiveSiteVariantStates::class) state: CreateDiveSiteState) {
+    ScreenPreview { CreateDiveSiteUi(state) }
+}
+
+class CreateDiveSiteVariantStates :
+    OtherSamples<CreateDiveSiteState>(
+        CreateDiveSiteSamples.variants.filterKeys {
+            it in setOf("nameOpen", "visibilityOpen", "limitReached", "checkFailed", "publishing")
+        },
+    )

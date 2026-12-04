@@ -166,11 +166,32 @@ class TrailReportsUiTest {
     fun theReportsListHasItsSectionsAndMenus() = runComposeUiTest {
         val events = mutableListOf<TrailReportsEvent>()
         setContent { AppPreview { TrailReportsUi(TrailReportSamples.reports.copy(eventSink = { events += it })) } }
-        onNodeWithText("Last 14 days").assertExists()
-        onNodeWithText("Maya Chen").assertExists()
+        onNodeWithText("Last 14 days · 2 reports").assertExists()
+        onNodeWithText("Maya Chen", substring = true).assertExists()
+        // The newest open: its note shows, the next one's waits.
+        onNodeWithText("Big tree down", substring = true).assertExists()
+        onNodeWithText("Roots slick", substring = true).assertDoesNotExist()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Older · 1"))
+        onNodeWithText("Older · 1").assertExists()
+    }
+
+    @Test
+    fun tappingAnotherReportAsksToOpenIt() = runComposeUiTest {
+        val events = mutableListOf<TrailReportsEvent>()
+        val state = TrailReportSamples.reports.copy(eventSink = { events += it })
+        setContent { AppPreview { TrailReportsUi(state) } }
+        val sams = state.reports.items[1]
+        onNodeWithTag(TrailReportsTags.strip(sams.uri)).performClick()
+        assertEquals(TrailReportsEvent.ToggleReport(sams.uri), events.single())
+    }
+
+    @Test
+    fun aClosedReportReadsItsSummary() = runComposeUiTest {
+        setContent { AppPreview { TrailReportsUi(TrailReportSamples.reportsAnotherOpen) } }
+        // Maya's closed to its tags and photo count, Sam's open to its note.
+        onNodeWithText("Muddy, Downed tree · 2 photos").assertExists()
+        onNodeWithText("Big tree down", substring = true).assertDoesNotExist()
         onNodeWithText("Roots slick", substring = true).assertExists()
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Older"))
-        onNodeWithText("Older").assertExists()
     }
 
     @Test

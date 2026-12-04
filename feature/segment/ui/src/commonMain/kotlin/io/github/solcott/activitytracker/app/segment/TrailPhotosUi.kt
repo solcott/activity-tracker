@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,14 +16,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
+import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
 import io.github.solcott.activitytracker.app.ui.PhotoViewer
@@ -30,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.ZoomablePhoto
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.outdent
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.details_photo
@@ -96,23 +102,39 @@ private fun Photo(page: TrailPhotoPage, zoomed: Boolean, onTap: () -> Unit) {
     }
 }
 
-/** Who took the shown photo, when and with which report, its alt text, and See report and See segment, wrapping when they don't fit. */
+/**
+ * The shown photo's caption on a dark scrim at the bottom, as the media gallery's: the person row (avatar, name, age), the report's tags,
+ * the alt text, and See report and See segment as text buttons, wrapping when they don't fit. The land manager's photo shows its alt text
+ * and credit instead.
+ */
 @Composable
 private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
+    val muted = Color.White.copy(alpha = MUTED_ALPHA)
     Column(
-        Modifier.fillMaxWidth().background(Color.Black.copy(alpha = CAPTION_ALPHA), MaterialTheme.shapes.medium).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        // The viewer pads its caption 16dp in; the scrim reaches past that to the screen's sides, its text kept where it was.
+        Modifier.outdent(CAPTION_INSET)
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = SCRIM_ALPHA))))
+            .padding(start = CAPTION_INSET, end = CAPTION_INSET, top = 32.dp, bottom = 4.dp)
+            .testTag(TRAIL_PHOTO_CAPTION_TAG),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val credit = page.credit
         if (page.official && credit != null) {
             // The land manager's photo (segments/path-media): its credit where a rider's names its author, and no report or segment.
             page.alt?.let { Text(it, color = Color.White, style = MaterialTheme.typography.titleSmall) }
-            CreditLineText(credit, color = Color.White.copy(alpha = MUTED_ALPHA), link = Color.White)
+            CreditLineText(credit, color = muted, link = Color.White)
             return@Column
         }
-        Text(page.author, color = Color.White, style = MaterialTheme.typography.titleSmall)
-        Text(page.caption.string(), color = Color.White.copy(alpha = MUTED_ALPHA), style = MaterialTheme.typography.bodySmall)
-        page.alt?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(page.avatar, page.author, AVATAR_SIZE)
+            Column {
+                Text(page.author, color = Color.White, style = MaterialTheme.typography.titleSmall)
+                Text(page.age.string(), color = muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        page.tags?.let { Text(it.string(), color = Color.White, style = MaterialTheme.typography.bodyMedium) }
+        page.alt?.let { Text(it, color = muted, style = MaterialTheme.typography.bodyMedium) }
         FlexBox(
             config = { wrap(FlexWrap.Wrap) },
         ) {
@@ -149,5 +171,10 @@ private fun photoMenu(page: TrailPhotoPage, state: TrailPhotosState, onBlock: ()
     }
 }
 
-private const val CAPTION_ALPHA = 0.55f
+/** Where a test finds the caption. */
+internal const val TRAIL_PHOTO_CAPTION_TAG = "trail-photo-caption"
+
+private const val SCRIM_ALPHA = 0.7f
+private val CAPTION_INSET = 16.dp
+private val AVATAR_SIZE = 32.dp
 private const val MUTED_ALPHA = 0.8f

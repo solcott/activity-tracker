@@ -23,3 +23,13 @@ private fun TrailReportsStates(@PreviewParameter(TrailReportsStates::class) stat
 }
 
 class TrailReportsStates : OtherSamples<TrailReportsState>(TrailReportSamples.reportsAll)
+
+/** Another report open, and the viewer's own older one in the muted Older card. */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun TrailReportsOpen(@PreviewParameter(TrailReportsOpenStates::class) state: TrailReportsState) {
+    ScreenPreview { TrailReportsUi(state) }
+}
+
+class TrailReportsOpenStates : OtherSamples<TrailReportsState>(TrailReportSamples.reportsVariants)
