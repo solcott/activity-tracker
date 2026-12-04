@@ -99,6 +99,9 @@ class GroupSessions(
     /** Whether the athlete holds a session for [club], so the app offers Manage club without signing in to it. */
     suspend fun has(club: Did): Boolean = store.load(account.did, club) != null
 
+    /** The scope [club]'s host granted the held session, or null when the athlete holds none: what it may do as the club. */
+    suspend fun scope(club: Did): String? = store.load(account.did, club)?.scope
+
     /** Keeps [session], a grant for [club]'s account, replacing any held before. */
     suspend fun save(club: Did, session: OAuthSession) {
         require(session.did == club) { "A session for ${session.did}, not $club" }

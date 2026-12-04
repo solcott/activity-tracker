@@ -189,6 +189,19 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version15GainsAnEmptyClubDiscussionSeenTable() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 15)
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("3kold"), db.outbox().pending("did:plc:alice").map { it.rkey })
+        assertEquals(null, db.clubDiscussionSeen().get("did:plc:alice", "did:plc:club"))
+        db.clubDiscussionSeen().put(ClubDiscussionSeenEntity("did:plc:alice", "did:plc:club", 5))
+        assertEquals(5, db.clubDiscussionSeen().get("did:plc:alice", "did:plc:club"))
+        db.close()
+    }
+
     private fun createVersion1(file: File) = createVersion(file, 1)
 
     /**

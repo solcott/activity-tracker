@@ -40,6 +40,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_12_13,
         MIGRATION_13_14,
         MIGRATION_14_15,
+        MIGRATION_15_16,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -219,6 +220,15 @@ private val MIGRATION_14_15 =
         )
     }
 
+/** 15 → 16: when each club's Discussions were last opened, per account, on this device only (clubs/club-discussions). */
+private val MIGRATION_15_16 =
+    Migration(15, 16) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `club_discussion_seen` (`account` TEXT NOT NULL, `club` TEXT NOT NULL, " +
+                "`lastOpened` INTEGER NOT NULL, PRIMARY KEY(`account`, `club`))",
+        )
+    }
+
 @Database(
     entities =
         [
@@ -242,9 +252,12 @@ private val MIGRATION_14_15 =
             RecentSearchEntity::class,
             LiveSegmentTileEntity::class,
             LiveSegmentEntity::class,
+            ClubDiscussionSeenEntity::class,
         ],
-    version = 15,
+    version = 16,
 )
+// One accessor per DAO, which Room needs on the database class.
+@Suppress("TooManyFunctions")
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun keyValue(): KeyValueDao
@@ -268,6 +281,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recentSearches(): RecentSearchDao
 
     abstract fun liveSegments(): LiveSegmentDao
+
+    abstract fun clubDiscussionSeen(): ClubDiscussionSeenDao
 }
 
 @Suppress("KotlinNoActualForExpect")

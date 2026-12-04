@@ -339,7 +339,7 @@ class FeedRepository(
      * alongside, which of those it lists ([LocalComments.lookup]), so the count moves only by the changes it hasn't caught up with; and a
      * block or mute it already serves no longer moves it.
      */
-    private suspend fun <V> withCommentCount(
+    internal suspend fun <V> withCommentCount(
         uri: AtUri,
         read: suspend () -> V,
         count: (V) -> Long,
@@ -546,7 +546,8 @@ class FeedRepository(
      * (feed/comment-likes) is in no cached feed item: its screen lays [likeOverrides] over its comments instead.
      */
     suspend fun updateCachedCounts(subject: AtUri, likes: Long = 0, comments: Long = 0, like: CachedLike = CachedLike.Keep) {
-        if (subject.collection == Nsid.FEED_COMMENT) return
+        // A comment's or a club thread's is in no cached feed item: their screens lay the local changes over what they loaded.
+        if (subject.collection == Nsid.FEED_COMMENT || subject.collection == Nsid.CLUB_THREAD) return
         if (subject.collection == Nsid.FEED_POST) {
             updateCachedPost(subject) {
                 it.copy(

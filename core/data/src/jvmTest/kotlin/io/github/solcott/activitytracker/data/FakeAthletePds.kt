@@ -609,7 +609,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         )
     }
 
-    private fun placeOf(input: JsonObject) = input["space"]?.jsonPrimitive?.content?.substringAfterLast('/') ?: repo
+    /** The athlete's tier as a place by its key; any other space (a club's discussion space) by its whole URI; else the [repo]. */
+    private fun placeOf(input: JsonObject) =
+        input["space"]?.jsonPrimitive?.content?.let { if ("/${Nsid.SPACE_ATHLETE}/" in it) it.substringAfterLast('/') else it } ?: repo
 
     private fun body(request: HttpRequestData): JsonObject =
         AtJson.parseToJsonElement((request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()).jsonObject

@@ -100,6 +100,7 @@ class AuthRepository(
             clubSessions.signedOut(ending.did)
             RecentSearches.signedOut(db, ending.did)
             LiveSegmentStore.signedOut(db, ending.did)
+            db.clubDiscussionSeen().clear(ending.did.value)
             lastEnd.value = EndedSession(ending.did, ending.handle, EndedSession.Reason.Left)
             sessionManager.signOut(revoke = true)
             db.feed().clearAll()
@@ -136,6 +137,8 @@ class AuthRepository(
             sessionManager.session.value?.did?.let { RecentSearches.signedOut(db, it) }
             // Live segments Record loaded are the account's alone, on this device (record/live-segments).
             sessionManager.session.value?.did?.let { LiveSegmentStore.signedOut(db, it) }
+            // So is when they last opened each club's Discussions (clubs/club-discussions).
+            sessionManager.session.value?.did?.let { db.clubDiscussionSeen().clear(it.value) }
             lastEnd.value = signingInAgain?.let { EndedSession(it.did, it.handle, EndedSession.Reason.SignInAgain) }
         } else {
             lastEnd.value = EndedSession(expired.did, expired.handle, EndedSession.Reason.Expired)

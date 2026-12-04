@@ -145,6 +145,14 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
 
         /** Signing in as the club at its host didn't start or didn't finish. */
         SignInAsClub,
+
+        /** A club's discussions (clubs/club-discussions): its threads, one thread, posting, deleting, pinning and turning them on. */
+        LoadClubThreads,
+        LoadClubThread,
+        PostClubThread,
+        DeleteClubThread,
+        PinClubThread,
+        TurnOnDiscussions,
         LoadActivityInvite,
         AnswerActivityInvite,
         LoadInvitees,

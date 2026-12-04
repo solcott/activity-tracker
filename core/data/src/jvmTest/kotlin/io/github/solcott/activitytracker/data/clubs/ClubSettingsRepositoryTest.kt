@@ -70,7 +70,10 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
         repository.create("https://host.test", draft)
         calls.clear()
         repository.saveMembersPublic(club, true)
-        val update = AtJson.parseToJsonElement(calls.single { it.second == "com.atproto.space.updateSpace" }.third).jsonObject
+        val updates = calls.filter { it.second == "com.atproto.space.updateSpace" }.map { AtJson.parseToJsonElement(it.third).jsonObject }
+        assertEquals(2, updates.size, "the members space, then the discussion space with it")
+        assertTrue(Nsid.SPACE_CLUB_DISCUSSION in updates.last().str("space"))
+        val update = updates.first()
         assertTrue(Nsid.ATGRP_MEMBERS in update.str("space"))
         val policy = update.getValue("policy").jsonObject
         assertEquals("true", policy.getValue("publicRead").toString())
@@ -84,8 +87,9 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
         calls.clear()
         repository.saveVisibility(club, ClubVisibility.PRIVATE)
         val updates = calls.filter { it.second == "com.atproto.space.updateSpace" }.map { AtJson.parseToJsonElement(it.third).jsonObject }
-        assertEquals(3, updates.size, "meta, the club space and the members space")
-        assertTrue(Nsid.ATGRP_MEMBERS in updates.last().str("space"), "members shown to no one outside")
+        assertEquals(4, updates.size, "meta, the club space, the members space and the discussion space")
+        assertTrue(Nsid.ATGRP_MEMBERS in updates[2].str("space"), "members shown to no one outside")
+        assertTrue(Nsid.SPACE_CLUB_DISCUSSION in updates.last().str("space"), "nor their discussions")
         updates.forEach { update ->
             val policy = update.getValue("policy").jsonObject
             assertNull(policy["publicRead"], "no longer read by anyone")

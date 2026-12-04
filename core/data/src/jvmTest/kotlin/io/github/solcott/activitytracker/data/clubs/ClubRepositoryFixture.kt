@@ -5,7 +5,12 @@ import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.di.TestSession
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -48,6 +53,24 @@ open class ClubRepositoryFixture {
     /** Calls (method, collection; "" for any) the host refuses with the named error. */
     protected val failingWith = mutableMapOf<Pair<String, String>, String>()
 
+    /** Space types (such as [Nsid.SPACE_CLUB_DISCUSSION]) whose `createSpace` and `updateSpace` the host fails with a 500. */
+    protected val failingSpaceTypes = mutableSetOf<String>()
+
+    /** Space types the host has no space of: `getSpace` answers `SpaceNotFound`. */
+    protected val missingSpaceTypes = mutableSetOf<String>()
+
+    /** Each space type's `publicRead` as `getSpace` answers it; true when not named. */
+    protected val publicReads = mutableMapOf<String, Boolean>()
+
+    /** The club's `club.pin` records in its discussion space, as `listRecords` answers them. */
+    protected var clubPins = """{"records":[]}"""
+
+    /** Canned AppView answers by NSID, as JSON. */
+    protected val appViewAnswers = mutableMapOf<String, String>()
+
+    /** The scope the host grants the club session from `provisionGroup`. */
+    protected var provisionScope = OAuthClientConfig.CLUB_SCOPE
+
     /** The host asks provisionGroup for a DPoP nonce first, while set. */
     protected var provisionNeedsNonce = false
 
@@ -86,7 +109,10 @@ open class ClubRepositoryFixture {
 
     protected val http = HttpClient(MockEngine { request -> handle(request) }) { expectSuccess = false }
 
-    @Suppress("LongMethod") // One fake answering the PDS, the host and the AppView, a branch per call the repository makes.
+    @Suppress(
+        "LongMethod",
+        "CyclomaticComplexMethod",
+    ) // One fake answering the PDS, the host and the AppView, a branch per call the repository makes.
     protected fun MockRequestHandleScope.handle(request: HttpRequestData) = run {
         val host = request.url.host
         val path = request.url.encodedPath
@@ -100,6 +126,11 @@ open class ClubRepositoryFixture {
                 .orEmpty()
         when {
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
+            host == "appview.test" && method in appViewAnswers -> json(appViewAnswers.getValue(method))
+            (method == "com.atproto.space.createSpace" || method == "com.atproto.space.updateSpace") &&
+                failingSpaceTypes.any { it in body } -> json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
+            method == "com.atproto.space.getSpace" && missingSpaceTypes.any { it in request.url.parameters["space"].orEmpty() } ->
+                json("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest)
             (method to collection) in failing || (method to "") in failing ->
                 json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
             host == "plc.test" && request.url.encodedPath.contains(alice.value) ->
@@ -154,13 +185,17 @@ open class ClubRepositoryFixture {
                 json(
                     """{"did":"${club.value}","meta":"at:space/${club.value}/org.atgrp.meta/self",""" +
                         """"members":"at:space/${club.value}/org.atgrp.members/self","session":{"access_token":"club-at",""" +
-                        """"token_type":"DPoP","refresh_token":"club-rt","expires_in":3600,"scope":"atproto","sub":"${club.value}"}}""",
+                        """"token_type":"DPoP","refresh_token":"club-rt","expires_in":3600,"scope":"$provisionScope",""" +
+                        """"sub":"${club.value}"}}""",
                 )
-            method == "com.atproto.space.getSpace" ->
+            method == "com.atproto.space.getSpace" -> {
+                val space = request.url.parameters["space"].orEmpty()
+                val public = publicReads.entries.firstOrNull { "/${it.key}/" in space }?.value ?: true
                 json(
-                    """{"space":"${request.url.parameters["space"]}","policy":{"${'$'}type":"org.atgrp.policy",""" +
-                        """"grants":[{"role":"member","read":true}],"publicRead":true}}""",
+                    """{"space":"$space","policy":{"${'$'}type":"org.atgrp.policy",""" +
+                        """"grants":[{"role":"member","read":true}],"publicRead":$public}}""",
                 )
+            }
             method == "com.atproto.space.getRecord" && request.url.parameters["collection"] == Nsid.CLUB_PROFILE ->
                 json(
                     """{"uri":"x","cid":"bafy","value":{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],""" +
@@ -185,6 +220,12 @@ open class ClubRepositoryFixture {
                 clubIndexed = notifyIndexes
                 json("{}")
             }
+            // As the group host does, the club's own session reads nothing in its spaces without a member's credential.
+            method == "com.atproto.space.listRecords" &&
+                request.url.parameters["collection"] == Nsid.CLUB_PIN &&
+                request.headers[HttpHeaders.Authorization]?.startsWith("Atproto-Space-Credential ") != true ->
+                json("""{"error":"InvalidRequest","message":"missing space credential"}""", HttpStatusCode.BadRequest)
+            method == "com.atproto.space.listRecords" && request.url.parameters["collection"] == Nsid.CLUB_PIN -> json(clubPins)
             method in inboxMethods -> inbox(method)
             else -> json("{}")
         }
@@ -236,7 +277,7 @@ open class ClubRepositoryFixture {
     }
 
     protected suspend fun repository(scope: String = OAuthClientConfig.DEFAULT_SCOPE): ClubRepository {
-        val test = signedInTestSession(http, did = alice, scope = scope)
+        test = signedInTestSession(http, did = alice, scope = scope)
         val config =
             AtprotoConfig(
                 "http://plc.test",
@@ -254,6 +295,17 @@ open class ClubRepositoryFixture {
     }
 
     protected lateinit var sessions: GroupSessions
+
+    /** The athlete's session [repository] signed in. */
+    protected lateinit var test: TestSession
+
+    /** Club discussions over the same session and club sessions as [repository], which must be made first. */
+    protected fun discussions(): ClubDiscussionRepository {
+        val writer = OutboxWriter(test.db, test.clients, Clock.System)
+        val outbox = OutboxProcessor(test.db, test.clients, Logger)
+        val feed = FeedRepository(test.db, test.clients, LocalLikes(), Logger)
+        return ClubDiscussionRepository(test.clients, sessions, writer, outbox, feed, test.db, Clock.System)
+    }
 
     protected val draft =
         ClubDraft(

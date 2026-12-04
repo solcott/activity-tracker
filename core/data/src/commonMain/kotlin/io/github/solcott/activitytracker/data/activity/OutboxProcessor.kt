@@ -262,7 +262,8 @@ class OutboxProcessor(
     private suspend fun put(item: OutboxEntity, record: JsonObject) {
         val space = item.space?.let(::SpaceUri)
         if (space != null) {
-            clients.tiers.ensure(space.skey)
+            // Only the athlete's own tier spaces are made on demand; a club's discussion space is the club's, and exists or doesn't.
+            if (space.type == Nsid.SPACE_ATHLETE && space.authority == clients.did) clients.tiers.ensure(space.skey)
             clients.spaces.putRecord(space, item.collection, item.rkey, record)
         } else {
             clients.pds.procedure(
