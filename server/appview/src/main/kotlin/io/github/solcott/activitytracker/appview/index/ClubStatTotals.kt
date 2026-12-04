@@ -39,14 +39,14 @@ import org.jetbrains.exposed.v1.jdbc.update
 /** The tiers whose activities count in club stats: every one but Only me. */
 internal val STAT_TIERS = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)
 
-/**
- * The current [Activities] row counts in club stats, apart from takedowns: a Public, Followers or Mutuals primary activity (not a second
- * recording, not a valid member of a combined one) with a club sport and a local date, and an average speed within its sport's cap.
- */
 /** What a row read under [countsInStats] always has. */
 internal const val STAT_SPORT_REQUIRED = "countsInStats admits only rows with a stat sport"
 private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a start day"
 
+/**
+ * The current [Activities] row counts in club stats, apart from takedowns: a Public, Followers or Mutuals primary activity (not a second
+ * recording, not a valid member of a combined one) with a club sport and a local date, and an average speed within its sport's cap.
+ */
 internal fun countsInStats(): Op<Boolean> =
     (Activities.visibility inList STAT_TIERS) and
         Activities.recordingOf.isNull() and
