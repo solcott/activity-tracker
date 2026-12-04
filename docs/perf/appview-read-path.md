@@ -2,8 +2,8 @@
 
 Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
 with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
-It proposed fixes to be landed separately; problems 1, 3, 4 and 5 have since been fixed (see "After fixes 1, 4 and 5" and "After fix
-3").
+It proposed fixes to be landed separately; problems 1, 3, 4 and 5 have since been fixed, and problem 2 for Mayors (see "After fixes
+1, 4 and 5", "After fix 3" and "After fix 2 for Mayors").
 
 ## Summary
 
@@ -77,6 +77,27 @@ What's left on leaderboards: the board list (`boardsOf`, 0.4 s) is now the slowe
 pass when no board is requested; fix B (denormalized bests) would remove the 12,000-row privacy check altogether. `topRank` in
 `getActivitySegments` still counts the athletes ahead for each effort (problem 6). Mayors and its `CountBoard` still use the
 `ahead`/`before` counts.
+
+## After fix 2 for Mayors
+
+Problem 2's fix A is in for the Mayors board only. `visibleTo` takes `viewerSets`: the same tier rules, with the viewer's effective
+follows, effective followers and blocks either way read as uncorrelated sets (`admitsBySets`, with `effectiveFollowersOf` beside
+`effectivelyFollowedBy`) instead of per-row `EXISTS`. It reaches the board through `usesVisibleTo`, `rowsVisibleTo` and
+`listedActivityRows`; Mayors opts in, and nothing else does, since the same rewrite made the heavy follower's following leaderboard and
+timeline reposts slower (problem 2). `RuleParityTest` checks that the set form admits exactly what `visibleTo` does in every follow,
+approval and block state between two athletes, and on the loadtest database the Mayors page statement, run without its limit, returned
+the same 1,157 rows in the same order both ways.
+
+Measured on 2026-12-04 on one seed, main and then the fix, each a warm run after a discarded cold one, with the machine quiet (p50 / p95
+ms; every other read agrees within noise between the two runs):
+
+| Read | Viewer | Main | Fix 2 (Mayors) |
+|---|---|---:|---:|
+| getSegmentMayors | average | 1,239 / 11,515 | 598 / 674 |
+| getSegmentMayors | logged out | 512 / 539 | 516 / 560 |
+
+The signed-in board's 1-or-11-second flip is gone: its page statement went from 361 ms to 59 ms, and the board list (`boardsOf`, 0.4 s)
+is again its slowest statement. Other queries could opt in the same way, each measured with the heavy follower first.
 
 ## How to rerun it
 
