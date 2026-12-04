@@ -78,6 +78,9 @@ struct DesignSnapshotTests {
     }
 
     @Test func gpsStatus() { assertAppSnapshot(of: DesignGallery.gpsStatus, size: CGSize(width: 393, height: 360), named: "gpsStatus") }
+    @Test func heartStatus() {
+        assertAppSnapshot(of: DesignGallery.heartStatus, size: CGSize(width: 393, height: 360), named: "heartStatus")
+    }
 
     @Test func activityForm() {
         assertAppSnapshot(of: DesignGallery.activityForm, size: CGSize(width: 393, height: 720), named: "activityForm")

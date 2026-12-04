@@ -21,7 +21,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,6 +75,32 @@ fun AppGpsStatus(state: GpsGlyph, modifier: Modifier = Modifier, size: Dp = GLYP
 @Composable
 fun AppStatusPill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+        Row(
+            Modifier.heightIn(min = PILL_HEIGHT).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+/**
+ * The status pill as one button (record/sensors): tapping anywhere on it calls [onClick], and a screen reader reads it as [label] alone
+ * (Material keeps its touch target at least 48dp tall), "GPS good, heart rate 142. Sensors", in place of each glyph's name.
+ */
+@Composable
+fun AppStatusPill(onClick: () -> Unit, label: String, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier =
+            modifier.clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+            },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp,
+    ) {
         Row(
             Modifier.heightIn(min = PILL_HEIGHT).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

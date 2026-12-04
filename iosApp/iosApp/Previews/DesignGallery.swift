@@ -776,6 +776,24 @@
             .background(Color(.secondarySystemBackground))
         }
 
+        /// The heart rate glyph in each of its four states, larger, then beside the GPS glyph in the tappable status pill.
+        static var heartStatus: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 24) {
+                    ForEach(HeartGlyph.allCases, id: \.self) { HeartStatus($0, rate: "142", height: 32) }
+                }
+                ForEach(HeartGlyph.allCases, id: \.self) { state in
+                    StatusPillButton(label: Text(verbatim: "\(state)"), action: {}) {
+                        GpsStatus(.good)
+                        HeartStatus(state, rate: "142")
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemBackground))
+        }
+
         /// Stats: three counts in equal columns, and one led from the leading edge.
         static var stats: some View {
             VStack(spacing: 24) {
@@ -993,6 +1011,7 @@
     #Preview("Save bars") { DesignGallery.saveBars }
     #Preview("Publish bars") { DesignGallery.publishBars }
     #Preview("GPS status") { DesignGallery.gpsStatus }
+    #Preview("Heart rate status") { DesignGallery.heartStatus }
     #Preview("Activity form") { DesignGallery.activityForm }
     #Preview("Choice buttons") { DesignGallery.choiceButtons }
     #Preview("Fields") { DesignGallery.fields }
