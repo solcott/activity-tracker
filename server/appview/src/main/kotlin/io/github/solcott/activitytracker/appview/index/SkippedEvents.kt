@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
+import java.sql.SQLException
 import java.sql.SQLNonTransientConnectionException
 import java.sql.SQLRecoverableException
 import java.sql.SQLTransientException
@@ -108,13 +109,19 @@ class SkippedEvents(private val db: Database, private val clock: Clock = Clock.S
         private const val NANOS_PER_US = 1_000
 
         /**
-         * Whether [e] means the database can't be reached, rather than that this one event can't be indexed: the consumer then lets the
-         * connection drop and retries the event once the database is back, instead of skipping it.
+         * Whether [e] means the database can't be reached or the failure is the database's passing state (a deadlock, a serialization
+         * failure, a shutdown), rather than that this one event can't be indexed: the consumer then lets the connection drop and retries
+         * the event, instead of skipping it. PostgreSQL's driver throws a plain `SQLException` for those, so its SQLState is read too.
          */
         fun isUnavailable(e: Throwable): Boolean =
             generateSequence(e) { it.cause?.takeIf { cause -> cause !== it } }
                 .take(MAX_CAUSES)
-                .any { it is SQLTransientException || it is SQLRecoverableException || it is SQLNonTransientConnectionException }
+                .any {
+                    it is SQLTransientException ||
+                        it is SQLRecoverableException ||
+                        it is SQLNonTransientConnectionException ||
+                        (it as? SQLException)?.sqlState?.let { state -> RETRYABLE_STATES.any(state::startsWith) } == true
+                }
 
         /** Whether indexing should skip past [e]: anything but cancellation, an [Error] and the database being unavailable. */
         fun skippable(e: Throwable): Boolean = e !is CancellationException && e !is Error && !isUnavailable(e)
@@ -136,5 +143,8 @@ class SkippedEvents(private val db: Database, private val clock: Clock = Clock.S
         private fun instantOfUs(us: Long) = Instant.fromEpochSeconds(us / US_PER_SECOND, (us % US_PER_SECOND) * NANOS_PER_US)
 
         private const val MAX_CAUSES = 16
+
+        /** SQLState prefixes worth a retry: connection exceptions, transaction rollbacks (deadlock, serialization), operator shutdowns. */
+        private val RETRYABLE_STATES = listOf("08", "40", "57P0")
     }
 }
