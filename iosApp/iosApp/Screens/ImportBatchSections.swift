@@ -7,7 +7,7 @@ import SwiftUI
 struct ImportBatchSections: View {
     let state: ImportActivityState
     let batch: ImportBatch
-    /// Whether the grid stands in the side pane beside the list, from a regular width of 840 points; else it's in the list.
+    /// Whether the grid stands in the side pane beside the list, once one fits (`SidePane`); else it's in the list.
     var gridInPane = false
 
     @State private var beforeSaveOpen = false

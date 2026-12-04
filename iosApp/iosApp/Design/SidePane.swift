@@ -1,0 +1,48 @@
+import AppCommonApi
+import SwiftUI
+
+/// The wide layout's side pane (ui/window-layout, DESIGN.md "Wide windows"): a page lays one beside its content only when the size its
+/// root is given has room, by Kotlin's `sidePaneFits`, the rule the shared UI's Expanded width follows (840 points wide and 500 tall, so
+/// a phone on its side keeps one column however wide it is).
+enum SidePane {
+    /// The pane's usual width.
+    static let width: CGFloat = 400
+
+    /// Whether a page of this size lays a side pane beside its content.
+    static func fits(_ size: CGSize) -> Bool {
+        AppPackage.sidePaneFits(width: Double(size.width), height: Double(size.height))
+    }
+}
+
+/// Reads the size the page is given and lays its content out for it: `wide` once a side pane fits (`SidePane.fits`).
+struct SidePaneReader<Content: View>: View {
+    @ViewBuilder let content: (_ wide: Bool) -> Content
+
+    var body: some View {
+        GeometryReader { geometry in content(SidePane.fits(geometry.size)) }
+    }
+}
+
+/// A side pane of a fixed width and the page's main content beside it, divided by a hairline, the pair centred in a wider window.
+struct SidePaneStack<Pane: View, Main: View>: View {
+    var paneWidth: CGFloat = SidePane.width
+    /// Which side the pane stands on.
+    var paneEdge: HorizontalEdge = .leading
+    @ViewBuilder let pane: () -> Pane
+    @ViewBuilder let main: () -> Main
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if paneEdge == .leading {
+                pane().frame(width: paneWidth)
+                Divider()
+                main()
+            } else {
+                main()
+                Divider()
+                pane().frame(width: paneWidth)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}

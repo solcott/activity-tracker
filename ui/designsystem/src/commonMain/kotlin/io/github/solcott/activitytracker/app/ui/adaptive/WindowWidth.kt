@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.data.layout.SIDE_PANE_MIN_HEIGHT
+import io.github.solcott.activitytracker.data.layout.SIDE_PANE_MIN_WIDTH
 
 /**
  * How wide a screen's window is, the one thing that picks its layout (ui/window-layout): a phone and a narrow desktop or web window are
@@ -22,13 +24,13 @@ enum class WindowWidth {
 
     companion object {
         val MEDIUM_MIN: Dp = 600.dp
-        val EXPANDED_MIN: Dp = 840.dp
+        val EXPANDED_MIN: Dp = SIDE_PANE_MIN_WIDTH.dp
 
         /**
          * The least height a side pane is laid out in: over every phone on its side (about 440dp at most) and under the shortest tablet.
-         * The presenter host's `settingsSplitFits` asks the same of a native shell.
+         * The native pages' `sidePaneFits` and the presenter host's `settingsSplitFits` ask the same of a native shell.
          */
-        val EXPANDED_MIN_HEIGHT: Dp = 500.dp
+        val EXPANDED_MIN_HEIGHT: Dp = SIDE_PANE_MIN_HEIGHT.dp
 
         /** [height] is the height the screen is given; left out, or unbounded as in a preview that wraps its content, it counts as tall. */
         fun of(width: Dp, height: Dp = Dp.Infinity): WindowWidth =

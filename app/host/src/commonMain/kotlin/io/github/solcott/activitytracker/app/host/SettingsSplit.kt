@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.settings.SettingsPage
 import io.github.solcott.activitytracker.app.settings.SettingsPane
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.data.layout.SIDE_PANE_MIN_HEIGHT
 
 /**
  * The least width, in points, at which a native shell shows Settings' list beside the page it opened (ui/settings-layout): under every iPad
@@ -12,8 +13,11 @@ import io.github.solcott.activitytracker.app.settings.SettingsScreen
  */
 const val SETTINGS_SPLIT_MIN_WIDTH = 700
 
-/** The least height, in points, for the same: over every iPhone on its side (440 at most), which shows one page at a time. */
-const val SETTINGS_SPLIT_MIN_HEIGHT = 500
+/**
+ * The least height, in points, for the same: over every iPhone on its side (440 at most), which shows one page at a time. A side pane's
+ * (ui/window-layout).
+ */
+const val SETTINGS_SPLIT_MIN_HEIGHT = SIDE_PANE_MIN_HEIGHT
 
 /** Whether a native shell's window of this size, in points, has room for Settings' list beside a page. */
 fun settingsSplitFits(width: Double, height: Double): Boolean = width >= SETTINGS_SPLIT_MIN_WIDTH && height >= SETTINGS_SPLIT_MIN_HEIGHT

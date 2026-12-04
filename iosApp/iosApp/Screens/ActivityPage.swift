@@ -6,9 +6,9 @@ import SwiftUI
 /// load, the cards in the sport's order (the lead open with its native charts, zones and figures, the rest as one-row strips that open
 /// them, each table's first rows with Show all), the segment efforts and lifts, and a last row opening All data (`ActivityDataView`). The
 /// owner's menu and Report on someone else's activity are in the bar (`ActivityPageMenu`), the report sheet over it (`reporting(_:)`).
-/// From a regular width of 840 points the mosaic, header and the All data row (or All data itself) sit in a 400-point pane beside the
-/// cards, as the shared page lays it out from 840dp, while it has cards or may still get them (`panesCards`): with none, one column 720
-/// points wide, centred; narrower, section chips stay under the bar once the mosaic has scrolled away. Every
+/// Once a side pane fits (`SidePane`: 840 points wide and 500 tall) the mosaic, header and the All data row (or All data itself) sit in a
+/// 400-point pane beside the cards, as the shared page lays it out when Expanded, while it has cards or may still get them (`panesCards`):
+/// with none, one column 720 points wide, centred; narrower, section chips stay under the bar once the mosaic has scrolled away. Every
 /// word and condition is Kotlin's (`ActivityPageTexts`, `FigureTexts`, `CardLines`, `ActivityCardContent`, `MediaMosaic`,
 /// `ActivityDataTexts`), shared with the Compose page.
 ///
@@ -48,7 +48,6 @@ private struct ActivityPageBody: View {
     @Binding var exporting: Bool
     let retry: () -> Void
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.clock) private var clock
     @State private var openings = CardOpenings()
     @State private var memo = PageMemo()
@@ -66,8 +65,8 @@ private struct ActivityPageBody: View {
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
-                GeometryReader { geometry in
-                    if sizeClass == .regular && geometry.size.width >= 840 {
+                SidePaneReader { wide in
+                    if wide {
                         if page.panesCards {
                             ActivityPanes(page: page, openings: openings, memo: memo, content: content, retry: retry)
                         } else {
@@ -128,7 +127,7 @@ private struct ActivityPageBody: View {
     }
 }
 
-/// Under 840 points, a compact width, or a wide page with no cards (`panesCards`): one list, the shared page's compact order, the mosaic first. Once the mosaic has scrolled
+/// Without room for a side pane, or a wide page with no cards (`panesCards`): one list, the shared page's compact order, the mosaic first. Once the mosaic has scrolled
 /// away, the page's section chips (`ActivityPageTexts.jumps`) stay under the bar; a chip scrolls to its section, opening the strip it
 /// names, and the chip of the first section on screen is tinted.
 private struct ActivityColumn: View {
@@ -213,7 +212,7 @@ private struct ActivityColumn: View {
     }
 }
 
-/// From 840 points at a regular width: a 400-point pane with the mosaic, header, hero, likes and comments, group, training load and the
+/// With room for a side pane: a 400-point pane with the mosaic, header, hero, likes and comments, group, training load and the
 /// All data row, or All data itself once opened there, each scrolling on its own, beside the cards, segments and lifts, their strips two
 /// to a row once the cards' pane is 640 points wide, as the shared page's are.
 private struct ActivityPanes: View {
@@ -230,7 +229,7 @@ private struct ActivityPanes: View {
 
     var body: some View {
         let sections = ActivitySections(page: page, openings: openings, memo: memo)
-        HStack(spacing: 0) {
+        SidePaneStack {
             Group {
                 if page.allData != nil {
                     ActivityDataList(data: page.data, openGear: { page.eventSink(ActivityDetailEvent.OpenGear(uri: $0)) }) {
@@ -261,8 +260,7 @@ private struct ActivityPanes: View {
                     .cardSpacing()
                 }
             }
-            .frame(width: 400)
-            Divider()
+        } main: {
             List {
                 sections.cards(inPane: true, columns: cardsWidth >= Self.twoColumns ? 2 : 1)
                 sections.segments
@@ -277,7 +275,6 @@ private struct ActivityPanes: View {
                 cardsWidth = $0
             }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 

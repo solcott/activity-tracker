@@ -4,7 +4,7 @@ import SwiftUI
 /// are (avatar, name over handle, Follows you and Approves followers), the labels' notices, bio and sports, the counts with their figures
 /// leading (followers and following open their lists), one row of actions (the athlete's own entries, Follow, Unblock or the Bluesky
 /// note), the About card of the details the viewer may see (on the athlete's own profile, each non-public one marked with who may), and
-/// their activities as native cards, loaded on their own below. From a regular width of 840 points the header sits in a 400-point pane
+/// their activities as native cards, loaded on their own below. Once a side pane fits (`SidePane`) the header sits in a 400-point pane
 /// beside the list, as the shared page lays it out. Settings sits in the bar on the athlete's own profile, and a menu with Mute and Block
 /// on anyone else's. Every word and condition is Kotlin's (`ProfileTexts`, `ProfileState`), shared with the Compose page.
 ///
@@ -13,7 +13,6 @@ import SwiftUI
 /// because `ProfileView` is the lexicon's.
 struct ProfilePage: View {
     let state: ProfileState
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var confirmingBlock = false
 
     var body: some View {
@@ -41,20 +40,18 @@ struct ProfilePage: View {
     }
 
     @ViewBuilder private func list(_ profile: ProfileView) -> some View {
-        GeometryReader { geometry in
-            if sizeClass == .regular && geometry.size.width >= 840 {
-                HStack(spacing: 0) {
+        SidePaneReader { wide in
+            if wide {
+                SidePaneStack {
                     List { header(profile) }
                         .listStyle(.insetGrouped)
                         .cardSpacing()
-                        .frame(width: 400)
-                    Divider()
+                } main: {
                     List { lists }
                         .listStyle(.insetGrouped)
                         .cardSpacing()
                         .frame(maxWidth: 720)
                 }
-                .frame(maxWidth: .infinity)
             } else {
                 List {
                     header(profile)

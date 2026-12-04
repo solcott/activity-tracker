@@ -5,11 +5,10 @@ import SwiftUI
 /// alike: the layout, and for the two browse pages, which follow Kotlin's `MapBrowseState`, the header, the map, the list's states and the
 /// row marks.
 
-/// How the map pages lay out, as the shared pages do (DESIGN.md "Map browse"): side by side from a regular width of 840 points, the list
+/// How the map pages lay out, as the shared pages do (DESIGN.md "Map browse"): side by side once a side pane fits (`SidePane`), the list
 /// pane 400 wide; on a phone the map takes two fifths of the height under the header.
 enum SegmentBrowseLayout {
-    static let sideBySide: CGFloat = 840
-    static let listWidth: CGFloat = 400
+    static let listWidth: CGFloat = SidePane.width
     static let mapShare: CGFloat = 0.4
 }
 
@@ -22,11 +21,11 @@ struct MapBrowseLayout<Header: View, Heading: View, Selection: View, Map: View, 
     @ViewBuilder let selection: Selection
     @ViewBuilder let map: Map
     @ViewBuilder let list: ListContent
-    @State private var width: CGFloat = 0
+    @State private var wide = false
 
     var body: some View {
         Group {
-            if width >= SegmentBrowseLayout.sideBySide {
+            if wide {
                 HStack(spacing: 0) {
                     VStack(spacing: 0) {
                         header
@@ -54,10 +53,10 @@ struct MapBrowseLayout<Header: View, Heading: View, Selection: View, Map: View, 
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
+        .onGeometryChange(for: Bool.self) {
+            SidePane.fits($0.size)
         } action: {
-            width = $0
+            wide = $0
         }
     }
 }
@@ -104,11 +103,7 @@ struct MapBrowseSelection: View {
     var body: some View {
         VStack(spacing: 0) {
             if let selection {
-                BrowseSelectionCard(selection: selection, clear: clear, open: open)
-                    .padding(16)
-                    .background(
-                        Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
+                AppCard { BrowseSelectionCard(selection: selection, clear: clear, open: open) }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
                     .transition(.opacity.combined(with: .move(edge: .top)))

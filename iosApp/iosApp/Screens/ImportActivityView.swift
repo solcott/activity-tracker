@@ -7,15 +7,14 @@ import UniformTypeIdentifiers
 /// reach Kotlin as sources it reads a range at a time (`IosApp.importSources`, `FilesPicked`). Then one of: the after-import panel; a
 /// saved batch's result with its combine suggestions; a batch's summary, filters, rows by month and settings, with an opened row in a
 /// sheet (`ImportBatchSections`); or one activity's preview (its page as it would publish, drawn with the activity page's pieces) and
-/// form, with Save in the bar. From a regular width of 840 points the preview and the form sit side by side, as the shared screen lays
-/// them out from 840dp. Every word and condition is Kotlin's (`ImportActivityTexts`, the state's `canSave` and `saveEvent`), shared with
+/// form, with Save in the bar. Once a side pane fits (`SidePane`) the preview and the form sit side by side, as the shared screen lays
+/// them out when Expanded. Every word and condition is Kotlin's (`ImportActivityTexts`, the state's `canSave` and `saveEvent`), shared with
 /// the Compose screen. Opened with `combineInto` ("Add a recording…" on the activity page) it names the activity and shows no
 /// visibility choices.
 struct ImportActivityView: View {
     let state: ImportActivityState
 
     @State private var picking = false
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var texts: ImportActivityTexts { ImportActivityTexts.shared }
 
@@ -44,9 +43,8 @@ struct ImportActivityView: View {
         } else if state.panel == .Saved {
             SavedImportList(state: state)
         } else if state.panel == .Batch, let batch = state.batch {
-            GeometryReader { geometry in
-                // From a regular width of 840 points the grid stands in a 400-point pane beside the list (DESIGN.md "Wide windows").
-                let wide = sizeClass == .regular && geometry.size.width >= 840
+            SidePaneReader { wide in
+                // Once a side pane fits the grid stands in a 400-point pane beside the list (DESIGN.md "Wide windows").
                 HStack(spacing: 0) {
                     List {
                         ImportPickSections(state: state) { picking = true }
@@ -57,7 +55,7 @@ struct ImportActivityView: View {
                     if wide {
                         Divider()
                         ScrollView { BatchGridView(state: state, batch: batch).padding(16) }
-                            .frame(width: 400)
+                            .frame(width: SidePane.width)
                     }
                 }
             }
@@ -70,9 +68,12 @@ struct ImportActivityView: View {
                 }
             }
         } else if state.panel == .Preview, let preview = state.preview {
-            GeometryReader { geometry in
-                if sizeClass == .regular && geometry.size.width >= 840 {
-                    HStack(spacing: 0) {
+            SidePaneReader { wide in
+                if wide {
+                    SidePaneStack(paneWidth: 380, paneEdge: .trailing) {
+                        List { ImportExtraSections(state: state) }
+                            .listStyle(.insetGrouped)
+                    } main: {
                         List {
                             ImportPickSections(state: state) { picking = true }
                             ImportPreviewSections(state: state, preview: preview, wide: true)
@@ -82,12 +83,7 @@ struct ImportActivityView: View {
                         .listStyle(.insetGrouped)
                         .cardSpacing()
                         .frame(maxWidth: 900)
-                        Divider()
-                        List { ImportExtraSections(state: state) }
-                            .listStyle(.insetGrouped)
-                            .frame(width: 380)
                     }
-                    .frame(maxWidth: .infinity)
                 } else {
                     List {
                         ImportPickSections(state: state) { picking = true }
