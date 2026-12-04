@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
@@ -91,6 +92,10 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(ClubSettingsScreen("did:plc:club"), "/club/did:plc:club/settings"),
             LinkSample(EditClubProfileScreen("did:plc:club"), "/club/did:plc:club/settings/profile"),
             LinkSample(ClubScreen("lonepeak.clubs.test"), "/club/lonepeak.clubs.test"),
+            LinkSample(
+                ClubThreadScreen("did:plc:club", "at://did:plc:alice/app.activitytracker.club.thread/3kthread1"),
+                "/club/did:plc:club/thread/did:plc:alice/3kthread1",
+            ),
             LinkSample(ProfileScreen(BOB), "/profile/$BOB"),
             LinkSample(FollowListScreen(BOB, FollowListKind.Followers), "/profile/$BOB/followers"),
             LinkSample(ActivityDetailScreen(ACT, suggestOnOpen = true), "/profile/$BOB/activity/3kact", ActivityDetailScreen(ACT)),

@@ -153,12 +153,19 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                         }
                     }
                     LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {
-                        state.eventSink(if (state.tab == ClubTab.Stats) ClubEvent.LoadMoreBoard else ClubEvent.LoadMoreFeed)
+                        state.eventSink(
+                            when (state.tab) {
+                                ClubTab.Stats -> ClubEvent.LoadMoreBoard
+                                ClubTab.Discussions -> ClubEvent.LoadMoreThreads
+                                else -> ClubEvent.LoadMoreFeed
+                            },
+                        )
                     }
                 }
             }
         }
     }
+    state.compose?.let { ClubThreadSheet(it) }
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
         AppConfirmDialog(

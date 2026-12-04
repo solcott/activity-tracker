@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubDiscussionSamples
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleSamples
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleUi
 import io.github.solcott.activitytracker.app.club.ClubSamples
@@ -20,6 +21,8 @@ import io.github.solcott.activitytracker.app.club.ClubSearchSamples
 import io.github.solcott.activitytracker.app.club.ClubSearchUi
 import io.github.solcott.activitytracker.app.club.ClubSettingsSamples
 import io.github.solcott.activitytracker.app.club.ClubSettingsUi
+import io.github.solcott.activitytracker.app.club.ClubThreadSamples
+import io.github.solcott.activitytracker.app.club.ClubThreadUi
 import io.github.solcott.activitytracker.app.club.ClubUi
 import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.club.ClubsHomeUi
@@ -183,6 +186,8 @@ class ContentLoadingConformanceTest {
             entry({ ClubSamples.feed }, "Dawn loop on Ghost Falls") { ClubUi(it) },
             entry({ ClubSamples.stats }, "48 activities") { ClubUi(it) },
             entry({ ClubSamples.board }, "Carol") { ClubUi(it) },
+            entry({ ClubDiscussionSamples.discussions }, "Tire pressure for the loose stuff") { ClubUi(it) },
+            entry({ ClubThreadSamples.all }, "Bringing the spare light") { ClubThreadUi(it) },
             entry({ ClubSearchSamples.all }, "Lone Peak Riders") { ClubSearchUi(it) },
             entry({ ClubInvitePeopleSamples.paged }, "Dana") { ClubInvitePeopleUi(it) },
             entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },

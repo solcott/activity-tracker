@@ -58,7 +58,10 @@ private fun CompactHeader(state: ClubState, leave: () -> Unit) {
     }
 }
 
-/** The Feed and About control, pinned under the bar while the page scrolls; none when Feed isn't offered. */
+/**
+ * The Feed, Discussions, Stats and About control (Discussions with its unread count), pinned under the bar while the page scrolls; none
+ * when Feed isn't offered.
+ */
 internal fun LazyListScope.tabs(state: ClubState) {
     val tabs = state.tabs
     if (tabs.isEmpty()) return
@@ -66,7 +69,7 @@ internal fun LazyListScope.tabs(state: ClubState) {
         // The page's own background behind it, so cards scroll under the control rather than through it.
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 8.dp)) {
             AppSegmentedControl(
-                labels = tabs.map { ClubPageTexts.tab(it).string() }.toImmutableList(),
+                labels = tabs.map { state.tabLabel(it).string() }.toImmutableList(),
                 selected = tabs.indexOf(state.tab),
                 onSelect = { state.eventSink(ClubEvent.SelectTab(tabs[it])) },
                 modifier = Modifier.fillMaxWidth(),
@@ -78,6 +81,7 @@ internal fun LazyListScope.tabs(state: ClubState) {
 internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
     when (state.tab) {
         ClubTab.Feed -> feed(state)
+        ClubTab.Discussions -> discussions(state)
         ClubTab.Stats -> stats(state)
         ClubTab.About -> details(state, club)
     }

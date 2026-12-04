@@ -21,9 +21,11 @@ import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStats
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -41,6 +43,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import kotlin.time.Clock
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
@@ -66,6 +69,10 @@ fun ClubPresenter(
     activities: ActivityRepository,
     prefs: ClubPrefsRepository,
     statsRepo: ClubStatsRepository,
+    discussionsRepo: ClubDiscussionRepository,
+    signIn: ClubSignIn,
+    embedSources: ClubThreadEmbedSources,
+    clock: Clock,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -142,6 +149,24 @@ fun ClubPresenter(
                 }
             }
         }
+    // Discussions (clubs/club-discussions) load whenever the viewer may read them, so the control counts what's new from any tab.
+    val discussions =
+        rememberClubDiscussions(
+            screen,
+            club?.basic?.did?.takeIf { shell.canReadFeed },
+            shown = shell.tab == ClubTab.Discussions,
+            reloadKey = reload.key,
+            navigator = navigator,
+            discussions = discussionsRepo,
+            clubs = clubs,
+            signIn = signIn,
+            embedSources = embedSources,
+            auth = auth,
+            clock = clock,
+            flights = flights,
+        ) {
+            error = it
+        }
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
@@ -182,7 +207,17 @@ fun ClubPresenter(
         chosenRankBy = chosenRankBy,
         listedHere = listedHere,
         statsHiddenEverywhere = choices?.statsHidden == true,
+        threads = discussions.threads,
+        discussionsOn = discussions.discussionsOn,
+        canWriteDiscussions = discussions.canWrite,
+        unread = discussions.unread,
+        newThreads = discussions.newThreads,
+        turningOn = discussions.turningOn,
+        turnOnNeedsClubSignIn = discussions.turnOnNeedsClubSignIn,
+        signingInAsClub = discussions.signingInAsClub,
+        compose = discussions.compose,
     ) { event ->
+        if (discussions.on(event)) return@ClubState
         when (event) {
             ClubEvent.Back -> navigator.pop()
             ClubEvent.Retry -> reload.retry()
@@ -259,6 +294,12 @@ fun ClubPresenter(
                     }
                 }
             }
+            ClubEvent.LoadMoreThreads,
+            ClubEvent.RetryThreads,
+            is ClubEvent.OpenThread,
+            ClubEvent.NewThread,
+            ClubEvent.TurnOnDiscussions,
+            ClubEvent.SignInAsClub -> Unit
         }
     }
 }

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
@@ -169,19 +170,35 @@ object AppLinkRoutes {
             else -> null
         }
 
-    /** A club's page, or a page over it: Invite people, Manage club, or Edit profile over Manage club (clubs/club-page). */
+    /**
+     * A club's page, or a page over it: Invite people, Manage club, Edit profile over Manage club (clubs/club-page), or one of its
+     * discussion threads by its author and record key (clubs/club-discussions).
+     */
     private fun club(rest: List<String>): LinkPlan? {
         val club = rest.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val tail = rest.drop(1)
         val stack =
-            when (rest.drop(1)) {
-                emptyList<String>() -> listOf(ClubScreen(club))
-                listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
-                listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
-                listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
-                else -> null
+            when {
+                tail.size == THREAD_PARTS && tail[0] == CLUB_THREAD ->
+                    clubThread(club, tail[1], tail[2])?.let { listOf(ClubScreen(club), it) }
+                else -> clubPage(club, tail)
             }
         return stack?.let { LinkPlan(LinkTab.Clubs, it) }
     }
+
+    private fun clubThread(club: String, author: String, rkey: String): ClubThreadScreen? =
+        AtUri.parseOrNull("at://$author/${Nsid.CLUB_THREAD}/$rkey")
+            ?.takeIf { author.isNotBlank() && rkey.isNotBlank() && it.rkey == rkey }
+            ?.let { ClubThreadScreen(club, it.value) }
+
+    private fun clubPage(club: String, tail: List<String>): List<Screen>? =
+        when (tail) {
+            emptyList<String>() -> listOf(ClubScreen(club))
+            listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
+            listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
+            listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
+            else -> null
+        }
 
     /** [screen]'s canonical link, or null for a screen no link opens ([excluded]) or one holding a URI of another collection. */
     @Suppress("CyclomaticComplexMethod")
@@ -196,6 +213,10 @@ object AppLinkRoutes {
             is ClubInvitePeopleScreen -> AppLink.of(CLUB, screen.club, CLUB_INVITE)
             is ClubSettingsScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS)
             is EditClubProfileScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_PROFILE)
+            is ClubThreadScreen ->
+                AtUri.parseOrNull(screen.thread)
+                    ?.takeIf { it.collection == Nsid.CLUB_THREAD }
+                    ?.let { at -> at.rkey?.let { AppLink.of(CLUB, screen.club, CLUB_THREAD, at.authority, it) } }
             is ProfileScreen -> AppLink.of(PROFILE, screen.actor)
             is FollowListScreen -> AppLink.of(PROFILE, screen.actor, screen.kind.segment)
             is ActivityDetailScreen -> activity(screen.uri)
@@ -504,6 +525,9 @@ object AppLinkRoutes {
     private const val CLUB_SEARCH = "search"
     private const val CLUB_NEW = "new"
     private const val CLUB_INVITE = "invite"
+    private const val CLUB_THREAD = "thread"
+    /** `thread/{author}/{rkey}` after a club. */
+    private const val THREAD_PARTS = 3
     private const val CLUB_SETTINGS = "settings"
     private const val CLUB_PROFILE = "profile"
     private const val STARRED_SEGMENTS = "starred-segments"
