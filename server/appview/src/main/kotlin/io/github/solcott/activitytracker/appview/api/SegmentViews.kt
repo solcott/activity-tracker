@@ -116,22 +116,28 @@ import org.jetbrains.exposed.v1.core.QueryBuilder
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.VarCharColumnType
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.min
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.rank
 import org.jetbrains.exposed.v1.core.stringLiteral
+import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -936,8 +942,8 @@ class SegmentViews(
 
     /**
      * A segment's leaderboard (segments/segment-leaderboards): each athlete's fastest [rankable] effort the viewer may see, fastest first,
-     * with competition ranks over the whole board, and the viewer's own entry. Pages by a `HAVING` keyset on (best, athlete), as
-     * [Views.likes] does; ranks come from counting the athletes ahead, so no window function is needed.
+     * with competition ranks over the whole board, and the viewer's own entry. Pages by a keyset on (best, athlete); the page, its ranks
+     * and the viewer's entry come from one pass over the board ([placesOn]).
      */
     suspend fun leaderboard(viewer: Did?, params: GetSegmentLeaderboard.Params): GetSegmentLeaderboard.Output {
         val (window, following) = filtersOf(viewer, params)
@@ -950,17 +956,11 @@ class SegmentViews(
             if (served == null) return@tx GetSegmentLeaderboard.Output(emptyList())
             val board = boardOf(viewer, params.segment.value, served, window.since, following, window.until) and brackets
             val limit = Paging.clamp(params.limit)
-            val page =
-                bests(board, havingAfter(BEST, SegmentEfforts.authorDid, params.cursor))
-                    .orderBy(BEST to SortOrder.ASC, SegmentEfforts.authorDid to SortOrder.ASC)
-                    .limit(limit)
-                    .mapNotNull { row -> row[BEST]?.let { row[SegmentEfforts.authorDid] to it } }
-            val entries = entries(viewer, board, page)
-            val next = nextCursor(page, limit) { (did, best) -> cursorOf(best, did) }
-            val own = viewer?.let { me ->
-                bests(board and (SegmentEfforts.authorDid eq me.value), Op.TRUE).firstOrNull()?.get(BEST)?.let { me.value to it }
-            }
-            GetSegmentLeaderboard.Output(entries, own?.let { entries(viewer, board, listOf(it)).singleOrNull() }, next, served, boards)
+            val (page, own) = placesOn(board, params.cursor, limit, viewer?.value)
+            val shown = entries(viewer, board, (page + listOfNotNull(own)).distinctBy { it.athlete })
+            val entries = page.mapNotNull { shown[it.athlete] }.sortedWith(compareBy({ it.rank }, { it.effort.startedOn }))
+            val next = nextCursor(page, limit) { cursorOf(it.best, it.athlete) }
+            GetSegmentLeaderboard.Output(entries, own?.let { shown[it.athlete] }, next, served, boards)
         }
     }
 
@@ -1024,17 +1024,20 @@ class SegmentViews(
                 .apply { order.forEach { (expression, direction) -> orderBy(expression, direction) } }
                 .let { if (limit != null) it.limit(limit) else it }
                 .toList()
-        val pairs = rows.map { it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri] }.distinct()
-        val bests = pairs.associateWith { (author, segment) ->
-            val min = SegmentEfforts.elapsedS.min()
-            visibleEfforts()
-                .select(min)
-                .where {
-                    (SegmentEfforts.authorDid eq author) and (SegmentEfforts.segmentUri eq segment) and SegmentPlace.usesVisibleTo(viewer)
-                }
-                .firstOrNull()
-                ?.get(min)
-        }
+        // Each athlete's best on each segment, among the efforts the viewer may see: one grouped query over the rows' athletes and
+        // segments, of which only the pairs the rows hold are read.
+        val bests =
+            if (rows.isEmpty()) emptyMap()
+            else
+                visibleEfforts()
+                    .select(SegmentEfforts.authorDid, SegmentEfforts.segmentUri, BEST)
+                    .where {
+                        (SegmentEfforts.authorDid inList rows.map { it[SegmentEfforts.authorDid] }.distinct()) and
+                            (SegmentEfforts.segmentUri inList rows.map { it[SegmentEfforts.segmentUri] }.distinct()) and
+                            SegmentPlace.usesVisibleTo(viewer)
+                    }
+                    .groupBy(SegmentEfforts.authorDid, SegmentEfforts.segmentUri)
+                    .associate { (it[SegmentEfforts.authorDid] to it[SegmentEfforts.segmentUri]) to it[BEST] }
         return rows.map {
             val elapsed = it[SegmentEfforts.elapsedS]
             EffortView(
@@ -1137,24 +1140,70 @@ class SegmentViews(
     private fun JdbcTransaction.ahead(board: Op<Boolean>, best: Long): Long = bests(board, BEST less best).count()
 
     /**
-     * Entries for [page] (athlete and best time, fastest first): competition ranks counted over the whole board, each athlete's effort the
-     * earliest of their fastest, and equal times listed earliest first.
+     * One pass over [board]: each athlete's best with its competition rank over the whole board (`RANK()` over the grouped bests, so ranks
+     * need no counts of the athletes ahead), read as the page of [limit] after [cursor] in (best, athlete) order, and [me]'s own place
+     * wherever it falls. Both come from one statement: its rows are [me]'s first, when on the board, then the page's, so the page still
+     * holds [limit] rows when [me] is among them.
      */
-    private fun JdbcTransaction.entries(viewer: Did?, board: Op<Boolean>, page: List<Pair<String, Long>>): List<LeaderboardEntry> {
-        if (page.isEmpty()) return emptyList()
-        val ranks =
-            ranksOf(
-                page,
-                ahead = { (_, best) -> ahead(board, best) },
-                before = { (did, best) ->
-                    bests(board, (BEST less best) or ((BEST eq best) and (SegmentEfforts.authorDid less did))).count()
-                },
-                tied = { a, b -> a.second == b.second },
-            )
+    private fun JdbcTransaction.placesOn(board: Op<Boolean>, cursor: String?, limit: Int, me: String?): Pair<List<Place>, Place?> {
+        val ranked =
+            rankedEfforts()
+                .select(SegmentEfforts.authorDid, BEST_TIME, PLACE)
+                .where { board }
+                .groupBy(SegmentEfforts.authorDid)
+                .alias("board")
+        val athlete = ranked[SegmentEfforts.authorDid]
+        val best = ranked[BEST_TIME]
+        val place = ranked[PLACE]
+        val after =
+            cursor?.let(::parseCursor)?.let { (sort, key) ->
+                val at = longLiteral(sort)
+                (best greaterEq at) and ((best greater at) or ((best eq at) and (athlete greater key)))
+            } ?: Op.TRUE
+        val own = me?.let { athlete eq it } ?: Op.FALSE
+        val ownFirst = Case().When(own, intLiteral(0)).Else(intLiteral(1))
+        val rows = customPlanned {
+            ranked
+                .select(athlete, best, place)
+                .where { after or own }
+                .orderBy(ownFirst to SortOrder.ASC, best to SortOrder.ASC, athlete to SortOrder.ASC)
+                .limit(limit + 1)
+                .mapNotNull { row -> row[best]?.let { Place(row[athlete], it, row[place].toInt()) } }
+        }
+        val mine = rows.firstOrNull()?.takeIf { it.athlete == me }
+        val page = rows.filter { it.athlete != me || isAfter(it, cursor) }.sortedWith(compareBy({ it.best }, { it.athlete })).take(limit)
+        return page to mine
+    }
+
+    /**
+     * [read], planned for its own parameters on PostgreSQL. Once a prepared statement has run 5 times Postgres may switch it to one generic
+     * plan for every parameter, and the generic plan for [placesOn]' windowed board took 1.4 s where a custom one takes 0.2 s
+     * (docs/perf/appview-read-path.md, problem 3). Forcing custom plans on every statement would replan each of a page's statements, so
+     * only this one is: `SET LOCAL` lasts to the end of the transaction, and the setting goes back to its default right after. A failed
+     * read aborts the transaction, which ends the setting with it, so only a read that succeeds resets it.
+     */
+    private fun <T> JdbcTransaction.customPlanned(read: () -> T): T {
+        if (db.dialect !is PostgreSQLDialect) return read()
+        exec("SET LOCAL plan_cache_mode = force_custom_plan")
+        return read().also { exec("SET LOCAL plan_cache_mode TO DEFAULT") }
+    }
+
+    /** Whether [place] comes after [cursor] in (best, athlete) order: on the page it starts. */
+    private fun isAfter(place: Place, cursor: String?): Boolean {
+        val (sort, key) = cursor?.let(::parseCursor) ?: return true
+        return place.best > sort || (place.best == sort && place.athlete > key)
+    }
+
+    /**
+     * Entries for [places], by athlete: each with its rank, and the athlete's effort the earliest of their fastest. Its efforts are read at
+     * once, whatever [places]' size.
+     */
+    private fun JdbcTransaction.entries(viewer: Did?, board: Op<Boolean>, places: List<Place>): Map<String, LeaderboardEntry> {
+        if (places.isEmpty()) return emptyMap()
         val chosen =
             rankedEfforts()
                 .select(SegmentEfforts.id, SegmentEfforts.authorDid, SegmentEfforts.elapsedS, SegmentEfforts.startedOn)
-                .where { board and (SegmentEfforts.authorDid inList page.map { it.first }) }
+                .where { board and (SegmentEfforts.authorDid inList places.map { it.athlete }) }
                 .groupBy { it[SegmentEfforts.authorDid] }
                 .mapValues { (_, rows) ->
                     rows
@@ -1162,13 +1211,13 @@ class SegmentViews(
                             SegmentEfforts.id]
                 }
         val efforts = effortViews(viewer, SegmentEfforts.id inList chosen.values).associateBy(::effortId)
-        val athletes = basicProfiles(page.map { it.first }, avatars)
-        return page
-            .mapIndexedNotNull { i, (did, _) ->
-                val effort = chosen[did]?.let(efforts::get) ?: return@mapIndexedNotNull null
-                LeaderboardEntry(ranks[i], athletes[did] ?: unknownProfile(did), effort)
+        val athletes = basicProfiles(places.map { it.athlete }, avatars)
+        return places
+            .mapNotNull { (did, _, rank) ->
+                val effort = chosen[did]?.let(efforts::get) ?: return@mapNotNull null
+                did to LeaderboardEntry(rank, athletes[did] ?: unknownProfile(did), effort)
             }
-            .sortedWith(compareBy({ it.rank }, { it.effort.startedOn }))
+            .toMap()
     }
 
     /**
@@ -1324,6 +1373,12 @@ class SegmentViews(
         /** An athlete's best time on a board. */
         private val BEST = SegmentEfforts.elapsedS.min()
 
+        /** [BEST], named so a query over a board's bests can read it. */
+        private val BEST_TIME = BEST.alias("best")
+
+        /** An athlete's competition rank on a board: 1 for the fastest, equal times sharing a rank and the next one skipping. */
+        private val PLACE = rank().over().orderBy(BEST, SortOrder.ASC).alias("place")
+
         /** How many of an athlete's efforts a Mayors board counts. */
         private val EFFORTS = SegmentEfforts.id.count()
 
@@ -1335,6 +1390,9 @@ class SegmentViews(
 
         /** When an athlete's first counted effort started: the Mayors board's last tie-break before the athlete. Never served. */
         private val FIRST_AT = SegmentEfforts.startedAt.min()
+
+        /** One athlete's place on a board: their [best] time and its [rank]. */
+        private data class Place(val athlete: String, val best: Long, val rank: Int)
 
         /** An effort's ID, rebuilt from its view as the matcher writes it, for the keyset cursor. */
         private fun effortId(effort: EffortView) = "${effort.activity.value} ${effort.segment.uri.value} ${effort.startOffset}"
