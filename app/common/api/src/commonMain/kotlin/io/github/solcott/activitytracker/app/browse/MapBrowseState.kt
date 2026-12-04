@@ -110,6 +110,10 @@ data class MapBrowseState(
     /** The event for a tap on the map that found the item [uri] (a line's URI as the map holds it), or none. */
     fun selectEvent(uri: String?): MapBrowseEvent = MapBrowseEvent.Select(uri?.let(::AtUri))
 
+    /** The pinned card's clear button: nothing selected, in the list or on the map. */
+    val clearSelectionEvent: MapBrowseEvent
+        get() = MapBrowseEvent.Select(null)
+
     /** The map's lines in drawing order with the selected one highlighted, and what a tap selects. */
     val segmentsMap: SegmentsMap
         get() = SegmentsMap.of(mapLines, selected?.value)

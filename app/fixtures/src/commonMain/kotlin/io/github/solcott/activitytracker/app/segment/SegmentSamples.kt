@@ -561,9 +561,16 @@ object SegmentSamples {
 }
 
 object SegmentMapSamples {
-    private val content = SegmentMapContent(SegmentSamples.segment.record.line, SegmentSamples.segment.record.name, credit = null)
+    /** An athlete's segment: its figures (Length, Climb with its descent, Grade) and no credit. */
+    private val content =
+        SegmentMapContent(
+            SegmentSamples.segment.record.line,
+            SegmentSamples.segment.record.name,
+            credit = null,
+            segment = SegmentSamples.segment.copy(elevationGain = 84, elevationLoss = 12),
+        )
 
-    /** An OpenStreetMap segment: its credit over the map's corner. */
+    /** An OpenStreetMap segment: its figures, then its credit, in the card under the map. */
     val credited: SegmentMapState
         get() = SegmentMapState(ContentStates.loaded(content.copy(credit = SegmentCredit.OpenStreetMap("ODbL-1.0"))))
 

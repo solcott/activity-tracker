@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.fakeLeaderboardEntry
 import io.github.solcott.activitytracker.app.fixtures.fakeMayorEntry
 import io.github.solcott.activitytracker.app.text.AppText
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import kotlin.test.Test
@@ -74,6 +76,29 @@ class SegmentBoardTextNamesTest {
             ),
             StarredSegmentsTexts.summary(SegmentSamples.segment, UnitSystem.Metric),
         )
+    }
+
+    @Test
+    fun aStarredRowReadsWhatItIsWithItsLengthTrailing() {
+        val segment = SegmentSamples.segment
+        assertEquals(SegmentPageTexts.heading(segment), StarredSegmentsTexts.line(segment))
+        assertEquals(
+            ValueParts(AppText.written(formatDecimal(segment.distanceMeters / 1_000.0, 2)), AppText.named("unit_symbol_km")),
+            StarredSegmentsTexts.lengthParts(segment, UnitSystem.Metric),
+        )
+    }
+
+    @Test
+    fun theEnlargedMapShowsTheFirstThreeFiguresAndOnlyLengthWithoutElevation() {
+        val flat = SegmentSamples.segment.copy(elevationGain = null, elevationLoss = null)
+        val content = SegmentMapContent(null, "Flat", null, segment = flat)
+        assertEquals(listOf(AppText.named("segment_figure_distance")), content.figures(UnitSystem.Metric).map { it.label })
+        val climbing = SegmentMapContent(null, "Hill", null, segment = SegmentSamples.segment.copy(elevationGain = 120, elevationLoss = 5))
+        assertEquals(
+            listOf("segment_figure_distance", "segment_figure_gain", "segment_figure_avg_grade").map(AppText::named),
+            climbing.figures(UnitSystem.Metric).map { it.label },
+        )
+        assertEquals(emptyList(), SegmentMapContent(null, "Line only", null).figures(UnitSystem.Metric))
     }
 
     private fun names(text: AppText): List<String> =

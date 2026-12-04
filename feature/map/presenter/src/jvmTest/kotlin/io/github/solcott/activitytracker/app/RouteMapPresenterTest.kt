@@ -11,12 +11,17 @@ import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.TestRoutes.SERVED_POLYLINE
 import io.github.solcott.activitytracker.app.TestRoutes.SERVED_ROUTE
+import io.github.solcott.activitytracker.app.map.RouteMapContent
 import io.github.solcott.activitytracker.app.map.RouteMapEvent
 import io.github.solcott.activitytracker.app.map.RouteMapPresenter
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.map.RouteMapState
+import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.uistate.errorOrNull
@@ -27,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -64,6 +70,27 @@ class RouteMapPresenterTest : ActivityTestBase() {
             assertEquals("run", state.content.data?.activityType?.sport)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun aLoadedRideCarriesItsFeedCardFigures() = runTest {
+        track = route
+        recordExtra = SERVED_ROUTE
+        map(repos()) {
+            val state = awaitRoute()
+            val record = assertNotNull(state.content.data?.record)
+            val figures = state.figures(UnitSystem.Metric)
+            assertEquals(CardStatsText.of(record, UnitSystem.Metric), figures)
+            assertTrue(figures.isNotEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRouteWithoutItsRecordHasNoFigures() {
+        val content = RouteMapContent(ShownRoute(SERVED_POLYLINE, persistentListOf(), ends = null), null, ActivityType(Sport.RIDE))
+        assertEquals(emptyList(), content.figures(UnitSystem.Metric))
+        assertEquals(emptyList(), RouteMapState().figures(UnitSystem.Metric))
     }
 
     @Test

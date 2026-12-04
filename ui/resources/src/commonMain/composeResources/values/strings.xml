@@ -1268,6 +1268,26 @@
     <string name="segment_browse_scope_area">This area</string>
     <string name="segment_browse_scope_everywhere">Everywhere</string>
     <string name="segment_browse_sport_snow">Ski &amp; snowboard</string>
+    <string name="segment_browse_snow_all">All snow</string>
+    <string name="segment_browse_chip_sport">Sport</string>
+    <string name="segment_browse_chip_surface">Surface</string>
+    <string name="segment_browse_chip_snow">Snow</string>
+    <string name="map_browse_heading_area">In this area · %1$s</string>
+    <string name="map_browse_heading_results">Results</string>
+    <string name="map_browse_clear_selection">Clear selection</string>
+    <string name="map_browse_km_away">km away</string>
+    <string name="map_browse_mi_away">mi away</string>
+    <string name="map_browse_figure_length">Length</string>
+    <string name="map_browse_figure_away">Away</string>
+    <plurals name="map_browse_figure_segments">
+        <item quantity="one">Segment</item>
+        <item quantity="other">Segments</item>
+    </plurals>
+    <string name="map_browse_open_trail">Open trail</string>
+    <string name="map_browse_open_road">Open road</string>
+    <string name="map_browse_open_segment">Open segment</string>
+    <string name="map_browse_open_dive_site">Open dive site</string>
+    <string name="map_browse_chip_spoken">%1$s: %2$s</string>
     <string name="segment_browse_snow_resort">Resort</string>
     <string name="segment_browse_snow_backcountry">Backcountry</string>
     <string name="segment_browse_snow_nordic">Nordic</string>

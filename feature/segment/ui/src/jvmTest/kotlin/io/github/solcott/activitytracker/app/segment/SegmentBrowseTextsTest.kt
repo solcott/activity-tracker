@@ -3,12 +3,15 @@ package io.github.solcott.activitytracker.app.segment
 import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
@@ -342,6 +345,122 @@ class SegmentBrowseTextsTest {
                 AppText.named("segment_sports_both_ways")
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    @Test
+    fun ridgeTrailsCardReadsItsLengthSegmentsAndAway() {
+        val ridge = SegmentBrowseSamples.runs.first()
+        val units = UnitSystem.Metric
+        val card = SegmentBrowseTexts.selection(ridge.row, ridge.metersAway, units)
+        assertEquals(SegmentBrowseTexts.name(ridge.row), card.name)
+        assertEquals(ridge.row.rating, card.rating)
+        assertFalse(card.isSite)
+        assertEquals(AppText.named("map_browse_open_segment"), card.openLabel)
+        assertEquals(
+            listOf(
+                MapBrowseTexts.lengthFigure((ridge.row as BrowseRow.Group).group.shown.distanceMeters.toDouble(), units),
+                LabeledText(AppText.Plural("map_browse_figure_segments", 1, persistentListOf()), AppText.whole(1)),
+                MapBrowseTexts.awayFigure(120, units),
+            ),
+            card.shownFigures,
+        )
+    }
+
+    @Test
+    fun aRoadsCardSaysRoadAndOpensTheRoad() {
+        val pine = SegmentBrowseSamples.runs[2]
+        val card = SegmentBrowseTexts.selection(pine.row, pine.metersAway, UnitSystem.Metric)
+        assertEquals(AppText.written("Pine St"), card.name)
+        assertEquals(AppText.named("map_browse_open_road"), card.openLabel)
+        assertTrue("path_kind_road" in names(card.line))
+        assertEquals(StatText.distance(3_200.0, UnitSystem.Metric), card.shownFigures.first().value)
+    }
+
+    @Test
+    fun rushsCardSaysDownhillOnlyAndCountsItsSegments() {
+        val card = SegmentBrowseTexts.selection(BrowseRow.Path(SegmentBrowseSamples.rushTrail), null, UnitSystem.Imperial)
+        assertEquals(AppText.named("map_browse_open_trail"), card.openLabel)
+        assertTrue(names(card.line).any { it.contains("downhill") }, "${card.line}")
+        assertEquals(AppText.whole(21), card.shownFigures[1].value)
+    }
+
+    @Test
+    fun aNameResultsCardLeavesOutAway() {
+        val names = SegmentBrowseSamples.nameResults
+        val state = names.copy(browse = names.browse.copy(selected = names.results.items.first().key))
+        val card = checkNotNull(state.selection(UnitSystem.Metric))
+        assertEquals(2, card.shownFigures.size)
+        assertNull(SegmentBrowseSamples.nameResults.selection(UnitSystem.Metric))
+    }
+
+    @Test
+    fun theSelectedAreaRowPinsItsCardAndTheHeadingCountsTheRows() {
+        val state = SegmentBrowseSamples.selected
+        val card = checkNotNull(state.selection(UnitSystem.Metric))
+        assertEquals(SegmentBrowseTexts.name(SegmentBrowseSamples.runs[1].row), card.name)
+        assertEquals(3, card.shownFigures.size)
+        assertEquals(AppText.named("map_browse_heading_area", AppText.whole(SegmentBrowseSamples.runs.size)), state.heading)
+        assertEquals(AppText.named("map_browse_heading_results"), SegmentBrowseSamples.nameResults.heading)
+        assertNull(SegmentBrowseSamples.tooWide.heading)
+        assertNull(SegmentBrowseSamples.loaded.selection(UnitSystem.Metric))
+    }
+
+    @Test
+    fun aRowsLineLeavesTheDistanceToTrailIt() {
+        val ridge = SegmentBrowseSamples.runs.first()
+        assertEquals(SegmentBrowseTexts.details(ridge.row, UnitSystem.Metric), SegmentBrowseTexts.line(ridge, UnitSystem.Metric))
+        assertEquals(
+            ValueParts(AppText.written("0.12"), AppText.named("map_browse_km_away")),
+            SegmentBrowseTexts.awayParts(120, UnitSystem.Metric),
+        )
+    }
+
+    @Test
+    fun eachChipNamesItsFilterAtTheFirstChoiceAndTheChoiceAfter() {
+        val all = SegmentBrowseSamples.loaded
+        assertEquals(AppText.named("segment_browse_chip_sport"), all.sportChipLabel)
+        assertEquals(AppText.named("segment_browse_chip_surface"), all.secondChipLabel)
+        assertFalse(all.sportChipNarrows)
+        assertEquals(
+            AppText.named("map_browse_chip_spoken", AppText.named("segment_browse_chip_sport"), SegmentBrowseTexts.allSports),
+            all.sportChipSpoken,
+        )
+        val paved = SegmentBrowseSamples.paved
+        assertEquals(AppText.named("segment_browse_surface_paved"), paved.secondChipLabel)
+        assertTrue(paved.secondRowNarrows)
+        val snow = SegmentBrowseSamples.skiAndSnowboard
+        assertEquals(SegmentBrowseTexts.sportChip(snow.sport), snow.sportChipLabel)
+        assertTrue(snow.sportChipNarrows)
+        assertEquals(AppText.named("segment_browse_chip_snow"), snow.secondChipLabel)
+        assertEquals(AppText.named("segment_browse_snow_all"), SegmentBrowseTexts.snowChoice(null))
+        assertEquals(AppText.named("segment_browse_snow_nordic"), snow.copy(snow = SnowKind.NORDIC).secondChipLabel)
+    }
+
+    @Test
+    fun everyNameTheSelectionAndChipsChooseHasItsString() {
+        val units = UnitSystem.Imperial
+        val texts =
+            SegmentBrowseSamples.runs.flatMap { run ->
+                val card = SegmentBrowseTexts.selection(run.row, run.metersAway, units)
+                listOf(card.name, card.line, card.openLabel) + card.shownFigures.flatMap { listOf(it.label, it.value) }
+            } +
+                listOfNotNull(
+                    SegmentBrowseSamples.loaded.sportChipLabel,
+                    SegmentBrowseSamples.loaded.sportChipSpoken,
+                    SegmentBrowseSamples.loaded.secondChipLabel,
+                    SegmentBrowseSamples.loaded.secondChipSpoken,
+                    SegmentBrowseSamples.skiAndSnowboard.secondChipLabel,
+                    SegmentBrowseSamples.loaded.heading,
+                    SegmentBrowseSamples.nameResults.heading,
+                    MapBrowseTexts.clearSelection,
+                    SegmentBrowseTexts.snowChoice(null),
+                    SegmentBrowseTexts.awayParts(120, units).unit,
+                    SegmentBrowseTexts.awayParts(120, UnitSystem.Metric).unit,
+                )
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+        val plurals = texts.filterIsInstance<AppText.Plural>().map { it.name }.distinct().filterNot { it in Res.allPluralStringResources }
+        assertTrue(plurals.isEmpty(), "No plural for $plurals")
     }
 
     private fun names(text: AppText): List<String> =

@@ -1,13 +1,19 @@
 package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.browse.BrowseList
+import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.location.SegmentDirection
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** What segment browse says (segments/segment-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
 @Suppress("TooManyFunctions") // Every line browse shows: its choices, its rows' names and details, and its messages.
@@ -31,10 +37,10 @@ object SegmentBrowseTexts {
             else -> sport(sport.groups.single())
         }
 
-    /** A kind of snow's chip ("Resort", "Backcountry", "Nordic"), or All for all three (null). */
+    /** A kind of snow's chip ("Resort", "Backcountry", "Nordic"), or All snow for all three (null). */
     fun snowChoice(snow: SnowKind?): AppText =
         when (snow) {
-            null -> allSports
+            null -> AppText.named("segment_browse_snow_all")
             SnowKind.RESORT -> AppText.named("segment_browse_snow_resort")
             SnowKind.BACKCOUNTRY -> AppText.named("segment_browse_snow_backcountry")
             SnowKind.NORDIC -> AppText.named("segment_browse_snow_nordic")
@@ -67,6 +73,12 @@ object SegmentBrowseTexts {
 
     /** An area row's line under its name: as [details], then how far its line comes to the map's centre ("… · 0.1 mi away"). */
     fun details(run: BrowsedRow, units: UnitSystem): AppText = joined(run.row, run.metersAway, units)
+
+    /** A place row's muted line: an area row's details without the distance, which trails it ([awayParts]). */
+    fun line(run: BrowsedRow, units: UnitSystem): AppText = details(run.row, units)
+
+    /** How far an area row is, value and unit apart, trailing its place row: "0.12" over "km away". */
+    fun awayParts(metersAway: Int, units: UnitSystem): ValueParts = MapBrowseTexts.awayParts(metersAway, units)
 
     /** A row's name: a trail or road's, or a segment group's ([groupName]). */
     fun name(row: BrowseRow): AppText =
@@ -114,7 +126,78 @@ object SegmentBrowseTexts {
             if (state.browse.offersSearchEverywhere) "segment_browse_no_results_here" else "segment_browse_no_results",
             AppText.written(state.browse.nameQuery),
         )
+
+    /** The Sport chip's label: "Sport" while every group is browsed, else the chosen sport ("Ride", "Ski & snowboard"). */
+    fun sportChipLabel(sport: BrowseSport?): AppText = sport?.let(::sportChip) ?: AppText.named("segment_browse_chip_sport")
+
+    /** The second chip's label: "Surface" or "Snow" at its first choice, else the choice; null where there's no second chip. */
+    fun secondChipLabel(row: BrowseSecondRow, snow: SnowKind?, surface: SurfaceClass?): AppText? =
+        when (row) {
+            BrowseSecondRow.SURFACE -> surface?.let(::surfaceChoice) ?: AppText.named("segment_browse_chip_surface")
+            BrowseSecondRow.SNOW -> snow?.let(::snowChoice) ?: AppText.named("segment_browse_chip_snow")
+            BrowseSecondRow.NONE -> null
+        }
+
+    /** A filter chip as a screen reader names it: the filter, then its choice ("Sport: Ride"). */
+    fun chipSpoken(filter: AppText, choice: AppText): AppText = AppText.named("map_browse_chip_spoken", filter, choice)
+
+    /** The Sport filter's name. */
+    val sportFilter: AppText = AppText.named("segment_browse_chip_sport")
+
+    /** The second chip's filter name: "Surface" or "Snow"; null where there's none. */
+    fun secondFilter(row: BrowseSecondRow): AppText? =
+        when (row) {
+            BrowseSecondRow.SURFACE -> AppText.named("segment_browse_chip_surface")
+            BrowseSecondRow.SNOW -> AppText.named("segment_browse_chip_snow")
+            BrowseSecondRow.NONE -> null
+        }
+
+    /**
+     * The card pinned over the list while [row] is selected (segments/segment-browse): what it is ("Trail · Ride", a segment group's sports
+     * and ways), Length, Segments and, for an area row ([metersAway]), Away, and the Open label for its kind.
+     */
+    fun selection(row: BrowseRow, metersAway: Int?, units: UnitSystem): BrowseSelection {
+        val (line, length, count, open) =
+            when (row) {
+                is BrowseRow.Path -> {
+                    val sports = row.sport?.let(::listOf) ?: row.path.sports
+                    val count = if (row.sport != null && row.groups.isNotEmpty()) row.groups.size else row.path.groupCount
+                    val parts = listOf(kind(row)) + pathSportParts(row.path, sports)
+                    SelectionParts(
+                        parts.reduce { a, b -> AppText.named("segment_browse_details", a, b) },
+                        row.path.lengthMeters.toDouble(),
+                        count,
+                        if (row.road) "map_browse_open_road" else "map_browse_open_trail",
+                    )
+                }
+                is BrowseRow.Group -> {
+                    val group = row.group
+                    val types =
+                        if (group.sports.size == 1) SegmentTexts.type(group.shown.record.sport, group.shown.record.kind)
+                        else AppText.joined(group.sports.map(SegmentTexts::sportGroup))
+                    val parts =
+                        if (group.ways.isEmpty()) listOfNotNull(types, BOTH_WAYS.takeIf { group.bothWays })
+                        else sportsAndWays(group.ways, plainFirst = false) { types }
+                    SelectionParts(
+                        parts.reduce { a, b -> AppText.named("segment_browse_details", a, b) },
+                        group.shown.distanceMeters.toDouble(),
+                        group.members.size,
+                        "map_browse_open_segment",
+                    )
+                }
+            }
+        val figures =
+            listOfNotNull(
+                MapBrowseTexts.lengthFigure(length, units),
+                LabeledText(AppText.Plural("map_browse_figure_segments", count, persistentListOf()), AppText.whole(count)),
+                metersAway?.let { MapBrowseTexts.awayFigure(it, units) },
+            )
+        return BrowseSelection(BrowseMark.Line(row.rating), name(row), line, figures.toImmutableList(), AppText.named(open))
+    }
 }
+
+/** What a selection's card takes from its row, before its figures are made. */
+private data class SelectionParts(val line: AppText, val length: Double, val count: Int, val open: String)
 
 private fun joined(segment: SegmentView, metersAway: Int?, units: UnitSystem): AppText =
     joined(

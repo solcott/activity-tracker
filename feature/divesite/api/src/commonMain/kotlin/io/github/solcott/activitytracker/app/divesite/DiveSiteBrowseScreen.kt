@@ -4,8 +4,12 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
+import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.uistate.ContentState
@@ -43,6 +47,20 @@ data class DiveSiteBrowseState(
     val areaCapped: Boolean
         get() = area.data.capped
 
+    /** The list's heading: "In this area · 3" over the area's sites, "Results" over name results, else none. */
+    val heading: AppText?
+        get() = MapBrowseTexts.heading(browse.listShows(), area.data.sites.size)
+
+    /** The card pinned over the list while a loaded site is selected; null with none. */
+    fun selection(units: UnitSystem): BrowseSelection? {
+        val selected = browse.selected ?: return null
+        return if (browse.searchingNames) {
+            results.items.firstOrNull { it.uri == selected }?.let { DiveSiteBrowseTexts.selection(it, null, units) }
+        } else {
+            area.data.sites.firstOrNull { it.site.uri == selected }?.let { DiveSiteBrowseTexts.selection(it.site, it.metersAway, units) }
+        }
+    }
+
     /** Whether [site] is the one tapped on the map, or its row on a touch screen, marked in the list. */
     fun isSelected(site: DiveSiteView): Boolean = browse.isSelected(site.uri)
 
@@ -51,6 +69,10 @@ data class DiveSiteBrowseState(
 
     /** The event for a click on [site]'s row with a pointer: opens it. */
     fun openEvent(site: DiveSiteView): DiveSiteBrowseEvent = DiveSiteBrowseEvent.Open(site.uri)
+
+    /** The pinned card's Open: opens the selected site, as a second tap on its row does; null with none selected. */
+    val openSelectedEvent: DiveSiteBrowseEvent?
+        get() = browse.selected?.let(DiveSiteBrowseEvent::Open)
 }
 
 sealed interface DiveSiteBrowseEvent {

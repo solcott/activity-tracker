@@ -44,8 +44,9 @@ fun RouteMapPresenter(
     val isOwn = shown != null && shown.author.did == profiles.did
     val ownRoute = rememberOwnRoute(shown?.uri?.takeIf { isOwn }, reload.key, activities, flights, combined = record?.combined != null)
     val route = remember(record, ownRoute.map) { record?.let { shownRoute(it, ownRoute.map) } }
-    return RouteMapState(content = loaded.mapContent { _ -> record?.let { r -> RouteMapContent(route, r.title, r.activityType) } }) { event
-        ->
+    return RouteMapState(
+        content = loaded.mapContent { _ -> record?.let { r -> RouteMapContent(route, r.title, r.activityType, record = r) } },
+    ) { event ->
         when (event) {
             RouteMapEvent.Back -> navigator.pop()
             RouteMapEvent.Retry -> reload.retry()

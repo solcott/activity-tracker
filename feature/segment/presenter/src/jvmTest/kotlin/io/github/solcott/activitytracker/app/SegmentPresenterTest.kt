@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentMapEvent
 import io.github.solcott.activitytracker.app.segment.SegmentMapPresenter
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
+import io.github.solcott.activitytracker.app.segment.SegmentPageTexts
 import io.github.solcott.activitytracker.app.segment.SegmentPresenter
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SegmentState
@@ -38,6 +39,7 @@ import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.data.segments.TrailContributions
 import io.github.solcott.activitytracker.data.segments.TrailReports
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -459,7 +461,13 @@ class SegmentPresenterTest {
         val (segments, _) = session()
         val mapScreen = SegmentMapScreen(uri)
         presenterTestOf({ SegmentMapPresenter(mapScreen, FakeNavigator(mapScreen), segments) }) {
-            assertNull(assertNotNull(awaitUntil { it.content.data != null }.content.data).credit)
+            val state = awaitUntil { it.content.data != null }
+            val content = assertNotNull(state.content.data)
+            assertNull(content.credit)
+            // Its figures are the segment page's first three: Length first, from the segment it already read.
+            val figures = state.figures(UnitSystem.Metric)
+            assertEquals(SegmentPageTexts.figures(assertNotNull(content.segment), null, UnitSystem.Metric).take(3), figures)
+            assertEquals(AppText.named("segment_figure_distance"), figures.first().label)
             cancelAndIgnoreRemainingEvents()
         }
     }

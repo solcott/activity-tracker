@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
+import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -141,6 +143,16 @@ object LeaderboardBracketTexts {
 
 /** What the starred segments list says (segments/segment-favorites, dev/shared-display-text). */
 object StarredSegmentsTexts {
+    /** A starred segment's place row line: what it is and its status ("Ride · Active"), its length trailing ([lengthParts]). */
+    fun line(segment: SegmentView): AppText = SegmentPageTexts.heading(segment)
+
+    /** A starred segment's swatch: its trail rating, or none when unrated. */
+    fun rating(segment: SegmentView): TrailRating? = TrailRating.of(segment)
+
+    /** A starred segment's length, value and unit apart, trailing its place row: "1.60" over "km". */
+    fun lengthParts(segment: SegmentView, units: UnitSystem): ValueParts =
+        MapBrowseTexts.lengthParts(segment.distanceMeters.toDouble(), units)
+
     /** A starred segment's line: its length in [units] and its type ("1.6 km · Ride", "1.2 km · Ski lift"). */
     fun summary(segment: SegmentView, units: UnitSystem): AppText =
         AppText.named(

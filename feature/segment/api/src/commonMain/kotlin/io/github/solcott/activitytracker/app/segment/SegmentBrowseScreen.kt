@@ -5,8 +5,12 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.MapSegmentLine
+import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
+import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
@@ -88,6 +92,46 @@ data class SegmentBrowseState(
     val secondRowNarrows: Boolean
         get() = if (secondRow == BrowseSecondRow.SNOW) snow != null else surface != null
 
+    /** The Sport chip's label: "Sport" at All, else the chosen sport. */
+    val sportChipLabel: AppText
+        get() = SegmentBrowseTexts.sportChipLabel(sport)
+
+    /** The Sport chip as a screen reader names it ("Sport: Ride"). */
+    val sportChipSpoken: AppText
+        get() = SegmentBrowseTexts.chipSpoken(SegmentBrowseTexts.sportFilter, SegmentBrowseTexts.sportChip(sport))
+
+    /** The second chip's label ("Surface", "Paved", "Snow", "Nordic"); null where the chosen sport has none. */
+    val secondChipLabel: AppText?
+        get() = SegmentBrowseTexts.secondChipLabel(secondRow, snow, surface)
+
+    /** The second chip as a screen reader names it ("Surface: Any surface"); null where there's none. */
+    val secondChipSpoken: AppText?
+        get() =
+            SegmentBrowseTexts.secondFilter(secondRow)?.let { filter ->
+                val choice =
+                    if (secondRow == BrowseSecondRow.SNOW) SegmentBrowseTexts.snowChoice(snow)
+                    else SegmentBrowseTexts.surfaceChoice(surface)
+                SegmentBrowseTexts.chipSpoken(filter, choice)
+            }
+
+    /** Whether the Sport chip narrows the list, drawn filled. */
+    val sportChipNarrows: Boolean
+        get() = sport != null
+
+    /** The list's heading: "In this area · 12" over the area's rows, "Results" over name results, else none. */
+    val heading: AppText?
+        get() = MapBrowseTexts.heading(browse.listShows(), area.data.rows.size)
+
+    /** The card pinned over the list while a loaded row is selected; null with none. */
+    fun selection(units: UnitSystem): BrowseSelection? {
+        val selected = browse.selected ?: return null
+        return if (browse.searchingNames) {
+            results.items.firstOrNull { it.key == selected }?.let { SegmentBrowseTexts.selection(it, null, units) }
+        } else {
+            area.data.rows.firstOrNull { it.row.key == selected }?.let { SegmentBrowseTexts.selection(it.row, it.metersAway, units) }
+        }
+    }
+
     /** The `SegmentSportGroup`s browsed, in order; null for every group. */
     val groups: List<String>?
         get() = groupsOf(sport, snow)
@@ -110,6 +154,10 @@ data class SegmentBrowseState(
 
     /** The event for a click on [row] with a pointer: opens its Trail page, or its segment group's segment. */
     fun openEvent(row: BrowseRow): SegmentBrowseEvent = SegmentBrowseEvent.Open(row.key)
+
+    /** The pinned card's Open: opens the selected row, as a second tap on it does; null with none selected. */
+    val openSelectedEvent: SegmentBrowseEvent?
+        get() = browse.selected?.let(SegmentBrowseEvent::Open)
 }
 
 sealed interface SegmentBrowseEvent {

@@ -1,0 +1,47 @@
+package io.github.solcott.activitytracker.app.browse
+
+import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabeledText
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+/** What leads a place's row and its pinned card: a trail-sign swatch for a line, or a dive site's ring. */
+@Immutable
+sealed interface BrowseMark {
+    /** A trail, road or segment group's line, in [rating]'s colours; unrated when null. */
+    @Immutable data class Line(val rating: TrailRating?) : BrowseMark
+
+    /** A dive site's outline. */
+    @Immutable data object Site : BrowseMark
+}
+
+/**
+ * The card a map browse screen pins over its list while a row is selected (segments/segment-browse, dive-sites/site-browse): its [mark] and
+ * [name], a [line] saying what it is, up to three [figures] (value over label), and the filled action's [openLabel], which opens it as a
+ * second tap on its row does.
+ */
+@Immutable
+data class BrowseSelection(
+    val mark: BrowseMark,
+    val name: AppText,
+    val line: AppText,
+    val figures: ImmutableList<LabeledText> = persistentListOf(),
+    val openLabel: AppText,
+) {
+    /** [figures] as a list Swift reads, a copy so an empty one never reaches Swift as the library's shared instance. */
+    val shownFigures: List<LabeledText>
+        get() = figures.toList()
+
+    /** The selection's [rating] when it is a line, for a native view that can't switch over a sealed type cheaply. */
+    val rating: TrailRating?
+        get() = (mark as? BrowseMark.Line)?.rating
+
+    /** Whether the mark is a dive site's ring rather than a line. */
+    val isSite: Boolean
+        get() = mark == BrowseMark.Site
+}
+
+/** A figure's value and its unit apart, for a row's trailing stat ("0.12" over "km away"). */
+@Immutable data class ValueParts(val value: AppText, val unit: AppText)

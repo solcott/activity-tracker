@@ -184,6 +184,22 @@ object SegmentBrowseSamples {
     val selected: SegmentBrowseState
         get() = loaded.withBrowse { copy(selected = hogback.uri) }
 
+    /** The trail Ann's tapped on the map: its card pinned over the list, its row marked. */
+    val selectedTrail: SegmentBrowseState
+        get() = loaded.withBrowse { copy(selected = annsTrail.uri) }
+
+    /** A segment group on no path tapped: Ridge Trail's card, with Length, Segments and Away. */
+    val selectedGroup: SegmentBrowseState
+        get() = loaded.withBrowse { copy(selected = ridge.uri) }
+
+    /** A name result tapped: its card has no Away. */
+    val selectedNameResult: SegmentBrowseState
+        get() = nameResults.withBrowse { copy(selected = hogback.uri) }
+
+    /** Ride on paved surfaces: both chips say their choice, filled. */
+    val rideOnPaved: SegmentBrowseState
+        get() = paved.copy(sport = BrowseSport.RIDE)
+
     /** Zoomed out past where segments are searched. */
     val tooWide: SegmentBrowseState
         get() = browsing(ContentStates.loading(AreaRuns())).withBrowse { copy(tooWide = true, mapLines = persistentListOf()) }
@@ -258,6 +274,10 @@ object SegmentBrowseSamples {
             all +
                 mapOf(
                     "selected" to selected,
+                    "selectedTrail" to selectedTrail,
+                    "selectedGroup" to selectedGroup,
+                    "selectedNameResult" to selectedNameResult,
+                    "rideOnPaved" to rideOnPaved,
                     "tooWide" to tooWide,
                     "nameResults" to nameResults,
                     "groupResults" to groupResults,
