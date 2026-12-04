@@ -168,8 +168,16 @@ class Indexer(
      */
     private val uriLocks = Array(URI_LOCK_STRIPES) { Mutex() }
 
-    private suspend fun <T> lockedOn(uri: AtUri, block: suspend () -> T): T =
-        uriLocks[uri.value.hashCode().mod(URI_LOCK_STRIPES)].withLock { block() }
+    /**
+     * Tests only: runs just before a write or delete of a URI waits for its lock, so a test can make something happen in that window (a
+     * reindex registering its watch while a live commit waits). Null in production.
+     */
+    internal var beforeUriLock: (suspend (AtUri) -> Unit)? = null
+
+    private suspend fun <T> lockedOn(uri: AtUri, block: suspend () -> T): T {
+        beforeUriLock?.invoke(uri)
+        return uriLocks[uri.value.hashCode().mod(URI_LOCK_STRIPES)].withLock { block() }
+    }
 
     /** The same locks for several URIs, each stripe taken once and in order, so two holders never wait on each other. */
     private val pinLocks =
