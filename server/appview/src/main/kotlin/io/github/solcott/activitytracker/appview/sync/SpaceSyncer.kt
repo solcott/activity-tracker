@@ -26,6 +26,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -33,8 +34,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -91,6 +95,9 @@ class SpaceSyncer(
     private val log = LoggerFactory.getLogger(SpaceSyncer::class.java)
     private val wakeups = Channel<Unit>(Channel.CONFLATED)
     private val permits = Semaphore(parallelism)
+
+    /** How many due spaces one round reads: a few per permit, so a backlog never loads every due row or launches a sync for each. */
+    private val batch = parallelism * BATCH_PER_PERMIT
     /**
      * One lock per space, so syncs and drops of a space never overlap. Never removed: a waiter could still hold an old one when a new one
      * is made, and two syncs of the same space would run at once. A Mutex per space ever synced is small.
@@ -172,27 +179,46 @@ class SpaceSyncer(
         }
     }
 
-    /** Syncs every space that is due, a few at a time, and returns when they're done. Exposed for tests. */
+    /**
+     * Syncs every space that is due, a few at a time, and returns when they're done: batch after batch until none is left, each space at
+     * most once per call, so a space due again at once (notified mid-sync, or a failure the next round retries) doesn't keep it going.
+     * Exposed for tests.
+     */
     suspend fun runDue(scope: CoroutineScope) {
-        launchDue(scope).forEach { it.join() }
+        val seen = mutableSetOf<String>()
+        while (true) {
+            val launched = launchDue(scope, skip = seen)
+            if (launched.isEmpty()) return
+            seen += launched.keys
+            launched.values.joinAll()
+        }
     }
 
-    /** Starts a sync of each due space that isn't syncing already, a few at a time; each wakes the loop when it ends. */
-    private suspend fun launchDue(scope: CoroutineScope): List<Job> {
+    /**
+     * Starts a sync of each of the [batch] longest-due spaces that isn't syncing already (and isn't in [skip]), a few at a time; each wakes
+     * the loop when it ends, so a backlog drains a batch at a time without waiting for [POLL_INTERVAL]. Spaces still syncing stay due, and
+     * count toward the batch, so no more than [batch] syncs are ever launched and unfinished. Internal for tests, which drive one round.
+     */
+    internal suspend fun launchDue(scope: CoroutineScope, skip: Set<String> = emptySet()): Map<String, Job> {
         val now = clock.now().toEpochMilliseconds()
         val due = db.tx {
-            SpaceSync.select(SpaceSync.space).where { SpaceSync.nextAttemptAt lessEq now }.map { SpaceUri(it[SpaceSync.space]) }
+            SpaceSync.select(SpaceSync.space)
+                .where { (SpaceSync.nextAttemptAt lessEq now).let { if (skip.isEmpty()) it else it and (SpaceSync.space notInList skip) } }
+                .orderBy(SpaceSync.nextAttemptAt to SortOrder.ASC, SpaceSync.space to SortOrder.ASC)
+                .limit(batch)
+                .map { SpaceUri(it[SpaceSync.space]) }
         }
         return due.filter { running.add(it.value) }
-            .map { space ->
-                scope.launch {
-                    try {
-                        permits.withPermit { sync(space) }
-                    } finally {
-                        running.remove(space.value)
-                        wakeups.trySend(Unit)
+            .associate { space ->
+                space.value to
+                    scope.launch {
+                        try {
+                            permits.withPermit { sync(space) }
+                        } finally {
+                            running.remove(space.value)
+                            wakeups.trySend(Unit)
+                        }
                     }
-                }
             }
     }
 
@@ -439,6 +465,7 @@ class SpaceSyncer(
         private val BACKOFF_MAX = 1.hours
         private const val BACKOFF_DOUBLINGS = 6
         private const val BACKFILL_ATTEMPTS = 3
+        private const val BATCH_PER_PERMIT = 4
 
         /** The `data` of a repo with no records: sha256 of the zero LtHash state. */
         private val EMPTY_DIGEST = LtHash().digest()
