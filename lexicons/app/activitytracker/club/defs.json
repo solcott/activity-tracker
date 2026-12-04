@@ -40,6 +40,7 @@
         "memberCount": { "type": "integer", "minimum": 0, "description": "Confirmed members, the AppView never among them." },
         "access": { "type": "string", "knownValues": ["full", "limited", "unavailable"], "description": "How much of the club the AppView may read: full with its app role, limited to a publicly readable meta, or nothing." },
         "distance": { "type": "integer", "minimum": 0, "description": "Meters from the point searched near, when results are ranked by distance." },
+        "membersShown": { "type": "boolean", "description": "Whether the club shows its members to signed-in non-members (its profile's membersShown, and not Private): they see only the members who chose to be listed. Absent means no." },
         "viewer": { "type": "ref", "ref": "#viewerState" }
       }
     },
@@ -53,7 +54,7 @@
         "website": { "type": "string", "format": "uri" },
         "cover": { "type": "string", "format": "uri" },
         "homeArea": { "type": "ref", "ref": "#area" },
-        "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"] },
+        "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"], "description": "anyone when the club shows its members (club.profile membersShown): non-members who may see it see the members listed there; members always see every member." },
         "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." }
       }
     },

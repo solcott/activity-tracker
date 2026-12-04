@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A club's feed (clubs/club-feed): its confirmed members' activities, newest first by start time, each only when the viewer may already see it, leaving out athletes the viewer muted or is in a block with, activities kept off club feeds and members who turned this club off. Served to a viewer the club's members space admits: anyone when the club shows members to anyone, else its confirmed members. Requires auth.",
+      "description": "A club's feed (clubs/club-feed): its confirmed members' activities, newest first by start time, each only when the viewer may already see it, leaving out athletes the viewer muted or is in a block with, activities kept off club feeds and members who turned this club off. Served to its confirmed members, and to a non-member who may see a club that shows its members, whose feed holds only the members listed there (actor.clubPrefs listedClubs). Requires auth.",
       "parameters": {
         "type": "params",
         "properties": {

@@ -39,6 +39,7 @@ object ClubVisibility {
 
 /** Known values of [ClubView.memberListVisibility]. */
 object ClubMemberListVisibility {
+    /** The club shows its members ([ClubProfileRecord.membersShown]): non-members see those listed there. */
     const val ANYONE = "anyone"
     const val MEMBERS = "members"
 }
@@ -97,6 +98,11 @@ data class ClubProfileRecord(
     val kind: String? = null,
     /** Left out of search though its meta is public (Unlisted). Absent means `false`. */
     val unlisted: Boolean? = null,
+    /**
+     * Non-members who may see the club also see the members who chose to be listed ([ClubPrefsRecord.listedClubs]), served by the AppView;
+     * the members space stays members-only. Absent means `false`.
+     */
+    val membersShown: Boolean? = null,
     @SerialName("\$type") val type: String = Nsid.CLUB_PROFILE,
 ) {
     companion object {
@@ -142,6 +148,8 @@ data class ClubViewBasic(
     val homeLocation: ClubPlace? = null,
     /** Meters from the point searched near, when ranked by distance. */
     val distance: Int? = null,
+    /** Whether the club shows its members to signed-in non-members, who see only those who chose to be listed; null for no. */
+    val membersShown: Boolean? = null,
     val viewer: ClubViewerState? = null,
 )
 
