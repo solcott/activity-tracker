@@ -139,6 +139,7 @@ dependencies {
     implementation(libs.ktor.server.html.builder)
     implementation(libs.ktor.server.metrics.micrometer)
     implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.rate.limit)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.logback)
     implementation(libs.micrometer.registry.prometheus)

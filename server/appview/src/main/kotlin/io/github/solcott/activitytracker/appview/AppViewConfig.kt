@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.admin.AdminRole
+import io.github.solcott.activitytracker.appview.ops.RateLimits
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
@@ -123,6 +124,8 @@ data class AppViewConfig(
      * clubs/club-records). Shortened only to check the drop on the local stack.
      */
     val spaceNotFoundGrace: Duration = DEFAULT_SPACE_NOT_FOUND_GRACE,
+    /** Requests per client a minute (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_FORWARDED_HOPS`; dev/rate-limits). Off unless read from env. */
+    val rateLimits: RateLimits = RateLimits(),
 ) {
     /**
      * How much a reindex reads and how many run: the largest repo it fetches ([maxCarBytes], `REINDEX_MAX_CAR_BYTES`) and its most blocks
@@ -270,6 +273,7 @@ data class AppViewConfig(
                 reindex = ReindexLimits.fromEnv(env),
                 jetstreamRewindMax = jetstreamRewindMax(env),
                 spaceNotFoundGrace = spaceNotFoundGrace(env),
+                rateLimits = RateLimits.fromEnv(env),
             )
         }
 

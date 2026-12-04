@@ -69,6 +69,7 @@ import io.github.solcott.activitytracker.appview.ops.WorkerNames
 import io.github.solcott.activitytracker.appview.ops.WorkerRegistry
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
 import io.github.solcott.activitytracker.appview.ops.everyRound
+import io.github.solcott.activitytracker.appview.ops.installRateLimits
 import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
@@ -390,7 +391,12 @@ fun Application.appView(
     LabelSources.trusted = listOfNotNull(config.labeler?.did, config.bskyLabeler?.did)
     install(CallLogging)
     metrics?.let { installRequestMetrics(it) }
+    installRateLimits(config.rateLimits)
     install(StatusPages) {
+        // The rate limiter answers a bare 429 (dev/rate-limits); XRPC clients read the error from the body.
+        status(HttpStatusCode.TooManyRequests) { call, status ->
+            call.respondXrpcError(status.value, "RateLimitExceeded", "Too many requests; retry after the Retry-After seconds")
+        }
         exception<XrpcError> { call, e -> call.respondXrpcError(e.status, e.error, e.message) }
         // The moderator routes refuse rather than serve when the labeler can't be asked.
         exception<OzoneClient.LabelerUnavailable> { call, e ->
