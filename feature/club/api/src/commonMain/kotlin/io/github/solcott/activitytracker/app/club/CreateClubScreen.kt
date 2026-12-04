@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -133,7 +134,7 @@ data class CreateClubState(
     /** Where the pin's map opens: the home already chosen, else the middle of the US, the region place search covers. */
     val pinCamera: MapCameraRequest
         get() =
-            home?.let { MapCameraRequest(PIN_CAMERA, it.lat / E7, it.lng / E7, zoom = PLACE_ZOOM) }
+            home?.let { MapCameraRequest(PIN_CAMERA, it.lat.e7ToDegrees(), it.lng.e7ToDegrees(), zoom = PLACE_ZOOM) }
                 ?: MapCameraRequest(PIN_CAMERA, US_LAT, US_LNG, zoom = US_ZOOM)
 
     /** The pin's map draws no lines. */
@@ -146,7 +147,6 @@ data class CreateClubState(
 
     private companion object {
         const val PIN_CAMERA = 1
-        const val E7 = 1e7
         const val US_LAT = 39.5
         const val US_LNG = -98.35
         const val US_ZOOM = 3.0

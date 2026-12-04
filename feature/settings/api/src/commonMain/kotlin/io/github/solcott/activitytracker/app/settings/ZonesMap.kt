@@ -5,7 +5,7 @@ import io.github.solcott.activitytracker.app.MapBounds
 import io.github.solcott.activitytracker.app.MapCircle
 import io.github.solcott.activitytracker.app.MapFrame
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
-import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.pointE7
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -29,11 +29,9 @@ data class ZonesMap(val circles: ImmutableList<MapCircle>, val bounds: MapBounds
         fun of(zones: List<PrivacyZone>): ZonesMap? {
             if (zones.isEmpty()) return null
             val circles = zones.mapIndexed { index, zone ->
-                MapCircle(GeoPoint(zone.latitudeE7 / E7, zone.longitudeE7 / E7), zone.radiusMeters, ZoneTexts.privacyZoneName(zone, index))
+                MapCircle(pointE7(zone.latitudeE7, zone.longitudeE7), zone.radiusMeters, ZoneTexts.privacyZoneName(zone, index))
             }
             return ZonesMap(circles.toImmutableList(), MapBounds.of(circles.flatMap { it.ring() }))
         }
-
-        private const val E7 = 1e7
     }
 }

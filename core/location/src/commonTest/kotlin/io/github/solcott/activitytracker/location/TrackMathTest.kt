@@ -91,5 +91,14 @@ class TrackMathTest {
         assertEquals(2, fitted.single().size)
     }
 
+    @Test
+    fun circleRingClosesAtItsRadius() {
+        val center = GeoPoint(45.0, -122.0)
+        val ring = TrackMath.circleRing(center, 500.0, 48)
+        assertEquals(49, ring.size)
+        assertTrue(abs(ring.first().lat - ring.last().lat) < 1e-9 && abs(ring.first().lng - ring.last().lng) < 1e-9)
+        ring.forEach { assertTrue(abs(TrackMath.distanceMeters(center.lat, center.lng, it.lat, it.lng) - 500.0) < 2.0) }
+    }
+
     private fun encodeAll(pieces: List<List<LocationSample>>) = TrackMath.encodePolyline(pieces.flatten())
 }

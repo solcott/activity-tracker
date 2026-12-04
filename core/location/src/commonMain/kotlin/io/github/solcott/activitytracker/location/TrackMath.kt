@@ -155,5 +155,21 @@ object TrackMath {
             chunks.count { it < CONTINUATION_BIT } % 2 == 0
     }
 
+    /**
+     * A circle of [radiusMeters] on the ground around [center] as [steps] points, the first repeated last so a line through them closes. A
+     * flat offset per degree: exact enough for the small circles maps draw (a privacy zone, a dive site), kept finite near a pole.
+     */
+    fun circleRing(center: GeoPoint, radiusMeters: Double, steps: Int): List<GeoPoint> {
+        val latitudeSpan = radiusMeters / EARTH_RADIUS_M * DEGREES_PER_HALF_TURN / kotlin.math.PI
+        val longitudeSpan = latitudeSpan / cos(center.lat.toRadians()).coerceAtLeast(MIN_RING_COS)
+        return (0..steps).map { step ->
+            val angle = kotlin.math.PI * 2 * step / steps
+            GeoPoint(center.lat + latitudeSpan * sin(angle), center.lng + longitudeSpan * cos(angle))
+        }
+    }
+
+    /** Near a pole the degrees of longitude a metre spans grow without bound; this keeps a ring there finite. */
+    private const val MIN_RING_COS = 0.01
+
     private fun Double.toRadians() = this * kotlin.math.PI / DEGREES_PER_HALF_TURN
 }

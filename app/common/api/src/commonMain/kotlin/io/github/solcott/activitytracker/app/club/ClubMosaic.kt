@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.location.e7ToDegrees
 
 /**
  * A club page's header mosaic (clubs/club-page, design D9), the activity page's laid out for a club: its [cover] photo as the large tile
@@ -25,8 +26,6 @@ data class ClubMosaic(val cover: String?, val outline: String?) {
         get() = cover != null && outline != null
 
     companion object {
-        private const val E7 = 1e7
-
         /** The mosaic of a club's [cover] and home [area]; null with neither, when the header is a plain card. */
         fun of(cover: String?, area: ClubArea?): ClubMosaic? {
             val outline = area?.takeIf { it.maxLat > it.minLat && it.maxLng > it.minLng }?.let(::outlineOf)
@@ -36,10 +35,10 @@ data class ClubMosaic(val cover: String?, val outline: String?) {
         }
 
         private fun outlineOf(area: ClubArea): String {
-            val south = area.minLat / E7
-            val west = area.minLng / E7
-            val north = area.maxLat / E7
-            val east = area.maxLng / E7
+            val south = area.minLat.e7ToDegrees()
+            val west = area.minLng.e7ToDegrees()
+            val north = area.maxLat.e7ToDegrees()
+            val east = area.maxLng.e7ToDegrees()
             val corners =
                 listOf(GeoPoint(south, west), GeoPoint(north, west), GeoPoint(north, east), GeoPoint(south, east), GeoPoint(south, west))
             return TrackMath.encodePoints(corners)
