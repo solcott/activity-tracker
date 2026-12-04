@@ -207,7 +207,7 @@ From tier spaces (`followers`, `mutuals`, `self`), the AppView SHALL index only 
 
 #### Scenario: Club preferences indexed from self
 - **WHEN** a synced `self` space's ops include an `actor.clubPrefs` write
-- **THEN** the AppView indexes that athlete's club feed default and per-club choices, which it uses only to serve club feeds and never serves to anyone else
+- **THEN** the AppView indexes that athlete's club feed and club stats choices, which it uses only to serve club feeds and club stats and never serves to anyone else
 
 ### Requirement: Only interactions are indexed from interactions spaces
 From `interactions` spaces the AppView SHALL index only `feed.like`, `feed.comment`, `feed.commentHide`, `feed.repost`, `graph.block` and `graph.mute` records.
