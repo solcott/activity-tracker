@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
+import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Origins
@@ -779,6 +780,8 @@ class Indexer(
                 AccountRows(ActivityZones, ActivityZones.authorDid),
                 AccountRows(GearItems, GearItems.authorDid),
                 AccountRows(GearMountRows, GearMountRows.authorDid),
+                // Jetstream events about the account that indexing skipped (admin/ingest-health).
+                AccountRows(IngestFailures, IngestFailures.did),
                 // The choices in `self` (segment matching, grouping, leaderboard brackets, club feeds).
                 *SELF_PREFS.flatMap { it.accountRows }.toTypedArray(),
                 AccountRows(SegmentCreations, SegmentCreations.authorDid),

@@ -1241,6 +1241,29 @@ object BskyBlockBackfillFailures : Table("bsky_block_backfill_failures") {
 }
 
 /**
+ * Jetstream events the indexer failed on and skipped (admin/ingest-health), one row per [subject]: a record's AT-URI, or the DID for an
+ * identity or account event. Identifiers, the event's time and the recorded error summary only, never the record. The account's deletion,
+ * an operator's dismissal and [RETENTION] remove a row.
+ */
+object IngestFailures : Table("ingest_failures") {
+    val subject = varchar("subject", 512)
+    val did = varchar("did", 255)
+    /** `commit`, `identity` or `account`. */
+    val kind = varchar("kind", 16)
+    val collection = varchar("collection", 255).nullable()
+    /** The event's own time (Jetstream's `time_us`), unix µs. */
+    val eventTimeUs = long("event_time_us")
+    /** How many times an event for [subject] failed, replays included. */
+    val attempts = integer("attempts")
+    val lastError = varchar("last_error", ErrorSummary.MAX_LENGTH)
+    val firstFailedAt = long("first_failed_at")
+    val failedAt = long("failed_at")
+    override val primaryKey = PrimaryKey(subject)
+
+    val RETENTION = 30.days
+}
+
+/**
  * One reindex of an account (admin/repo-reindex), queued by an operator and run by `RepoReindexer`: its progress and outcome, as counts,
  * identifiers and short error codes, never record content. [state] is a `ReindexState` name, [phase] a `ReindexPhase` one.
  */

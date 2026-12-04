@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.ops
 import io.github.solcott.activitytracker.appview.db.ActivityStreamFetchFailures
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
+import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SpaceSync
@@ -68,6 +69,7 @@ class AppViewMetrics(
         val fetchFailures: Map<String, Long> = emptyMap(),
         val backfillPending: Long = 0,
         val backfillBackingOff: Long = 0,
+        val skippedEvents: Long = 0,
     )
 
     init {
@@ -86,6 +88,9 @@ class AppViewMetrics(
         gauge("appview.bsky.block.backfill.pending", "Actors whose Bluesky blocks aren't backfilled yet") { counts.backfillPending }
         gauge("appview.bsky.block.backfill.backing.off", "Actors whose block backfill failed and is backing off") {
             counts.backfillBackingOff
+        }
+        gauge("appview.jetstream.skipped.events", "Jetstream events indexing failed on and skipped, kept for operators") {
+            counts.skippedEvents
         }
     }
 
@@ -166,6 +171,7 @@ class AppViewMetrics(
                 fetchFailures = countBy(ActivityStreamFetchFailures, ActivityStreamFetchFailures.kind),
                 backfillPending = Actors.selectAll().where { Actors.bskyBlocksSyncedAt.isNull() }.count(),
                 backfillBackingOff = BskyBlockBackfillFailures.selectAll().count(),
+                skippedEvents = IngestFailures.selectAll().count(),
             )
         }
     }
