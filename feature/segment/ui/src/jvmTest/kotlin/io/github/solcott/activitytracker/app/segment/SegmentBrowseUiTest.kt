@@ -8,7 +8,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -17,7 +19,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -26,6 +34,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.math.abs
@@ -63,14 +72,56 @@ class SegmentBrowseUiTest {
             AppPreview(platform = UiPlatform.Android) { SegmentBrowseUi(SegmentBrowseSamples.selected.copy(eventSink = { events += it })) }
         }
         val hogback = SegmentBrowseSamples.runs[1].row
-        onNodeWithText("Hogback Climb").assertIsSelected().assert(hasClickLabel("Open"))
-        onNodeWithText("Ridge Trail").assertIsNotSelected().assert(hasClickLabel("Show on map"))
+        row("Hogback Climb").assertIsSelected().assert(hasClickLabel("Open"))
+        // Pine St, under the selection: the list scrolls the selected row into view, past Ridge Trail above it.
+        row("Pine St").assertIsNotSelected().assert(hasClickLabel("Show on map"))
 
-        onNodeWithText("Ridge Trail").performClick()
-        assertEquals(SegmentBrowseEvent.TapRow(SegmentBrowseSamples.runs[0].row.key), events.last())
-        onNodeWithText("Hogback Climb").performClick()
+        row("Pine St").performClick()
+        assertEquals(SegmentBrowseEvent.TapRow(SegmentBrowseSamples.runs[2].row.key), events.last())
+        row("Hogback Climb").performClick()
         assertEquals(SegmentBrowseEvent.TapRow(hogback.key), events.last(), "the presenter opens the selected row")
     }
+
+    @Test
+    fun theHeadingCountsTheRowsShownAndTheChipsSayTheirFilters() = runComposeUiTest {
+        setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.paved) } }
+        onNodeWithText("In this area · 1").assertExists()
+        onNodeWithText("Sport").assertExists()
+        onNodeWithText("Paved").assertExists()
+        onNode(hasContentDescription("Surface: Paved")).assertExists()
+    }
+
+    @Test
+    fun aSelectionPinsItsCardWhoseOpenAndClearSendTheirEvents() = runComposeUiTest {
+        val events = mutableListOf<SegmentBrowseEvent>()
+        val browseEvents = mutableListOf<MapBrowseEvent>()
+        val state = SegmentBrowseSamples.selectedTrail
+        setContent {
+            AppPreview(platform = UiPlatform.Android) {
+                SegmentBrowseUi(state.copy(browse = state.browse.copy(eventSink = { browseEvents += it }), eventSink = { events += it }))
+            }
+        }
+        val card = onNodeWithTag(TestTags.BROWSE_SELECTION)
+        card.assertExists()
+        onNode(hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION)) and hasText("Ann's")).assertExists()
+        onNode(hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION)) and hasText("Length")).assertExists()
+        onNode(hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION)) and hasText("Away")).assertExists()
+        row("Ann's").assertIsSelected()
+
+        onNodeWithText("Open trail").performClick()
+        assertEquals(SegmentBrowseEvent.Open(SegmentBrowseSamples.annsTrail.uri), events.last())
+        onNodeWithContentDescription("Clear selection").performClick()
+        assertEquals(MapBrowseEvent.Select(null), browseEvents.last())
+    }
+
+    @Test
+    fun withoutASelectionThereIsNoCard() = runComposeUiTest {
+        setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.loaded) } }
+        onNodeWithTag(TestTags.BROWSE_SELECTION).assertDoesNotExist()
+    }
+
+    /** The list row named [name], not the pinned card's title. */
+    private fun ComposeUiTest.row(name: String) = onNode(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
 
     @Test
     fun aMouseOverARowMarksItWithoutSelectingIt() = runComposeUiTest {
@@ -82,7 +133,7 @@ class SegmentBrowseUiTest {
                 SegmentBrowseUi(SegmentBrowseSamples.loaded.copy(eventSink = { events += it }))
             }
         }
-        val ridge = onNodeWithText("Ridge Trail")
+        val ridge = row("Ridge Trail")
         val plain = ridge.cornerColor()
         assertTrue(plain.distanceTo(marked) > MARK_TOLERANCE, "not marked before the pointer comes")
 
@@ -97,8 +148,8 @@ class SegmentBrowseUiTest {
         assertEquals(plain, ridge.cornerColor(), "unmarked once it leaves")
     }
 
-    /** The colour just inside a row's top-left corner, where only its background is drawn. */
-    private fun SemanticsNodeInteraction.cornerColor(): Color = captureToImage().toPixelMap()[2, 2]
+    /** The colour just inside a row's start edge, halfway down, where only its background is drawn (the card rounds its corners). */
+    private fun SemanticsNodeInteraction.cornerColor(): Color = captureToImage().toPixelMap().let { it[2, it.height / 2] }
 
     private fun Color.distanceTo(other: Color): Float = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue)
 

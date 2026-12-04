@@ -29,13 +29,12 @@ class TrailRatingUiTest {
     }
 
     @Test
-    fun browseRowsShowTheirLevelAndTheLegendListsEveryOne() = runComposeUiTest {
+    fun browseRowsShowTheirLevelAndTheMapHasNoLegend() = runComposeUiTest {
         setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.loaded) } }
         onNode(hasClickAction() and hasText("Ridge Trail") and hasContentDescription("Intermediate")).assertExists()
         onNode(hasClickAction() and hasText("Pine St") and hasContentDescription("Easiest")).assertExists()
-        for (level in listOf("Easiest", "Easy", "Intermediate", "Difficult", "Extreme")) {
-            onNode(hasAnyAncestor(hasTestTag(TestTags.TRAIL_RATING_LEGEND)) and hasText(level), useUnmergedTree = true).assertExists()
-        }
+        // Each row's swatch carries the level, so browse's map has no legend (segments/segment-browse).
+        onNodeWithTag(TestTags.TRAIL_RATING_LEGEND, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

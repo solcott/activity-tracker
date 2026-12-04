@@ -1,0 +1,167 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+
+/**
+ * A place in a list (DESIGN.md "Place row"): its [mark] (a trail's rating swatch or a dive site's ring), its [name], the muted [line] of
+ * what it is (none for a place that's gone), how far away it is or its length trailing as [value] over unit, then any trailing [control].
+ * It fills its card (Card rows): give the click, selection and hover modifiers through [modifier] ([selectablePlace]).
+ */
+@Composable
+fun PlaceRow(
+    name: AppText,
+    line: AppText?,
+    modifier: Modifier = Modifier,
+    mark: BrowseMark? = null,
+    value: ValueParts? = null,
+    control: (@Composable () -> Unit)? = null,
+) {
+    val nameStyle = MaterialTheme.typography.bodyLarge
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (mark != null && mark.draws) {
+            // Centred on the name's first line, so a wrapped name and the line under it start under the name; as wide as a swatch, so a
+            // ring's or an unrated row's name lines up with a trail's.
+            Box(
+                Modifier.align(Alignment.Top).width(SWATCH_LENGTH).height(with(LocalDensity.current) { nameStyle.lineHeight.toDp() }),
+                contentAlignment = Alignment.Center,
+            ) {
+                PlaceMark(mark)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(name.string(), style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (line != null) {
+                Text(
+                    line.string(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (value != null) {
+            AppStat(
+                value.value.string(),
+                value.unit.string(),
+                valueStyle = MaterialTheme.typography.titleSmall,
+                horizontalAlignment = Alignment.End,
+            )
+        }
+        control?.invoke()
+    }
+}
+
+/** Whether this mark draws anything: an unrated line has no swatch, so its row leaves no room for one. */
+private val BrowseMark.draws: Boolean
+    get() = this !is BrowseMark.Line || rating != null
+
+/** A place's mark: a trail's rating swatch (nothing when unrated), or a dive site's violet ring. */
+@Composable
+fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
+    when (mark) {
+        is BrowseMark.Line -> RatingSwatch(mark.rating, modifier)
+        BrowseMark.Site -> Box(modifier.size(SITE_RING).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape))
+    }
+}
+
+/**
+ * A browse row's click, selection and hover, filling its card (Card rows): marked while [selected], highlighted while the map's pointer is
+ * on its line ([hover] holds [key]); a tap selects it on a touch screen ([onTap]) and a click opens it with a pointer ([onOpen]).
+ */
+@Composable
+fun Modifier.selectablePlace(
+    key: String,
+    selected: Boolean,
+    hover: MapBrowseHover,
+    onTap: () -> Unit,
+    onOpen: () -> Unit,
+): Modifier {
+    val touch = LocalUiPlatform.current.isMobile
+    return this.highlight(selected = selected, hovered = hover.uri == key, placement = HighlightPlacement.Fill)
+        .mapBrowseHover(hover, key)
+        .semantics { this.selected = selected }
+        .clickable(onClickLabel = MapBrowseTexts.rowAction(selected, touch).string()) { if (touch) onTap() else onOpen() }
+        .highlightInset(placement = HighlightPlacement.Fill)
+}
+
+/**
+ * One row of a card of rows drawn a row at a time in a lazy list: the card's ground and hairline, its corners rounded on the [first] and
+ * [last] rows, a divider over every row but the first, and the card's 16dp side padding, so a [HighlightPlacement.Fill] row reaches its
+ * edges. It sits 16dp in from the list's sides.
+ */
+@Composable
+fun Modifier.lazyCardRow(first: Boolean, last: Boolean): Modifier {
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    val ground = AppCardColors.container
+    val radius = CARD_RADIUS
+    val shape =
+        RoundedCornerShape(
+            topStart = if (first) radius else 0.dp,
+            topEnd = if (first) radius else 0.dp,
+            bottomStart = if (last) radius else 0.dp,
+            bottomEnd = if (last) radius else 0.dp,
+        )
+    return this.padding(horizontal = CARD_SIDE)
+        .clip(shape)
+        .background(ground)
+        .drawWithContent {
+            drawContent()
+            // The card's hairline: its sides on every row, its top on the first and its bottom on the last, as one card's border; the
+            // rows between keep the card's dividers.
+            val stroke = 1.dp.toPx()
+            val reach = if (first) 0f else stroke * 2
+            val below = if (last) 0f else stroke * 2
+            val outer = shape.createOutline(Size(size.width, size.height + reach + below), layoutDirection, this)
+            clipRect {
+                translate(top = -reach) { drawOutline(outer, outline, style = Stroke(stroke * 2)) }
+                if (!first) drawLine(outline, Offset(0f, 0f), Offset(size.width, 0f), stroke)
+            }
+        }
+        .padding(horizontal = CARD_SIDE)
+}
+
+private val SITE_RING = 12.dp
+private val CARD_RADIUS = 16.dp
+private val CARD_SIDE = 16.dp

@@ -5,11 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseAreaList
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeader
+import io.github.solcott.activitytracker.app.ui.MapBrowseHeading
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapBrowseLayout
 import io.github.solcott.activitytracker.app.ui.MapBrowseListPosition
@@ -17,10 +21,11 @@ import io.github.solcott.activitytracker.app.ui.MapBrowseLocationRequest
 import io.github.solcott.activitytracker.app.ui.MapBrowseMap
 import io.github.solcott.activitytracker.app.ui.MapBrowseNameResults
 import io.github.solcott.activitytracker.app.ui.MapBrowseRows
-import io.github.solcott.activitytracker.app.ui.SelectableRow
+import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.areaRowsBefore
 import io.github.solcott.activitytracker.app.ui.mapBrowseAreaRows
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
+import io.github.solcott.activitytracker.app.ui.selectablePlace
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 
@@ -52,6 +57,14 @@ fun DiveSiteBrowseUi(state: DiveSiteBrowseState, modifier: Modifier = Modifier) 
     }
     MapBrowseLayout(
         header = { MapBrowseHeader(browse, DiveSiteBrowseTexts.searchLabel) },
+        heading = { MapBrowseHeading(state.heading) },
+        selection = {
+            BrowseSelectionCard(
+                state.selection(LocalUnitSystem.current),
+                onClear = { browse.eventSink(browse.clearSelectionEvent) },
+                onOpen = { state.openSelectedEvent?.let(state.eventSink) },
+            )
+        },
         map = { MapBrowseMap(browse, hover, it) },
         rows = { rowsModifier ->
             MapBrowseRows(
@@ -67,7 +80,7 @@ fun DiveSiteBrowseUi(state: DiveSiteBrowseState, modifier: Modifier = Modifier) 
                         listState = listState,
                         key = { it.uri.value },
                     ) { site ->
-                        SiteRow(state, hover, site, DiveSiteBrowseTexts.details(site, LocalUnitSystem.current))
+                        SiteRow(state, hover, site, away = null)
                     }
                 },
                 area = {
@@ -79,7 +92,7 @@ fun DiveSiteBrowseUi(state: DiveSiteBrowseState, modifier: Modifier = Modifier) 
                             DiveSiteBrowseTexts.noneHere,
                             key = { it.site.uri.value },
                         ) { browsed ->
-                            SiteRow(state, hover, browsed.site, DiveSiteBrowseTexts.details(browsed, LocalUnitSystem.current))
+                            SiteRow(state, hover, browsed.site, DiveSiteBrowseTexts.awayParts(browsed.metersAway, LocalUnitSystem.current))
                         }
                     }
                 },
@@ -90,16 +103,23 @@ fun DiveSiteBrowseUi(state: DiveSiteBrowseState, modifier: Modifier = Modifier) 
     )
 }
 
-/** A site: its current name, then its [details] line, selected and opened as segment browse's rows are. */
+/**
+ * A site as a place row (DESIGN.md "Place row"): its violet ring, current name and radius, and how far [away] an area site is trailing,
+ * selected and opened as segment browse's rows are.
+ */
 @Composable
-private fun SiteRow(state: DiveSiteBrowseState, hover: MapBrowseHover, site: DiveSiteView, details: AppText) {
-    SelectableRow(
-        key = site.uri.value,
-        name = AppText.written(site.currentName),
-        details = details,
-        selected = state.isSelected(site),
-        hover = hover,
-        onTap = { state.eventSink(state.tapRowEvent(site)) },
-        onOpen = { state.eventSink(state.openEvent(site)) },
+private fun SiteRow(state: DiveSiteBrowseState, hover: MapBrowseHover, site: DiveSiteView, away: ValueParts?) {
+    PlaceRow(
+        AppText.written(site.currentName),
+        DiveSiteBrowseTexts.line(site, LocalUnitSystem.current),
+        Modifier.selectablePlace(
+            key = site.uri.value,
+            selected = state.isSelected(site),
+            hover = hover,
+            onTap = { state.eventSink(state.tapRowEvent(site)) },
+            onOpen = { state.eventSink(state.openEvent(site)) },
+        ),
+        mark = BrowseMark.Site,
+        value = away,
     )
 }

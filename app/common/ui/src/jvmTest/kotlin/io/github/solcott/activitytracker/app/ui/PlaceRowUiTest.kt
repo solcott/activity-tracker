@@ -1,0 +1,71 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.browse.BrowseSelection
+import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
+
+/** The shared place row and the pinned selection card (DESIGN.md "Place row", "Map browse"). */
+@OptIn(ExperimentalTestApi::class)
+class PlaceRowUiTest {
+    @Test
+    fun aRowReadsItsNameLineAndDistanceAndShowsItsControl() = runComposeUiTest {
+        setContent {
+            AppPreview(width = null) {
+                PlaceRow(
+                    AppText.written("Ridge Trail"),
+                    AppText.written("1.00 km · Ride"),
+                    mark = BrowseMark.Line(null),
+                    value = MapBrowseTexts.awayParts(120, UnitSystem.Metric),
+                    control = { Text("Star") },
+                )
+            }
+        }
+        onNodeWithText("Ridge Trail").assertIsDisplayed()
+        onNodeWithText("1.00 km · Ride").assertIsDisplayed()
+        onNodeWithText("0.12").assertIsDisplayed()
+        onNodeWithText("km away").assertIsDisplayed()
+        onNodeWithText("Star").assertIsDisplayed()
+    }
+
+    @Test
+    fun theCardsOpenAndClearCallBack() = runComposeUiTest {
+        val calls = mutableListOf<String>()
+        val selection =
+            BrowseSelection(
+                mark = BrowseMark.Site,
+                name = AppText.written("Shag Rock"),
+                line = AppText.written("Within 150 m of its centre"),
+                figures = persistentListOf(MapBrowseTexts.awayFigure(3100, UnitSystem.Metric)),
+                openLabel = AppText.named("map_browse_open_dive_site"),
+            )
+        setContent {
+            AppPreview(width = null) { BrowseSelectionCard(selection, onClear = { calls += "clear" }, onOpen = { calls += "open" }) }
+        }
+        onNodeWithTag(TestTags.BROWSE_SELECTION).assertIsDisplayed()
+        onNodeWithText("Shag Rock").assertIsDisplayed()
+        onNodeWithText("Away").assertIsDisplayed()
+        onNodeWithText("Open dive site").performClick()
+        onNodeWithContentDescription("Clear selection").performClick()
+        assertEquals(listOf("open", "clear"), calls)
+    }
+
+    @Test
+    fun noSelectionShowsNoCard() = runComposeUiTest {
+        setContent { AppPreview(width = null) { BrowseSelectionCard(null, onClear = {}, onOpen = {}) } }
+        onNodeWithTag(TestTags.BROWSE_SELECTION).assertDoesNotExist()
+    }
+}

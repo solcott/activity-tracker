@@ -5,7 +5,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -13,12 +15,17 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.math.abs
@@ -51,14 +58,35 @@ class DiveSiteBrowseUiTest {
                 DiveSiteBrowseUi(DiveSiteBrowseSamples.selected.copy(eventSink = { events += it }))
             }
         }
-        onNodeWithText("Shag Rock").assertIsSelected().assert(hasClickLabel("Open"))
-        onNodeWithText("SS Thistlegorm").assertIsNotSelected().assert(hasClickLabel("Show on map"))
+        row("Shag Rock").assertIsSelected().assert(hasClickLabel("Open"))
+        row("SS Thistlegorm").assertIsNotSelected().assert(hasClickLabel("Show on map"))
 
-        onNodeWithText("SS Thistlegorm").performClick()
+        row("SS Thistlegorm").performClick()
         assertEquals(DiveSiteBrowseEvent.TapRow(DiveSiteBrowseSamples.sites[0].site.uri), events.last())
-        onNodeWithText("Shag Rock").performClick()
+        row("Shag Rock").performClick()
         assertEquals(DiveSiteBrowseEvent.TapRow(DiveSiteBrowseSamples.sites[1].site.uri), events.last(), "the presenter opens it")
     }
+
+    @Test
+    fun aSelectedSitePinsItsCardWhoseOpenAndClearSendTheirEvents() = runComposeUiTest {
+        val events = mutableListOf<DiveSiteBrowseEvent>()
+        val browseEvents = mutableListOf<MapBrowseEvent>()
+        val state = DiveSiteBrowseSamples.selected
+        setContent {
+            AppPreview(platform = UiPlatform.Android) {
+                DiveSiteBrowseUi(state.copy(browse = state.browse.copy(eventSink = { browseEvents += it }), eventSink = { events += it }))
+            }
+        }
+        onNodeWithText("In this area · 3").assertExists()
+        onNode(hasAnyAncestor(hasTestTag(TestTags.BROWSE_SELECTION)) and hasText("Away")).assertExists()
+        onNodeWithText("Open dive site").performClick()
+        assertEquals(DiveSiteBrowseEvent.Open(DiveSiteBrowseSamples.sites[1].site.uri), events.last())
+        onNodeWithContentDescription("Clear selection").performClick()
+        assertEquals(MapBrowseEvent.Select(null), browseEvents.last())
+    }
+
+    /** The list row named [name], not the pinned card's title. */
+    private fun ComposeUiTest.row(name: String) = onNode(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
 
     @Test
     fun aMouseOverARowMarksItWithoutSelectingIt() = runComposeUiTest {

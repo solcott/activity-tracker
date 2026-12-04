@@ -76,7 +76,7 @@ fun RatingLegend(entries: ImmutableList<RatingLegendEntry>, modifier: Modifier =
     }
 }
 
-private val SWATCH_LENGTH = 18.dp
+internal val SWATCH_LENGTH = 18.dp
 private val SWATCH_HEIGHT = 8.dp
 internal val LINE_WIDTH = 3.dp
 

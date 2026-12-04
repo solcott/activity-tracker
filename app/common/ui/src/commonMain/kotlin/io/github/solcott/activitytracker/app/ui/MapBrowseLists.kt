@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,9 +61,9 @@ fun <T : Any> LazyListScope.mapBrowseAreaRows(
     row: @Composable (T) -> Unit,
 ) {
     if (capped) item(key = "capped") { EmptyListText(cappedText.string()) }
-    items(items, key = key) { item ->
-        row(item)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    // One card of place rows (DESIGN.md "Place row", Card rows).
+    itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
+        Box(Modifier.lazyCardRow(first = index == 0, last = index == items.lastIndex)) { row(item) }
     }
     if (items.isEmpty()) item(key = "none") { EmptyListText(noneText.string()) }
 }
@@ -86,11 +85,15 @@ fun <T : Any> MapBrowseNameResults(
     row: @Composable (T) -> Unit,
 ) {
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
-        pagedRows(
+        pagedRefreshStatus(results, errorKind, onRetry)
+        // One card of place rows, as an area's (DESIGN.md "Place row").
+        itemsIndexed(results.items, key = { _, item -> key(item) }) { index, item ->
+            Box(Modifier.lazyCardRow(first = index == 0, last = index == results.items.lastIndex)) { row(item) }
+        }
+        pagedFooter(
             results,
             errorKind,
-            onRetry = onRetry,
-            key = key,
+            onRetry,
             empty = {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmptyListText(noResults.string())
@@ -101,7 +104,6 @@ fun <T : Any> MapBrowseNameResults(
                     }
                 }
             },
-            row = row,
         )
     }
 }

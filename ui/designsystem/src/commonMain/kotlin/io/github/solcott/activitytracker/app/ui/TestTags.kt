@@ -87,4 +87,10 @@ object TestTags {
 
     /** A rated row's or legend line's rating swatch (segments/trail-ratings). */
     const val TRAIL_RATING_SWATCH = "trailRatingSwatch"
+
+    /** The card a map browse selection pins over the list. */
+    const val BROWSE_SELECTION = "browseSelection"
+
+    /** The card of figures (and any credit) under an enlarged map. */
+    const val MAP_FIGURES = "mapFigures"
 }

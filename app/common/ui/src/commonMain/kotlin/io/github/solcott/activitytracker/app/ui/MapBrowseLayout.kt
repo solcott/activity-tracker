@@ -4,12 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -19,6 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseList
 import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
@@ -34,9 +45,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * A map browse screen's layout (segments/segment-browse, dive-sites/site-browse): on a phone the [header] over the [map] over the [rows],
- * on a wider window the header and rows in a column beside the map, and on web, which has no map, the header and rows alone. Each slot is
- * given the modifier that sizes it.
+ * A map browse screen's layout (segments/segment-browse, dive-sites/site-browse; DESIGN.md "Map browse"): on a phone the [header] over the
+ * [map], about two fifths of the height, over the [heading], the pinned [selection] and the [rows]; on a wider window the header, heading,
+ * selection and rows in a 400dp pane beside the map; on web, which has no map, the pane's content alone. The selection sits outside the
+ * scrolling rows, so it stays while they scroll. The map and the rows are given the modifier that sizes them.
  */
 // One branch runs at a time, so each slot is placed once; crossing a width rebuilds them, as each screen's own layout did.
 @Suppress("ContentSlotReused")
@@ -46,23 +58,61 @@ fun MapBrowseLayout(
     map: @Composable (Modifier) -> Unit,
     rows: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
+    heading: @Composable () -> Unit = {},
+    selection: @Composable () -> Unit = {},
 ) {
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         when {
-            width == WindowWidth.Compact ->
-                Column(Modifier.fillMaxSize()) {
-                    header()
-                    map(Modifier.fillMaxWidth().weight(MAP_WEIGHT))
-                    rows(Modifier.fillMaxWidth().weight(1f))
-                }
+            width == WindowWidth.Compact -> PhoneColumn(header, map, rows, heading, selection)
             else ->
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
                         header()
+                        heading()
+                        selection()
                         rows(Modifier.weight(1f))
                     }
                     map(Modifier.weight(1f).fillMaxHeight())
                 }
+        }
+    }
+}
+
+/**
+ * A phone's column: the header, the map at [MAP_FRACTION] of the height, the heading, the pinned card and the rows. A card that would leave
+ * the rows less than [MIN_ROWS] shrinks the map (to no less than [MIN_MAP], or half of what's left), so the card is never cut off.
+ */
+@Suppress("ContentSlotReused")
+@Composable
+private fun PhoneColumn(
+    header: @Composable () -> Unit,
+    map: @Composable (Modifier) -> Unit,
+    rows: @Composable (Modifier) -> Unit,
+    heading: @Composable () -> Unit,
+    selection: @Composable () -> Unit,
+) {
+    Layout(
+        contents = listOf(header, { map(Modifier.fillMaxSize()) }, heading, selection, { rows(Modifier.fillMaxSize()) }),
+        modifier = Modifier.fillMaxSize(),
+    ) { (headerSlot, mapSlot, headingSlot, selectionSlot, rowsSlot), constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val loose = Constraints(maxWidth = width, maxHeight = height)
+        val top = headerSlot.map { it.measure(loose) }
+        val middle = (headingSlot + selectionSlot).map { it.measure(loose) }
+        val fixed = (top + middle).sumOf { it.height }
+        val available = (height - fixed).coerceAtLeast(0)
+        val floor = minOf(MIN_MAP.roundToPx(), available / 2)
+        val mapHeight = minOf((height * MAP_FRACTION).toInt(), available - MIN_ROWS.roundToPx()).coerceAtLeast(floor)
+        val rowsHeight = (available - mapHeight).coerceAtLeast(0)
+        val maps = mapSlot.map { it.measure(Constraints.fixed(width, mapHeight)) }
+        val lists = rowsSlot.map { it.measure(Constraints.fixed(width, rowsHeight)) }
+        layout(width, height) {
+            var y = 0
+            for (placeable in top + maps + middle + lists) {
+                placeable.placeRelative(0, y)
+                y += placeable.height
+            }
         }
     }
 }
@@ -87,7 +137,7 @@ class MapBrowseHover {
 
 @Composable fun rememberMapBrowseHover(): MapBrowseHover = remember { MapBrowseHover() }
 
-/** The map of [browse]'s lines, with the selected and [hover]ed ones highlighted. */
+/** The map of [browse]'s lines, with the selected and [hover]ed ones highlighted, and no legend: each row's swatch carries the level. */
 @Composable
 fun MapBrowseMap(browse: MapBrowseState, hover: MapBrowseHover, modifier: Modifier = Modifier) {
     SegmentsMap(
@@ -100,6 +150,34 @@ fun MapBrowseMap(browse: MapBrowseState, hover: MapBrowseHover, modifier: Modifi
         hovered = hover.uri,
         onHover = { hover.uri = it },
     )
+}
+
+/**
+ * The list's [heading] ("In this area · 12", "Results"), with the screen's filter [chips] trailing on its line and wrapping under it when
+ * they don't fit; nothing without a heading or chips.
+ */
+@Composable
+fun MapBrowseHeading(heading: AppText?, modifier: Modifier = Modifier, chips: @Composable FlowRowScope.() -> Unit = {}) {
+    FlowRow(
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (heading != null) {
+            // One line: when the chips don't fit beside it they wrap under it, never the heading's own words.
+            Text(
+                heading.string(),
+                Modifier.heightIn(min = 32.dp).wrapContentHeight(Alignment.CenterVertically).semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(Modifier.weight(1f))
+        }
+        chips()
+    }
 }
 
 /** The search box labelled [searchLabel], the scope switch while a name is searched over a map, then the screen's own [extra] controls. */
@@ -160,7 +238,14 @@ private fun Message(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) { EmptyListText(text) }
 }
 
-/** The map's share of a phone's height, the list taking the rest. */
-private const val MAP_WEIGHT = 1.2f
+/** The map's share of a phone's height under the header, the heading, any pinned card and the list taking the rest. */
+private const val MAP_FRACTION = 0.4f
 
-private val LIST_PANE_WIDTH = 380.dp
+/** The least a pinned card leaves the rows on a phone before the map gives way. */
+private val MIN_ROWS = 120.dp
+
+/** The least the map shrinks to for a pinned card on a phone. */
+private val MIN_MAP = 96.dp
+
+/** The shared side pane's width (DESIGN.md "Wide windows"). */
+private val LIST_PANE_WIDTH = 400.dp
