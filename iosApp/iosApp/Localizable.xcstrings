@@ -23673,6 +23673,72 @@
         }
       }
     },
+    "record_heart_connecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate sensor connecting"
+          }
+        }
+      }
+    },
+    "record_heart_lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate sensor lost"
+          }
+        }
+      }
+    },
+    "record_heart_lost_notice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate sensor lost. Still recording."
+          }
+        }
+      }
+    },
+    "record_heart_not_paired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no heart rate sensor"
+          }
+        }
+      }
+    },
+    "record_heart_rate_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate %1$@"
+          }
+        }
+      }
+    },
+    "record_heart_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate sensor connected"
+          }
+        }
+      }
+    },
     "record_keep_going" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23746,6 +23812,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More sports"
+          }
+        }
+      }
+    },
+    "record_no_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No heart rate yet"
           }
         }
       }
@@ -24058,6 +24135,17 @@
         }
       }
     },
+    "record_set_zones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set zones"
+          }
+        }
+      }
+    },
     "record_sheet_down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24102,6 +24190,17 @@
         }
       }
     },
+    "record_status_pill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@. Sensors"
+          }
+        }
+      }
+    },
     "record_take_photo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24109,6 +24208,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Take a photo"
+          }
+        }
+      }
+    },
+    "record_tile_average_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avg heart rate"
           }
         }
       }
@@ -24124,6 +24234,17 @@
         }
       }
     },
+    "record_tile_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate"
+          }
+        }
+      }
+    },
     "record_tile_lap_distance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24135,6 +24256,17 @@
         }
       }
     },
+    "record_tile_lap_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap heart rate"
+          }
+        }
+      }
+    },
     "record_tile_lap_time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24142,6 +24274,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lap time"
+          }
+        }
+      }
+    },
+    "record_tile_max_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max heart rate"
           }
         }
       }
@@ -24197,6 +24340,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for GPS. Start once it has a fix, or start without it."
+          }
+        }
+      }
+    },
+    "record_zones_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your heart rate zones to see time in each."
           }
         }
       }
@@ -26665,6 +26819,226 @@
         }
       }
     },
+    "sensors_bluetooth_not_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth isn't allowed"
+          }
+        }
+      }
+    },
+    "sensors_bluetooth_not_allowed_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Bluetooth for the app in your phone's settings to pair a sensor. Recording works without one."
+          }
+        }
+      }
+    },
+    "sensors_bluetooth_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth is off"
+          }
+        }
+      }
+    },
+    "sensors_bluetooth_off_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Bluetooth on to pair or connect a sensor. Recording works without one."
+          }
+        }
+      }
+    },
+    "sensors_connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "sensors_connecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "sensors_footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensors are kept on this phone for every account here, and connect only while Record is open or recording."
+          }
+        }
+      }
+    },
+    "sensors_forget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget"
+          }
+        }
+      }
+    },
+    "sensors_idle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects when you open Record"
+          }
+        }
+      }
+    },
+    "sensors_kind_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate"
+          }
+        }
+      }
+    },
+    "sensors_look_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look again"
+          }
+        }
+      }
+    },
+    "sensors_looking_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for heart rate sensors…"
+          }
+        }
+      }
+    },
+    "sensors_lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not answering · trying again"
+          }
+        }
+      }
+    },
+    "sensors_none_paired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None paired"
+          }
+        }
+      }
+    },
+    "sensors_nothing_found_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No heart rate sensors found. Make sure yours is on and worn."
+          }
+        }
+      }
+    },
+    "sensors_open_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "sensors_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair a sensor"
+          }
+        }
+      }
+    },
+    "sensors_pair_different" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair a different sensor"
+          }
+        }
+      }
+    },
+    "sensors_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensors"
+          }
+        }
+      }
+    },
+    "sensors_unnamed_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate sensor"
+          }
+        }
+      }
+    },
     "set_exercise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27420,6 +27794,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "leaderboards matching group activities"
+          }
+        }
+      }
+    },
+    "settings_search_sensors_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bluetooth heart rate strap monitor chest hrm pair"
           }
         }
       }
