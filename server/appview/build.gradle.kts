@@ -10,6 +10,37 @@ application { mainClass.set("io.github.solcott.activitytracker.appview.Applicati
 // Every test class starts its own H2 database and Flyway run, and the suite outgrew Gradle's default 512 MB test heap.
 tasks.test { maxHeapSize = "1g" }
 
+// The read-path load harness (docs/perf/appview-read-path.md): seeds a throwaway PostgreSQL at scale and times the real routes against it.
+// Its own source set and task, so neither `test` nor `check` runs it. It reuses the test helpers (TestAccountKey) and sees main's
+// internals.
+val loadTest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+}
+
+configurations[loadTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+
+configurations[loadTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+kotlin.target.compilations.named(loadTest.name) { associateWith(kotlin.target.compilations.getByName("main")) }
+
+tasks.register<JavaExec>("loadTest") {
+    group = "verification"
+    description =
+        "Seeds the PostgreSQL at LOADTEST_JDBC_URL and times the AppView's read routes against it (never run by check). " +
+            "LOADTEST_SKIP_SEED=true reuses a seeded database; LOADTEST_* sizes in LoadTestConfig."
+    classpath = loadTest.runtimeClasspath
+    mainClass.set("io.github.solcott.activitytracker.appview.loadtest.LoadTestKt")
+    workingDir = rootDir
+    maxHeapSize = "4g"
+    val url = providers.environmentVariable("LOADTEST_JDBC_URL")
+    doFirst {
+        require(url.isPresent && url.get().startsWith("jdbc:postgresql:")) {
+            "Set LOADTEST_JDBC_URL to a throwaway PostgreSQL (jdbc:postgresql://localhost:5440/appview); never the local stack's database."
+        }
+    }
+}
+
 /**
  * The local-stack defaults the AppView runs with, as the variables to add to the environment it would otherwise get: real env vars win.
  * APPVIEW_PUBLIC_URL defaults to the URL the native apps were built with (the device host's AppView sibling in device mode, else the quick
