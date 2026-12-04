@@ -74,14 +74,17 @@ class AdminTilesTest {
     private fun worker(name: String, state: WorkerState, startedAt: Instant? = now) =
         WorkerStatus(name, WorkerKind.LOOP, state, startedAt = startedAt)
 
-    private fun health(
-        workers: List<WorkerStatus> = listOf(worker("a", WorkerState.RUNNING)),
-        jetstream: JetstreamState? = JetstreamState(us(now - 1.seconds), now.toEpochMilliseconds(), WorkerState.RUNNING),
-        labelers: List<Boolean> = listOf(true),
-        spaces: SpaceCounts? = SpaceCounts(4, 0, 0, 0),
-        bytes: Long? = 1024,
-        skipped: Long? = null,
-    ) = HealthPage.tilesOf(HealthSnapshot(workers, jetstream, labelers, spaces, bytes, skipped), now).associateBy { it.label }
+    private val healthy =
+        HealthSnapshot(
+            workers = listOf(worker("a", WorkerState.RUNNING)),
+            jetstream = JetstreamState(us(now - 1.seconds), now.toEpochMilliseconds(), WorkerState.RUNNING),
+            labelersOpen = listOf(true),
+            spaces = SpaceCounts(4, 0, 0, 0),
+            databaseBytes = 1024,
+            skippedEvents = null,
+        )
+
+    private fun health(snapshot: HealthSnapshot = healthy) = HealthPage.tilesOf(snapshot, now).associateBy { it.label }
 
     private fun us(at: Instant) = at.epochSeconds * 1_000_000 + at.nanosecondsOfSecond / 1_000
 
@@ -106,30 +109,33 @@ class AdminTilesTest {
 
     @Test
     fun workersTileThresholds() {
-        val restarting = health(workers = listOf(worker("a", WorkerState.RUNNING), worker("b", WorkerState.RESTARTING)))
+        val restarting = health(healthy.copy(workers = listOf(worker("a", WorkerState.RUNNING), worker("b", WorkerState.RESTARTING))))
         assertEquals(TileStatus.Bad, restarting.getValue("Workers not running").status)
         assertEquals("1", restarting.getValue("Workers not running").value)
-        assertEquals(TileStatus.Warn, health(workers = listOf(worker("b", WorkerState.BACKING_OFF))).getValue("Workers not running").status)
+        assertEquals(
+            TileStatus.Warn,
+            health(healthy.copy(workers = listOf(worker("b", WorkerState.BACKING_OFF)))).getValue("Workers not running").status,
+        )
         val slow = worker("c", WorkerState.STARTING, startedAt = now - 2.minutes)
-        assertEquals(TileStatus.Warn, health(workers = listOf(slow)).getValue("Workers not running").status)
+        assertEquals(TileStatus.Warn, health(healthy.copy(workers = listOf(slow))).getValue("Workers not running").status)
         val fresh = worker("c", WorkerState.STARTING, startedAt = now - 10.seconds)
-        assertEquals(TileStatus.Ok, health(workers = listOf(fresh)).getValue("Workers not running").status)
-        val disabled = health(workers = listOf(worker("a", WorkerState.RUNNING), worker("s", WorkerState.DISABLED, null)))
+        assertEquals(TileStatus.Ok, health(healthy.copy(workers = listOf(fresh))).getValue("Workers not running").status)
+        val disabled = health(healthy.copy(workers = listOf(worker("a", WorkerState.RUNNING), worker("s", WorkerState.DISABLED, null))))
         assertEquals(TileStatus.Ok, disabled.getValue("Workers not running").status)
         assertEquals("0", disabled.getValue("Workers not running").value)
     }
 
     @Test
     fun skippedEventsTileWarnsOnAnyAndHidesWithJetstreamOff() {
-        assertEquals(TileStatus.Ok, health(skipped = 0).getValue("Skipped events").status)
-        assertEquals(TileStatus.Warn, health(skipped = 3).getValue("Skipped events").status)
-        assertEquals("3", health(skipped = 3).getValue("Skipped events").value)
-        assertFalse("Skipped events" in health(skipped = null))
+        assertEquals(TileStatus.Ok, health(healthy.copy(skippedEvents = 0)).getValue("Skipped events").status)
+        assertEquals(TileStatus.Warn, health(healthy.copy(skippedEvents = 3)).getValue("Skipped events").status)
+        assertEquals("3", health(healthy.copy(skippedEvents = 3)).getValue("Skipped events").value)
+        assertFalse("Skipped events" in health(healthy.copy(skippedEvents = null)))
     }
 
     @Test
     fun jetstreamTileThresholds() {
-        fun status(j: JetstreamState?) = health(jetstream = j).getValue("Jetstream catch-up lag")
+        fun status(j: JetstreamState?) = health(healthy.copy(jetstream = j)).getValue("Jetstream catch-up lag")
         assertEquals(TileStatus.Warn, status(jetstream(5.minutes)).status)
         assertEquals("5 min", status(jetstream(5.minutes)).value)
         assertEquals(TileStatus.Bad, status(jetstream(20.minutes)).status)
@@ -148,19 +154,22 @@ class AdminTilesTest {
 
     @Test
     fun labelersTileThresholds() {
-        val tile = health(labelers = listOf(true, false)).getValue("Labeler streams open")
+        val tile = health(healthy.copy(labelersOpen = listOf(true, false))).getValue("Labeler streams open")
         assertEquals("1 of 2" to TileStatus.Bad, tile.value to tile.status)
-        assertNull(health(labelers = emptyList())["Labeler streams open"], "no labeler configured, no tile")
+        assertNull(health(healthy.copy(labelersOpen = emptyList()))["Labeler streams open"], "no labeler configured, no tile")
     }
 
     @Test
     fun failingSpacesTileThresholds() {
-        val missing = health(spaces = SpaceCounts(6, 3, 3, 0, failingOther = 0)).getValue("Failing spaces")
+        val missing = health(healthy.copy(spaces = SpaceCounts(6, 3, 3, 0, failingOther = 0))).getValue("Failing spaces")
         assertEquals("3" to TileStatus.Warn, missing.value to missing.status)
-        assertEquals(TileStatus.Bad, health(spaces = SpaceCounts(6, 1, 0, 0, failingOther = 1)).getValue("Failing spaces").status)
-        val off = health(spaces = null).getValue("Failing spaces")
+        assertEquals(
+            TileStatus.Bad,
+            health(healthy.copy(spaces = SpaceCounts(6, 1, 0, 0, failingOther = 1))).getValue("Failing spaces").status,
+        )
+        val off = health(healthy.copy(spaces = null)).getValue("Failing spaces")
         assertEquals("Syncing off" to null, off.value to off.status)
-        assertNull(health(bytes = null)["Database size"], "sizes unavailable, no tile")
+        assertNull(health(healthy.copy(databaseBytes = null))["Database size"], "sizes unavailable, no tile")
     }
 
     // Queues (admin/job-queues)
