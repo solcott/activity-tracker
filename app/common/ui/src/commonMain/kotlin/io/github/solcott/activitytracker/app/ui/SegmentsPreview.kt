@@ -80,6 +80,7 @@ internal fun SegmentsPreview(
                             val level = line.rating?.ordinal
                             stroke(ratings.casing(level), LINE_WIDTH + CASING_EXTRA)
                             stroke(ratings.line(level), LINE_WIDTH)
+                            if (line.rating == TrailRating.EXTREME) stroke(TrailRatingColors.EXTREME_CENTRE, LINE_WIDTH / 3)
                         } else {
                             stroke(plain, LINE_WIDTH)
                         }

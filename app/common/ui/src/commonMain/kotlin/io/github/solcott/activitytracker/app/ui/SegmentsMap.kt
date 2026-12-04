@@ -68,6 +68,7 @@ import org.maplibre.compose.expressions.dsl.case
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.dsl.feature
+import org.maplibre.compose.expressions.dsl.neq
 import org.maplibre.compose.expressions.dsl.switch
 import org.maplibre.compose.expressions.value.ColorValue
 import org.maplibre.compose.expressions.value.LineCap
@@ -204,10 +205,12 @@ private fun SegmentsMapLibre(
             }
             key(runsData) {
                 val runs = rememberGeoJsonSource(runsData)
-                // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`.
+                // Each run in its rating level's colour on that level's casing (segments/trail-ratings), by its feature's `level`; a line
+                // that isn't a trail (a dive site's outline) is the accent colour alone, with no casing (DESIGN.md "Map lines").
                 LineLayer(
                     id = "segments-runs-casing",
                     source = runs,
+                    filter = isTrail,
                     color = byLevel(plainColor = Color.White) { ratings.casing(it) },
                     width = const(LINE_WIDTH + CASING_EXTRA),
                     cap = const(LineCap.Round),
@@ -225,7 +228,7 @@ private fun SegmentsMapLibre(
                 LineLayer(
                     id = "segments-runs-extreme",
                     source = runs,
-                    filter = feature["level"].asString() eq const(TrailRating.EXTREME.name),
+                    filter = isExtreme,
                     color = const(TrailRatingColors.EXTREME_CENTRE),
                     width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE),
                     cap = const(LineCap.Round),
@@ -247,6 +250,7 @@ private fun SegmentsMapLibre(
                     LineLayer(
                         id = "segments-selected-casing",
                         source = chosen,
+                        filter = isTrail,
                         color = byLevel(plainColor = Color.White) { ratings.casing(it) },
                         width = const(LINE_WIDTH + CASING_EXTRA),
                         cap = const(LineCap.Round),
@@ -257,6 +261,15 @@ private fun SegmentsMapLibre(
                         source = chosen,
                         color = byLevel(plainColor = plain) { ratings.line(it) },
                         width = const(LINE_WIDTH),
+                        cap = const(LineCap.Round),
+                        join = const(LineJoin.Round),
+                    )
+                    LineLayer(
+                        id = "segments-selected-extreme",
+                        source = chosen,
+                        filter = isExtreme,
+                        color = const(TrailRatingColors.EXTREME_CENTRE),
+                        width = const(LINE_WIDTH / EXTREME_CENTRE_SHARE),
                         cap = const(LineCap.Round),
                         join = const(LineJoin.Round),
                     )
@@ -450,6 +463,12 @@ private const val PLAIN = "PLAIN"
 
 /** An Extreme run's centre line is this share of its line's width, as [RatingSwatch] draws it. */
 private const val EXTREME_CENTRE_SHARE = 3f
+
+/** Whether a feature is a trail run, drawn on a casing, rather than a plain line (a dive site's outline). */
+private val isTrail = feature["level"].asString() neq const(PLAIN)
+
+/** Whether a feature is an Extreme run, whose black line has a thin white centre. */
+private val isExtreme = feature["level"].asString() eq const(TrailRating.EXTREME.name)
 
 /**
  * A colour per run by its feature's `level`: [color] of each level's index (0 Easiest to 4 Extreme), of null for an unrated run, and
