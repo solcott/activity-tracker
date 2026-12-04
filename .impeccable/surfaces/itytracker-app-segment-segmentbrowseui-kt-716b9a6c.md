@@ -31,3 +31,20 @@ Decisions taken while recording (not in the sketch):
 - The selected row stays in the list, marked, under its pinned card, so list positions and "scroll to the selection" don't shift.
 - The pinned card sits outside the scrolling rows (it stays while the rows scroll).
 - A name result has no distance away, so its card shows two figures.
+
+## Finish review (2026-12-03)
+
+Verdict: **pass with fixes.** The structure keeps the contract: map over list, the heading with its count and menu chips, the pinned card (mark, name with a close, muted line, Stat Blocks in thirds, one filled Open) outside the scroll, place rows trailing value over unit, and the 400 pane.
+
+Fixed after the review:
+- iOS browse: the grey grouped ground under the map, with the rows in one inset card, so the pinned card and the rows read as cards.
+- iOS enlarged maps: the figures and credit sit in a card on the grouped ground.
+- Android Starred: the filled star in violet.
+- The heading stays on one line; the chips wrap under it at large text.
+- From the build's own look before the review: a pinned card on a short phone takes its room from the map, and every mark is a swatch wide, so a dive site's name lines up with a trail's.
+
+Added to the change afterwards (tasks 6.1 and 6.2), on both platforms:
+- The selected or hovered line keeps its own colour on its casing over a violet halo; amber stays only on a Trail page's map.
+- Recenter on the map's trailing edge, offered while location is granted.
+
+Left as it is: selecting a row on Android scrolls it into view, as before the redesign (the scroll to a selection was kept).

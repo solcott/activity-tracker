@@ -47,6 +47,24 @@ On Android, iOS and desktop, the browse screen SHALL show the map over the list 
 - **WHEN** an athlete opens Trails & roads in an expanded window
 - **THEN** the search field, the heading and the rows sit in a 400-point pane beside the map
 
+### Requirement: The selected line keeps its colour
+On the browse map, a selected or hovered line SHALL keep its own rating colour on its casing and SHALL be marked by a wide, translucent violet halo under it, never by amber.
+
+#### Scenario: Selecting Ridge Trail
+- **WHEN** an athlete taps Ridge Trail, an intermediate trail, on the map
+- **THEN** its line stays blue on its casing, with a violet halo around it
+
+### Requirement: Recenter returns to the athlete
+Where the location may be read, the browse map SHALL offer Recenter on its trailing edge, which moves the map to where the athlete is now. Where it can't be read (no location, permission refused, or the web), Recenter SHALL NOT show.
+
+#### Scenario: After panning away
+- **WHEN** an athlete who allowed location pans the map to another town and taps Recenter
+- **THEN** the map moves back to where they are, and the list follows the new area
+
+#### Scenario: Location refused
+- **WHEN** an athlete refused location
+- **THEN** the map shows no Recenter
+
 ### Requirement: Browse heads its list with a count
 The list SHALL start with a heading, "In this area" with the count of rows shown while an area is browsed, or "Results" while a name is searched, with the filter chips on the heading's line, wrapping under it when they don't fit. The count SHALL follow the filters.
 

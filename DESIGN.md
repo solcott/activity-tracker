@@ -197,7 +197,7 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 ### Named Rules
 **The Sign Colours Mean Difficulty Rule.** Green, blue and black lines with their casings are reserved for trail ratings. Never use them as decoration, category colour or brand.
 
-**The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment among violet lines on a map and a highlighted stretch of a route. It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
+**The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment on a Trail page's map and a highlighted stretch of a route (map browse marks its selection with a violet halo instead). It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
 
 **The Violet Is For Doing Rule.** Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted.
 
@@ -349,14 +349,14 @@ The zones as stored, on a map card: each a dashed ink circle (2px, never violet)
 
 ### Map browse
 Every page that browses places on a map (Trails & roads, Dive sites) is the map over its list, with the selection made visible (`MapBrowseLayout` in `:app-common-ui`; iOS `MapBrowse.swift`):
-- **The map** spans the width under the search field, about two fifths of a phone's height, with Recenter on its trailing edge and no legend: each row's swatch carries the level.
+- **The map** spans the width under the search field, about two fifths of a phone's height, with Recenter on its trailing edge and no legend: each row's swatch carries the level. On a short phone a pinned card takes its room from the map, never from its own Open or the first rows. A selected or hovered line keeps its own colour on its casing over a wide violet halo (28%), never amber. Where the location can be read, Recenter sits in the map's bottom trailing corner and moves it to where the athlete is; zoom stays at the top for anyone who can't pinch.
 - **The heading** starts the list: "In this area · 12" (the rows shown after the filters), or "Results" while a name is searched. The filters are menu chips on its line that say their value ("Sport", then "Ride"), filled while they narrow, wrapping under it when they don't fit.
-- **A selection pins its card** between the heading and the rows, outside the scroll: the mark and name with a clear button, a muted line of what it is, up to three Stat Blocks (Length, Segments, Away), and the one filled action, Open. The selected row stays in the list, marked; a second tap on it still opens. The card enters and leaves with the strip spring.
+- **A selection pins its card** between the heading and the rows, outside the scroll: the mark and name with a clear button, a muted line of what it is, up to three Stat Blocks in thirds (a trail's Length, Segments and Away; a dive site's Away; a name result has no Away), and the one filled action, Open ("Open trail", "Open dive site"). The selected row stays in the list, marked; a second tap on it still opens. The card enters and leaves with the strip spring.
 - **Wide windows:** from Expanded the header, heading, card and rows sit in the 400dp pane beside the map. Web, with no map, shows the pane's content as one readable column.
 - **An enlarged map** (a segment's, an activity's route) is the map over one card: three Stat Blocks, then any data credit, never laid over the map.
 
 ### Place row
-Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows).
+Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows); in a lazy list each row draws its share of the card (`Modifier.lazyCardRow`), so the card is never one composable.
 
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.

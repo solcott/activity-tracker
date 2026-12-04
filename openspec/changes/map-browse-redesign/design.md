@@ -50,6 +50,9 @@
 - **Legend:** the rating legend leaves the map. Each row's swatch and the pinned card's swatch carry the level, and Recenter is the map's only control.
 - *Alternative:* keep the legend over the map. Rejected: it covered the lines nearest the corner and repeated what the swatches say.
 
+- **Selection on the map:** a selected or hovered line keeps its rating colour on its casing over a wide violet halo (`selectionHalo` on `SegmentsMap` and `SegmentsMapView`), replacing the amber line, so the row's swatch and the line agree without a legend. The Trail page keeps its amber highlight.
+- **Recenter:** `MapBrowseEvent.Recenter`, offered while the location may be read (`MapBrowseState.offersRecenter`), moves the map to the locator's answer once per tap (`MapBrowse.recenter`). The zoom buttons stay for anyone who can't pinch.
+
 **2. Filters as menu chips.**
 - **Segment browse:** two `AppMenuChip`s (iOS `AppMenuChip`), the Trail page's kind.
   - **Sport:** All, Ride, Run, Hike, Ski & snowboard, Paddle.

@@ -7,6 +7,13 @@ On Android, iOS and desktop, site browse SHALL lay out as trail browse does (`se
 - **WHEN** an athlete on a phone browses a stretch of coast with three sites
 - **THEN** the list under the map is headed "In this area · 3", and SS Thistlegorm's row reads "Within 150 m of its centre" with "0.12" over "km away" trailing
 
+### Requirement: Site browse marks and recenters as trail browse does
+A selected site's outline SHALL stay violet with a translucent violet halo, never amber, and the map SHALL offer Recenter where the location may be read, as trail browse does (`segments/segment-browse`).
+
+#### Scenario: Selecting a site on the map
+- **WHEN** an athlete taps SS Thistlegorm's outline
+- **THEN** it stays violet with a violet halo around it
+
 ### Requirement: A selected site pins its card
 While a site is selected, the browse screen SHALL show a card for it between the heading and the rows, staying while the rows scroll: its ring and name, "Within 150 m of its centre", how far away it is (left out for a name result), and a filled Open dive site that opens it as a second tap on its row does. The card SHALL offer to clear the selection. The selected row SHALL stay in the list, marked.
 
