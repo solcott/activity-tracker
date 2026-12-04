@@ -51,7 +51,7 @@ struct ActivityCardView: View {
             if let about = content.descriptionText() {
                 Text(verbatim: about).font(.subheadline).lineLimit(2)
             }
-            CardStats(stats: content.stats(units: stats.units)).padding(.top, 4)
+            FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
             locks
             if content.previewBelow {
                 CardPreviewBody(content: content)
@@ -241,27 +241,6 @@ struct CardPreviewBody: View {
                 }
             }
         }
-    }
-}
-
-/// A card's figures, each value over its label (`StatBlock`), in equal left-aligned columns as the shared `StatsRow` lays them out; one
-/// under another when they don't fit side by side (a large text size).
-struct CardStats: View {
-    let stats: [LabeledText]
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            EqualColumns(columns: 3, spacing: 12) {
-                ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in figure(stat) }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in figure(stat) }
-            }
-        }
-    }
-
-    private func figure(_ stat: LabeledText) -> some View {
-        StatBlock(value: Text(stat.value), label: Text(stat.label), alignment: .leading, font: .headline)
     }
 }
 

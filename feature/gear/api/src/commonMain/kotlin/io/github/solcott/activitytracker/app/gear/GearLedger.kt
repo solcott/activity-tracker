@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.gear
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -48,9 +49,9 @@ data class GearLedger(
     /** The line under the hero: its label, then any starting usage ("Distance · includes 2,000 km before tracking"). */
     val heroNote: AppText,
     /** Three more totals, in the order for the item's main total, a zero one giving its place to the next. */
-    val figures: ImmutableList<GearFigure>,
+    val figures: ImmutableList<LabeledText>,
     /** The other totals that aren't zero, as label-and-value rows. */
-    val table: ImmutableList<GearFigure>,
+    val table: ImmutableList<LabeledText>,
     /** Oldest first; empty when the item was used in fewer than two years. */
     val years: ImmutableList<GearYearBar>,
     /** Most used first; empty when the item was used for fewer than two activity types. */
@@ -91,8 +92,8 @@ data class GearLedger(
                 hero = hero,
                 heroLabel = heroLabel,
                 heroNote = heroNote,
-                figures = figures.map { GearFigure(it.labelBeside(heroMeasure), it.value(usage.totals, units)) }.toImmutableList(),
-                table = table.map { GearFigure(it.labelBeside(heroMeasure), it.value(usage.totals, units)) }.toImmutableList(),
+                figures = figures.map { LabeledText(it.labelBeside(heroMeasure), it.value(usage.totals, units)) }.toImmutableList(),
+                table = table.map { LabeledText(it.labelBeside(heroMeasure), it.value(usage.totals, units)) }.toImmutableList(),
                 years = years(usage.byYear, heroMeasure, units),
                 sports = sports(page, heroMeasure, units),
             )

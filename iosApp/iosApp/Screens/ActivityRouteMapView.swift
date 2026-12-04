@@ -20,11 +20,7 @@ struct ActivityRouteMapView: View {
                 // The feed card's three figures under the map; none when the viewer may see none of them.
                 if !figures.isEmpty {
                     EnlargedMapCard {
-                        EqualColumns(columns: EnlargedMapCard<EmptyView>.columns, spacing: 12) {
-                            ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
-                                StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
-                            }
-                        }
+                        FigureRow(figures, columns: EnlargedMapCard<EmptyView>.columns, font: .headline)
                     }
                 }
             }

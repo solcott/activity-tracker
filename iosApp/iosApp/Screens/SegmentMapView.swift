@@ -30,16 +30,11 @@ struct SegmentMapView: View {
             if !figures.isEmpty || content.credit != nil {
                 EnlargedMapCard {
                     if !figures.isEmpty {
-                        EqualColumns(columns: EnlargedMapCard<EmptyView>.columns, spacing: 12) {
-                            ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
-                                VStack(alignment: .leading, spacing: 2) {
-                                    StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
-                                    if let detail = figure.detail {
-                                        Text(detail).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        }
+                        FigureRow(
+                            figures: figures.map {
+                                FigureRow.Figure(value: Text($0.value), label: Text($0.label), detail: $0.detail.map(Text.init))
+                            },
+                            columns: EnlargedMapCard<EmptyView>.columns, font: .headline)
                     }
                     if let credit = content.credit {
                         VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }
@@ -60,10 +55,7 @@ struct EnlargedMapCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        AppCard { VStack(alignment: .leading, spacing: 12) { content } }
             .padding(16)
             // The grouped ground under the map, so the card reads as one.
             .background(Color(uiColor: .systemGroupedBackground))

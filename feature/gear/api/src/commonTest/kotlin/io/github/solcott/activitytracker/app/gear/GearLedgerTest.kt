@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.gear
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -46,7 +47,7 @@ class GearLedgerTest {
         starting: GearStarting? = null,
     ) = GearPage(view(type), GearUsage(totals, bySport, byYear, starting), retired = false, isOwner = true)
 
-    private fun labels(figures: List<GearFigure>) = figures.map { it.label }
+    private fun labels(figures: List<LabeledText>) = figures.map { it.label }
 
     private val activities = AppText.named("gear_page_activity_count")
     private val movingTime = AppText.named("gear_page_moving_time")

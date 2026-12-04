@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
@@ -24,9 +24,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-
-/** One figure of a club's totals card: [value] over [label] (`AppStat`, `StatBlock`). */
-@Immutable data class ClubFigure(val value: AppText, val label: AppText)
 
 /** What a club's Stats view says (clubs/club-stats, design D9), for the shared and the native UI. */
 @Suppress("TooManyFunctions") // One per line of the view, so both UIs ask the same.
@@ -54,9 +51,8 @@ object ClubStatsTexts {
         return AppText.named("club_stats_span", label, range)
     }
 
-    /** [span] on the day [epochSeconds] falls on in [zone] (an IANA id), for the native view, which reads its clock as both. */
-    fun spanAt(period: String, epochSeconds: Long, zone: String): AppText =
-        span(period, Instant.fromEpochSeconds(epochSeconds).toLocalDateTime(TimeZone.of(zone)).date)
+    /** [span] on the day [now] falls on in [zone], as the UIs read their clock. */
+    fun span(period: String, now: Instant, zone: TimeZone): AppText = span(period, now.toLocalDateTime(zone).date)
 
     private fun rangeOf(period: String, today: LocalDate): AppText? {
         val monday = today.minus(DatePeriod(days = today.dayOfWeek.ordinal - DayOfWeek.MONDAY.ordinal))
@@ -80,13 +76,13 @@ object ClubStatsTexts {
     fun hours(seconds: Long): AppText =
         AppText.named("club_stats_hours", AppText.written(formatDecimal(seconds / SECONDS_PER_HOUR, 1, trimZeros = true)))
 
-    /** The totals card's figures for [sport]: Distance, Time and Elevation, or Time and Activities for Other. */
-    fun figures(total: ClubStatsTotal, sport: String, units: UnitSystem): ImmutableList<ClubFigure> =
+    /** The totals card's figures for [sport], each value over its label: Distance, Time and Elevation, or Time and Activities for Other. */
+    fun figures(total: ClubStatsTotal, sport: String, units: UnitSystem): ImmutableList<LabeledText> =
         figureKinds(sport)
             .map {
-                ClubFigure(
-                    figure(it, total.distance, total.movingTime, total.elevationGain, total.count, units, TOTAL_DECIMALS),
-                    rankBy(it),
+                LabeledText(
+                    label = rankBy(it),
+                    value = figure(it, total.distance, total.movingTime, total.elevationGain, total.count, units, TOTAL_DECIMALS),
                 )
             }
             .toImmutableList()
@@ -167,5 +163,5 @@ object ClubStatsTexts {
     private const val ENTRY_DECIMALS = 1
 
     /** No figures, for a state with no stats loaded. */
-    val noFigures: ImmutableList<ClubFigure> = persistentListOf()
+    val noFigures: ImmutableList<LabeledText> = persistentListOf()
 }

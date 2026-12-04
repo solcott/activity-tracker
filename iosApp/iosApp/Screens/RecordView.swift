@@ -320,7 +320,7 @@ private struct RecordSheet: View {
     @ViewBuilder private var finishing: some View {
         let texts = RecordTexts.shared
         Text(texts.finishQuestion).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-        CardStats(stats: texts.finishSummary(state: state, units: stats.units))
+        FigureRow.card(texts.finishSummary(state: state, units: stats.units))
         if let photos = texts.photosTaken(state: state) { Text(photos).font(.subheadline) }
         if let trim = state.trim {
             AppListRow(Text(.trimOffer), summary: trim.summary(units: stats.units).map { Text($0) }, icon: .trim) {
@@ -392,7 +392,7 @@ private struct RecordFigures: View {
                 }
             }
         } else {
-            CardStats(stats: figures)
+            FigureRow.card(figures)
         }
     }
 }

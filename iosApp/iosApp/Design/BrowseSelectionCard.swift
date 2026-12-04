@@ -22,11 +22,7 @@ struct BrowseSelectionCard: View {
             Text(selection.line).font(.subheadline).foregroundStyle(.secondary)
             let figures = selection.shownFigures
             if !figures.isEmpty {
-                EqualColumns(columns: BrowseSelectionCard.columns, spacing: 12) {
-                    ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
-                        StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
-                    }
-                }
+                FigureRow(figures, columns: BrowseSelectionCard.columns, font: .headline)
             }
             AppButton(selection.openLabel, wide: true, action: open)
         }

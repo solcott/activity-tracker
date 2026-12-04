@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.gear
 
-import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -12,9 +11,6 @@ import io.github.solcott.activitytracker.lexicon.app.GearView
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-
-/** One figure of the gear page's ledger ([GearLedger]): what it counts ([label]) and how much ([value]). */
-@Immutable data class GearFigure(val label: AppText, val value: AppText)
 
 /**
  * What the gear item page says that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text, gear/gear-usage,

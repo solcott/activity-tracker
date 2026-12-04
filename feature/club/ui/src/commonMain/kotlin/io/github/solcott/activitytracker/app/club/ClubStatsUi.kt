@@ -30,7 +30,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.pagedRows
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
-import kotlinx.datetime.toLocalDateTime
 
 // The club page's Stats (clubs/club-stats, design D9): the sport, period and ranking chips, the totals card, and the leaderboard.
 
@@ -55,7 +54,8 @@ internal fun LazyListScope.stats(state: ClubState) {
 @Composable
 private fun StatsHead(state: ClubState, content: ClubStatsContent) {
     val units = LocalUnitSystem.current
-    val today = LocalClock.current.now().toLocalDateTime(LocalTimeZone.current).date
+    val now = LocalClock.current.now()
+    val zone = LocalTimeZone.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BoardChipRow {
             state.statsChoices.forEachIndexed { index, choice ->
@@ -76,7 +76,7 @@ private fun StatsHead(state: ClubState, content: ClubStatsContent) {
         AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    ClubStatsTexts.span(state.statsPeriod, today).string(),
+                    ClubStatsTexts.span(state.statsPeriod, now, zone).string(),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

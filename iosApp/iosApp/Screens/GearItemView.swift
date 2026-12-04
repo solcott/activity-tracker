@@ -5,7 +5,7 @@ import SwiftUI
 /// publishes: who it is, the ledger led by its main total (`GearLedger`: the hero over its note, three figures, the rest as rows), its
 /// years as bars (Swift Charts) whose selection names a year's share in the hero's note, its sports, On it now with the owner's menus,
 /// Mount a component and Previous, what it is mounted on, the owner's collections and links under Yours only, then the activities
-/// counted, newest first, page by page, as native cards. From a regular width of 840 points the identity, By sport, On it now and Yours
+/// counted, newest first, page by page, as native cards. Once a side pane fits (`SidePane`) the identity, By sport, On it now and Yours
 /// only stand in a 400-point pane beside the ledger, the years and the activities, as the shared page lays it out. Edit is in the bar on
 /// the owner's page. Every line and condition is Kotlin's (`GearLedger`, `GearPageTexts`, `LinkedSensorTexts`, getters on `GearState`).
 /// The mount sheet and the unmount calendar present over it (`GearItemSheets.swift`).
@@ -15,7 +15,6 @@ struct GearItemView: View {
     let state: GearState
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
-    @Environment(\.horizontalSizeClass) private var sizeClass
     /// The year whose share the hero's note names, by its index in `GearLedger.years`; UI state, never saved.
     @State private var selectedYear: Int?
     @State private var previousOpen = false
@@ -67,20 +66,18 @@ struct GearItemView: View {
 
     @ViewBuilder private func loaded(_ page: GearPage) -> some View {
         let ledger = GearLedger.Companion.shared.of(page: page, units: stats.units)
-        GeometryReader { geometry in
-            if sizeClass == .regular && geometry.size.width >= 840 && page.hasPaneContent {
-                HStack(spacing: 0) {
+        SidePaneReader { wide in
+            if wide && page.hasPaneContent {
+                SidePaneStack {
                     List {
                         Section { GearIdentity(page: page, wide: true) }
                         paneSections(page, ledger)
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
-                    .frame(width: 400)
-                    Divider()
+                } main: {
                     activities(page, ledger, paned: true).frame(maxWidth: 720)
                 }
-                .frame(maxWidth: .infinity)
             } else {
                 activities(page, ledger, paned: false)
             }
@@ -141,15 +138,10 @@ struct GearItemView: View {
                     value: Text(ledger.hero),
                     label: Text(ledger.yearNoteAt(index: Int32(selectedYear ?? -1))),
                     alignment: .leading, font: .largeTitle)
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(Array(ledger.figures.elements(as: GearFigure.self).enumerated()), id: \.offset) { _, figure in
-                        StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
+                FigureRow(ledger.figures.elements(as: LabeledText.self))
             }
             .padding(.vertical, 4)
-            ForEach(Array(ledger.table.elements(as: GearFigure.self).enumerated()), id: \.offset) { _, figure in
+            ForEach(Array(ledger.table.elements(as: LabeledText.self).enumerated()), id: \.offset) { _, figure in
                 // DESIGN.md "Stat Block": a table's value in ink at body size and medium weight, not LabeledContent's muted value.
                 LabeledContent {
                     Text(figure.value).fontWeight(.medium).monospacedDigit().foregroundStyle(.primary)

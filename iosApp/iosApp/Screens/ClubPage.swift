@@ -7,7 +7,6 @@ import SwiftUI
 /// time. A club the AppView reads only in part says so. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
     let state: ClubState
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.stats) private var shownStats
     @Environment(\.clock) private var clock
     @State private var confirmingLeave = false
@@ -15,11 +14,11 @@ struct ClubPage: View {
     @State private var headerGone = false
     /// Whether Feed's own Feed and About row has scrolled away, when a copy pins under the bar.
     @State private var pickerGone = false
-    /// The page's width, for the 840-point breakpoint the shared page lays out by.
-    @State private var width: CGFloat = 0
+    /// The page's size, for whether a side pane fits.
+    @State private var size: CGSize = .zero
 
-    /// Whether the identity shows in a pane beside the page: a regular width of 840 points or more, as the shared page's Expanded.
-    private var wide: Bool { sizeClass == .regular && width >= 840 }
+    /// Whether the identity shows in a pane beside the page (`SidePane.fits`), as the shared page's Expanded.
+    private var wide: Bool { SidePane.fits(size) }
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
@@ -31,10 +30,10 @@ struct ClubPage: View {
                 }
             }
         }
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
         } action: {
-            width = $0
+            size = $0
         }
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
@@ -67,7 +66,7 @@ struct ClubPage: View {
     private func listPage(_ club: ClubView) -> some View {
         if wide {
             HStack(alignment: .top, spacing: 8) {
-                ScrollView { identity(club).padding(16) }.frame(width: 400)
+                ScrollView { identity(club).padding(16) }.frame(width: SidePane.width)
                 tabList(compact: false).frame(maxWidth: 640)
             }
             .frame(maxWidth: .infinity)
@@ -194,7 +193,7 @@ struct ClubPage: View {
     private func page(_ club: ClubView) -> some View {
         if wide {
             HStack(alignment: .top, spacing: 8) {
-                ScrollView { identity(club).padding(16) }.frame(width: 400)
+                ScrollView { identity(club).padding(16) }.frame(width: SidePane.width)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         tabPicker
@@ -476,20 +475,12 @@ extension ClubPage {
         }
         Section {
             let figures = ClubStatsTexts.shared.figures(total: content.total, sport: content.sport, units: shownStats.units)
-                .elements(as: ClubFigure.self)
+                .elements(as: LabeledText.self)
             VStack(alignment: .leading, spacing: 12) {
-                Text(
-                    ClubStatsTexts.shared.spanAt(
-                        period: state.statsPeriod, epochSeconds: Int64(clock.date.timeIntervalSince1970), zone: clock.zone.identifier)
-                )
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(figures.indices, id: \.self) { index in
-                        StatBlock(value: Text(figures[index].value), label: Text(figures[index].label), alignment: .leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
+                Text(ClubStatsTexts.shared.span(period: state.statsPeriod, now: clock.now, zone: clock.kotlinZone))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                FigureRow(figures)
                 Text(ClubStatsTexts.shared.summary(total: content.total)).font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
@@ -522,7 +513,7 @@ extension ClubPage {
             Section {
                 boardRow(own, sport: sport)
             } header: {
-                Text(.leaderboardYourPlace)
+                SectionHeader(.leaderboardYourPlace)
             }
         }
         if state.notListed {
