@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -157,13 +158,23 @@ private fun LoadedContent(
         )
         return
     }
+    // The owner edits the combination in a sheet, which closes once a split leaves nothing combined. Held here, above the layouts, so it
+    // stays open when the window crosses a width.
+    val combined = !state.activity.members.isNullOrEmpty()
+    var editing by rememberSaveable(combined) { mutableStateOf(false) }
+    val editMembers = if (state.manage != null) ({ editing = true }) else null
+    val carry = remember { PageScrollCarry() }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
-        when {
-            width != WindowWidth.Expanded -> ColumnPage(state, content, contentPadding, width)
-            state.panesCards -> PanedPage(state, content, contentPadding)
-            // Nothing will fill a cards column, so the summary is the page: the medium layout, centred at a readable width.
-            else -> ColumnPage(state, content, contentPadding, WindowWidth.Medium)
+        // Nothing will fill a cards column without panes, so the summary is the page: the medium layout, centred at a readable width.
+        // One branch for the column at every width, so its list keeps its place between them.
+        if (width == WindowWidth.Expanded && state.panesCards) {
+            PanedPage(state, content, contentPadding, carry, editMembers)
+        } else {
+            ColumnPage(state, content, contentPadding, if (width == WindowWidth.Expanded) WindowWidth.Medium else width, carry, editMembers)
         }
+    }
+    if (editing && combined) {
+        EditCombinationSheet(state.activity, state.dataSources, state.eventSink, onDismiss = { editing = false })
     }
     state.combineSuggestion?.takeIf { it.asPrompt }?.let { CombineSuggestionPrompt(it, state.eventSink) }
 }
@@ -176,14 +187,23 @@ private fun LoadedContent(
  * segments or lifts to set beside a pane ([ActivityDetailPage.panesCards]).
  */
 @Composable
-private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, contentPadding: PaddingValues, width: WindowWidth) {
+private fun ColumnPage(
+    state: ActivityDetailPage,
+    content: ContentState<*>,
+    contentPadding: PaddingValues,
+    width: WindowWidth,
+    carry: PageScrollCarry,
+    editMembers: (() -> Unit)?,
+) {
     val page = state.page
     val medium = width == WindowWidth.Medium
-    val listState = rememberLazyListState()
     val rows = cardRows(state, if (medium) 2 else 1)
     val offersData = ActivityDataTexts.offered(state.data)
     // Every item's key, in the list's order, so a chip finds the item it scrolls to.
     val keys = pageKeys(state, rows, medium, offersData)
+    // Started where the paned page was, when the window has just narrowed past 840dp.
+    val listState = rememberSaveable(saver = LazyListState.Saver) { carry.intoColumn(keys) }
+    carry.column(listState, keys)
     val tops = remember { CardTops() }
     Box(Modifier.fillMaxSize()) {
         ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
@@ -208,7 +228,7 @@ private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, cont
                             }
                         }
                     }
-                    item(key = "header") { Header(state) }
+                    item(key = "header") { Header(state, editMembers) }
                 } else {
                     item(key = PageJump.OVERVIEW) {
                         Column {
@@ -216,7 +236,7 @@ private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, cont
                             PageMedia(state)
                         }
                     }
-                    item(key = "header") { Header(state) }
+                    item(key = "header") { Header(state, editMembers) }
                     item(key = "hero") { HeroCard(page.hero) }
                 }
                 item(key = "social") { Social(state) }
@@ -250,10 +270,21 @@ private fun ColumnPage(state: ActivityDetailPage, content: ContentState<*>, cont
  * has room. Only while it has cards or may still get them ([ActivityDetailPage.panesCards]).
  */
 @Composable
-private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, contentPadding: PaddingValues) {
+private fun PanedPage(
+    state: ActivityDetailPage,
+    content: ContentState<*>,
+    contentPadding: PaddingValues,
+    carry: PageScrollCarry,
+    editMembers: (() -> Unit)?,
+) {
     val page = state.page
-    val paneState = rememberLazyListState()
-    val cardsState = rememberLazyListState()
+    val offersData = ActivityDataTexts.offered(state.data)
+    val paneKeys = paneKeys(state, offersData)
+    val cardsKeys = cardsKeys(state)
+    // Started where the column was, when the window has just widened past 840dp.
+    val paneState = rememberSaveable(saver = LazyListState.Saver) { carry.intoPane(paneKeys, cardsKeys) }
+    val cardsState = rememberSaveable(saver = LazyListState.Saver) { carry.intoCards(cardsKeys) }
+    carry.paned(paneState, paneKeys, cardsState, cardsKeys)
     val padding = contentPadding + PaddingValues(CARD_PADDING)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
         Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
@@ -279,16 +310,16 @@ private fun PanedPage(state: ActivityDetailPage, content: ContentState<*>, conte
                     verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
                 ) {
                     // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
-                    item(key = "refresh") {
+                    item(key = REFRESH_KEY) {
                         RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
                     }
-                    item(key = "media") { PageMedia(state) }
-                    item(key = "header") { Header(state) }
+                    item(key = MEDIA_KEY) { PageMedia(state) }
+                    item(key = "header") { Header(state, editMembers) }
                     item(key = "hero") { HeroCard(page.hero) }
                     item(key = "social") { Social(state) }
                     if (state.showsGroup) item(key = "group") { TogetherWith(state) }
                     item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
-                    if (ActivityDataTexts.offered(state.data)) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
+                    if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
                 }
                 AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
             }
@@ -321,7 +352,7 @@ private val MEDIUM_MOSAIC_HEIGHT = 240.dp
  * reported.
  */
 @Composable
-private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
+private fun Header(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifier: Modifier = Modifier) {
     val record = state.activity.record
     val activity = state.activity
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -358,17 +389,7 @@ private fun Header(state: ActivityDetailPage, modifier: Modifier = Modifier) {
         DiveSiteLine(state, Modifier.padding(top = 2.dp))
         record.description?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
         Recordings(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) })
-        // The owner edits the combination in a sheet, which closes once a split leaves nothing combined.
-        val combined = !state.activity.members.isNullOrEmpty()
-        var editing by rememberSaveable(combined) { mutableStateOf(false) }
-        Members(
-            state.activity,
-            onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) },
-            onEdit = if (state.manage != null) ({ editing = true }) else null,
-        )
-        if (editing && combined) {
-            EditCombinationSheet(state.activity, state.dataSources, state.eventSink, onDismiss = { editing = false })
-        }
+        Members(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) }, onEdit = editMembers)
         state.combineSuggestion?.takeIf { !it.asPrompt }?.let { CombineSuggestionBanner(it, state.eventSink) }
         state.manage?.error?.let { ErrorText(it) }
         state.routeError?.let { ErrorText(it) }

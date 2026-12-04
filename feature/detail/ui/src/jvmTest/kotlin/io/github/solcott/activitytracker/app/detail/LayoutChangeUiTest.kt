@@ -1,0 +1,68 @@
+package io.github.solcott.activitytracker.app.detail
+
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** What the activity page keeps when the window crosses 840dp (feed/activity-page-layout). */
+@OptIn(ExperimentalTestApi::class)
+class LayoutChangeUiTest {
+    @Test
+    fun theCombinationSheetStaysOpenAcrossTheBreakpoint() = runComposeUiTest {
+        var width by mutableStateOf(WindowWidth.Expanded)
+        val combined = ActivityDetailSamples.variants.getValue("combined")
+        setContent { AppPreview(width = width) { ActivityDetailUi(combined) } }
+        onNodeWithContentDescription("Edit how this activity is combined").performClick()
+        onNodeWithText("Edit combination").assertExists()
+        width = WindowWidth.Medium
+        waitForIdle()
+        onNodeWithText("Edit combination").assertExists()
+        width = WindowWidth.Expanded
+        waitForIdle()
+        onNodeWithText("Edit combination").assertExists()
+    }
+
+    @Test
+    fun theColumnsTopItemOpensTheListItBelongsIn() {
+        val page = ActivityDetailSamples.variants.getValue("ownRide").content.data as ActivityDetailPage
+        val columnKeys = listOf(PageJump.OVERVIEW, "header", "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
+        val carry = PageScrollCarry()
+        carry.column(LazyListState(2, 40), columnKeys)
+        val paneKeys = paneKeys(page.copy(segments = ActivityDetailSamples.nestedSegments), offersData = false)
+        val cardsKeys = listOf(CARDS_KEY, PageJump.SEGMENTS)
+        assertEquals(paneKeys.indexOf("social"), carry.intoPane(paneKeys, cardsKeys).firstVisibleItemIndex, "social is the pane's")
+        assertEquals(40, carry.intoPane(paneKeys, cardsKeys).firstVisibleItemScrollOffset)
+        assertEquals(0, carry.intoCards(cardsKeys).firstVisibleItemIndex, "the cards stay at their top")
+
+        carry.column(LazyListState(5, 10), columnKeys)
+        assertEquals(1, carry.intoCards(cardsKeys).firstVisibleItemIndex, "the segments are the cards pane's")
+        assertEquals(0, carry.intoPane(paneKeys, cardsKeys).firstVisibleItemIndex)
+    }
+
+    @Test
+    fun theCardsPositionWinsGoingBackToTheColumn() {
+        val columnKeys = listOf(PageJump.OVERVIEW, "header", "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
+        val paneKeys = listOf(REFRESH_KEY, MEDIA_KEY, "header", "hero", "social", "trainingLoad")
+        val cardsKeys = listOf(CARDS_KEY, PageJump.SEGMENTS)
+        val carry = PageScrollCarry()
+        carry.paned(LazyListState(3, 0), paneKeys, LazyListState(1, 25), cardsKeys)
+        val column = carry.intoColumn(columnKeys)
+        assertEquals(5, column.firstVisibleItemIndex)
+        assertEquals(25, column.firstVisibleItemScrollOffset)
+
+        // The cards at their top: the pane's hero, which the medium column lacks, gives way to social.
+        carry.paned(LazyListState(3, 12), paneKeys, LazyListState(), cardsKeys)
+        assertEquals(2, carry.intoColumn(columnKeys).firstVisibleItemIndex)
+        assertEquals(0, carry.intoColumn(columnKeys).firstVisibleItemScrollOffset)
+    }
+}
