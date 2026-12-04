@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.appview.loadtest
 
-import com.zaxxer.hikari.HikariConfig
-import com.zaxxer.hikari.HikariDataSource
+import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 
 /**
  * The read-path load harness (docs/perf/appview-read-path.md): seeds the throwaway PostgreSQL at `LOADTEST_JDBC_URL` (dropping its schema
@@ -11,18 +10,8 @@ import com.zaxxer.hikari.HikariDataSource
 fun main() {
     val config = LoadTestConfig.fromEnv()
     require(":5433/" !in config.jdbcUrl) { "Port 5433 is the local stack's database; point LOADTEST_JDBC_URL at a throwaway one" }
-    HikariDataSource(
-            HikariConfig().apply {
-                jdbcUrl = config.jdbcUrl
-                username = config.user
-                password = config.password
-                maximumPoolSize = POOL_SIZE
-            },
-        )
-        .use { dataSource ->
-            if (!config.skipSeed) Seeder(config, dataSource).seed()
-            Harness(config, dataSource).run()
-        }
+    DatabaseFactory.dataSource(config.jdbcUrl, config.user, config.password).use { dataSource ->
+        if (!config.skipSeed) Seeder(config, dataSource).seed()
+        Harness(config, dataSource).run()
+    }
 }
-
-private const val POOL_SIZE = 10

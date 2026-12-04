@@ -12,21 +12,29 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 
 object DatabaseFactory {
+    private const val POOL_SIZE = 10
+
     /** Connects and migrates; with [meterRegistry], the pool reports its metrics there (dev/worker-telemetry). */
     fun connect(url: String, user: String, password: String, meterRegistry: Any? = null): Database {
-        val dataSource =
-            HikariDataSource(
-                HikariConfig().apply {
-                    jdbcUrl = url
-                    username = user
-                    this.password = password
-                    maximumPoolSize = 10
-                    meterRegistry?.let { metricRegistry = it }
-                },
-            )
+        val dataSource = dataSource(url, user, password, meterRegistry)
         migrate(dataSource)
         return Database.connect(dataSource)
     }
+
+    /** The AppView's connection pool, which the load harness opens too so it measures the same session settings. */
+    fun dataSource(url: String, user: String, password: String, meterRegistry: Any? = null): HikariDataSource =
+        HikariDataSource(
+            HikariConfig().apply {
+                jdbcUrl = url
+                username = user
+                this.password = password
+                maximumPoolSize = POOL_SIZE
+                // The privacy predicates inflate plan costs past PostgreSQL's JIT thresholds, and compiling a read cost 2 to 8 s for a
+                // statement that runs in under 0.5 s (docs/perf/appview-read-path.md, problem 1). Off changes no results.
+                if (url.startsWith("jdbc:postgresql:")) connectionInitSql = "SET jit = off"
+                meterRegistry?.let { metricRegistry = it }
+            },
+        )
 
     /**
      * Runs the portable migrations, plus `db/vendor/<database>` (e.g. `postgresql`) for SQL only that database can run, and the Kotlin ones
