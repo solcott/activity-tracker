@@ -1238,6 +1238,7 @@ class ClubPresenterTest {
             awaitUntil { it.statsContent?.period == ClubStatsPeriod.THIS_MONTH && it.board.items.isNotEmpty() }
             // The old board stays on screen until the new one answers, so the new period's request may not have gone out yet.
             awaitSettled { queries.any { GetClubLeaderboard.method.nsid in it && "period=thisMonth" in it } }
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
