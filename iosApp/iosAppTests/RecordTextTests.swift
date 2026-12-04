@@ -40,4 +40,18 @@ struct RecordTextTests {
         #expect(read(texts.openSettings) == "Open Settings")
         #expect(read(texts.discardConfirm).hasPrefix("Discard this recording?"))
     }
+
+    @Test func liveSegmentsAreWorded() throws {
+        let texts = RecordTexts.shared
+        let on = try #require(Samples.record["onSegment"])
+        let card = try #require(on.segments.current)
+        #expect(read(texts.segmentProgress(card: card, units: .Metric)) == "1.2 of 2.0 km")
+        #expect(texts.segmentFigures(card: card, units: .Metric).map { read($0.value) } == ["4:02", "\u{2212}0:12"])
+        let done = try #require(Samples.record["segmentDone"])
+        let row = try #require(done.segments.justDone)
+        #expect(read(texts.segmentDone) == "Segment done")
+        #expect(read(texts.segmentTime(row: row)) == "6:31")
+        let rows = done.segments.done.elements(as: DoneSegmentRow.self)
+        #expect(rows.map { read(texts.doneLine(row: $0)) } == ["Done \u{00B7} 18 s faster than your best", "Done"])
+    }
 }

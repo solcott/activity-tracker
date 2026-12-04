@@ -237,12 +237,23 @@ private struct RecordSheet: View {
                         case .Ready: ready
                         case .Finishing: finishing
                         default:
-                            timer
-                            // Pulled up, the tiles carry these figures.
+                            let segments = state.segments
+                            // Pulled up, the tiles carry these figures, and the Segments group the live card and those done.
                             if height == .up {
+                                timer()
                                 RecordTiles(state: state)
+                                RecordSegmentsGroup(segments: segments)
                                 RecordLaps(state: state)
+                            } else if let done = segments.justDone {
+                                // For a few seconds the segment's time leads, over the smaller time.
+                                RecordSegmentDoneCard(row: done)
+                                timer(small: true)
+                            } else if let card = segments.current {
+                                // The segment card takes the figures' place, and the time makes room for it.
+                                timer(label: texts.timeWithDistance(state: state, units: stats.units), small: true)
+                                RecordSegmentCard(card: card)
                             } else {
+                                timer()
                                 RecordFigures(figures: texts.stats(state: state, units: stats.units))
                             }
                         }
@@ -292,15 +303,16 @@ private struct RecordSheet: View {
         }
     }
 
-    private var timer: some View {
+    /// The time over its label, 60 points, or 44 while a segment card shares the sheet.
+    private func timer(label: (any AppText)? = nil, small: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(RecordTexts.shared.elapsed(state: state))
-                .font(.system(size: 60, weight: .semibold, design: .rounded))
+                .font(.system(size: small ? 44 : 60, weight: .semibold, design: .rounded))
                 .foregroundStyle(state.phase == .Paused ? .secondary : .primary)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            Text(RecordTexts.shared.timeLabel).font(.subheadline).foregroundStyle(.secondary)
+            Text(label ?? RecordTexts.shared.timeLabel).font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -504,7 +516,90 @@ private struct RecordLaps: View {
     }
 }
 
-/// The live map: MapKit following the athlete with the route from its start and pins where photos were taken, or the route sketched in
+/// The segment the athlete is on (record/live-segments): its name and how far along, a progress bar, the time on it and the gap to
+/// their best, or the distance to go without one.
+private struct RecordSegmentCard: View {
+    let card: LiveSegmentCard
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let texts = RecordTexts.shared
+        AppCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(card.name).font(.headline).lineLimit(2)
+                    Spacer(minLength: 12)
+                    Text(texts.segmentProgress(card: card, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                ProgressView(value: Double(card.fraction))
+                RecordFigures(figures: texts.segmentFigures(card: card, units: stats.units))
+            }
+        }
+    }
+}
+
+/// A segment just finished: what it is, then its time leading with the name beside it, and how it compared with the athlete's best.
+private struct RecordSegmentDoneCard: View {
+    let row: DoneSegmentRow
+
+    var body: some View {
+        let texts = RecordTexts.shared
+        AppCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(texts.segmentDone).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(texts.segmentTime(row: row)).font(.system(size: 36, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(row.name).font(.headline).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
+                if let versus = texts.versusBest(row: row) { Text(versus).font(.subheadline).foregroundStyle(.secondary) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Pulled up: the Segments heading over the live card, then a card of this ride's done segments, newest first; nothing without either.
+private struct RecordSegmentsGroup: View {
+    let segments: LiveSegmentsField
+
+    var body: some View {
+        let texts = RecordTexts.shared
+        let done = segments.done.elements(as: DoneSegmentRow.self)
+        if segments.current != nil || !done.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(texts.segmentsTitle).font(.headline).accessibilityAddTraits(.isHeader)
+                VStack(spacing: 12) {
+                    if let card = segments.current { RecordSegmentCard(card: card) }
+                    if !done.isEmpty {
+                        AppCard(padding: 0) {
+                            VStack(spacing: 0) {
+                                ForEach(Array(done.enumerated()), id: \.element.key) { index, row in
+                                    if index > 0 { Divider().padding(.leading, 16) }
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(row.name).lineLimit(2)
+                                            Text(texts.doneLine(row: row)).font(.subheadline).foregroundStyle(.secondary)
+                                        }
+                                        Spacer(minLength: 12)
+                                        Text(texts.segmentTime(row: row)).fontWeight(.semibold).monospacedDigit()
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 10)
+                                    .accessibilityElement(children: .combine)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The live map: MapKit following the athlete with the route from its start, the segment they're on in the highlight colour, and pins
+/// where photos were taken, or the route sketched in
 /// previews and snapshots (`\.liveMaps`). A drag stops the following until Recenter.
 private struct RecordLiveMap: View {
     let state: RecordState
@@ -520,6 +615,11 @@ private struct RecordLiveMap: View {
                 UserAnnotation()
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                }
+                // The segment the athlete is on (record/live-segments), wider in the highlight colour.
+                if let highlight = state.route?.highlight {
+                    MapPolyline(coordinates: highlight.coordinates).stroke(
+                        RouteMarkerStyle.highlightColor, style: RouteMarkerStyle.highlight)
                 }
                 if let start = state.route?.start {
                     Annotation("", coordinate: start.coordinate, anchor: .center) {

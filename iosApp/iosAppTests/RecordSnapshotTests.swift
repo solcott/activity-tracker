@@ -4,16 +4,16 @@ import Testing
 @testable import ActivityTracker
 
 /// Record in each of its sample states (record/record-screen-layout, record/gps-recording, dev/ios-snapshot-tests): each phase and GPS
-/// state with the sheet at its middle height, the sheet pulled down and up, location refused, a run in miles, the Save step's whole form,
+/// state with the sheet at its middle height (on a segment and one just done too), the sheet pulled down and up (with the Segments group), location refused, a run in miles, the Save step's whole form,
 /// and the middle height at an accessibility text size. The sheet is drawn in place, since a snapshot can't show a presented one.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct RecordSnapshotTests {
     nonisolated private static let samples = [
         "loaded", "searching", "recording", "weak", "lost", "laps", "photoTaken", "paused", "recovered", "saveFailed", "finishing",
-        "saveStep",
+        "saveStep", "onSegment", "segments", "segmentDone",
     ]
-    nonisolated private static let variants = ["noPermission", "saving", "finishFailed", "run", "photosFull"]
+    nonisolated private static let variants = ["noPermission", "saving", "finishFailed", "run", "photosFull", "onSegmentFirstTime"]
 
     private static let tall = CGSize(width: 393, height: 1_500)
 
@@ -31,6 +31,12 @@ struct RecordSnapshotTests {
     func sheetHeights(height: RecordSheetHeight) throws {
         let state = try #require(Samples.record[height == .up ? "laps" : "recording"])
         assertAppSnapshot(of: screen(state, sheet: height), named: "\(height)")
+    }
+
+    /// Pulled up on a segment: the Segments group with the live card and those done (record/live-segments).
+    @Test func segmentsPulledUp() throws {
+        let state = try #require(Samples.record["segments"])
+        assertAppSnapshot(of: screen(state, sheet: .up), size: Self.tall, named: "segmentsUp")
     }
 
     @Test func locationRefused() throws {
