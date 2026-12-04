@@ -243,8 +243,8 @@ SELECT did, (ARRAY['0-19', '20-24', '25-34', '35-44', '45-54', '55-64', '65-69']
 FROM segment_prefs WHERE random() < 0.3;
 
 -- step: clubs
--- Five clubs: one of 2,500 members, four of 300; the fifth lists its members to members only.
-INSERT INTO clubs (did, handle, display_name, search_name, description, join_policy, meta_public, members_public, unlisted, kind, access,
+-- Five clubs: one of 2,500 members, four of 300; the first four show their members, the fifth only to members.
+INSERT INTO clubs (did, handle, display_name, search_name, description, join_policy, meta_public, members_shown, unlisted, kind, access,
                    created_at, updated_at)
 SELECT 'did:plc:ltclub' || chr(96 + c), 'club' || c || '.clubs.test', 'Club ' || c, 'club ' || c, 'A load-test club', 'open', true, c < 5, false,
        'club', 'full', {{NOW}}, {{NOW}}
@@ -255,6 +255,9 @@ SELECT 'did:plc:ltclub' || chr(96 + c), pg_temp.did(m), CASE WHEN rn = 1 THEN '[
 FROM (SELECT c, m, row_number() OVER (PARTITION BY c ORDER BY m) AS rn
       FROM (SELECT DISTINCT c, 1 + floor(random() * {{ATHLETES}})::int AS m
             FROM generate_series(1, 5) c, LATERAL generate_series(1, CASE WHEN c = 1 THEN 2800 ELSE 320 END) k) d) x;
+-- Half the members of the clubs that show members chose to be listed there.
+INSERT INTO club_prefs_listed (did, club_did)
+SELECT member_did, club_did FROM club_members WHERE club_did < 'did:plc:ltclube' AND random() < 0.5;
 
 -- step: club stat totals
 -- What index/ClubStatTotals.kt keeps: day and month totals per athlete and club sport from Public, Followers and Mutuals activities.

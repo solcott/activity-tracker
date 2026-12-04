@@ -320,7 +320,6 @@ private fun JdbcTransaction.refreshSearchName(club: Did) {
 private fun JdbcTransaction.setPolicy(space: SpaceUri, public: Boolean, now: Long) {
     when (space.type) {
         Nsid.ATGRP_META -> Clubs.update({ Clubs.did eq space.authority.value }) { it[metaPublic] = public }
-        Nsid.ATGRP_MEMBERS -> Clubs.update({ Clubs.did eq space.authority.value }) { it[membersPublic] = public }
     }
     Clubs.update({ Clubs.did eq space.authority.value }) { it[updatedAt] = now }
 }
@@ -341,6 +340,7 @@ private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord,
         it[coverMime] = cover?.mimeType
         it[kind] = profile.kind?.take(POLICY_CHARS)
         it[unlisted] = profile.unlisted == true
+        it[membersShown] = profile.membersShown == true
         it[updatedAt] = now
     }
     ClubSports.deleteWhere { clubDid eq club.value }
@@ -364,6 +364,7 @@ private fun JdbcTransaction.clearProfile(club: Did, now: Long) {
         it[coverMime] = null
         it[kind] = null
         it[unlisted] = false
+        it[membersShown] = false
         it[updatedAt] = now
     }
     ClubSports.deleteWhere { clubDid eq club.value }

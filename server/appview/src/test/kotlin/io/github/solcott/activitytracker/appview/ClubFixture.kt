@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.LabelSources
+import io.github.solcott.activitytracker.appview.db.ClubPrefsListed
 import io.github.solcott.activitytracker.appview.index.ensureClub
 import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
@@ -22,20 +23,28 @@ import io.ktor.http.HttpHeaders
 import kotlin.test.AfterTest
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Clubs seeded as their spaces would be, their members' activities and choices, and queries as a viewer: shared by the club tests. */
 open class ClubFixture : SpaceSyncFixture() {
     protected val now = clock.now.toEpochMilliseconds()
 
-    /** Seeds a club as its spaces would: about, config, policies, profile, and memberships with confirmations for [confirmed]. */
+    /**
+     * Seeds a club as its spaces would: about, config, policies, profile, and memberships with confirmations for [confirmed].
+     * [membersShown] is the profile's owner switch; [listed] are the members who chose to be listed to non-members (their `actor.clubPrefs`
+     * `listedClubs`), every confirmed member by default when the club shows its members.
+     */
     @Suppress("LongParameterList")
     protected fun club(
         did: String,
         name: String,
         joinPolicy: String = JoinPolicy.APPROVAL,
         metaPublic: Boolean = true,
-        membersPublic: Boolean = false,
+        membersShown: Boolean = false,
         unlisted: Boolean = false,
         sports: List<String> = listOf("ride"),
         home: Pair<Int, Int>? = null,
@@ -43,6 +52,7 @@ open class ClubFixture : SpaceSyncFixture() {
         confirmed: Set<String> = memberships.keys,
         withProfile: Boolean = true,
         membersSynced: Boolean = true,
+        listed: Set<String> = if (membersShown) confirmed else emptySet(),
     ) =
         transaction(db) {
             val club = Did(did)
@@ -53,7 +63,7 @@ open class ClubFixture : SpaceSyncFixture() {
             upsertClubRecord(meta, Nsid.ATGRP_ABOUT, "self", json("""{"${'$'}type":"org.atgrp.about","displayName":"$name"}"""), now)
             upsertClubRecord(meta, Nsid.ATGRP_CONFIG, "self", json("""{"${'$'}type":"org.atgrp.config","joinPolicy":"$joinPolicy"}"""), now)
             upsertClubRecord(meta, POLICY, "self", policy(metaPublic), now)
-            upsertClubRecord(members, POLICY, "self", policy(membersPublic), now)
+            upsertClubRecord(members, POLICY, "self", policy(false), now)
             val homeJson = home?.let { (lat, lng) -> ""","homeLocation":{"lat":$lat,"lng":$lng,"name":"Somewhere"}""" }.orEmpty()
             if (withProfile) {
                 upsertClubRecord(
@@ -62,7 +72,7 @@ open class ClubFixture : SpaceSyncFixture() {
                     "self",
                     json(
                         """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":[${sports.joinToString { "\"$it\"" }}],""" +
-                            """"createdAt":"2026-10-14T07:00:00Z","unlisted":$unlisted$homeJson}""",
+                            """"createdAt":"2026-10-14T07:00:00Z","unlisted":$unlisted,"membersShown":$membersShown$homeJson}""",
                     ),
                     now,
                 )
@@ -88,6 +98,22 @@ open class ClubFixture : SpaceSyncFixture() {
             }
             confirmed.forEach { setConfirmation(club, Did(it), "3m1", present = true, now = now) }
             updateClubAccess(club, members, synced = membersSynced, now = now)
+            listed.forEach { listMember(it, club = did) }
+        }
+
+    /** [member] chooses to be listed to non-members of [club], as their `actor.clubPrefs` `listedClubs` would. */
+    protected fun listMember(member: String, club: String) =
+        transaction(db) {
+            ClubPrefsListed.insertIgnore {
+                it[ClubPrefsListed.did] = member
+                it[clubDid] = club
+            }
+        }
+
+    /** [member] stops being listed to non-members of [club]. */
+    protected fun unlistMember(member: String, club: String) =
+        transaction(db) {
+            ClubPrefsListed.deleteWhere { (did eq member) and (clubDid eq club) }
         }
 
     protected fun json(text: String) = AtJson.parseToJsonElement(text).jsonObject
@@ -162,17 +188,20 @@ open class ClubFixture : SpaceSyncFixture() {
             """{"${'$'}type":"${Nsid.GRAPH_MUTE}","subject":"$subject","createdAt":"2026-10-01T09:00:00Z"}""",
         )
 
+    @Suppress("LongParameterList") // Each field of the record, defaulted, so a test names only those it sets.
     protected fun clubPrefs(
         author: String,
         hidden: List<String> = emptyList(),
         tier: String = AthleteSpace.SELF,
         statsHidden: Boolean? = null,
         statsHiddenClubs: List<String>? = null,
+        listedClubs: List<String>? = null,
     ) {
         val stats =
             listOfNotNull(
                     statsHidden?.let { """"statsHidden":$it""" },
                     statsHiddenClubs?.let { clubs -> """"statsHiddenClubs":[${clubs.joinToString { "\"$it\"" }}]""" },
+                    listedClubs?.let { clubs -> """"listedClubs":[${clubs.joinToString { "\"$it\"" }}]""" },
                 )
                 .joinToString("") { ",$it" }
         selfWrite(
@@ -182,6 +211,11 @@ open class ClubFixture : SpaceSyncFixture() {
             """{"${'$'}type":"${Nsid.ACTOR_CLUB_PREFS}","hiddenClubs":[${hidden.joinToString { "\"$it\"" }}]$stats,""" +
                 """"updatedAt":"2026-10-01T09:00:00Z"}""",
         )
+    }
+
+    /** [author] deletes their club choices record from [tier]. */
+    protected fun deleteClubPrefs(author: String, tier: String = AthleteSpace.SELF) = runBlocking {
+        indexer.spaceDelete(space(author, tier), Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY)
     }
 
     protected fun label(uri: String, value: String) = runBlocking {

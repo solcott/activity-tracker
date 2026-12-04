@@ -20,8 +20,8 @@ object Clubs : Table("clubs") {
     val joinPolicy = varchar("join_policy", 32).nullable()
     /** Whether the meta space is `publicRead` (Public or Unlisted). */
     val metaPublic = bool("meta_public").default(false)
-    /** Whether the members space is `publicRead` (members shown to anyone). */
-    val membersPublic = bool("members_public").default(false)
+    /** `club.profile` membersShown: non-members who see the club see the members listed there ([ClubPrefsListed]). */
+    val membersShown = bool("members_shown").default(false)
     /** `club.profile` unlisted: left out of search though its meta is public. */
     val unlisted = bool("unlisted").default(false)
     val homeLat = integer("home_lat").nullable()
@@ -107,6 +107,13 @@ object ClubPrefs : Table("club_prefs") {
 
 /** A club whose feed shows none of [did]'s activities (`actor.clubPrefs#hiddenClubs`). */
 object ClubPrefsHidden : Table("club_prefs_hidden") {
+    val did = varchar("did", 255)
+    val clubDid = varchar("club_did", 255)
+    override val primaryKey = PrimaryKey(did, clubDid)
+}
+
+/** A club whose non-members may see [did] in its member list (`actor.clubPrefs#listedClubs`, clubs/club-membership). */
+object ClubPrefsListed : Table("club_prefs_listed") {
     val did = varchar("did", 255)
     val clubDid = varchar("club_did", 255)
     override val primaryKey = PrimaryKey(did, clubDid)

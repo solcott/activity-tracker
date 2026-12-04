@@ -81,7 +81,7 @@ class ClubViewsTest : ClubFixture() {
     @Test
     fun aMemberWithNoProfileHereIsListedByDid() = testApplication {
         application { appView(config, db, verifier) }
-        club(CLUB, "Lone Peak Riders", membersPublic = true, memberships = mapOf(alice to listOf("owner", "member")))
+        club(CLUB, "Lone Peak Riders", membersShown = true, memberships = mapOf(alice to listOf("owner", "member")))
         val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", bob).bodyAsText(), GetMembers.Output.serializer())
         assertEquals(listOf(alice to "handle.invalid"), members.members.map { it.actor.did.value to it.actor.handle.value })
     }
@@ -93,7 +93,7 @@ class ClubViewsTest : ClubFixture() {
         club(
             CLUB,
             "Lone Peak Riders",
-            membersPublic = true,
+            membersShown = true,
             memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member")),
         )
         commit(
@@ -106,7 +106,7 @@ class ClubViewsTest : ClubFixture() {
         val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", alice).bodyAsText(), GetMembers.Output.serializer())
         assertEquals(listOf(alice), members.members.map { it.actor.did.value })
         assertEquals(2, client.page(CLUB, alice).basic.memberCount)
-        // Anyone may list a club that shows its members to anyone.
+        // A signed-in non-member may list a club that shows its members (carol sees its listed members).
         assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", carol).status)
     }
 
@@ -118,7 +118,7 @@ class ClubViewsTest : ClubFixture() {
             "Secret Squad",
             joinPolicy = JoinPolicy.OPEN,
             metaPublic = false,
-            membersPublic = true,
+            membersShown = true,
             memberships = mapOf(alice to listOf("owner", "member")),
         )
 
@@ -235,7 +235,7 @@ class ClubViewsTest : ClubFixture() {
         club(
             CLUB,
             "Lone Peak Riders",
-            membersPublic = true,
+            membersShown = true,
             memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member")),
         )
         val queries =
@@ -310,7 +310,7 @@ class ClubViewsTest : ClubFixture() {
         club(
             CLUB,
             "Lone Peak Riders",
-            membersPublic = true,
+            membersShown = true,
             memberships = mapOf(alice to listOf("owner", "member"), carol to listOf("member", "app"), bob to listOf("member")),
         )
 
@@ -337,14 +337,128 @@ class ClubViewsTest : ClubFixture() {
 
     private fun GetClubFeed.Output.rkeys() = activities.map { it.uri.rkey }
 
-    private fun ridersClub(membersPublic: Boolean = false, membersSynced: Boolean = true) =
+    private fun ridersClub(membersShown: Boolean = false, membersSynced: Boolean = true) =
         club(
             CLUB,
             "Lone Peak Riders",
-            membersPublic = membersPublic,
+            membersShown = membersShown,
             membersSynced = membersSynced,
             memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member")),
         )
+
+    private suspend fun HttpClient.memberDids(club: String, viewer: String) =
+        decode(query(Nsid.CLUB_GET_MEMBERS, "club=$club", viewer).bodyAsText(), GetMembers.Output.serializer()).members.map {
+            it.actor.did.value
+        }
+
+    @Test
+    fun nonMembersSeeOnlyTheMembersWhoChoseToBeListed() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, DAVE, carol).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersShown = true,
+            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), DAVE to listOf("member")),
+            listed = setOf(alice, DAVE),
+        )
+
+        assertEquals(listOf(alice, DAVE), client.memberDids(CLUB, carol), "bob isn't listed")
+        assertEquals(listOf(alice, bob, DAVE), client.memberDids(CLUB, bob), "members see everyone")
+        val page = client.page(CLUB, carol)
+        assertEquals(3, page.basic.memberCount, "the count is everyone's")
+        assertEquals(ClubMemberListVisibility.ANYONE, page.memberListVisibility)
+        assertEquals(true, page.basic.membersShown, "club rows say so too, for Settings → Clubs")
+        assertTrue(page.rules.isEmpty(), "rules stay members-only")
+        club(OTHER, "Draper Dirt")
+        assertEquals(ClubMemberListVisibility.MEMBERS, client.page(OTHER, carol).memberListVisibility)
+        assertNull(client.page(OTHER, carol).basic.membersShown)
+
+        commit(
+            DAVE,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kb1",
+            """{"${'$'}type":"app.bsky.graph.block","subject":"$carol","createdAt":"2026-10-14T07:00:00Z"}""",
+        )
+        assertEquals(listOf(alice), client.memberDids(CLUB, carol), "a block still hides a listed member")
+
+        transaction(db) { ClubMembers.deleteWhere { (clubDid eq CLUB) and (memberDid eq alice) } }
+        assertTrue(client.memberDids(CLUB, carol).isEmpty(), "leaving ends the listing")
+    }
+
+    @Test
+    fun anUnlistedMembersPublicActivityStaysOutOfANonMembersFeed() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, DAVE, carol).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersShown = true,
+            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), DAVE to listOf("member")),
+            listed = setOf(alice, DAVE),
+        )
+        post(alice, "3ka1", day = 1)
+        post(alice, "3ka2", day = 2, tier = AthleteSpace.FOLLOWERS)
+        post(bob, "3kb1", day = 3)
+
+        assertEquals(listOf("3ka1"), client.feed(CLUB, carol).rkeys(), "listed members' activities carol may already see")
+        assertEquals(listOf("3kb1", "3ka1"), client.feed(CLUB, bob).rkeys())
+        follow(carol, alice)
+        assertEquals(listOf("3ka2", "3ka1"), client.feed(CLUB, carol).rkeys())
+    }
+
+    @Test
+    fun aPrivateClubListsNoOneWhateverItsProfileSays() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob).forEach(::profile)
+        club(CLUB, "Secret Squad", metaPublic = false, membersShown = true, memberships = mapOf(alice to listOf("owner", "member")))
+
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", bob).status)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", bob).status)
+        assertEquals(ClubMemberListVisibility.MEMBERS, client.page(CLUB, bob).memberListVisibility)
+    }
+
+    @Test
+    fun turningTheSwitchOffHidesEveryoneAndOnRestoresTheirChoices() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        val memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"))
+        club(CLUB, "Lone Peak Riders", membersShown = true, memberships = memberships, listed = setOf(alice))
+        assertEquals(listOf(alice), client.memberDids(CLUB, carol))
+
+        club(CLUB, "Lone Peak Riders", membersShown = false, memberships = memberships)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", carol).status)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", carol).status)
+
+        club(CLUB, "Lone Peak Riders", membersShown = true, memberships = memberships, listed = emptySet())
+        assertEquals(listOf(alice), client.memberDids(CLUB, carol), "alice's choice was kept")
+    }
+
+    @Test
+    fun listingIsIndexedFromTheAthletesClubChoices() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(alice, bob, carol).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            membersShown = true,
+            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member")),
+            listed = emptySet(),
+        )
+        assertTrue(client.memberDids(CLUB, carol).isEmpty(), "nobody is listed without choosing to be")
+
+        clubPrefs(bob, listedClubs = listOf(CLUB, OTHER))
+        clubPrefs(bob, listedClubs = listOf(CLUB, OTHER))
+        assertEquals(listOf(bob), client.memberDids(CLUB, carol), "set, and a replayed write changes nothing")
+        clubPrefs(alice, listedClubs = listOf(CLUB), tier = AthleteSpace.FOLLOWERS)
+        assertEquals(listOf(bob), client.memberDids(CLUB, carol), "only from self")
+
+        clubPrefs(bob, hidden = listOf(CLUB))
+        assertTrue(client.memberDids(CLUB, carol).isEmpty(), "replaced whole")
+        clubPrefs(bob, listedClubs = listOf(CLUB))
+        deleteClubPrefs(bob)
+        assertTrue(client.memberDids(CLUB, carol).isEmpty(), "deleted with the record")
+    }
 
     @Test
     fun aClubFeedShowsEachMemberOnlyWhatTheyMayAlreadySee() = testApplication {
@@ -412,7 +526,7 @@ class ClubViewsTest : ClubFixture() {
         assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", bob).status)
         assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$CLUB", alice).status)
 
-        club(OTHER, "Draper Dirt", membersPublic = true, memberships = mapOf(alice to listOf("owner", "member")))
+        club(OTHER, "Draper Dirt", membersShown = true, memberships = mapOf(alice to listOf("owner", "member")))
         post(alice, "3ka1", day = 1)
         assertEquals(listOf("3ka1"), client.feed(OTHER, bob).rkeys(), "members listed to anyone")
     }

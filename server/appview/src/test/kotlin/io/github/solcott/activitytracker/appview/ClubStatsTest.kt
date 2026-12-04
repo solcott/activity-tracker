@@ -40,12 +40,12 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 class ClubStatsTest : ClubFixture() {
     private fun ApplicationTestBuilder.startStats() = application { appView(config, db, verifier, clock = clock) }
 
-    private fun ridersClub(membersPublic: Boolean = false) =
+    private fun ridersClub(membersShown: Boolean = false) =
         club(
             CLUB,
             "Lone Peak Riders",
             sports = listOf("run"),
-            membersPublic = membersPublic,
+            membersShown = membersShown,
             memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), carol to listOf("member")),
         )
 
@@ -264,14 +264,12 @@ class ClubStatsTest : ClubFixture() {
         assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_STATS, "club=$CLUB", bob).status)
         assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_LEADERBOARD, "club=$CLUB&sport=run", bob).status)
 
-        club(OTHER, "Draper Dirt", membersPublic = true, memberships = mapOf(alice to listOf("owner", "member")))
-        assertEquals(10_000, client.stats(bob, club = OTHER).total.distance)
-        val board =
-            decode(
-                client.query(Nsid.CLUB_GET_CLUB_LEADERBOARD, "club=$OTHER&sport=run", bob).bodyAsText(),
-                GetClubLeaderboard.Output.serializer(),
-            )
-        assertNull(board.own, "a non-member has no place")
+        // Showing members to non-members opens the list and the feed, never the stats.
+        club(OTHER, "Draper Dirt", membersShown = true, memberships = mapOf(alice to listOf("owner", "member")))
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB_FEED, "club=$OTHER", bob).status)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_STATS, "club=$OTHER", bob).status)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_LEADERBOARD, "club=$OTHER&sport=run", bob).status)
+        assertEquals(10_000, client.stats(alice, club = OTHER).total.distance)
     }
 
     @Test
