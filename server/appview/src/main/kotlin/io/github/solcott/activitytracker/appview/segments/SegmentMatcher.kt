@@ -587,7 +587,7 @@ class SegmentMatcher(
             this[SegmentEfforts.sport] = grouped.group
             this[SegmentEfforts.eBike] = grouped.eBike
             this[SegmentEfforts.startOffsetS] = offset
-            this[SegmentEfforts.elapsedS] = (pass.end - pass.start).roundToLong()
+            this[SegmentEfforts.elapsedS] = pass.elapsedSeconds
             this[SegmentEfforts.visibility] = visibility
             this[SegmentEfforts.startedOn] = startedOn
             this[SegmentEfforts.startedAt] = activityStart + offset * MILLIS_PER_SECOND

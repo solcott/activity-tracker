@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 /** A position in degrees. */
@@ -15,7 +16,11 @@ import kotlin.math.sqrt
 data class TimedPoint(val lat: Double, val lng: Double, val t: Double, val altM: Double? = null)
 
 /** One pass over a segment, as the track times in seconds it crosses the segment's start line and then its end line. */
-data class SegmentPass(val start: Double, val end: Double)
+data class SegmentPass(val start: Double, val end: Double) {
+    /** Its whole seconds from start to end: an effort's elapsed time, as the AppView stores it and Record shows it live. */
+    val elapsedSeconds: Long
+        get() = (end - start).roundToLong()
+}
 
 /**
  * A pass under way ([SegmentGeometry.openPass]): the track time it began, in seconds, and how far along the segment it has got, in meters.

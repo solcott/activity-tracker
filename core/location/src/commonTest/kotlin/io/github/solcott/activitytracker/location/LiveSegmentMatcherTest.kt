@@ -58,7 +58,12 @@ class LiveSegmentMatcherTest {
         val expected =
             listOf(climb, traverse).flatMap { target ->
                 wholeTrackPasses(target, ride).map {
-                    LiveDone(target.id, t0 + (it.start * 1000).toLong().milliseconds, t0 + (it.end * 1000).toLong().milliseconds)
+                    LiveDone(
+                        target.id,
+                        t0 + (it.start * 1000).toLong().milliseconds,
+                        t0 + (it.end * 1000).toLong().milliseconds,
+                        it.elapsedSeconds,
+                    )
                 }
             }
         assertEquals(expected.map { it.id }.toSet(), results.done.map { it.id }.toSet())

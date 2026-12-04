@@ -13,12 +13,11 @@ data class LiveTarget(val id: String, val line: List<GeoPoint>, val startM: Doub
 /** A pass under way on the segment [id]: when it began and how far along it has got, in meters. */
 data class LiveOpen(val id: String, val start: Instant, val alongMeters: Double)
 
-/** A finished pass over the segment [id]: when it crossed the start line and the end line, as the AppView would time it. */
-data class LiveDone(val id: String, val start: Instant, val end: Instant) {
-    /** Whole seconds from start to end, rounded as the AppView rounds an effort's elapsed time. */
-    val seconds: Long
-        get() = ((end - start).inWholeMilliseconds + MILLIS_HALF) / MILLIS_PER_SECOND
-}
+/**
+ * A finished pass over the segment [id]: when it crossed the start line and the end line, as the AppView would time it, and its whole
+ * [seconds], the effort's elapsed time ([SegmentPass.elapsedSeconds]).
+ */
+data class LiveDone(val id: String, val start: Instant, val end: Instant, val seconds: Long)
 
 /** What the live matcher has found so far: passes under way and finished passes, in the order they finished. */
 data class LiveResults(val open: List<LiveOpen> = emptyList(), val done: List<LiveDone> = emptyList())
@@ -139,7 +138,7 @@ class LiveSegmentMatcher(
         val settled = SegmentGeometry.distanceMeters(here, target.ref.last()) > t.endM
         val confirmed = if (settled) passes else passes.dropLast(1)
         for (pass in confirmed) {
-            done += LiveDone(t.id, start + seconds(pass.start), start + seconds(pass.end))
+            done += LiveDone(t.id, start + seconds(pass.start), start + seconds(pass.end), pass.elapsedSeconds)
             target.scanFrom = maxOf(target.scanFrom, from + (sub.indexOfLast { it.t <= pass.end } - 1).coerceAtLeast(0))
         }
         val pending = passes.size > confirmed.size
@@ -157,4 +156,3 @@ class LiveSegmentMatcher(
 }
 
 private const val MILLIS_PER_SECOND = 1_000L
-private const val MILLIS_HALF = 500L
