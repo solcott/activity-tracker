@@ -2,8 +2,9 @@
 
 Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
 with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
-It proposed fixes to be landed separately; problems 1, 3, 4 and 5 have since been fixed, and problem 2 for Mayors (see "After fixes
-1, 4 and 5", "After fix 3" and "After fix 2 for Mayors").
+It proposed fixes to be landed separately; problems 1, 3, 4, 5 and 6 and timeline reposts (problem 7) have since been fixed, and problem
+2 for Mayors (see "After fixes 1, 4 and 5", "After fix 3", "After fix 2 for Mayors" and "After the reposts, board list and activity
+ranks batch").
 
 ## Summary
 
@@ -98,6 +99,50 @@ ms; every other read agrees within noise between the two runs):
 
 The signed-in board's 1-or-11-second flip is gone: its page statement went from 361 ms to 59 ms, and the board list (`boardsOf`, 0.4 s)
 is again its slowest statement. Other queries could opt in the same way, each measured with the heavy follower first.
+
+## After the reposts, board list and activity ranks batch
+
+Three fixes, measured together on one seed:
+
+- **Timeline reposts (problem 7).** `timelineRepostPage` walks the reposts by the viewer and those they follow newest first, in batches
+  of 2, 8, 32... pages (at most 2,000), read with nothing but that author check, and runs the whole rule (privacy, blocks, mutes, the
+  later-repost and post-position checks) on each batch's URIs alone, until the page is full or the reposts run out. Batches are
+  consecutive in feed order and the rule is unchanged, so the page is the one the single statement gave. Before, Postgres ran the whole
+  rule over every followed athlete's reposts (401 for the heavy viewer) and then sorted; one block check alone compared 1.7 million rows.
+  No index was needed: the author check reads `reposts_author_sort_idx` with the follow set hashed once.
+- **Activity ranks (problem 6).** `topRanks` replaces the per-effort `topRank`: one statement for which of the activity's candidate
+  efforts are on their boards, and one for the athlete's best and `RANK()` on every board at once, partitioned by segment and e-bike.
+  The `ahead` count is gone.
+- **Board list.** `boardsOf` is planned for its own parameters (`customPlanned`), like the board itself: its generic plan took 3 times as
+  long as its custom one (198 ms against 66 ms for a logged-out viewer).
+
+Measured on 2026-12-04, main and then the batch, each a warm run on the same seed with the machine quiet (load average under 5; p50 ms,
+statements per request):
+
+| Read | Viewer | Main | Batch |
+|---|---|---:|---:|
+| getTimeline p1 | average | 203 | 128 |
+| getTimeline p1 | heavy | 445 | 157 |
+| getTimeline p11 | heavy | 475 | 191 |
+| getSegmentLeaderboard all-time | logged out | 287 | 144 |
+| getSegmentLeaderboard all-time | average | 413 | 366 |
+| getSegmentLeaderboard following | heavy | 375 | 325 |
+| getSegmentLeaderboard ageGroup | average | 423 | 371 |
+| getSegmentMayors | logged out | 320 | 180 |
+| getSegmentMayors | average | 381 | 329 |
+| getActivitySegments (3 efforts) | stranger | 128 (11) | 56 (8) |
+
+The heavy viewer's repost page went from one 317 ms statement to two: the batch read (8 ms) and the whole rule on its rows (28 ms). The
+timeline's slowest statement is now the activities page, about 35 ms.
+Reads the batch doesn't touch agree within noise between the two runs. Boards run 2 more statements (`SET LOCAL` and its reset).
+
+**What didn't work.** Reading the board list's follows and blocks as sets (`viewerSets`, as Mayors does) gained nothing on a quiet
+machine, and with a custom plan it made the heavy follower's following board take 58 s: Postgres chose a nested loop from the set form's
+estimates, which is problem 2's trap. So the board list keeps the per-row checks. A run taken while the machine was busy (load average
+30 to 70) had first suggested a 2-times gain; reads the change didn't touch were 2 times slower in that run too, so it was discarded.
+
+What's left: the board list and the board still each read every effort on the segment with its privacy checks (about 190 ms for a
+signed-in viewer here); fix B (denormalized bests) is the way to remove that.
 
 ## How to rerun it
 
@@ -422,6 +467,9 @@ migration.
 
 ### 6. `getActivitySegments` ranks each effort with its own full-board counts (N+1 per effort, 0.4 s for 5 efforts)
 
+*Fixed: `topRanks` reads every board's rank in one partitioned statement (see "After the reposts, board list and activity ranks
+batch").*
+
 `topRank` runs `ahead(...)`, a `COUNT(*)` over the whole board, plus an id check for **each** effort on the activity. On top of that
 come `effortViews`' per-pair `MIN` queries (problem 3). An activity with 5 efforts runs 23 to 24 statements, and the time grows with
 both the effort count and each segment's board size. **Fix:** with problem 3's single-pass board this becomes one windowed query per
@@ -430,7 +478,8 @@ H2-portable. *Verification:* `SegmentEffortsTest`, `SegmentLeaderboardsTest`.
 
 ### 7. Smaller things
 
-- **Timeline reposts** (`api/Reposts.kt`) read every repost of every followed author, check each one's privacy, then sort. There's no
+- **Timeline reposts** (*fixed by batching, not an index; see "After the reposts, board list and activity ranks batch"*)
+  (`api/Reposts.kt`) read every repost of every followed author, check each one's privacy, then sort. There's no
   index walk on `reposts.sort_at` across authors. With 2,000 reposts in all it takes 90 ms (average viewer) to 345 ms (heavy), and it
   grows linearly with repost volume. It's the next timeline cost after JIT. A `(sort_at)` index walk, like the activities query's
   `activities_sort_idx` plan, is the likely fix.
