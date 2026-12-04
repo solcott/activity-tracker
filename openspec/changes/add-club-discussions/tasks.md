@@ -63,11 +63,9 @@
 ## 4. Client data
 
 - [x] 4.1 `ClubRepository`:
-  - Create the discussion space in `create`, idempotent on retry, with the role grants and `publicRead` from the members space. Add `turnOnDiscussions(club)`, which creates it and sends `notifyClub`.
-  - Make `saveVisibility` rewrite both policies, reverting the first if the second fails.
-  - Reconcile a differing discussion `publicRead` when Club settings opens.
+  - Create the discussion space in `create`, idempotent on retry, with the role grants and no `publicRead` (members-only, as the members space is). Add `turnOnDiscussions(club)`, which creates it and sends `notifyClub`.
   
-  Verify with `MockEngine` tests: a retry after a failed space create, a scope-missing group session, and the second-policy failure reverting.
+  Verify with `MockEngine` tests: a retry after a failed space create, and a scope-missing group session.
 - [x] 4.2 Add a `ClubDiscussionRepository`:
   - `threadsPage(club, cursor)` and `thread(uri)`
   - `postThread(club, title, text, images, embed)`, writing to the member's copy of the space through the outbox, with an optimistic list entry
@@ -106,12 +104,11 @@
 
 ## 7. Integration
 
-- [ ] 7.1 On the local stack, test end to end:
+- [x] 7.1 On the local stack, test end to end:
   - create a club and check it has a discussion space
   - a second member posts a thread with a photo and comments
   - the admin pins it as an announcement
   - a non-member of a members-only club is refused
-  - switching members to Anyone lets them read
   - an old club turns discussions on
   
   Record what was exercised in the change's design.md.

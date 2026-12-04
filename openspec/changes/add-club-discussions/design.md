@@ -9,6 +9,7 @@
   
   The club space is created in `ClubRepository.createClubSpace` with `policyOf`. The AppView syncs all three through `ClubDiscovery` and `ClubSpaces`, and the collections it indexes are fixed in `ClubSpaceTypes` (`index/ClubIndex.kt`).
 - **Who reads what.** Feed and stats are read by viewers `readsMembers` admits (`api/ClubViews.kt`): confirmed members, or anyone when the club shows its members to Anyone. The club's `access` must be `FULL`.
+  - 2026-12-04, with public-club-members: the members space is members-only (`MembersSpaceFixed`), so `readsMembers` admits confirmed members alone and discussions are read only by them; a non-member shown a club's listed members gets its Feed, never its Discussions. The discussion space is created without `publicRead`; the two-policy save and its reconcile are gone.
 - **Comments and likes.** The `comments` and `likes` tables already carry an `origin` (`repo` or a space URI). Comment visibility lives in `api/CommentQueries.kt`, but it only knows the subjects in `api/Subject.kt` (activity and post) and judges audiences against the subject's author's follows.
 - **Scopes.**
   - `CLUB_SCOPE` (`AtprotoConfig.kt`) covers only `club.profile` in the club space. Creating another space, or writing `club.pin`, needs it widened.
@@ -41,7 +42,7 @@
 
   An `org.atgrp.policy` grant is per role, not per collection: writers may put any of the declaration's collections in their own copy. The user's `space:` scope names only `club.thread`, `feed.comment` and `feed.like`, and only the club account's `club.pin` is indexed, so a member's pin has no effect.
 
-  `publicRead` equals the members space's. `setPublicRead` already rewrites one space's policy. Saving "who can see members" now rewrites both spaces' policies in one save, reverting the first if the second fails.
+  No `publicRead`: like the members space, which the group host keeps members-only (`MembersSpaceFixed`), the discussion space is read only by the club's roles and the AppView, whether or not the club shows its members (public-club-members).
 - **Records.**
   - `club.thread` (title ≤ 120 graphemes, text ≤ 3000 with facets, ≤ 4 images with alt, an optional embed): a strong ref to an activity, segment or dive site. "Trail" from the proposal is a segment.
   - `feed.comment` and `feed.like` naming a thread or a thread's comment, written into the member's copy of the discussion space. The comment carries no `audience`.
@@ -78,7 +79,6 @@
 
 - [Spam from members] → The daily per-author limit at index time. Removal and reports come in `add-club-moderation`.
 - [Space creation needs a re-authorised group session for existing clubs] → The "Turn on" prompt appears only to owners and admins and explains it. Members see a quiet empty state.
-- [Two policies rewritten in one save can diverge] → Revert the first on failure. A reconcile on opening Club settings rewrites the discussion policy if its `publicRead` differs from the members space's.
 - [Last activity per viewer costs a join] → Bounded by the page size. An index on `comments(subject_uri, indexed_at)` covers it.
 - [Beta spec drift] → The space type and `club.*` records are ours. Only the policy shape comes from `org.atgrp`, and it's already mirrored.
 
@@ -95,7 +95,7 @@ Exercised on the local stack (PDS 0.28.0's OAuth provider, group host 0.10.0, Je
 - **Comment.** A comment on the thread is counted (`replyCount` 1) and listed by `feed.getComments`.
 - **Pin.** The founder pins the thread as an announcement, and it leads the list.
 - **Outsider.** A non-member gets `NotAllowed` from `club.getThreads`, and `getThread` refuses them.
-- **Members to Anyone.** Not exercised. Group host 0.10.0 refuses any policy change on the members space with `MembersSpaceFixed` ("member reads and writes in the members space, and nobody else reads it"). The save fails whole, the discussion space stays members-only (the reconcile has nothing to change), and the outsider is still refused. This is the existing members-visibility save from `add-clubs-core`: no club on this host can show members to Anyone, and creating one with Anyone fails the same way.
+- **Members to Anyone.** Gone: group host 0.10.0 refuses any policy change on the members space (`MembersSpaceFixed`), and public-club-members replaced that save with the profile's `membersShown`. Discussions stay members-only either way, so there's nothing to switch.
 - **Old club.** A club made without a discussion space turns discussions on, and a member's thread there is listed.
 
 Findings:

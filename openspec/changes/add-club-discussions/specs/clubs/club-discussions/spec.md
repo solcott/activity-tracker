@@ -7,22 +7,15 @@ Defines club discussions: threads members write into their club's discussion spa
 ## ADDED Requirements
 
 ### Requirement: A club has one discussion space
-A club's discussions SHALL live in one `app.activitytracker.space.clubDiscussion` space, key `self`, created by the club. Its policy SHALL make `member`, `moderator`, `owner` and `admin` readers and writers, give `owner` and `admin` the permission to write pins as the club, and make `app` only a reader. It SHALL be readable by anyone exactly when the club shows its members to Anyone.
+A club's discussions SHALL live in one `app.activitytracker.space.clubDiscussion` space, key `self`, created by the club. Its policy SHALL make `member`, `moderator`, `owner` and `admin` readers and writers, give `owner` and `admin` the permission to write pins as the club, and make `app` only a reader. No one else SHALL read it, as no one else reads the club's `members` space (the group host's `MembersSpaceFixed`), whether or not the club shows its members (clubs/club-membership).
 
-#### Scenario: Members-only club
-- **WHEN** a club that shows its members to Members only turns discussions on
+#### Scenario: Club that shows its members
+- **WHEN** a Public club that shows its members to non-members turns discussions on
 - **THEN** its discussion space is readable by its members and the AppView, and not by anyone else
 
 #### Scenario: Member tries to pin
 - **WHEN** a member without `owner` or `admin` tries to pin a thread
 - **THEN** the app offers no Pin, and a `club.pin` in their own copy of the space is ignored
-
-### Requirement: The discussion space follows who can see members
-When an owner or admin changes who can see the club's members, the app SHALL change the discussion space's public reading to match in the same save, and SHALL report the save as failed, keeping the old choice shown, when either change fails.
-
-#### Scenario: Members opened to anyone
-- **WHEN** an admin changes a club with discussions from Members only to Anyone
-- **THEN** both its members space and its discussion space become publicly readable
 
 ### Requirement: Admins turn discussions on for an existing club
 A club with no discussion space SHALL show its owners and admins a "Turn on discussions" action on the Discussions tab, which creates the space with the policy above and admits the AppView to read it. Members SHALL see "Discussions aren't on for this club yet" instead. A club's discussions SHALL NOT be turned off in this change.
@@ -49,9 +42,9 @@ A thread SHALL be a `club.thread` record in the author's copy of the club's disc
 ### Requirement: Only members write threads
 The app SHALL offer New thread, commenting and liking in a club's discussions only to its confirmed members. A write the host refuses SHALL be reported as failed with what was typed kept.
 
-#### Scenario: Non-member reads a public club
-- **WHEN** a signed-in non-member opens the Discussions of a club that shows its members to Anyone
-- **THEN** they can read its threads and comments, with no New thread, comment field or like buttons
+#### Scenario: Non-member of a club that shows its members
+- **WHEN** a signed-in non-member opens a Public club that shows its members
+- **THEN** the page offers them Feed and About and no Discussions, and the AppView refuses them its threads
 
 ### Requirement: Discussion writes need the space scope
 A client SHALL refuse a thread, comment or like in a discussion space, before writing anything, when the session's `space:` scope doesn't cover the discussion space's collections, report it as needing to sign in again, and keep what was typed.
@@ -68,10 +61,10 @@ The AppView SHALL accept at most 10 threads from one author in one club indexed 
 - **THEN** the AppView ignores it, and it isn't listed for anyone
 
 ### Requirement: Who may read a club's discussions
-Threads, and the comments and likes on them, SHALL be served to viewers who may read the club's feed as clubs/club-feed says, and refused with `NotAllowed` to anyone else, including for a club the AppView can't fully read. A thread SHALL stay readable after its author leaves the club, until they or the club remove it.
+Threads, and the comments and likes on them, SHALL be served only to the club's confirmed members, never to a non-member a club's feed is shown to for its listed members (clubs/club-feed), and refused with `NotAllowed` to anyone else, including for a club the AppView can't fully read. A thread SHALL stay readable after its author leaves the club, until they or the club remove it.
 
-#### Scenario: Non-member of a members-only club
-- **WHEN** a non-member asks `club.getThreads` for a club that shows its members to Members only
+#### Scenario: Non-member
+- **WHEN** a non-member asks `club.getThreads` for a club, whether or not it shows its members
 - **THEN** the AppView refuses it with `NotAllowed`
 
 #### Scenario: Author left
