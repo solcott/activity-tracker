@@ -559,6 +559,9 @@ typealias DiveSiteScreen = DiveSitePackage.DiveSiteScreen
 typealias DiveSiteState = DiveSitePackage.DiveSiteState
 typealias DiveSiteEvent = DiveSitePackage.DiveSiteEvent
 typealias DiveSiteTexts = DiveSitePackage.DiveSiteTexts
+typealias DiveSitePageTexts = DiveSitePackage.DiveSitePageTexts
+typealias DiveSiteStrip = DiveSitePackage.DiveSiteStrip
+typealias DiveSiteMonthRow = DiveSitePackage.DiveSiteMonthRow
 typealias DiveSiteBrowseScreen = DiveSitePackage.DiveSiteBrowseScreen
 typealias DiveSiteBrowseState = DiveSitePackage.DiveSiteBrowseState
 typealias DiveSiteBrowseEvent = DiveSitePackage.DiveSiteBrowseEvent
@@ -788,12 +791,14 @@ typealias CreateDiveSiteScreen = DiveSitePackage.CreateDiveSiteScreen
 typealias CreateDiveSiteState = DiveSitePackage.CreateDiveSiteState
 typealias CreateDiveSiteEvent = DiveSitePackage.CreateDiveSiteEvent
 typealias CreateDiveSiteTexts = DiveSitePackage.CreateDiveSiteTexts
+typealias CreateDiveSiteStrip = DiveSitePackage.CreateDiveSiteStrip
 typealias CreateDiveSiteUnavailable = DiveSitePackage.CreateDiveSiteUnavailable
 // Create segment (ios-native-create-segment): its contract, why no segment can be made, a stretch's check, and what the form says.
 typealias CreateSegmentScreen = SegmentPackage.CreateSegmentScreen
 typealias CreateSegmentState = SegmentPackage.CreateSegmentState
 typealias CreateSegmentEvent = SegmentPackage.CreateSegmentEvent
 typealias CreateSegmentTexts = SegmentPackage.CreateSegmentTexts
+typealias CreateSegmentStrip = SegmentPackage.CreateSegmentStrip
 typealias CreateSegmentUnavailable = SegmentPackage.CreateSegmentUnavailable
 typealias SelectionCheck = SegmentPackage.SelectionCheck
 

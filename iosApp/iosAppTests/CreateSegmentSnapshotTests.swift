@@ -12,7 +12,7 @@ struct CreateSegmentSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "invalid"]
     nonisolated private static let variants = [
         "unnamed", "tooLong", "crossesGap", "namesActivity", "duplicate", "limitReached", "publishing", "checkFailed", "noRoute",
-        "noSportGroup", "allHidden",
+        "noSportGroup", "allHidden", "nameOpen", "visibilityOpen",
     ]
 
     private static let size = CGSize(width: 393, height: 1_000)
@@ -22,6 +22,14 @@ struct CreateSegmentSnapshotTests {
         let state = try #require(Samples.createSegment[sample] ?? Samples.createSegmentVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { CreateSegmentView(state: state) }, size: Self.size, named: sample)
+    }
+
+    /// At an iPad's width: the publish bar tops a pane beside the form.
+    @Test func createSegmentIPad() throws {
+        let state = try #require(Samples.createSegment["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack { CreateSegmentView(state: state) }.environment(\.horizontalSizeClass, .regular),
+            size: CGSize(width: 1_180, height: 1_000), named: "loaded-iPad")
     }
 
     @Test func rangeSlider() {

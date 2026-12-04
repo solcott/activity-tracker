@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Creating a dive site from the athlete's own dive (dive-sites/site-creation), a grouped form over the states
-/// `CreateDiveSitePresenter` publishes: the site's outline on the native map (`CreateDiveSiteState.routeMap`, no start or end), its
-/// radius with a slider, the name, what will be public, any sites it duplicates to open, the allowance reached and a failed check or
-/// publish; Publish is in the bar, with progress while it runs. A dive that can't make a site says why instead. What it says is
-/// Kotlin's (`CreateDiveSiteTexts`), shared with the Compose form.
+/// Creating a dive site from the athlete's own dive (dive-sites/site-creation; DESIGN.md "Save bar"), a grouped form over the states
+/// `CreateDiveSitePresenter` publishes: the site's outline on the native map (`CreateDiveSiteState.routeMap`, no start or end) in a card,
+/// any sites it duplicates to open, the allowance reached and a failed check or publish above the strips, then Radius (open at first,
+/// with its slider), Name and Who sees it as disclosure rows opened from `state.openStrip`, and Publish in the bottom `SaveBar` saying
+/// what goes public, with progress while it runs (atop a 400-point pane beside the form once a side pane fits). A dive that can't make a
+/// site says why instead. What it says is Kotlin's (`CreateDiveSiteTexts`), shared with the Compose form.
 struct CreateDiveSiteView: View {
     let state: CreateDiveSiteState
 
@@ -17,16 +18,21 @@ struct CreateDiveSiteView: View {
                     .padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if let map = state.routeMap {
-                CreateDiveSiteForm(state: state, map: map)
-            }
-        }
-        .pageTitle(Text(.createDiveSiteTitle)) {
-            if state.unavailable == nil && state.routeMap != nil {
-                AppBarAction(.createDiveSitePublish, busy: state.publishing, enabled: state.canPublish) {
-                    send(CreateDiveSiteEvent.Publish.shared)
+                FormWithSaveBar {
+                    CreateDiveSiteForm(state: state, map: map)
+                } bar: { inPane in
+                    let texts = CreateDiveSiteTexts.shared
+                    SaveBar(
+                        title: Text(texts.barTitle), line: Text(texts.barLine(state: state)),
+                        saveLabel: texts.publish(publishing: false), enabled: state.canPublish, inPane: inPane,
+                        busy: state.publishing
+                    ) {
+                        send(CreateDiveSiteEvent.Publish.shared)
+                    }
                 }
             }
         }
+        .pageTitle(Text(.createDiveSiteTitle))
     }
 
     private func send(_ event: any CreateDiveSiteEvent) {
@@ -48,12 +54,18 @@ private struct CreateDiveSiteForm: View {
     }
 
     var body: some View {
+        let texts = CreateDiveSiteTexts.shared
         let limits = LexiconAppPackage.DiveSiteRecord.Companion.shared
         let duplicates = state.duplicates.elements(as: DiveSiteView.self)
         Form {
+            Section {
+                RouteMapView(map: map).listRowInsets(EdgeInsets())
+            }
             FormErrorSection(state.actionError)
             if state.limitReached {
-                FormErrorSection(.createDiveSiteLimit)
+                Section {
+                    Text(.createDiveSiteLimit).foregroundStyle(.secondary)
+                }
             }
             if !duplicates.isEmpty {
                 Section {
@@ -67,27 +79,42 @@ private struct CreateDiveSiteForm: View {
                 }
             }
             Section {
-                RouteMapView(map: map).listRowInsets(EdgeInsets())
-            }
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(CreateDiveSiteTexts.shared.radius(meters: state.radius, units: stats.units))
+                DisclosureGroup(isExpanded: binding(.Radius)) {
                     Slider(
                         value: Binding(
                             get: { Double(state.radius) },
                             set: { state.eventSink(CreateDiveSiteEvent.RadiusChanged(meters: Int32($0.rounded()))) }),
                         in: Double(limits.MIN_RADIUS)...Double(limits.MAX_RADIUS)
                     ) {
-                        Text(CreateDiveSiteTexts.shared.radius(meters: state.radius, units: stats.units))
+                        Text(texts.radius(meters: state.radius, units: stats.units))
+                    }
+                    .disabled(state.publishing)
+                    Text(texts.radiusHelp).font(.footnote).foregroundStyle(.secondary)
+                } label: {
+                    StripLabel(Text(texts.radiusTitle), summary: nil) {
+                        Text(texts.radiusValue(meters: state.radius, units: stats.units)).monospacedDigit()
                     }
                 }
-                .disabled(state.publishing)
-                AppTextField(label: .createDiveSiteName, model: name, state: state.name, layout: .row)
-                    .disabled(state.publishing)
-            } footer: {
-                Text(CreateDiveSiteTexts.shared.publicNote(namesDive: state.namesDive))
+                DisclosureGroup(isExpanded: binding(.Name)) {
+                    AppTextField(label: .createDiveSiteName, model: name, state: state.name, layout: .row)
+                        .disabled(state.publishing)
+                } label: {
+                    StripLabel(Text(texts.nameTitle), summary: Text(texts.nameSummary(name: name.text)))
+                }
+                DisclosureGroup(isExpanded: binding(.Visibility)) {
+                    Text(texts.publicNote(namesDive: state.namesDive)).font(.subheadline).foregroundStyle(.secondary)
+                } label: {
+                    StripLabel(Text(texts.visibilityTitle), summary: Text(texts.visibilitySummary))
+                }
             }
+            .stripMotion(state.openStrip)
         }
+    }
+
+    private func binding(_ strip: CreateDiveSiteStrip) -> Binding<Bool> {
+        Binding(
+            get: { state.isOpen(strip: strip) },
+            set: { open in if open != state.isOpen(strip: strip) { state.eventSink(CreateDiveSiteEvent.ToggleStrip(strip: strip)) } })
     }
 }
 

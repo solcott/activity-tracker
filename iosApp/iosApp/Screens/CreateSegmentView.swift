@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// Creating a segment from the athlete's own activity (segments/segment-creation), a grouped form over the states
+/// Creating a segment from the athlete's own activity (segments/segment-creation; DESIGN.md "Save bar"), a grouped form over the states
 /// `CreateSegmentPresenter` publishes: the route as their privacy zones leave it on the native map with the chosen stretch highlighted
-/// (`CreateSegmentState.routeMap`), a two-thumb slider choosing the stretch, what it is or why it can't be a segment, the name, what
-/// will be public, any segments it duplicates to open, the allowance reached and a failed check or publish; Publish is in the bar, with
-/// progress while it runs. An activity that can't make a segment says why instead. What it says is Kotlin's (`CreateSegmentTexts`),
-/// shared with the Compose form.
+/// (`CreateSegmentState.routeMap`) in a card with the stretch's Length and start under it, any segments it duplicates to open, the
+/// allowance reached and a failed check or publish above the strips, then Stretch (open at first, with the two-thumb slider, and why it
+/// can't be a segment in red), Name and Who sees it as disclosure rows opened from `state.openStrip`, and Publish in the bottom `SaveBar`
+/// (atop a 400-point pane beside the form once a side pane fits). An activity that can't make a segment says why instead. What it says is
+/// Kotlin's (`CreateSegmentTexts`), shared with the Compose form.
 struct CreateSegmentView: View {
     let state: CreateSegmentState
+
+    @Environment(\.stats) private var stats
 
     var body: some View {
         ContentStateView(state.content, errorKind: state.loadErrorKind, retry: { send(CreateSegmentEvent.Retry.shared) }) {
@@ -18,16 +21,21 @@ struct CreateSegmentView: View {
                     .padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if let map = state.routeMap {
-                CreateSegmentForm(state: state, map: map)
-            }
-        }
-        .pageTitle(Text(.segmentCreateTitle)) {
-            if state.unavailable == nil && state.routeMap != nil {
-                AppBarAction(.segmentCreatePublish, busy: state.publishing, enabled: state.canPublish) {
-                    send(CreateSegmentEvent.Publish.shared)
+                FormWithSaveBar {
+                    CreateSegmentForm(state: state, map: map)
+                } bar: { inPane in
+                    let texts = CreateSegmentTexts.shared
+                    SaveBar(
+                        title: Text(texts.barTitle), line: Text(texts.barLine(state: state, units: stats.units)),
+                        saveLabel: texts.publish(publishing: false), enabled: state.canPublish, inPane: inPane,
+                        busy: state.publishing
+                    ) {
+                        send(CreateSegmentEvent.Publish.shared)
+                    }
                 }
             }
         }
+        .pageTitle(Text(.segmentCreateTitle))
     }
 
     private func send(_ event: any CreateSegmentEvent) {
@@ -52,9 +60,20 @@ private struct CreateSegmentForm: View {
         let texts = CreateSegmentTexts.shared
         let duplicates = state.duplicates.elements(as: SegmentView.self)
         Form {
+            Section {
+                RouteMapView(map: map).listRowInsets(EdgeInsets())
+                FigureRow(
+                    figures: texts.figures(state: state, units: stats.units).map {
+                        FigureRow.Figure(value: Text($0.value), label: Text($0.label))
+                    }, columns: 2, font: .headline
+                )
+                .padding(.vertical, 4)
+            }
             FormErrorSection(state.actionError)
             if state.limitReached {
-                FormErrorSection(.segmentCreateLimit)
+                Section {
+                    Text(.segmentCreateLimit).foregroundStyle(.secondary)
+                }
             }
             if !duplicates.isEmpty {
                 Section {
@@ -68,10 +87,7 @@ private struct CreateSegmentForm: View {
                 }
             }
             Section {
-                RouteMapView(map: map).listRowInsets(EdgeInsets())
-            }
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
+                DisclosureGroup(isExpanded: binding(.Stretch)) {
                     RangeSlider(
                         lower: Double(state.start), upper: Double(state.end), bounds: 0...Double(max(state.lengthMeters, 1)),
                         lowerLabel: Text(texts.startThumb), upperLabel: Text(texts.endThumb),
@@ -79,20 +95,35 @@ private struct CreateSegmentForm: View {
                     ) { start, end in
                         state.eventSink(CreateSegmentEvent.SelectionChanged(start: Float(start), end: Float(end)))
                     }
-                    Text(texts.selection(state: state, units: stats.units))
-                        .foregroundStyle(texts.selectionFails(state: state) ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
-                }
-                .disabled(state.publishing)
-            } header: {
-                SectionHeader(Text(texts.range))
-            }
-            Section {
-                AppTextField(label: .segmentCreateName, model: name, state: state.name, layout: .row)
                     .disabled(state.publishing)
-            } footer: {
-                Text(texts.publicNote(namesActivity: state.namesActivity))
+                } label: {
+                    StripLabel(
+                        Text(texts.stretchTitle),
+                        summary: texts.stretchSummary(state: state, units: stats.units).map { Text($0).foregroundStyle(.error) }
+                    ) {
+                        Text(texts.stretchValue(state: state, units: stats.units)).monospacedDigit()
+                    }
+                }
+                DisclosureGroup(isExpanded: binding(.Name)) {
+                    AppTextField(label: .segmentCreateName, model: name, state: state.name, layout: .row)
+                        .disabled(state.publishing)
+                } label: {
+                    StripLabel(Text(texts.nameTitle(state: state)), summary: Text(texts.nameSummary(name: name.text)))
+                }
+                DisclosureGroup(isExpanded: binding(.Visibility)) {
+                    Text(texts.publicNote(namesActivity: state.namesActivity)).font(.subheadline).foregroundStyle(.secondary)
+                } label: {
+                    StripLabel(Text(texts.visibilityTitle), summary: Text(texts.visibilitySummary))
+                }
             }
+            .stripMotion(state.openStrip)
         }
+    }
+
+    private func binding(_ strip: CreateSegmentStrip) -> Binding<Bool> {
+        Binding(
+            get: { state.isOpen(strip: strip) },
+            set: { open in if open != state.isOpen(strip: strip) { state.eventSink(CreateSegmentEvent.ToggleStrip(strip: strip)) } })
     }
 }
 

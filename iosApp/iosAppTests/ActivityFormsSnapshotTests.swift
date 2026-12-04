@@ -19,7 +19,9 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
-    nonisolated private static let siteVariants = ["namesDive", "publishing", "limitReached", "checkFailed", "noPosition"]
+    nonisolated private static let siteVariants = [
+        "namesDive", "publishing", "limitReached", "checkFailed", "noPosition", "nameOpen", "visibilityOpen",
+    ]
 
     private static let editSize = CGSize(width: 393, height: 1_900)
     /// An 11-inch iPad on its side: wide enough for the save bar and preview in a pane beside the form.
@@ -63,6 +65,14 @@ struct ActivityFormsSnapshotTests {
         let state = try #require(Samples.createDiveSite[sample] ?? Samples.createDiveSiteVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { CreateDiveSiteView(state: state) }, size: Self.siteSize, named: sample)
+    }
+
+    /// At an iPad's width: the publish bar tops a pane beside the form.
+    @Test func createDiveSiteIPad() throws {
+        let state = try #require(Samples.createDiveSite["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack { CreateDiveSiteView(state: state) }.environment(\.horizontalSizeClass, .regular), size: Self.iPad,
+            named: "site-iPad")
     }
 
     @Test func gearSheet() throws {

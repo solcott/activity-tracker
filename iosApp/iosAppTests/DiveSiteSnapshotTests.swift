@@ -11,7 +11,10 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct DiveSiteSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed", "proposed"]
-    nonisolated private static let variants = ["renamed", "votingUnavailable", "duplicate"]
+    nonisolated private static let variants = [
+        "renamed", "votingUnavailable", "duplicate", "conditionsOpen", "namesOpen", "aboutOpen", "noViewerDives", "noConditions",
+        "proposedAbout", "duplicateAbout",
+    ]
     /// Tall enough for the whole page down to its cards.
     private static let tall = CGSize(width: 393, height: 2_000)
 
@@ -29,6 +32,13 @@ struct DiveSiteSnapshotTests {
     func diveSiteVariant(sample: String) throws {
         let state = try #require(Samples.diveSiteVariants[sample])
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
+    }
+
+    /// At an iPad's width: one centred column, the leader cards side by side.
+    @Test func diveSiteIPad() throws {
+        let state = try #require(Samples.diveSite["loaded"])
+        assertAppSnapshot(
+            of: page(state).environment(\.horizontalSizeClass, .regular), size: CGSize(width: 1_180, height: 1_600), named: "loaded-iPad")
     }
 
     @Test func routeMapStandIn() throws {

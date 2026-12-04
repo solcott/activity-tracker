@@ -18,6 +18,13 @@ struct TrailReportsSnapshotTests {
         assertAppSnapshot(of: page, named: sample)
     }
 
+    @Test(arguments: ["anotherOpen", "olderOpen"])
+    func trailReportsOpen(sample: String) throws {
+        let state = try #require(Samples.trailReportsVariants[sample])
+        let page = NavigationStack { TrailReportsView(state: state) }.environment(\.clock, Samples.clock)
+        assertAppSnapshot(of: page, named: sample)
+    }
+
     @Test func trailPhotos() {
         assertAppSnapshot(of: NavigationStack { TrailPhotosView(state: Samples.trailPhotos) }, named: "photo")
     }

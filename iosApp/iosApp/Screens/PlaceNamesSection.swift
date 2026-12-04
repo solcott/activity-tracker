@@ -13,37 +13,12 @@ struct PlaceNamesSection: View {
     let canPropose: Bool
     let canVote: Bool
 
-    @Environment(\.clock) private var clock
-
     var body: some View {
         let texts = PlaceNameTexts.shared
         if texts.shows(proposals: Int32(proposals.count), history: Int32(history.count), canPropose: canPropose, fields: fields) {
             Section {
-                if canPropose {
-                    AppSecondaryButton(texts.propose) { send(PlaceNameEvent.ProposeName.shared) }
-                        .frame(maxWidth: .infinity)
-                }
-                ForEach(proposals, id: \.uri.value) { proposal in
-                    row(proposal)
-                }
-                if let error = fields.error {
-                    ErrorMessage(error, layout: .row)
-                }
-                if !history.isEmpty {
-                    DisclosureGroup {
-                        ForEach(Array(history.enumerated()), id: \.offset) { _, adoption in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(texts.historyEntry(adoption: adoption, zone: clock.kotlinZone))
-                                if let by = texts.historyBy(adoption: adoption) {
-                                    Text(by).font(.footnote).foregroundStyle(.secondary)
-                                }
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    } label: {
-                        Text(texts.history)
-                    }
-                }
+                PlaceNamesRows(
+                    fields: fields, proposals: proposals, history: history, canPropose: canPropose, canVote: canVote, labelled: false)
             } header: {
                 if !proposals.isEmpty {
                     Text(texts.proposals)
@@ -52,6 +27,54 @@ struct PlaceNamesSection: View {
                 if !proposals.isEmpty && canVote && !fields.canVoteHere {
                     Text(texts.votingUnavailable)
                 }
+            }
+        }
+    }
+}
+
+/// `PlaceNamesSection`'s rows without their section, for a page that folds the names into a strip (a dive site's Names,
+/// DESIGN.md "Place page"): `labelled` puts the section's header and footer in as rows of their own.
+struct PlaceNamesRows: View {
+    let fields: PlaceNameFields
+    let proposals: [SegmentNameProposalView]
+    let history: [SegmentNameAdoption]
+    let canPropose: Bool
+    let canVote: Bool
+    var labelled = true
+
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let texts = PlaceNameTexts.shared
+        if canPropose {
+            AppSecondaryButton(texts.propose) { send(PlaceNameEvent.ProposeName.shared) }
+                .frame(maxWidth: .infinity)
+        }
+        if labelled && !proposals.isEmpty {
+            Text(texts.proposals).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+        }
+        ForEach(proposals, id: \.uri.value) { proposal in
+            row(proposal)
+        }
+        if labelled && !proposals.isEmpty && canVote && !fields.canVoteHere {
+            Text(texts.votingUnavailable).font(.footnote).foregroundStyle(.secondary)
+        }
+        if let error = fields.error {
+            ErrorMessage(error, layout: .row)
+        }
+        if !history.isEmpty {
+            DisclosureGroup {
+                ForEach(Array(history.enumerated()), id: \.offset) { _, adoption in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(texts.historyEntry(adoption: adoption, zone: clock.kotlinZone))
+                        if let by = texts.historyBy(adoption: adoption) {
+                            Text(by).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } label: {
+                Text(texts.history)
             }
         }
     }

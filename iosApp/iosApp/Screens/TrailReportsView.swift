@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// Every report on a segment (segments/trail-reports), drawn from the states `TrailReportsPresenter` publishes and pushed over the
-/// segment page: "Last 14 days", then "Older" with its reports muted, each with its author, age, tags, note and photos (a photo opens the
-/// viewer), and a menu offering Report and Block (which asks first) on someone else's report or Delete on the viewer's own; the next page
-/// loads at the end. Report opens the native report sheet (`reporting(_:)`). Every word is Kotlin's (`TrailReportRow`, `TrailReportTexts`).
+/// segment page: "Last 14 days · 5 reports", then "Older · 3" with its reports muted, each a strip (a disclosure row: its author's
+/// picture, name and age over its tags and photo count) opening in place, one at a time from `state.openReport`, the newest at first, to
+/// its tags, note and photos (a photo opens the viewer), with a menu offering Report and Block (which asks first) on someone else's
+/// report or Delete on the viewer's own; the next page loads at the end. Report opens the native report sheet (`reporting(_:)`). Every word is Kotlin's (`TrailReportRow`, `TrailReportTexts`).
 struct TrailReportsView: View {
     let state: TrailReportsState
     /// The report whose author Block asks about.
@@ -18,12 +19,15 @@ struct TrailReportsView: View {
                 ErrorMessage(error, layout: .row).listStatusRow()
             }
         } row: { row in
-            TrailReportRowView(row: row, offersReport: state.reporting.available, send: send) { blocking = row }
+            TrailReportRowView(
+                row: row, open: state.isOpen(row: row), offersReport: state.reporting.available, send: send
+            ) { blocking = row }
         } empty: {
             EmptyMessage(.trailConditionsNone)
         }
         .pageTitle(Text(verbatim: state.name), subtitle: Text(.trailConditionsTitle))
         .cardSpacing()
+        .stripMotion(state.openReport)
         .blockConfirmation(blocking, title: \.blockTitle, isPresented: .shown(blocking != nil) { blocking = nil }) { row in
             send(TrailReportsEvent.Block(uri: row.uri))
         }
@@ -54,42 +58,53 @@ struct TrailReportsView: View {
     }
 }
 
-/// One report: its author's picture and name, its age and the menu on one line, then its tags, note and photos; an older one muted.
+/// One report as a strip: its author's picture and "Maya Chen · 2 days ago" over its tags and photo count; open, its tags, note and photos
+/// as one body, then the menu. An older one is muted.
 private struct TrailReportRowView: View {
     let row: TrailReportRow
+    let open: Bool
     /// Whether Report is offered: a labeler is set up (`Reporting.available`).
     let offersReport: Bool
     let send: (any TrailReportsEvent) -> Void
     let block: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        DisclosureGroup(
+            isExpanded: Binding(get: { open }, set: { now in if now != open { send(TrailReportsEvent.ToggleReport(uri: row.uri)) } })
+        ) {
+            // One body under the row, at the name's inset, with no hairlines inside: the tags, note and photos, then the menu.
+            VStack(alignment: .leading, spacing: 12) {
+                Group {
+                    let tags = row.shownTags
+                    if !tags.isEmpty {
+                        ConditionTags(tags: tags)
+                    }
+                    if let note = row.note {
+                        Text(verbatim: note)
+                    }
+                }
+                .opacity(row.current ? 1 : 0.6)
+                let photos = row.shownPhotos
+                if !photos.isEmpty {
+                    TrailPhotoStrip(photos: photos, size: 72) { send(TrailReportsEvent.OpenPhoto(uri: row.uri, position: Int32($0 + 1))) }
+                        .opacity(row.current ? 1 : 0.6)
+                }
+                HStack {
+                    Spacer()
+                    menu
+                }
+            }
+            // The disclosure row insets its content already; this lines it up with the name, past the avatar.
+            .padding(.leading, 22)
+        } label: {
             HStack(spacing: 10) {
                 Avatar(url: row.avatar, name: row.author, size: 32)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: row.author).font(.subheadline.weight(.semibold))
-                    Text(row.age).font(.footnote).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                menu
-            }
-            Group {
-                let tags = row.shownTags
-                if !tags.isEmpty {
-                    ConditionTags(tags: tags)
-                }
-                if let note = row.note {
-                    Text(verbatim: note)
-                }
-            }
-            .opacity(row.current ? 1 : 0.6)
-            let photos = row.shownPhotos
-            if !photos.isEmpty {
-                TrailPhotoStrip(photos: photos, size: 72) { send(TrailReportsEvent.OpenPhoto(uri: row.uri, position: Int32($0 + 1))) }
-                    .opacity(row.current ? 1 : 0.6)
+                StripLabel(
+                    Text(row.title)
+                        .foregroundStyle(row.current ? .primary : .secondary),
+                    summary: row.summary.map { Text($0) })
             }
         }
-        .padding(.vertical, 4)
     }
 
     private var menu: some View {
@@ -102,14 +117,16 @@ private struct TrailReportRowView: View {
             AppIconLabel(.more).foregroundStyle(.secondary)
         }
         .buttonStyle(.borderless)
+        // Inside the disclosure row the menu would take the accent; it stays ink muted, as everywhere else.
+        .tint(.secondary)
         .accessibilityLabel(Text(MediaGalleryTexts.shared.more))
     }
 }
 
 /// Trail photos full screen on black (segments/trail-reports), drawn from the states `TrailPhotosPresenter` publishes: swiped a photo
 /// at a time through the list they were opened from, Close, "1 of 16" and a menu with Report and Block (which asks first) on someone
-/// else's photo or Remove from trail on the viewer's own; under the photo its author, when and with which tags, its alt text, See
-/// report and See segment. A labelled photo is covered by its reason until the viewer shows it.
+/// else's photo or Remove from trail on the viewer's own; under the photo, on the gallery's dark scrim, the person row (picture, name,
+/// age), the report's tags, its alt text, See report and See segment. A labelled photo is covered by its reason until the viewer shows it.
 struct TrailPhotosView: View {
     let state: TrailPhotosState
     @State private var confirmingBlock = false
@@ -174,8 +191,17 @@ struct TrailPhotosView: View {
 
     private func riderCaption(_ page: TrailPhotoPage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: page.author).font(.headline)
-            Text(page.caption).font(.subheadline).foregroundStyle(.white.opacity(0.8))
+            HStack(spacing: 10) {
+                Avatar(url: page.avatar, name: page.author, size: 32)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: page.author).font(.headline)
+                    Text(page.age).font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if let tags = page.tags {
+                Text(tags).font(.subheadline)
+            }
             if let alt = page.alt, !alt.isEmpty {
                 Text(verbatim: alt).font(.footnote).foregroundStyle(.white.opacity(0.7)).lineLimit(4)
             }
