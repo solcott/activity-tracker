@@ -48,13 +48,13 @@ class ClubDiscussionSpaceTest : ClubRepositoryFixture() {
         assertEquals(listOf(pin), grants.getValue(ClubRole.ADMIN).getValue("permissions").jsonArray.map { it.jsonPrimitive.content })
         assertNull(grants.getValue(ClubRole.MEMBER)["permissions"], "members don't pin")
         assertNull(grants.getValue(ClubRole.APP)["write"], "the AppView only reads")
-        assertNull(policy["publicRead"], "members shown to members only, so discussions too")
+        assertNull(policy["publicRead"], "read by its roles only, as the members space is")
     }
 
     @Test
-    fun aClubShowingMembersToAnyoneHasPublicDiscussions() = runTest {
-        repository().create("https://host.test", draft.copy(membersPublic = true))
-        assertEquals("true", discussionCreates().single().publicRead())
+    fun aClubShowingItsMembersKeepsItsDiscussionsToItsRoles() = runTest {
+        repository().create("https://host.test", draft.copy(profile = draft.profile.copy(membersShown = true)))
+        assertNull(discussionCreates().single().publicRead())
     }
 
     @Test
@@ -86,7 +86,7 @@ class ClubDiscussionSpaceTest : ClubRepositoryFixture() {
     }
 
     @Test
-    fun turningDiscussionsOnFollowsTheMembersSpaceAndTellsTheAppViewAsTheClub() = runTest {
+    fun turningDiscussionsOnKeepsThemToTheRolesAndTellsTheAppViewAsTheClub() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)
         assertTrue(repository.canTurnOnDiscussions(club))
@@ -94,67 +94,11 @@ class ClubDiscussionSpaceTest : ClubRepositoryFixture() {
         publicReads[Nsid.ATGRP_MEMBERS] = true
 
         repository.turnOnDiscussions(club)
-        assertEquals("true", discussionCreates().single().publicRead(), "read by anyone, as the members are")
+        assertNull(discussionCreates().single().publicRead(), "never read by anyone, whatever a members space once said")
         val minted = calls.indexOfFirst { it.second == "com.atproto.server.getServiceAuth" && Nsid.CLUB_NOTIFY_CLUB in it.third }
         assertEquals("host.test", calls[minted].first, "the club's own service auth")
         val notified = calls.indexOfFirst { it.first == "appview.test" && it.second == Nsid.CLUB_NOTIFY_CLUB }
         assertTrue(minted in 0..<notified)
         assertTrue("join" !in calls[notified].third, "the AppView is in already")
-    }
-
-    @Test
-    fun showingMembersToAnyoneOpensTheDiscussionsInTheSameSave() = runTest {
-        val repository = repository()
-        repository.create("https://host.test", draft)
-        calls.clear()
-        repository.saveMembersPublic(club, true)
-        val spaces = updates().map { it.str("space").substringAfter(club.value).substringBeforeLast('/') }
-        assertEquals(listOf("/${Nsid.ATGRP_MEMBERS}", "/${Nsid.SPACE_CLUB_DISCUSSION}"), spaces)
-        updates().forEach { assertEquals("true", it.publicRead()) }
-    }
-
-    @Test
-    fun aFailedDiscussionPolicyPutsTheMembersSpaceBack() = runTest {
-        val repository = repository()
-        repository.create("https://host.test", draft)
-        calls.clear()
-        publicReads[Nsid.ATGRP_MEMBERS] = false
-        failingSpaceTypes += Nsid.SPACE_CLUB_DISCUSSION
-
-        assertFailsWith<XrpcException> { repository.saveMembersPublic(club, true) }
-        val members = updates().filter { Nsid.ATGRP_MEMBERS in it.str("space") }
-        assertEquals(listOf("true", null), members.map { it.publicRead() }, "opened, then put back as it was")
-        assertTrue(calls.none { it.second == Nsid.CLUB_NOTIFY_CLUB }, "the save failed whole")
-    }
-
-    @Test
-    fun aClubWithoutDiscussionsChangesOnlyItsMembersSpace() = runTest {
-        val repository = repository()
-        repository.create("https://host.test", draft)
-        calls.clear()
-        missingSpaceTypes += Nsid.SPACE_CLUB_DISCUSSION
-        repository.saveMembersPublic(club, true)
-        assertEquals(1, updates().size)
-        assertTrue(Nsid.ATGRP_MEMBERS in updates().single().str("space"))
-    }
-
-    @Test
-    fun openingSettingsPutsRightADiscussionSpaceThatDiffersFromTheMembers() = runTest {
-        val repository = repository()
-        repository.create("https://host.test", draft)
-        calls.clear()
-        publicReads[Nsid.ATGRP_MEMBERS] = true
-        publicReads[Nsid.SPACE_CLUB_DISCUSSION] = false
-        assertTrue(repository.reconcileDiscussionVisibility(club))
-        val update = updates().single()
-        assertTrue(Nsid.SPACE_CLUB_DISCUSSION in update.str("space"))
-        assertEquals("true", update.publicRead())
-
-        calls.clear()
-        publicReads[Nsid.SPACE_CLUB_DISCUSSION] = true
-        assertFalse(repository.reconcileDiscussionVisibility(club), "already the same")
-        missingSpaceTypes += Nsid.SPACE_CLUB_DISCUSSION
-        assertFalse(repository.reconcileDiscussionVisibility(club), "no discussions to put right")
-        assertEquals(emptyList(), updates())
     }
 }

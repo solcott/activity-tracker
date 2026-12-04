@@ -366,6 +366,13 @@ data class ClubState(
             return club.basic.access == ClubAccess.FULL && (isMember || club.memberListVisibility == ClubMemberListVisibility.ANYONE)
         }
 
+    /**
+     * Whether the viewer may read the club's discussions (clubs/club-discussions): the AppView reads the club in full and they're a
+     * confirmed member, since a non-member shown its listed members reads its feed alone.
+     */
+    val canReadDiscussions: Boolean
+        get() = isMember && content.data?.basic?.access == ClubAccess.FULL
+
     /** The control's label for [tab], Discussions with its [unread] count. */
     fun tabLabel(tab: ClubTab): AppText = ClubPageTexts.tab(tab, unread)
 

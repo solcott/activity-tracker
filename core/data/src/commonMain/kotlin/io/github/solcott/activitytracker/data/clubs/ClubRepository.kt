@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.atproto.xrpc.collectPages
-import io.github.solcott.activitytracker.data.activity.clubDiscussionSpace
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -80,7 +79,6 @@ import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import io.ktor.client.HttpClient
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
@@ -663,9 +661,9 @@ class ClubRepository(
 
     /**
      * Turns discussions on for [club], created before them (clubs/club-discussions "Admins turn discussions on for an existing club"):
-     * makes its discussion space, read only by its roles, and has the club tell the AppView, which starts syncing
-     * it at once. A club session granted before discussions is refused first ([ClubDiscussionScopeMissingException]), creating nothing: the
-     * admin signs in as the club again. Running it again on a club that has the space changes nothing.
+     * makes its discussion space, read only by its roles, and has the club tell the AppView, which starts syncing it at once. A club
+     * session granted before discussions is refused first ([ClubDiscussionScopeMissingException]), creating nothing: the admin signs in as
+     * the club again. Running it again on a club that has the space changes nothing.
      */
     suspend fun turnOnDiscussions(club: Did) {
         requireDiscussionScope(club)
@@ -679,18 +677,6 @@ class ClubRepository(
      */
     suspend fun canTurnOnDiscussions(club: Did): Boolean =
         sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_DISCUSSION) } ?: false
-
-    /**
-     * Closes [club]'s discussion space to anyone outside its roles when it's still open (clubs/club-discussions), for Club settings to run
-     * as it opens: a club whose discussions once followed a members space read by anyone is put right. Nothing happens for a club without
-     * discussions, or when the athlete doesn't act as the club. Returns whether it rewrote it.
-     */
-    suspend fun reconcileDiscussionVisibility(club: Did): Boolean {
-        if (!sessions.has(club)) return false
-        val open = publicRead(club, clubDiscussionSpace(club)) == true
-        if (open) setPublicRead(club, clubDiscussionSpace(club), false)
-        return open
-    }
 
     /** Takes [policy] (open, approval or invite) as the club's join policy. */
     suspend fun saveJoinPolicy(club: Did, policy: String) {
@@ -889,17 +875,16 @@ class ClubRepository(
 
     /**
      * [club]'s own `self` record in [collection] of [space]; null when there is none. Read at the host as the athlete ([ListSpaceRecords]):
-     * the host's `getRecord` wants a space credential, which the club's own session doesn't hold.
+     * the host's `getRecord` wants a space credential, which the club's own session doesn't hold. Every caller writes the record back as
+     * the club, so without a session as the club here it's refused first ([GroupSessionRefusedException]).
      */
     private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
+        if (!sessions.has(club)) throw GroupSessionRefusedException(club)
         val params = ListSpaceRecords.Params(club, space, collection, ListSpaceRecords.MAX_LIMIT)
         val records = asMember(club) { it.query(ListSpaceRecords.method, params) }.records
         val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == SELF } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)
     }
-
-    /** Whether anyone may read [club]'s [space], as the host holds its policy; null when there's no such space. */
-    private suspend fun publicRead(club: Did, space: SpaceUri): Boolean? = asClub(club) { it.publicRead(space) }
 
     /**
      * Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. The host refuses this for the members

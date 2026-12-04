@@ -16,10 +16,8 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy as GroupPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 // The policies of the spaces a club creates, and reading and changing who may read them, as the club ([ClubRepository]).
@@ -74,13 +72,6 @@ internal fun policyOf(policy: GroupPolicy): SpacePolicy =
             AtJson.encodeToJsonElement(GroupPolicy.serializer(), policy).jsonObject.forEach { (k, v) -> put(k, v) }
         },
     )
-
-/** Whether anyone may read [space], as its host holds its policy; null when there's no such space. */
-internal suspend fun OwnSpaces.publicRead(space: SpaceUri): Boolean? =
-    getSpace(space)?.let { found ->
-        val json = (found.policy as? SpacePolicy.Unknown)?.json ?: return@let false
-        json[PUBLIC_READ]?.jsonPrimitive?.booleanOrNull ?: false
-    }
 
 /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
 internal suspend fun OwnSpaces.setPublicRead(space: SpaceUri, public: Boolean) {

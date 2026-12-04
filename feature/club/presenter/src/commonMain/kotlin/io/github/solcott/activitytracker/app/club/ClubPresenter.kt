@@ -155,11 +155,12 @@ fun ClubPresenter(
                 }
             }
         }
-    // Discussions (clubs/club-discussions) load whenever the viewer may read them, so the control counts what's new from any tab.
+    // Discussions (clubs/club-discussions) load whenever the viewer, a member, may read them, so the control counts what's new from any
+    // tab.
     val discussions =
         rememberClubDiscussions(
             screen,
-            club?.basic?.did?.takeIf { shell.canReadFeed },
+            club?.basic?.did?.takeIf { shell.canReadDiscussions },
             shown = shell.tab == ClubTab.Discussions,
             reloadKey = reload.key,
             navigator = navigator,

@@ -522,7 +522,8 @@ private fun JdbcTransaction.requireClubShownTo(
  * Whether [viewer] reads the club's members, rules, feed, stats and discussions as a member: its `members` space admits only confirmed
  * members (Atmosphere Groups' `MembersSpaceFixed`).
  */
-private fun JdbcTransaction.readsMembers(row: ResultRow, viewer: Did?): Boolean = viewer != null && isConfirmedMember(row[Clubs.did], viewer)
+private fun JdbcTransaction.readsMembers(row: ResultRow, viewer: Did?): Boolean =
+    viewer != null && isConfirmedMember(row[Clubs.did], viewer)
 
 /**
  * Whether signed-in [viewer] is shown the club's listed members and their feed (clubs/club-membership): the club shows its members
@@ -534,7 +535,8 @@ private fun showsListed(row: ResultRow, viewer: Did?): Boolean = viewer != null 
 private fun listedOnly(club: String, audience: ClubAudience): Op<Boolean> =
     when (audience) {
         ClubAudience.MEMBERS -> Op.TRUE
-        ClubAudience.LISTED -> ClubMembers.memberDid inSubQuery ClubPrefsListed.select(ClubPrefsListed.did).where { ClubPrefsListed.clubDid eq club }
+        ClubAudience.LISTED ->
+            ClubMembers.memberDid inSubQuery ClubPrefsListed.select(ClubPrefsListed.did).where { ClubPrefsListed.clubDid eq club }
     }
 
 private fun JdbcTransaction.isConfirmedMember(club: String, viewer: Did): Boolean =

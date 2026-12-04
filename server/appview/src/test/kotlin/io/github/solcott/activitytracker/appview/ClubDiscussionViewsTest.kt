@@ -42,14 +42,16 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 class ClubDiscussionViewsTest : ClubFixture() {
     private val discussion = SpaceUri.of(Did(CLUB), Nsid.SPACE_CLUB_DISCUSSION, "self")
 
-    /** Lone Peak Riders: alice owns it, bob and dave are members, carol isn't; its discussion space is synced. */
-    private fun riders(membersPublic: Boolean = false) {
+    /** Lone Peak Riders: alice owns it, bob and dave are members, carol only when [carolJoins]; its discussion space is synced. */
+    private fun riders(membersShown: Boolean = false, carolJoins: Boolean = false) {
         listOf(alice, bob, carol, DAVE).forEach(::profile)
         club(
             CLUB,
             "Lone Peak Riders",
-            membersPublic = membersPublic,
-            memberships = mapOf(alice to listOf("owner", "member"), bob to listOf("member"), DAVE to listOf("member")),
+            membersShown = membersShown,
+            memberships =
+                mapOf(alice to listOf("owner", "member"), bob to listOf("member"), DAVE to listOf("member")) +
+                    if (carolJoins) mapOf(carol to listOf("member")) else emptyMap(),
         )
         transaction(db) {
             SpaceSync.insert {
@@ -178,13 +180,13 @@ class ClubDiscussionViewsTest : ClubFixture() {
     }
 
     @Test
-    fun aClubThatShowsItsMembersToAnyoneShowsItsDiscussionsToAnySignedInViewer() = testApplication {
+    fun aClubThatShowsItsMembersStillKeepsItsDiscussionsToMembers() = testApplication {
         application { appView(config, db, verifier) }
-        riders(membersPublic = true)
+        riders(membersShown = true)
         thread(bob, "3t1")
-        assertEquals(listOf("3t1"), client.threads(carol).rkeys())
-        assertEquals(HttpStatusCode.OK, client.thread(carol, threadUri(bob, "3t1")).status)
-        assertEquals(HttpStatusCode.Unauthorized, client.query(Nsid.CLUB_GET_THREADS, "club=$CLUB", null).status)
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_THREADS, "club=$CLUB", carol).status)
+        assertEquals(HttpStatusCode.BadRequest, client.thread(carol, threadUri(bob, "3t1")).status, "as unknown as to any non-member")
+        assertEquals(listOf("3t1"), client.threads(bob).rkeys())
     }
 
     @Test
@@ -285,7 +287,7 @@ class ClubDiscussionViewsTest : ClubFixture() {
     @Test
     fun anEmbedShowsOnlyWhatTheViewerMayAlreadySee() = testApplication {
         application { appView(config, db, verifier) }
-        riders(membersPublic = true)
+        riders(carolJoins = true)
         selfWrite(
             space(alice, AthleteSpace.FOLLOWERS),
             Nsid.FEED_ACTIVITY,
@@ -306,7 +308,7 @@ class ClubDiscussionViewsTest : ClubFixture() {
         val forBob = decode(client.thread(bob, uri).bodyAsText(), GetThread.Output.serializer()).thread
         assertEquals(activity, assertIs<ClubThreadEmbedView.Activity>(forBob.embed).activity.uri.value)
         val forCarol = decode(client.thread(carol, uri).bodyAsText(), GetThread.Output.serializer()).thread
-        assertIs<ClubThreadEmbedView.Unavailable>(forCarol.embed, "carol doesn't follow alice")
+        assertIs<ClubThreadEmbedView.Unavailable>(forCarol.embed, "carol, a member, doesn't follow alice")
         val unknown = client.threads(bob).threads.first { it.uri.rkey == "3t2" }
         assertIs<ClubThreadEmbedView.Unavailable>(unknown.embed)
         assertNull(client.threads(bob).threads.first { it.uri.rkey == "3t1" }.pin)

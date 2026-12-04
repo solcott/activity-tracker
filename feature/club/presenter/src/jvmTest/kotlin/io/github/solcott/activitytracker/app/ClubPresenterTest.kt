@@ -1625,7 +1625,6 @@ class ClubPresenterTest {
     }
 
     @Test
-    @Test
     fun aMemberOfAClubThatShowsMembersIsAskedOnceAndNotNowSavesNothing() = runTest {
         club = fakeClubView(roles = listOf("member"), showsMembers = true)
         val repository = clubs()
@@ -1766,6 +1765,7 @@ class ClubPresenterTest {
             outsider.eventSink(ClubEvent.SelectTab(ClubTab.Feed))
             assertEquals(ClubTab.Feed, awaitUntil { it.tab == ClubTab.Feed }.tab)
             assertTrue(queries.none { GetClubStats.method.nsid in it }, "stats are members-only")
+            assertTrue(queries.none { Nsid.CLUB_GET_THREADS in it }, "and so are discussions")
             cancelAndIgnoreRemainingEvents()
         }
     }

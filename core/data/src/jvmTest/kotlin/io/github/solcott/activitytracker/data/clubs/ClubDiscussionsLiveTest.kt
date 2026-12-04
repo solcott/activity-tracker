@@ -119,7 +119,7 @@ class ClubDiscussionsLiveTest {
 
                 // Create a members-only club: it gets its discussion space, and (b) the club session's scope covers it.
                 val handle = "disc${Clock.System.now().epochSeconds}.clubs.test"
-                val club = founder.clubs.create(draft(handle, membersPublic = false))
+                val club = founder.clubs.create(draft(handle))
                 val clubScope = checkNotNull(founder.sessions.scope(club))
                 println("Made $club; the club session was granted: $clubScope")
                 assertTrue(SpaceScopes.canCreate(clubScope, Nsid.SPACE_CLUB_DISCUSSION), "the club session may create its discussion space")
@@ -155,24 +155,10 @@ class ClubDiscussionsLiveTest {
                 val pinned = eventuallyNotNull { founder.threads(club)?.firstOrNull()?.takeIf { it.pin == ClubPinKind.ANNOUNCEMENT } }
                 assertEquals(thread, pinned.uri)
 
-                // A non-member of a members-only club is refused; showing members to anyone lets them read.
+                // A non-member is refused, as discussions are members-only (clubs/club-discussions).
                 val refused = assertFailsWith<XrpcException> { outsider.threadsOrThrow(club) }
                 assertEquals("NotAllowed", refused.error)
                 assertFailsWith<XrpcException> { outsider.clients.appView.query(GetThread.method, GetThread.Params(thread)) }
-                // Group host 0.10.0 keeps a members space members-only ("MembersSpaceFixed"), so the save fails whole: neither space
-                // changes and the outsider stays refused. A host that takes it lets them read.
-                val shown = runCatching { founder.clubs.saveMembersPublic(club, true) }
-                val fixed = (shown.exceptionOrNull() as? XrpcException)?.error
-                println("Showing members to anyone: ${fixed ?: "saved"}")
-                if (fixed == MEMBERS_SPACE_FIXED) {
-                    assertTrue(!founder.clubs.reconcileDiscussionVisibility(club), "the discussion space kept the members space's choice")
-                    assertEquals("NotAllowed", assertFailsWith<XrpcException> { outsider.threadsOrThrow(club) }.error)
-                } else {
-                    shown.getOrThrow()
-                    val read = eventuallyNotNull { outsider.threads(club)?.firstOrNull { it.uri == thread } }
-                    assertEquals(ClubPinKind.ANNOUNCEMENT, read.pin)
-                    println("The outsider reads ${read.uri} once members show to anyone")
-                }
 
                 // A club made without discussions (as before them) turns them on.
                 val old = oldFounder.oldClub(http, "old${Clock.System.now().epochSeconds}.clubs.test")
@@ -389,17 +375,15 @@ class ClubDiscussionsLiveTest {
         const val PLC = "http://localhost:2582"
         const val HOST = "http://localhost:2600"
         const val REDIRECT = "http://127.0.0.1:8766/callback"
-        const val MEMBERS_SPACE_FIXED = "MembersSpaceFixed"
 
         fun profile() = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), Instant.parse("2026-12-04T10:00:00Z"))
 
-        fun draft(handle: String, membersPublic: Boolean) =
+        fun draft(handle: String) =
             ClubDraft(
                 handle = handle,
                 about = AboutRecord("Discussion Riders", description = "Dawn rides"),
                 joinPolicy = JoinPolicy.APPROVAL,
                 metaPublic = true,
-                membersPublic = membersPublic,
                 profile = profile(),
             )
 
