@@ -512,7 +512,7 @@ class FeedPresenterTest {
             awaitSettled { queries.size > asked }
             gate.complete(Unit)
             val again = awaitUntil { !it.content.isLoading }
-            assertEquals(asked + 1, queries.size, "only the refresh asked the AppView")
+            assertEquals(asked + 1, queries.size, "only the refresh asked the AppView: $queries")
             assertEquals(listOf(bobsFollowersRun.uri), again.activities.map { it.uri })
             cancelAndIgnoreRemainingEvents()
         }
