@@ -794,13 +794,15 @@ class Indexer(
                 AccountRows(AthleteStatTotalsBuilt, AthleteStatTotalsBuilt.did),
                 // Jetstream events about the account that indexing skipped (admin/ingest-health).
                 AccountRows(IngestFailures, IngestFailures.did),
+            ) +
                 // The choices in `self` (segment matching, grouping, leaderboard brackets, club feeds).
-                *SELF_PREFS.flatMap { it.accountRows }.toTypedArray(),
-                AccountRows(SegmentCreations, SegmentCreations.authorDid),
-                AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
-                // Its block backfill's failures (dev/worker-telemetry).
-                AccountRows(BskyBlockBackfillFailures, BskyBlockBackfillFailures.did),
-            )
+                SELF_PREFS.flatMap { it.accountRows } +
+                listOf(
+                    AccountRows(SegmentCreations, SegmentCreations.authorDid),
+                    AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
+                    // Its block backfill's failures (dev/worker-telemetry).
+                    AccountRows(BskyBlockBackfillFailures, BskyBlockBackfillFailures.did),
+                )
 
         /**
          * Tables of an account's rows that [deleteActor] deletes through a function, since more goes with them (what was derived from them,
