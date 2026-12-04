@@ -32,3 +32,17 @@ Decisions taken while recording (not in the sketch):
 - A failed check, a duplicate, the allowance reached or a selection that can't be a segment sits above the strips as a notice, and the strip it concerns opens itself (an error opens its strip).
 - Trail photos keeps its pager; it takes the media gallery's black ground, and its caption becomes the person row, the tags and alt text, and See report and See segment as text buttons.
 - Reports older than 14 days keep their own "Older" card of strips, muted.
+
+## Finish review (Dec 4, 2026)
+
+Verdict: ship with fixes (impeccable-finish-reviewer, against this contract, DESIGN.md and the strips sketches; Compose captures from the screenshot suite, iOS from the 26.0 snapshots). The material fixes, applied once and recaptured:
+1. iPad dive site page: one centred column (720pt), the figures and the two leader cards on one row.
+2. Conditions months carry a muted header row (Month · Water · Visibility · Dives), so "20 m" reads as visibility.
+3. Report strips keep only their chevron; the menu ends the opened report's body.
+4. The Stretch strip's trailing value is the chosen range ("0.40 km – 1.36 km"); the length under the slider is gone (it is under the map).
+5. iOS leader cards are two cards of their own, side by side (one under the other when too narrow).
+6. iOS publish bar: the progress sits inside the Publish pill, which keeps its width, so the line saying what goes public stays readable.
+7. iOS opened report: one body (tags, note, photos, menu) at the name's inset, no hairlines inside.
+8. Compose trail photo caption: the scrim reaches the screen's sides, its text kept 16dp in.
+
+Not taken: the segment page's iOS leader cards share one card the same way (the segment page is out of this change's scope); the disabled Publish pill's contrast is the shared button's disabled style, used by every save bar.
