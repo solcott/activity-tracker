@@ -4,8 +4,12 @@ import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
+import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.putEdge
 import io.github.solcott.activitytracker.appview.labels.LabelStore
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
@@ -335,6 +339,24 @@ class ActivityInvitesTest : SegmentTestBase() {
         assertEquals(InviteStatus.JOINED, joined.status)
         assertEquals(activityUri("3kb", bob), joined.copy?.value)
         assertEquals("NotFound", client.xrpcError(GetActivityInvite.method, mapOf("uri" to inviteUri("3ka", bob)), bob), "accepted")
+    }
+
+    @Test
+    fun aJoinedInviteeInABlockIsNotListedEvenWhileThePairIsHeld() = testApplication {
+        application { appView(config, db, verifier) }
+        follow(bob, alice)
+        activity("3ka", sport = "ride")
+        invite("3ka", bob)
+        copy("3kb", bob, activityUri("3ka"))
+        assertEquals(listOf(bob to InviteStatus.JOINED), client.invitees("3ka", alice))
+        // A block row written past the indexer, which would drop the pair: the read must hide the invitee on its own.
+        runBlocking {
+            db.tx {
+                putEdge(Blocks, AtUri("at://$bob/${Nsid.GRAPH_BLOCK}/$alice"), Did(bob), Did(alice), 0, 0, "at://$bob/interactions")
+            }
+        }
+        assertEquals(1, invitePairs().size, "the pair is still held")
+        assertEquals(emptyList(), client.invitees("3ka", alice))
     }
 
     @Test

@@ -78,18 +78,22 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
 
     /**
      * The followers [viewer] added to their own activity, oldest first: each Joined once their copy is paired, else Pending while their
-     * invite counts. Empty for anyone else's activity.
+     * invite counts. Empty for anyone else's activity. A block either way hides a Joined invitee as `activityView.group` hides the pair,
+     * and ends a Pending invite ([inviteLive]).
      */
     suspend fun invitees(viewer: Did, params: GetActivityInvitees.Params): GetActivityInvitees.Output = db.tx {
         if (params.activity.authority != viewer.value) return@tx GetActivityInvitees.Output(emptyList())
-        val rows =
+        val invites =
             ActivityInvites.selectAll()
                 .where { (ActivityInvites.inviterDid eq viewer.value) and (ActivityInvites.activityUri eq params.activity.value) }
                 .sortedWith(compareBy<ResultRow> { it[ActivityInvites.createdAt] }.thenBy { it[ActivityInvites.rkey] })
+        val blocked = blockedAmong(viewer.value, invites.map { it[ActivityInvites.inviteeDid] })
+        val rows =
+            invites
                 .mapNotNull { row ->
                     val copy = copyOf(row)
                     when {
-                        copy != null -> row to copy
+                        copy != null -> (row to copy).takeUnless { row[ActivityInvites.inviteeDid] in blocked }
                         inviteLive(row) -> row to null
                         else -> null
                     }
