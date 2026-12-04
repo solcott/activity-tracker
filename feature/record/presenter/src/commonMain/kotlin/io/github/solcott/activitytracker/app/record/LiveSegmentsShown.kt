@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LiveDone
+import io.github.solcott.activitytracker.location.LiveOpen
 import io.github.solcott.activitytracker.location.LiveResults
 import io.github.solcott.activitytracker.location.LiveSegmentMatcher
 import io.github.solcott.activitytracker.location.LocationSample
@@ -58,17 +59,17 @@ internal fun rememberLiveSegments(
         val here = latestPosition
         loaded = if (group == null || here == null) emptyList() else source.near(here, group)
     }
-    var privacy by rememberRetained { mutableStateOf<LivePrivacy?>(null) }
-    LaunchedEffect(Unit) { privacy = source.privacy() }
+    // Nothing is matched until the zones are known: matching without them would count passes the segment track won't hold.
+    val cut = rememberLivePrivacy(source)
 
     // Names outlive the tiles they were loaded with, so a done segment keeps its name after the athlete rides out of its tile.
     val known = rememberRetained { mutableMapOf<String, LiveSegment>() }
     loaded.forEach { known[it.uri] = it }
 
-    val cut = privacy
     val matcher =
         remember(loaded.map { it.uri }, cut) {
-            if (cut == null || loaded.isEmpty()) null else LiveSegmentMatcher(loaded.map { it.target }, cut.zones, cut.hiddenStartMeters)
+            if (cut == null || loaded.isEmpty()) null
+            else LiveSegmentMatcher(loaded.map { it.target }, cut.zones, cut.hiddenStartMeters, cut.breakSeconds, cut.breakMeters)
         }
     var results by rememberRetained { mutableStateOf(LiveResults()) }
     var seen by rememberRetained { mutableStateOf<Set<LiveDone>>(emptySet()) }
@@ -97,8 +98,32 @@ internal fun rememberLiveSegments(
         }
     }
 
+    return shownOf(results.open, results.done, justDone, known, now)
+}
+
+/** Read [source]'s privacy, again every [PRIVACY_RETRY] while it can't be read; null until then. */
+@Composable
+private fun rememberLivePrivacy(source: LiveSegmentSource): LivePrivacy? {
+    var privacy by rememberRetained { mutableStateOf<LivePrivacy?>(null) }
+    LaunchedEffect(Unit) {
+        while (privacy == null) {
+            privacy = source.privacy()
+            if (privacy == null) delay(PRIVACY_RETRY)
+        }
+    }
+    return privacy
+}
+
+/** What Record shows of [open] passes (the one nearest its end as the card), [done] ones (latest first) and [justDone]. */
+private fun shownOf(
+    open: List<LiveOpen>,
+    done: List<LiveDone>,
+    justDone: LiveDone?,
+    known: Map<String, LiveSegment>,
+    now: Instant,
+): LiveSegmentsShown {
     val current =
-        results.open
+        open
             .mapNotNull { open -> known[open.id]?.let { it to open } }
             .minByOrNull { (segment, open) -> segment.lengthMeters - open.alongMeters }
     val card = current?.let { (segment, open) ->
@@ -117,7 +142,7 @@ internal fun rememberLiveSegments(
     return LiveSegmentsShown(
         LiveSegmentsField(
             current = card,
-            done = results.done.asReversed().map(::row).toImmutableList(),
+            done = done.asReversed().map(::row).toImmutableList(),
             justDone = justDone?.let(::row),
         ),
         highlight = current?.first?.line?.let(SegmentGeometry::toPrecision5),
@@ -126,6 +151,9 @@ internal fun rememberLiveSegments(
 
 /** How recently a pass must have finished, when first seen, to show as just done. */
 internal val JUST_DONE_WITHIN = 10.seconds
+
+/** How long Record waits before reading privacy zones again that couldn't be read. */
+internal val PRIVACY_RETRY = 30.seconds
 
 /** How long the Segment done card shows. */
 internal val JUST_DONE_FOR = 8.seconds

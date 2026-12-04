@@ -59,6 +59,13 @@ class RecordLiveSegmentsTest {
         override suspend fun privacy(): LivePrivacy = LivePrivacy()
     }
 
+    /** The sprint, with zones that can't be read. */
+    private inner class UnreadZones : LiveSegmentSource {
+        override suspend fun near(position: GeoPoint, group: String): List<LiveSegment> = listOf(sprint)
+
+        override suspend fun privacy(): LivePrivacy? = null
+    }
+
     private class StepClock(var now: Instant) : Clock {
         override fun now(): Instant = now
     }
@@ -146,6 +153,16 @@ class RecordLiveSegmentsTest {
             val caught = awaitUntil { it.segments.done.isNotEmpty() }
             assertNull(caught.segments.justDone)
             assertEquals(40L, caught.segments.done.single().seconds)
+        }
+    }
+
+    @Test
+    fun nothingIsMatchedUntilTheZonesAreRead() = runTest {
+        val clock = StepClock(start + 62.seconds)
+        record(ride, clock, source = UnreadZones()) {
+            val riding = awaitUntil { it.distanceMeters > 900 }
+            testScheduler.runCurrent()
+            assertTrue(mostRecentItemOr(riding).segments.isEmpty)
         }
     }
 
