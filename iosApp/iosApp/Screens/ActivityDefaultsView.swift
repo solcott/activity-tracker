@@ -56,19 +56,12 @@ struct ActivityDefaultsView: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                if let followers = followersExplanation(defaults, categories) {
+                if let followers = VisibilityTexts.shared.followersExplanation(fields: defaults) {
                     Explanation(followers)
                 }
                 SettingNote(explanation: texts.defaultsExplanation, note: texts.defaultsStatus(defaults: defaults, saving: state.saving))
             }
         }
-    }
-
-    /// Followers' meaning while it's chosen anywhere and anyone can follow the athlete, as the shared page says it once.
-    private func followersExplanation(_ defaults: VisibilityFields, _ categories: [CategoryVisibility]) -> ExplanationText? {
-        ([defaults.activity] + categories.map(\.visibility)).lazy
-            .compactMap { VisibilityTexts.shared.followersExplanation(selected: $0, approvesFollowers: defaults.approvesFollowers) }
-            .first
     }
 }
 

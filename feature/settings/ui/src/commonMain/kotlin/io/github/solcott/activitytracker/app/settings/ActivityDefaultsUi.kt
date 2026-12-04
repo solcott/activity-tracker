@@ -100,11 +100,7 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
             }
         }
         // Followers' meaning while it's chosen anywhere, then saving, or why nothing can be chosen, in place of the page's explanation.
-        val followers =
-            (listOf(defaults.activity) + defaults.categories.map { it.visibility }).firstNotNullOfOrNull {
-                VisibilityTexts.followersExplanation(it, defaults.approvesFollowers)
-            }
-        followers?.let { Explanation(it, Modifier.padding(horizontal = 16.dp)) }
+        VisibilityTexts.followersExplanation(defaults)?.let { Explanation(it, Modifier.padding(horizontal = 16.dp)) }
         SettingNote(SettingsTexts.defaultsExplanation, status, Modifier.padding(horizontal = 16.dp), inCard = false)
     }
 }

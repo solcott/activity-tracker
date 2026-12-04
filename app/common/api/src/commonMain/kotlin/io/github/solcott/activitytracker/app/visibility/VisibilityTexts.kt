@@ -65,6 +65,15 @@ object VisibilityTexts {
             ExplanationText(AppText.named("visibility_followers_open_line"), AppText.named("visibility_followers_open_more"))
         }
 
+    /**
+     * [followersExplanation] said once for a form of [fields]: while Followers is chosen for the activity or any of its categories, so a
+     * page that offers both says it once; null otherwise.
+     */
+    fun followersExplanation(fields: VisibilityFields): ExplanationText? =
+        (listOf(fields.activity) + fields.categories.map { it.visibility }).firstNotNullOfOrNull {
+            followersExplanation(it, fields.approvesFollowers)
+        }
+
     /** The note under the activity's visibility: what the tiers mean while it can be chosen, else why it can't ([lockedNote]). */
     fun activityNote(fields: VisibilityFields): AppText =
         if (fields.canChoose) AppText.named("activity_visibility_help") else lockedNote(fields)

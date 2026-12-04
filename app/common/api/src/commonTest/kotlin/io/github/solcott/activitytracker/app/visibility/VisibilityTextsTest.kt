@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.collections.immutable.persistentListOf
 
 /** What the visibility choices say, chosen once for both UIs (dev/shared-display-text). */
 class VisibilityTextsTest {
@@ -61,6 +62,18 @@ class VisibilityTextsTest {
         assertNull(VisibilityTexts.followersNote(Visibility.FOLLOWERS, true))
         assertNull(VisibilityTexts.followersNote(Visibility.MUTUALS, false))
         assertNull(VisibilityTexts.followersNote(null, false))
+    }
+
+    @Test
+    fun aFormExplainsFollowersOnceWhereverItIsChosen() {
+        val onCategory =
+            VisibilityFields(
+                activity = Visibility.PUBLIC,
+                categories = persistentListOf(CategoryVisibility(DetailCategory.HEART_RATE, Visibility.FOLLOWERS)),
+            )
+        assertEquals(VisibilityTexts.followersExplanation(Visibility.FOLLOWERS, false), VisibilityTexts.followersExplanation(onCategory))
+        assertNull(VisibilityTexts.followersExplanation(onCategory.copy(approvesFollowers = true)))
+        assertNull(VisibilityTexts.followersExplanation(VisibilityFields(activity = Visibility.MUTUALS)))
     }
 
     @Test

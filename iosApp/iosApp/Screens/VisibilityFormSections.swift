@@ -1,48 +1,5 @@
 import SwiftUI
 
-/// Who an activity and each of its detail categories are shown to, as two sections of a grouped form (feed/activity-visibility,
-/// feed/detail-visibility), drawn from Kotlin's `VisibilityFields`: the activity's visibility, then each category's, offering only the
-/// activity's visibility or narrower. What they say that follows a rule is Kotlin's (`VisibilityTexts`). Activity defaults places them,
-/// with its own heading and notes under the sections; an activity form places `ActivityPrivacySection` instead.
-struct VisibilityFormSections<ActivityNote: View, DetailsNote: View>: View {
-    let fields: VisibilityFields
-    let heading: Text
-    var activityEnabled = true
-    var categoriesEnabled = true
-    /// What the page adds under the activity's section, after its followers note.
-    @ViewBuilder let activityNote: () -> ActivityNote
-    /// What the page adds under the categories' section, last.
-    @ViewBuilder let detailsNote: () -> DetailsNote
-
-    var body: some View {
-        let rows = VisibilityRows(fields: fields)
-        Section {
-            rows.activityPicker(Text(.visibilityLabel), name: String(localized: .visibilityLabel)).disabled(!activityEnabled)
-        } header: {
-            heading
-        } footer: {
-            VStack(alignment: .leading, spacing: 8) {
-                rows.note(VisibilityTexts.shared.followersNote(selected: fields.activity, approvesFollowers: fields.approvesFollowers))
-                activityNote()
-            }
-        }
-        if !rows.categories.isEmpty {
-            Section {
-                rows.categoryPickers.disabled(!categoriesEnabled)
-            } header: {
-                SectionHeader(Text(.detailVisibilityHeading))
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(.detailVisibilityHelp)
-                    // The shared form says it under each such picker; in a grouped form it is said once for the section.
-                    rows.note(rows.categoriesFollowersNote)
-                    detailsNote()
-                }
-            }
-        }
-    }
-}
-
 /// An activity form's Privacy section (import, edit, manual entry, recording, accepting an invite): who may see the activity, its detail
 /// categories folded under a row summing them up (`DetailsSummary.of`) until opened, then the rows the form adds (`more`,
 /// such as Edit's leaderboard choice), with the notes under the section.
