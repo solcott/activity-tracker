@@ -42,6 +42,7 @@ fun DiveSiteBrowsePresenter(
 
     // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
     LaunchedEffect(browse.permission) { browse.locate(locator) { feed.latestOwnStart() } }
+    LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
 
     // The area's sites, while no name is searched and the map is close enough. A new area keeps the last one's outlines until it answers.
     val area =

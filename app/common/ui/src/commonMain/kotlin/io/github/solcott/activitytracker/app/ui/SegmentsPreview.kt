@@ -46,6 +46,8 @@ internal fun SegmentsPreview(
     hovered: String? = null,
     hoveredLines: ImmutableSet<String> = persistentSetOf(),
     marker: GeoPoint? = null,
+    legend: Boolean = true,
+    selectionHalo: Boolean = false,
 ) {
     val map =
         remember(segments, selected, hovered, hoveredLines) {
@@ -71,6 +73,17 @@ internal fun SegmentsPreview(
                     drawPath(path, color, style = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect))
                 when (line.role) {
                     MapSegmentRole.Lift -> stroke(lift, 2.dp, dashes)
+                    MapSegmentRole.Selected if selectionHalo -> {
+                        // The run's own colour on its casing over a wide violet halo, as the browse map draws it.
+                        stroke(plain.copy(alpha = SELECTION_HALO_ALPHA), SELECTION_HALO_WIDTH)
+                        if (line.trail) {
+                            val level = line.rating?.ordinal
+                            stroke(ratings.casing(level), LINE_WIDTH + CASING_EXTRA)
+                            stroke(ratings.line(level), LINE_WIDTH)
+                        } else {
+                            stroke(plain, LINE_WIDTH)
+                        }
+                    }
                     MapSegmentRole.Selected -> stroke(highlight, 5.dp)
                     MapSegmentRole.Run if !line.trail -> stroke(plain, LINE_WIDTH)
                     MapSegmentRole.Run -> {
@@ -84,7 +97,7 @@ internal fun SegmentsPreview(
             marker?.let { drawMarker(at(it), highlight, ringColor) }
         }
         ClosedLabels(segments, map, Modifier.matchParentSize())
-        RatingLegend(map.legend, Modifier.align(Alignment.TopStart).padding(8.dp))
+        if (legend) RatingLegend(map.legend, Modifier.align(Alignment.TopStart).padding(8.dp))
     }
 }
 
@@ -112,6 +125,10 @@ private fun DrawScope.drawMarker(center: Offset, fill: Color, ring: Color) {
     drawCircle(ring, MARKER_RADIUS.toPx(), center)
     drawCircle(fill, (MARKER_RADIUS - MARKER_RING).toPx(), center)
 }
+
+/** A selected run's violet halo on the browse map: its width and its opacity. */
+internal val SELECTION_HALO_WIDTH = 14.dp
+internal const val SELECTION_HALO_ALPHA = 0.28f
 
 /** The marker's radius and its ring's width, on every map of segments. */
 internal val MARKER_RADIUS = 7.dp

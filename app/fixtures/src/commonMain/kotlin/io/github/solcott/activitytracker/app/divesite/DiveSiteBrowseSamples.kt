@@ -51,6 +51,7 @@ object DiveSiteBrowseSamples {
                     start = BrowseStart.Placed,
                     mapLines = outlines(content.data.sites.map { it.site }).toImmutableList(),
                     camera = MapCameraRequest(1, GUBAL_LAT, GUBAL_LNG),
+                    offersRecenter = true,
                 ),
             area = content,
             results = PagedStates.end(emptyList(), Unit),

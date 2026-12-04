@@ -157,6 +157,7 @@ object SegmentBrowseSamples {
                     start = BrowseStart.Placed,
                     mapLines = (lines(content.data.rows.map { it.row }) + content.data.lifts).toImmutableList(),
                     camera = MapCameraRequest(1, BURLINGTON_LAT, BURLINGTON_LNG),
+                    offersRecenter = true,
                 ),
             area = content,
             results = PagedStates.end(emptyList(), Unit),

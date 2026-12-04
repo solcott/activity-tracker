@@ -149,6 +149,10 @@ fun MapBrowseMap(browse: MapBrowseState, hover: MapBrowseHover, modifier: Modifi
         modifier = modifier,
         hovered = hover.uri,
         onHover = { hover.uri = it },
+        legend = false,
+        selectionHalo = true,
+        onRecenter = if (browse.offersRecenter) ({ browse.eventSink(MapBrowseEvent.Recenter) }) else null,
+        recenterLabel = MapBrowseTexts.recenter.string(),
     )
 }
 

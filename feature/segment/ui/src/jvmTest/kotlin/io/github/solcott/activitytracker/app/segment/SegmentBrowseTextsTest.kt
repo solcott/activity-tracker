@@ -453,6 +453,7 @@ class SegmentBrowseTextsTest {
                     SegmentBrowseSamples.loaded.heading,
                     SegmentBrowseSamples.nameResults.heading,
                     MapBrowseTexts.clearSelection,
+                    MapBrowseTexts.recenter,
                     SegmentBrowseTexts.snowChoice(null),
                     SegmentBrowseTexts.awayParts(120, units).unit,
                     SegmentBrowseTexts.awayParts(120, UnitSystem.Metric).unit,

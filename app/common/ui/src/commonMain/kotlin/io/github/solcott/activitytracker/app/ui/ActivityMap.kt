@@ -189,8 +189,14 @@ fun ActivityMap(
 /** A button over the map, on a disc so it reads over any tiles. */
 @Composable
 internal fun MapButton(icon: AppIcon, label: StringResource, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    MapButton(icon, stringResource(label), onClick, modifier)
+}
+
+/** A button over the map, on a disc so it reads over any tiles, labelled [label]. */
+@Composable
+internal fun MapButton(icon: AppIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = BUTTON_ALPHA), CircleShape)) {
-        AppIconButton(icon, contentDescription = stringResource(label), onClick = onClick, tint = MaterialTheme.colorScheme.onSurface)
+        AppIconButton(icon, contentDescription = label, onClick = onClick, tint = MaterialTheme.colorScheme.onSurface)
     }
 }
 

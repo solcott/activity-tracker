@@ -324,7 +324,9 @@ struct MapBrowseMap: View {
         SegmentsMapView(
             map: browse.segmentsMap, camera: browse.camera, memory: memory,
             onViewport: { browse.eventSink(MapBrowseEvent.ViewportChanged(viewport: $0)) },
-            onSelect: { browse.eventSink(browse.selectEvent(uri: $0)) })
+            onSelect: { browse.eventSink(browse.selectEvent(uri: $0)) }, legend: false, selectionHalo: true,
+            onRecenter: browse.offersRecenter ? { browse.eventSink(MapBrowseEvent.Recenter.shared) } : nil,
+            recenterLabel: MapBrowseTexts.shared.recenter)
     }
 }
 

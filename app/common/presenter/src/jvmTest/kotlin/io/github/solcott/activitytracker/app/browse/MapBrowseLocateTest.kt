@@ -3,12 +3,14 @@ package io.github.solcott.activitytracker.app.browse
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PlaceLocator
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -170,5 +172,36 @@ class MapBrowseLocateTest {
         locator.answer.complete(here)
         advanceUntilIdle()
         assertEquals(stowe, browse.cameraAt)
+    }
+
+    @Test
+    fun recenterMovesTheMapToWhereTheAthleteIsOnceEachTime() = runTest {
+        val locator = Locator()
+        val browse = MapBrowse(locator.permission())
+        launch { browse.locate(locator) { stowe } }
+        advanceTimeBy(1.seconds)
+        locator.answer.complete(stowe)
+        advanceUntilIdle()
+        val opened = browse.camera?.id
+        assertEquals(true, browse.state(textFieldStateOf(""), persistentListOf()).offersRecenter)
+
+        // Nothing asked yet: answering again (a screen coming back) moves nothing.
+        browse.recenter(locator)
+        assertEquals(opened, browse.camera?.id)
+
+        browse.onEvent(MapBrowseEvent.Recenter)
+        browse.recenter(locator)
+        assertEquals(stowe, browse.cameraAt)
+        assertEquals(opened?.plus(1), browse.camera?.id)
+        browse.recenter(locator)
+        assertEquals(opened?.plus(1), browse.camera?.id)
+    }
+
+    @Test
+    fun withoutLocationRecenterIsNotOffered() = runTest {
+        val browse = MapBrowse(permission = false)
+        assertEquals(false, browse.state(textFieldStateOf(""), persistentListOf()).offersRecenter)
+        browse.onEvent(MapBrowseEvent.Recenter)
+        assertEquals(0, browse.recenterRequests)
     }
 }

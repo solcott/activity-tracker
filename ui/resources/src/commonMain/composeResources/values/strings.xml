@@ -1275,6 +1275,7 @@
     <string name="map_browse_heading_area">In this area · %1$s</string>
     <string name="map_browse_heading_results">Results</string>
     <string name="map_browse_clear_selection">Clear selection</string>
+    <string name="map_browse_recenter">Recenter on your location</string>
     <string name="map_browse_km_away">km away</string>
     <string name="map_browse_mi_away">mi away</string>
     <string name="map_browse_figure_length">Length</string>

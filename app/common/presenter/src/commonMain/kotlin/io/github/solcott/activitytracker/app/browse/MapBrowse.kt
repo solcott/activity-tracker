@@ -62,6 +62,12 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
     var permission by mutableStateOf(permission)
     var areaRetry by mutableIntStateOf(0)
 
+    /** How many times Recenter was asked for; [recenter] answers each new one once, so coming back to the screen doesn't move the map. */
+    var recenterRequests by mutableIntStateOf(0)
+        private set
+
+    private var recentered = 0
+
     /** The map's area when the current name search's first page loaded, which its later pages search too. */
     var nameViewport: MapViewport? = null
 
@@ -88,6 +94,7 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
             selected = selected,
             camera = camera,
             askLocation = permission == null,
+            offersRecenter = permission == true,
             eventSink = ::onEvent,
         )
 
@@ -98,6 +105,7 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
             is MapBrowseEvent.Select -> selected = event.uri
             is MapBrowseEvent.ScopeChanged -> scope = event.scope
             MapBrowseEvent.SearchEverywhere -> scope = NameScope.Everywhere
+            MapBrowseEvent.Recenter -> if (permission == true) recenterRequests++
         }
     }
 
@@ -171,6 +179,19 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
         }
     }
 
+    /**
+     * Moves the map to the [locator]'s location for the latest Recenter not yet answered, and ends any provisional opening, so a late
+     * location from opening doesn't move it again. Nothing moves when the location doesn't answer within [LATE_LOCATION_LIMIT].
+     */
+    suspend fun recenter(locator: PlaceLocator) {
+        if (recenterRequests == recentered) return
+        recentered = recenterRequests
+        val at = withTimeoutOrNull(LATE_LOCATION_LIMIT) { locator.here() } ?: return
+        provisional = false
+        centreOn(at)
+        start = BrowseStart.Placed
+    }
+
     /** Opens at [fallback]'s answer, unless the athlete moved the map while it was being read. */
     private suspend fun placeAtFallback(fallback: suspend () -> GeoPoint?, provisional: Boolean) {
         if (start != BrowseStart.Locating) return
@@ -190,18 +211,20 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
         }
     }
 
-    /** The viewport an area browse loads: while no name is searched ([searching]), the map is close enough, and browsing has started. */
-    fun areaRequest(searching: Boolean): MapViewport? = viewport?.takeIf { !searching && !it.tooWide && start != BrowseStart.Locating }
-
-    /** The box a name search in [scope] covers: the map's in This area when it's close enough to search, else everywhere (null). */
-    fun nameBox(viewport: MapViewport?): MapViewport? = viewport?.takeIf { scope == NameScope.ThisArea && !it.tooWide }
-
     private companion object {
         /** Whether this viewport is centred on [at], as the map reports a camera sent there. */
         fun MapViewport.centres(at: GeoPoint): Boolean =
             abs(centerLat.e7ToDegrees() - at.lat) < ARRIVED_DEGREES && abs(centerLng.e7ToDegrees() - at.lng) < ARRIVED_DEGREES
     }
 }
+
+/** The viewport an area browse loads: while no name is searched ([searching]), the map is close enough, and browsing has started. */
+fun MapBrowse.areaRequest(searching: Boolean): MapViewport? = viewport?.takeIf {
+    !searching && !it.tooWide && start != BrowseStart.Locating
+}
+
+/** The box a name search in [MapBrowse.scope] covers: the map's in This area when it's close enough to search, else everywhere (null). */
+fun MapBrowse.nameBox(viewport: MapViewport?): MapViewport? = viewport?.takeIf { scope == NameScope.ThisArea && !it.tooWide }
 
 /**
  * The area's content for a browse screen: [load]ed for the map's [MapBrowse.areaRequest] while no name is searched ([searching]), the map

@@ -115,6 +115,22 @@ class SegmentBrowseUiTest {
     }
 
     @Test
+    fun recenterOnTheMapSendsItsEvent() = runComposeUiTest {
+        val browseEvents = mutableListOf<MapBrowseEvent>()
+        val state = SegmentBrowseSamples.loaded
+        setContent { AppPreview { SegmentBrowseUi(state.copy(browse = state.browse.copy(eventSink = { browseEvents += it }))) } }
+        onNodeWithContentDescription("Recenter on your location").performClick()
+        assertEquals(MapBrowseEvent.Recenter, browseEvents.last())
+    }
+
+    @Test
+    fun withoutLocationThereIsNoRecenter() = runComposeUiTest {
+        val state = SegmentBrowseSamples.loaded
+        setContent { AppPreview { SegmentBrowseUi(state.copy(browse = state.browse.copy(offersRecenter = false))) } }
+        onNodeWithContentDescription("Recenter on your location").assertDoesNotExist()
+    }
+
+    @Test
     fun withoutASelectionThereIsNoCard() = runComposeUiTest {
         setContent { AppPreview { SegmentBrowseUi(SegmentBrowseSamples.loaded) } }
         onNodeWithTag(TestTags.BROWSE_SELECTION).assertDoesNotExist()

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +95,10 @@ import org.maplibre.spatialk.geojson.Position
  * it has one. [hoveredLines], a section of rows under the pointer, are highlighted as [hovered] is. [marker] puts a dot on the map at a
  * place, such as the spot a profile's readout marks along a trail (segments/path-profile), without moving the map. [coveredBottom] is how
  * much of the map's lower part something drawn over it hides (the Trail page's sheet): a box is framed in what's left, and the attribution
- * stays above it. Previews and screenshot tests draw the lines on a plain canvas instead.
+ * stays above it. [legend] draws the levels' legend in the top-start corner; browse leaves it out, its rows' swatches carrying the level.
+ * With [selectionHalo] (browse) a selected or hovered run keeps its own colour on its casing over a wide violet halo, instead of the accent
+ * colour. [onRecenter] puts Recenter on the map's trailing edge, labelled [recenterLabel]. Previews and screenshot tests draw the lines on
+ * a plain canvas instead.
  */
 @Suppress("LambdaParameterEventTrailing") // onHover, optional, comes after the required lambdas and modifier.
 @Composable
@@ -110,14 +114,21 @@ fun SegmentsMap(
     hoveredLines: ImmutableSet<String> = persistentSetOf(),
     marker: GeoPoint? = null,
     coveredBottom: Dp = 0.dp,
+    legend: Boolean = true,
+    selectionHalo: Boolean = false,
+    onRecenter: (() -> Unit)? = null,
+    recenterLabel: String = "",
 ) {
     // Previews, tests and screenshot tools draw the lines without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        SegmentsPreview(segments, selected, modifier, hovered, hoveredLines, marker)
+        Box(modifier) {
+            SegmentsPreview(segments, selected, Modifier.matchParentSize(), hovered, hoveredLines, marker, legend, selectionHalo)
+            RecenterButton(onRecenter, recenterLabel)
+        }
         return
     }
     // The legend of the levels the runs are drawn in (segments/trail-ratings), in the top-start corner, clear of the zoom buttons.
-    val legend = remember(segments) { SegmentsMap.of(segments, selected = null).legend }
+    val entries = remember(segments) { SegmentsMap.of(segments, selected = null).legend }
     Box(modifier) {
         SegmentsMapLibre(
             segments,
@@ -130,10 +141,19 @@ fun SegmentsMap(
             hoveredLines,
             marker,
             coveredBottom,
+            selectionHalo,
             Modifier.matchParentSize(),
         )
-        RatingLegend(legend, Modifier.align(Alignment.TopStart).padding(MapOverlay.Spacing))
+        if (legend) RatingLegend(entries, Modifier.align(Alignment.TopStart).padding(MapOverlay.Spacing))
+        RecenterButton(onRecenter, recenterLabel)
     }
+}
+
+/** Recenter on the map's bottom trailing corner, clear of the zoom buttons at its top, or nothing without [onRecenter]. */
+@Composable
+private fun BoxScope.RecenterButton(onRecenter: (() -> Unit)?, label: String) {
+    if (onRecenter == null) return
+    MapButton(AppIcon.Recenter, label, onRecenter, Modifier.align(Alignment.BottomEnd).padding(MapOverlay.Spacing))
 }
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // SegmentsMap's own parameters, and the layers in drawing order.
@@ -149,6 +169,7 @@ private fun SegmentsMapLibre(
     hoveredLines: ImmutableSet<String>,
     marker: GeoPoint?,
     coveredBottom: Dp,
+    selectionHalo: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val runsData = remember(segments) { featuresGeoJson(segments.filterNot { it.lift }) }
@@ -211,15 +232,44 @@ private fun SegmentsMapLibre(
                     join = const(LineJoin.Round),
                 )
             }
-            key(selectedData) {
-                LineLayer(
-                    id = "segments-selected",
-                    source = rememberGeoJsonSource(selectedData),
-                    color = const(selectedColor),
-                    width = const(5.dp),
-                    cap = const(LineCap.Round),
-                    join = const(LineJoin.Round),
-                )
+            key(selectedData, selectionHalo) {
+                val chosen = rememberGeoJsonSource(selectedData)
+                if (selectionHalo) {
+                    // Browse: the run's own colour on its casing, over a wide violet halo (DESIGN.md "Map browse").
+                    LineLayer(
+                        id = "segments-selected-halo",
+                        source = chosen,
+                        color = const(plain.copy(alpha = SELECTION_HALO_ALPHA)),
+                        width = const(SELECTION_HALO_WIDTH),
+                        cap = const(LineCap.Round),
+                        join = const(LineJoin.Round),
+                    )
+                    LineLayer(
+                        id = "segments-selected-casing",
+                        source = chosen,
+                        color = byLevel(plainColor = Color.White) { ratings.casing(it) },
+                        width = const(LINE_WIDTH + CASING_EXTRA),
+                        cap = const(LineCap.Round),
+                        join = const(LineJoin.Round),
+                    )
+                    LineLayer(
+                        id = "segments-selected",
+                        source = chosen,
+                        color = byLevel(plainColor = plain) { ratings.line(it) },
+                        width = const(LINE_WIDTH),
+                        cap = const(LineCap.Round),
+                        join = const(LineJoin.Round),
+                    )
+                } else {
+                    LineLayer(
+                        id = "segments-selected",
+                        source = chosen,
+                        color = const(selectedColor),
+                        width = const(5.dp),
+                        cap = const(LineCap.Round),
+                        join = const(LineJoin.Round),
+                    )
+                }
             }
             // The spot a profile's readout marks (segments/path-profile), on top of every line.
             if (marker != null) {

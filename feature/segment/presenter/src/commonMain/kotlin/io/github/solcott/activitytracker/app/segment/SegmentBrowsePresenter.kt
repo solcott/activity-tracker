@@ -59,6 +59,7 @@ fun SegmentBrowsePresenter(
 
     // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
     LaunchedEffect(browse.permission) { browse.locate(locator) { feed.latestOwnStart() } }
+    LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
 
     // The area's segments, while no name is searched and the map is close enough. A new area keeps the last one's lines until it answers;
     // new sport groups drop them (ui/content-loading). The surface only hides rows, so changing it loads nothing.

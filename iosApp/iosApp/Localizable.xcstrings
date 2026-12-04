@@ -19273,6 +19273,17 @@
         }
       }
     },
+    "map_browse_recenter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recenter on your location"
+          }
+        }
+      }
+    },
     "map_credit" : {
       "extractionState" : "manual",
       "localizations" : {

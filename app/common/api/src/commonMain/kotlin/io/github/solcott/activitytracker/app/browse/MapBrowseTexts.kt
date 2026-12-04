@@ -47,6 +47,9 @@ object MapBrowseTexts {
     /** The pinned card's button that clears the selection, as a screen reader names it. */
     val clearSelection: AppText = AppText.named("map_browse_clear_selection")
 
+    /** The map's Recenter button: back to where the athlete is now. */
+    val recenter: AppText = AppText.named("map_browse_recenter")
+
     /** How far a place is, value and unit apart for a row's trailing stat: "0.12" over "km away". */
     fun awayParts(meters: Int, units: UnitSystem): ValueParts =
         ValueParts(

@@ -23,6 +23,13 @@ struct SegmentsMapView: View {
     /// place in the rest.
     var coveredTop: CGFloat = 0
     var coveredBottom: CGFloat = 0
+    /// Whether the levels' legend shows in the top-leading corner; browse leaves it out, its rows' swatches carrying the level.
+    var legend = true
+    /// Whether a selected or hovered run keeps its own colour on its casing over a wide violet halo (browse), not the accent colour.
+    var selectionHalo = false
+    /// Recenter on the map's bottom trailing corner, labelled `recenterLabel`, or none.
+    var onRecenter: (() -> Void)?
+    var recenterLabel: (any AppText)?
 
     @Environment(\.liveMaps) private var liveMaps
 
@@ -31,12 +38,23 @@ struct SegmentsMapView: View {
             if liveMaps {
                 LiveSegmentsMap(
                     map: map, camera: camera, memory: memory, onViewport: onViewport, onSelect: onSelect, marker: marker,
-                    closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom)
+                    closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom, selectionHalo: selectionHalo)
             } else {
-                SegmentsSketch(map: map, closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom)
+                SegmentsSketch(
+                    map: map, closed: closed, coveredTop: coveredTop, coveredBottom: coveredBottom, selectionHalo: selectionHalo)
             }
         }
-        .overlay(alignment: .topLeading) { RatingLegendView(map: map).padding(8).padding(.top, coveredTop) }
+        .overlay(alignment: .topLeading) {
+            if legend { RatingLegendView(map: map).padding(8).padding(.top, coveredTop) }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let onRecenter, let recenterLabel {
+                AppIconButton(.recenter, label: recenterLabel, action: onRecenter)
+                    .background(.regularMaterial, in: Circle())
+                    .padding(8)
+                    .padding(.bottom, coveredBottom)
+            }
+        }
     }
 }
 
@@ -57,6 +75,7 @@ private struct LiveSegmentsMap: View {
     let closed: Set<String>
     let coveredTop: CGFloat
     let coveredBottom: CGFloat
+    let selectionHalo: Bool
 
     @State private var position: MapCameraPosition = .automatic
     @State private var size: CGSize = .zero
@@ -73,6 +92,15 @@ private struct LiveSegmentsMap: View {
                     switch line.role {
                     case .Lift:
                         MapPolyline(coordinates: coordinates).stroke(Color(.systemGray), style: SegmentsMapStyle.lift)
+                    case .Selected where selectionHalo:
+                        // Browse: the run's own colour on its casing, over a wide violet halo.
+                        MapPolyline(coordinates: coordinates).stroke(SegmentsMapStyle.haloColor, style: SegmentsMapStyle.halo)
+                        if line.trail {
+                            MapPolyline(coordinates: coordinates).stroke(
+                                TrailRatingStyle.casing(line.rating), style: TrailRatingStyle.casingStroke)
+                        }
+                        MapPolyline(coordinates: coordinates).stroke(
+                            TrailRatingStyle.line(line.rating, trail: line.trail), style: TrailRatingStyle.lineStroke)
                     case .Selected:
                         MapPolyline(coordinates: coordinates).stroke(Color(.like), style: SegmentsMapStyle.selected)
                     default:
@@ -213,6 +241,9 @@ enum SegmentsMapGeometry {
 /// How a segments map draws its lines, as the shared map draws them.
 enum SegmentsMapStyle {
     static let selected = StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)
+    /// A selected run's violet halo on the browse map, as the shared map draws it (`SELECTION_HALO_WIDTH`, `SELECTION_HALO_ALPHA`).
+    static let halo = StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round)
+    static let haloColor = Color.accentColor.opacity(0.28)
     static let lift = StrokeStyle(lineWidth: 2, lineCap: .butt, dash: [6, 4])
     /// A finger's width from a tap, as the shared map's tap box reaches.
     static let tapSlop: CGFloat = 12
@@ -225,6 +256,7 @@ private struct SegmentsSketch: View {
     /// What lies over the tile's top and bottom (the bars, the Trail page's sheet), which a Closed label keeps out of.
     var coveredTop: CGFloat = 0
     var coveredBottom: CGFloat = 0
+    var selectionHalo = false
 
     var body: some View {
         Canvas { context, size in
@@ -236,6 +268,13 @@ private struct SegmentsSketch: View {
                 for point in points.dropFirst() { path.addLine(to: point) }
                 switch line.role {
                 case .Lift: context.stroke(path, with: .color(Color(.systemGray)), style: SegmentsMapStyle.lift)
+                case .Selected where selectionHalo:
+                    context.stroke(path, with: .color(SegmentsMapStyle.haloColor), style: SegmentsMapStyle.halo)
+                    if line.trail {
+                        context.stroke(path, with: .color(TrailRatingStyle.casing(line.rating)), style: TrailRatingStyle.casingStroke)
+                    }
+                    context.stroke(
+                        path, with: .color(TrailRatingStyle.line(line.rating, trail: line.trail)), style: TrailRatingStyle.lineStroke)
                 case .Selected: context.stroke(path, with: .color(Color(.like)), style: SegmentsMapStyle.selected)
                 default:
                     // A dive site's outline stays as it was: the accent colour, with no casing on the plain tile.

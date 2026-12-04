@@ -73,6 +73,8 @@ data class MapBrowseState(
      * The platform has a location and its permission hasn't been asked for yet: the UI asks, then sends [MapBrowseEvent.PermissionResult].
      */
     val askLocation: Boolean = false,
+    /** The location may be read, so the map offers Recenter ([MapBrowseEvent.Recenter]) on its trailing edge. */
+    val offersRecenter: Boolean = false,
     val eventSink: (MapBrowseEvent) -> Unit = {},
 ) {
     /** Whether a name is being searched rather than the area browsed. */
@@ -137,4 +139,7 @@ sealed interface MapBrowseEvent {
 
     /** Searches the same name everywhere after nothing matched in this area. */
     data object SearchEverywhere : MapBrowseEvent
+
+    /** Moves the map to where the athlete is now ([MapBrowseState.offersRecenter]). */
+    data object Recenter : MapBrowseEvent
 }
