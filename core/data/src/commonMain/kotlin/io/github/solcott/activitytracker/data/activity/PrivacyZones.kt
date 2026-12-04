@@ -38,13 +38,12 @@ import kotlinx.coroutines.withContext
 
 /** The athlete's privacy zones (stored centers, already offset) and how many meters of each route's start and end they hide (0: off). */
 data class PrivacySettings(val zones: List<PrivacyZone> = emptyList(), val hideEndsMeters: Int = 0) {
+    /** The zones as the circles a track is trimmed by. */
+    val circles: List<PrivacyCircle>
+        get() = zones.map { PrivacyCircle.fromE7(it.latitudeE7, it.longitudeE7, it.radiusMeters) }
+
     /** [route] without what these settings hide. */
-    fun trim(route: List<LocationSample>): List<LocationSample> =
-        TrackMath.trim(
-            route,
-            zones.map { PrivacyCircle.fromE7(it.latitudeE7, it.longitudeE7, it.radiusMeters) },
-            hideEndsMeters.toDouble(),
-        )
+    fun trim(route: List<LocationSample>): List<LocationSample> = TrackMath.trim(route, circles, hideEndsMeters.toDouble())
 
     /**
      * [route] without what these settings hide, as the stretches left shown: split where it comes back out of a zone or the hidden ends,
@@ -52,7 +51,6 @@ data class PrivacySettings(val zones: List<PrivacyZone> = emptyList(), val hideE
      * does), so nothing joins one stretch to the next. What a segment track holds.
      */
     fun pieces(route: List<LocationSample>, combined: Boolean = false): List<List<LocationSample>> {
-        val circles = zones.map { PrivacyCircle.fromE7(it.latitudeE7, it.longitudeE7, it.radiusMeters) }
         val parts = if (combined) CombinedRoute.segments(route) else RouteBreaks.segments(route)
         return parts.flatMap { TrackMath.trimPieces(it, circles, hideEndsMeters.toDouble()) }
     }

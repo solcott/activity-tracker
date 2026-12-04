@@ -35,9 +35,6 @@ class StoredLiveSegments(private val store: LiveSegmentStore, private val zones:
 
     override suspend fun privacy(): LivePrivacy {
         val settings = zones.current.value ?: runSuspendCatching { zones.refresh() }.let { zones.current.value } ?: return LivePrivacy()
-        return LivePrivacy(
-            settings.zones.map { PrivacyCircle.fromE7(it.latitudeE7, it.longitudeE7, it.radiusMeters) },
-            settings.hideEndsMeters.toDouble(),
-        )
+        return LivePrivacy(settings.circles, settings.hideEndsMeters.toDouble())
     }
 }
