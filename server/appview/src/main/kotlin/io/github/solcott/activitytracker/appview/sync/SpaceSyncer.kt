@@ -236,6 +236,8 @@ class SpaceSyncer(
                         val synced = pullOrBackfill(space, state, now)
                         indexOf(space).synced(space)
                         db.tx {
+                            // Read under the row's lock, so no notice commits between it and the update.
+                            val noticed = noticesOf(space) != state[SpaceSync.notices]
                             SpaceSync.update({ SpaceSync.space eq space.value }) {
                                 it[repoRev] = synced.rev
                                 it[setHash] = synced.state
@@ -246,7 +248,6 @@ class SpaceSyncer(
                                 it[SpaceSync.lastErrorAt] = null
                                 it[SpaceSync.syncedAt] = clock.now().toEpochMilliseconds()
                                 // A notice while this ran may have come after the log was read: pull again at once.
-                                val noticed = noticesOf(space) != state[SpaceSync.notices]
                                 val next = if (noticed) clock.now() else clock.now() + reconcileInterval
                                 it[nextAttemptAt] = next.toEpochMilliseconds()
                             }
@@ -456,8 +457,9 @@ class SpaceSyncer(
         wakeups.trySend(Unit)
     }
 
+    /** [space]'s notice count, holding its row until the transaction ends. */
     private fun noticesOf(space: SpaceUri): Int? =
-        SpaceSync.select(SpaceSync.notices).where { SpaceSync.space eq space.value }.singleOrNull()?.get(SpaceSync.notices)
+        SpaceSync.select(SpaceSync.notices).where { SpaceSync.space eq space.value }.forUpdate().singleOrNull()?.get(SpaceSync.notices)
 
     companion object {
         /** The tiers that hold non-public activities. The public tier never does. */
