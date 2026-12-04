@@ -25,7 +25,9 @@ data class LiveResults(val open: List<LiveOpen> = emptyList(), val done: List<Li
 /**
  * Matches a recording's track against [targets] while it grows (record/live-segments), with the AppView's own pass detection
  * ([SegmentGeometry.passes], [SegmentGeometry.openPass]) so a finished pass has the effort's time. The track is cut as its segment track
- * will be as far as is known mid-ride: without what [zones] hide, and without its first [hiddenStartMeters].
+ * will be as far as is known mid-ride: into parts where two fixes are more than [breakSeconds] whole seconds and [breakMeters] apart (the
+ * route's breaks, which a pass never spans), each without what [zones] hide and without its first [hiddenStartMeters]. A part's hidden end
+ * isn't known until it ends, so a pass finishing within it still counts here.
  *
  * Feed it the whole track each time with [update]; it reads only the samples it hasn't seen. Per segment it keeps the sample its passes may
  * still change from, so each fix scans only what is near the segment and not yet settled, and segments not near the last fix are skipped.
@@ -35,6 +37,8 @@ class LiveSegmentMatcher(
     targets: List<LiveTarget>,
     private val zones: List<PrivacyCircle> = emptyList(),
     private val hiddenStartMeters: Double = 0.0,
+    private val breakSeconds: Long = Long.MAX_VALUE,
+    private val breakMeters: Double = 0.0,
 ) {
     private class Target(val target: LiveTarget) {
         val ref: List<GeoPoint> = SegmentGeometry.resample(target.line)
@@ -82,10 +86,11 @@ class LiveSegmentMatcher(
 
     private fun add(sample: LocationSample) {
         val start = origin ?: sample.time.also { origin = it }
-        val previous = last
+        // A break starts a new part, which hides its own start: its first fix is as the track's first.
+        val previous = last?.takeUnless { breaksBetween(it, sample) }
         last = sample
-        if (previous != null) walked += TrackMath.distanceMeters(previous, sample)
-        // The hidden start: nothing until the track is that far along, then a fresh piece.
+        if (previous == null) walked = 0.0 else walked += TrackMath.distanceMeters(previous, sample)
+        // The hidden start: nothing until the part is that far along, then a fresh piece.
         if (walked < hiddenStartMeters) return
         val shown =
             if (previous == null || walked - TrackMath.distanceMeters(previous, sample) < hiddenStartMeters) {
@@ -104,6 +109,9 @@ class LiveSegmentMatcher(
         }
         lastShown = shown.lastOrNull()?.lastOrNull()?.takeIf { it == sample }
     }
+
+    private fun breaksBetween(a: LocationSample, b: LocationSample): Boolean =
+        (b.time - a.time).inWholeSeconds > breakSeconds && TrackMath.distanceMeters(a, b) > breakMeters
 
     private fun newPiece() {
         pieces += mutableListOf<TimedPoint>()

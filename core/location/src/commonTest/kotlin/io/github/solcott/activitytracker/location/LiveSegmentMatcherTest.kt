@@ -105,6 +105,45 @@ class LiveSegmentMatcherTest {
         assertEquals(listOf("traverse"), matcher.update(ride).done.map { it.id })
     }
 
+    /** [ride] with no fixes from 100 s to 160 s into it (300 m of the climb) and everything after shifted [late] seconds later. */
+    private fun rideWithGap(late: Double): List<LocationSample> =
+        ride
+            .filter { (it.time - t0).inWholeSeconds !in 101..159 }
+            .map { if ((it.time - t0).inWholeSeconds >= 160) it.copy(time = it.time + (late * 1000).toLong().milliseconds) else it }
+
+    @Test
+    fun aBreakInTheRouteEndsAPassAcrossIt() {
+        val matcher = LiveSegmentMatcher(listOf(climb, traverse), breakSeconds = 120L, breakMeters = 200.0)
+        assertEquals(listOf("traverse"), matcher.update(rideWithGap(late = 300.0)).done.map { it.id })
+    }
+
+    @Test
+    fun aShortGapOrOneInPlaceIsNoBreak() {
+        val shortGap = LiveSegmentMatcher(listOf(climb, traverse), breakSeconds = 120L, breakMeters = 200.0)
+        assertEquals(listOf("climb", "traverse"), shortGap.update(rideWithGap(late = 0.0)).done.map { it.id })
+        assertEquals(
+            listOf("climb", "traverse"),
+            LiveSegmentMatcher(listOf(climb, traverse), breakSeconds = 120L, breakMeters = 400.0)
+                .update(rideWithGap(late = 300.0))
+                .done
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun eachPartAfterABreakHidesItsOwnStart() {
+        // No fixes from 1.6 km to 1.9 km north, then 300 s later: the part after the break starts 100 m short of the traverse, whose start
+        // its own 300 m hidden start hides, as the whole track's hides the climb's.
+        val broken =
+            ride
+                .filter { (it.time - t0).inWholeSeconds !in 341..399 }
+                .map { if ((it.time - t0).inWholeSeconds >= 400) it.copy(time = it.time + 300_000.milliseconds) else it }
+        val parts = LiveSegmentMatcher(listOf(climb, traverse), hiddenStartMeters = 300.0, breakSeconds = 120L, breakMeters = 200.0)
+        assertTrue(parts.update(broken).done.isEmpty())
+        val whole = LiveSegmentMatcher(listOf(climb, traverse), hiddenStartMeters = 300.0)
+        assertEquals(listOf("traverse"), whole.update(broken).done.map { it.id })
+    }
+
     @Test
     fun aLongTrackScansOnlyWhatIsNew() {
         // Four hours of riding back and forth well away from both segments, then the climb.
