@@ -15,10 +15,7 @@ struct ClubThreadPageView: View {
     var body: some View {
         Group {
             if state.notFound {
-                Text(.clubThreadNotFound)
-                    .foregroundStyle(.secondary)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                EmptyMessage(.clubThreadNotFound, fillsPage: true, lines: .leading)
             } else {
                 ContentStateView(state.content, as: ClubThreadPage.self, errorKind: .LoadClubThread, retry: retry) { page in
                     if SidePane.fits(size) {
@@ -106,13 +103,7 @@ private struct ClubThreadBody: View {
         if page.comments.readOnly {
             list
         } else {
-            list
-                .pageBar(edge: .bottom) {
-                    CommentComposer(state: page.comments, focused: $fieldFocused)
-                }
-                .onChange(of: page.comments.replyingTo?.uri.value) { _, replying in
-                    if replying != nil { fieldFocused = true }
-                }
+            list.commentComposer(page.comments, focused: $fieldFocused)
         }
     }
 

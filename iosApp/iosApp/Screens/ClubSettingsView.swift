@@ -149,16 +149,8 @@ struct ClubSettingsView: View {
                     ) { send(ClubSettingsEvent.JoinPolicyChanged(policy: $0)) }
                     // For a Public or Unlisted club only, saved at once.
                     if state.offersMembersShown {
-                        Toggle(
-                            isOn: Binding(get: { state.membersShown }, set: { send(ClubSettingsEvent.MembersShownChanged(shown: $0)) })
-                        ) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(CreateClubTexts.shared.membersShown)
-                                Text(CreateClubTexts.shared.membersShownLine).font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                        .tint(.accentColor)
-                        .disabled(busy)
+                        ClubMembersShownToggle(isOn: state.membersShown) { send(ClubSettingsEvent.MembersShownChanged(shown: $0)) }
+                            .disabled(busy)
                     }
                 } header: {
                     SectionHeader(.clubSettingsAccess)

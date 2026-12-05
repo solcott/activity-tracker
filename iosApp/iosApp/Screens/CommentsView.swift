@@ -18,12 +18,7 @@ struct CommentsView: View {
                     }
                     .listStatusRow()
                 }
-                .pageBar(edge: .bottom) {
-                    CommentComposer(state: page.comments, focused: $fieldFocused)
-                }
-                .onChange(of: page.comments.replyingTo?.uri.value) { _, replying in
-                    if replying != nil { fieldFocused = true }
-                }
+                .commentComposer(page.comments, focused: $fieldFocused)
                 .task {
                     // Once, as the screen first opens from "Add a comment"; not again on coming back to it.
                     if state.focus && !focusedOnOpen {
@@ -35,6 +30,19 @@ struct CommentsView: View {
         }
         .pageTitle(Text(CommentsTexts.shared.title), subtitle: state.page?.subtitle.map { Text($0) })
         .reporting(state.reporting)
+    }
+}
+
+extension View {
+    /// A list of comments (`CommentsSection`) with the field to add one at its foot (`CommentComposer`), in the page's bottom bar, which
+    /// takes the focus whenever Reply is chosen: the Comments screen and a club thread's page, for a member, both place it.
+    func commentComposer(_ state: CommentsState, focused: FocusState<Bool>.Binding) -> some View {
+        pageBar(edge: .bottom) {
+            CommentComposer(state: state, focused: focused)
+        }
+        .onChange(of: state.replyingTo?.uri.value) { _, replying in
+            if replying != nil { focused.wrappedValue = true }
+        }
     }
 }
 

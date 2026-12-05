@@ -201,15 +201,7 @@ struct CreateClubView: View {
             ) { AppStrings.string(texts.joinPolicy(joinPolicy: $0)) }
             // For a Public or Unlisted club only: a Private one never shows its members.
             if state.offersMembersShown {
-                Toggle(
-                    isOn: Binding(get: { state.membersShown }, set: { send(CreateClubEvent.MembersShownChanged(shown: $0)) })
-                ) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(texts.membersShown)
-                        Text(texts.membersShownLine).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                .tint(.accentColor)
+                ClubMembersShownToggle(isOn: state.membersShown) { send(CreateClubEvent.MembersShownChanged(shown: $0)) }
             }
         } header: {
             SectionHeader(.createClubAccess)
@@ -220,6 +212,23 @@ struct CreateClubView: View {
 
     private func send(_ event: any CreateClubEvent) {
         state.eventSink(event)
+    }
+}
+
+/// "Show members" with the line saying what it shows, for a Public or Unlisted club: Create club's access section and club settings' both
+/// draw it, the words `CreateClubTexts`'.
+struct ClubMembersShownToggle: View {
+    let isOn: Bool
+    let set: (Bool) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { isOn }, set: set)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(CreateClubTexts.shared.membersShown)
+                Text(CreateClubTexts.shared.membersShownLine).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .tint(.accentColor)
     }
 }
 

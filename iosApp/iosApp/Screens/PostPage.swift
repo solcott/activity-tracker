@@ -12,10 +12,7 @@ struct PostPage: View {
     var body: some View {
         Group {
             if state.notFound {
-                Text(PostPageTexts.shared.unavailable)
-                    .foregroundStyle(.secondary)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                EmptyMessage(PostPageTexts.shared.unavailable, fillsPage: true, lines: .leading)
             } else {
                 ContentStateView(state.content, errorKind: .LoadPost, retry: retry) {
                     if let page = state.page {
@@ -97,10 +94,7 @@ struct PostQuotesView: View {
     var body: some View {
         Group {
             if state.notFound {
-                Text(PostPageTexts.shared.unavailable)
-                    .foregroundStyle(.secondary)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                EmptyMessage(PostPageTexts.shared.unavailable, fillsPage: true, lines: .leading)
             } else {
                 PagedList(
                     state.quotes, of: PostView.self, errorKind: .LoadQuotes, id: { $0.uri.value },

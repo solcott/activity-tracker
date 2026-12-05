@@ -74,20 +74,38 @@ struct ErrorMessage: View {
 
 /// What a list or page says when it has nothing to show, or what to do before it can (ui/ios-design-system): secondary text,
 /// centred across the width it is given, beside `ErrorMessage` for when loading failed. A list's status row adds `listStatusRow()`.
+/// `fillsPage` makes it a whole page's message in place of the page (a thread or post that isn't here, a form that can't open yet):
+/// inset 24 points and at the top of the page, as a first load's failure is (`FirstLoadStatus`). `lines` aligns a message that wraps.
 struct EmptyMessage: View {
     private let text: Text
+    private let fillsPage: Bool
+    private let lines: TextAlignment
 
-    init(_ text: LocalizedStringResource) {
-        self.text = Text(text)
+    init(_ text: LocalizedStringResource, fillsPage: Bool = false, lines: TextAlignment = .center) {
+        self.init(text: Text(text), fillsPage: fillsPage, lines: lines)
     }
 
     /// A message Kotlin chose (`FeedTexts.empty`).
-    init(_ text: any AppText) {
-        self.text = Text(text)
+    init(_ text: any AppText, fillsPage: Bool = false, lines: TextAlignment = .center) {
+        self.init(text: Text(text), fillsPage: fillsPage, lines: lines)
+    }
+
+    private init(text: Text, fillsPage: Bool, lines: TextAlignment) {
+        self.text = text
+        self.fillsPage = fillsPage
+        self.lines = lines
     }
 
     var body: some View {
-        text.foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        if fillsPage {
+            message.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } else {
+            message
+        }
+    }
+
+    private var message: some View {
+        text.foregroundStyle(.secondary).multilineTextAlignment(lines).frame(maxWidth: .infinity)
     }
 }
 

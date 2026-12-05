@@ -16,11 +16,7 @@ struct CreateSegmentView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: state.loadErrorKind, retry: { send(CreateSegmentEvent.Retry.shared) }) {
             if let unavailable = state.unavailable {
-                Text(CreateSegmentTexts.shared.unavailable(reason: unavailable))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                EmptyMessage(CreateSegmentTexts.shared.unavailable(reason: unavailable), fillsPage: true)
             } else if let map = state.routeMap {
                 FormWithSaveBar {
                     CreateSegmentForm(state: state, map: map)

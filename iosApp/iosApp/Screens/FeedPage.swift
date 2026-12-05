@@ -24,14 +24,7 @@ struct FeedPage: View {
             // which brings the header's own space above it, sits close under the filters (feed/feed-cards), as the shared feed's does.
             Section {
                 filterBar.listStatusRow()
-                switch shown.sealedType() {
-                case .progress:
-                    FirstLoadStatus(error: nil, inList: true, retry: refresh)
-                case .failure(let failure):
-                    FirstLoadStatus(error: failure.value.error, inList: true, retry: refresh)
-                case .content:
-                    statusRows
-                }
+                ContentStateRows(state.content, errorKind: .LoadFeed, retry: refresh) { statusRows }
             }
             // A prompt's card, which has no heading, keeps the cards' gap.
             .listSectionSpacing(state.askSegments || state.askGroups ? CardSpacing.gap : 0)

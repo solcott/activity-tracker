@@ -13,11 +13,7 @@ struct TrimActivityView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadTrim, retry: { send(TrimEvent.Retry.shared) }) {
             if state.notSent {
-                Text(.trimNotSent)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                EmptyMessage(.trimNotSent, fillsPage: true)
             } else if let editor = state.editor {
                 TrimForm(state: state, editor: editor)
                     .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -26,10 +26,7 @@ struct MountSheet: View {
     @ViewBuilder private var list: some View {
         let candidates = picker.candidates.elements(as: GearMountCandidate.self)
         if candidates.isEmpty {
-            Text(.gearMountNone)
-                .foregroundStyle(.secondary)
-                .padding(24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            EmptyMessage(.gearMountNone, fillsPage: true, lines: .leading)
         } else {
             List {
                 ForEach(candidates, id: \.rkey) { candidate in

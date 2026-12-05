@@ -50,10 +50,7 @@ struct GearItemView: View {
     @ViewBuilder private var content: some View {
         if state.notFound {
             // An item the viewer can't see says so, with nothing to retry.
-            Text(.gearNotFound)
-                .foregroundStyle(.secondary)
-                .padding(24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            EmptyMessage(.gearNotFound, fillsPage: true, lines: .leading)
         } else {
             // The item is read from `page`, typed, never from the content's erased value.
             ContentStateView(state.content, errorKind: .LoadGearItem, retry: retry) {

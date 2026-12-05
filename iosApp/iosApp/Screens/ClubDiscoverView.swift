@@ -106,6 +106,36 @@ struct CreateClubRow: View {
     }
 }
 
+/// Where a page draws Discover (`ClubDiscoverSubScreen`): the host's sub-screen for its record, or `sample` where no host runs it
+/// (previews and snapshots), drawn by `content`. Discover's outer events go to the page's own: opening a club (its DID) and Create club.
+/// The Clubs tab and the search page both place it.
+struct ClubDiscoverHost<Content: View>: View {
+    let screen: ClubDiscoverSubScreen
+    let sample: ClubDiscoverState?
+    let open: (String) -> Void
+    let create: () -> Void
+    @ViewBuilder let content: (ClubDiscoverState) -> Content
+    @Environment(\.hostRecord) private var record
+
+    var body: some View {
+        if let record {
+            SubScreenView(record, screen: screen, outerEvent: outer) { (discover: ClubDiscoverState) in
+                content(discover)
+            }
+        } else if let sample {
+            content(sample)
+        }
+    }
+
+    private func outer(_ event: any SubCircuitOuterEvent) {
+        if let open = event as? ClubDiscoverOuterEvent.Open {
+            self.open(open.club)
+        } else if event is ClubDiscoverOuterEvent.Create {
+            create()
+        }
+    }
+}
+
 extension ClubDiscoverView where Top == EmptyView {
     init(state: ClubDiscoverState, focus: Bool = false, focused: @escaping () -> Void = {}) {
         self.init(state: state, focus: focus, focused: focused) { EmptyView() }

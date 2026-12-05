@@ -12,7 +12,6 @@ struct ClubsHomeView: View {
     let state: ClubsHomeState
     /// Discover's state where no host runs it (previews and snapshots); never given in the app.
     var discoverSample: ClubDiscoverState?
-    @Environment(\.hostRecord) private var record
 
     var body: some View {
         Group {
@@ -60,16 +59,10 @@ struct ClubsHomeView: View {
 
     /// Your clubs: one list whose picker stays while the first load runs or fails (ui/content-loading), as the feed keeps its filters.
     private var yours: some View {
-        let shown = ContentShown.Companion.shared.of(state: state.content, errorKind: .LoadClubs)
         let retry = { send(ClubsHomeEvent.Retry.shared) }
         return List {
             intro
-            switch shown.sealedType() {
-            case .progress:
-                FirstLoadStatus(error: nil, inList: true, retry: retry)
-            case .failure(let failure):
-                FirstLoadStatus(error: failure.value.error, inList: true, retry: retry)
-            case .content:
+            ContentStateRows(state.content, errorKind: .LoadClubs, retry: retry) {
                 // The clubs are read from the state's typed getters, never from the content's erased value.
                 RefreshStatusView(state: state.content, errorKind: .LoadClubs, retry: retry).listStatusRow()
                 if let title = state.inviteTitle {
@@ -103,27 +96,16 @@ struct ClubsHomeView: View {
         }
     }
 
-    @ViewBuilder private var discover: some View {
-        if let record {
-            SubScreenView(record, screen: state.discover, outerEvent: discovered) { (discover: ClubDiscoverState) in
-                discoverView(discover)
-            }
-        } else if let discoverSample {
-            discoverView(discoverSample)
-        }
+    private var discover: some View {
+        ClubDiscoverHost(
+            screen: state.discover, sample: discoverSample, open: { send(ClubsHomeEvent.Open(club: $0)) },
+            create: { send(ClubsHomeEvent.Create.shared) }, content: discoverView
+        )
     }
 
     private func discoverView(_ discover: ClubDiscoverState) -> some View {
         ClubDiscoverView(state: discover, focus: state.focusSearch, focused: { send(ClubsHomeEvent.SearchFocused.shared) }) {
             intro
-        }
-    }
-
-    private func discovered(_ event: any SubCircuitOuterEvent) {
-        if let open = event as? ClubDiscoverOuterEvent.Open {
-            send(ClubsHomeEvent.Open(club: open.club))
-        } else if event is ClubDiscoverOuterEvent.Create {
-            send(ClubsHomeEvent.Create.shared)
         }
     }
 
@@ -171,12 +153,11 @@ private struct InviteRow: View {
         if clubs.count == 1, let club = clubs.first {
             ClubAvatar(club: club)
         } else {
-            HStack(spacing: -8) {
-                ForEach(clubs, id: \.did.value) { club in
-                    ClubAvatar(club: club, size: 32)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 32 * 0.3, style: .continuous).stroke(Color(.systemBackground), lineWidth: 2))
-                }
+            AvatarStack(
+                clubs, id: \.did.value, overlap: 8, ring: RoundedRectangle(cornerRadius: 32 * 0.3, style: .continuous),
+                ringColor: Color(.systemBackground)
+            ) { club in
+                ClubAvatar(club: club, size: 32)
             }
         }
     }

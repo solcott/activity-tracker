@@ -48,6 +48,35 @@ extension ContentStateView where Value == Void {
     }
 }
 
+/// Content a list loads under rows that stay through every load state (a feed's filter bar, a tab's view picker, a board's choices), as
+/// rows of that list: until the first answer the load's progress or failure as a status row (`FirstLoadStatus` `inList`), then
+/// `content`'s rows, which place `RefreshStatusView` where they want it. Which of the three is Kotlin's `ContentShown`, as for
+/// `ContentStateView`; `content` reads the loaded value from its state's typed getters.
+struct ContentStateRows<Content: View>: View {
+    private let state: KotlinContentState
+    private let errorKind: UiError.Kind
+    private let retry: () -> Void
+    private let content: () -> Content
+
+    init(_ state: KotlinContentState, errorKind: UiError.Kind, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
+        self.state = state
+        self.errorKind = errorKind
+        self.retry = retry
+        self.content = content
+    }
+
+    var body: some View {
+        switch ContentShown.Companion.shared.of(state: state, errorKind: errorKind).sealedType() {
+        case .progress:
+            FirstLoadStatus(error: nil, inList: true, retry: retry)
+        case .failure(let failure):
+            FirstLoadStatus(error: failure.value.error, inList: true, retry: retry)
+        case .content:
+            content()
+        }
+    }
+}
+
 /// Over loaded content: why the last refresh failed, with Retry, or a small spinner while one runs (unless `showsProgress` is off,
 /// for a pull to refresh that shows its own). Nothing once it settles, or before anything has loaded.
 struct RefreshStatusView: View {

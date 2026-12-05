@@ -12,11 +12,7 @@ struct CreateDiveSiteView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: state.loadErrorKind, retry: { send(CreateDiveSiteEvent.Retry.shared) }) {
             if let unavailable = state.unavailable {
-                Text(CreateDiveSiteTexts.shared.unavailable(reason: unavailable))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                EmptyMessage(CreateDiveSiteTexts.shared.unavailable(reason: unavailable), fillsPage: true)
             } else if let map = state.routeMap {
                 FormWithSaveBar {
                     CreateDiveSiteForm(state: state, map: map)

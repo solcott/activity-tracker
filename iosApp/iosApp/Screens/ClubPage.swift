@@ -417,12 +417,12 @@ struct ClubPage: View {
         let faces = Array(state.members.elements(as: ClubMemberView.self).prefix(Self.maxFaces))
         return HStack(spacing: 8) {
             if !faces.isEmpty {
-                HStack(spacing: -Self.faceTuck) {
-                    ForEach(faces, id: \.actor.did.value) { member in
-                        Avatar(url: member.actor.avatar, name: AppPackage.getShownName(member.actor), size: Self.faceSize)
-                            // Ringed in the card's colour, so each face reads apart from the one it overlaps.
-                            .overlay(Circle().stroke(Color(.secondarySystemGroupedBackground), lineWidth: 2))
-                    }
+                // Ringed in the card's colour, so each face reads apart from the one it overlaps.
+                AvatarStack(
+                    faces, id: \.actor.did.value, overlap: Self.faceTuck, ring: Circle(),
+                    ringColor: Color(.secondarySystemGroupedBackground)
+                ) { member in
+                    Avatar(url: member.actor.avatar, name: AppPackage.getShownName(member.actor), size: Self.faceSize)
                 }
                 .accessibilityHidden(true)
             }
@@ -476,12 +476,7 @@ extension ClubPage {
     @ViewBuilder
     private var statsStatus: some View {
         let retry = { send(ClubEvent.RetryStats.shared) }
-        switch ContentShown.Companion.shared.of(state: state.stats, errorKind: .LoadClubStats).sealedType() {
-        case .progress:
-            FirstLoadStatus(error: nil, inList: true, retry: retry)
-        case .failure(let failure):
-            FirstLoadStatus(error: failure.value.error, inList: true, retry: retry)
-        case .content:
+        ContentStateRows(state.stats, errorKind: .LoadClubStats, retry: retry) {
             RefreshStatusView(state: state.stats, errorKind: .LoadClubStats, retry: retry).listStatusRow()
             EmptyMessage(ClubStatsTexts.shared.never).listStatusRow()
         }

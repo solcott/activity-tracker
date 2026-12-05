@@ -6,28 +6,15 @@ struct ClubSearchView: View {
     let state: ClubSearchState
     /// Discover's state where no host runs it (previews and snapshots); never given in the app.
     var discoverSample: ClubDiscoverState?
-    @Environment(\.hostRecord) private var record
 
     var body: some View {
-        discover.pageTitle(Text(.clubsFind))
-    }
-
-    @ViewBuilder private var discover: some View {
-        if let record {
-            SubScreenView(record, screen: state.discover, outerEvent: outer) { (discover: ClubDiscoverState) in
-                ClubDiscoverView(state: discover)
-            }
-        } else if let discoverSample {
-            ClubDiscoverView(state: discoverSample)
+        ClubDiscoverHost(
+            screen: state.discover, sample: discoverSample, open: { state.eventSink(ClubSearchEvent.Open(club: $0)) },
+            create: { state.eventSink(ClubSearchEvent.Create.shared) }
+        ) { discover in
+            ClubDiscoverView(state: discover)
         }
-    }
-
-    private func outer(_ event: any SubCircuitOuterEvent) {
-        if let open = event as? ClubDiscoverOuterEvent.Open {
-            state.eventSink(ClubSearchEvent.Open(club: open.club))
-        } else if event is ClubDiscoverOuterEvent.Create {
-            state.eventSink(ClubSearchEvent.Create.shared)
-        }
+        .pageTitle(Text(.clubsFind))
     }
 }
 
