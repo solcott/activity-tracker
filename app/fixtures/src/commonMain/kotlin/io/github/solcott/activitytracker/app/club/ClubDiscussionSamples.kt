@@ -277,7 +277,7 @@ object ClubThreadSamples {
     /** Dave's thread the club took down under No selling, and one it hid (clubs/club-moderation). */
     private val takenDown: ClubThreadView
         get() =
-            fakeClubThread("3ksell", Did("did:plc:dave"), "Selling my Stumpjumper, DM me", "Barely ridden, best offer.", replies = 0)
+            fakeClubThread("3ksell", Did("did:plc:dave"), "Selling my Stumpjumper, DM me", "Barely ridden, best offer.", replies = 2)
                 .copy(labels = listOf(LabelView(Did(CLUB), LabelValue.TAKEDOWN)))
 
     private val hidden: ClubThreadView
