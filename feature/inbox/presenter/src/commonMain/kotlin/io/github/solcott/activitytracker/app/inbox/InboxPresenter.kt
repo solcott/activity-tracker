@@ -33,12 +33,12 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
-import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.dataresult.mapData
+import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.map
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.flow.map
 
 /** A request's answer, keyed by account. */
 private data class RequestKey(val did: Did)

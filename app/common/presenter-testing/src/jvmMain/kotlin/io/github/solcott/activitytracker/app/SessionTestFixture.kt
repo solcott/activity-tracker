@@ -19,8 +19,8 @@ import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
-import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
+import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository

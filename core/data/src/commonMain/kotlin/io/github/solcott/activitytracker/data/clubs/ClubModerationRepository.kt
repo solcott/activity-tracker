@@ -58,8 +58,7 @@ enum class ReviewAnswer {
 }
 
 /** A club the athlete moderates with open reports, for the Inbox and Manage club's banner; [view] is the club's row, when it's known. */
-@Immutable
-data class ClubReportsWaiting(val club: Did, val open: Int, val view: ClubViewBasic? = null)
+@Immutable data class ClubReportsWaiting(val club: Did, val open: Int, val view: ClubViewBasic? = null)
 
 /** A club session that predates club moderation: it can't write the club's labels, so its holder signs in as the club again. */
 class ClubModerationScopeMissingException(val club: Did) : Exception("Sign in as $club again to moderate it")
