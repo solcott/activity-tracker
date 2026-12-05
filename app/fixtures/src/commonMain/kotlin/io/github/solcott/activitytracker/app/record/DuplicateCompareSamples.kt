@@ -67,6 +67,7 @@ object DuplicateCompareSamples {
 
     private val duplicate = ImportActivitySamples.logged
 
+    @Suppress("LongParameterList") // Each sample changes one or two of these.
     private fun compare(
         file: CompareSide? = edge,
         other: CompareSide? = watch,

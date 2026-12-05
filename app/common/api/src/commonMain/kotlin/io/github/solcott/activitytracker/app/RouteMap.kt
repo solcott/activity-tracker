@@ -162,7 +162,7 @@ private constructor(
      * isn't in it, so moving a stretch along the route leaves the camera where it is.
      */
     val key: String
-        get() = fixedKey ?: "$polyline|$gaps|$start|$end" + (secondLine?.let { "|$it|$secondGaps" } ?: "")
+        get() = fixedKey ?: "$polyline|$gaps|$start|$end" + secondLine?.let { "|$it|$secondGaps" }.orEmpty()
 
     /** The camera that frames the route in a map [width] by [height], with [top] kept clear along the top. */
     fun frame(width: Double, height: Double, top: Double = 0.0): MapFrame = MapFrame.fit(bounds, width, height, top = top)

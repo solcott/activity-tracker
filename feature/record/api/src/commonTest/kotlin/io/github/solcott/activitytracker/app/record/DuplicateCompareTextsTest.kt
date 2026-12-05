@@ -27,6 +27,7 @@ class DuplicateCompareTextsTest {
             offsetMinutes,
         )
 
+    @Suppress("LongParameterList") // Each test sets one or two.
     private fun side(
         where: CompareWhere,
         device: String?,
@@ -53,6 +54,7 @@ class DuplicateCompareTextsTest {
             channels = channels.toImmutableList(),
         )
 
+    @Suppress("LongParameterList") // Each test sets one or two.
     private fun dup(
         existing: Boolean = true,
         inBatch: Int? = null,

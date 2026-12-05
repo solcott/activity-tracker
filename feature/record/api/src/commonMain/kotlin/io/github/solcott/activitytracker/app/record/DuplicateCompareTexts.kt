@@ -147,6 +147,7 @@ object DuplicateCompareTexts {
         }
 
     /** With no route on either side, the two recordings' spans as lanes on one axis: the file's as "own", the other's beside it. */
+    @Suppress("ReturnCount") // Null until both sides have loaded: a guard per side.
     fun lanes(compare: DuplicateCompare): CombineLane? {
         val file = compare.file ?: return null
         val other = compare.other ?: return null
@@ -159,6 +160,7 @@ object DuplicateCompareTexts {
     }
 
     /** "Overlaps 7:12 AM to 8:15 AM", on the file's clock, or that they don't; null until both have loaded. */
+    @Suppress("ReturnCount") // Null until both sides have loaded: a guard per side.
     fun lanesOverlap(compare: DuplicateCompare): AppText? {
         val file = compare.file ?: return null
         val other = compare.other ?: return null
@@ -181,6 +183,7 @@ object DuplicateCompareTexts {
     // Which is longer?
 
     /** "This file, by 0.8 km", "In your log, by 0.8 km" or "Identical": by distance, else by moving time. Null until both have loaded. */
+    @Suppress("ReturnCount") // Null until both sides have loaded: a guard per side.
     fun longerAnswer(compare: DuplicateCompare, units: UnitSystem): AppText? {
         val file = compare.file ?: return null
         val other = compare.other ?: return null
@@ -220,24 +223,29 @@ object DuplicateCompareTexts {
             if (sides.none { value(it) != null }) return
             val otherValue = other?.let(value)
             val fileValue = file?.let(value)
-            val apart = if (file != null && other != null && otherValue != null && fileValue != null) difference(file, other) else null
+            val apart = file?.takeIf { fileValue != null }?.let { f -> other?.takeIf { otherValue != null }?.let { difference(f, it) } }
             rows += CompareFigureRow(label, otherValue, fileValue, apart, figureDescription(compare, label, otherValue, fileValue, apart))
         }
         row(AppText.named("stat_distance"), { s -> s.distanceMeters?.let { StatText.distance(it, units) } }) { f, o ->
-            signed(f.distanceMeters!! - o.distanceMeters!!, SAME_METERS) { StatText.distance(it, units) }
+            apart(f.distanceMeters, o.distanceMeters)?.let { signed(it, SAME_METERS) { m -> StatText.distance(m, units) } }
         }
         row(AppText.named("stat_moving_time"), { s -> AppText.written(StatText.duration(s.moving)) }) { f, o ->
             signed((f.moving - o.moving).toDouble(), SAME_SECONDS.toDouble()) { AppText.written(StatText.duration(it.roundToLong())) }
         }
         row(AppText.named("compare_climb"), { s -> s.climbMeters?.let { StatText.elevation(it, units) } }) { f, o ->
-            signed(f.climbMeters!! - o.climbMeters!!, SAME_CLIMB) { StatText.elevation(it, units) }
+            apart(f.climbMeters, o.climbMeters)?.let { signed(it, SAME_CLIMB) { m -> StatText.elevation(m, units) } }
         }
         rateOf(sport, units)?.let { rate -> row(rate.label, { s -> rate.text(s) }) { f, o -> rate.difference(f, o) } }
         row(AppText.named("stat_heart_rate"), { s -> s.avgHeartRate?.let(StatText::heartRate) }) { f, o ->
-            signed((f.avgHeartRate!! - o.avgHeartRate!!).toDouble(), 1.0) { StatText.heartRate(it.roundToLong().toInt()) }
+            apart(f.avgHeartRate?.toDouble(), o.avgHeartRate?.toDouble())?.let {
+                signed(it, 1.0) { bpm -> StatText.heartRate(bpm.roundToLong().toInt()) }
+            }
         }
         return rows
     }
+
+    /** [file] less [other], or null when either is missing. */
+    private fun apart(file: Double?, other: Double?): Double? = if (file != null && other != null) file - other else null
 
     private val CompareSide.moving: Long
         get() = movingSeconds ?: elapsedSeconds
@@ -255,6 +263,7 @@ object DuplicateCompareTexts {
     private class Rate(val label: AppText, val kind: RateKind, val units: UnitSystem) {
         private val pace = if (kind == RateKind.SwimPace) PaceUnit.swim(units) else PaceUnit.distance(units)
 
+        @Suppress("ReturnCount") // Null for a side without a distance or a time.
         fun text(side: CompareSide): AppText? {
             val meters = side.distanceMeters?.takeIf { it > 0 } ?: return null
             val seconds = side.moving.takeIf { it > 0 } ?: return null
@@ -266,6 +275,7 @@ object DuplicateCompareTexts {
             }
         }
 
+        @Suppress("ReturnCount") // Null for a side without a distance.
         fun difference(file: CompareSide, other: CompareSide): AppText? {
             val fileMeters = file.distanceMeters ?: return null
             val otherMeters = other.distanceMeters ?: return null
@@ -302,6 +312,7 @@ object DuplicateCompareTexts {
     // What does each add?
 
     /** "Edge 840 adds 3", or "Nothing new" when the file adds no channel; null until both have loaded. */
+    @Suppress("ReturnCount") // Null until both sides have loaded: a guard per side.
     fun addsAnswer(compare: DuplicateCompare): AppText? {
         val file = compare.file ?: return null
         val other = compare.other ?: return null

@@ -91,5 +91,5 @@ object CompareChannel {
     const val WATER_TEMPERATURE = "waterTemperature"
 
     /** Every channel, in the order the grid lists them. */
-    val all: List<String> = listOf(HEART_RATE, POWER, CADENCE, ALTITUDE, TEMPERATURE, DEPTH, WATER_TEMPERATURE)
+    val all: ImmutableList<String> = persistentListOf(HEART_RATE, POWER, CADENCE, ALTITUDE, TEMPERATURE, DEPTH, WATER_TEMPERATURE)
 }

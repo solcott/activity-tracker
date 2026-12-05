@@ -30,6 +30,7 @@ import kotlinx.datetime.TimeZone
  * reason and choice (none when adding a recording), where the other side is and what it's called, and how to read each side. [key] says
  * what the sides depend on: a new key reads them again, a new choice doesn't.
  */
+@Suppress("LongParameterList") // What a side is and how to read it, each a parameter of its own.
 internal class CompareTarget(
     val index: Int,
     val type: ActivityType,
@@ -77,6 +78,7 @@ internal object CompareOverlap {
      * The share of [file]'s route length within [SegmentGeometry.CORRIDOR_M] of [other]'s, by `PathOverlap`'s stretch test, in whole
      * percent rounded down, so only a true match reads 100; null when either has no route.
      */
+    @Suppress("ReturnCount") // Null for a side with no route, or a route of no length.
     fun percent(file: CompareSide, other: CompareSide): Int? {
         val filePieces = pieces(file.polyline ?: return null, file.polylineGaps)
         val otherPieces = pieces(other.polyline ?: return null, other.polylineGaps)

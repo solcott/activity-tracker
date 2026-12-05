@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions", "MatchingDeclarationName") // The page, its pane, three cards and their parts, one composable each.
+
 package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.foundation.Canvas
