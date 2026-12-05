@@ -15,6 +15,7 @@ struct ClubEventPageView: View {
     @Environment(\.stats) private var shownStats
     @Environment(\.openURL) private var openURL
     @State private var sharing = false
+    @State private var lastActivityShown = false
 
     var body: some View {
         Group {
@@ -226,16 +227,26 @@ struct ClubEventPageView: View {
                 SectionHeader(.clubEventWhoWent, help: .clubEventWhoWentNote)
             }
             let activities = state.activityItems
+            let shown = PagedShown.Companion.shared.of(state: state.activities, errorKind: .LoadEventActivities)
+            if let above = shown.above {
+                PagedStatusRow(status: above, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
+            }
             ForEach(activities, id: \.uri.value) { activity in
                 Section {
                     ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
                         send(ClubEventEvent.Activity(event: $0))
                     }
                 }
-                .onAppear {
-                    if activity.uri.value == activities.last?.uri.value { send(ClubEventEvent.LoadMoreActivities.shared) }
-                }
+                .onAppear { if activity.uri.value == activities.last?.uri.value { lastActivityShown = true } }
+                .onDisappear { if activity.uri.value == activities.last?.uri.value { lastActivityShown = false } }
             }
+            if let below = shown.below {
+                PagedStatusRow(status: below, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
+            }
+            Color.clear.frame(height: 0).listStatusRow()
+                .onChange(of: lastActivityShown && state.activities.canLoadMore, initial: true) { _, wants in
+                    if wants { send(ClubEventEvent.LoadMoreActivities.shared) }
+                }
         }
     }
 
