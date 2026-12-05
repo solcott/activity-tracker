@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** A point placed on a tile, in the tile's own units from its top-leading corner. */
@@ -70,6 +71,8 @@ data class RouteShape(
     val breaks: ImmutableList<RouteBreak>,
     /** A highlighted stretch over the route, placed with the route's own fit; null for none ([RouteMap.sketch] gives a map's). */
     val highlight: RoutePiece? = null,
+    /** A second route compared with the first, dashed in ink under it ([RouteMap.second]); empty for none. */
+    val second: ImmutableList<RoutePiece> = persistentListOf(),
 ) {
     companion object {
         /**

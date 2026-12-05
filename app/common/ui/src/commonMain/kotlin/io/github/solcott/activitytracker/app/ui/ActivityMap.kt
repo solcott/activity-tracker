@@ -61,7 +61,7 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
  * map files, so its churn stays here.
  */
 @Composable
-@Suppress("CyclomaticComplexMethod") // The route, its markers, a highlight or a trim's cut, and how it moves.
+@Suppress("CyclomaticComplexMethod", "LongParameterList") // The route, its markers, a highlight, a trim's cut or a second route, and how it moves.
 fun ActivityMap(
     polyline: String,
     modifier: Modifier = Modifier,
@@ -74,16 +74,19 @@ fun ActivityMap(
     overlayTop: Dp = 0.dp,
     cut: Boolean = false,
     area: Boolean = false,
+    second: String? = null,
+    secondGaps: ImmutableList<Int>? = null,
 ) {
     // Previews, tests and screenshot tools draw the route without MapLibre, its native view or a remote style.
     if (LocalInspectionMode.current) {
-        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area)
+        RoutePreview(polyline, modifier, height, gaps, ends, highlight, cut, area, second, secondGaps)
         return
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
-    // and framing at the points themselves.
-    val map = remember(polyline, gaps, ends) { RouteMap.of(polyline, gaps, ends) } ?: return
+    // and framing at the points themselves. A second route is drawn beside it to compare them (DESIGN.md "Two routes on one map").
+    val map = remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) } ?: return
     val route = remember(map) { lineGeoJson(map.pieces.map { it.points }) }
+    val secondRoute = remember(map) { map.second.takeIf { it.isNotEmpty() }?.let { lines -> lineGeoJson(lines.map { it.points }) } }
     // A cut's markers sit at the kept stretch's ends.
     val markers =
         remember(map, highlight, cut) {
@@ -95,6 +98,7 @@ fun ActivityMap(
             cut -> MaterialTheme.colorScheme.outline
             else -> MaterialTheme.colorScheme.primary
         }
+    val ink = MaterialTheme.colorScheme.onSurface
     val highlightColor = if (cut) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     val highlightData =
         remember(highlight) {
@@ -103,7 +107,7 @@ fun ActivityMap(
     val style = rememberAppMapStyle()
     val mapState =
         rememberMapState(baseStyle = style) {
-            RouteLayers(route, markers, color, dashed = cut || area) {
+            RouteLayers(route, markers, color, dashed = cut || area, second = secondRoute, secondColor = ink) {
                 // MapLibre Compose can't replace a source's data, so a new stretch makes a new source and layer, in this place in the
                 // order.
                 key(highlightData) {

@@ -13,6 +13,7 @@ import kotlin.math.log2
 import kotlin.math.min
 import kotlin.math.tan
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** One piece of a route's line on a map, as the positions to draw through. */
@@ -148,20 +149,28 @@ private constructor(
     /** A stretch drawn over the route, wider and in the highlight colour; null for none. */
     val highlight: MapLine?,
     private val fixedKey: String? = null,
+    private val secondLine: String? = null,
+    private val secondGaps: ImmutableList<Int>? = null,
+    /**
+     * A second route to compare with the first (feed/duplicate-compare; DESIGN.md "Two routes on one map"): drawn dashed in ink, 3 wide,
+     * under the first, which then gets a white casing; the markers are at its ends. Empty for none.
+     */
+    val second: ImmutableList<MapLine> = persistentListOf(),
 ) {
     /**
      * The route and its marks as text: a UI that holds a map frames it again when this changes, and not on every new state. The [highlight]
      * isn't in it, so moving a stretch along the route leaves the camera where it is.
      */
     val key: String
-        get() = fixedKey ?: "$polyline|$gaps|$start|$end"
+        get() = fixedKey ?: "$polyline|$gaps|$start|$end" + (secondLine?.let { "|$it|$secondGaps" } ?: "")
 
     /** The camera that frames the route in a map [width] by [height], with [top] kept clear along the top. */
     fun frame(width: Double, height: Double, top: Double = 0.0): MapFrame = MapFrame.fit(bounds, width, height, top = top)
 
     /** The route as the line preview draws it on a tile [width] by [height] with [pad] kept clear, with this map's markers. */
     fun sketch(width: Double, height: Double, pad: Double): RouteShape? =
-        RouteShape.of(polyline, gaps, width, height, pad)?.let { shape ->
+        if (secondLine != null) comparedSketch(width, height, pad)
+        else RouteShape.of(polyline, gaps, width, height, pad)?.let { shape ->
             val fit = TileFit.of(allPoints(), width, height, pad) ?: return@let shape
             shape.copy(
                 start = start?.let(fit::place),
@@ -170,7 +179,21 @@ private constructor(
             )
         }
 
-    private fun allPoints(): List<GeoPoint> = TrackMath.decodePolylineOrNull(polyline).orEmpty()
+    private fun allPoints(): List<GeoPoint> =
+        TrackMath.decodePolylineOrNull(polyline).orEmpty() + secondLine?.let(TrackMath::decodePolylineOrNull).orEmpty()
+
+    /** Both routes on one tile, fitted together: the first's pieces, the second's, and the markers at the second's ends. */
+    private fun comparedSketch(width: Double, height: Double, pad: Double): RouteShape? {
+        val fit = TileFit.of(allPoints(), width, height, pad) ?: return null
+        fun placed(lines: List<MapLine>) = lines.map { line -> RoutePiece(line.points.map(fit::place).toImmutableList()) }.toImmutableList()
+        return RouteShape(
+            pieces = placed(pieces),
+            start = start?.let(fit::place),
+            end = end?.let(fit::place),
+            breaks = breaks.map { RouteBreak(fit.place(it.stop), fit.place(it.resume)) }.toImmutableList(),
+            second = placed(second),
+        )
+    }
 
     override fun equals(other: Any?): Boolean =
         other is RouteMap &&
@@ -178,9 +201,11 @@ private constructor(
             gaps == other.gaps &&
             start == other.start &&
             end == other.end &&
-            highlighted == other.highlighted
+            highlighted == other.highlighted &&
+            secondLine == other.secondLine &&
+            secondGaps == other.secondGaps
 
-    override fun hashCode(): Int = listOf(polyline, gaps, start, end, highlighted).hashCode()
+    override fun hashCode(): Int = listOf(polyline, gaps, start, end, highlighted, secondLine, secondGaps).hashCode()
 
     companion object {
         /**
@@ -188,30 +213,41 @@ private constructor(
          * when given (the owner's untrimmed track marks where others' routes start and end; [RouteEnds.HIDDEN] marks none), with
          * [highlight] (an encoded polyline of the same precision) drawn over it when it decodes to two points or more; null when the route
          * decodes to fewer than two points. A [key] holds [RouteMap.key] fixed as the line grows: a live recording's map follows the
-         * athlete rather than framing the route again at each new point.
+         * athlete rather than framing the route again at each new point. A [second] route (with its [secondGaps]) is drawn beside the first
+         * to compare them, its ends marked instead of the first's; then the first may be empty, for a comparison where only the second has
+         * a route.
          */
+        @Suppress("LongParameterList", "CyclomaticComplexMethod") // The route, its marks, and a second route to compare it with.
         fun of(
             polyline: String,
             gaps: List<Int>? = null,
             ends: RouteEnds? = null,
             highlight: String? = null,
             key: String? = null,
+            second: String? = null,
+            secondGaps: List<Int>? = null,
         ): RouteMap? {
             val points = TrackMath.decodePolylineOrNull(polyline).orEmpty()
-            if (points.size < 2) return null
-            val drawn = SegmentedPolyline.pieces(points, gaps).filter { it.isNotEmpty() }
+            val secondPoints = second?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }
+            if (points.size < 2 && secondPoints == null) return null
+            val drawn = if (points.size < 2) emptyList() else SegmentedPolyline.pieces(points, gaps).filter { it.isNotEmpty() }
+            val secondDrawn = secondPoints?.let { SegmentedPolyline.pieces(it, secondGaps).filter { piece -> piece.isNotEmpty() } }
             val stretch = highlight?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.size >= 2 }
+            val marked = secondDrawn ?: drawn
             return RouteMap(
                 polyline = polyline,
                 gaps = gaps?.toImmutableList(),
                 highlighted = highlight.takeIf { stretch != null },
                 pieces = drawn.map { MapLine(RouteCurve.smooth(it).toImmutableList()) }.toImmutableList(),
-                start = if (ends == null) drawn.first().first() else ends.start,
-                end = if (ends == null) drawn.last().last() else ends.end,
+                start = if (ends == null) marked.first().first() else ends.start,
+                end = if (ends == null) marked.last().last() else ends.end,
                 breaks = drawn.zipWithNext { before, after -> MapBreak(before.last(), after.first()) }.toImmutableList(),
-                bounds = MapBounds.of(points),
+                bounds = MapBounds.of(points + secondPoints.orEmpty()),
                 highlight = stretch?.let { MapLine(RouteCurve.smooth(it).toImmutableList()) },
                 fixedKey = key,
+                secondLine = second.takeIf { secondPoints != null },
+                secondGaps = secondGaps?.toImmutableList().takeIf { secondPoints != null },
+                second = secondDrawn.orEmpty().map { MapLine(RouteCurve.smooth(it).toImmutableList()) }.toImmutableList(),
             )
         }
     }

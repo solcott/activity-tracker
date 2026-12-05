@@ -22,22 +22,48 @@ import org.maplibre.spatialk.geojson.Position
 
 /**
  * An activity's route as the map draws it, shared by the live map and the feed's map images: [route] (a [lineGeoJson]) as a thin line in
- * [color] with no casing, then [above] (the live map's highlighted stretch), then [markers] on top.
+ * [color] with no casing, then [above] (the live map's highlighted stretch), then [markers] on top. With [second] (DESIGN.md "Two routes on
+ * one map"), that route goes first, dashed in [secondColor] (ink), and [route] over it is wider with a white casing.
  */
 @Composable
+@Suppress("LongParameterList") // The route, its markers and colour, a dash, what goes above, and a second route under it.
 internal fun RouteLayers(
     route: GeoJsonData,
     markers: RouteMarkers<GeoPoint>?,
     color: Color,
     dashed: Boolean = false,
+    second: GeoJsonData? = null,
+    secondColor: Color = color,
     above: @Composable () -> Unit = {},
 ) {
+    if (second != null) {
+        val secondSource = rememberGeoJsonSource(second)
+        LineLayer(
+            id = "route-second",
+            source = secondSource,
+            color = const(secondColor),
+            width = const(SECOND_WIDTH),
+            dasharray = const(listOf(SECOND_DASH, SECOND_SPACE)),
+            cap = const(LineCap.Butt),
+            join = const(LineJoin.Round),
+        )
+    }
     val routeSource = rememberGeoJsonSource(route)
+    if (second != null) {
+        LineLayer(
+            id = "route-casing",
+            source = routeSource,
+            color = const(Color.White),
+            width = const(CASED_WIDTH + CASING * 2),
+            cap = const(LineCap.Round),
+            join = const(LineJoin.Round),
+        )
+    }
     LineLayer(
         id = "route",
         source = routeSource,
         color = const(color),
-        width = const(3.dp),
+        width = const(if (second != null) CASED_WIDTH else 3.dp),
         // MapLibre measures dashes in line widths: short dashes with room between, as a trim's cut parts are drawn. A solid line has no
         // dash array at all: MapLibre GL JS (the web) draws nothing for an empty one, where MapLibre Native draws it solid.
         dasharray = if (dashed) const(listOf(CUT_DASH, CUT_SPACE)) else null,
@@ -122,3 +148,12 @@ internal fun GeoPoint.toPosition(): Position = Position(longitude = lng, latitud
 
 private const val CUT_DASH = 1
 private const val CUT_SPACE = 2
+
+/** A compared route's dashes, in line widths: 2 on, 1.5 off. */
+private const val SECOND_DASH = 2f
+private const val SECOND_SPACE = 1.5f
+
+/** Two routes on one map: the second dashed 3 wide, the first 4 wide with a casing 1.5 each side. */
+internal val SECOND_WIDTH = 3.dp
+internal val CASED_WIDTH = 4.dp
+internal val CASING = 1.5.dp

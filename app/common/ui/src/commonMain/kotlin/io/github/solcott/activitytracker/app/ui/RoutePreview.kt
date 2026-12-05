@@ -26,10 +26,11 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * Draws an encoded polyline scaled to fit, broken at [gaps] (`feed.activity#polylineGaps`), with its [RouteMarkers] (the start and end at
  * [ends] when given), and a [highlight] polyline over it in the accent colour, as `ActivityMap` draws one; an [area]'s outline is dashed in
- * ink. The maps' stand-in: under a feed card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests.
+ * ink. A [second] route (DESIGN.md "Two routes on one map") is drawn dashed in ink under it, and the first gets a white casing. The maps'
+ * stand-in: under a feed card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests.
  */
 @Composable
-@Suppress("CyclomaticComplexMethod") // The route, its markers and breaks, a highlight, and a trim's cut.
+@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // The route, its markers and breaks, a highlight, a trim's cut, a second route.
 fun RoutePreview(
     polyline: String,
     modifier: Modifier = Modifier,
@@ -39,9 +40,16 @@ fun RoutePreview(
     highlight: String? = null,
     cut: Boolean = false,
     area: Boolean = false,
+    second: String? = null,
+    secondGaps: ImmutableList<Int>? = null,
 ) {
-    val map = remember(polyline, gaps, ends) { RouteMap.of(polyline, gaps, ends) } ?: return
-    val points = remember(polyline) { TrackMath.decodePolylineOrNull(polyline).orEmpty() }
+    val map = remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) } ?: return
+    val points =
+        remember(polyline, second) {
+            TrackMath.decodePolylineOrNull(polyline).orEmpty() + second?.let(TrackMath::decodePolylineOrNull).orEmpty()
+        }
+    val secondCurves = map.second.map { it.points }
+    val ink = MaterialTheme.colorScheme.onSurface
     val stretch = remember(highlight) { highlight?.let(TrackMath::decodePolylineOrNull).orEmpty() }
     val highlightColor = if (cut) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     // A cut's markers sit at the kept stretch's ends.
@@ -74,7 +82,28 @@ fun RoutePreview(
                 cut -> PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx()))
                 else -> null
             }
-        val lineWidth = if (area) 2.dp else 3.dp
+        if (secondCurves.isNotEmpty()) {
+            val secondPath =
+                Path().apply {
+                    for (piece in secondCurves) {
+                        moveTo(at(piece.first()).x, at(piece.first()).y)
+                        for (p in piece.drop(1)) lineTo(at(p).x, at(p).y)
+                    }
+                }
+            val dashes = PathEffect.dashPathEffect(floatArrayOf(SECOND_WIDTH.toPx() * 2, SECOND_WIDTH.toPx() * 1.5f))
+            drawPath(secondPath, ink, style = Stroke(width = SECOND_WIDTH.toPx(), join = StrokeJoin.Round, pathEffect = dashes))
+            drawPath(
+                path,
+                Color.White,
+                style = Stroke(width = (CASED_WIDTH + CASING * 2).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+        val lineWidth =
+            when {
+                area -> 2.dp
+                secondCurves.isNotEmpty() -> CASED_WIDTH
+                else -> 3.dp
+            }
         drawPath(
             path,
             color,
