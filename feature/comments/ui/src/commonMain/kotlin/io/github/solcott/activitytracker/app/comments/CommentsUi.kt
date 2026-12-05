@@ -1,16 +1,6 @@
 package io.github.solcott.activitytracker.app.comments
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -22,8 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
-import io.github.solcott.activitytracker.app.detail.CARD_PADDING
-import io.github.solcott.activitytracker.app.interactions.CommentComposer
+import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
 import io.github.solcott.activitytracker.app.interactions.comments
@@ -31,7 +20,6 @@ import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalAutoFocus
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.uistate.hasLoaded
@@ -67,8 +55,8 @@ fun CommentsUi(state: CommentsScreenState, modifier: Modifier = Modifier) {
 }
 
 /**
- * The field at the foot, over a hairline, kept above the keyboard and the navigation bar. It takes focus once as the screen first opens
- * when [focusOnOpen] (not again on coming back), and whenever the viewer chooses a comment to reply to; neither with [LocalAutoFocus] off.
+ * The field at the foot ([CommentComposerBar]). It takes focus once as the screen first opens when [focusOnOpen] (not again on coming
+ * back), and whenever the viewer chooses a comment to reply to; neither with [LocalAutoFocus] off.
  */
 @Composable
 private fun Composer(page: CommentsPage, focusOnOpen: Boolean) {
@@ -83,14 +71,5 @@ private fun Composer(page: CommentsPage, focusOnOpen: Boolean) {
     }
     val replyingTo = page.comments.replyingTo?.uri
     SideEffect(replyingTo) { if (autoFocus && replyingTo != null) focusRequester.requestFocus() }
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CommentComposer(
-                page.comments,
-                Modifier.readableWidth().padding(horizontal = CARD_PADDING, vertical = 8.dp),
-                focusRequester,
-            )
-        }
-    }
+    CommentComposerBar(page.comments, focusRequester = focusRequester)
 }

@@ -5,21 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.interactions.CommentComposer
+import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.report.ReportingHost
@@ -57,7 +50,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -101,7 +93,7 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
             verticalPadding = 12.dp,
             notFound = if (state.notFound) stringResource(Res.string.club_thread_not_found) else null,
             actions = { page?.let { ThreadMenu(it, state.eventSink) } },
-            bottomBar = { page?.takeIf { !it.comments.readOnly }?.let { Composer(it) } },
+            bottomBar = { page?.takeIf { !it.comments.readOnly }?.let { CommentComposerBar(it.comments) } },
             sidePane = if (width == WindowWidth.Expanded) ({ ThreadsPane(state) }) else null,
         ) { loaded ->
             item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubThread, retry) }
@@ -230,17 +222,6 @@ private fun Likes(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/** The comment field at the foot, over a hairline, above the keyboard and the navigation bar, as on the Comments screen. */
-@Composable
-private fun Composer(page: ClubThreadPage) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CommentComposer(page.comments, Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
 }
