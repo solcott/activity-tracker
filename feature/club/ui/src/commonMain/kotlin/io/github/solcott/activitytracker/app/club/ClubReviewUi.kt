@@ -25,10 +25,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
@@ -53,6 +56,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -63,8 +67,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_done
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -72,10 +78,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A club's review (clubs/club-moderation): one open report at a time, the muted line saying where and how long ago, the reported thing as
- * the club draws it, its reasons with their counts, the rule reporters cited, the reporters' notes and the subject's earlier answers, over
- * the answer bar pinned at the foot: Keep, Hide, Take down (outlined in the error colour), ⋯ with Remove and Ban for someone in the club,
- * and Skip. Answering moves straight to the next; after the last the page says All reviewed. From 840dp the open reports sit in a 400dp
- * side pane, the current one marked.
+ * the club draws it, its reasons with their counts and the rule reporters cited, and the subject's earlier answers in one card, then the
+ * reporters' notes, over the answer bar pinned at the foot: Keep, Hide, Take down (outlined in the error colour), and ⋯ with Remove and Ban
+ * for someone in the club; Skip is in the top bar beside the position. Answering moves straight to the next; after the last the page says
+ * All reviewed. From 840dp the open reports sit in a 400dp side pane, the current one marked.
  */
 @CircuitInject(ClubReviewScreen::class, SessionScope::class)
 @Composable
@@ -104,7 +110,11 @@ fun ClubReviewUi(state: ClubReviewState, modifier: Modifier = Modifier) {
                     }
                 }
             },
-            bottomBar = { if (state.current != null && state.canReview && !state.done) AnswerBar(state) },
+            bottomBar = {
+                if (state.current != null && state.canReview && !state.done) {
+                    AnswerBar(state, endInset = if (width == WindowWidth.Expanded) SIDE_PANE else 0.dp)
+                }
+            },
             sidePane = if (width == WindowWidth.Expanded) ({ reports -> ReportsPane(state, reports) }) else null,
         ) {
             item(key = "refresh") { RefreshStatus(state.queue, UiError.Kind.LoadClubReports, { send(ClubReviewEvent.Retry) }) }
@@ -168,146 +178,183 @@ private fun LazyListScope.review(state: ClubReviewState) {
 
 private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
     val send = state.eventSink
-    item(key = "subject") { Box(Modifier.padding(top = 8.dp)) { Subject(detail.subject) } }
-    if (detail.reasons.isNotEmpty()) {
-        item(key = "reasons") {
-            val spoken = ClubModerationTexts.reasonsSpoken(detail.reasons)?.string().orEmpty()
+    item(key = "report") { ReportCard(state, detail, Modifier.padding(top = 8.dp)) }
+    if (detail.notes.isNotEmpty()) {
+        item(key = "notes") {
             AppCard(Modifier.padding(top = 12.dp)) {
-                Column(Modifier.padding(16.dp).clearAndSetSemantics { contentDescription = spoken }) {
-                    detail.reasons.forEach { reason ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                StripRow(
+                    ClubModerationTexts.notes(detail.notes.size).string(),
+                    preview = detail.notes.first().text,
+                    onClick = { send(ClubReviewEvent.ShowNotes) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The report in one card: the subject as the club shows it, then why it was reported with the rule the reporters cite, then the earlier
+ * answers, in brief and all of them once opened in place.
+ */
+@Composable
+private fun ReportCard(state: ClubReviewState, detail: ReviewDetail, modifier: Modifier = Modifier) {
+    val zone = LocalTimeZone.current
+    AppCard(modifier) {
+        Column {
+            Subject(detail.subject)
+            if (detail.reasons.isNotEmpty() || detail.citedRule != null) {
+                AppStripDivider()
+                Reasons(detail)
+            }
+            ClubModerationTexts.historySummary(detail.history, zone)?.string()?.let { summary ->
+                AppStripDivider()
+                StripRow(summary, onClick = { state.eventSink(ClubReviewEvent.ToggleHistory) })
+                if (state.historyOpen) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        detail.history.forEach { entry ->
                             Text(
-                                ClubModerationTexts.reason(reason.reasonType).string(),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                ClubModerationTexts.reportCount(reason.count).string(),
+                                ClubModerationTexts.historyLine(entry, zone).string(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    detail.citedRule?.let { rule ->
-                        Text(
-                            ClubModerationTexts.cited(rule).string(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-    if (detail.notes.isNotEmpty()) {
-        item(key = "notes") {
-            Box(Modifier.padding(top = 12.dp)) {
-                StripRow(ClubModerationTexts.notes(detail.notes.size).string(), onClick = { send(ClubReviewEvent.ShowNotes) })
-            }
-        }
-    }
-    if (detail.history.isNotEmpty()) item(key = "history") { History(state, detail) }
-}
-
-/** The earlier answers: the newest in brief, all of them once opened in place. */
-@Composable
-private fun History(state: ClubReviewState, detail: ReviewDetail) {
-    val zone = LocalTimeZone.current
-    val summary = ClubModerationTexts.historySummary(detail.history, zone)?.string() ?: return
-    AppCard(Modifier.padding(top = 12.dp)) {
-        Column {
-            StripRow(summary, onClick = { state.eventSink(ClubReviewEvent.ToggleHistory) }, inCard = true)
-            if (state.historyOpen) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    detail.history.forEach { entry ->
-                        Text(
-                            ClubModerationTexts.historyLine(entry, zone).string(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
         }
     }
 }
 
-/** A row that opens something: [text] and a chevron. */
+/** Each reason with how many reported it so, spoken as one sentence, then the rule the reporters cite. */
 @Composable
-private fun StripRow(text: String, onClick: () -> Unit, inCard: Boolean = false) {
-    val row: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth().highlight().clickable(onClick = onClick).highlightInset(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            PlatformIcon(AppIcon.Chevron, null, size = 20.dp)
-        }
-    }
-    if (inCard) row() else AppCard { row() }
-}
-
-/** The reported thing as it shows in the club. */
-@Composable
-private fun Subject(subject: ReviewSubject) {
-    AppCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (subject) {
-                is ReviewSubject.Thread -> {
-                    subject.author?.let { PersonRow(it, onClick = null) }
-                    Text(subject.title, style = MaterialTheme.typography.titleMedium)
-                    subject.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                }
-                is ReviewSubject.Comment -> {
-                    subject.author?.let { PersonRow(it, onClick = null) }
-                    Text(subject.text, style = MaterialTheme.typography.bodyLarge)
-                    subject.threadTitle?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                is ReviewSubject.Event -> {
-                    Text(subject.name, style = MaterialTheme.typography.titleMedium)
-                    subject.place?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                is ReviewSubject.Member ->
-                    subject.actor?.let { PersonRow(it, onClick = null) } ?: Text(subject.did, style = MaterialTheme.typography.bodyLarge)
-                is ReviewSubject.Unavailable ->
+private fun Reasons(detail: ReviewDetail) {
+    val spoken = ClubModerationTexts.reasonsSpoken(detail.reasons)?.string().orEmpty()
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+            detail.reasons.forEach { reason ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        ClubModerationTexts.unavailable(subject.kind).string(),
+                        ClubModerationTexts.reason(reason.reasonType).string(),
                         style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        ClubModerationTexts.reportCount(reason.count).string(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
             }
         }
+        detail.citedRule?.let { rule ->
+            Text(
+                ClubModerationTexts.cited(rule).string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** A row of a card that opens something: [text], the start of what it opens under it ([preview], quoted), and a chevron. */
+@Composable
+private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().highlight().clickable(onClick = onClick).highlightInset(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            preview?.let {
+                Text(
+                    "“$it”",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        PlatformIcon(AppIcon.Chevron, null, size = 20.dp)
+    }
+}
+
+/** The reported thing as it shows in the club: a post under its author's small avatar and name, a member as a person row. */
+@Composable
+private fun Subject(subject: ReviewSubject) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (subject) {
+            is ReviewSubject.Thread -> {
+                subject.author?.let { Byline(it) }
+                Text(subject.title, style = MaterialTheme.typography.titleMedium)
+                subject.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            }
+            is ReviewSubject.Comment -> {
+                subject.author?.let { Byline(it) }
+                Text(subject.text, style = MaterialTheme.typography.bodyLarge)
+                subject.threadTitle?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            is ReviewSubject.Event -> {
+                Text(subject.name, style = MaterialTheme.typography.titleMedium)
+                subject.place?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            is ReviewSubject.Member ->
+                subject.actor?.let { PersonRow(it, onClick = null) } ?: Text(subject.did, style = MaterialTheme.typography.bodyLarge)
+            is ReviewSubject.Unavailable ->
+                Text(
+                    ClubModerationTexts.unavailable(subject.kind).string(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+        }
+    }
+}
+
+/** A post's author as the club's discussions name them: a small avatar and the name. */
+@Composable
+private fun Byline(author: ProfileViewBasic) {
+    val name = author.displayName ?: author.handle.value
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Avatar(author.avatar, name, BYLINE_AVATAR)
+        Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 /** The answer bar, on Surface Variant at the foot: Keep, Hide, Take down and ⋯ (Skip is in the top bar); nothing filled. */
 @Composable
-private fun AnswerBar(state: ClubReviewState) {
+private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
     val send = state.eventSink
     val enabled = state.canAnswer
     var menuOpen by remember { mutableStateOf(false) }
+    // Under the review's column only: a wide window's side pane keeps its own ground.
     Row(
         Modifier.fillMaxWidth()
+            .padding(end = endInset)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.KEEP)) }, enabled = enabled) {
+        // Keep and Hide share what Take down, kept on one line, leaves of the bar's width.
+        val share = if (state.offersLabels) Modifier.weight(1f) else Modifier
+        AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.KEEP)) }, share, enabled = enabled) {
             Text(ClubModerationTexts.answer(ReviewAnswer.KEEP).string())
         }
         if (state.offersLabels) {
-            AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.HIDE)) }, enabled = enabled) {
+            AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.HIDE)) }, Modifier.weight(1f), enabled = enabled) {
                 Text(ClubModerationTexts.answer(ReviewAnswer.HIDE).string())
             }
-            AppDestructiveButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.TAKE_DOWN)) }, enabled = enabled) {
-                Text(ClubModerationTexts.answer(ReviewAnswer.TAKE_DOWN).string())
+            AppDestructiveButton(
+                onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.TAKE_DOWN)) },
+                enabled = enabled,
+            ) {
+                Text(ClubModerationTexts.answer(ReviewAnswer.TAKE_DOWN).string(), maxLines = 1, softWrap = false)
             }
         }
         if (state.offersMemberActions) {
@@ -355,6 +402,7 @@ private fun Confirmation(state: ClubReviewState, confirm: ReviewConfirm) {
             confirmLabel = ClubModerationTexts.confirmButton(confirm.answer).string(),
             onConfirm = { send(ClubReviewEvent.Confirm) },
             confirmEnabled = !state.answering,
+            destructive = true,
         )
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(ClubModerationTexts.confirmMessage(confirm, ruleTitle).string(), style = MaterialTheme.typography.bodyMedium)
@@ -405,7 +453,7 @@ private fun NotesSheet(state: ClubReviewState) {
     }
 }
 
-/** After the last report: All reviewed, and how many were answered and skipped. */
+/** After the last report: All reviewed, how many were answered and skipped, and Done back to where the review was opened. */
 @Composable
 private fun Done(state: ClubReviewState) {
     Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -416,6 +464,9 @@ private fun Done(state: ClubReviewState) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        AppSecondaryButton(onClick = { state.eventSink(ClubReviewEvent.Back) }, Modifier.padding(top = 16.dp)) {
+            Text(stringResource(Res.string.action_done))
         }
     }
 }
@@ -444,3 +495,7 @@ private fun ReportsPane(state: ClubReviewState, reports: ImmutableList<OpenRepor
 }
 
 private const val NO_RULE = "none"
+private val BYLINE_AVATAR = 24.dp
+
+/** The side pane's width (DESIGN.md "Wide windows"), which the answer bar stays clear of. */
+private val SIDE_PANE = 400.dp
