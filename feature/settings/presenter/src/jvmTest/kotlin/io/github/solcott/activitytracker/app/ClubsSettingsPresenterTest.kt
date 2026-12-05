@@ -125,7 +125,7 @@ class ClubsSettingsPresenterTest {
     fun aSessionThatCantWriteTheChoicesQueuesNothing() = runTest {
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded }
             assertFalse(loaded.canUse)
             assertFalse(loaded.canChangeClubs)

@@ -261,6 +261,8 @@ class ClubPresenterTest {
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
                     path.endsWith("com.atproto.space.getDelegationToken") && !eventsSpace && "clubEvents" in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith(GetEvent.method.nsid) && failingEvent ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetEvent.method.nsid) ->
                         upcomingEvents
                             .firstOrNull { it.uri.value == request.url.parameters["uri"] }
@@ -647,6 +649,9 @@ class ClubPresenterTest {
 
     /** Whether the club has an events space; without, its authority answers `SpaceNotFound`. */
     private var eventsSpace = true
+
+    /** Whether `club.getEvent` fails. */
+    private var failingEvent = false
 
     /** What `club.getEvents` serves for upcoming events; past is always empty. */
     private var upcomingEvents = emptyList<ClubEventView>()
@@ -2130,6 +2135,24 @@ class ClubPresenterTest {
             assertFalse(asked.askingScope, "a new series asks nothing first")
             assertEquals("Tuesday night ride", asked.title.text.toString(), "the form keeps what was entered")
             assertTrue(asked.weekly)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedEventLoadOffersRetryAndARetryFillsTheForm() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        upcomingEvents = listOf(event("3ke1").copy(sportGroup = Sport.RIDE))
+        failingEvent = true
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository, "3ke1") }) {
+            val failed = awaitUntil { it.error != null }
+            assertFalse(failed.loaded, "the form waits for the event")
+            failingEvent = false
+            failed.eventSink(ClubEventEditEvent.Retry)
+            val loaded = awaitUntil { it.loaded && it.title.text.isNotEmpty() }
+            assertEquals(null, loaded.error)
+            assertEquals("Ride 3ke1", loaded.title.text.toString())
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -144,7 +144,7 @@ class ClubHandleCheckTest : SpaceSyncFixture() {
         identities.claims[club] = "lonepeak.new.example"
         identities.handles["lonepeak.new.example"] = club
         clubIndexer.handle(JetstreamEvent.Identity(club, "$START", identity = JetstreamEvent.Identity.Body(club, null)))
-        assertEquals(null, stored().second, "due now")
+        assertEquals(clock.now.toEpochMilliseconds(), stored().second, "due now, queued with the accounts the event names")
         sweep.runDue()
         assertEquals("lonepeak.new.example", stored().first)
 

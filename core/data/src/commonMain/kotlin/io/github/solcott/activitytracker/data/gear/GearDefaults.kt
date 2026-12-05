@@ -32,7 +32,6 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 /**
@@ -72,9 +71,6 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
     /** The record as last read this session with the changes still queued laid over, or as last changed; null until it has been read. */
     val current: StateFlow<GearAutoAssignRecord?>
         field = MutableStateFlow<GearAutoAssignRecord?>(null)
-
-    /** The changes still queued, oldest first. */
-    private val pending: Flow<List<GearDefaultsChange>> = payloads.pending
 
     /** Whether a change is waiting to upload: others' views and imports on other devices don't have it yet. */
     val waiting: Flow<Boolean> = payloads.waiting()

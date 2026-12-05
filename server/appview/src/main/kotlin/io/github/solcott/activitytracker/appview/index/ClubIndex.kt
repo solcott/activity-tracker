@@ -347,9 +347,12 @@ internal fun JdbcTransaction.ensureClub(club: Did, now: Long) {
     }
 }
 
-/** Makes [club]'s handle check due now, for the handle sweep; nothing for a club with no row. */
-internal fun JdbcTransaction.markClubHandleDue(club: Did) {
-    Clubs.update({ Clubs.did eq club.value }) { it[handleCheckDueAt] = null }
+/**
+ * Makes [club]'s handle check due now, for the handle sweep; nothing for a club with no row. [at] null (a sighting) is taken first, as a
+ * new account is; an `#identity` event passes its time, as it does for an account, so it queues with the accounts it names.
+ */
+internal fun JdbcTransaction.markClubHandleDue(club: Did, at: Long? = null) {
+    Clubs.update({ Clubs.did eq club.value }) { it[handleCheckDueAt] = at }
 }
 
 /**

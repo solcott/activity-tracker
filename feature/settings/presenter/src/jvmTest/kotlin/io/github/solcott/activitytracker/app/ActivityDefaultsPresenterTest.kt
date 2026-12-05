@@ -16,7 +16,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -80,11 +79,10 @@ class ActivityDefaultsPresenterTest {
         val repos = fixture.repos()
         presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
-            val save = CompletableDeferred<Unit>().also { fixture.gate = it }
+            // A save only queues and shows the change (the outbox sends it), so `saving` may come and go between two states: wait for
+            // the change itself.
             defaults.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
-            awaitUntil { it.saving }
-            save.complete(Unit)
-            val narrowed = awaitUntil { !it.saving }
+            val narrowed = awaitUntil { !it.saving && it.defaults?.activity == Visibility.SELF }
             assertEquals(Visibility.SELF, narrowed.defaults?.activity)
             assertEquals(Visibility.SELF, narrowed.defaults?.tierOf(DetailCategory.CALORIES), "category default capped")
             cancelAndIgnoreRemainingEvents()

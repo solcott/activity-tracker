@@ -180,6 +180,9 @@ class ClubSpaces(
             }
         val club = space.authority
         val records = listing.gathered
+        // As for discussions ([readWriter]): the members space may not have shown this writer yet, and an answer is kept only from a
+        // member, so their confirmation is read first, or the revision recorded below would leave their answers dropped.
+        if (records.isNotEmpty()) learnMember(club, writer)
         for (record in records) {
             val value = record.value ?: continue
             indexOrSkip(log, { "${record.collection} ${record.rkey} of $writer in $space" }) {

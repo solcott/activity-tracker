@@ -15,7 +15,7 @@ struct ClubEventEditView: View {
             if state.loaded {
                 ClubEventEditForm(state: state)
             } else {
-                AppProgress().frame(maxWidth: .infinity, maxHeight: .infinity)
+                FirstLoadStatus(error: state.error) { state.eventSink(ClubEventEditEvent.Retry.shared) }
             }
         }
         .pageTitle(Text(state.pageTitle))
@@ -61,6 +61,7 @@ private struct ClubEventEditForm: View {
     @State private var changingZone = false
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+    @Environment(\.calendar) private var calendar
 
     init(state: ClubEventEditState) {
         self.state = state
@@ -104,8 +105,7 @@ private struct ClubEventEditForm: View {
     }
 
     private var when: some View {
-        let calendar = Calendar.current
-        return Section {
+        Section {
             DatePicker(
                 selection: Binding(
                     get: { CalendarDay(state.date).date(in: calendar) },
@@ -184,7 +184,7 @@ private struct ClubEventEditForm: View {
                     set: { send(ClubEventEditEvent.CapChanged(cap: $0)) }),
                 options: capChoices
             ) { (cap: Int32?) -> String in
-                if let cap { String(cap) } else { AppStrings.string(state.capNone) }
+                AppStrings.string(state.capChoice(cap: cap))
             }
         } header: {
             SectionHeader(.clubEventFieldMeetingPoint)
