@@ -78,3 +78,35 @@ activitytracker:
   # Pair and Triple stay out of non-private signatures: a data class names what the values are, and Swift export can bridge it.
   NoPairInApi:
     active: true
+  # The client writes to the athlete's PDS through the outbox (data/outbox): a direct write in core/data is allowed only where an outbox
+  # operation makes its writes, and in the writes listed as immediate on purpose. An entry is a class, Class.function or a file's name.
+  NoDirectPdsWrites:
+    active: true
+    executors:
+      - OutboxProcessor
+      - ActivityMoves
+      - ActivityPlaces
+      - ActivityZonesStore
+      - ProfileSaves
+      - AthleteSpaces
+      - GearSaves
+      - GearDefaults
+      - GearCollections
+      - SelfRecordSaves
+      # The helpers they write through: writeOwn and deleteOwn, and writeSelfRecord.
+      - Places
+      - SelfRecords
+    allowed:
+      # Saved at once and reported on the page (design §4).
+      - PrivacyZones
+      - GroupPrefsRepository
+      # Club-account writes and the club host, made as the club through its own session.
+      - ClubRepository
+      - ClubDiscussionRepository
+      - LeaveJob
+      - ProfileSetup
+      # The sweep's done marker, written only once its rewrites are sent.
+      - RouteTrimmer.sweepLocked
+      # Photos upload before their record is queued, so they need a connection (data-and-auth "Photos are the exception").
+      - ActivityPhotos
+      - GearRepository.upload

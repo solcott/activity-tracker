@@ -18,6 +18,7 @@ class ActivityTrackerRuleSetProvider : RuleSetProvider {
                 ::UseAdaptiveComponents,
                 ::NoSystemClockInUi,
                 ::NoPairInApi,
+                ::NoDirectPdsWrites,
             ),
         )
 }
