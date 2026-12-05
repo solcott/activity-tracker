@@ -95,17 +95,10 @@ struct GearPhotoView: View {
     var size: CGFloat = 72
 
     var body: some View {
-        Group {
-            if let saved = photo as? GearPhoto.Saved {
-                RemoteImage(saved.url, maxSize: CGSize(width: size, height: size)) { placeholder }
-            } else if let picked = photo as? GearPhoto.Picked {
-                PickedPhotoThumbnail(bytes: picked.photo.bytes, size: size) { placeholder }
-            } else {
-                placeholder
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        PhotoThumbnail(
+            picked: (photo as? GearPhoto.Picked)?.photo.bytes, url: (photo as? GearPhoto.Saved)?.url, size: size,
+            shape: RoundedRectangle(cornerRadius: 8)
+        ) { placeholder }
         .accessibilityLabel(Text(.gearPhoto))
     }
 

@@ -59,13 +59,15 @@ struct TrailDetailsSection: View {
         VStack(alignment: .leading, spacing: 4) {
             if first {
                 if let lastConfirmed {
-                    SectionHeader(Text(TrailTexts.shared.title)) {
-                        Label {
-                            Text(lastConfirmed)
-                        } icon: {
-                            Image(AppIcon.check)
-                        }
-                    }
+                    SectionHeader(
+                        Text(TrailTexts.shared.title),
+                        help: {
+                            Label {
+                                Text(lastConfirmed)
+                            } icon: {
+                                Image(AppIcon.check)
+                            }
+                        })
                 } else {
                     SectionHeader(TrailTexts.shared.title)
                 }

@@ -171,65 +171,60 @@ struct InboxView: View {
         }
     }
 
-    @ViewBuilder private func requestCard(_ account: ProfileViewBasic) -> some View {
-        PersonRow(account, badge: state.badge(account: account), opens: { send(InboxEvent.OpenProfile(did: account.did)) })
-        Text(InboxTexts.shared.wantsToFollow)
-        answers(enabled: state.canAnswer(account: account), primary: InboxTexts.shared.approve) {
-            send(InboxEvent.DeclineRequest(did: account.did))
-        } onPrimary: {
-            send(InboxEvent.Approve(did: account.did))
+    private func requestCard(_ account: ProfileViewBasic) -> some View {
+        DecisionCard(
+            enabled: state.canAnswer(account: account), decline: decline(), primary: InboxTexts.shared.approve,
+            asks: InboxTexts.shared.wantsToFollow, onDecline: { send(InboxEvent.DeclineRequest(did: account.did)) },
+            onPrimary: { send(InboxEvent.Approve(did: account.did)) }
+        ) {
+            PersonRow(account, badge: state.badge(account: account), opens: { send(InboxEvent.OpenProfile(did: account.did)) })
         }
     }
 
-    @ViewBuilder private func inviteCard(_ invite: InviteView) -> some View {
-        PersonRow(
-            invite.inviter, badge: state.badge(account: invite.inviter),
-            opens: { send(InboxEvent.OpenProfile(did: invite.inviter.did)) })
-        VStack(alignment: .leading, spacing: 2) {
-            Text(InboxTexts.shared.inviteTitle(invite: invite))
-            Text(InboxTexts.shared.inviteSummary(invite: invite, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-        answers(enabled: state.canAnswer(invite: invite), primary: InboxTexts.shared.view) {
-            send(InboxEvent.DeclineInvite(invite: invite.uri))
-        } onPrimary: {
-            send(InboxEvent.View(invite: invite.uri))
+    private func inviteCard(_ invite: InviteView) -> some View {
+        DecisionCard(
+            enabled: state.canAnswer(invite: invite), decline: decline(), primary: InboxTexts.shared.view,
+            onDecline: { send(InboxEvent.DeclineInvite(invite: invite.uri)) }, onPrimary: { send(InboxEvent.View(invite: invite.uri)) }
+        ) {
+            PersonRow(
+                invite.inviter, badge: state.badge(account: invite.inviter),
+                opens: { send(InboxEvent.OpenProfile(did: invite.inviter.did)) })
+        } asks: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(InboxTexts.shared.inviteTitle(invite: invite))
+                Text(InboxTexts.shared.inviteSummary(invite: invite, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
     /// A club invite's card: the club's row (opening its page), that it invites the athlete, its message, when it lapses, then Decline
     /// and Accept, which is left out while the session predates clubs.
-    @ViewBuilder private func clubInviteCard(_ invite: ClubInvite) -> some View {
-        ClubRow(club: invite.club, kind: .Invite) { send(InboxEvent.OpenClub(did: invite.club.did)) }
-        VStack(alignment: .leading, spacing: 2) {
-            Text(InboxTexts.shared.clubInviteAsks)
-            if let message = InboxTexts.shared.clubInviteMessage(invite: invite) {
-                Text(message).font(.subheadline)
-            }
-            if let expiry = InboxTexts.shared.clubInviteExpiry(invite: invite, zone: clock.kotlinZone) {
-                Text(expiry).font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        answers(
-            enabled: state.canAnswer(invite: invite), primary: state.offersClubAccept ? InboxTexts.shared.accept : nil,
-            offersDecline: true
+    private func clubInviteCard(_ invite: ClubInvite) -> some View {
+        DecisionCard(
+            enabled: state.canAnswer(invite: invite), decline: decline(offers: true),
+            primary: state.offersClubAccept ? InboxTexts.shared.accept : nil,
+            onDecline: { send(InboxEvent.DeclineClubInvite(uri: invite.uri)) },
+            onPrimary: { send(InboxEvent.AcceptClubInvite(uri: invite.uri)) }
         ) {
-            send(InboxEvent.DeclineClubInvite(uri: invite.uri))
-        } onPrimary: {
-            send(InboxEvent.AcceptClubInvite(uri: invite.uri))
+            ClubRow(club: invite.club, kind: .Invite) { send(InboxEvent.OpenClub(did: invite.club.did)) }
+        } asks: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(InboxTexts.shared.clubInviteAsks)
+                if let message = InboxTexts.shared.clubInviteMessage(invite: invite) {
+                    Text(message).font(.subheadline)
+                }
+                if let expiry = InboxTexts.shared.clubInviteExpiry(invite: invite, zone: clock.kotlinZone) {
+                    Text(expiry).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
-    /// A card's answers at its trailing end: Decline bordered (left out while the session can't decline) and the one prominent action
-    /// (left out when nil).
-    private func answers(
-        enabled: Bool, primary: (any AppText)?, offersDecline: Bool? = nil, onDecline: @escaping () -> Void,
-        onPrimary: @escaping () -> Void
-    ) -> some View {
-        DecisionAnswers(
-            enabled: enabled, decline: (offersDecline ?? state.offersDecline) ? InboxTexts.shared.decline : nil, primary: primary,
-            onDecline: onDecline, onPrimary: onPrimary)
+    /// A card's Decline, left out while the session can't decline (`offers`, the page's rule unless given).
+    private func decline(offers: Bool? = nil) -> (any AppText)? {
+        (offers ?? state.offersDecline) ? InboxTexts.shared.decline : nil
     }
 
     /// Every kind's declined ones, folded with how many it holds: a declined request with Approve, a declined invite with View, a declined

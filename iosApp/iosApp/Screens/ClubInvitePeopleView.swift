@@ -57,7 +57,7 @@ struct ClubInvitePeopleView: View {
             AppSecondaryButton(label, small: true) { send(ClubInvitePeopleEvent.Invite(did: athlete.did.value)) }
                 .disabled(state.isBusy(did: athlete.did.value))
         } else {
-            Text(label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            Text(label).personRowStatus()
         }
     }
 

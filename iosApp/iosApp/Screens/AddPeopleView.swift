@@ -79,7 +79,7 @@ struct AddPeopleView: View {
         let texts = AddPeopleTexts.shared
         return AccountRow(invitee.invitee) {
             HStack(spacing: 8) {
-                Text(texts.status(invitee: invitee)).font(.subheadline).foregroundStyle(.secondary)
+                Text(texts.status(invitee: invitee)).personRowStatus()
                 AppSecondaryButton(texts.remove(invitee: invitee), small: true) { send(AddPeopleEvent.Remove(invitee: invitee)) }
                     .disabled(!state.canRemove(invitee: invitee))
             }

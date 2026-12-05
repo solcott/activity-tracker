@@ -135,17 +135,10 @@ struct PhotoPicture: View {
     let size: CGFloat
 
     var body: some View {
-        picture.frame(width: size, height: size).clipped()
-    }
-
-    @ViewBuilder private var picture: some View {
-        if let existing = media as? EditMedia.Existing, let photo = existing.item as? MediaPhoto {
-            RemoteImage(photo.url, maxSize: CGSize(width: size, height: size)) { placeholder }
-        } else if let picked = media as? EditMedia.Picked {
-            PickedPhotoThumbnail(bytes: picked.photo.bytes, size: size) { placeholder }
-        } else {
-            placeholder
-        }
+        PhotoThumbnail(
+            picked: (media as? EditMedia.Picked)?.photo.bytes, url: ((media as? EditMedia.Existing)?.item as? MediaPhoto)?.url,
+            size: size, shape: Rectangle()
+        ) { placeholder }
     }
 
     private var placeholder: some View {

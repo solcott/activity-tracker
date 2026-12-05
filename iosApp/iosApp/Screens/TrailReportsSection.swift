@@ -62,11 +62,11 @@ struct TrailConditionsSection: View {
             }
         } header: {
             // The one Trail conditions heading, as the trail page's: the shared header, its count trailing.
-            HStack(alignment: .firstTextBaseline) {
-                SectionHeader(Text(.trailConditionsTitle))
-                Spacer()
-                if let count = card.count { Text(count).font(.footnote).foregroundStyle(.secondary).textCase(nil) }
-            }
+            SectionHeader(
+                Text(.trailConditionsTitle),
+                trailing: {
+                    if let count = card.count { Text(count).font(.footnote).foregroundStyle(.secondary) }
+                })
         }
     }
 

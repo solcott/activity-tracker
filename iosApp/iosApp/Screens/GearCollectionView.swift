@@ -45,9 +45,7 @@ struct GearCollectionView: View {
                 }
             } header: {
                 if let notes = detail.notes {
-                    SectionHeader(Text(.gearCollectionItems)) {
-                        Text(verbatim: notes).textSelection(.enabled)
-                    }
+                    SectionHeader(Text(.gearCollectionItems), help: { Text(verbatim: notes).textSelection(.enabled) })
                 } else {
                     SectionHeader(Text(.gearCollectionItems))
                 }

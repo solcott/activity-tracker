@@ -27,6 +27,44 @@ struct PickedPhotoThumbnail<Placeholder: View>: View {
     }
 }
 
+/// A form's photo tile (ui/ios-design-system): the photo just picked from its bytes, else the saved one from `url`, else `placeholder`,
+/// filling `size` points high (and `width` wide, `size` unless given) cut to `shape`. Create club, Edit profile, the gear form and the
+/// activity form draw their photos with it.
+struct PhotoThumbnail<Placeholder: View, Cut: Shape>: View {
+    let picked: KotlinByteString?
+    let url: String?
+    let size: CGFloat
+    let width: CGFloat?
+    let shape: Cut
+    private let placeholder: Placeholder
+
+    init(
+        picked: KotlinByteString?, url: String?, size: CGFloat, width: CGFloat? = nil, shape: Cut,
+        @ViewBuilder placeholder: () -> Placeholder
+    ) {
+        self.picked = picked
+        self.url = url
+        self.size = size
+        self.width = width
+        self.shape = shape
+        self.placeholder = placeholder()
+    }
+
+    var body: some View {
+        Group {
+            if let picked {
+                PickedPhotoThumbnail(bytes: picked, size: size) { placeholder }
+            } else if let url {
+                RemoteImage(url, maxSize: CGSize(width: width ?? size, height: size)) { placeholder }
+            } else {
+                placeholder
+            }
+        }
+        .frame(width: width ?? size, height: size)
+        .clipShape(shape)
+    }
+}
+
 enum PickedPhotoThumbnails {
     /// The thumbnails made so far, by photo and size. Kotlin's ByteString compares by content and keeps its hash, so a key is cheap.
     private static let cache = NSCache<Key, UIImage>()

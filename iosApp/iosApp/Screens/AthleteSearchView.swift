@@ -129,16 +129,16 @@ struct AthleteSearchView: View {
                 }
             }
         } header: {
-            HStack {
-                SectionHeader(Text(AthleteSearchTexts.shared.recent))
-                Spacer()
-                Button {
-                    send(AthleteSearchEvent.ClearRecent.shared)
-                } label: {
-                    Text(AthleteSearchTexts.shared.clearRecent).textCase(nil)
-                }
-                .font(.subheadline)
-            }
+            SectionHeader(
+                AthleteSearchTexts.shared.recent,
+                trailing: {
+                    Button {
+                        send(AthleteSearchEvent.ClearRecent.shared)
+                    } label: {
+                        Text(AthleteSearchTexts.shared.clearRecent)
+                    }
+                    .font(.subheadline)
+                })
         }
     }
 

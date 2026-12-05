@@ -134,13 +134,29 @@ struct PersonFollowButton: View {
                     Text(PeopleTexts.shared.follow(follow: follow)).opacity(pending ? 0 : 1)
                     if pending { AppProgress(small: true) }
                 }
-                // Inside a tinted bordered button `.secondary` resolves to the tint, so the quiet label names the system colour.
-                .foregroundStyle(follow == .Follow ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.secondaryLabel)))
+                // Following and Requested in every row's status colour (`personRowStatus`), in the bordered button's own small type, which
+                // the status's matches; Follow in the app's colour.
+                .foregroundStyle(follow == .Follow ? AnyShapeStyle(.tint) : AnyShapeStyle(PersonRowStatus.color))
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(pending)
         }
+    }
+}
+
+/// A person row's status at its trailing end (Invited, Member, Pending, Joined; Following and Requested on `PersonFollowButton`): one
+/// quiet type and colour on every list of people, the type a small bordered button's label has.
+enum PersonRowStatus {
+    static let font = Font.subheadline
+    /// The secondary label colour itself: inside a tinted bordered button `.secondary` resolves to the tint.
+    static let color = Color(.secondaryLabel)
+}
+
+extension View {
+    /// This text as a person row's status (`PersonRowStatus`).
+    func personRowStatus() -> some View {
+        font(PersonRowStatus.font).foregroundStyle(PersonRowStatus.color)
     }
 }
 

@@ -33,27 +33,29 @@ struct CreateClubView: View {
     }
 
     var body: some View {
-        Form {
-            if state.hostUnavailable {
-                FormErrorSection(.createClubHostUnavailable)
+        FormWithSaveBar {
+            Form {
+                if state.hostUnavailable {
+                    FormErrorSection(.createClubHostUnavailable)
+                }
+                FormErrorSection(state.error)
+                photos
+                identity
+                sports
+                home
+                Section {
+                    AppTextField(label: .createClubAbout, model: about, state: state.about, layout: .multiline)
+                }
+                if !state.editing {
+                    access
+                }
             }
-            FormErrorSection(state.error)
-            photos
-            identity
-            sports
-            home
-            Section {
-                AppTextField(label: .createClubAbout, model: about, state: state.about, layout: .multiline)
-            }
-            if !state.editing {
-                access
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        } bar: { inPane in
             let texts = CreateClubTexts.shared
             SaveBar(
                 title: Text(texts.barTitle(editing: state.editing)), line: Text(texts.barLine(state: state)),
-                saveLabel: texts.submit(editing: state.editing, inBar: true), enabled: state.canSubmit, busy: state.creating
+                saveLabel: texts.submit(editing: state.editing, inBar: true), enabled: state.canSubmit, inPane: inPane,
+                busy: state.creating
             ) {
                 send(CreateClubEvent.Create.shared)
             }
@@ -155,14 +157,13 @@ struct CreateClubView: View {
     private var photos: some View {
         Section {
             photoRow(
-                .createClubCover, photo: state.cover, saved: state.keptCover ? state.savedCover : nil, kept: state.keptCover,
-                item: $coverItem, wide: true
+                .createClubCover, photo: state.cover, saved: state.shownSavedCover, has: state.hasCover, item: $coverItem, wide: true
             ) {
                 send(CreateClubEvent.RemoveCover.shared)
             }
             photoRow(
-                .createClubAvatar, photo: state.avatar, saved: state.keptAvatar ? state.savedAvatar : nil, kept: state.keptAvatar,
-                item: $avatarItem, wide: false
+                .createClubAvatar, photo: state.avatar, saved: state.shownSavedAvatar, has: state.hasAvatar, item: $avatarItem,
+                wide: false
             ) {
                 send(CreateClubEvent.RemoveAvatar.shared)
             }
@@ -173,26 +174,21 @@ struct CreateClubView: View {
 
     // swiftlint:disable:next function_parameter_count
     private func photoRow(
-        _ label: LocalizedStringResource, photo: KotlinByteString?, saved: String?, kept: Bool, item: Binding<PhotosPickerItem?>,
+        _ label: LocalizedStringResource, photo: KotlinByteString?, saved: String?, has: Bool, item: Binding<PhotosPickerItem?>,
         wide: Bool, remove: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 12) {
-            Group {
-                if let photo {
-                    PickedPhotoThumbnail(bytes: photo, size: 44) { Color(.secondarySystemFill) }
-                } else {
-                    RemoteImage(saved) { Color(.secondarySystemFill) }
-                }
-            }
-            .frame(width: wide ? 72 : 44, height: 44)
-            .clipShape(RoundedRectangle(cornerRadius: wide ? 8 : 13, style: .continuous))
+            PhotoThumbnail(
+                picked: photo, url: saved, size: 44, width: wide ? 72 : 44,
+                shape: RoundedRectangle(cornerRadius: wide ? 8 : 13, style: .continuous)
+            ) { Color(.secondarySystemFill) }
             Text(label)
             Spacer()
-            if photo != nil || kept {
+            if has {
                 AppTextButton(.createClubPhotoRemove, action: remove)
             }
             PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .compatible) {
-                Text(CreateClubTexts.shared.photoAction(has: photo != nil || kept))
+                Text(CreateClubTexts.shared.photoAction(has: has))
             }
         }
     }
@@ -212,7 +208,9 @@ struct CreateClubView: View {
             ) { AppStrings.string(texts.joinPolicy(joinPolicy: $0)) }
             // For a Public or Unlisted club only: a Private one never shows its members.
             if state.offersMembersShown {
-                ClubMembersShownToggle(isOn: state.membersShown) { send(CreateClubEvent.MembersShownChanged(shown: $0)) }
+                SettingSwitchRow(
+                    title: Text(texts.membersShown), isOn: state.membersShown, note: Text(texts.membersShownLine)
+                ) { send(CreateClubEvent.MembersShownChanged(shown: $0)) }
             }
         } header: {
             SectionHeader(.createClubAccess)
@@ -223,23 +221,6 @@ struct CreateClubView: View {
 
     private func send(_ event: any CreateClubEvent) {
         state.eventSink(event)
-    }
-}
-
-/// "Show members" with the line saying what it shows, for a Public or Unlisted club: Create club's access section and club settings' both
-/// draw it, the words `CreateClubTexts`'.
-struct ClubMembersShownToggle: View {
-    let isOn: Bool
-    let set: (Bool) -> Void
-
-    var body: some View {
-        Toggle(isOn: Binding(get: { isOn }, set: set)) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(CreateClubTexts.shared.membersShown)
-                Text(CreateClubTexts.shared.membersShownLine).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .tint(.accentColor)
     }
 }
 

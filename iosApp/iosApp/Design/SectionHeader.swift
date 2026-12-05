@@ -2,18 +2,30 @@ import SwiftUI
 
 /// The iOS side of the app's one section heading rule (Compose: `AppSectionHeader`): a heading that names a group sits in its section's
 /// `header:`, in the system's own header type, with an optional line of help under it saying what the group holds. A note about the whole
-/// group goes in the section's `footer:`, and a title naming a row itself stays in that row.
-struct SectionHeader<Help: View>: View {
+/// group goes in the section's `footer:`, and a title naming a row itself stays in that row. A `trailing` view (a count, a link such as
+/// Clear or Invite people) sits at the heading's trailing end, on its first line's baseline.
+struct SectionHeader<Help: View, Trailing: View>: View {
     private let title: Text?
     private let help: Help?
-
-    /// A heading in the header's own type with `help` under it, such as a check mark beside its words.
-    init(_ title: Text, @ViewBuilder help: () -> Help) {
-        self.title = title
-        self.help = help()
-    }
+    private let trailing: Trailing?
 
     var body: some View {
+        Group {
+            if let trailing {
+                HStack(alignment: .firstTextBaseline) {
+                    heading
+                    Spacer()
+                    trailing
+                }
+            } else {
+                heading
+            }
+        }
+        // Mixed case, as the shared heading reads, rather than the header's small caps.
+        .textCase(nil)
+    }
+
+    private var heading: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let title {
                 title.accessibilityAddTraits(.isHeader)
@@ -23,16 +35,38 @@ struct SectionHeader<Help: View>: View {
                 help.font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
         }
-        // Mixed case, as the shared heading reads, rather than the header's small caps.
-        .textCase(nil)
+    }
+}
+
+extension SectionHeader where Trailing == EmptyView {
+    /// A heading in the header's own type with `help` under it, such as a check mark beside its words.
+    init(_ title: Text, @ViewBuilder help: () -> Help) {
+        self.title = title
+        self.help = help()
+        self.trailing = nil
     }
 }
 
 extension SectionHeader where Help == Text {
+    /// A heading with `trailing` at its trailing end, and its help when there is one.
+    init(_ title: Text, help: Text? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.help = help
+        self.trailing = trailing()
+    }
+
+    /// A heading Kotlin chose with `trailing` at its trailing end.
+    init(_ title: any AppText, @ViewBuilder trailing: () -> Trailing) {
+        self.init(Text(title), trailing: trailing)
+    }
+}
+
+extension SectionHeader where Help == Text, Trailing == EmptyView {
     /// A heading, and its help when there is one.
     init(_ title: Text, help: Text? = nil) {
         self.title = title
         self.help = help
+        self.trailing = nil
     }
 
     /// A heading from the catalog.
@@ -54,5 +88,6 @@ extension SectionHeader where Help == Text {
     init(help: Text) {
         self.title = nil
         self.help = help
+        self.trailing = nil
     }
 }

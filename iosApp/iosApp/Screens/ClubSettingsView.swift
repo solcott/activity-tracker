@@ -93,7 +93,7 @@ struct ClubSettingsView: View {
     }
 
     private var deleteTitle: Text {
-        guard let club = state.view?.basic.displayName else { return Text(verbatim: "") }
+        guard let club = state.view else { return Text(verbatim: "") }
         return Text(ClubSettingsTexts.shared.deleteTitle(club: club))
     }
 
@@ -102,7 +102,7 @@ struct ClubSettingsView: View {
     }
 
     private var handOverTitle: Text {
-        guard let to = state.handOverTo, let club = state.view?.basic.displayName else { return Text(verbatim: "") }
+        guard let to = state.handOverTo, let club = state.view else { return Text(verbatim: "") }
         return Text(ClubSettingsTexts.shared.handOverTitle(club: club, member: to))
     }
 
@@ -185,11 +185,12 @@ struct ClubSettingsView: View {
         ForEach(Array(requests.enumerated()), id: \.element.requester.did.value) { index, request in
             let did = request.requester.did.value
             Section {
-                PersonRow(request.requester)
-                Text(texts.asks(request: request))
-                DecisionAnswers(
-                    enabled: state.canAct, decline: texts.decline, primary: texts.approve,
-                    onDecline: { send(ClubSettingsEvent.Deny(did: did)) }, onPrimary: { send(ClubSettingsEvent.Approve(did: did)) })
+                DecisionCard(
+                    enabled: state.canAct, decline: texts.decline, primary: texts.approve, asks: texts.asks(request: request),
+                    onDecline: { send(ClubSettingsEvent.Deny(did: did)) }, onPrimary: { send(ClubSettingsEvent.Approve(did: did)) }
+                ) {
+                    PersonRow(request.requester)
+                }
             } header: {
                 if index == 0 { SectionHeader(texts.requestsTitle(count: count)) }
             }
@@ -211,13 +212,12 @@ struct ClubSettingsView: View {
                 }
             }
         } header: {
-            HStack(alignment: .firstTextBaseline) {
-                SectionHeader(texts.invitesTitle(count: Int32(invites.count)))
-                Spacer()
-                AppTextButton(texts.invitePeople) { send(ClubSettingsEvent.InvitePeople.shared) }
-                    .textCase(nil)
-                    .disabled(!state.canAct)
-            }
+            SectionHeader(
+                texts.invitesTitle(count: Int32(invites.count)),
+                trailing: {
+                    AppTextButton(texts.invitePeople) { send(ClubSettingsEvent.InvitePeople.shared) }
+                        .disabled(!state.canAct)
+                })
         }
     }
 
@@ -297,14 +297,14 @@ struct ClubSettingsView: View {
             ) { send(ClubSettingsEvent.JoinPolicyChanged(policy: $0)) }
             // For a Public or Unlisted club only, saved at once.
             if state.offersMembersShown {
-                ClubMembersShownToggle(isOn: state.membersShown) { send(ClubSettingsEvent.MembersShownChanged(shown: $0)) }
-                    .disabled(busy)
+                SettingSwitchRow(
+                    title: Text(CreateClubTexts.shared.membersShown), isOn: state.membersShown, enabled: !busy,
+                    note: Text(CreateClubTexts.shared.membersShownLine)
+                ) { send(ClubSettingsEvent.MembersShownChanged(shown: $0)) }
             }
-            Toggle(isOn: Binding(get: { state.appAccess }, set: { send(ClubSettingsEvent.AppAccessChanged(on: $0)) })) {
-                Text(.clubSettingsAppAccess)
-                Text(.clubSettingsAppAccessHelp)
-            }
-            .disabled(busy)
+            SettingSwitchRow(
+                title: Text(.clubSettingsAppAccess), isOn: state.appAccess, enabled: !busy, note: Text(.clubSettingsAppAccessHelp)
+            ) { send(ClubSettingsEvent.AppAccessChanged(on: $0)) }
             areaError(.Access)
         } header: {
             SectionHeader(.clubSettingsAccess)
@@ -323,13 +323,9 @@ struct ClubSettingsView: View {
                         Button {
                             send(ClubSettingsEvent.EditRule(uri: rule.uri))
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(ClubPageTexts.shared.ruleHeading(index: Int32(index), title: rule.title))
-                                    .font(.subheadline.weight(.semibold))
-                                Text(rule.text).foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                            ClubRuleLines(rule: rule, index: index)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         ruleMenu(rule, index: index, count: rules.count)
@@ -378,13 +374,10 @@ struct ClubSettingsView: View {
     @ViewBuilder private var features: some View {
         if let on = state.discussionsOn {
             Section {
-                Toggle(isOn: Binding(get: { on }, set: { if $0 { send(ClubSettingsEvent.TurnOnDiscussions.shared) } })) {
-                    Text(.clubSettingsDiscussions)
-                    if let line = ClubSettingsTexts.shared.discussionsLine(on: state.discussionsOn) {
-                        Text(line)
-                    }
-                }
-                .disabled(!state.canTurnOnDiscussions)
+                SettingSwitchRow(
+                    title: Text(.clubSettingsDiscussions), isOn: on, enabled: state.canTurnOnDiscussions,
+                    note: ClubSettingsTexts.shared.discussionsLine(on: state.discussionsOn).map { Text($0) }
+                ) { if $0 { send(ClubSettingsEvent.TurnOnDiscussions.shared) } }
                 areaError(.Features)
             } header: {
                 SectionHeader(.clubSettingsFeatures)

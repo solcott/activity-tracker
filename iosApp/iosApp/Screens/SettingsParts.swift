@@ -4,13 +4,36 @@ import SwiftUI
 /// shared UI's `SettingsParts` are, so a setting looks the same wherever it is changed.
 
 /// A setting's switch row with what it does in one line and More, or `note` (saving, sign in again) in place of the line while it applies.
+/// Every switch row in the app is this one, so each has the same tint and the same help line under it.
 struct SettingSwitchRow: View {
     let title: Text
     let isOn: Bool
     let enabled: Bool
     let explanation: ExplanationText?
-    let note: (any AppText)?
+    let note: Text?
     let change: (Bool) -> Void
+
+    /// A setting with its explanation, and `note` in its place while one applies.
+    init(
+        title: Text, isOn: Bool, enabled: Bool, explanation: ExplanationText?, note: (any AppText)?, change: @escaping (Bool) -> Void
+    ) {
+        self.title = title
+        self.isOn = isOn
+        self.enabled = enabled
+        self.explanation = explanation
+        self.note = note.map { Text($0) }
+        self.change = change
+    }
+
+    /// A switch with one plain help line under it (`note`, when there is one), such as Manage club's Show members.
+    init(title: Text, isOn: Bool, enabled: Bool = true, note: Text?, change: @escaping (Bool) -> Void) {
+        self.title = title
+        self.isOn = isOn
+        self.enabled = enabled
+        self.explanation = nil
+        self.note = note
+        self.change = change
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -20,7 +43,11 @@ struct SettingSwitchRow: View {
             // The brand's violet on toggles, as the shared UI's switches are (DESIGN.md's own world).
             .tint(.accentColor)
             .disabled(!enabled)
-            SettingNote(explanation: explanation, note: note)
+            if let note {
+                note.font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else if let explanation {
+                Explanation(explanation)
+            }
         }
     }
 }

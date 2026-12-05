@@ -42,3 +42,46 @@ struct DecisionAnswers: View {
         .disabled(!enabled)
     }
 }
+
+/// A decision card's body, a run of rows in its own section (the shared `DecisionCard`): `lead` (the person or club asking), what they
+/// ask, then the answers at the trailing end. The Inbox's cards and Manage club's join requests are all this.
+struct DecisionCard<Lead: View, Asks: View>: View {
+    let enabled: Bool
+    let decline: (any AppText)?
+    let primary: (any AppText)?
+    let onDecline: () -> Void
+    let onPrimary: () -> Void
+    private let lead: Lead
+    private let asks: Asks
+
+    init(
+        enabled: Bool, decline: (any AppText)?, primary: (any AppText)?, onDecline: @escaping () -> Void,
+        onPrimary: @escaping () -> Void, @ViewBuilder lead: () -> Lead, @ViewBuilder asks: () -> Asks
+    ) {
+        self.enabled = enabled
+        self.decline = decline
+        self.primary = primary
+        self.onDecline = onDecline
+        self.onPrimary = onPrimary
+        self.lead = lead()
+        self.asks = asks()
+    }
+
+    var body: some View {
+        lead
+        asks
+        DecisionAnswers(enabled: enabled, decline: decline, primary: primary, onDecline: onDecline, onPrimary: onPrimary)
+    }
+}
+
+extension DecisionCard where Asks == Text {
+    /// A card whose ask is one line of Kotlin's.
+    init(
+        enabled: Bool, decline: (any AppText)?, primary: (any AppText)?, asks: any AppText, onDecline: @escaping () -> Void,
+        onPrimary: @escaping () -> Void, @ViewBuilder lead: () -> Lead
+    ) {
+        self.init(
+            enabled: enabled, decline: decline, primary: primary, onDecline: onDecline, onPrimary: onPrimary, lead: lead,
+            asks: { Text(asks) })
+    }
+}

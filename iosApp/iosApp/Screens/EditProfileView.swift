@@ -371,10 +371,12 @@ struct ProfilePhotoView: View {
     var size: CGFloat = 72
 
     var body: some View {
+        // The initial (or the saved photo) always lies under a picked photo, so it shows when the bytes aren't a picture, and the row's
+        // separator keeps lining up with it.
         ZStack {
             Avatar(url: (avatar as? AvatarImage.Saved)?.url, name: name, size: size)
             if let picked = avatar as? AvatarImage.Picked {
-                PickedPhotoThumbnail(bytes: picked.jpeg, size: size) { Color.clear }.frame(width: size, height: size).clipShape(Circle())
+                PhotoThumbnail(picked: picked.jpeg, url: nil, size: size, shape: Circle()) { Color.clear }
             }
         }
         .accessibilityHidden(true)
