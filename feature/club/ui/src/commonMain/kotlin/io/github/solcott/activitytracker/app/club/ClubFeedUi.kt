@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppViewRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -59,20 +59,22 @@ private fun CompactHeader(state: ClubState, leave: () -> Unit) {
 }
 
 /**
- * The Feed, Discussions, Stats and About control (Discussions with its unread count), pinned under the bar while the page scrolls; none
- * when Feed isn't offered.
+ * The Feed, Events, Discussions, Stats and About control (Discussions with its unread count), pinned under the bar while the page scrolls;
+ * none when Feed isn't offered.
  */
 internal fun LazyListScope.tabs(state: ClubState) {
     val tabs = state.tabs
     if (tabs.isEmpty()) return
     stickyHeader(key = TABS_KEY) {
         // The page's own background behind it, so cards scroll under the control rather than through it.
-        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            AppSegmentedControl(
+        // A row of pills that scrolls sideways on a phone, where five don't fit, and the segmented control once they do.
+        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 8.dp)) {
+            AppViewRow(
                 labels = tabs.map { state.tabLabel(it).string() }.toImmutableList(),
                 selected = tabs.indexOf(state.tab),
                 onSelect = { state.eventSink(ClubEvent.SelectTab(tabs[it])) },
                 modifier = Modifier.fillMaxWidth(),
+                edgePadding = 16.dp,
             )
         }
     }
@@ -81,6 +83,7 @@ internal fun LazyListScope.tabs(state: ClubState) {
 internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
     when (state.tab) {
         ClubTab.Feed -> feed(state)
+        ClubTab.Events -> events(state)
         ClubTab.Discussions -> discussions(state)
         ClubTab.Stats -> stats(state)
         ClubTab.About -> details(state, club)

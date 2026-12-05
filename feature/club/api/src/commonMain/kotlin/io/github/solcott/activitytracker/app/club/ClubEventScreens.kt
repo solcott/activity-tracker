@@ -1,0 +1,701 @@
+package io.github.solcott.activitytracker.app.club
+
+import androidx.compose.runtime.Immutable
+import com.slack.circuit.runtime.CircuitUiState
+import com.slack.circuit.runtime.screen.Screen
+import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.MapBounds
+import io.github.solcott.activitytracker.app.MapCircle
+import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.SignInAgainNotice
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.moderation.Revealed
+import io.github.solcott.activitytracker.app.segment.SegmentTexts
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.activity.ExportedFile
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.EventIcs
+import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubEventAttendee
+import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+import io.github.solcott.activitytracker.lexicon.app.PlaceView
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
+import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
+import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.e7ToDegrees
+import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.PagedState
+import io.github.solcott.uistate.pagedStateOf
+import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toInstant
+
+/** A club event's page (clubs/club-events). [club] is the club's DID, [rkey] the event's record key in its events space. */
+@CircuitSerializable(SessionScope::class)
+data class ClubEventScreen(val club: String, val rkey: String) : Screen {
+    /** The event's repo-style URI, as the AppView names it. */
+    val uri: AtUri
+        get() = AtUri.of(Did(club), Nsid.CALENDAR_EVENT, rkey)
+}
+
+/** An event as its page loaded it: the event, its club, the club's cover, and who answered (null for a non-member). */
+@Immutable
+data class ClubEventPage(
+    val event: ClubEventView,
+    val club: ClubViewBasic,
+    val cover: String? = null,
+    val attendees: ImmutableList<ClubEventAttendee>? = null,
+)
+
+/** One group of Who's coming: a pace group's Going then Maybe, those with none, or the waitlist. */
+@Immutable
+data class AttendeeSection(
+    /** The pace group's name, "Waitlist", or null for the answers with no group in an event without groups. */
+    val title: AppText?,
+    val people: ImmutableList<ClubEventAttendee>,
+)
+
+/** What the event page asks before it acts. */
+enum class ClubEventConfirm {
+    Cancel,
+    Delete,
+}
+
+@Immutable
+data class ClubEventState(
+    val club: String,
+    val rkey: String,
+    /** The event, its club and its answers; its data null until loaded, and when the event isn't there any more. */
+    val content: ContentState<ClubEventPage?> = ContentState(null),
+    /** Who went: the linked rides the viewer may see, after the event, for members; loaded only then. */
+    val activities: PagedState<ActivityView, Unit> = pagedStateOf(),
+    val viewerDid: String = "",
+    val revealed: Revealed = Revealed(),
+    /** Whether the event has ended by the device's clock. */
+    val past: Boolean = false,
+    /**
+     * The viewer's answer as shown: the one just sent, ahead of the AppView, or the AppView's; a `CalendarRsvpStatus`, or null for none.
+     */
+    val answer: String? = null,
+    /** The pace group the viewer chose, or null for none. */
+    val paceGroup: String? = null,
+    /** Whether an answer is on its way. */
+    val answering: Boolean = false,
+    /** The answer waiting for a pace group: the picker is open, and sends it once one is chosen. */
+    val choosingGroupFor: RsvpAnswer? = null,
+    /** Whether the last answer was refused for the session's scope: undone, with the sign-in-again note over the bar. */
+    val refused: Boolean = false,
+    /** Whether the session's scope covers answering at all; without, the bar shows the sign-in note instead. */
+    val canAnswerHere: Boolean = true,
+    /** Why the last action failed, until dismissed. */
+    val error: UiError? = null,
+    /** The question asked before Cancel or Delete, or null. */
+    val confirm: ClubEventConfirm? = null,
+    /** Whether Who's coming lists everyone, after "All 23". */
+    val showingAll: Boolean = false,
+    /** Whether the organiser's actions wait for them to sign in as the club again. */
+    val needsClubSignIn: Boolean = false,
+    /** Whether an organiser's action (cancel, delete) is on its way. */
+    val acting: Boolean = false,
+    /** Whether the viewer may organise this club's events: an owner, admin or moderator. */
+    val organiser: Boolean = false,
+    /** Whether the AppView answered that there's no such event: deleted, or never there. */
+    val notFound: Boolean = false,
+    val eventSink: (ClubEventEvent) -> Unit = {},
+) : CircuitUiState {
+    /** The loaded page, typed for Swift. */
+    val page: ClubEventPage?
+        get() = content.data
+
+    /** The loaded event, typed for Swift. */
+    val event: ClubEventView?
+        get() = content.data?.event
+
+    /** Whether the viewer is a member: the AppView lists who's coming only to members. */
+    val isMember: Boolean
+        get() = content.data?.attendees != null
+
+    /** Whether the RSVP bar shows: to members while the event is upcoming and not cancelled. */
+    val showsBar: Boolean
+        get() = isMember && !past && event?.cancelled == false
+
+    /** The muted line in the bar's place on a cancelled event, for members; null otherwise. */
+    val cancelledLine: AppText?
+        get() = AppText.named("club_event_was_cancelled").takeIf { isMember && !past && event?.cancelled == true }
+
+    /** The answer shown as chosen in the bar, or null for none. */
+    val shownAnswer: RsvpAnswer?
+        get() = RsvpAnswer.of(answer)
+
+    /** The sign-in-again note over the bar, after a refusal or for a session whose scope can't answer; null otherwise. */
+    val signInNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(null, refused || !canAnswerHere, UiError.Kind.SignInAgain)
+
+    /**
+     * What the bar says first: "Full · you'll be on the waitlist" before a Going answer to a full event, or the viewer's waitlist place.
+     */
+    val barLine: AppText?
+        get() {
+            val event = event ?: return null
+            event.viewer
+                ?.waitlistPlace
+                ?.takeIf { answer == CalendarRsvpStatus.GOING }
+                ?.let {
+                    return ClubEventTexts.waitlistPlace(it)
+                }
+            return AppText.named("club_event_full_waitlist").takeIf { event.full && answer != CalendarRsvpStatus.GOING }
+        }
+
+    /** The bar's three answers' labels, in the control's order. */
+    val answerLabels: ImmutableList<AppText>
+        get() = RsvpAnswer.entries.map(::answerLabel).toImmutableList()
+
+    fun answerLabel(answer: RsvpAnswer): AppText =
+        AppText.named(
+            when (answer) {
+                RsvpAnswer.GOING -> "club_event_rsvp_going"
+                RsvpAnswer.MAYBE -> "club_event_rsvp_maybe"
+                RsvpAnswer.NOT_GOING -> "club_event_rsvp_not_going"
+            },
+        )
+
+    /** The pace group chip's label: the chosen group's name, or "Choose a pace group"; null for an event without groups. */
+    val groupChip: AppText?
+        get() {
+            val groups = event?.paceGroups?.takeIf { it.isNotEmpty() } ?: return null
+            return groups.firstOrNull { it.id == paceGroup }?.let { AppText.written(it.name) } ?: AppText.named("club_event_choose_group")
+        }
+
+    /** The event's pace groups, a copy Swift can read. */
+    val paceGroups: List<PaceGroupView>
+        get() = event?.paceGroups.orEmpty().toList()
+
+    /** Whether [group] is the viewer's own, tinted. */
+    fun isOwnGroup(group: PaceGroupView): Boolean = group.id == paceGroup && answer != null && answer != CalendarRsvpStatus.NOT_GOING
+
+    /** A pace group's pace, in [units], or null for none. */
+    fun pace(group: PaceGroupView, units: UnitSystem): AppText? = ClubEventTexts.pace(group, event?.sportGroup, units)
+
+    /** The date line, "Sat, Dec 6 · 6:30 AM – 8:30 AM". */
+    val dateLine: AppText?
+        get() = event?.let(ClubEventTexts::dateLine)
+
+    /** The event's badges. */
+    val badges: List<AppText>
+        get() = event?.let(ClubEventTexts::badges).orEmpty()
+
+    /** The kind with its sport, "Workout · Ride". */
+    val kindLine: AppText?
+        get() = event?.let(ClubEventTexts::kindLine)
+
+    /** The sport's image beside [kindLine], by its drawable's name; null for an event with no sport. */
+    val sportIcon: String?
+        get() = ClubEventTexts.sportIcon(event?.sportGroup)
+
+    /** What the event says about itself; a getter, since Swift export drops a member named `description`. */
+    val about: String?
+        get() = event?.description?.takeIf { it.isNotBlank() }
+
+    /** The meeting point as a ring on a map, labelled "Meet here"; null without one. */
+    val meetingCircle: MapCircle?
+        get() =
+            event?.meetingPoint?.let { point ->
+                MapCircle(GeoPoint(point.lat.e7ToDegrees(), point.lng.e7ToDegrees()), MEETING_RADIUS_M, ClubEventTexts.meetHere)
+            }
+
+    /** The bounds the meeting point's map frames. */
+    val meetingBounds: MapBounds?
+        get() = meetingCircle?.let { circle ->
+            val ring = circle.ring()
+            MapBounds.of(ring + ring.map { GeoPoint(it.lat + (it.lat - circle.center.lat) * MEETING_PAD, it.lng) })
+        }
+
+    /** A link that opens directions to the meeting point in the platform's maps; null without one. */
+    val directionsUrl: String?
+        get() =
+            event?.meetingPoint?.let { point ->
+                "https://www.google.com/maps/dir/?api=1&destination=${point.lat.e7ToDegrees()},${point.lng.e7ToDegrees()}"
+            }
+
+    /** The event as an iCalendar file for Add to calendar, stamped [now]; null until loaded. */
+    fun calendarFile(now: Instant): ExportedFile? = event?.let {
+        ExportedFile(EventIcs.fileName(it), EventIcs.MIME_TYPE, EventIcs.of(it, now).encodeToByteArray())
+    }
+
+    /** Add to calendar's label. */
+    val addToCalendar: AppText
+        get() = AppText.named("club_event_add_to_calendar")
+
+    /** The route's line (precision 5), or null for none. */
+    /** The route as the native map draws it, or null without one. */
+    val routeMap: RouteMap?
+        get() = routeLine?.let { RouteMap.of(it) }
+
+    val routeLine: String?
+        get() = event?.route?.line?.takeIf { it.isNotBlank() }
+
+    /** Who's coming by pace group: each group's Going then Maybe, then those with no group, then the waitlist; empty for a non-member. */
+    val attendeeSections: List<AttendeeSection>
+        get() {
+            val all = content.data?.attendees ?: return emptyList()
+            val counted = all.filter { it.rsvp != CalendarRsvpStatus.NOT_GOING }
+            val sections = sectionsOf(counted)
+            if (showingAll) return sections
+            var left = ATTENDEES_SHOWN
+            return sections.mapNotNull { section ->
+                val shown = section.people.take(left)
+                left -= shown.size
+                section.copy(people = shown.toImmutableList()).takeIf { shown.isNotEmpty() }
+            }
+        }
+
+    /** "All 23", after the first 8 of Who's coming; null when they all show. */
+    val allAttendees: AppText?
+        get() {
+            val count = content.data?.attendees.orEmpty().count { it.rsvp != CalendarRsvpStatus.NOT_GOING }
+            return AppText.count("club_event_all_attendees", count).takeIf { !showingAll && count > ATTENDEES_SHOWN }
+        }
+
+    private fun sectionsOf(people: List<ClubEventAttendee>): List<AttendeeSection> {
+        val (waiting, answered) = people.partition { it.waitlisted == true }
+        val groups = event?.paceGroups.orEmpty()
+        fun ordered(list: List<ClubEventAttendee>) = list.sortedBy { if (it.rsvp == CalendarRsvpStatus.INTERESTED) 1 else 0 }
+        return buildList {
+            groups.forEach { group ->
+                val members = ordered(answered.filter { it.paceGroup == group.id })
+                if (members.isNotEmpty()) add(AttendeeSection(AppText.written(group.name), members.toImmutableList()))
+            }
+            val loose = ordered(answered.filter { a -> groups.none { it.id == a.paceGroup } })
+            if (loose.isNotEmpty()) {
+                val title = if (groups.isEmpty()) null else AppText.named("club_event_no_group")
+                add(AttendeeSection(title, loose.toImmutableList()))
+            }
+            if (waiting.isNotEmpty()) add(AttendeeSection(AppText.named("club_event_waitlist"), waiting.toImmutableList()))
+        }
+    }
+
+    /** An attendee's answer badge: Maybe for Maybe, nothing for Going. */
+    fun attendeeBadge(attendee: ClubEventAttendee): AppText? =
+        AppText.named("club_event_answer_maybe").takeIf { attendee.rsvp == CalendarRsvpStatus.INTERESTED }
+
+    /** Whether Who went shows: to members, after the event. */
+    val showsWhoWent: Boolean
+        get() = isMember && past
+
+    /** Who went's loaded rides, a copy Swift can read. */
+    val activityItems: List<ActivityView>
+        get() = activities.items.toList()
+
+    /** Whether the ⋯ menu offers Edit, Cancel and Delete: to organisers; Cancel only while it isn't. */
+    val offersEdit: Boolean
+        get() = organiser && event != null
+
+    val offersCancel: Boolean
+        get() = organiser && event?.cancelled == false && !past
+
+    /** The confirm dialog's title and body, for [confirm]. */
+    fun confirmTitle(confirm: ClubEventConfirm): AppText =
+        AppText.named(if (confirm == ClubEventConfirm.Cancel) "club_event_cancel_title" else "club_event_delete_title")
+
+    fun confirmBody(confirm: ClubEventConfirm): AppText =
+        AppText.named(if (confirm == ClubEventConfirm.Cancel) "club_event_cancel_body" else "club_event_delete_body")
+
+    /** "This event isn't available": what a deleted or refused event's page says once loaded. */
+    val unavailable: AppText
+        get() = AppText.named("club_event_unavailable")
+
+    private companion object {
+        const val ATTENDEES_SHOWN = 8
+        const val MEETING_RADIUS_M = 60
+        const val MEETING_PAD = 6.0
+    }
+}
+
+sealed interface ClubEventEvent {
+    data object Back : ClubEventEvent
+
+    data object Retry : ClubEventEvent
+
+    /** One of the bar's answers; Going or Maybe with groups and none chosen opens the picker first. */
+    data class Answer(val answer: RsvpAnswer) : ClubEventEvent
+
+    /** Opens the pace group picker from the chip. */
+    data object ChooseGroup : ClubEventEvent
+
+    /** A pace group chosen in the picker, or null to close it unchosen; sends the answer it waited for. */
+    data class GroupChosen(val group: String?) : ClubEventEvent
+
+    data object SignInAgain : ClubEventEvent
+
+    data object ShowAll : ClubEventEvent
+
+    data class OpenMember(val did: String) : ClubEventEvent
+
+    data object OpenClub : ClubEventEvent
+
+    data object Edit : ClubEventEvent
+
+    /** Asks before Cancel or Delete. */
+    data class Ask(val confirm: ClubEventConfirm) : ClubEventEvent
+
+    /** The question answered: true acts, false keeps the event. */
+    data class Confirmed(val yes: Boolean) : ClubEventEvent
+
+    data object SignInAsClub : ClubEventEvent
+
+    data object LoadMoreActivities : ClubEventEvent
+
+    data object RetryActivities : ClubEventEvent
+
+    data class Activity(val event: ActivityListEvent) : ClubEventEvent
+
+    data object DismissError : ClubEventEvent
+}
+
+/** The create and edit sheet (clubs/club-events): a new event in [club] (its DID), or the event [rkey] edited. */
+@CircuitSerializable(SessionScope::class) data class ClubEventEditScreen(val club: String, val rkey: String? = null) : Screen
+
+/** A pace group as the form holds it: its id, its name being typed, and its pace in mm/s or none. */
+@Immutable data class PaceGroupField(val id: String, val name: TextFieldState, val pace: Int? = null)
+
+/** A route the form offers: a starred segment, by its strong ref's URI and CID. */
+@Immutable data class EventRouteChoice(val uri: String, val cid: String, val name: String)
+
+@Immutable
+data class ClubEventEditState(
+    val club: String,
+    /** Editing an event that exists, rather than making one. */
+    val editing: Boolean = false,
+    /** Whether the edited event has loaded; its fields wait until it has. */
+    val loaded: Boolean = true,
+    val title: TextFieldState,
+    /** What the event says about itself; `about`, since Swift export drops a member named `description`. */
+    val about: TextFieldState,
+    /** A `ClubEventKind` value. */
+    val kind: String = ClubEventKind.WORKOUT,
+    /** A segment sport group, or null for none. */
+    val sportGroup: String? = null,
+    /** The start's date, in [timeZone]. */
+    val date: LocalDate,
+    /** The start's minute of the day, in [timeZone]. */
+    val startMinute: Int,
+    val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
+    /** The meeting point's IANA zone. */
+    val timeZone: String,
+    /** Every zone the form offers, by IANA name. */
+    val zones: ImmutableList<String> = persistentListOf(),
+    /** The meeting point, 1e-7 degrees; null until the pin is placed or a place chosen. */
+    val pinLat: Int? = null,
+    val pinLng: Int? = null,
+    val meetingName: TextFieldState,
+    val placeQuery: TextFieldState,
+    val places: ImmutableList<PlaceView> = persistentListOf(),
+    val searchingPlaces: Boolean = false,
+    val placeAttribution: String? = null,
+    val routes: ImmutableList<EventRouteChoice> = persistentListOf(),
+    val route: EventRouteChoice? = null,
+    val paceGroups: ImmutableList<PaceGroupField> = persistentListOf(),
+    val cap: Int? = null,
+    val weekly: Boolean = false,
+    /** Whether the edited event belongs to a series, so Save asks This event or This and following. */
+    val inSeries: Boolean = false,
+    /** The scope question is open. */
+    val askingScope: Boolean = false,
+    val saving: Boolean = false,
+    /** Why the last save failed; everything entered stays. */
+    val error: UiError? = null,
+    /** Whether Save waits for the organiser to sign in as the club again. */
+    val needsClubSignIn: Boolean = false,
+    val eventSink: (ClubEventEditEvent) -> Unit = {},
+) : CircuitUiState {
+    /** Every sport group, in the app's order. */
+    val sportOptions: ImmutableList<String>
+        get() = SegmentSportGroup.all.toImmutableList()
+
+    /** Every kind, in order. */
+    val kindOptions: ImmutableList<String>
+        get() = ClubEventKind.all.toImmutableList()
+
+    val titleLength: Int
+        get() = graphemeCount(title.text.toString().trim())
+
+    val aboutLength: Int
+        get() = graphemeCount(about.text.toString().trim())
+
+    val titleValid: Boolean
+        get() = titleLength in 1..CalendarEventRecord.MAX_NAME_GRAPHEMES
+
+    val aboutValid: Boolean
+        get() = aboutLength <= CalendarEventRecord.MAX_DESCRIPTION_GRAPHEMES
+
+    val paceGroupsValid: Boolean
+        get() =
+            paceGroups.size <= ClubEventDetailsRecord.MAX_PACE_GROUPS &&
+                paceGroups.all {
+                    val name = it.name.text.toString().trim()
+                    name.isNotEmpty() && graphemeCount(name) <= ClubEventDetailsRecord.MAX_PACE_GROUP_NAME_GRAPHEMES
+                }
+
+    /** Whether the form offers another pace group. */
+    val canAddPaceGroup: Boolean
+        get() = paceGroups.size < ClubEventDetailsRecord.MAX_PACE_GROUPS
+
+    val hasMeetingPoint: Boolean
+        get() = pinLat != null && pinLng != null && meetingName.text.isNotBlank()
+
+    /** Save is enabled within the limits, once loaded, with a meeting point, while it isn't already saving. */
+    val canSave: Boolean
+        get() =
+            loaded &&
+                titleValid &&
+                aboutValid &&
+                paceGroupsValid &&
+                hasMeetingPoint &&
+                durationMinutes > 0 &&
+                (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP) &&
+                (kind != ClubEventKind.WORKOUT || sportGroup != null) &&
+                !saving
+
+    /** The weekly toggle is offered only for a new event. */
+    val offersWeekly: Boolean
+        get() = !editing
+
+    /** The page's title. */
+    val pageTitle: AppText
+        get() = AppText.named(if (editing) "club_event_edit_title" else "club_event_new_title")
+
+    /** The Save bar's line: "Posts the event". */
+    val publishLine: AppText
+        get() = AppText.named("club_event_publish")
+
+    /** The Save bar's button: "Save". */
+    val saveLabel: AppText
+        get() = AppText.named("club_event_save")
+
+    /** The Save bar's parts: "Sat, Dec 6 · 2 pace groups · for members". */
+    val publishParts: AppText
+        get() {
+            val dayOfWeek = date.dayOfWeek.ordinal + 1
+            val day =
+                AppText.named(
+                    "club_event_date_phrase",
+                    AppText.named("weekday_short_$dayOfWeek"),
+                    AppText.named("month_short_${date.month.ordinal + 1}"),
+                    AppText.written(date.day.toString()),
+                )
+            val groups = paceGroups.size.takeIf { it > 0 }?.let { AppText.count("club_event_pace_group_count", it) }
+            val forMembers = AppText.named("club_event_for_members")
+            return AppText.dotted(listOfNotNull(day, groups, forMembers)) ?: forMembers
+        }
+
+    /** The duration: "45 min", "2 h", "1 h 30 min". */
+    val durationText: AppText
+        get() = durationLabel(durationMinutes)
+
+    /** A duration of [minutes] as the form shows it. */
+    fun durationLabel(minutes: Int): AppText {
+        val hours = minutes / MINUTES_PER_HOUR
+        val rest = minutes % MINUTES_PER_HOUR
+        return when {
+            hours == 0 -> AppText.named("club_event_minutes", AppText.whole(rest))
+            rest == 0 -> AppText.named("club_event_hours", AppText.whole(hours))
+            else -> AppText.named("club_event_hours_minutes", AppText.whole(hours), AppText.whole(rest))
+        }
+    }
+
+    /** The durations offered, every 15 minutes up to 12 hours. */
+    val durationOptions: List<Int>
+        get() = (DURATION_STEP..MAX_DURATION_MINUTES step DURATION_STEP).toList()
+
+    /** The start times offered, as minutes of the day, every 15 minutes. */
+    val startOptions: List<Int>
+        get() = (0 until MINUTES_PER_DAY step DURATION_STEP).toList()
+
+    /** A start time of [minuteOfDay] on the device's clock, read with no offset of its own. */
+    fun startLabel(minuteOfDay: Int): AppText = AppText.Time(minuteOfDay * SECONDS_PER_MINUTE, 0)
+
+    /** The start chosen. */
+    val startText: AppText
+        get() = startLabel(startMinute)
+
+    /** The date chosen: "Sat, Dec 6". */
+    val dateText: AppText
+        get() =
+            AppText.named(
+                "club_event_date_phrase",
+                AppText.named("weekday_short_${date.dayOfWeek.ordinal + 1}"),
+                AppText.named("month_short_${date.month.ordinal + 1}"),
+                AppText.written(date.day.toString()),
+            )
+
+    /** The caps offered after No cap. */
+    val capOptions: List<Int>
+        get() = CAP_OPTIONS
+
+    /** A pace group's paces offered for the event's sport in [units], in millimetres a second: speeds for rides, paces on foot. */
+    fun paceOptions(units: UnitSystem): List<Int> {
+        val ride = sportGroup == SegmentSportGroup.RIDE
+        val metric = units == UnitSystem.Metric
+        val unitMm = if (metric) MM_PER_KM else MM_PER_MILE
+        return if (ride) {
+            val range = if (metric) RIDE_KMH else RIDE_MPH
+            range.map { (it * unitMm / SECONDS_PER_HOUR).toInt() }
+        } else {
+            val range = if (metric) FOOT_SECONDS_PER_KM else FOOT_SECONDS_PER_MILE
+            range.map { (unitMm / it).toInt() }
+        }
+    }
+
+    /** A pace of [mmPerSecond] as the sport shows it, or "No pace" for null. */
+    fun paceLabel(mmPerSecond: Int?, units: UnitSystem): AppText =
+        mmPerSecond?.let { ClubEventTexts.pace(PaceGroupView("", "", 0, it), sportGroup, units) } ?: AppText.named("club_event_pace_none")
+
+    /**
+     * The zone line under the meeting point, muted: "Time zone Mountain Standard Time", named as the device names the zone on the event's
+     * date, so a summer date reads as daylight time.
+     */
+    val zoneLine: AppText
+        get() {
+            val start = LocalDateTime(date, LocalTime.fromSecondOfDay((startMinute * SECONDS_PER_MINUTE).toInt()))
+            val at = start.toInstant(ClubEventRepository.zoneOf(timeZone))
+            return AppText.named("club_event_zone", AppText.Zone(timeZone, at.epochSeconds, long = true))
+        }
+
+    /** The Kind and sport strip's summary: "Workout · Ride", or the kind alone before a sport is chosen. */
+    val kindSummary: AppText
+        get() {
+            val kindText = ClubEventTexts.kind(kind)
+            val sport = sportGroup ?: return kindText
+            return AppText.dotted(kindText, SegmentTexts.sportGroup(sport))
+        }
+
+    /** The When strip's summary: "Sat, Dec 6 · 6:30 AM · 2 h". */
+    val whenSummary: AppText
+        get() = AppText.dotted(dateText, startText, durationText)
+
+    /** The Meeting point strip's summary: the place's name, or "Not chosen" until there is one. */
+    val meetingSummary: AppText
+        get() =
+            meetingName.text.toString().trim().takeIf { it.isNotEmpty() && pinLat != null }?.let(AppText::written)
+                ?: AppText.named("club_event_meeting_none")
+
+    /** The Pace groups strip's summary: "2 pace groups", or "None". */
+    val paceGroupsSummary: AppText
+        get() = AppText.countOrNull("club_event_pace_group_count", paceGroups.size) ?: AppText.named("club_event_pace_groups_none")
+
+    /** The cap's summary: the number, or "No cap". */
+    val capText: AppText
+        get() = cap?.let { AppText.whole(it) } ?: AppText.named("club_event_field_cap_none")
+
+    /** The route's summary: its name, or "No route". */
+    val routeText: AppText
+        get() = route?.let { AppText.written(it.name) } ?: AppText.named("club_event_field_route_none")
+
+    /** The route menu's first choice, "No route". */
+    val routeNone: AppText
+        get() = AppText.named("club_event_field_route_none")
+
+    /** The cap menu's first choice, "No cap". */
+    val capNone: AppText
+        get() = AppText.named("club_event_field_cap_none")
+
+    /** The chosen meeting point as a ring on the form's map; null until one is chosen. */
+    val pinCircle: MapCircle?
+        get() {
+            val lat = pinLat ?: return null
+            val lng = pinLng ?: return null
+            return MapCircle(GeoPoint(lat.e7ToDegrees(), lng.e7ToDegrees()), PIN_RADIUS_M, ClubEventTexts.meetHere)
+        }
+
+    /** The bounds the form's map frames around [pinCircle]. */
+    val pinBounds: MapBounds?
+        get() = pinCircle?.let { MapBounds.of(it.ring()) }
+
+    /** The scope question's answers. */
+    val scopeLabels: ImmutableList<AppText>
+        get() = persistentListOf(AppText.named("club_event_scope_this"), AppText.named("club_event_scope_following"))
+
+    companion object {
+        /** Two hours, unless the organiser says otherwise: the data layer's `ClubEventRepository.DEFAULT_DURATION`. */
+        const val DEFAULT_DURATION_MINUTES = 120
+        const val MINUTES_PER_HOUR = 60
+        const val MINUTES_PER_DAY = 1440
+        const val DURATION_STEP = 15
+        const val MAX_DURATION_MINUTES = 12 * 60
+        private const val PIN_RADIUS_M = 60
+        private const val SECONDS_PER_MINUTE = 60L
+        private const val SECONDS_PER_HOUR = 3600L
+        private const val MM_PER_KM = 1_000_000L
+        private const val MM_PER_MILE = 1_609_344L
+        private val CAP_OPTIONS = listOf(5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100)
+        private val RIDE_KMH = (16..40 step 2).toList()
+        private val RIDE_MPH = (10..25).toList()
+        private val FOOT_SECONDS_PER_KM = (180..480 step 15).toList()
+        private val FOOT_SECONDS_PER_MILE = (300..780 step 15).toList()
+    }
+}
+
+sealed interface ClubEventEditEvent {
+    data object Back : ClubEventEditEvent
+
+    data class KindChanged(val kind: String) : ClubEventEditEvent
+
+    data class SportChanged(val sport: String?) : ClubEventEditEvent
+
+    data class DateChanged(val date: LocalDate) : ClubEventEditEvent
+
+    data class StartChanged(val minuteOfDay: Int) : ClubEventEditEvent
+
+    data class DurationChanged(val minutes: Int) : ClubEventEditEvent
+
+    data class ZoneChanged(val zone: String) : ClubEventEditEvent
+
+    /** Makes the [index]th place found the meeting point, named as it is. */
+    data class PlaceChosen(val index: Int) : ClubEventEditEvent
+
+    /** The pin's map centre moved to [lat], [lng] (1e-7 degrees). */
+    data class PinMoved(val lat: Int, val lng: Int) : ClubEventEditEvent
+
+    /** A route chosen, by its URI, or null for none. */
+    data class RouteChosen(val uri: String?) : ClubEventEditEvent
+
+    data object AddPaceGroup : ClubEventEditEvent
+
+    data class RemovePaceGroup(val index: Int) : ClubEventEditEvent
+
+    /** The [index]th group's pace in mm/s, or null for none. */
+    data class PaceChanged(val index: Int, val pace: Int?) : ClubEventEditEvent
+
+    data class CapChanged(val cap: Int?) : ClubEventEditEvent
+
+    data class WeeklyChanged(val weekly: Boolean) : ClubEventEditEvent
+
+    /** Save: a series' date asks which dates first. */
+    data object Save : ClubEventEditEvent
+
+    /** The scope question answered, or null when closed without one. */
+    data class ScopeChosen(val following: Boolean?) : ClubEventEditEvent
+
+    data object SignInAsClub : ClubEventEditEvent
+
+    data object DismissError : ClubEventEditEvent
+}

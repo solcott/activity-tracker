@@ -156,6 +156,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                         state.eventSink(
                             when (state.tab) {
                                 ClubTab.Stats -> ClubEvent.LoadMoreBoard
+                                ClubTab.Events -> ClubEvent.LoadMoreEvents
                                 ClubTab.Discussions -> ClubEvent.LoadMoreThreads
                                 else -> ClubEvent.LoadMoreFeed
                             },
@@ -166,6 +167,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
         }
     }
     state.compose?.let { ClubThreadSheet(it) }
+    ClubEventSeriesSheet(state)
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
         AppConfirmDialog(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import com.slack.circuit.subcircuit.SubCircuitContent
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.CLUB_AVATAR
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
+import io.github.solcott.activitytracker.app.ui.ClubEventCard
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.ClubRowsCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
@@ -41,6 +43,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -63,8 +66,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then a segmented control between Your
  * clubs and Discover, in one readable column at every width.
- * - **Your clubs:** the invite row while any invite waits, Coming up's slot (filled by add-club-events), "Your clubs (n)" over one card of
- *   rows with the clubs asked to join last, marked Pending, then Create club.
+ * - **Your clubs:** the invite row while any invite waits, Coming up (the next events across the athlete's clubs), "Your clubs (n)" over
+ *   one card of rows with the clubs asked to join last, marked Pending, then Create club.
  * - **Discover:** club search ([ClubDiscoverSubScreen]), then Create club.
  *
  * A new athlete's views lead with a notice on what clubs are, and a session that must sign in again shows that notice instead, with no
@@ -118,11 +121,25 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
                 item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubs, retry, Modifier.padding(horizontal = 16.dp)) }
                 intro(state)
                 if (state.inviteTitle != null) item(key = "invites") { InviteRow(state) }
-                // Coming up (add-club-events, design D4) takes its place here, between the invites and the athlete's clubs.
+                comingUp(state)
                 yours(state)
                 if (state.canCreate) item(key = "create") { CreateClubButton(onClick = { state.eventSink(ClubsHomeEvent.Create) }) }
             }
         }
+    }
+}
+
+/** Coming up (add-club-events, design D4): the next events across the athlete's clubs, each card naming its club; nothing with none. */
+private fun LazyListScope.comingUp(state: ClubsHomeState) {
+    if (state.comingUp.isEmpty()) return
+    item(key = "coming-up") { AppSectionHeader(ClubEventTexts.comingUp.string(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+    items(state.comingUp, key = { "coming-" + it.event.uri.value }) { upcoming ->
+        ClubEventCard(
+            upcoming.event,
+            onClick = { state.eventSink(ClubsHomeEvent.OpenEvent(upcoming.event.uri.value)) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            club = upcoming.club,
+        )
     }
 }
 

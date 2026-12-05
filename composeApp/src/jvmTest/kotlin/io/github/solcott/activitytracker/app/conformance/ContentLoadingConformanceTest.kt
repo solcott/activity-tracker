@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubDiscoverSamples
 import io.github.solcott.activitytracker.app.club.ClubDiscoverUi
 import io.github.solcott.activitytracker.app.club.ClubDiscussionSamples
+import io.github.solcott.activitytracker.app.club.ClubEventSamples
+import io.github.solcott.activitytracker.app.club.ClubEventUi
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleSamples
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleUi
 import io.github.solcott.activitytracker.app.club.ClubSamples
@@ -186,7 +188,9 @@ class ContentLoadingConformanceTest {
             entry({ ClubSamples.feed }, "Dawn loop on Ghost Falls") { ClubUi(it) },
             entry({ ClubSamples.stats }, "48 activities") { ClubUi(it) },
             entry({ ClubSamples.board }, "Carol") { ClubUi(it) },
+            entry({ ClubEventSamples.events }, "Tuesday night ride") { ClubUi(it) },
             entry({ ClubDiscussionSamples.discussions }, "Tire pressure for the loose stuff") { ClubUi(it) },
+            entry({ ClubEventSamples.event }, "Tuesday night ride") { ClubEventUi(it) },
             entry({ ClubThreadSamples.all }, "Bringing the spare light") { ClubThreadUi(it) },
             entry({ ClubDiscoverSamples.all }, "Lone Peak Riders, ") { ClubDiscoverUi(it) },
             entry({ ClubInvitePeopleSamples.paged }, "Dana") { ClubInvitePeopleUi(it) },

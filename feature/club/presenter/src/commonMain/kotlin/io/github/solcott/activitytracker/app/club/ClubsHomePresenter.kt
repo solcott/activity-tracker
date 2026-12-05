@@ -15,11 +15,15 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.settled
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.toImmutableList
@@ -30,17 +34,20 @@ import kotlinx.collections.immutable.toImmutableList
  * hold them up: a failure there leaves them out. Discover is club search ([ClubDiscoverSubScreen]), which loads nothing until it's shown.
  *
  * The tab opens on Your clubs when the athlete has any club, request or invite, and on Discover otherwise, decided once all three have
- * answered; the view chosen then, or by the athlete, is kept while the session lasts.
+ * answered; the view chosen then, or by the athlete, is kept while the session lasts. Coming up lists the next events across the athlete's
+ * clubs (add-club-events), loaded beside them and left out on a failure.
  */
 @CircuitInject(ClubsHomeScreen::class, SessionScope::class)
 @Composable
-fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, auth: AuthRepository): ClubsHomeState {
+fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, events: ClubEventRepository, auth: AuthRepository): ClubsHomeState {
     val reload = rememberReload()
     val flights = rememberSingleFlight()
     // Retained, so coming back from a club shows the tab at once; a retry reloads under it.
     val loaded = produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) { clubs.myClubsOutcome() }
     val invites = produceRetainedContentState<List<ClubInvite>?>(null, reload.key) { clubs.invitesOutcome() }
     val requested = produceRetainedContentState<List<ClubViewBasic>?>(null, reload.key) { outcomeFlow { clubs.requestedClubs() } }
+    // Coming up loads beside the clubs and never holds them up; a failure leaves it out.
+    val comingUp = produceRetainedContentState<List<UpcomingClubEvent>?>(null, reload.key) { events.upcoming() }
     val mine = loaded.data.orEmpty()
     val own = mine.mapTo(HashSet()) { it.did }
     val content =
@@ -64,10 +71,15 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, auth: AuthRe
         view = ClubsView.entries[chosen ?: ClubsView.Yours.ordinal],
         discover = discover,
         focusSearch = focusSearch,
+        comingUp = comingUp.data.orEmpty().take(GetUpcomingEvents.MAX_LIMIT).toImmutableList(),
     ) { event ->
         when (event) {
             is ClubsHomeEvent.Open -> navigator.goTo(ClubScreen(event.club))
             ClubsHomeEvent.OpenInvites -> navigator.goTo(InboxScreen)
+            is ClubsHomeEvent.OpenEvent -> {
+                val uri = AtUri(event.uri)
+                uri.rkey?.let { navigator.goTo(ClubEventScreen(uri.authority, it)) }
+            }
             ClubsHomeEvent.Search -> {
                 chosen = ClubsView.Discover.ordinal
                 focusSearch = true
