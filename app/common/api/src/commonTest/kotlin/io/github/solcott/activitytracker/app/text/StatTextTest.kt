@@ -90,4 +90,10 @@ class StatTextTest {
         assertEquals(text("unit_weight_kg", formatDecimal(70.0, 1)), StatText.weight(70_000, UnitSystem.Metric))
         assertEquals(text("unit_weight_lb", formatDecimal(154.3, 1)), StatText.weight(70_000, UnitSystem.Imperial))
     }
+
+    @Test
+    fun heartRate() {
+        assertEquals(text("unit_bpm", formatWhole(142)), StatText.heartRate(142))
+        assertEquals(StatText.missing, StatText.heartRate(null))
+    }
 }

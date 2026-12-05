@@ -87,13 +87,18 @@ fun ZoneStrip(fractions: ImmutableList<Float>, modifier: Modifier = Modifier) {
  */
 @Composable @ReadOnlyComposable fun zoneColor(index: Int, count: Int): Color = ZonePalette.current().color(index, count)
 
+/** A zone's colour by the [tone] its row carries (`ZoneRow.tone`), as the iOS app's `ZoneColors` reads it. */
+@Composable @ReadOnlyComposable fun zoneColor(tone: ZoneTone): Color = ZonePalette.current().color(tone)
+
 /**
  * Training zones' fixed palette (DESIGN.md "Training zones"): Material's 400 tones on a light surface and its 300 tones on a dark one, as
  * the grade bands step, so each zone stays distinct from the surface in both themes. The iOS app's catalog colours are the same.
  */
 private class ZonePalette(private val colors: Map<ZoneTone, Color>) {
     /** Zone [index] (0 the lowest) of [count], in the tone `ZoneTone` gives it. */
-    fun color(index: Int, count: Int): Color = colors.getValue(ZoneTone.of(index, count))
+    fun color(index: Int, count: Int): Color = color(ZoneTone.of(index, count))
+
+    fun color(tone: ZoneTone): Color = colors.getValue(tone)
 
     companion object {
         private const val DARK_SURFACE = 0.5f

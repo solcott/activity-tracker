@@ -56,18 +56,15 @@ internal fun HeartLostNotice(text: String) {
 @Composable
 internal fun HeartZones(state: RecordState) {
     val heart = state.heart
-    if (!heart.paired) return
+    if (!heart.showsZones) return
     val zones = heart.zones
-    if (zones == null && !heart.zonesMissing) return
     Column(Modifier.testTag(RecordTags.HEART_ZONES)) {
         AppSectionHeader(RecordTexts.zonesHeading.string(), gap = AppSectionHeaderGap)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (zones != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        zones.current?.let { current ->
-                            Box(Modifier.size(12.dp).background(zoneColor(current, zones.rows.size), CircleShape))
-                        }
+                        zones.currentRow?.let { current -> Box(Modifier.size(12.dp).background(zoneColor(current.tone), CircleShape)) }
                         // The one thing the card answers at a glance mid-effort, so it's set larger than the body.
                         Text(
                             RecordTexts.zoneLine(zones).string(),

@@ -209,7 +209,7 @@ internal fun TopRow(state: RecordState, modifier: Modifier = Modifier) {
             modifier = Modifier.testTag(RecordTags.STATUS),
         ) {
             AppGpsStatus(glyphOf(state.signal))
-            AppHeartStatus(heartGlyphOf(state.heart.status), rate = state.heart.bpm?.toString())
+            AppHeartStatus(heartGlyphOf(state.heart.status), rate = RecordTexts.pillRate(state.heart)?.string())
         }
     }
 }

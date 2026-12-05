@@ -89,6 +89,9 @@ object StatText {
         return unit(units, "unit_temperature_c", "unit_temperature_f", value)
     }
 
+    /** A heart rate in beats per minute: "142 bpm". */
+    fun heartRate(bpm: Int?): AppText = bpm?.let { AppText.named("unit_bpm", AppText.whole(it)) } ?: missing
+
     /** A profile weight (grams) in kg or lb, to one decimal. */
     fun weight(grams: Long, units: UnitSystem): AppText {
         val value = formatDecimal(WeightConversions.toWeightUnit(grams, units), WEIGHT_DECIMALS)

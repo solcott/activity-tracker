@@ -140,7 +140,9 @@ struct RecordView: View {
             // One button for the whole pill: it opens Sensors (record/sensors).
             StatusPillButton(label: Text(RecordTexts.shared.statusPill(state: state)), action: { send(RecordEvent.OpenSensors.shared) }) {
                 GpsStatus(GpsGlyph(state.signal))
-                HeartStatus(HeartGlyph(state.heart.status), rate: state.heart.bpm.map { String($0) })
+                HeartStatus(
+                    HeartGlyph(state.heart.status), rate: RecordTexts.shared.pillRate(heart: state.heart).map { AppStrings.string($0) }
+                )
             }
         }
         .padding(.horizontal, 16)
@@ -484,21 +486,20 @@ private struct RecordHeartZones: View {
     var body: some View {
         let heart = state.heart
         let texts = RecordTexts.shared
-        if heart.paired, heart.zones != nil || heart.zonesMissing {
+        if heart.showsZones {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(Text(texts.zonesHeading)).font(.headline).padding(.horizontal, 16)
                 VStack(alignment: .leading, spacing: 12) {
                     if let zones = heart.zones {
-                        let rows = zones.rows.elements(as: ZoneRow.self)
                         HStack(spacing: 8) {
-                            if let current = zones.current.map({ Int($0) }), rows.indices.contains(current) {
-                                Circle().fill(ZoneColors.color(rows[current].tone)).frame(width: 12, height: 12)
+                            if let current = zones.currentRow {
+                                Circle().fill(ZoneColors.color(current.tone)).frame(width: 12, height: 12)
                                     .accessibilityHidden(true)
                             }
                             // The one thing the card answers at a glance mid-effort, so it's set larger than the body.
                             Text(texts.zoneLine(zones: zones)).font(.headline)
                         }
-                        ZoneStripBar(rows: rows)
+                        ZoneStripBar(rows: zones.rows.elements(as: ZoneRow.self))
                     } else {
                         Text(texts.zonesMissing).font(.subheadline)
                         AppTextButton(texts.setZones) { state.eventSink(RecordEvent.OpenTrainingZones.shared) }

@@ -191,8 +191,7 @@ object RecordTexts {
     }
 
     /** A heart rate: "142 bpm", or "–" without one. */
-    fun bpm(value: Int?): AppText =
-        value?.let { AppText.named("zones_summary_value_bpm", AppText.whole(it)) } ?: AppText.named("value_missing")
+    fun bpm(value: Int?): AppText = StatText.heartRate(value)
 
     /**
      * Said in the sheet while the heart rate sensor is lost during a recording (record/sensors, A lost sensor is retried while recording
@@ -208,7 +207,7 @@ object RecordTexts {
 
     /** The zones card's line: the current zone and the time in it, "Z3 Tempo · 12:40", or "No heart rate yet" before a reading. */
     fun zoneLine(zones: LiveZonesField): AppText =
-        zones.current?.let { zones.rows.getOrNull(it) }?.let { AppText.dotted(it.title, it.time) } ?: AppText.named("record_no_heart_rate")
+        zones.currentRow?.let { AppText.dotted(it.title, it.time) } ?: AppText.named("record_no_heart_rate")
 
     /** The zones card without zones: why it's empty, and its link. */
     val zonesMissing: AppText = AppText.named("record_zones_missing")
@@ -223,6 +222,9 @@ object RecordTexts {
             HeartSensorStatus.Connected ->
                 heart.bpm?.let { AppText.named("record_heart_rate_now", AppText.whole(it)) } ?: AppText.named("record_heart_waiting")
         }
+
+    /** The rate beside the pill's heart, in its figures without a unit ("142"), or null without a reading. */
+    fun pillRate(heart: HeartField): AppText? = heart.bpm?.let { AppText.whole(it) }
 
     /** The status pill's accessible name: the GPS status, the heart rate or the sensor's state, and that it opens Sensors. */
     fun statusPill(state: RecordState): AppText {

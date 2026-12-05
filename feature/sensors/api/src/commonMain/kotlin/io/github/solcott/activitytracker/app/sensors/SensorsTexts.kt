@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.sensors
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.location.SensorDevice
 import io.github.solcott.activitytracker.location.SensorKind
 
@@ -38,7 +39,7 @@ object SensorsTexts {
                 AppText.dotted(
                     listOfNotNull(
                         AppText.named("sensors_connected"),
-                        row.rate?.let { AppText.named("zones_summary_value_bpm", AppText.whole(it)) },
+                        row.rate?.let { StatText.heartRate(it) },
                         row.batteryPercent?.let { AppText.named("sensor_battery_percent", AppText.whole(it)) },
                     ),
                 ) ?: AppText.named("sensors_connected")

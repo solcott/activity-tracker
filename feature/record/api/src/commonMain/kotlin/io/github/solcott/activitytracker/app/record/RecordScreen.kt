@@ -67,7 +67,12 @@ enum class HeartSensorStatus {
  * Time in heart rate zones so far (record/sensors, Heart rate zones show with the sheet up): each zone with its time and share, lowest
  * first as the strip draws it, and which zone the rate is in now ([current], an index into [rows]; null before any reading).
  */
-@Immutable data class LiveZonesField(val rows: ImmutableList<ZoneRow>, val current: Int? = null)
+@Immutable
+data class LiveZonesField(val rows: ImmutableList<ZoneRow>, val current: Int? = null) {
+    /** The row of the zone the rate is in now, which the card's dot is drawn in the tone of; null before any reading. */
+    val currentRow: ZoneRow?
+        get() = current?.let { rows.getOrNull(it) }
+}
 
 /**
  * The heart rate on Record: the paired sensor's [status], the current rate within 5 s ([bpm]), the recording's average and maximum and the
@@ -84,9 +89,13 @@ data class HeartField(
     val zones: LiveZonesField? = null,
     val zonesMissing: Boolean = false,
 ) {
-    /** Whether a sensor is paired: the zones card shows then. */
+    /** Whether a sensor is paired. */
     val paired: Boolean
         get() = status != HeartSensorStatus.NotPaired
+
+    /** Whether the zones card shows: while a sensor is paired, with its zones or to say they're missing. */
+    val showsZones: Boolean
+        get() = paired && (zones != null || zonesMissing)
 }
 
 /** One figure tile, in the sheet's order. An object, since a list of enums can't reach Swift. */

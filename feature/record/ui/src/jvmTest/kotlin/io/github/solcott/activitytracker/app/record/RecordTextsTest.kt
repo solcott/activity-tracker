@@ -192,7 +192,24 @@ class RecordTextsTest {
         val zones = requireNotNull(sample("heartRate").heart.zones)
         assertEquals(AppText.dotted(zones.rows[2].title, zones.rows[2].time), RecordTexts.zoneLine(zones))
         assertEquals(AppText.named("record_no_heart_rate"), RecordTexts.zoneLine(zones.copy(current = null)))
+        assertEquals(zones.rows[2], zones.currentRow)
+        assertEquals(null, zones.copy(current = null).currentRow)
+        assertEquals(null, zones.copy(current = zones.rows.size).currentRow, "an index past the rows has no row")
         assertTrue(sample("heartNoZones").heart.zonesMissing)
+    }
+
+    @Test
+    fun theZonesCardShowsWhilePairedWithZonesOrWithoutThem() {
+        assertTrue(sample("heartRate").heart.showsZones)
+        assertTrue(sample("heartNoZones").heart.showsZones)
+        assertFalse(HeartField().showsZones, "no sensor paired")
+        assertFalse(HeartField(HeartSensorStatus.Connecting).showsZones, "paired before training is read")
+    }
+
+    @Test
+    fun thePillShowsTheRateWithoutAUnit() {
+        assertEquals(AppText.whole(152), RecordTexts.pillRate(sample("heartRate").heart))
+        assertEquals(null, RecordTexts.pillRate(HeartField(HeartSensorStatus.Connected)))
     }
 
     @Test
@@ -200,7 +217,7 @@ class RecordTextsTest {
         val kinds = sample("heartRate").tiles.map { it.kind }
         assertTrue(FigureKind.HeartRate in kinds)
         assertFalse(FigureKind.MaxSpeed in kinds)
-        assertEquals(AppText.named("zones_summary_value_bpm", AppText.whole(141)), RecordTexts.bpm(141))
+        assertEquals(AppText.named("unit_bpm", AppText.whole(141)), RecordTexts.bpm(141))
         assertEquals(AppText.named("value_missing"), RecordTexts.bpm(null))
     }
 
@@ -222,7 +239,7 @@ class RecordTextsTest {
                 "record_heart_waiting",
                 "record_heart_rate_now",
                 "record_status_pill",
-                "zones_summary_value_bpm",
+                "unit_bpm",
                 "chart_heart_rate_zones",
             )
             .forEach { assertTrue(it in names, it) }
