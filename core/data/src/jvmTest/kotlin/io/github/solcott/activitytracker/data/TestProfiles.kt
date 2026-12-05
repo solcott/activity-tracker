@@ -8,15 +8,20 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
 import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 
-/** A [ProfileRepository] over [clients] whose saves are queued in a database of their own, which [send] sends (profile/private-details). */
+/**
+ * A [ProfileRepository] over [clients] whose saves are queued in a database of their own, which [send] sends (profile/private-details). Its
+ * queries run on [queryContext] when given (a test dispatcher keeps them on the test's scheduler), else on Room's own threads.
+ */
 class TestProfiles(
     clients: SessionClients,
     clock: Clock = Clock.System,
     narrowing: TrainingNarrowing = TrainingNarrowing { _, _ -> },
+    queryContext: CoroutineContext? = null,
 ) {
-    private val db = inMemoryDatabase()
+    private val db = inMemoryDatabase(queryContext)
     val saves = ProfileSaves(db, clients, clock, narrowing, Logger)
     val repository = ProfileRepository(clients, clock, Logger, saves).also { senders[it] = this }
     val outbox = OutboxProcessor(db, clients, Logger, operations = OutboxOperations.of(saves))
