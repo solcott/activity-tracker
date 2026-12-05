@@ -997,7 +997,7 @@ data class SegmentPrefsRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_SEGMENT_PREFS,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 
@@ -1013,7 +1013,7 @@ data class GroupPrefsRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_GROUP_PREFS,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 
@@ -1041,7 +1041,7 @@ data class ClubPrefsRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_CLUB_PREFS,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
 
         /** `hiddenClubs`' `maxLength`. */
         const val MAX_HIDDEN_CLUBS = 500
@@ -1112,7 +1112,7 @@ data class LeaderboardBracketsRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_LEADERBOARD_BRACKETS,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 
@@ -2168,7 +2168,7 @@ data class ProfileRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_PROFILE,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 
@@ -2183,7 +2183,7 @@ data class PrivateDetailsRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_PRIVATE_DETAILS,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 
@@ -2217,7 +2217,7 @@ data class ActivityDefaultsRecord(
     }
 
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 
@@ -2286,7 +2286,7 @@ data class PrivacyZonesRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_PRIVACY_ZONES,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
         const val MAX_ZONES = 10
         /** A zone's smallest radius. [hideEndsMeters] starts at 0 (off). */
         const val MIN_RADIUS_METERS = 200
@@ -2329,7 +2329,7 @@ data class RouteTrimRecord(
     @SerialName($$"$type") val type: String = Nsid.ACTOR_ROUTE_TRIM,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
     }
 }
 

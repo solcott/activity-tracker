@@ -95,7 +95,7 @@ data class GearAutoAssignRecord(
     @SerialName($$"$type") val type: String = Nsid.GEAR_AUTO_ASSIGN,
 ) {
     companion object {
-        const val RKEY = "self"
+        const val RKEY = SelfRecord.RKEY
 
         /** The lexicon's `maxLength` for [sports]. */
         const val MAX_SPORTS = 256

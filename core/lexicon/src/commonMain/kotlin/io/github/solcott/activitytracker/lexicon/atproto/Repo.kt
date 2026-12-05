@@ -65,6 +65,9 @@ object PutRecord {
 object RepoErrors {
     /** A write's `swapRecord` (or `swapCommit`) didn't match what the repo holds: someone else wrote it meanwhile. */
     const val INVALID_SWAP = "InvalidSwap"
+
+    /** A read (`getRecord`) of a record the repo doesn't hold. */
+    const val RECORD_NOT_FOUND = "RecordNotFound"
 }
 
 object DeleteRecord {

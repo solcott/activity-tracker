@@ -2,8 +2,11 @@ package io.github.solcott.activitytracker.lexicon
 
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The JSON configuration for all lexicon data. `encodeDefaults` is required so records always carry their `$type`; `explicitNulls = false`
@@ -23,6 +26,10 @@ val AtJson: Json = Json {
 fun <T> Json.decodeOrNull(deserializer: DeserializationStrategy<T>, element: JsonElement): T? = decodingOrNull {
     decodeFromJsonElement(deserializer, element)
 }
+
+/** [value] encoded by [serializer] as the JSON object a record is: throws when it encodes to anything else. */
+fun <T> Json.encodeToJsonObject(serializer: SerializationStrategy<T>, value: T): JsonObject =
+    encodeToJsonElement(serializer, value).jsonObject
 
 /** [string] decoded by [deserializer], or null when it isn't JSON or doesn't decode (see the [JsonElement] overload). */
 fun <T> Json.decodeOrNull(deserializer: DeserializationStrategy<T>, string: String): T? = decodingOrNull {
