@@ -105,12 +105,18 @@ class OutboxProcessor(
     private fun waitsForBulk(item: OutboxEntity, held: Set<String>, bulkKeys: Set<String>): Boolean =
         item.holdKey !in held && (item.bulk || item.holdKey in bulkKeys) && !bulkMaySend()
 
-    /** Sends [item] unless a rejected write holds it back. A kind this processor doesn't run holds its record back like a rejection. */
-    private suspend fun attempt(item: OutboxEntity, held: Set<String>, did: String, pending: Int): Failure? =
+    /**
+     * Sends [item] unless a rejected write holds it back. A kind this processor doesn't run is left queued, unsent and not refused, for a
+     * processor that runs it; it holds back the later writes with its hold key, so one record's writes never change order.
+     */
+    private suspend fun attempt(item: OutboxEntity, held: MutableSet<String>, did: String, pending: Int): Failure? =
         when {
             item.holdKey in held -> Failure.Held
             // Made without the session's operations: left for a processor that runs it.
-            item.operation != OP_PUT && item.operation != OP_DELETE && operations.of(item.operation) == null -> Failure.Rejected
+            item.operation != OP_PUT && item.operation != OP_DELETE && operations.of(item.operation) == null -> {
+                held += item.holdKey
+                Failure.Held
+            }
             else -> send(item, did, pending)
         }
 
