@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,15 +105,16 @@ internal fun rememberClubDiscussions(
     val seen by remember(club) { club?.let { did -> discussions.lastOpened(did).map(::Seen) } ?: emptyFlow() }.collectAsState(null)
     // The visit before this one, which the rows' new marks count from; taken when Discussions opens and dropped when it closes.
     var marksSince by rememberRetained(club) { mutableStateOf<Seen?>(null) }
-    LaunchedEffect(shown, club, seen != null) {
-        val did = club ?: return@LaunchedEffect
-        val last = seen ?: return@LaunchedEffect
+    SideEffect(shown, club, seen != null) {
+        val did = club ?: return@SideEffect
+        val last = seen ?: return@SideEffect
         if (!shown) {
             marksSince = null
-            return@LaunchedEffect
+            return@SideEffect
         }
         if (marksSince == null) marksSince = last
-        runSuspendCatching { discussions.markOpened(did) }
+        // A flight, which leaving Discussions at once can't cancel before the write lands (as restarting an effect did).
+        flights.launch(MarkOpened) { runSuspendCatching { discussions.markOpened(did) } }
     }
     val items = threads.state.items
     val unread = if (shown) 0 else seen?.let { last -> items.count { discussions.isNew(it, last.at) } } ?: 0
@@ -249,6 +251,9 @@ internal fun rememberClubDiscussions(
 
 /** When Discussions were last opened on this device, [at] null for never. */
 private class Seen(val at: Instant?)
+
+/** Recording that Discussions were opened on this device. */
+private object MarkOpened
 
 /** Turning discussions on, in flight. */
 private object TurnOn

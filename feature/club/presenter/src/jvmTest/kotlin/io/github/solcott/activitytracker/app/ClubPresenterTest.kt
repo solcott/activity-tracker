@@ -1615,8 +1615,8 @@ class ClubPresenterTest {
         }) {
             val member = awaitUntil { it.listedHere == true }
             member.eventSink(ClubEvent.SetListedHere(false))
-            awaitUntil { it.listedHere == false }
-            // This fake host answers the space's creation with nothing it can read, so the save fails, and the choice goes back.
+            // This fake host answers the space's creation with nothing it can read, so the save fails, and the choice goes back. The
+            // choice shown at once isn't awaited: a quick failure can put it back before a state with it is emitted.
             val failed = awaitUntil { it.error != null }
             assertEquals(UiError.Kind.SaveClubStatsChoice, failed.error?.kind)
             assertEquals(true, failed.listedHere)
@@ -1690,9 +1690,7 @@ class ClubPresenterTest {
             assertTrue(opened.isNew(threads[0]))
             opened.eventSink(ClubEvent.SelectTab(ClubTab.Feed))
             // Opening cleared the count: nothing has moved since.
-            val back = awaitUntil { it.tab == ClubTab.Feed }
-            testScheduler.runCurrent()
-            assertEquals(0, expectMostRecentItem().unread)
+            val back = awaitUntil { it.tab == ClubTab.Feed && it.unread == 0 }
             assertTrue(back.newThreads.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
