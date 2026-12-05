@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.SpaceSync
-import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.ClubJoiner
 import io.github.solcott.activitytracker.appview.sync.ClubSpaces
@@ -52,10 +51,12 @@ class ClubSyncTest : SpaceSyncFixture() {
             key.jwtAlg,
             key::sign,
         )
-    private val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, joiner, clock)
+    private val discovery = ClubDiscovery(db, clubSyncer, indexer, joiner, clock)
 
     init {
         indexer.clubSightings = discovery
+        // As the handle sweep does soon after a sighting in the running AppView (identity/handle-verification).
+        indexer.identityChanges.onHandleDue { indexer.recheckClubHandle(it) }
     }
 
     private fun syncClubs() = runBlocking { clubSyncer.runDue(this) }
@@ -121,7 +122,7 @@ class ClubSyncTest : SpaceSyncFixture() {
 
         val row = clubRow()!!
         assertEquals("Lone Péak Riders", row[Clubs.displayName])
-        assertEquals("lone peak riders lonepeak.clubs.test", row[Clubs.searchName], "folded for search")
+        assertEquals("lone peak riders club.test", row[Clubs.searchName], "folded for search")
         assertEquals("approval", row[Clubs.joinPolicy])
         assertTrue(row[Clubs.metaPublic])
         assertTrue(row[Clubs.membersShown], "from the club profile")
@@ -296,14 +297,14 @@ class ClubSyncTest : SpaceSyncFixture() {
                 key.jwtAlg,
                 key::sign,
             )
-        val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, offline, clock)
+        val discovery = ClubDiscovery(db, clubSyncer, indexer, offline, clock)
         assertFalse(runBlocking { discovery.notified(club, Did(bob)) })
         assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
     }
 
     @Test
     fun withoutASigningKeyANewAccountIsntAClub() {
-        val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "bob.test" }, joiner = null, clock = clock)
+        val discovery = ClubDiscovery(db, clubSyncer, indexer, joiner = null, clock = clock)
         assertFalse(runBlocking { discovery.notified(Did(bob), Did(bob)) })
         assertNull(transaction(db) { Clubs.selectAll().singleOrNull() })
     }

@@ -290,18 +290,37 @@ internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
     Clubs.deleteWhere { Clubs.did eq did.value }
 }
 
-/** A row for [club], made the first time anything of it is seen; its handle is filled in by discovery. */
-internal fun JdbcTransaction.ensureClub(club: Did, now: Long, handle: String? = null) {
+/**
+ * A row for [club], made the first time anything of it is seen, as `handle.invalid` with its handle check due now: the handle sweep fills
+ * the handle in (identity/handle-verification), so nothing here looks anything up.
+ */
+internal fun JdbcTransaction.ensureClub(club: Did, now: Long) {
     Clubs.insertIgnore {
         it[did] = club.value
-        it[Clubs.handle] = handle ?: INVALID_HANDLE
+        it[Clubs.handle] = INVALID_HANDLE
+        it[handleCheckDueAt] = null
         it[createdAt] = now
         it[updatedAt] = now
     }
-    if (handle != null) {
-        Clubs.update({ Clubs.did eq club.value }) { it[Clubs.handle] = handle.take(HANDLE_CHARS) }
-        refreshSearchName(club)
-    }
+}
+
+/** Makes [club]'s handle check due now, for the handle sweep; nothing for a club with no row. */
+internal fun JdbcTransaction.markClubHandleDue(club: Did) {
+    Clubs.update({ Clubs.did eq club.value }) { it[handleCheckDueAt] = null }
+}
+
+/**
+ * Stores a check of [club]'s handle: [handle] (the verified one or `handle.invalid`; null keeps what's stored, for an unreachable check)
+ * and when it's next due. Returns false when the club has no row.
+ */
+internal fun JdbcTransaction.storeClubHandle(club: Did, handle: String?, nextDue: Long): Boolean {
+    val updated =
+        Clubs.update({ Clubs.did eq club.value }) {
+            if (handle != null) it[Clubs.handle] = handle.take(HANDLE_CHARS)
+            it[handleCheckDueAt] = nextDue
+        }
+    if (updated > 0 && handle != null) refreshSearchName(club)
+    return updated > 0
 }
 
 /** Lower case with accents taken off, as search compares names ([ClubSearchText]). */
