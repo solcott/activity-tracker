@@ -169,6 +169,13 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         DeleteClubEvent,
         TurnOnEvents,
         LoadCalendarFeed,
+        /** A club's moderation (clubs/club-moderation): its open reports, answering one, and a member's own notice and appeal. */
+        LoadClubReports,
+        AnswerClubReport,
+        LoadModerationNotice,
+        SendAppeal,
+        /** A club made before bans has no banned role a moderator may give: its owner bans first. */
+        ClubBanRoleMissing,
         ResetCalendarFeed,
         LoadActivityInvite,
         AnswerActivityInvite,

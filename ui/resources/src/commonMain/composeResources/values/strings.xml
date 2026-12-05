@@ -139,6 +139,11 @@
     <string name="error_club_members_private">Only a club's members can see who's in it, so its members list can't be shown to anyone else</string>
     <string name="error_club_session_missing">Sign in as the club to manage it on this device</string>
     <string name="error_sign_in_as_club">Couldn't sign in as the club. Only its owners, admins and moderators can</string>
+    <string name="error_load_club_reports">Couldn't load the reports</string>
+    <string name="error_answer_club_report">Couldn't send your answer</string>
+    <string name="error_load_moderation_notice">Couldn't load what the club decided</string>
+    <string name="error_send_appeal">Couldn't send your appeal</string>
+    <string name="error_club_ban_role_missing">This club has no banned role yet. Ask its owner to ban first.</string>
     <string name="error_load_club_threads">Couldn't load the discussions</string>
     <string name="error_load_club_thread">Couldn't load the thread</string>
     <string name="error_post_club_thread">Couldn't post the thread</string>
@@ -569,8 +574,8 @@
     <string name="feed_filter_mine">Mine</string>
     <string name="feed_filter_all_types">All types</string>
     <plurals name="feed_filter_types_more">
-        <item quantity="one">%1$s + %2$d more</item>
-        <item quantity="other">%1$s + %2$d more</item>
+        <item quantity="one">%1$d + %2$d more</item>
+        <item quantity="other">%1$d + %2$d more</item>
     </plurals>
     <string name="feed_filter_types_title">Activity types</string>
     <string name="feed_filter_category_picked">%1$s of %2$s</string>
@@ -1339,8 +1344,8 @@
     <string name="path_kind_trail">Trail</string>
     <string name="path_kind_road">Road</string>
     <plurals name="path_segment_count">
-        <item quantity="one">%1$s segment</item>
-        <item quantity="other">%1$s segments</item>
+        <item quantity="one">%1$d segment</item>
+        <item quantity="other">%1$d segments</item>
     </plurals>
     <string name="path_none_here">No segments here yet</string>
     <string name="path_search">Search segments</string>
@@ -1423,12 +1428,12 @@
         <item quantity="other">Community · %1$s riders</item>
     </plurals>
     <plurals name="trail_suggestions">
-        <item quantity="one">%1$s suggestion</item>
-        <item quantity="other">%1$s suggestions</item>
+        <item quantity="one">%1$d suggestion</item>
+        <item quantity="other">%1$d suggestions</item>
     </plurals>
     <plurals name="trail_confirmed_count">
-        <item quantity="one">%1$s rider confirmed it this year</item>
-        <item quantity="other">%1$s riders confirmed it this year</item>
+        <item quantity="one">%1$d rider confirmed it this year</item>
+        <item quantity="other">%1$d riders confirmed it this year</item>
     </plurals>
     <string name="trail_may_have_changed">Riders report this may have changed</string>
     <string name="trail_last_confirmed">Riders confirmed these in %1$s</string>
@@ -1453,12 +1458,12 @@
     <string name="trail_condition_count">%1$s · %2$s</string>
     <string name="trail_conditions_title">Conditions</string>
     <plurals name="trail_conditions_riders">
-        <item quantity="one">%1$s rider · latest %2$s</item>
-        <item quantity="other">%1$s riders · latest %2$s</item>
+        <item quantity="one">%1$d rider · latest %2$s</item>
+        <item quantity="other">%1$d riders · latest %2$s</item>
     </plurals>
     <plurals name="trail_reports_count">
-        <item quantity="one">%1$s report</item>
-        <item quantity="other">%1$s reports</item>
+        <item quantity="one">%1$d report</item>
+        <item quantity="other">%1$d reports</item>
     </plurals>
     <string name="trail_conditions_none">No reports in the last 14 days</string>
     <string name="trail_conditions_last">Last report: %1$s, %2$s</string>
@@ -1466,16 +1471,16 @@
     <string name="trail_age_today">today</string>
     <string name="trail_age_yesterday">yesterday</string>
     <plurals name="trail_age_days">
-        <item quantity="one">%1$s day ago</item>
-        <item quantity="other">%1$s days ago</item>
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
     </plurals>
     <plurals name="trail_age_weeks">
-        <item quantity="one">%1$s week ago</item>
-        <item quantity="other">%1$s weeks ago</item>
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
     </plurals>
     <plurals name="trail_age_months">
-        <item quantity="one">%1$s month ago</item>
-        <item quantity="other">%1$s months ago</item>
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
     </plurals>
     <string name="trail_report_conditions">Report conditions</string>
     <string name="trail_add_photos">Add photos</string>
@@ -1770,23 +1775,23 @@
     <string name="import_reading_progress">%1$s files read, %2$s activities found…</string>
     <string name="import_original_too_large">This file is over 10 MB even compressed, so its original file won't be kept and you can't download it later. Everything read from it still imports.</string>
     <plurals name="import_batch_found">
-        <item quantity="one">%1$s activity to import</item>
-        <item quantity="other">%1$s activities to import</item>
+        <item quantity="one">%1$d activity to import</item>
+        <item quantity="other">%1$d activities to import</item>
     </plurals>
     <string name="import_batch_strava">From a Strava export: titles, descriptions, types and privacy come from it.</string>
     <string name="import_batch_garmin">From a Garmin Connect export: titles, types and privacy come from it.</string>
     <string name="import_batch_strava_no_privacy">From a Strava export: titles, descriptions and types come from it. It doesn't say who could see each activity, so they all save as chosen below.</string>
     <string name="import_batch_garmin_no_privacy">From a Garmin Connect export: titles and types come from it. It doesn't say who could see each activity, so they all save as chosen below.</string>
     <plurals name="import_batch_skipped">
-        <item quantity="one">%1$s file couldn't be read:</item>
-        <item quantity="other">%1$s files couldn't be read:</item>
+        <item quantity="one">%1$d file couldn't be read:</item>
+        <item quantity="other">%1$d files couldn't be read:</item>
     </plurals>
     <string name="import_skip_unsupported">%1$s (not a file this app reads)</string>
     <string name="import_skip_damaged">%1$s (damaged)</string>
     <string name="import_skip_too_large">%1$s (too large)</string>
     <plurals name="import_batch_ignored">
-        <item quantity="one">%1$s other file in the archive was left out.</item>
-        <item quantity="other">%1$s other files in the archive were left out.</item>
+        <item quantity="one">%1$d other file in the archive was left out.</item>
+        <item quantity="other">%1$d other files in the archive were left out.</item>
     </plurals>
     <string name="import_batch_originals_too_large">Over 10 MB even compressed, so their original files won't be kept: %1$s</string>
     <string name="import_batch_originals_size">Up to %1$s of original files stay on this device until they're uploaded.</string>
@@ -1829,28 +1834,28 @@
     <string name="import_item_done">Done</string>
     <string name="import_batch_saved_title">Import saved</string>
     <plurals name="import_batch_saved">
-        <item quantity="one">%1$s activity saved.</item>
-        <item quantity="other">%1$s activities saved.</item>
+        <item quantity="one">%1$d activity saved.</item>
+        <item quantity="other">%1$d activities saved.</item>
     </plurals>
     <plurals name="import_batch_saved_skipped">
-        <item quantity="one">%1$s couldn't be read again and wasn't saved.</item>
-        <item quantity="other">%1$s couldn't be read again and weren't saved.</item>
+        <item quantity="one">%1$d couldn't be read again and wasn't saved.</item>
+        <item quantity="other">%1$d couldn't be read again and weren't saved.</item>
     </plurals>
     <string name="import_duplicate_existing">Already in your log: %1$s</string>
     <string name="import_duplicate_shifted">Same length as one in your log, %2$d h apart (check the time zone): %1$s</string>
     <string name="import_duplicate_in_file">Same activity as #%1$d in this import</string>
     <string name="import_duplicate_untitled">Untitled activity</string>
     <plurals name="import_duplicates_existing">
-        <item quantity="one">%1$s activity is already in your log.</item>
-        <item quantity="other">%1$s activities are already in your log.</item>
+        <item quantity="one">%1$d activity is already in your log.</item>
+        <item quantity="other">%1$d activities are already in your log.</item>
     </plurals>
     <plurals name="import_duplicates_in_file">
-        <item quantity="one">%1$s appears twice in this import.</item>
-        <item quantity="other">%1$s appear twice in this import.</item>
+        <item quantity="one">%1$d appears twice in this import.</item>
+        <item quantity="other">%1$d appear twice in this import.</item>
     </plurals>
     <plurals name="import_duplicates_copies">
-        <item quantity="one">%1$s is an exact copy of what it repeats.</item>
-        <item quantity="other">%1$s are exact copies of what they repeat.</item>
+        <item quantity="one">%1$d is an exact copy of what it repeats.</item>
+        <item quantity="other">%1$d are exact copies of what they repeat.</item>
     </plurals>
     <string name="import_duplicates_unchecked">Exact copies are left out and other duplicates are combined with what they repeat, but one of another sport is imported on its own, unless you pick otherwise.</string>
     <string name="import_duplicate_copy_in_file">Exact copy of #%1$d in this import</string>
@@ -1929,6 +1934,125 @@
 
     <!-- Reports -->
     <string name="action_report">Report</string>
+    <!-- Club moderation (clubs/club-moderation) -->
+    <plurals name="club_reports_to_review">
+        <item quantity="one">%1$d report to review</item>
+        <item quantity="other">%1$d reports to review</item>
+    </plurals>
+    <plurals name="club_reports_to_review_label">
+        <item quantity="one">report to review</item>
+        <item quantity="other">reports to review</item>
+    </plurals>
+    <string name="club_review">Review</string>
+    <string name="club_review_title">Review</string>
+    <string name="club_reports_section">Club reports</string>
+    <string name="club_review_position">%1$s of %2$s</string>
+    <string name="club_review_reported_in">Reported in %1$s · first %2$s ago</string>
+    <string name="club_review_first_reported">First reported %1$s ago</string>
+    <string name="club_reason_spam">Spam</string>
+    <string name="club_reason_violation">Breaks a club rule</string>
+    <string name="club_reason_misleading">Misleading</string>
+    <string name="club_reason_nsfw">Sexual content</string>
+    <string name="club_reason_rude">Harassment or rude</string>
+    <string name="club_reason_other">Other</string>
+    <string name="club_reason_spam_description">Ads, scams, or the same thing posted over and over</string>
+    <string name="club_reason_violation_description">Goes against one of the club's rules</string>
+    <string name="club_reason_misleading_description">False information, or pretending to be someone else</string>
+    <string name="club_reason_nsfw_description">Nudity or sexual content</string>
+    <string name="club_reason_rude_description">Bullying, insults or targeting someone</string>
+    <string name="club_reason_other_description">Something else: say what in the note</string>
+    <plurals name="club_report_count">
+        <item quantity="one">%1$d report</item>
+        <item quantity="other">%1$d reports</item>
+    </plurals>
+    <string name="club_review_reason_spoken">%1$s, %2$s</string>
+    <string name="club_review_reasons_joined">%1$s; %2$s</string>
+    <string name="club_review_notes">Notes from reporters (%1$s)</string>
+    <string name="club_review_cited">Cites: %1$s</string>
+    <string name="club_review_earlier">Earlier: %1$s</string>
+    <string name="club_review_history_line">%1$s · %2$s</string>
+    <plurals name="club_review_outcome_kept">
+        <item quantity="one">%1$d report kept</item>
+        <item quantity="other">%1$d reports kept</item>
+    </plurals>
+    <plurals name="club_review_outcome_hidden">
+        <item quantity="one">%1$d report, hidden</item>
+        <item quantity="other">%1$d reports, hidden</item>
+    </plurals>
+    <plurals name="club_review_outcome_taken_down">
+        <item quantity="one">%1$d report, taken down</item>
+        <item quantity="other">%1$d reports, taken down</item>
+    </plurals>
+    <plurals name="club_review_outcome_removed">
+        <item quantity="one">%1$d report, member removed</item>
+        <item quantity="other">%1$d reports, member removed</item>
+    </plurals>
+    <plurals name="club_review_outcome_banned">
+        <item quantity="one">%1$d report, member banned</item>
+        <item quantity="other">%1$d reports, member banned</item>
+    </plurals>
+    <plurals name="club_review_outcome_resolved">
+        <item quantity="one">%1$d report resolved</item>
+        <item quantity="other">%1$d reports resolved</item>
+    </plurals>
+    <string name="club_review_keep">Keep</string>
+    <string name="club_review_hide">Hide</string>
+    <string name="club_review_take_down">Take down</string>
+    <string name="club_review_remove">Remove member</string>
+    <string name="club_review_ban">Ban member</string>
+    <string name="club_review_skip">Skip</string>
+    <string name="club_review_more">More answers</string>
+    <string name="club_review_confirm_remove">Remove %1$s from the club?</string>
+    <string name="club_review_confirm_ban">Ban %1$s?</string>
+    <string name="club_review_confirm_take_down">Take down %1$s?</string>
+    <string name="club_review_confirm_remove_message">They leave the club and can ask to join again.</string>
+    <string name="club_review_confirm_ban_message">They leave the club and can't join again unless the club lifts the ban.</string>
+    <string name="club_review_confirm_take_down_message">Members won't see it. Its author still can, and can appeal.</string>
+    <string name="club_review_confirm_take_down_rule">It breaks “%1$s”. Members won't see it. Its author still can, and can appeal.</string>
+    <string name="club_review_which_rule">Which rule does it break?</string>
+    <string name="club_review_no_rule">No rule in particular</string>
+    <string name="club_rule_numbered">%1$s. %2$s</string>
+    <string name="club_review_this_thread">this thread</string>
+    <string name="club_review_this_comment">this comment</string>
+    <string name="club_review_this_event">this event</string>
+    <string name="club_review_this_member">this member</string>
+    <string name="club_review_this_post">this post</string>
+    <string name="club_review_unavailable">The club's host can't show %1$s anymore.</string>
+    <string name="club_review_all_reviewed">All reviewed</string>
+    <plurals name="club_review_answered">
+        <item quantity="one">%1$d answered</item>
+        <item quantity="other">%1$d answered</item>
+    </plurals>
+    <plurals name="club_review_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <string name="club_review_answered_skipped">%1$s · %2$s</string>
+    <string name="club_taken_down_by">Taken down by %1$s</string>
+    <string name="club_hidden">Hidden by the club's moderators</string>
+    <string name="club_hidden_show">Show</string>
+    <string name="club_notice_taken_down">Your thread was taken down</string>
+    <string name="club_notice_hidden">Your thread is hidden</string>
+    <string name="club_notice_taken_down_effect">Only you can still see it.</string>
+    <string name="club_notice_hidden_effect">Members see it collapsed and can open it.</string>
+    <string name="club_notice_rule">It breaks “%1$s”. %2$s</string>
+    <string name="club_appeal_waiting">Your appeal is waiting for the club's moderators.</string>
+    <string name="club_appeal_upheld">The club looked again and kept its decision.</string>
+    <string name="club_appeal_reversed">The club took its decision back.</string>
+    <string name="club_appeal">Appeal</string>
+    <string name="club_appeal_title">Appeal</string>
+    <string name="club_appeal_note">Why should the club look again? (optional)</string>
+    <string name="club_appeal_send">Send appeal</string>
+    <string name="report_send_to">Send to</string>
+    <string name="report_to_club">Club moderators</string>
+    <string name="report_to_app">Activity Tracker</string>
+    <string name="report_step_sent_club">It went to %1$s's moderators, who review it.</string>
+    <string name="club_rules_sheet_title">Club rules</string>
+    <string name="club_rules_sheet_intro">By joining %1$s you agree to its rules.</string>
+    <string name="club_rules_agree_join">Agree and join</string>
+    <string name="club_rules_agree_request">Agree and ask to join</string>
+    <string name="club_banned_note">You can't join this club.</string>
+    <string name="club_banned_badge">Banned</string>
     <string name="report_activity">Report activity</string>
     <string name="report_photo">Report photo</string>
     <string name="report_comment">Report comment</string>
@@ -2133,8 +2257,8 @@
     <string name="card_depth_caption">Deepest %1$s</string>
     <string name="card_run">Run %1$s</string>
     <plurals name="card_runs_more">
-        <item quantity="one">%1$s more run</item>
-        <item quantity="other">%1$s more runs</item>
+        <item quantity="one">%1$d more run</item>
+        <item quantity="other">%1$d more runs</item>
     </plurals>
     <plurals name="media_more">
         <item quantity="one">+%1$s</item>
@@ -2205,8 +2329,8 @@
     <string name="power_tss">TSS %1$s</string>
     <string name="section_shifting">Shifting</string>
     <plurals name="shifting_shifts">
-        <item quantity="one">%1$s shift</item>
-        <item quantity="other">%1$s shifts</item>
+        <item quantity="one">%1$d shift</item>
+        <item quantity="other">%1$d shifts</item>
     </plurals>
     <string name="shifting_front_rear">%1$s front, %2$s rear</string>
     <string name="shifting_gear_numbers">Rear gears, 1 being the largest cog.</string>
@@ -2597,8 +2721,8 @@
     <string name="detail_open_card">Show chart</string>
     <string name="detail_close_card">Hide chart</string>
     <plurals name="data_figure_count">
-        <item quantity="one">%1$s figure</item>
-        <item quantity="other">%1$s figures</item>
+        <item quantity="one">%1$d figure</item>
+        <item quantity="other">%1$d figures</item>
     </plurals>
     <plurals name="data_show_all_laps">
         <item quantity="one">Show all %1$s lap</item>
@@ -2646,12 +2770,12 @@
     <string name="chart_break_readout">%1$s · %2$s–%3$s</string>
     <string name="chart_break_spoken">%1$s from %2$s to %3$s.</string>
     <plurals name="chart_pauses">
-        <item quantity="one">%1$s pause · %2$s</item>
-        <item quantity="other">%1$s pauses · %2$s</item>
+        <item quantity="one">%1$d pause · %2$s</item>
+        <item quantity="other">%1$d pauses · %2$s</item>
     </plurals>
     <plurals name="chart_gaps">
-        <item quantity="one">%1$s gap · %2$s</item>
-        <item quantity="other">%1$s gaps · %2$s</item>
+        <item quantity="one">%1$d gap · %2$s</item>
+        <item quantity="other">%1$d gaps · %2$s</item>
     </plurals>
     <string name="time_am">AM</string>
     <string name="time_pm">PM</string>
@@ -2872,8 +2996,8 @@
     <string name="dive_site_your_dives_none">None yet</string>
     <string name="dive_site_your_rank">#%1$s on the board</string>
     <plurals name="place_names_open">
-        <item quantity="one">%1$s proposal to vote on</item>
-        <item quantity="other">%1$s proposals to vote on</item>
+        <item quantity="one">%1$d proposal to vote on</item>
+        <item quantity="other">%1$d proposals to vote on</item>
     </plurals>
     <string name="create_place_unnamed">Not named yet</string>
     <string name="create_place_bar_limit">You can't publish more today</string>
@@ -2891,8 +3015,8 @@
     <string name="segment_create_bar_line">Line and name · public whatever this activity's visibility</string>
     <string name="segment_create_bar_unnamed">Name the segment to publish</string>
     <plurals name="trail_report_photos">
-        <item quantity="one">%1$s photo</item>
-        <item quantity="other">%1$s photos</item>
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
     </plurals>
     <string name="create_dive_site_title">New dive site</string>
     <string name="create_dive_site_name">Site name</string>
@@ -3247,8 +3371,8 @@
     <string name="club_event_waitlist_place">Waitlist · #%1$s</string>
     <string name="club_event_series_every">Every %1$s</string>
     <plurals name="club_event_series_more">
-        <item quantity="one">%1$s more date</item>
-        <item quantity="other">%1$s more dates</item>
+        <item quantity="one">%1$d more date</item>
+        <item quantity="other">%1$d more dates</item>
     </plurals>
     <string name="club_event_series_dates">Dates</string>
     <string name="club_event_kind_workout">Workout</string>
@@ -3322,8 +3446,8 @@
     <string name="club_event_zone_change">Change</string>
     <string name="club_event_zone">Time zone %1$s</string>
     <plurals name="club_event_pace_group_count">
-        <item quantity="one">%1$s pace group</item>
-        <item quantity="other">%1$s pace groups</item>
+        <item quantity="one">%1$d pace group</item>
+        <item quantity="other">%1$d pace groups</item>
     </plurals>
     <string name="club_event_for_members">for members</string>
     <string name="club_event_coming_up">Coming up</string>
@@ -3338,8 +3462,8 @@
     <string name="club_event_hours_minutes">%1$s h %2$s min</string>
     <string name="club_event_hours">%1$s h</string>
     <plurals name="club_thread_replies">
-        <item quantity="one">%1$s reply</item>
-        <item quantity="other">%1$s replies</item>
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
     </plurals>
     <string name="club_thread_announcement">Announcement</string>
     <string name="club_thread_pinned">Pinned</string>
@@ -3399,12 +3523,12 @@
     <string name="club_stats_range">%1$s – %2$s</string>
     <string name="club_stats_hours">%1$s h</string>
     <plurals name="club_stats_activities">
-        <item quantity="one">%1$s activity</item>
-        <item quantity="other">%1$s activities</item>
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
     </plurals>
     <plurals name="club_stats_members">
-        <item quantity="one">%1$s member</item>
-        <item quantity="other">%1$s members</item>
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
     </plurals>
     <string name="club_stats_leaderboard">Leaderboard</string>
     <string name="club_stats_empty_thisWeek">No activities this week yet</string>
@@ -3465,8 +3589,8 @@
     <string name="club_settings_people">People</string>
     <string name="club_settings_club">Club</string>
     <plurals name="club_settings_waiting">
-        <item quantity="one">%1$s waiting to join</item>
-        <item quantity="other">%1$s waiting to join</item>
+        <item quantity="one">%1$d waiting to join</item>
+        <item quantity="other">%1$d waiting to join</item>
     </plurals>
     <plurals name="club_settings_waiting_label">
         <item quantity="one">waiting to join</item>
@@ -3482,8 +3606,8 @@
     <string name="club_settings_member_actions">Actions for %1$s</string>
     <string name="club_settings_rules_none">No rules yet</string>
     <plurals name="club_settings_rules_count">
-        <item quantity="one">%1$s rule</item>
-        <item quantity="other">%1$s rules</item>
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
     </plurals>
     <string name="club_settings_rules_shown">Shown when someone joins</string>
     <string name="club_settings_edit_rule_title">Edit rule</string>
@@ -3531,12 +3655,12 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="gear_total_dives">
-        <item quantity="one">%1$s dive</item>
-        <item quantity="other">%1$s dives</item>
+        <item quantity="one">%1$d dive</item>
+        <item quantity="other">%1$d dives</item>
     </plurals>
     <plurals name="gear_total_activities">
-        <item quantity="one">%1$s activity</item>
-        <item quantity="other">%1$s activities</item>
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
     </plurals>
     <plurals name="gear_unit_dives">
         <item quantity="one">dive</item>
@@ -3552,8 +3676,8 @@
     <string name="gear_ledger_yours_only">Yours only</string>
     <string name="gear_ledger_yours_only_footer">Only you see these.</string>
     <plurals name="gear_previous_count">
-        <item quantity="one">%1$s earlier</item>
-        <item quantity="other">%1$s earlier</item>
+        <item quantity="one">%1$d earlier</item>
+        <item quantity="other">%1$d earlier</item>
     </plurals>
     <string name="gear_collections_none">In no collection</string>
     <string name="gear_sensor_short">%1$s ··%2$s</string>
@@ -3850,8 +3974,8 @@
     <string name="uploads_list_pair">%1$s, %2$s</string>
     <string name="uploads_list_last">%1$s and %2$s</string>
     <plurals name="uploads_source_files">
-        <item quantity="one">%1$s and %2$d more</item>
-        <item quantity="other">%1$s and %2$d more</item>
+        <item quantity="one">%1$d and %2$d more</item>
+        <item quantity="other">%1$d and %2$d more</item>
     </plurals>
     <!-- Trimming an activity's start or end (feed/activity-trim). -->
     <string name="trim_title">Trim start or end</string>
