@@ -40,6 +40,8 @@ object Clubs : Table("clubs") {
     val writersCursor = varchar("writers_cursor", 64).nullable()
     /** The discussion space's `listWriters` cursor: writer repos are read again after it (clubs/club-discussions). */
     val discussionWritersCursor = varchar("discussion_writers_cursor", 64).nullable()
+    /** When [handle] is next checked both ways, in epoch ms; null is due now (identity/handle-verification). */
+    val handleCheckDueAt = long("handle_check_due_at").nullable()
     val createdAt = long("created_at")
     val updatedAt = long("updated_at")
     override val primaryKey = PrimaryKey(did)

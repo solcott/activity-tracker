@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.ClubPrefsListed
 import io.github.solcott.activitytracker.appview.index.ensureClub
 import io.github.solcott.activitytracker.appview.index.setConfirmation
+import io.github.solcott.activitytracker.appview.index.storeClubHandle
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.labels.LabelStore
@@ -21,6 +22,7 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import kotlin.test.AfterTest
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.and
@@ -59,7 +61,8 @@ open class ClubFixture : SpaceSyncFixture() {
             val meta = SpaceUri.of(club, Nsid.ATGRP_META, "self")
             val members = SpaceUri.of(club, Nsid.ATGRP_MEMBERS, "self")
             val clubSpace = SpaceUri.of(club, Nsid.SPACE_CLUB, "self")
-            ensureClub(club, now, "${did.substringAfterLast(':')}.clubs.test")
+            ensureClub(club, now)
+            storeClubHandle(club, "${did.substringAfterLast(':')}.clubs.test", now + 1.days.inWholeMilliseconds)
             upsertClubRecord(meta, Nsid.ATGRP_ABOUT, "self", json("""{"${'$'}type":"org.atgrp.about","displayName":"$name"}"""), now)
             upsertClubRecord(meta, Nsid.ATGRP_CONFIG, "self", json("""{"${'$'}type":"org.atgrp.config","joinPolicy":"$joinPolicy"}"""), now)
             upsertClubRecord(meta, POLICY, "self", policy(metaPublic), now)

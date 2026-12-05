@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
@@ -30,6 +31,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 
 /** Club pages, member lists, My clubs and search (clubs/club-membership, clubs/club-search, clubs/club-page), served per viewer. */
 class ClubViewsTest : ClubFixture() {
@@ -270,6 +272,21 @@ class ClubViewsTest : ClubFixture() {
                 assertTrue("ClubNotFound" in response.bodyAsText(), "$nsid for $viewer")
             }
         }
+    }
+
+    @Test
+    fun handleInvalidNamesNoClubThoughSeveralWaitForTheirCheck() = testApplication {
+        application { appView(config, db, verifier) }
+        club(CLUB, "Lone Peak Riders")
+        club(OTHER, "Lone Peak Rollers")
+        transaction(db) { Clubs.update { it[handle] = "handle.invalid" } }
+
+        for (name in listOf("handle.invalid", "@handle.invalid")) {
+            val response = client.query(Nsid.CLUB_GET_CLUB, "club=$name", bob)
+            assertEquals(HttpStatusCode.BadRequest, response.status, name)
+            assertTrue("ClubNotFound" in response.bodyAsText(), name)
+        }
+        assertEquals("handle.invalid", client.page(CLUB, bob).basic.handle.value, "still found by DID")
     }
 
     @Test

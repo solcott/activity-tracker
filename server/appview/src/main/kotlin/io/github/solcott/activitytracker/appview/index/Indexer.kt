@@ -725,6 +725,21 @@ class Indexer(
         return check
     }
 
+    /**
+     * [recheckHandle] for a club (identity/handle-verification): its verified handle or `handle.invalid`, the stored one kept when the
+     * lookups can't be reached. Called by `HandleSweep` (which a sighting, an `#identity` event or the day passing makes the club due for)
+     * and by `club.notifyClub`. Returns the check it stored, or null when there's no club row.
+     */
+    suspend fun recheckClubHandle(club: Did): HandleCheck? {
+        if (!knowsClub(club)) return null
+        val check = handles.check(club)
+        val stored = db.tx { storeClubHandle(club, handleOf(check), nextCheck(check, clock.now())) }
+        return check.takeIf { stored }
+    }
+
+    /** Whether [club] has a `clubs` row. */
+    suspend fun knowsClub(club: Did): Boolean = db.tx { Clubs.select(Clubs.did).where { Clubs.did eq club.value }.any() }
+
     /** [nextHandleCheck], but an unreachable check made during a PLC pause is due when the pause ends. */
     private fun nextCheck(check: HandleCheck, now: Instant): Long {
         val next = nextHandleCheck(check, now)
@@ -732,10 +747,13 @@ class Indexer(
         return minOf(next, pauseEnd)
     }
 
-    /** Makes a known account's handle check due now, for the handle sweep; nothing for an account with no `actors` row. */
+    /** Makes a known account's or club's handle check due now, for the handle sweep; nothing for a DID with neither row. */
     private suspend fun markHandleDue(did: Did) {
         val now = clock.now().toEpochMilliseconds()
-        db.tx { Actors.update({ Actors.did eq did.value }) { it[handleCheckDueAt] = now } }
+        db.tx {
+            Actors.update({ Actors.did eq did.value }) { it[handleCheckDueAt] = now }
+            markClubHandleDue(did)
+        }
     }
 
     private suspend fun actorExists(did: Did) = db.tx { Actors.select(Actors.did).where { Actors.did eq did.value }.any() }

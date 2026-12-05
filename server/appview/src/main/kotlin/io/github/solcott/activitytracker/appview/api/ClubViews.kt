@@ -475,15 +475,20 @@ internal data class StatsScope(
     val clubSports: List<String>,
 )
 
-/** The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. */
-private fun JdbcTransaction.clubRow(identifier: String): ResultRow? =
-    Clubs.selectAll()
+/**
+ * The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. A handle finds a club
+ * only under a verified one, so `handle.invalid` finds none (identity/handle-verification).
+ */
+private fun JdbcTransaction.clubRow(identifier: String): ResultRow? {
+    val handle = identifier.takeUnless { it.startsWith("did:") }?.removePrefix("@")?.lowercase()
+    if (handle == INVALID_HANDLE) return null
+    return Clubs.selectAll()
         .where {
-            val named =
-                if (identifier.startsWith("did:")) Clubs.did eq identifier else Clubs.handle eq identifier.removePrefix("@").lowercase()
+            val named = if (handle == null) Clubs.did eq identifier else Clubs.handle eq handle
             named and notTakenDown()
         }
         .singleOrNull()
+}
 
 /**
  * The club [identifier] names as [viewer] may find it: null when unknown or taken down, or in a block with them (its account or an owner),

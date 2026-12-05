@@ -7,10 +7,9 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSightings
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
-import io.github.solcott.activitytracker.appview.index.HandleLookup
-import io.github.solcott.activitytracker.appview.index.HandleVerifier
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.ensureClub
+import io.github.solcott.activitytracker.appview.index.markClubHandleDue
 import io.github.solcott.activitytracker.atproto.xrpc.RequestAuthenticator
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
@@ -49,13 +48,20 @@ import org.slf4j.LoggerFactory
 class ClubDiscovery(
     private val db: Database,
     private val syncer: SpaceSyncer,
-    private val handles: HandleLookup,
+    private val indexer: Indexer,
     private val joiner: ClubJoiner?,
     private val clock: Clock = Clock.System,
 ) : ClubSightings {
     private val log = LoggerFactory.getLogger(ClubDiscovery::class.java)
 
-    override suspend fun sighted(club: Did) = found(club)
+    /**
+     * Writes the club's row and announces its spaces, looking nothing up: this runs on the Jetstream path, so the handle sweep checks the
+     * handle soon after (identity/handle-verification).
+     */
+    override suspend fun sighted(club: Did) {
+        found(club)
+        indexer.identityChanges.handleDue(club)
+    }
 
     /**
      * `notifyClub` from [caller] named [club], asking to join again when [join]. Returns false when nothing is synced: it isn't a group, or
@@ -71,7 +77,11 @@ class ClubDiscovery(
         if (join && !again) log.debug("Ignoring a join notice for {} from {}: only the club may ask again", club, caller)
         val answer = if (known && !again) null else joiner?.requestJoin(club)
         val group = answer != ClubJoiner.Answer.NOT_A_GROUP && (known || answer != ClubJoiner.Answer.FAILED)
-        if (group) found(club)
+        if (group) {
+            found(club)
+            // A client's request, not ingestion: the handle is checked before answering, and an unreachable check keeps what's stored.
+            indexer.recheckClubHandle(club)
+        }
         return group
     }
 
@@ -91,15 +101,18 @@ class ClubDiscovery(
             signingKey: AppViewSigningKey?,
         ): ClubDiscovery {
             val joiner = signingKey?.let { ClubJoiner(outbound.guarded, pds, serviceDid, it.jwtAlg, it::sign) }
-            return ClubDiscovery(db, syncer, HandleVerifier(outbound.identity), joiner).also { indexer.clubSightings = it }
+            return ClubDiscovery(db, syncer, indexer, joiner).also { indexer.clubSightings = it }
         }
     }
 
+    /** [club]'s row, its handle check due now, and its spaces announced. */
     private suspend fun found(club: Did) {
-        val handle = handles.handleFor(club)
-        db.tx { ensureClub(club, clock.now().toEpochMilliseconds(), handle) }
+        db.tx {
+            ensureClub(club, clock.now().toEpochMilliseconds())
+            markClubHandleDue(club)
+        }
         ClubSpaceTypes.spacesOf(club).forEach { syncer.announce(it) }
-        log.debug("Syncing club {} ({})", club, handle)
+        log.debug("Syncing club {}", club)
     }
 }
 
