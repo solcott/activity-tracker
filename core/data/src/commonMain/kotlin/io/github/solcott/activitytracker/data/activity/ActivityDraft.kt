@@ -350,14 +350,14 @@ data class ActivityDraft(
             }
         }
 
-        /**
-         * A sensor used while recording, as an activity's private device (feed/activity-devices): a sensor over Bluetooth Low Energy with
-         * what it reported. The phone itself gets no recorder entry.
-         */
         /** The sensors a recording used, as an import's devices: what's stored and what gear links match (gear/gear-sensors). */
         fun recordedDevices(sensors: List<SensorDevice>): ImportedDevices? =
             sensors.takeIf { it.isNotEmpty() }?.let { used -> ImportedDevices(used.map(::recordedDevice)) }
 
+        /**
+         * A sensor used while recording, as an activity's private device (feed/activity-devices): a sensor over Bluetooth Low Energy with
+         * what it reported. The phone itself gets no recorder entry.
+         */
         private fun recordedDevice(device: SensorDevice) =
             ImportedDevice(
                 recorder = false,
