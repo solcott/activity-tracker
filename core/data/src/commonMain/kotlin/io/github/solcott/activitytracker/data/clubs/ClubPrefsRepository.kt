@@ -40,6 +40,17 @@ data class ClubFeedChoices(
     /** Whether [club], if it shows its members, lists the athlete to non-members. */
     fun shownToNonMembers(club: Did): Boolean = club in listedClubs
 
+    /** These choices with [club]'s feed showing the athlete's activities or not. */
+    fun withShownIn(club: Did, show: Boolean): ClubFeedChoices = copy(hiddenClubs = if (show) hiddenClubs - club else hiddenClubs + club)
+
+    /** These choices with [club]'s stats listing the athlete or not. */
+    fun withListedInStats(club: Did, listed: Boolean): ClubFeedChoices =
+        copy(statsHiddenClubs = if (listed) statsHiddenClubs - club else statsHiddenClubs + club)
+
+    /** These choices with [club] listing the athlete to its non-members or not. */
+    fun withShownToNonMembers(club: Did, shown: Boolean): ClubFeedChoices =
+        copy(listedClubs = if (shown) listedClubs + club else listedClubs - club)
+
     companion object {
         /** No record: every club's feed shows their activities. */
         val DEFAULT = ClubFeedChoices()
@@ -95,25 +106,19 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     suspend fun setShowByDefault(show: Boolean): ClubFeedChoices = save { it.copy(hideByDefault = !show) }
 
     /** Saves whether [club]'s feed shows the athlete's activities. Throws if it can't be saved, keeping the earlier choice. */
-    suspend fun setShownIn(club: Did, show: Boolean): ClubFeedChoices = save {
-        it.copy(hiddenClubs = if (show) it.hiddenClubs - club else it.hiddenClubs + club)
-    }
+    suspend fun setShownIn(club: Did, show: Boolean): ClubFeedChoices = save { it.withShownIn(club, show) }
 
     /** Saves whether every club's stats leave the athlete out. Throws if it can't be saved, keeping the earlier choice. */
     suspend fun setStatsHidden(hidden: Boolean): ClubFeedChoices = save { it.copy(statsHidden = hidden) }
 
     /** Saves whether [club]'s stats list the athlete. Throws if it can't be saved, keeping the earlier choice. */
-    suspend fun setClubStatsHidden(club: Did, hidden: Boolean): ClubFeedChoices = save {
-        it.copy(statsHiddenClubs = if (hidden) it.statsHiddenClubs + club else it.statsHiddenClubs - club)
-    }
+    suspend fun setClubStatsHidden(club: Did, hidden: Boolean): ClubFeedChoices = save { it.withListedInStats(club, !hidden) }
 
     /**
      * Saves whether [club] lists the athlete to its non-members (when it shows its members). Throws if it can't be saved, keeping the
      * earlier choice.
      */
-    suspend fun setListedIn(club: Did, listed: Boolean): ClubFeedChoices = save {
-        it.copy(listedClubs = if (listed) it.listedClubs + club else it.listedClubs - club)
-    }
+    suspend fun setListedIn(club: Did, listed: Boolean): ClubFeedChoices = save { it.withShownToNonMembers(club, listed) }
 
     private suspend fun save(change: (ClubFeedChoices) -> ClubFeedChoices): ClubFeedChoices = mutex.withLock {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_CLUB_PREFS)

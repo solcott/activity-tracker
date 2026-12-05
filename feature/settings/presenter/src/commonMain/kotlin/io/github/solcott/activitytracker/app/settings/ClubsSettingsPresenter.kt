@@ -97,7 +97,7 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
             is ClubsSettingsEvent.ClubShownChanged ->
                 choices?.let { current ->
                     val club = Did(event.club)
-                    save(current.withShown(club, event.show)) { prefs.setShownIn(club, event.show) }
+                    save(current.withShownIn(club, event.show)) { prefs.setShownIn(club, event.show) }
                 }
             is ClubsSettingsEvent.ListedInStatsChanged ->
                 choices?.let { current ->
@@ -106,22 +106,13 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
             is ClubsSettingsEvent.ClubListedChanged ->
                 choices?.let { current ->
                     val club = Did(event.club)
-                    save(current.withListed(club, event.listed)) { prefs.setClubStatsHidden(club, !event.listed) }
+                    save(current.withListedInStats(club, event.listed)) { prefs.setClubStatsHidden(club, !event.listed) }
                 }
             is ClubsSettingsEvent.ClubNonMembersChanged ->
                 choices?.let { current ->
                     val club = Did(event.club)
-                    val listed = if (event.shown) current.listedClubs + club else current.listedClubs - club
-                    save(current.copy(listedClubs = listed)) { prefs.setListedIn(club, event.shown) }
+                    save(current.withShownToNonMembers(club, event.shown)) { prefs.setListedIn(club, event.shown) }
                 }
         }
     }
 }
-
-/** These choices with [club]'s feed shown or hidden. */
-private fun ClubFeedChoices.withShown(club: Did, show: Boolean): ClubFeedChoices =
-    copy(hiddenClubs = if (show) hiddenClubs - club else hiddenClubs + club)
-
-/** These choices with [club]'s stats listing [listed] or not. */
-private fun ClubFeedChoices.withListed(club: Did, listed: Boolean): ClubFeedChoices =
-    copy(statsHiddenClubs = if (listed) statsHiddenClubs - club else statsHiddenClubs + club)
