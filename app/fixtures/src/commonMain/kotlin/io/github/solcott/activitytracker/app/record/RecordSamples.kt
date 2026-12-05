@@ -413,7 +413,7 @@ object ImportActivitySamples {
             narrowedTo = null,
         )
 
-    private val logged =
+    internal val logged =
         DuplicateInfo(
             existing = ExistingActivityPreview("Lunch loop", startAt("2024-05-14 12:01"), "Garmin Fenix 7"),
             inBatchIndex = null,
@@ -439,7 +439,7 @@ object ImportActivitySamples {
                 .copy(dive = DiveRowExtras(31.2, 112), device = "Shearwater Perdix"),
         )
 
-    private val mixed =
+    internal val mixed =
         ImportBatch(
             rows = mixedRows,
             // The dive logbook keeps local time with no zone.
@@ -475,7 +475,7 @@ object ImportActivitySamples {
             originalsBytes = 812_000_000,
         )
 
-    private fun batchState(batch: ImportBatch) = state(false, null).copy(batch = batch, gear = gear.copy(conflicts = persistentListOf()))
+    internal fun batchState(batch: ImportBatch) = state(false, null).copy(batch = batch, gear = gear.copy(conflicts = persistentListOf()))
 
     /**
      * A batch with one activity opened in its sheet. Not in [all]: the screenshot renderer can't draw a modal sheet's window, so UI tests
@@ -544,12 +544,12 @@ object ImportActivitySamples {
         ActivityDetailsFields(textFieldStateOf(), diveSite = null, media = persistentListOf(), maxMedia = 4, eventSink = {})
 
     /** A single file read, its page built, as the form shows it. */
-    private val read: ImportActivityState
+    internal val read: ImportActivityState
         get() =
             state(false, preview)
                 .copy(page = ActivityDetailSamples.ridePage, details = details, gear = gear.copy(conflicts = persistentListOf()))
 
-    private val lunchLoop = ExistingActivityPreview("Lunch loop", startAt("2024-05-14 12:01"), "Garmin Fenix 7")
+    internal val lunchLoop = ExistingActivityPreview("Lunch loop", startAt("2024-05-14 12:01"), "Garmin Fenix 7")
 
     /** Beyond [all]: what the native screen draws and the screenshots don't need again. */
     val variants: Map<String, ImportActivityState>
@@ -639,5 +639,5 @@ private val ROW_ELAPSED = 52.minutes
 private val LONG_DESCRIPTION = "Easy spin along the river. ".repeat(38).take(1_005)
 
 /** A sample's start, [local] ("2024-05-14 12:01") on a UTC clock. */
-private fun startAt(local: String): ImportStart =
+internal fun startAt(local: String): ImportStart =
     ImportStart(LocalDateTime.parse(local.replace(' ', 'T')).toInstant(TimeZone.UTC).epochSeconds, utcOffsetMinutes = 0)
