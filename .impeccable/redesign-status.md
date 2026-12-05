@@ -47,4 +47,10 @@ Split from group 1, building on its layouts (new behaviour, not layout):
 | `archive/2026-12-04-record-live-segments` | Segments matched on the phone while recording: ahead, on it, done | done |
 | `import-duplicate-compare` | Compare a duplicate with what it repeats (map, figures, devices, streams) before choosing | direction chosen: Three questions, then choose (Same ground?, Which is longer?, What does each add?, each answered in its heading) over a pinned choice bar; a page of the import, in the batch's side pane on wide windows (`surfaces/ytracker-app-record-duplicatecompareui-kt-62ade38b.md`) |
 
+New features whose screens went through a decision round:
+
+| Change | What | Status |
+|---|---|---|
+| `add-club-moderation` | Club reports, the moderators' review, club labels, rules on joining, appeals | direction chosen: One report at a time, steered so open reports also wait in the Inbox as one card per club; a review with the subject, reasons, history and an answer bar where nothing is filled (`surfaces/activitytracker-app-club-clubreviewui-kt-a8807c5f.md`) |
+
 Each change's proposal names the iOS views for its screens.

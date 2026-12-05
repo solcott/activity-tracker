@@ -8,7 +8,7 @@ Once clubs hold discussions and events, members will need to report posts and mo
 
 - **Rules on joining.** Joining a club that has rules shows them first, and the athlete agrees before joining.
 - **Report to the club.** Any thread, comment, event or member in a club can be reported to the club's moderators with a reason from the club's `org.atgrp.labeler` reason types (`org.atgrp.mod.submitReport`), as well as to the app's moderators, as today.
-- **A moderation queue** for admins and moderators: open reports, a subject's history, and the actions resolve, escalate, hide, take down and remove member (`mod.querySubjects`, `querySubjectHistory`, `updateSubject`).
+- **A review** for admins and moderators that takes open reports one at a time: the subject, its reasons, its history, and Keep, Hide, Take down, Remove member and Ban member (`mod.querySubjects`, `querySubjectHistory`, `updateSubject`). Open reports wait on Manage club's People and in the Inbox, one card per club.
 - **Club labels.** `com.atproto.label.record` records written as the club in its spaces. The AppView honours them only for subjects in that club's spaces:
   - `!takedown`: served to no one but the author.
   - `!hide`: collapsed.
@@ -24,12 +24,13 @@ Once clubs hold discussions and events, members will need to report posts and mo
 ### Modified Capabilities
 - `moderation/labels`: a third label source, a club, trusted only for subjects in its own spaces.
 - `moderation/reports`: the report sheet offers the club's moderators as a destination inside a club.
+- `graph/people-inbox`: a Club reports section, counted in the Inbox's number.
 
 ## Impact
 
 - Lexicons: the `org.atgrp.mod.*` mirror and `org.atgrp.labeler`.
 - AppView: indexing club label records from club spaces, scoped per club, in the label tables with a source of club DID.
-- Clients: the report sheet, the moderation queue in club settings, rules on joining, and the appeal flow.
+- Clients: the report sheet, the review (from Manage club and the Inbox), rules on joining, and the appeal flow.
 - A ban needs a host feature: see design.
 
 ## Later work (not in this change)
