@@ -31,8 +31,9 @@ sealed interface RecordingEvent {
 }
 
 /**
- * Heart rate so far while recording: the [latest] reading and when it came, and what the average and maximum are made of, for the whole
- * recording and the current lap.
+ * Heart rate so far while recording: the [latest] reading and when it came, what the average and maximum are made of, for the whole
+ * recording and the current lap, and the time spent at each rate ([millisByBpm]), from which any zones' times follow ([millisInZones]).
+ * Folded from the recording's events, so a recovered recording has them all.
  */
 data class HeartTotals(
     val latest: Int? = null,
@@ -42,6 +43,13 @@ data class HeartTotals(
     val max: Int? = null,
     val lapSum: Long = 0,
     val lapCount: Int = 0,
+    /**
+     * Milliseconds spent at each rate: a reading counts for the time until the next, at most [STALE], so a gap adds nothing, and never
+     * across a pause.
+     */
+    val millisByBpm: Map<Int, Long> = emptyMap(),
+    /** When the [latest] reading's time started counting; null before the first and after a pause, so the next reading starts afresh. */
+    val countingFrom: Instant? = null,
 ) {
     val average: Int?
         get() = if (count > 0) ((sum + count / 2) / count).toInt() else null
@@ -52,8 +60,18 @@ data class HeartTotals(
     /** The latest reading if it came within [STALE] of [now], else null: an old reading counts as none (record/sensors). */
     fun current(now: Instant): Int? = latest?.takeIf { latestAt != null && now - latestAt <= STALE }
 
+    /** The time in each zone, by zone, of zones starting at [lows] (ascending): a rate below them all counts in the first. */
+    fun millisInZones(lows: List<Int>): List<Long> {
+        val millis = LongArray(lows.size)
+        if (lows.isEmpty()) return emptyList()
+        millisByBpm.forEach { (bpm, ms) -> millis[zoneIndex(bpm, lows)] += ms }
+        return millis.toList()
+    }
+
     internal fun add(reading: SensorReading) =
         copy(
+            millisByBpm = counted(reading.at),
+            countingFrom = reading.at,
             latest = reading.value,
             latestAt = reading.at,
             sum = sum + reading.value,
@@ -65,9 +83,24 @@ data class HeartTotals(
 
     internal fun newLap() = copy(lapSum = 0, lapCount = 0)
 
+    /** Paused [at]: the latest reading counts until then, at most [STALE], and the time until the next reading isn't counted. */
+    internal fun paused(at: Instant) = copy(millisByBpm = counted(at), countingFrom = null)
+
+    /** [millisByBpm] with the time from [countingFrom] to [at], at most [STALE], added to the [latest] rate. */
+    private fun counted(at: Instant): Map<Int, Long> {
+        val from = countingFrom ?: return millisByBpm
+        val bpm = latest ?: return millisByBpm
+        if (at <= from) return millisByBpm
+        val span = minOf(at - from, STALE).inWholeMilliseconds
+        return millisByBpm + (bpm to (millisByBpm[bpm] ?: 0L) + span)
+    }
+
     companion object {
         /** How old a reading may be and still count. */
         val STALE: Duration = 5.seconds
+
+        /** The zone [bpm] falls in, of zones starting at [lows]: the last whose low it reaches, the first below them all. */
+        fun zoneIndex(bpm: Int, lows: List<Int>): Int = lows.indexOfLast { bpm >= it }.coerceAtLeast(0)
     }
 }
 
@@ -153,7 +186,14 @@ data class RecordingState(
             is RecordingEvent.Sample -> if (status == Status.Recording) accept(event.sample) else this
             is RecordingEvent.Paused ->
                 if (status != Status.Recording) this
-                else copy(status = Status.Paused, activeBeforeSegment = elapsed(event.at), segmentStartedAt = null, last = null)
+                else
+                    copy(
+                        status = Status.Paused,
+                        activeBeforeSegment = elapsed(event.at),
+                        segmentStartedAt = null,
+                        last = null,
+                        heart = heart.paused(event.at),
+                    )
             is RecordingEvent.Lap ->
                 if (status != Status.Recording) this
                 else copy(laps = laps + LapMark(event.at, elapsed(event.at), distanceMeters, movingMillis), heart = heart.newLap())

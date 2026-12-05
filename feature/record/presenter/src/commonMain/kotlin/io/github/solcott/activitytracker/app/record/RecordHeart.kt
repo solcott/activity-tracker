@@ -27,13 +27,10 @@ import kotlinx.collections.immutable.toImmutableList
 /** The heart rate Record shows ([field]), and the zones the recording took at Start, which its activity is saved with ([zones]). */
 internal class RecordHeart(val field: HeartField, val zones: ZoneSnapshot?)
 
-/** The last reading counted into time in zones. */
-private data class Counted(val value: Int, val at: Instant)
-
 /**
  * Record's heart rate (record/sensors): holds [session] while Record is composed, so the paired strap connects; the pill's state and the
- * rate within 5 s; and time in zones, counted per reading from the zone lows taken at Start ([training]'s, for [sport], as last read), so
- * the zones don't move mid-ride. A reading counts for the time until the next, at most 5 s, so a gap adds nothing.
+ * rate within 5 s; and time in zones, from the zone lows taken at Start ([training]'s, for [sport], as last read), so the zones don't move
+ * mid-ride, over the time at each rate the recording keeps ([HeartTotals.millisByBpm]), so it survives leaving Record and recovery.
  */
 @Composable
 internal fun rememberRecordHeart(
@@ -53,9 +50,13 @@ internal fun rememberRecordHeart(
 
     val bpm = (sensor as? SensorStatus.Connected)?.current(now)
     val paired = sensor != null
-    val zones =
-        if (paired && snapshot != null) liveZones(snapshot, if (snapshot === taken.snapshot) taken.millis else emptyList(), bpm) else null
     val heart = recording.heart
+    val zones =
+        if (paired && snapshot != null) {
+            liveZones(snapshot, if (snapshot === taken.snapshot) heart.millisInZones(snapshot.lows) else emptyList(), bpm)
+        } else {
+            null
+        }
     return RecordHeart(
         HeartField(
             status = heartStatusOf(sensor),
@@ -70,47 +71,23 @@ internal fun rememberRecordHeart(
     )
 }
 
-/** The zones a recording took at Start ([snapshot], null before Start or with none), whether it has, and the time in each so far. */
-private class TakenZones(val snapshot: ZoneSnapshot?, val started: Boolean, val millis: List<Long>)
+/** The zones a recording took at Start ([snapshot], null before Start or with none), and whether it has. */
+private class TakenZones(val snapshot: ZoneSnapshot?, val started: Boolean)
 
-/**
- * The zone lows taken at Start (or once the profile is read, if that's later) and kept for the recording, with the time counted in each:
- * each reading while recording adds the time since the one before, at most [HeartTotals.STALE], to that one's zone.
- */
+/** The zone lows taken at Start (or once the profile is read, if that's later) and kept for the recording. */
 @Composable
 private fun rememberTakenZones(recording: RecordingState, live: ZoneSnapshot?, trainingRead: Boolean): TakenZones {
     var taken by rememberRetained { mutableStateOf<ZoneSnapshot?>(null) }
     var takenFor by rememberRetained { mutableStateOf<Instant?>(null) }
-    var millis by rememberRetained { mutableStateOf<List<Long>>(emptyList()) }
-    var counted by rememberRetained { mutableStateOf<Counted?>(null) }
     val startedAt = recording.startedAt
     SideEffect {
         if (startedAt != null && takenFor != startedAt && trainingRead) {
             taken = live
             takenFor = startedAt
-            millis = List(live?.lows?.size ?: 0) { 0L }
-            counted = null
-        }
-    }
-    val heart = recording.heart
-    SideEffect(heart.latestAt) {
-        val reading = heart.latest?.let { value -> heart.latestAt?.let { at -> Counted(value, at) } }
-        val lows = taken?.lows
-        if (reading != null && lows != null && reading.at != counted?.at) {
-            millis = counted(millis, counted, reading.at, lows)
-            counted = reading
         }
     }
     val started = startedAt != null && takenFor == startedAt
-    return TakenZones(taken.takeIf { started }, started, millis)
-}
-
-/** [millis] with the time from [last] to [at] added to [last]'s zone, when [at] follows it. */
-private fun counted(millis: List<Long>, last: Counted?, at: Instant, lows: List<Int>): List<Long> {
-    if (last == null || at <= last.at || millis.size != lows.size) return millis
-    val span = minOf(at - last.at, HeartTotals.STALE)
-    val index = zoneOf(last.value, lows)
-    return millis.mapIndexed { i, s -> if (i == index) s + span.inWholeMilliseconds else s }
+    return TakenZones(taken.takeIf { started }, started)
 }
 
 private fun heartStatusOf(sensor: SensorStatus?): HeartSensorStatus =
@@ -130,11 +107,8 @@ private fun liveZones(snapshot: ZoneSnapshot, millis: List<Long>, bpm: Int?): Li
     }
     return LiveZonesField(
         rows = ZoneRows.of(times, DetailSection.HeartRate).toImmutableList(),
-        current = bpm?.let { zoneOf(it, snapshot.lows) },
+        current = bpm?.let { HeartTotals.zoneIndex(it, snapshot.lows) },
     )
 }
-
-/** The zone [value] falls in: the last whose low it reaches, the first below them all. */
-private fun zoneOf(value: Int, lows: List<Int>): Int = lows.indexOfLast { value >= it }.coerceAtLeast(0)
 
 private const val MILLIS_PER_SECOND = 1000L

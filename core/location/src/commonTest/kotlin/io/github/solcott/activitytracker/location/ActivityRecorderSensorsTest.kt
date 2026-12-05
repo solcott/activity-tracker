@@ -66,6 +66,7 @@ class ActivityRecorderSensorsTest {
         assertEquals(3, heart.count)
         assertEquals(140, heart.average)
         assertEquals(160, heart.max)
+        assertEquals(mapOf(120 to 1_000L, 140 to 1_000L), heart.millisByBpm, "140 counted until the pause, nothing across it")
         clock.now = start + 22.seconds
         val result = assertNotNull(recorder.finish())
         assertEquals(listOf(120, 140, 160), result.readings.map { it.value })
@@ -84,6 +85,19 @@ class ActivityRecorderSensorsTest {
         recorder.onReading(bpm(160, 4.seconds))
         assertEquals(155, recorder.state.value.heart.lapAverage)
         assertEquals(137, recorder.state.value.heart.average)
+    }
+
+    @Test
+    fun aReadingCountsUntilTheNextAtMostFiveSecondsIntoItsZone() {
+        val heart =
+            HeartTotals()
+                .add(bpm(100, 0.seconds))
+                .add(bpm(150, 2.seconds))
+                .add(bpm(170, 30.seconds)) // a dropout: 150 counts 5 s, not 28
+                .add(bpm(120, 31.seconds))
+        assertEquals(mapOf(100 to 2_000L, 150 to 5_000L, 170 to 1_000L), heart.millisByBpm)
+        // Zones from 110, 140 and 160: 100 is below them all, so it counts in the first.
+        assertEquals(listOf(2_000L, 5_000L, 1_000L), heart.millisInZones(listOf(110, 140, 160)))
     }
 
     @Test
@@ -107,6 +121,7 @@ class ActivityRecorderSensorsTest {
         again.recover(ALICE)
         assertEquals(shown.average, again.state.value.heart.average)
         assertEquals(shown.max, again.state.value.heart.max)
+        assertEquals(shown.millisByBpm, again.state.value.heart.millisByBpm, "time in zones comes back with the readings")
         assertEquals(listOf(strap.copy(batteryPercent = 75)), again.sensors.value)
         clock.now = start + 1.minutes
         val result = assertNotNull(again.finish())
