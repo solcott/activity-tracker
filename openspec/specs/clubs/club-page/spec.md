@@ -7,14 +7,13 @@ Defines what athletes see of clubs in the clients: the Clubs tab, the club page 
 ## Requirements
 
 ### Requirement: A Clubs tab
-The app SHALL have a Clubs top-level destination between Search and You, on every platform. In this order it SHALL show:
-1. an Invites row with the count of pending club invites, when there are any, opening the Inbox (`graph/people-inbox`)
-2. the clubs the athlete is a member of or has asked to join, with their role or "Pending"
-3. club search
-4. up to five public clubs near the start of the athlete's latest activity
-5. Create club
+The app SHALL have a Clubs top-level destination between Search and You on every platform, switching two views, Your clubs and Discover, with a segmented control. Your clubs SHALL show, in order:
+1. the invite row, while invites are pending (`clubs/club-invites`)
+2. Coming up, when there is any (`clubs/club-events`)
+3. the athlete's clubs with their role, then those asked to join, marked Pending
+4. Create club
 
-With no clubs and no invites, search and Create club SHALL lead.
+Discover SHALL be club search (`clubs/club-search`), then Create club.
 
 #### Scenario: New athlete
 - **WHEN** an athlete with no clubs opens the Clubs tab
@@ -23,6 +22,10 @@ With no clubs and no invites, search and Create club SHALL lead.
 #### Scenario: Pending request
 - **WHEN** Bob has asked to join an approval club
 - **THEN** that club is in his list marked Pending
+
+#### Scenario: Member opens the tab
+- **WHEN** Alice, owner of one club and admin of another, opens the Clubs tab
+- **THEN** it shows Your clubs, with both clubs badged Owner and Admin, and Discover one tap away
 
 ### Requirement: The club page follows membership state
 The club page's one main action SHALL depend on the viewer's state:
@@ -114,3 +117,14 @@ Every club screen SHALL load, fail and retry as ui/content-loading defines. On i
 #### Scenario: Load failure
 - **WHEN** the club page fails to load
 - **THEN** it shows the shared error with Retry
+
+### Requirement: The Clubs tab opens on the right view
+The Clubs tab SHALL open on Your clubs when the athlete has any club, request or invite, and on Discover otherwise, and SHALL keep the view chosen while the session lasts. Its bar SHALL offer search on both views, switching to Discover with the field focused.
+
+#### Scenario: Search from Your clubs
+- **WHEN** Alice taps search on the bar while Your clubs shows
+- **THEN** the tab switches to Discover with the search field focused
+
+#### Scenario: Back to the tab
+- **WHEN** Alice chooses Discover, opens another tab, and comes back
+- **THEN** the Clubs tab still shows Discover
