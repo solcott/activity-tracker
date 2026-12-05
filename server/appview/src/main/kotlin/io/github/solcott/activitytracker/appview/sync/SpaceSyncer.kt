@@ -295,59 +295,21 @@ class SpaceSyncer(
      * log, so it can't stand in for the records.
      */
     private suspend fun backfill(space: SpaceUri): Synced {
-        var attempt = 0
-        while (true) {
-            attempt++
-            val head = headCommit(member, space)
-            val hash = LtHash()
-            val index = indexOf(space)
-            val indexed = index.collections(space)
-            val listed = listAll(space, hash, indexed)
-            if (hash.digest().contentEquals(head?.data?.decode() ?: EMPTY_DIGEST)) {
-                for (collection in indexed) {
-                    val kept = listed[collection].orEmpty()
-                    (db.tx { index.rkeys(this, space, collection) } - kept).forEach { index.delete(space, collection, it) }
-                }
-                log.info("Backfilled {} at rev {}", space, head?.rev)
-                return Synced(head?.rev, hash.state())
+        val index = indexOf(space)
+        val indexed = index.collections(space)
+        val listing =
+            member.listVerified(space, space.authority, BACKFILL_ATTEMPTS, gather = { mutableMapOf<String, MutableSet<String>>() }) { record
+                ->
+                if (record.collection !in indexed) return@listVerified
+                getOrPut(record.collection) { mutableSetOf() } += record.rkey
+                record.value?.let { index.write(space, record.collection, record.rkey, record.cid.value, it) }
             }
-            val moved = headCommit(member, space)?.rev != head?.rev
-            if (!moved || attempt >= BACKFILL_ATTEMPTS) {
-                throw SetHashMismatchException(
-                    "$space's records don't match its commit at ${head?.rev}${if (moved) ", still moving" else ""}",
-                )
-            }
-            log.info("{} was written during its backfill; starting over", space)
+        for (collection in indexed) {
+            val kept = listing.gathered[collection].orEmpty()
+            (db.tx { index.rkeys(this, space, collection) } - kept).forEach { index.delete(space, collection, it) }
         }
-    }
-
-    /**
-     * Lists every record in [space]'s authority repo, folding each into [hash] and indexing those of the [indexed] collections, and returns
-     * the rkeys listed per indexed collection.
-     */
-    private suspend fun listAll(space: SpaceUri, hash: LtHash, indexed: Set<String>): Map<String, Set<String>> {
-        val listed = mutableMapOf<String, MutableSet<String>>()
-        var cursor: String? = null
-        do {
-            val page =
-                member.call(space, space.authority) { pds ->
-                    try {
-                        pds.query(Space.ListRecords.method, Space.ListRecords.Params(space, space.authority, limit = PAGE, cursor = cursor))
-                    } catch (e: XrpcException) {
-                        // The authority hasn't written to this space yet.
-                        if (e.error != REPO_NOT_FOUND) throw e
-                        Space.ListRecords.Output(emptyList())
-                    }
-                }
-            page.records.forEach { record ->
-                hash.add(LtHash.element(record.collection, record.rkey, record.cid.value))
-                if (record.collection !in indexed) return@forEach
-                listed.getOrPut(record.collection) { mutableSetOf() } += record.rkey
-                record.value?.let { indexOf(space).write(space, record.collection, record.rkey, record.cid.value, it) }
-            }
-            cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
-        } while (cursor != null)
-        return listed
+        log.info("Backfilled {} at rev {}", space, listing.head?.rev)
+        return Synced(listing.head?.rev, listing.hash.state())
     }
 
     /**
@@ -477,9 +439,6 @@ class SpaceSyncer(
         private const val BACKOFF_DOUBLINGS = 6
         private const val BACKFILL_ATTEMPTS = 3
         private const val BATCH_PER_PERMIT = 4
-
-        /** The `data` of a repo with no records: sha256 of the zero LtHash state. */
-        private val EMPTY_DIGEST = LtHash().digest()
     }
 }
 
@@ -488,18 +447,6 @@ private class Synced(val rev: String?, val state: ByteArray)
 
 /** A backfill's records never folded to its head commit's `data`. */
 class SetHashMismatchException(message: String) : Exception(message)
-
-/**
- * The head commit of [space]'s authority repo, with a verified MAC, or null if the repo was never written (or its host discarded it once
- * emptied, which reads the same). Every page carries it, so one op is enough.
- */
-private suspend fun headCommit(member: SpaceMember, space: SpaceUri): Space.ListRepoOps.Commit? =
-    try {
-        member.listRepoOps(space, space.authority, Space.ListRepoOps.Params(space, space.authority, limit = 1, excludeValues = true)).commit
-    } catch (e: XrpcException) {
-        if (e.error != SpaceSyncer.REPO_NOT_FOUND) throw e
-        null
-    }
 
 /** Whether this AppView syncs [space]. */
 private suspend fun isSynced(db: Database, space: SpaceUri): Boolean = db.tx {

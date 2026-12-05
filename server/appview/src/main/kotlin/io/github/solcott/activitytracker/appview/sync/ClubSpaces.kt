@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.appview.sync
 
 import io.github.solcott.activitytracker.appview.db.Clubs
-import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.Indexer
@@ -12,6 +11,8 @@ import io.github.solcott.activitytracker.appview.index.deleteClubRecord
 import io.github.solcott.activitytracker.appview.index.deleteClubThreads
 import io.github.solcott.activitytracker.appview.index.discussionWriterRev
 import io.github.solcott.activitytracker.appview.index.dropClubSpace
+import io.github.solcott.activitytracker.appview.index.indexOrSkip
+import io.github.solcott.activitytracker.appview.index.lockSyncedSpace
 import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.setDiscussionWriterRev
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
@@ -28,13 +29,12 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.time.Clock
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.slf4j.LoggerFactory
 
@@ -61,16 +61,11 @@ class ClubSpaces(
 
     override suspend fun write(space: SpaceUri, collection: String, rkey: String, cid: String, record: JsonObject) {
         if (collection !in collections(space)) return
-        try {
+        indexOrSkip(log, { "$space $collection/$rkey" }) {
             db.tx {
                 // As the Indexer does: nothing is indexed once the space stops being synced.
-                if (SpaceSync.selectAll().where { SpaceSync.space eq space.value }.forUpdate().empty()) return@tx
-                upsertClubRecord(space, collection, rkey, record, clock.now().toEpochMilliseconds())
+                if (lockSyncedSpace(space)) upsertClubRecord(space, collection, rkey, record, clock.now().toEpochMilliseconds())
             }
-        } catch (e: SerializationException) {
-            log.debug("Skipping undecodable {} {}/{}: {}", space, collection, rkey, e.message)
-        } catch (e: IllegalArgumentException) {
-            log.debug("Skipping invalid {} {}/{}: {}", space, collection, rkey, e.message)
         }
     }
 
@@ -96,22 +91,14 @@ class ClubSpaces(
      */
     private suspend fun syncWriters(space: SpaceUri) {
         val club = space.authority
-        var cursor = db.tx { Clubs.select(Clubs.writersCursor).where { Clubs.did eq club.value }.singleOrNull()?.get(Clubs.writersCursor) }
-        do {
-            val page =
-                member.call(space, club) { it.query(Space.ListWriters.method, Space.ListWriters.Params(space, WRITERS_PAGE, cursor)) }
-            for (change in page.repos) {
-                when (change) {
-                    is SpaceUpdate.RepoWrite -> if (change.repo != club) readConfirmation(space, change.repo, change.repoRev)
-                    is SpaceUpdate.RepoRemoved ->
-                        db.tx { setConfirmation(club, change.repo, null, present = false, now = clock.now().toEpochMilliseconds()) }
-                    else -> Unit
-                }
+        eachWriterChange(space, Clubs.writersCursor) { change ->
+            when (change) {
+                is SpaceUpdate.RepoWrite -> if (change.repo != club) readConfirmation(space, change.repo, change.repoRev)
+                is SpaceUpdate.RepoRemoved ->
+                    db.tx { setConfirmation(club, change.repo, null, present = false, now = clock.now().toEpochMilliseconds()) }
+                else -> Unit
             }
-            val next = page.cursor?.takeIf { page.repos.isNotEmpty() }
-            if (next != null) db.tx { Clubs.update({ Clubs.did eq club.value }) { it[writersCursor] = next } }
-            cursor = next
-        } while (next != null)
+        }
     }
 
     /**
@@ -121,65 +108,48 @@ class ClubSpaces(
      */
     private suspend fun syncDiscussionWriters(space: SpaceUri) {
         val club = space.authority
-        var cursor = db.tx {
-            Clubs.select(Clubs.discussionWritersCursor).where { Clubs.did eq club.value }.singleOrNull()?.get(Clubs.discussionWritersCursor)
+        eachWriterChange(space, Clubs.discussionWritersCursor) { change ->
+            when (change) {
+                is SpaceUpdate.RepoWrite ->
+                    if (change.repo != club && db.tx { discussionWriterRev(club, change.repo) } != change.repoRev) {
+                        readWriter(space, change.repo, change.repoRev)
+                    }
+                is SpaceUpdate.RepoRemoved -> if (change.repo != club) forgetWriter(space, change.repo)
+                else -> Unit
+            }
         }
+    }
+
+    /**
+     * [space]'s writer set changes since the cursor stored in [cursorColumn] of the club's row (`listWriters` on the club's host), a page
+     * at a time: each page's changes go to [onChange], and only then is the page's cursor stored, so a failure reads that page again.
+     */
+    private suspend fun eachWriterChange(space: SpaceUri, cursorColumn: Column<String?>, onChange: suspend (SpaceUpdate) -> Unit) {
+        val club = space.authority
+        var cursor = db.tx { Clubs.select(cursorColumn).where { Clubs.did eq club.value }.singleOrNull()?.get(cursorColumn) }
         do {
             val page =
                 member.call(space, club) { it.query(Space.ListWriters.method, Space.ListWriters.Params(space, WRITERS_PAGE, cursor)) }
-            for (change in page.repos) {
-                when (change) {
-                    is SpaceUpdate.RepoWrite ->
-                        if (change.repo != club && db.tx { discussionWriterRev(club, change.repo) } != change.repoRev) {
-                            readWriter(space, change.repo, change.repoRev)
-                        }
-                    is SpaceUpdate.RepoRemoved -> if (change.repo != club) forgetWriter(space, change.repo)
-                    else -> Unit
-                }
-            }
+            for (change in page.repos) onChange(change)
             val next = page.cursor?.takeIf { page.repos.isNotEmpty() }
-            if (next != null) db.tx { Clubs.update({ Clubs.did eq club.value }) { it[discussionWritersCursor] = next } }
+            if (next != null) db.tx { Clubs.update({ Clubs.did eq club.value }) { it[cursorColumn] = next } }
             cursor = next
         } while (next != null)
     }
 
     /**
      * Every record of [writer]'s copy of [space] as it stands, tied to the copy's verified head commit by its set hash as a backfill is
-     * ([SpaceSyncer]): only once the listing folds to the head's `data` are its threads, comments and likes indexed, those it no longer
-     * lists dropped, and [rev] recorded. A head that moves mid-listing is read again, up to [WRITER_ATTEMPTS] times; then the sync fails
-     * and backs off, dropping nothing.
+     * ([listVerified]): only once the listing folds to the head's `data` are its threads, comments and likes indexed, those it no longer
+     * lists dropped, and [rev] recorded. A head that moves mid-listing is read again, up to [WRITER_ATTEMPTS] times; a mismatch at a head
+     * that didn't move, or one still moving after that, fails the sync, which backs off, dropping nothing.
      */
     private suspend fun readWriter(space: SpaceUri, writer: Did, rev: String) {
-        repeat(WRITER_ATTEMPTS) { _ ->
-            val head = writerHead(space, writer)
-            val hash = LtHash()
-            val listed = mutableListOf<Space.ListRecords.Record>()
-            var cursor: String? = null
-            do {
-                val page =
-                    member.call(space, writer) { pds ->
-                        try {
-                            pds.query(
-                                Space.ListRecords.method,
-                                Space.ListRecords.Params(space, writer, limit = RECORDS_PAGE, cursor = cursor),
-                            )
-                        } catch (e: XrpcException) {
-                            if (e.error != SpaceSyncer.REPO_NOT_FOUND) throw e
-                            Space.ListRecords.Output(emptyList())
-                        }
-                    }
-                page.records.forEach { hash.add(LtHash.element(it.collection, it.rkey, it.cid.value)) }
-                listed += page.records
-                cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
-            } while (cursor != null)
-            if (hash.digest().contentEquals(head?.data?.decode() ?: LtHash().digest())) {
-                applyWriter(space, writer, listed.filter { it.collection in ClubSpaceTypes.WRITER_COLLECTIONS })
-                db.tx { setDiscussionWriterRev(space.authority, writer, rev) }
-                return
+        val listing =
+            member.listVerified(space, writer, WRITER_ATTEMPTS, gather = { mutableListOf<Space.ListRecords.Record>() }) { record ->
+                if (record.collection in ClubSpaceTypes.WRITER_COLLECTIONS) add(record)
             }
-            log.info("{}'s copy of {} moved while it was read; reading it again", writer, space)
-        }
-        throw SetHashMismatchException("$writer's records in $space don't match its commit")
+        applyWriter(space, writer, listing.gathered)
+        db.tx { setDiscussionWriterRev(space.authority, writer, rev) }
     }
 
     /** Indexes [records], [writer]'s threads, comments and likes in [space], and drops those of theirs indexed there it no longer holds. */
@@ -205,15 +175,8 @@ class ClubSpaces(
 
     @Suppress("LongParameterList") // The record with where it came from.
     private suspend fun writeThread(space: SpaceUri, writer: Did, rkey: String, cid: String, record: JsonObject, now: Long) {
-        try {
-            db.tx {
-                if (SpaceSync.selectAll().where { SpaceSync.space eq space.value }.forUpdate().empty()) return@tx
-                upsertClubThread(space, writer, rkey, cid, record, now)
-            }
-        } catch (e: SerializationException) {
-            log.debug("Skipping undecodable thread {} of {} in {}: {}", rkey, writer, space, e.message)
-        } catch (e: IllegalArgumentException) {
-            log.debug("Skipping invalid thread {} of {} in {}: {}", rkey, writer, space, e.message)
+        indexOrSkip(log, { "thread $rkey of $writer in $space" }) {
+            db.tx { if (lockSyncedSpace(space)) upsertClubThread(space, writer, rkey, cid, record, now) }
         }
     }
 
@@ -225,15 +188,6 @@ class ClubSpaces(
     private suspend fun forgetWriter(space: SpaceUri, writer: Did) {
         db.tx { setDiscussionWriterRev(space.authority, writer, null) }
     }
-
-    /** The head commit of [writer]'s copy of [space], with a verified MAC, or null if they never wrote there. */
-    private suspend fun writerHead(space: SpaceUri, writer: Did): Space.ListRepoOps.Commit? =
-        try {
-            member.listRepoOps(space, writer, Space.ListRepoOps.Params(space, writer, limit = 1, excludeValues = true)).commit
-        } catch (e: XrpcException) {
-            if (e.error != SpaceSyncer.REPO_NOT_FOUND) throw e
-            null
-        }
 
     /** [repo]'s confirmation in [space] as of [rev], read only if the repo moved since it was last read. */
     private suspend fun readConfirmation(space: SpaceUri, repo: Did, rev: String) {
@@ -252,7 +206,6 @@ class ClubSpaces(
 
     private companion object {
         const val WRITERS_PAGE = 500
-        const val RECORDS_PAGE = 100
         const val WRITER_ATTEMPTS = 3
     }
 }

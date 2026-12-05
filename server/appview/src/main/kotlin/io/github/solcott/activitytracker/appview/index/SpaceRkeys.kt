@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import org.jetbrains.exposed.v1.core.Column
@@ -51,6 +52,18 @@ private typealias RkeysOf = JdbcTransaction.(SpaceUri) -> List<String>
 private fun byOrigin(uri: Column<String>, origin: Column<String>): RkeysOf = { space ->
     uri.table.select(uri).where { origin eq space.value }.map { it[uri] }.rkeys()
 }
+
+/**
+ * The rkeys of [writer]'s rows of a table held by origin, [uri]'s where [origin] is [space]: one writer's copy of a space others write to
+ * as well (a club's discussion space), which a read of that copy compares with its listing.
+ */
+internal fun JdbcTransaction.byOriginAndAuthor(
+    uri: Column<String>,
+    origin: Column<String>,
+    author: Column<String>,
+    space: SpaceUri,
+    writer: Did,
+): Set<String> = uri.table.select(uri).where { (origin eq space.value) and (author eq writer.value) }.map { it[uri] }.rkeys().toSet()
 
 /** [byOrigin], plus the space's copies of [collection] waiting in [RecordShadows] ([place]). */
 private fun placed(uri: Column<String>, origin: Column<String>, collection: String): RkeysOf {

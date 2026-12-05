@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -27,23 +28,18 @@ internal fun JdbcTransaction.upsertClubPrefs(record: ClubPrefsRecord, author: Di
         it[updatedAt] = record.updatedAt.toEpochMilliseconds()
         it[statsHidden] = record.statsHidden == true
     }
-    ClubPrefsHidden.deleteWhere { did eq author.value }
-    val hidden = clubDids(record.hiddenClubs)
-    ClubPrefsHidden.batchInsert(hidden.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS)) { club ->
-        this[ClubPrefsHidden.did] = author.value
-        this[ClubPrefsHidden.clubDid] = club
-    }
-    ClubPrefsStatsHidden.deleteWhere { did eq author.value }
-    val statsHidden = clubDids(record.statsHiddenClubs)
-    ClubPrefsStatsHidden.batchInsert(statsHidden.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS)) { club ->
-        this[ClubPrefsStatsHidden.did] = author.value
-        this[ClubPrefsStatsHidden.clubDid] = club
-    }
-    ClubPrefsListed.deleteWhere { did eq author.value }
-    val listed = clubDids(record.listedClubs)
-    ClubPrefsListed.batchInsert(listed.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS)) { club ->
-        this[ClubPrefsListed.did] = author.value
-        this[ClubPrefsListed.clubDid] = club
+    replaceClubList(ClubPrefsHidden.did, ClubPrefsHidden.clubDid, author, record.hiddenClubs)
+    replaceClubList(ClubPrefsStatsHidden.did, ClubPrefsStatsHidden.clubDid, author, record.statsHiddenClubs)
+    replaceClubList(ClubPrefsListed.did, ClubPrefsListed.clubDid, author, record.listedClubs)
+}
+
+/** [author]'s list of [clubs] in the table of [did] and [clubDid], replacing the one stored: only DIDs, at most the max. */
+private fun JdbcTransaction.replaceClubList(did: Column<String>, clubDid: Column<String>, author: Did, clubs: List<Did>?) {
+    val table = did.table
+    table.deleteWhere { did eq author.value }
+    table.batchInsert(clubDids(clubs).take(ClubPrefsRecord.MAX_HIDDEN_CLUBS)) { club ->
+        this[did] = author.value
+        this[clubDid] = club
     }
 }
 

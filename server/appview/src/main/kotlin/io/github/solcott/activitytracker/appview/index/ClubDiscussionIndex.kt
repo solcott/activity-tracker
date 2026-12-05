@@ -144,18 +144,12 @@ internal fun JdbcTransaction.deleteClubThreads(uris: Collection<String>) {
 
 /** The rkeys of [author]'s threads indexed from [space]. */
 internal fun JdbcTransaction.clubThreadRkeys(space: SpaceUri, author: Did): Set<String> =
-    ClubThreads.select(ClubThreads.rkey)
-        .where { (ClubThreads.origin eq space.value) and (ClubThreads.authorDid eq author.value) }
-        .map { it[ClubThreads.rkey] }
-        .toSet()
+    byOriginAndAuthor(ClubThreads.uri, ClubThreads.origin, ClubThreads.authorDid, space, author)
 
 /** The rkeys of [writer]'s comments or likes ([collection]) indexed from [space], a club's discussion space. */
-internal fun JdbcTransaction.writerRkeys(space: SpaceUri, writer: Did, collection: String): Set<String> {
-    val (uri, author, origin) =
-        if (collection == Nsid.FEED_COMMENT) Triple(Comments.uri, Comments.authorDid, Comments.origin)
-        else Triple(Likes.uri, Likes.authorDid, Likes.origin)
-    return uri.table.select(uri).where { (origin eq space.value) and (author eq writer.value) }.mapNotNull { AtUri(it[uri]).rkey }.toSet()
-}
+internal fun JdbcTransaction.writerRkeys(space: SpaceUri, writer: Did, collection: String): Set<String> =
+    if (collection == Nsid.FEED_COMMENT) byOriginAndAuthor(Comments.uri, Comments.origin, Comments.authorDid, space, writer)
+    else byOriginAndAuthor(Likes.uri, Likes.origin, Likes.authorDid, space, writer)
 
 /** The club's pin [rkey] in its own copy of its discussion space. Throws for a record that doesn't decode. */
 internal fun JdbcTransaction.upsertClubPin(club: Did, rkey: String, record: JsonObject, now: Long) {

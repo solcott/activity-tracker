@@ -95,7 +95,6 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -110,7 +109,6 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 import org.slf4j.LoggerFactory
@@ -415,7 +413,7 @@ class Indexer(
         syncedSpace: SpaceUri? = null,
         guard: (() -> Boolean)? = null,
     ): RepoWriteResult {
-        try {
+        return indexOrSkip(log, { "$collection record $uri" }) {
             // Checked before the transaction: the rkey is a SHA-256, which suspends.
             if (collection == Nsid.FEED_COMMENT_HIDE) requireHideKey(uri, record)
             var firstSight = false
@@ -429,14 +427,8 @@ class Indexer(
             // it ahead of the rest of what's due (identity/outbound-requests), so indexing never waits on lookups. Told after the
             // commit, so the sweep finds the row.
             if (firstSight) identityChanges.handleDue(author)
-            return result
-        } catch (e: SerializationException) {
-            // Before IllegalArgumentException, which SerializationException extends.
-            log.debug("Skipping undecodable {} record {}: {}", collection, uri, e.message)
-        } catch (e: IllegalArgumentException) {
-            log.debug("Skipping invalid {} record {}: {}", collection, uri, e.message)
-        }
-        return RepoWriteResult.INVALID
+            result
+        } ?: RepoWriteResult.INVALID
     }
 
     /**
@@ -454,7 +446,7 @@ class Indexer(
         syncedSpace: SpaceUri?,
     ): Boolean {
         // Locks the space's sync row until this commits, so deleteActor (which drops it first) waits for this write or skips it.
-        if (syncedSpace != null && SpaceSync.selectAll().where { SpaceSync.space eq syncedSpace.value }.forUpdate().empty()) return false
+        if (syncedSpace != null && !lockSyncedSpace(syncedSpace)) return false
         val now = clock.now().toEpochMilliseconds()
         val firstSight = ensureActor(author, now)
         // Segment tracks and the setting come only from `self` (spaceCollections), so they have no placement to keep.
