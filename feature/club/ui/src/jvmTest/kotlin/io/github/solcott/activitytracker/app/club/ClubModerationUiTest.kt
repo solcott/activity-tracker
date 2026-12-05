@@ -122,6 +122,7 @@ class ClubModerationUiTest {
             } +
                 ReviewAnswer.entries.map(ClubModerationTexts::answer) +
                 ReviewSubjectKind.entries.map(ClubModerationTexts::unavailable) +
+                ReviewSubjectKind.entries.map(ClubModerationTexts::kindLabel) +
                 ModReasonType.ALL.map(ClubModerationTexts::reason) +
                 AppealState.entries.mapNotNull(ClubModerationTexts::appealState) +
                 listOf(LabelValue.TAKEDOWN, LabelValue.HIDE).flatMap {

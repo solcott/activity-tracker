@@ -95,8 +95,13 @@ fun ClubReviewUi(state: ClubReviewState, modifier: Modifier = Modifier) {
                         it.string(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 16.dp),
+                        modifier = Modifier.padding(end = 8.dp),
                     )
+                }
+                if (state.current != null && state.canReview && !state.done) {
+                    AppTextButton(onClick = { send(ClubReviewEvent.Skip) }, enabled = state.canAnswer) {
+                        Text(ClubModerationTexts.skip.string())
+                    }
                 }
             },
             bottomBar = { if (state.current != null && state.canReview && !state.done) AnswerBar(state) },
@@ -163,11 +168,11 @@ private fun LazyListScope.review(state: ClubReviewState) {
 
 private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
     val send = state.eventSink
-    item(key = "subject") { Subject(detail.subject) }
+    item(key = "subject") { Box(Modifier.padding(top = 8.dp)) { Subject(detail.subject) } }
     if (detail.reasons.isNotEmpty()) {
         item(key = "reasons") {
             val spoken = ClubModerationTexts.reasonsSpoken(detail.reasons)?.string().orEmpty()
-            AppCard {
+            AppCard(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(16.dp).clearAndSetSemantics { contentDescription = spoken }) {
                     detail.reasons.forEach { reason ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,16 +188,23 @@ private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
                             )
                         }
                     }
+                    detail.citedRule?.let { rule ->
+                        Text(
+                            ClubModerationTexts.cited(rule).string(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
             }
         }
     }
-    detail.citedRule?.let { rule ->
-        item(key = "cited") { Text(ClubModerationTexts.cited(rule).string(), style = MaterialTheme.typography.bodyMedium) }
-    }
     if (detail.notes.isNotEmpty()) {
         item(key = "notes") {
-            StripRow(ClubModerationTexts.notes(detail.notes.size).string(), onClick = { send(ClubReviewEvent.ShowNotes) })
+            Box(Modifier.padding(top = 12.dp)) {
+                StripRow(ClubModerationTexts.notes(detail.notes.size).string(), onClick = { send(ClubReviewEvent.ShowNotes) })
+            }
         }
     }
     if (detail.history.isNotEmpty()) item(key = "history") { History(state, detail) }
@@ -203,7 +215,7 @@ private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
 private fun History(state: ClubReviewState, detail: ReviewDetail) {
     val zone = LocalTimeZone.current
     val summary = ClubModerationTexts.historySummary(detail.history, zone)?.string() ?: return
-    AppCard {
+    AppCard(Modifier.padding(top = 12.dp)) {
         Column {
             StripRow(summary, onClick = { state.eventSink(ClubReviewEvent.ToggleHistory) }, inCard = true)
             if (state.historyOpen) {
@@ -273,7 +285,7 @@ private fun Subject(subject: ReviewSubject) {
     }
 }
 
-/** The answer bar, on Surface Variant at the foot: Keep, Hide, Take down, ⋯, Skip; nothing filled. */
+/** The answer bar, on Surface Variant at the foot: Keep, Hide, Take down and ⋯ (Skip is in the top bar); nothing filled. */
 @Composable
 private fun AnswerBar(state: ClubReviewState) {
     val send = state.eventSink
@@ -312,9 +324,6 @@ private fun AnswerBar(state: ClubReviewState) {
                 AppIconButton(AppIcon.More, ClubModerationTexts.more.string(), onClick = { menuOpen = true }, enabled = enabled)
                 AppMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = items)
             }
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            AppTextButton(onClick = { send(ClubReviewEvent.Skip) }, enabled = enabled) { Text(ClubModerationTexts.skip.string()) }
         }
     }
 }
@@ -422,7 +431,7 @@ private fun ReportsPane(state: ClubReviewState, reports: ImmutableList<OpenRepor
                     Modifier.fillMaxWidth().highlight(selected = state.isCurrent(report)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(ClubModerationTexts.subjectName(report.kind).string(), style = MaterialTheme.typography.bodyLarge)
+                    Text(ClubModerationTexts.kindLabel(report.kind).string(), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         ClubModerationTexts.reportCount(report.reportCount).string(),
                         style = MaterialTheme.typography.bodyMedium,

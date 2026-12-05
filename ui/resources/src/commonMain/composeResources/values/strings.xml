@@ -2012,6 +2012,11 @@
     <string name="club_review_which_rule">Which rule does it break?</string>
     <string name="club_review_no_rule">No rule in particular</string>
     <string name="club_rule_numbered">%1$s. %2$s</string>
+    <string name="club_review_kind_thread">Thread</string>
+    <string name="club_review_kind_comment">Comment</string>
+    <string name="club_review_kind_event">Event</string>
+    <string name="club_review_kind_member">Member</string>
+    <string name="club_review_kind_post">Post</string>
     <string name="club_review_this_thread">this thread</string>
     <string name="club_review_this_comment">this comment</string>
     <string name="club_review_this_event">this event</string>

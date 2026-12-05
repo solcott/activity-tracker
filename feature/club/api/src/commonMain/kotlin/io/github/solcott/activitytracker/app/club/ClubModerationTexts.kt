@@ -202,6 +202,18 @@ object ClubModerationTexts {
         )
 
     /** A subject that's gone or that the app doesn't draw. */
+    /** What a report is about, as a list row names it: "Thread", "Member". */
+    fun kindLabel(kind: ReviewSubjectKind): AppText =
+        AppText.named(
+            when (kind) {
+                ReviewSubjectKind.Thread -> "club_review_kind_thread"
+                ReviewSubjectKind.Comment -> "club_review_kind_comment"
+                ReviewSubjectKind.Event -> "club_review_kind_event"
+                ReviewSubjectKind.Member -> "club_review_kind_member"
+                ReviewSubjectKind.Other -> "club_review_kind_post"
+            },
+        )
+
     fun unavailable(kind: ReviewSubjectKind): AppText = AppText.named("club_review_unavailable", subjectName(kind))
 
     val allReviewed: AppText = AppText.named("club_review_all_reviewed")
