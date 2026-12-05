@@ -1,13 +1,9 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -23,62 +18,38 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_delete
-import io.github.solcott.activitytracker.composeApp.resources.club_delete_help
-import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile
-import io.github.solcott.activitytracker.composeApp.resources.club_edit_profile_summary
-import io.github.solcott.activitytracker.composeApp.resources.club_manage
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_about
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_access
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_delete_rule
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_edit_rule
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_hand_over_help
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access_help
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_discussions
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_features
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_join
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_members
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_move_down
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_move_up
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_name
+import io.github.solcott.activitytracker.composeApp.resources.club_settings_ownership
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_profile
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_requests
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_requests_none
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_text
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_title
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rules
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_save
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_visibility
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Manage club (clubs/club-page, design D9): Profile, Access, Join requests, Members & roles, Rules, Activity Tracker access and, for
- * owners, Hand over the club, each under its heading and shown only to the roles that can change it. A moderator sees only requests and
- * members. Profile and Access are cards of strips, one open at a time on the page; each request is a decision card, as the Inbox's.
+ * Manage club (clubs/club-page, redesign-club-management D1–D4): People (requests, invites, members) and Club (profile, access, rules,
+ * features, ownership), switched by a segmented control under the title; a moderator gets People with no control. Each part shows only to
+ * the roles that can change it, every choice saves at once, and a failed save says why under the part it was made in.
  */
 @CircuitInject(ClubSettingsScreen::class, SessionScope::class)
 @Composable
@@ -88,7 +59,7 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     // Edge to edge: every item pads itself to the 16dp gutter, as the club page's do, so a card isn't inset twice.
     ListScreen(
-        title = stringResource(Res.string.club_manage),
+        title = ClubSettingsTexts.title(state.view).string(),
         onBack = { state.eventSink(ClubSettingsEvent.Back) },
         content = state.content,
         errorKind = UiError.Kind.LoadClub,
@@ -97,10 +68,20 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         edgeToEdge = true,
     ) { _ ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
+        if (state.offersParts) {
+            item(key = "parts") {
+                AppSegmentedControl(
+                    state.parts.map { ClubSettingsTexts.part(it.part).string() }.toImmutableList(),
+                    selected = state.shownPart.ordinal,
+                    onSelect = { state.eventSink(ClubSettingsEvent.ViewChosen(ClubSettingsPart.entries[it])) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
         if (!state.canAct) {
             item(key = "session") { ClubSignInNote(state.signingIn, { state.eventSink(ClubSettingsEvent.SignInAsClub) }) }
         }
-        state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
+        state.pageError?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
         if (state.onlyOwner) {
             item(key = "oneOwner") {
                 AppNotice(
@@ -110,59 +91,38 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
                 )
             }
         }
-        if (state.canEditClub) profile(state, open, toggle)
-        if (state.canEditAccess) access(state, open, toggle)
-        requests(state)
-        members(state)
-        if (state.canEditClub) rules(state)
-        if (state.canEditAccess) appAccess(state)
-        if (state.isOwner) handOver(state)
-        if (state.canDelete) deleteClub(state)
+        when (state.shownPart) {
+            ClubSettingsPart.People -> {
+                requests(state)
+                invites(state)
+                members(state)
+            }
+            ClubSettingsPart.Club -> {
+                if (state.canEditClub) profile(state)
+                if (state.canEditAccess) access(state, open, toggle)
+                if (state.canEditClub) rules(state, open, toggle)
+                if (state.canEditClub) features(state)
+                if (state.isOwner) ownership(state)
+            }
+        }
     }
     ClubSettingsDialogs(state)
 }
 
-private const val PROFILE = "profile"
-private const val VISIBILITY = "visibility"
-private const val JOIN = "join"
+/** A strip's key in [ClubSettingsUi]'s one open strip. */
+internal const val VISIBILITY = "visibility"
+internal const val JOIN = "join"
+internal const val RULES = "rules"
 
-/** Name and description as a strip opening to their fields and Save, then Edit profile for sports, home and photos. */
-private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
+/** Profile: one row naming the club, its sports and home, opening Edit club profile (design D3, D5). */
+private fun LazyListScope.profile(state: ClubSettingsState) {
+    val club = state.view ?: return
     item(key = "profile") {
         ClubSection(stringResource(Res.string.club_settings_profile)) {
             AppStripCard {
-                AppSummaryStrip(
-                    ClubSettingsTexts.nameAndDescription.string(),
-                    state.name.text.toString(),
-                    open == PROFILE,
-                    { toggle(PROFILE) },
-                ) {
-                    AppTextField(
-                        state.name,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.club_settings_name),
-                        enabled = state.canAct,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                    )
-                    AppTextField(
-                        state.about,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.club_settings_about),
-                        enabled = state.canAct,
-                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
-                    )
-                    AppButton(
-                        onClick = { state.eventSink(ClubSettingsEvent.SaveProfile) },
-                        Modifier.align(Alignment.End),
-                        enabled = state.canAct && state.canSaveProfile,
-                    ) {
-                        Text(stringResource(Res.string.club_settings_save))
-                    }
-                }
-                AppStripDivider()
                 AppListRow(
-                    stringResource(Res.string.club_edit_profile),
-                    summary = stringResource(Res.string.club_edit_profile_summary),
+                    club.basic.displayName,
+                    summary = ClubSettingsTexts.profileLine(club)?.string(),
                     onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
                     enabled = state.canAct,
                     placement = HighlightPlacement.Fill,
@@ -174,8 +134,8 @@ private fun LazyListScope.profile(state: ClubSettingsState, open: String?, toggl
 }
 
 /**
- * Who can see the club and who can join, each a strip naming the choice that opens to every choice and its meaning, then, for a Public or
- * Unlisted club, Show members to anyone.
+ * Who can find it and who can join, each a strip naming the choice that opens to every choice and its meaning, then, for a Public or
+ * Unlisted club, Show members to anyone, and Show this club in Activity Tracker (design D3). Owners only.
  */
 private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "access") {
@@ -220,157 +180,98 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
                         placement = HighlightPlacement.Fill,
                     )
                 }
-            }
-        }
-    }
-}
-
-/** The heading, then each request as its own decision card, 12dp apart. */
-private fun LazyListScope.requests(state: ClubSettingsState) {
-    item(key = "requestsHeader") {
-        ClubSection(stringResource(Res.string.club_settings_requests)) {
-            if (state.requests.isEmpty()) {
-                AppCard(Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(Res.string.club_settings_requests_none),
-                        Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-    state.requests.forEach { request ->
-        item(key = "request:${request.requester.did.value}") {
-            JoinRequestCard(state, request, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
-        }
-    }
-}
-
-private fun LazyListScope.members(state: ClubSettingsState) {
-    if (state.members.isEmpty()) return
-    item(key = "members") {
-        ClubSection(stringResource(Res.string.club_settings_members)) {
-            // Person rows fill a strip card's width, split by hairlines (DESIGN.md "Person row").
-            AppStripCard(Modifier.fillMaxWidth()) {
-                state.members.forEachIndexed { index, member ->
-                    if (index > 0) AppStripDivider()
-                    MemberRow(state, member)
-                }
-            }
-        }
-    }
-}
-
-/** A member with their role's badge and, when the viewer can change them, a menu of what they can assign. */
-@Composable
-private fun MemberRow(state: ClubSettingsState, member: ClubMemberView) {
-    val changes = state.roleChanges(member)
-    var open by rememberSaveable { mutableStateOf(false) }
-    PersonRow(member.actor, onClick = null, badge = ClubTexts.role(member.roles)) {
-        if (changes.isNotEmpty()) {
-            Box {
-                AppIconButton(AppIcon.More, null, onClick = { open = true })
-                AppMenu(
-                    expanded = open,
-                    onDismiss = { open = false },
-                    items =
-                        changes
-                            .map { change ->
-                                AppMenuItem(ClubSettingsTexts.roleChange(change).string(), destructive = change == ClubRoleChange.Remove) {
-                                    state.eventSink(ClubSettingsEvent.ChangeRole(member.actor.did.value, change))
-                                }
-                            }
-                            .toImmutableList(),
+                AppStripDivider()
+                AppSwitchRow(
+                    stringResource(Res.string.club_settings_app_access),
+                    state.appAccess,
+                    { state.eventSink(ClubSettingsEvent.AppAccessChanged(it)) },
+                    summary = stringResource(Res.string.club_settings_app_access_help),
+                    enabled = enabled,
+                    placement = HighlightPlacement.Fill,
                 )
             }
+            AreaError(state, ClubSettingsArea.Access)
         }
     }
 }
 
-private fun LazyListScope.rules(state: ClubSettingsState) {
+/** Rules: a strip saying how many and where they show, opening to the rules, each opening its sheet, and Add rule (design D3). */
+private fun LazyListScope.rules(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "rules") {
         ClubSection(stringResource(Res.string.club_settings_rules)) {
-            AppCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    state.rules.forEachIndexed { index, rule ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(ClubPageTexts.ruleHeading(index, rule.title).string(), style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    rule.text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            RuleMenu(state, rule.uri, first = index == 0, last = index == state.rules.lastIndex)
-                        }
-                    }
-                    AppTextField(state.ruleTitle, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_title))
-                    AppTextField(state.ruleText, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_settings_rule_text))
-                    Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (state.editingRule != null) {
-                            AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.CancelRuleEdit) }) {
-                                Text(stringResource(Res.string.action_cancel))
-                            }
-                        }
-                        AppButton(onClick = { state.eventSink(ClubSettingsEvent.AddRule) }, enabled = state.canAct && state.canAddRule) {
-                            Text(ClubSettingsTexts.ruleAction(editing = state.editingRule != null).string())
-                        }
-                    }
+            AppStripCard {
+                AppSummaryStrip(
+                    ClubSettingsTexts.rulesTitle(state.rules.size).string(),
+                    ClubSettingsTexts.rulesLine.string(),
+                    open == RULES,
+                    { toggle(RULES) },
+                ) {
+                    RuleRows(state)
                 }
             }
+            AreaError(state, ClubSettingsArea.Rules)
         }
     }
 }
 
+/** Features: Discussions as a switch saying whether it's on, which turns it on for a club made before it (design D3). */
+private fun LazyListScope.features(state: ClubSettingsState) {
+    val on = state.discussionsOn ?: return
+    item(key = "features") {
+        ClubSection(stringResource(Res.string.club_settings_features)) {
+            AppStripCard {
+                AppSwitchRow(
+                    stringResource(Res.string.club_settings_discussions),
+                    on,
+                    { if (it) state.eventSink(ClubSettingsEvent.TurnOnDiscussions) },
+                    summary = ClubSettingsTexts.discussionsLine(on)?.string(),
+                    enabled = state.canTurnOnDiscussions,
+                    placement = HighlightPlacement.Fill,
+                )
+            }
+            AreaError(state, ClubSettingsArea.Features)
+        }
+    }
+}
+
+/** Ownership, for owners: Hand over, opening its picker, and Delete club in the error colour, opening its confirmation (design D3). */
+private fun LazyListScope.ownership(state: ClubSettingsState) {
+    item(key = "ownership") {
+        ClubSection(stringResource(Res.string.club_settings_ownership)) {
+            AppStripCard {
+                AppListRow(
+                    ClubSettingsTexts.handOver.string(),
+                    summary = ClubSettingsTexts.handOverLine.string(),
+                    onClick = { state.eventSink(ClubSettingsEvent.AskHandOver) },
+                    enabled = state.handOverCandidates.isNotEmpty() && !state.saving,
+                    placement = HighlightPlacement.Fill,
+                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
+                )
+                AppStripDivider()
+                AppListRow(
+                    stringResource(Res.string.club_delete),
+                    summary = ClubSettingsTexts.deleteLine.string(),
+                    onClick = { state.eventSink(ClubSettingsEvent.AskDelete) },
+                    enabled = state.canDelete && !state.saving,
+                    placement = HighlightPlacement.Fill,
+                    destructive = true,
+                )
+            }
+            AreaError(state, ClubSettingsArea.Ownership)
+        }
+    }
+}
+
+/** What failed under [area], when a save there did (design D4). */
 @Composable
-private fun RuleMenu(state: ClubSettingsState, uri: String, first: Boolean, last: Boolean) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val up = stringResource(Res.string.club_settings_move_up)
-    val down = stringResource(Res.string.club_settings_move_down)
-    val delete = stringResource(Res.string.club_settings_delete_rule)
-    val edit = stringResource(Res.string.club_settings_edit_rule)
-    Box {
-        AppIconButton(AppIcon.More, null, onClick = { open = true }, enabled = state.canAct && !state.saving)
-        AppMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            items = buildList {
-                    add(AppMenuItem(edit) { state.eventSink(ClubSettingsEvent.EditRule(uri)) })
-                    if (!first) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = true)) })
-                    if (!last) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = false)) })
-                    add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(uri)) })
-                }
-                    .toImmutableList(),
-        )
-    }
+internal fun AreaError(state: ClubSettingsState, area: ClubSettingsArea) {
+    state.errorIn(area)?.let { ErrorText(it, Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) }
 }
 
-private fun LazyListScope.handOver(state: ClubSettingsState) {
-    val candidates = state.handOverCandidates
-    if (candidates.isEmpty()) return
-    item(key = "handOver") {
-        ClubSection(stringResource(Res.string.club_settings_hand_over)) {
-            AppStripCard(Modifier.fillMaxWidth()) {
-                candidates.forEachIndexed { index, member ->
-                    if (index > 0) AppStripDivider()
-                    PersonRow(member.actor, onClick = { state.eventSink(ClubSettingsEvent.HandOverTo(member.actor.did.value)) })
-                }
-            }
-            AppSectionFooter(stringResource(Res.string.club_settings_hand_over_help))
-        }
-    }
-}
-
-/** Delete club, for owners, at the foot of the page: the destructive outlined pill, what it deletes under it in full. */
-private fun LazyListScope.deleteClub(state: ClubSettingsState) {
-    item(key = "delete") {
-        ClubSection(null) {
-            AppDestructiveButton(onClick = { state.eventSink(ClubSettingsEvent.AskDelete) }, enabled = !state.saving) {
-                Text(stringResource(Res.string.club_delete))
-            }
-            AppSectionFooter(stringResource(Res.string.club_delete_help))
-        }
+/** A muted line in a section's place while it holds nothing. */
+@Composable
+internal fun EmptyLine(text: String) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

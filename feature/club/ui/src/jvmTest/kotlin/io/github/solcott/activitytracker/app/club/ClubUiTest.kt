@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -11,12 +12,15 @@ import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -53,16 +57,20 @@ class ClubUiTest {
     }
 
     @Test
-    fun createSummarisesEachStripAndWaitsForWhatItNeeds() {
+    fun createSummarisesEachStripAndItsBarSaysWhatItNeeds() {
         show({ CreateClubUi(CreateClubSamples.filled) }) {
             onNodeWithText("Ride, Run").assertExists()
             onNodeWithText("Draper, Utah").assertExists()
-            onNodeWithText("Public · Approve requests").assertExists()
+            onNodeWithText("Creates the club").assertExists()
             onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsEnabled()
         }
         show({ CreateClubUi(CreateClubSamples.all.getValue("blank")) }) {
-            onNodeWithText("Pick at least one").assertExists()
+            onNodeWithText("Name the club to go on").assertExists()
             onAllNodesWithText("Create club").filter(hasClickAction()).onFirst().assertIsNotEnabled()
+        }
+        show({ CreateClubUi(CreateClubSamples.all.getValue("editing")) }) {
+            onNodeWithText("Show members to anyone").assertDoesNotExist()
+            onNodeWithText("Saves the profile").assertExists()
         }
     }
 
@@ -89,8 +97,11 @@ class ClubUiTest {
     fun createOffersShowMembersToAnyoneInItsAccessStrip() {
         val events = mutableListOf<CreateClubEvent>()
         show({ CreateClubUi(CreateClubSamples.filled.copy(eventSink = { events += it })) }) {
-            onNodeWithText("Public · Approve requests").performScrollTo().performClick()
-            onNodeWithText("Show members to anyone").performScrollTo().assertIsOff().performClick()
+            // Under the save bar once scrolled to, so it's switched by its action rather than a tap at its centre.
+            onNode(isToggleable() and hasText("Show members to anyone", substring = true))
+                .performScrollTo()
+                .assertIsOff()
+                .performSemanticsAction(SemanticsActions.OnClick)
             assertEquals(CreateClubEvent.MembersShownChanged(true), events.last())
         }
     }
@@ -207,35 +218,77 @@ class ClubUiTest {
     }
 
     @Test
-    fun manageClubShowsAModeratorOnlyRequestsAndMembers() =
+    fun manageClubShowsAModeratorPeopleAloneWithNoControl() =
         show({ ClubSettingsUi(ClubSettingsSamples.variants.getValue("moderator")) }) {
-            onNodeWithText("Join requests").assertExists()
+            onNodeWithText("Join requests (2)").assertExists()
+            onNodeWithText("Club").assertDoesNotExist()
             onNodeWithText("Profile").assertDoesNotExist()
             onNodeWithText("Hand over the club").assertDoesNotExist()
         }
 
     @Test
-    fun manageClubSummarisesItsStripsAndOpensTheirChoices() =
-        show({ ClubSettingsUi(ClubSettingsSamples.all.getValue(SampleKind.LOADED)) }) {
+    fun manageClubOpensOnPeopleWithRequestsInvitesAndMembers() {
+        val events = mutableListOf<ClubSettingsEvent>()
+        val owner = ClubSettingsSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
+        show({ ClubSettingsUi(owner) }) {
+            onNodeWithContentDescription("2 waiting to join").assertExists()
+            onNodeWithText("I ride Corner Canyon most mornings.").assertExists()
+            onNodeWithText("Wants to join").assertExists()
+            onAllNodesWithText("Approve").onFirst().performClick()
+            assertEquals(ClubSettingsEvent.Approve("did:plc:dana"), events.last())
+            val list = onNode(hasScrollToIndexAction())
+            list.performScrollToNode(hasText("Invites waiting (2)"))
+            onAllNodesWithText("Revoke").onFirst().performClick()
+            assertEquals(ClubSettingsEvent.Revoke("did:plc:frank"), events.last())
+            onNodeWithText("Invite people").performClick()
+            assertEquals(ClubSettingsEvent.InvitePeople, events.last())
+            list.performScrollToNode(hasText("Members (3)"))
+            list.performScrollToNode(hasText("You · Owner"))
+            onNodeWithText("Filter members").assertDoesNotExist()
+            list.performScrollToNode(hasText("Club"))
+            onNodeWithText("Club").performClick()
+            assertEquals(ClubSettingsEvent.ViewChosen(ClubSettingsPart.Club), events.last())
+        }
+    }
+
+    @Test
+    fun manageClubsClubViewLeadsWithTheProfileAndEndsWithOwnership() =
+        show({ ClubSettingsUi(ClubSettingsSamples.variants.getValue("club")) }) {
             onNodeWithText("You're the only owner").assertExists()
-            onNodeWithText("Name and description").assertExists()
+            onNodeWithText("Profile").assertExists()
             val list = onNode(hasScrollToIndexAction())
             list.performScrollToNode(hasText("Who can join"))
             onNodeWithText("Approve requests").assertExists()
-            onNodeWithText("People ask to join", substring = true).assertDoesNotExist()
-            onNodeWithText("Who can join").performClick()
-            list.performScrollToNode(hasText("People ask to join", substring = true))
-            list.performScrollToNode(hasText("I ride Corner Canyon most mornings."))
-            list.performScrollToNode(hasText("Wants to join"))
+            list.performScrollToNode(hasText("Discussions"))
+            list.performScrollToNode(hasText("Hand over the club"))
             list.performScrollToNode(hasText("Delete club"))
         }
 
     @Test
-    fun invitePeopleListsWhoMatchesAndWhatWasSent() =
-        show({ ClubInvitePeopleUi(ClubInvitePeopleSamples.all.getValue(SampleKind.LOADED)) }) {
-            onNodeWithText("Invite").assertExists()
-            onNodeWithText("2 invites sent").assertExists()
+    fun anAdminsClubViewHasNoAccessOrOwnership() =
+        show({ ClubSettingsUi(ClubSettingsSamples.variants.getValue("adminClub")) }) {
+            onNodeWithText("Access").assertDoesNotExist()
+            onNodeWithText("Delete club").assertDoesNotExist()
         }
+
+    @Test
+    fun aLongMemberListOffersAFilter() =
+        show({ ClubSettingsUi(ClubSettingsSamples.variants.getValue("manyMembers")) }) {
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Filter members"))
+        }
+
+    @Test
+    fun invitePeopleSaysWhyARowCantBeInvited() {
+        show({ ClubInvitePeopleUi(ClubInvitePeopleSamples.all.getValue("follows")) }) {
+            onNodeWithText("Invite to Lone Peak Riders").assertExists()
+            onNodeWithText("Member").assertExists()
+            onNodeWithText("Invited").assertExists()
+            onAllNodesWithText("Invite").filter(hasClickAction()).assertCountEquals(1)
+        }
+        show({ ClubInvitePeopleUi(ClubInvitePeopleSamples.all.getValue("noInbox")) }) {
+            onNodeWithText("No inbox").assertExists()
+        }
+    }
 
     @Test
     fun statsShowTheWeeksTotalsAndTheBoardWithTheViewerPinnedUnderIt() =
