@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.atproto.oauth.OAuthException
 import io.github.solcott.activitytracker.atproto.oauth.OAuthServerException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.dataresult.DataError
@@ -99,6 +100,22 @@ fun Throwable.toDataError(): DataError =
         this is SerializationException -> DataError.Serialization
         else -> DataError.Unknown(this, message)
     }
+
+/**
+ * Whether this failure may pass if the call is made again: no connection, a timeout, a server error, an expired or refreshing session, or
+ * being asked to slow down. Anything else (a refusal, an answer that doesn't decode) fails the same way every time.
+ */
+internal fun Throwable.mayPassIfTried(): Boolean =
+    when (this) {
+        is XrpcException -> status >= HTTP_SERVER_ERROR || status in RETRYABLE_STATUSES
+        is OAuthException -> true
+        else -> toDataError() == DataError.Network
+    }
+
+private const val HTTP_SERVER_ERROR = 500
+
+/** An expired session (401), a timed-out request (408) and being asked to slow down (429). */
+private val RETRYABLE_STATUSES = setOf(401, 408, 429)
 
 /**
  * Whether [this] is a transport failure the platform's HTTP engine doesn't report as an [IOException]: on the web, a `fetch` that never got

@@ -46,6 +46,10 @@ class UnitsRepositoryTest {
 
     /** While true, reads fail as they would with no network (no DNS). */
     private var offline = false
+
+    /** While true, the PDS refuses reads, which fails the same way every time. */
+    private var refused = false
+    private var reads = 0
     private val putBodies = mutableListOf<String>()
 
     private val http =
@@ -54,7 +58,9 @@ class UnitsRepositoryTest {
                 val json = headersOf("Content-Type", "application/json")
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.repo.getRecord" -> {
+                        reads++
                         if (offline) throw UnresolvedAddressException()
+                        if (refused) return@MockEngine respond("""{"error":"InvalidRequest"}""", HttpStatusCode.BadRequest, json)
                         val record = profile
                         if (record == null) {
                             respond("""{"error":"RecordNotFound","message":"no record"}""", HttpStatusCode.BadRequest, json)
@@ -167,6 +173,15 @@ class UnitsRepositoryTest {
         offline = false
         refresh.join()
         assertEquals(UnitSystem.Metric, repo.units.value)
+    }
+
+    @Test
+    fun aRefusedReadStopsTheRefreshInsteadOfTryingAgain() = runTest {
+        refused = true
+        val repo = repository(default = UnitSystem.Imperial)
+        repo.refresh()
+        assertEquals(UnitSystem.Imperial, repo.units.value)
+        assertEquals(1, reads)
     }
 
     @Test

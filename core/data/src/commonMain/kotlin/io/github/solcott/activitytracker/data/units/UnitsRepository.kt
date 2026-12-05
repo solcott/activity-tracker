@@ -3,11 +3,14 @@ package io.github.solcott.activitytracker.data.units
 import co.touchlab.kermit.Logger
 import com.github.michaelbull.retry.policy.RetryPolicy
 import com.github.michaelbull.retry.policy.binaryExponentialBackoff
+import com.github.michaelbull.retry.policy.continueIf
+import com.github.michaelbull.retry.policy.plus
 import com.github.michaelbull.retry.retry
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.mayPassIfTried
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import kotlin.time.Duration.Companion.minutes
@@ -36,22 +39,25 @@ class UnitsRepository(
 
     /**
      * Loads the preference: first from the profile saves queued on this device, so a units save not sent yet shows even offline, then from
-     * the profile record (with those saves laid over it). A read of the record that fails (the PDS can't be reached, say the app started
-     * offline) is tried again with backoff until one succeeds, so the saved units show once the PDS answers; until then [units] keeps its
-     * value. Runs until it reads or is cancelled.
+     * the profile record (with those saves laid over it). A read of the record that may pass if tried again (the PDS can't be reached, say
+     * the app started offline) is tried again with backoff until one succeeds, so the saved units show once the PDS answers; until then
+     * [units] keeps its value. One that fails the same way every time (refused, or a record that doesn't decode) stops it. Runs until it
+     * reads, fails for good, or is cancelled.
      */
     suspend fun refresh() {
         val setsBefore = sets
         runSuspendCatching { profiles.queuedProfileRecord() }
             .onSuccess { record -> show(record, setsBefore) }
             .onFailure { e -> log.w(e) { "Couldn't read queued unit preference" } }
-        val record =
+        runSuspendCatching {
             retry(retryPolicy) {
                 runSuspendCatching { profiles.ownProfileRecord() }
-                    .onFailure { e -> log.w(e) { "Couldn't load unit preference; trying again" } }
+                    .onFailure { e -> if (e.mayPassIfTried()) log.w(e) { "Couldn't load unit preference; trying again" } }
                     .getOrThrow()
             }
-        show(record, setsBefore)
+        }
+            .onSuccess { record -> show(record, setsBefore) }
+            .onFailure { e -> log.w(e) { "Couldn't load unit preference" } }
     }
 
     private fun show(record: ProfileRecord?, setsBefore: Int) {
@@ -78,6 +84,7 @@ class UnitsRepository(
         val FIRST_RETRY = 2.seconds
         val MAX_RETRY = 5.minutes
         val retryPolicy: RetryPolicy<Throwable> =
-            binaryExponentialBackoff(min = FIRST_RETRY.inWholeMilliseconds, max = MAX_RETRY.inWholeMilliseconds)
+            continueIf<Throwable> { it.failure.mayPassIfTried() } +
+                binaryExponentialBackoff(min = FIRST_RETRY.inWholeMilliseconds, max = MAX_RETRY.inWholeMilliseconds)
     }
 }

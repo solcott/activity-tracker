@@ -3,15 +3,14 @@ package io.github.solcott.activitytracker.data.activity
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.oauth.OAuthException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.mayPassIfTried
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
-import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
@@ -20,7 +19,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
 import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import io.github.solcott.dataresult.DataError
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -298,17 +296,11 @@ class OutboxProcessor(
         JsonObject(this + (field to AtJson.encodeToJsonElement(BlobRef.serializer(), ref)))
 
     /**
-     * Whether this failure may pass if the write is sent again: no connection, a server error, an expired or refreshing session, a timeout,
-     * being asked to slow down, or a conflict another device's write caused (`InvalidSwap`, which an operation already re-planned from the
-     * record as it is a few times: a later run plans again). Anything else is the PDS refusing the write, or a write that can't be built
-     * (data/outbox).
+     * Whether this failure may pass if the write is sent again: one that may pass if any call is made again ([mayPassIfTried]), or a
+     * conflict another device's write caused (`InvalidSwap`, which an operation already re-planned from the record as it is a few times: a
+     * later run plans again). Anything else is the PDS refusing the write, or a write that can't be built (data/outbox).
      */
-    private fun Throwable.isTransient(): Boolean =
-        when (this) {
-            is XrpcException -> status >= HTTP_SERVER_ERROR || status in RETRYABLE_STATUSES || error == RepoErrors.INVALID_SWAP
-            is OAuthException -> true
-            else -> toDataError() == DataError.Network
-        }
+    private fun Throwable.isTransient(): Boolean = mayPassIfTried() || (this is XrpcException && error == RepoErrors.INVALID_SWAP)
 
     /** The PDS's answer to an upload over its blob limit (`413 PayloadTooLarge`). */
     private fun Throwable.isBlobTooLarge() = this is XrpcException && (status == HTTP_PAYLOAD_TOO_LARGE || error == PAYLOAD_TOO_LARGE)
@@ -320,10 +312,6 @@ class OutboxProcessor(
         private const val BLOB_NOT_FOUND = "BlobNotFound"
         private const val PAYLOAD_TOO_LARGE = "PayloadTooLarge"
         private const val HTTP_PAYLOAD_TOO_LARGE = 413
-        private const val HTTP_SERVER_ERROR = 500
-
-        /** An expired session (401), a timed-out request (408) and being asked to slow down (429, which also pauses the outbox). */
-        private val RETRYABLE_STATUSES = setOf(401, 408, 429)
         private const val HTTP_TOO_MANY_REQUESTS = 429
 
         /** How long to wait after a 429 that says nothing of when to come back. */
