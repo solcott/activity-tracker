@@ -5,21 +5,18 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
-import io.github.solcott.activitytracker.data.activity.requireSpacesFor
+import io.github.solcott.activitytracker.data.activity.SelfSetting
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Whether the athlete's activities show in club feeds (clubs/club-feed): [hideByDefault] starts each new activity kept off them, and
@@ -73,8 +70,28 @@ data class ClubFeedStart(val offered: Boolean = false, val hidden: Boolean = fal
 @SingleIn(SessionScope::class)
 @Inject
 @Suppress("TooManyFunctions") // One setter per club choice, over the one queued record.
-class ClubPrefsRepository(private val clients: SessionClients, private val clock: Clock, private val saves: SelfRecordSaves) {
-    private val mutex = Mutex()
+class ClubPrefsRepository(private val clients: SessionClients, private val clock: Clock, saves: SelfRecordSaves) {
+    private val setting =
+        SelfSetting(
+            clients,
+            saves,
+            Nsid.ACTOR_CLUB_PREFS,
+            ClubPrefsRecord.serializer(),
+            canUse = { canUse },
+            notFound = ClubFeedChoices.DEFAULT,
+            shown = { current.value = it },
+        ) { record ->
+            // A record that doesn't decode is the defaults.
+            record?.let {
+                ClubFeedChoices(
+                    hideByDefault = it.hideByDefault == true,
+                    hiddenClubs = it.hiddenClubs.orEmpty().toSet(),
+                    statsHidden = it.statsHidden == true,
+                    statsHiddenClubs = it.statsHiddenClubs.orEmpty().toSet(),
+                    listedClubs = it.listedClubs.orEmpty().toSet(),
+                )
+            } ?: ClubFeedChoices.DEFAULT
+        }
 
     /** Whether a change is waiting to upload. */
     val waiting: Flow<Boolean> = saves.waiting(Nsid.ACTOR_CLUB_PREFS)
@@ -88,7 +105,7 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
         get() = clients.canWriteToSpaces(Nsid.ACTOR_CLUB_PREFS)
 
     /** The choices, read once per session; the defaults when they can't be read now. */
-    suspend fun load(): ClubFeedChoices = mutex.withLock { current.value ?: read()?.also { current.value = it } } ?: ClubFeedChoices.DEFAULT
+    suspend fun load(): ClubFeedChoices = setting.load() ?: ClubFeedChoices.DEFAULT
 
     /**
      * Whether the athlete is in a club, asked of the AppView until it says yes (a failed ask counts as no): one who joins their first club
@@ -106,8 +123,7 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     suspend fun startForNewActivity(): ClubFeedStart = ClubFeedStart(offered = inAnyClub(), hidden = load().hideByDefault)
 
     /** The choices read again, as Settings shows them on opening: another device may have changed them. */
-    suspend fun refresh(): ClubFeedChoices =
-        mutex.withLock { read()?.also { current.value = it } ?: current.value } ?: ClubFeedChoices.DEFAULT
+    suspend fun refresh(): ClubFeedChoices = setting.refresh() ?: ClubFeedChoices.DEFAULT
 
     /** Saves whether new activities start shown in club feeds. Throws if it can't be saved, keeping the earlier choice. */
     suspend fun setShowByDefault(show: Boolean): ClubFeedChoices = save { it.copy(hideByDefault = !show) }
@@ -127,10 +143,9 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
      */
     suspend fun setListedIn(club: Did, listed: Boolean): ClubFeedChoices = save { it.withShownToNonMembers(club, listed) }
 
-    private suspend fun save(change: (ClubFeedChoices) -> ClubFeedChoices): ClubFeedChoices = mutex.withLock {
-        clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_CLUB_PREFS)
+    private suspend fun save(change: (ClubFeedChoices) -> ClubFeedChoices): ClubFeedChoices = setting.save {
         // What the athlete last saw: only what this save changes from it is sent, so another device's choices since are kept.
-        val before = current.value ?: read() ?: error("Club choices can't be read now")
+        val before = known()
         val changed = change(before)
         // Past the record's limit a newly left club couldn't be stored, so the change is refused rather than shown as saved.
         require(changed.hiddenClubs.size <= ClubPrefsRecord.MAX_HIDDEN_CLUBS || changed.hiddenClubs.size <= before.hiddenClubs.size) {
@@ -152,14 +167,8 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
                 listedClubs = changed.listedClubs.sortedBy { it.value }.take(ClubPrefsRecord.MAX_HIDDEN_CLUBS).toSet(),
             )
         val now = clock.now()
-        saves.save(
-            Nsid.ACTOR_CLUB_PREFS,
-            ClubPrefsRecord.serializer(),
-            recordOf(before, now),
-            recordOf(choices, now),
-            RejectedChange.SettingsPage.Clubs,
-        )
-        current.value = choices
+        queue(recordOf(before, now), recordOf(choices, now), RejectedChange.SettingsPage.Clubs)
+        show(choices)
         choices
     }
 
@@ -172,25 +181,4 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
             statsHiddenClubs = choices.statsHiddenClubs.toList().ifEmpty { null },
             listedClubs = choices.listedClubs.toList().ifEmpty { null },
         )
-
-    /** The stored choices; null when they can't be read now. No record, or one that doesn't decode, is the defaults. */
-    private suspend fun read(): ClubFeedChoices? =
-        if (!canUse) null
-        else
-            saves.readSetting(
-                Nsid.ACTOR_CLUB_PREFS,
-                ClubPrefsRecord.RKEY,
-                ClubPrefsRecord.serializer(),
-                notFound = ClubFeedChoices.DEFAULT,
-            ) { record ->
-                record?.let {
-                    ClubFeedChoices(
-                        hideByDefault = it.hideByDefault == true,
-                        hiddenClubs = it.hiddenClubs.orEmpty().toSet(),
-                        statsHidden = it.statsHidden == true,
-                        statsHiddenClubs = it.statsHiddenClubs.orEmpty().toSet(),
-                        listedClubs = it.listedClubs.orEmpty().toSet(),
-                    )
-                } ?: ClubFeedChoices.DEFAULT
-            }
 }

@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.data.activity
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.clubs.ClubFeedStart
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -17,8 +16,6 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Who an activity and each of its [DetailCategory]s are shown to: [Visibility] values, no category wider than the activity. A category
@@ -87,9 +84,19 @@ data class VisibilityChoice(val activity: String = Visibility.PUBLIC, val detail
 class ActivityDefaults(
     private val clients: SessionClients,
     private val clubPrefs: ClubPrefsRepository,
-    private val saves: SelfRecordSaves,
+    saves: SelfRecordSaves,
 ) {
-    private val mutex = Mutex()
+    private val setting =
+        SelfSetting(
+            clients,
+            saves,
+            Nsid.ACTOR_ACTIVITY_DEFAULTS,
+            ActivityDefaultsRecord.serializer(),
+            canUse = { clients.canUseSpaces },
+            notFound = VisibilityChoice.PUBLIC,
+            shown = { current.value = it },
+            found = ::choiceOf,
+        )
 
     /** Whether the athlete can choose anything but Public: not in a session signed in before access to their spaces. */
     val canChoose: Boolean
@@ -106,35 +113,23 @@ class ActivityDefaults(
     suspend fun clubFeed(): ClubFeedStart = runSuspendCatching { clubPrefs.startForNewActivity() }.getOrDefault(ClubFeedStart())
 
     /** The defaults read again, as Settings shows them on opening: another device may have changed them. */
-    suspend fun refresh(): VisibilityChoice = mutex.withLock {
-        read()?.also { current.value = it } ?: current.value ?: VisibilityChoice.PUBLIC
-    }
+    suspend fun refresh(): VisibilityChoice = setting.refresh() ?: VisibilityChoice.PUBLIC
 
     /** The last defaults read or saved this session; null until [load] has run once. */
     val current: StateFlow<VisibilityChoice?>
         field = MutableStateFlow<VisibilityChoice?>(null)
 
     /** The defaults, read once per session (again after a failed read). */
-    suspend fun load(): VisibilityChoice = mutex.withLock {
-        current.value ?: read()?.also { current.value = it } ?: VisibilityChoice.PUBLIC
-    }
+    suspend fun load(): VisibilityChoice = setting.load() ?: VisibilityChoice.PUBLIC
 
     /**
      * Saves [choice] (each category capped at the activity) and returns what was saved: queued, and shown from now on. Only what changed
      * from the defaults as last shown is sent, laid over the record as stored then. Refuses a session that can't write the record.
      */
-    suspend fun save(choice: VisibilityChoice): VisibilityChoice = mutex.withLock {
-        clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_ACTIVITY_DEFAULTS)
+    suspend fun save(choice: VisibilityChoice): VisibilityChoice = setting.save {
         val capped = choice.capped()
-        val before = current.value?.let(::recordOf)
-        saves.save(
-            Nsid.ACTOR_ACTIVITY_DEFAULTS,
-            ActivityDefaultsRecord.serializer(),
-            before,
-            recordOf(capped),
-            RejectedChange.SettingsPage.ActivityDefaults,
-        )
-        current.value = capped
+        queue(shownNow?.let(::recordOf), recordOf(capped), RejectedChange.SettingsPage.ActivityDefaults)
+        show(capped)
         capped
     }
 
@@ -142,30 +137,10 @@ class ActivityDefaults(
     private fun recordOf(choice: VisibilityChoice) =
         ActivityDefaultsRecord(visibility = Visibility.known(choice.activity), details = DetailVisibilities.of(choice.tiers))
 
-    /** The record's choice, Public where it says nothing; null when it can't be read now. */
-    private suspend fun read(): VisibilityChoice? {
-        val read =
-            if (clients.canUseSpaces) {
-                runSuspendCatching { saves.read(Nsid.ACTOR_ACTIVITY_DEFAULTS, RKEY, ActivityDefaultsRecord.serializer()) }.getOrNull()
-            } else {
-                SpaceRead.NotFound
-            }
-        return when (read) {
-            null -> null
-            is SpaceRead.Found -> choiceOf(read.value)
-            SpaceRead.NotFound,
-            SpaceRead.NoAccess -> VisibilityChoice.PUBLIC
-        }
-    }
-
     /**
      * The record's choice, Public where it says nothing or doesn't decode (null: any client can write it). A category with no default
      * starts at [DetailCategory.defaultWhenUnset], and an old `chartsVisibility` is ignored ([ActivityDefaultsRecord.resolved]).
      */
     private fun choiceOf(record: ActivityDefaultsRecord?): VisibilityChoice =
         record?.resolved()?.let { (activity, details) -> VisibilityChoice(activity, details) } ?: VisibilityChoice.PUBLIC
-
-    private companion object {
-        const val RKEY = ActivityDefaultsRecord.RKEY
-    }
 }
