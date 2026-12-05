@@ -67,6 +67,7 @@ internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
         // author is left out ([Subject.visibleTo]), as on any subject.
         subject.visibleTo(Comments.authorDid) and
             fromThreadSpace(subject, Comments.origin) and
+            clubServed(viewer, Comments.authorDid, Comments.uri, Comments.origin, Comments.cid) and
             recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
     } else {
         subject.visibleTo(Comments.authorDid) and
@@ -145,6 +146,10 @@ internal fun JdbcTransaction.commentViews(
                 .map { it[CommentHides.commentUri] }
                 .toSet()
     val labels = labelViews(rows.associate { it[Comments.uri] to it[Comments.cid] })
+    // A thread's comments also carry their club's own labels (clubs/club-moderation), from the space they're held in.
+    val clubLabels =
+        if (subject == Subject.THREAD) clubRecordLabels(rows.associate { it[Comments.uri] to (it[Comments.cid] to it[Comments.origin]) })
+        else emptyMap()
     return rows.map { c ->
         CommentView(
             uri = AtUri(c[Comments.uri]),
@@ -156,7 +161,7 @@ internal fun JdbcTransaction.commentViews(
             audience = c[Comments.audience].takeIf { it != Visibility.PUBLIC },
             root = c[Comments.threadCid]?.let { StrongRef(AtUri(c[Comments.threadUri]), Cid(it)) },
             parent = c[Comments.parentUri]?.let { uri -> c[Comments.parentCid]?.let { StrongRef(AtUri(uri), Cid(it)) } },
-            labels = labels[c[Comments.uri]],
+            labels = (labels[c[Comments.uri]].orEmpty() + clubLabels[c[Comments.uri]].orEmpty()).ifEmpty { null },
             likeCount = likeCounts[c[Comments.uri]] ?: 0,
             viewer = viewerLikes?.let { likes -> CommentViewerState(like = likes[c[Comments.uri]]?.let(::AtUri)) },
         )

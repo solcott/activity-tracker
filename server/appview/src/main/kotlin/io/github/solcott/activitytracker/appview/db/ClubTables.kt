@@ -72,6 +72,11 @@ object ClubMembers : Table("club_members") {
     /** When both first held, epoch millis; null until then. */
     val joinedAt = long("joined_at").nullable()
     val updatedAt = long("updated_at")
+    /**
+     * Banned (clubs/club-moderation): their membership holds `banned`, or the club labeled their account `banned`. A banned member counts
+     * as a non-member everywhere ([io.github.solcott.activitytracker.appview.index.refreshBanned]).
+     */
+    val banned = bool("banned").default(false)
     override val primaryKey = PrimaryKey(clubDid, memberDid)
 }
 
@@ -296,4 +301,34 @@ object ClubEventWriters : Table("club_event_writers") {
     val writerDid = varchar("writer_did", 255)
     val rev = varchar("rev", 32)
     override val primaryKey = PrimaryKey(clubDid, writerDid)
+}
+
+/**
+ * A club's labels (clubs/club-moderation): `com.atproto.label.record`s from the club's own copy of one of its spaces, keyed by that record's
+ * space and key. [subjectUri] is a record's repo-style URI in [subjectSpace], the same space, or an account's DID ([subjectSpace] null, from
+ * the members space only). Honoured only inside the club ([io.github.solcott.activitytracker.appview.api.clubLabelsOf]).
+ */
+object ClubLabels : Table("club_labels") {
+    val spaceUri = varchar("space_uri", 512)
+    val rkey = varchar("rkey", 512)
+    val clubDid = varchar("club_did", 255)
+    val subjectUri = varchar("subject_uri", 512)
+    val subjectSpace = varchar("subject_space", 512).nullable()
+    val value = varchar("val", 128)
+    /** The subject version it names; null for any. */
+    val cid = varchar("cid", 255).nullable()
+    /** When the club created it, epoch millis. */
+    val cts = long("cts")
+    /** When it stops applying, epoch millis; null for never. */
+    val exp = long("expires_at").nullable()
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(spaceUri, rkey)
+}
+
+/** A club's `org.atgrp.labeler`: its value definitions as a JSON array, for each value's severity. */
+object ClubLabelers : Table("club_labelers") {
+    val clubDid = varchar("club_did", 255)
+    val definitions = text("definitions").nullable()
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(clubDid)
 }

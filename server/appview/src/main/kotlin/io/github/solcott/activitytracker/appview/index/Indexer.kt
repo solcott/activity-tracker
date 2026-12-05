@@ -30,6 +30,8 @@ import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
+import io.github.solcott.activitytracker.appview.db.ClubLabelers
+import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
@@ -903,6 +905,8 @@ class Indexer(
                 ClubRsvps to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventActivities to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventWriters to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                ClubLabels to "deleteClubRowsOf",
+                ClubLabelers to "deleteClubRowsOf",
                 ClubCalendarTokens to "deleteClubRowsOf (deleteClubEventRowsOf)",
             )
 

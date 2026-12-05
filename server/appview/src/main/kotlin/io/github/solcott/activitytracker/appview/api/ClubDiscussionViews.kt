@@ -125,27 +125,34 @@ class ClubDiscussionViews(
         val viewerLikes = viewerLikes(viewer, uris)
         val authors = basicProfiles(rows.map { it[ClubThreads.authorDid] }, avatars)
         val embeds = embedsOf(rows, viewer)
+        val labels = clubRecordLabels(rows.associate { it[ClubThreads.uri] to (it[ClubThreads.cid] to it[ClubThreads.origin]) })
         return rows.map { row ->
             val uri = row[ClubThreads.uri]
             val author = row[ClubThreads.authorDid]
-            val text = row[ClubThreads.text]?.let { if (whole) it else ActivityRecord.clampText(it, LIST_TEXT_GRAPHEMES) }
+            // A thread the club took down keeps its place for members, with nothing of what it said; its author still sees it whole.
+            val blanked = author != viewer.value && labels[uri].orEmpty().any { it.value == LabelValues.TAKEDOWN }
+            val text =
+                row[ClubThreads.text]
+                    ?.takeUnless { blanked }
+                    ?.let { if (whole) it else ActivityRecord.clampText(it, LIST_TEXT_GRAPHEMES) }
             ClubThreadView(
                 uri = AtUri(uri),
                 cid = Cid(row[ClubThreads.cid]),
                 club = Did(row[ClubThreads.clubDid]),
                 author = authors[author] ?: unknownProfile(author),
-                title = row[ClubThreads.title],
+                title = if (blanked) "" else row[ClubThreads.title],
                 createdAt = Instant.fromEpochMilliseconds(row[ClubThreads.createdAt]),
                 indexedAt = Instant.fromEpochMilliseconds(row[ClubThreads.indexedAt]),
                 lastActivity = Instant.fromEpochMilliseconds(last[uri] ?: row[ClubThreads.indexedAt]),
                 text = text,
                 facets = facetsWithin(row[ClubThreads.facets], text),
-                images = imagesOf(row, viewer),
-                embed = embeds[uri],
+                images = if (blanked) null else imagesOf(row, viewer),
+                embed = if (blanked) null else embeds[uri],
                 replyCount = replies[uri] ?: 0,
                 likeCount = likes[uri] ?: 0,
                 viewer = ClubThreadViewerState(like = viewerLikes[uri]?.let(::AtUri)),
                 pin = pins[uri]?.kind,
+                labels = labels[uri],
             )
         }
     }

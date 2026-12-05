@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.likeContains
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.decodeStringList
+import io.github.solcott.activitytracker.appview.index.clubLabelDefinitions
 import io.github.solcott.activitytracker.appview.index.ClubSearchText
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
@@ -57,6 +58,7 @@ import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.wrapAsExpression
@@ -226,6 +228,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 refusal = "Members aren't shown to you",
                 listedMayRead = true,
             )
+        if (params.banned == true) return@tx bannedMembers(params, viewer)
         val actors = params.actors?.map { it.value }
         if (actors != null && actors.size > GetMembers.MAX_ACTORS) {
             throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "At most ${GetMembers.MAX_ACTORS} actors")
@@ -236,20 +239,50 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                     clubPeople(params.club.value) and
                         listedOnly(params.club.value, audience) and
                         (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
-                        notBlocked(viewer, ClubMembers.memberDid)
+                        notBlocked(viewer, ClubMembers.memberDid) and
+                        // An account the club took down is served to no one in the club but itself (clubs/club-moderation).
+                        (not(clubAccountTakenDown(ClubMembers.clubDid, ClubMembers.memberDid)) or
+                            (viewer?.let { ClubMembers.memberDid eq it.value } ?: Op.FALSE))
                 }
                 .map { it[ClubMembers.memberDid] to rolesOf(it) }
                 .filterNot { (_, roles) -> isAppReader(roles) }
                 .sortedWith(compareBy<Pair<String, List<String>>> { rank(it.second) }.thenBy { it.first })
         val page = offsetPage(rows, params.limit, params.cursor)
         val profiles = basicProfiles(page.items.map { it.first }, avatars)
+        val labels = clubAccountLabels(params.club.value, page.items.map { it.first })
         // A member who never used this app (they joined from another Atmosphere app) has no profile here: shown by DID alone.
         val members =
             page.items.map { (did, roles) ->
                 val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
-                ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES })
+                ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES }, labels[did])
             }
         GetMembers.Output(members, page.cursor)
+    }
+
+    /**
+     * The club's banned members (clubs/club-moderation), to its owners, admins and moderators only, so Manage club can mark their join
+     * requests: a membership holding [ClubRole.BANNED], or an account the club labeled `banned` whose membership is gone. `NotAllowed` to
+     * anyone else.
+     */
+    private fun JdbcTransaction.bannedMembers(params: GetMembers.Params, viewer: Did?): GetMembers.Output {
+        val club = params.club.value
+        if (viewer == null || confirmedRolesOf(club, viewer).none { it in ClubRole.MANAGERS }) {
+            throw XrpcError(HttpStatusCode.Forbidden.value, "NotAllowed", "Only the club's moderators see who's banned")
+        }
+        val byRole =
+            ClubMembers.select(ClubMembers.memberDid).where { (ClubMembers.clubDid eq club) and (ClubMembers.banned eq true) }.map {
+                it[ClubMembers.memberDid]
+            }
+        val byLabel = bannedAccounts(club)
+        val dids = (byRole + byLabel).distinct().sorted()
+        val page = offsetPage(dids, params.limit, params.cursor)
+        val profiles = basicProfiles(page.items, avatars)
+        val labels = clubAccountLabels(club, page.items)
+        val members =
+            page.items.map { did ->
+                ClubMemberView(profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE)), listOf(ClubRole.BANNED), labels[did])
+            }
+        return GetMembers.Output(members, page.cursor)
     }
 
     /** [club]'s confirmed people: both halves of a membership, less the AppView's own; callers leave app halves out ([isAppReader]). */
@@ -293,6 +326,10 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             website = row[Clubs.website],
             cover = imageOf(row, row[Clubs.coverCid]),
             homeArea = areaOf(row),
+            labelValueDefinitions =
+                viewer
+                    ?.takeIf { isConfirmedMember(row[Clubs.did], it) }
+                    ?.let { clubLabelDefinitions(row[Clubs.did]).ifEmpty { null } },
         )
     }
 
@@ -305,17 +342,23 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val viewerRow = viewer?.let {
             ClubMembers.selectAll().where { (ClubMembers.clubDid eq did) and (ClubMembers.memberDid eq it.value) }.singleOrNull()
         }
+        // A banned member is told only that: no member, no roles (clubs/club-moderation). A ban by label holds with no membership.
+        val banned = viewerRow?.get(ClubMembers.banned) == true || (viewer != null && isBannedByLabel(did, viewer.value))
         val state =
-            viewerRow
-                ?.takeIf { it[ClubMembers.hasMembership] }
-                ?.let {
-                    ClubViewerState(
-                        member = it[ClubMembers.confirmed],
-                        roles = rolesOf(it),
-                        unconfirmed = (!it[ClubMembers.confirmed]).takeIf { unconfirmed -> unconfirmed },
-                    )
-                }
-        val seen = row[Clubs.metaPublic] || state != null
+            when {
+                banned -> ClubViewerState(member = false, roles = emptyList(), banned = true)
+                else ->
+                    viewerRow
+                        ?.takeIf { it[ClubMembers.hasMembership] }
+                        ?.let {
+                            ClubViewerState(
+                                member = it[ClubMembers.confirmed],
+                                roles = rolesOf(it),
+                                unconfirmed = (!it[ClubMembers.confirmed]).takeIf { unconfirmed -> unconfirmed },
+                            )
+                        }
+            }
+        val seen = row[Clubs.metaPublic] || (state != null && !banned)
         val visibility =
             when {
                 !row[Clubs.metaPublic] -> ClubVisibility.PRIVATE
@@ -370,7 +413,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .where {
                     (ClubMembers.clubDid eq row[Clubs.did]) and
                         (ClubMembers.memberDid eq viewer.value) and
-                        (ClubMembers.hasMembership eq true)
+                        (ClubMembers.hasMembership eq true) and
+                        (ClubMembers.banned eq false) and
+                        not(bannedByLabel(ClubMembers.clubDid, ClubMembers.memberDid))
                 }
                 .empty()
 
@@ -583,8 +628,12 @@ private fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
 /** The answer to a club that's unknown, taken down or in a block with the viewer: one answer, so none of those can be told apart. */
 private fun clubNotFound(club: String) = XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")
 
-/** Both halves of a membership. */
-private fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
+/** Both halves of a membership, and not banned (clubs/club-moderation: a banned member is a non-member everywhere). */
+internal fun confirmedMember() =
+    (ClubMembers.hasMembership eq true) and
+        (ClubMembers.confirmed eq true) and
+        (ClubMembers.banned eq false) and
+        not(bannedByLabel(ClubMembers.clubDid, ClubMembers.memberDid))
 
 private fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
 

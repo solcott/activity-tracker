@@ -2,6 +2,8 @@
 
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.db.ClubLabelers
+import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -51,12 +54,15 @@ object ClubSpaceTypes {
     private val COLLECTIONS =
         mapOf(
             Nsid.ATGRP_META to setOf(Nsid.ATGRP_ABOUT, Nsid.ATGRP_CONFIG, POLICY),
-            Nsid.ATGRP_MEMBERS to setOf(Nsid.ATGRP_MEMBERSHIP, Nsid.ATGRP_ROLE, Nsid.ATGRP_RULE, POLICY),
+            // The club's labels (clubs/club-moderation) come from its own copy of members, discussion and events: about a record in that
+            // same space, or from members about an account. Its labeler declaration gives its values' severity.
+            Nsid.ATGRP_MEMBERS to
+                setOf(Nsid.ATGRP_MEMBERSHIP, Nsid.ATGRP_ROLE, Nsid.ATGRP_RULE, POLICY, Nsid.ATGRP_LABELER, Nsid.LABEL_RECORD),
             Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE),
             // The club's own copy holds only its pins; members' copies are read as writers ([WRITER_COLLECTIONS]).
-            Nsid.SPACE_CLUB_DISCUSSION to setOf(Nsid.CLUB_PIN),
+            Nsid.SPACE_CLUB_DISCUSSION to setOf(Nsid.CLUB_PIN, Nsid.LABEL_RECORD),
             // The club's own copy holds its events; members' copies are read as writers ([EVENT_WRITER_COLLECTIONS]).
-            Nsid.SPACE_CLUB_EVENTS to setOf(Nsid.CALENDAR_EVENT, Nsid.CLUB_EVENT_DETAILS),
+            Nsid.SPACE_CLUB_EVENTS to setOf(Nsid.CALENDAR_EVENT, Nsid.CLUB_EVENT_DETAILS, Nsid.LABEL_RECORD),
         )
 
     /**
@@ -99,6 +105,7 @@ internal fun JdbcTransaction.clubRkeys(space: SpaceUri, collection: String): Set
         Nsid.ATGRP_ROLE -> ClubRoles.select(ClubRoles.rkey).where { ClubRoles.clubDid eq club }.map { it[ClubRoles.rkey] }.toSet()
         Nsid.ATGRP_RULE -> ClubRules.select(ClubRules.rkey).where { ClubRules.clubDid eq club }.map { it[ClubRules.rkey] }.toSet()
         Nsid.CLUB_PIN -> clubPinRkeys(space.authority)
+        Nsid.LABEL_RECORD -> clubLabelRkeys(space)
         Nsid.CALENDAR_EVENT -> clubEventRkeys(space.authority, details = false)
         Nsid.CLUB_EVENT_DETAILS -> clubEventRkeys(space.authority, details = true)
         // A singleton: deleting it when the listing lacks it only clears what it set.
@@ -139,6 +146,11 @@ internal fun JdbcTransaction.upsertClubRecord(space: SpaceUri, collection: Strin
         Nsid.ATGRP_ROLE -> upsertRole(club, rkey, AtJson.decodeFromJsonElement(RoleRecord.serializer(), record))
         Nsid.ATGRP_RULE -> upsertRule(club, rkey, AtJson.decodeFromJsonElement(RuleRecord.serializer(), record))
         Nsid.CLUB_PIN -> upsertClubPin(club, rkey, record, now)
+        Nsid.LABEL_RECORD -> upsertClubLabel(space, rkey, record, now)
+        Nsid.ATGRP_LABELER -> {
+            require(rkey == ClubSpaceTypes.SKEY) { "labeler under $rkey" }
+            upsertClubLabeler(club, record, now)
+        }
         else -> throw IllegalArgumentException("$collection isn't a club collection")
     }
 }
@@ -172,6 +184,7 @@ private fun JdbcTransaction.upsertMembership(club: Did, rkey: String, membership
         it[updatedAt] = now
     }
     markJoined(club, member, now)
+    refreshBanned(club, member)
 }
 
 private fun JdbcTransaction.upsertRole(club: Did, rkey: String, role: RoleRecord) {
@@ -228,6 +241,8 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
         Nsid.ATGRP_ROLE -> ClubRoles.deleteWhere { (clubDid eq club) and (ClubRoles.rkey eq rkey) }
         Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
         Nsid.CLUB_PIN -> deleteClubPin(space.authority, rkey)
+        Nsid.LABEL_RECORD -> deleteClubLabel(space, rkey)
+        Nsid.ATGRP_LABELER -> deleteClubLabeler(space.authority)
     }
 }
 
@@ -271,6 +286,7 @@ internal fun JdbcTransaction.setConfirmation(club: Did, member: Did, rev: String
     }
     if (present) {
         markJoined(club, member, now)
+        refreshBanned(club, member)
     } else {
         ClubMembers.deleteWhere { row and (hasMembership eq false) }
         leftClubEvents(club, member)
@@ -311,6 +327,9 @@ internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
     ClubRoles.deleteWhere { clubDid eq did.value }
     ClubRules.deleteWhere { clubDid eq did.value }
     ClubSports.deleteWhere { clubDid eq did.value }
+    // A club's labels go with it, and every club's labels on an account go with the account.
+    ClubLabels.deleteWhere { (clubDid eq did.value) or (subjectUri eq did.value) }
+    ClubLabelers.deleteWhere { clubDid eq did.value }
     Clubs.deleteWhere { Clubs.did eq did.value }
 }
 
