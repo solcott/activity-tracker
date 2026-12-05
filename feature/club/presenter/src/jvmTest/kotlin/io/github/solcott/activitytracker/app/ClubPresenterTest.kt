@@ -744,10 +744,11 @@ class ClubPresenterTest {
     fun comingUpIsLeftOutWithNothingComing() = runTest {
         val repository = clubs()
         presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
-            awaitUntil { it.clubs.isNotEmpty() }
+            val shown = awaitUntil { it.clubs.isNotEmpty() }
+            // The upcoming events may answer before the clubs or after, so a state may or may not follow the one with the clubs.
+            awaitSettled { queries.any { GetUpcomingEvents.method.nsid in it } }
             testScheduler.runCurrent()
-            assertTrue(expectMostRecentItem().comingUp.isEmpty())
-            assertTrue(queries.any { GetUpcomingEvents.method.nsid in it }, queries.toString())
+            assertTrue(mostRecentItemOr(shown).comingUp.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1888,8 +1889,10 @@ class ClubPresenterTest {
             val loaded = awaitUntil { it.content.hasLoaded && it.event != null }
             assertTrue(loaded.showsBar)
             loaded.eventSink(ClubEventEvent.Answer(RsvpAnswer.MAYBE))
-            assertEquals(RsvpAnswer.MAYBE, awaitUntil { it.shownAnswer != null }.shownAnswer)
-            awaitUntil { !it.answering && rsvpPuts.isNotEmpty() }
+            val shown = awaitUntil { it.shownAnswer != null }
+            assertEquals(RsvpAnswer.MAYBE, shown.shownAnswer)
+            // The write may already be done in the state that first shows the answer, and then no state follows it.
+            if (shown.answering) awaitUntil { !it.answering }
             assertTrue(CalendarRsvpStatus.INTERESTED in rsvpPuts.single())
             cancelAndIgnoreRemainingEvents()
         }
