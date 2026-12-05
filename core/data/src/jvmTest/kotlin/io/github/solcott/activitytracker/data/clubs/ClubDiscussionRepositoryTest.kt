@@ -96,6 +96,19 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun aPostedThreadListedOnALaterPageIsntShownTwice() = runTest {
+        repository()
+        val discussions = discussions()
+        val uri = discussions.postThread(club, "Kit order", null, emptyList(), null)
+
+        // Pinned threads fill the first page, so the AppView lists the new thread on the second.
+        serve(thread(uri.rkey!!, author = alice))
+        assertIs<Outcome.Data<Page<ClubThreadView, Unit>>>(discussions.threadsPage(club, "page2"))
+        serve(thread("3kpin", pin = ClubPinKind.PIN))
+        assertEquals(listOf("3kpin"), discussions.firstPage().map { it.uri.rkey }, "listed by the AppView, so not posted again on top")
+    }
+
+    @Test
     fun aSessionFromBeforeDiscussionsIsRefusedBeforeAnythingIsWritten() = runTest {
         repository(scope = OAuthClientConfig.DEFAULT_SCOPE.replace("${OAuthClientConfig.CLUB_DISCUSSION_SCOPE} ", ""))
         val discussions = discussions()
@@ -143,7 +156,13 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         val discussions = discussions()
         val uri = discussions.postThread(club, "Kit order", null, emptyList(), null)
         failingWith[Nsid.CLUB_GET_THREAD to ""] = "NotFound"
-        assertEquals("Kit order", discussions.thread(uri).title)
+        val pending = discussions.thread(uri)
+        assertEquals("Kit order", pending.title)
+        assertTrue(pending.isPending, "its CID isn't known yet")
+        assertFalse(thread("3kold").isPending)
+        assertFailsWith<IllegalArgumentException>("nothing may name it by its placeholder CID") {
+            discussions.pin(club, StrongRef(pending.uri, pending.cid), ClubPinKind.PIN)
+        }
     }
 
     @Test

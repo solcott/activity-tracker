@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.isPending
 import io.github.solcott.activitytracker.data.clubs.withLikeOverrides
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -128,7 +129,8 @@ fun ClubThreadPresenter(
         }
 
     val viewer = club?.basic?.viewer
-    val canInteract = viewer?.member == true
+    // A thread the AppView hasn't listed yet has no CID, so no comment, like or pin may name it until it has.
+    val canInteract = viewer?.member == true && thread?.isPending != true
     val canPin = canInteract && viewer.roles.any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
 
     fun pin(item: ClubThreadMenuItem) {
