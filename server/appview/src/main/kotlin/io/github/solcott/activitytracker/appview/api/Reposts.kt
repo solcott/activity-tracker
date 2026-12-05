@@ -92,7 +92,6 @@ internal fun JdbcTransaction.timelineRepostPage(
     limit: Int,
     cursor: String?,
 ): List<ResultRow> {
-    val order = arrayOf(Reposts.sortAt to SortOrder.DESC, Reposts.uri to SortOrder.DESC)
     val page = mutableListOf<ResultRow>()
     var from = cursor
     var size = limit * FIRST_BATCH_PAGES
@@ -100,7 +99,8 @@ internal fun JdbcTransaction.timelineRepostPage(
         val batch =
             Reposts.select(Reposts.uri, Reposts.sortAt)
                 .where { ownOrFollowed(Reposts.authorDid, viewer.value, followed) and keysetBefore(Reposts.sortAt, Reposts.uri, from) }
-                .orderBy(*order)
+                .orderBy(Reposts.sortAt to SortOrder.DESC)
+                .orderBy(Reposts.uri to SortOrder.DESC)
                 .limit(size)
                 .toList()
         if (batch.isNotEmpty()) {
@@ -113,7 +113,8 @@ internal fun JdbcTransaction.timelineRepostPage(
                             not(laterTimelineRepost(viewer, followed, Reposts.sortAt, Reposts.uri)) and
                             not(authors and (Posts.sortAt greaterEq Reposts.sortAt))
                     }
-                    .orderBy(*order)
+                    .orderBy(Reposts.sortAt to SortOrder.DESC)
+                    .orderBy(Reposts.uri to SortOrder.DESC)
                     .limit(limit - page.size)
                     .toList()
             from = batch.last().let { cursorOf(it[Reposts.sortAt], it[Reposts.uri]) }
