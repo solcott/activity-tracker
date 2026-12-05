@@ -134,6 +134,14 @@ data class CreateClubState(
     val hasCover: Boolean
         get() = cover != null || keptCover
 
+    /** Where the saved avatar shows from while it is kept and nothing new is picked; null otherwise, when [avatar] or nothing shows. */
+    val shownSavedAvatar: String?
+        get() = savedAvatar.takeIf { keptAvatar && avatar == null }
+
+    /** Where the saved cover shows from while it is kept and nothing new is picked; null otherwise, when [cover] or nothing shows. */
+    val shownSavedCover: String?
+        get() = savedCover.takeIf { keptCover && cover == null }
+
     /** The pin can become the home once the map has placed it and the place is named. */
     val canUsePin: Boolean
         get() = pinLat != null && pinLng != null && pinName.text.isNotBlank()

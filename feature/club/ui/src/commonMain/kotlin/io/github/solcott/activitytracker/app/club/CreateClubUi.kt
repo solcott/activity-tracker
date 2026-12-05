@@ -25,7 +25,6 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,7 +35,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
-import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
@@ -52,17 +50,15 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
-import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.errorText
+import io.github.solcott.activitytracker.app.ui.rememberAvatarPicker
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.create_club_about
 import io.github.solcott.activitytracker.composeApp.resources.create_club_access
@@ -82,16 +78,11 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_home_s
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_search_unavailable
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_use_pin
 import io.github.solcott.activitytracker.composeApp.resources.create_club_host_unavailable
-import io.github.solcott.activitytracker.composeApp.resources.create_club_join
 import io.github.solcott.activitytracker.composeApp.resources.create_club_name
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.create_club_sports
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.readBytes
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
 import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
@@ -183,7 +174,20 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
             if (!state.editing) {
                 Column {
                     AppSectionHeader(stringResource(Res.string.create_club_access))
-                    AppStripCard { AccessStrips(state, open, toggle) }
+                    AppStripCard {
+                        ClubAccessStrips(
+                            stringResource(Res.string.create_club_find),
+                            state.visibility,
+                            ClubSettingsTexts.visibilityOptions,
+                            state.joinPolicy,
+                            state.membersShown.takeIf { state.offersMembersShown },
+                            open,
+                            toggle,
+                            onVisibilityChange = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
+                            onJoinPolicyChange = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
+                            onMembersShownChange = { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
+                        )
+                    }
                 }
             }
         }
@@ -307,52 +311,10 @@ private fun ColumnScope.PinPicker(state: CreateClubState) {
     }
 }
 
-/** Who can find it and who can join, each a strip opening to its choices and what each means, then Show members to anyone (design D3). */
-@Composable
-private fun AccessStrips(state: CreateClubState, open: String?, toggle: (String) -> Unit) {
-    AppSummaryStrip(
-        stringResource(Res.string.create_club_find),
-        CreateClubTexts.visibility(state.visibility).string(),
-        open == FIND,
-        { toggle(FIND) },
-    ) {
-        ChoiceOptions(
-            ClubSettingsTexts.visibilityOptions,
-            state.visibility,
-            onSelect = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
-        )
-    }
-    AppStripDivider()
-    AppSummaryStrip(
-        stringResource(Res.string.create_club_join),
-        CreateClubTexts.joinPolicy(state.joinPolicy).string(),
-        open == JOIN_POLICY,
-        { toggle(JOIN_POLICY) },
-    ) {
-        ChoiceOptions(
-            ClubSettingsTexts.joinOptions,
-            state.joinPolicy,
-            onSelect = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
-        )
-    }
-    if (state.offersMembersShown) {
-        AppStripDivider()
-        AppSwitchRow(
-            CreateClubTexts.membersShown.string(),
-            state.membersShown,
-            { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
-            summary = CreateClubTexts.membersShownLine.string(),
-            placement = HighlightPlacement.Fill,
-        )
-    }
-}
-
 private const val NAME = "name"
 private const val SPORTS = "sports"
 private const val HOME = "home"
 private const val ABOUT = "about"
-private const val FIND = "find"
-private const val JOIN_POLICY = "joinPolicy"
 
 private val PIN_MAP_HEIGHT = 240.dp
 
@@ -370,7 +332,7 @@ private fun ClubPhotos(state: CreateClubState) {
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                PhotoImage(state.cover, state.savedCover.takeIf { state.keptCover })
+                PhotoImage(state.cover, state.shownSavedCover)
             }
             PhotoRow(
                 stringResource(Res.string.create_club_cover),
@@ -388,7 +350,7 @@ private fun ClubPhotos(state: CreateClubState) {
                 onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
             ) {
                 Box(Modifier.size(AVATAR_SIZE).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                    PhotoImage(state.avatar, state.savedAvatar.takeIf { state.keptAvatar })
+                    PhotoImage(state.avatar, state.shownSavedAvatar)
                 }
             }
         }
@@ -415,22 +377,14 @@ private fun PhotoRow(
     onRemove: () -> Unit,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val scope = rememberCoroutineScope()
-    val pick =
-        rememberFilePickerLauncher(type = FileKitType.Image) { file ->
-            file ?: return@rememberFilePickerLauncher
-            scope.launch {
-                runSuspendCatching { compressAvatar(file.readBytes(), pixels, CreateClubLimits.quality) }
-                    .onSuccess { onPick(ByteString(it)) }
-            }
-        }
+    val pick = rememberAvatarPicker(pixels, CreateClubLimits.quality, onPick)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke()
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (has) {
             AppTextButton(onClick = onRemove) { Text(stringResource(Res.string.create_club_photo_remove)) }
         }
-        AppSecondaryButton(onClick = { pick.launch() }) { Text(CreateClubTexts.photoAction(has).string()) }
+        AppSecondaryButton(onClick = pick) { Text(CreateClubTexts.photoAction(has).string()) }
     }
 }
 

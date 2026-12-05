@@ -567,9 +567,13 @@ object ClubSettingsTexts {
         request.message?.takeIf { it.isNotBlank() }?.let(AppText::written) ?: AppText.named("club_settings_wants_to_join")
 
     /** "Delete Lone Peak Riders?" */
-    fun deleteTitle(club: String): AppText = AppText.named("club_delete_title", AppText.written(club))
+    fun deleteTitle(club: ClubView): AppText = AppText.named("club_delete_title", AppText.written(club.basic.displayName))
 
     /** "Hand Lone Peak Riders to Bob?" */
-    fun handOverTitle(club: String, member: ClubMemberView): AppText =
-        AppText.named("club_hand_over_title", AppText.written(club), AppText.written(member.actor.displayName ?: member.actor.handle.value))
+    fun handOverTitle(club: ClubView, member: ClubMemberView): AppText =
+        AppText.named(
+            "club_hand_over_title",
+            AppText.written(club.basic.displayName),
+            AppText.written(member.actor.displayName ?: member.actor.handle.value),
+        )
 }

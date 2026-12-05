@@ -1,11 +1,8 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -29,6 +25,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_delete
@@ -37,7 +34,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_app_access_help
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_discussions
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_features
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_join
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_ownership
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_profile
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rules
@@ -81,7 +77,7 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         if (!state.canAct) {
             item(key = "session") { ClubSignInNote(state.signingIn, { state.eventSink(ClubSettingsEvent.SignInAsClub) }) }
         }
-        state.pageError?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
+        errorItem(state.pageError)
         if (state.onlyOwner) {
             item(key = "oneOwner") {
                 AppNotice(
@@ -142,44 +138,19 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
         val enabled = state.canAct && !state.saving
         ClubSection(stringResource(Res.string.club_settings_access)) {
             AppStripCard {
-                AppSummaryStrip(
+                ClubAccessStrips(
                     stringResource(Res.string.club_settings_visibility),
-                    CreateClubTexts.visibility(state.visibility).string(),
-                    open == VISIBILITY,
-                    { toggle(VISIBILITY) },
-                ) {
-                    ChoiceOptions(
-                        state.visibilityOptions,
-                        state.visibility,
-                        enabled = enabled,
-                        onSelect = { state.eventSink(ClubSettingsEvent.VisibilityChanged(it)) },
-                    )
-                }
-                AppStripDivider()
-                AppSummaryStrip(
-                    stringResource(Res.string.club_settings_join),
-                    ClubSettingsTexts.joinPolicy(state.joinPolicy).string(),
-                    open == JOIN,
-                    { toggle(JOIN) },
-                ) {
-                    ChoiceOptions(
-                        ClubSettingsTexts.joinOptions,
-                        state.joinPolicy,
-                        enabled = enabled,
-                        onSelect = { state.eventSink(ClubSettingsEvent.JoinPolicyChanged(it)) },
-                    )
-                }
-                if (state.offersMembersShown) {
-                    AppStripDivider()
-                    AppSwitchRow(
-                        CreateClubTexts.membersShown.string(),
-                        state.membersShown,
-                        { state.eventSink(ClubSettingsEvent.MembersShownChanged(it)) },
-                        summary = CreateClubTexts.membersShownLine.string(),
-                        enabled = enabled,
-                        placement = HighlightPlacement.Fill,
-                    )
-                }
+                    state.visibility,
+                    state.visibilityOptions,
+                    state.joinPolicy,
+                    state.membersShown.takeIf { state.offersMembersShown },
+                    open,
+                    toggle,
+                    onVisibilityChange = { state.eventSink(ClubSettingsEvent.VisibilityChanged(it)) },
+                    onJoinPolicyChange = { state.eventSink(ClubSettingsEvent.JoinPolicyChanged(it)) },
+                    onMembersShownChange = { state.eventSink(ClubSettingsEvent.MembersShownChanged(it)) },
+                    enabled = enabled,
+                )
                 AppStripDivider()
                 AppSwitchRow(
                     stringResource(Res.string.club_settings_app_access),
@@ -266,12 +237,4 @@ private fun LazyListScope.ownership(state: ClubSettingsState) {
 @Composable
 internal fun AreaError(state: ClubSettingsState, area: ClubSettingsArea) {
     state.errorIn(area)?.let { ErrorText(it, Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) }
-}
-
-/** A muted line in a section's place while it holds nothing. */
-@Composable
-internal fun EmptyLine(text: String) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }

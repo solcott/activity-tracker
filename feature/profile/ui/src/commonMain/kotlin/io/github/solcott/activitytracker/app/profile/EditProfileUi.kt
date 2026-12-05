@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,7 +54,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -65,12 +63,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
-import io.github.solcott.activitytracker.app.ui.compressAvatar
 import io.github.solcott.activitytracker.app.ui.countryName
 import io.github.solcott.activitytracker.app.ui.detailGroupLabel
+import io.github.solcott.activitytracker.app.ui.rememberAvatarPicker
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.visibilityScopeLabel
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_approve_followers
 import io.github.solcott.activitytracker.composeApp.resources.edit_profile_approve_followers_help
@@ -85,12 +82,7 @@ import io.github.solcott.activitytracker.composeApp.resources.edit_profile_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.textfield.TextFieldState
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.readBytes
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
-import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -175,14 +167,9 @@ private fun IdentityCard(state: EditProfileState, modifier: Modifier = Modifier)
  */
 @Composable
 private fun EditableAvatar(state: EditProfileState, modifier: Modifier = Modifier) {
-    val scope = rememberCoroutineScope()
     val pick =
-        rememberFilePickerLauncher(type = FileKitType.Image) { file ->
-            file ?: return@rememberFilePickerLauncher
-            scope.launch {
-                runSuspendCatching { compressAvatar(file.readBytes(), EditProfileLimits.avatarPixels, EditProfileLimits.avatarQuality) }
-                    .onSuccess { state.eventSink(EditProfileEvent.AvatarPicked(ByteString(it))) }
-            }
+        rememberAvatarPicker(EditProfileLimits.avatarPixels, EditProfileLimits.avatarQuality) {
+            state.eventSink(EditProfileEvent.AvatarPicked(it))
         }
     var menu by remember { mutableStateOf(false) }
     val editLabel = EditProfileTexts.photoEdit.string()
@@ -192,7 +179,7 @@ private fun EditableAvatar(state: EditProfileState, modifier: Modifier = Modifie
         Box(
             Modifier.clip(CircleShape)
                 .clickable(enabled = state.loaded, onClickLabel = editLabel, role = Role.Button) {
-                    if (state.avatar == null) pick.launch() else menu = true
+                    if (state.avatar == null) pick() else menu = true
                 }
                 .semantics { contentDescription = if (state.avatar == null) change else editLabel },
         ) {
@@ -224,7 +211,7 @@ private fun EditableAvatar(state: EditProfileState, modifier: Modifier = Modifie
             onDismiss = { menu = false },
             items =
                 persistentListOf(
-                    AppMenuItem(change) { pick.launch() },
+                    AppMenuItem(change) { pick() },
                     AppMenuItem(remove, destructive = true) { state.eventSink(EditProfileEvent.RemoveAvatar) },
                 ),
         )
@@ -245,45 +232,42 @@ private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) 
             help = EditProfileTexts.detailsHelp.string(),
             gap = AppSectionHeaderGap,
         )
-        AppStripCard {
-            DetailGroup.profile.forEachIndexed { index, group ->
-                if (index > 0) AppStripDivider()
-                DetailStrip(
-                    group,
-                    state,
-                    // An invalid group stays open so its error shows, since Save waits on it.
-                    isOpen = open == group.name || !state.groupValid(group),
-                    onToggle = { open = if (open == group.name) null else group.name },
-                ) {
-                    when (group) {
-                        DetailGroup.Location -> {
-                            DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
-                            DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
-                            CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
-                        }
-                        DetailGroup.BirthDate ->
-                            BirthDateField(
-                                state.birthDate,
-                                EditProfileTexts.birthDate(state)?.string().orEmpty(),
-                                { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
-                                enabled = state.loaded,
-                            )
-                        DetailGroup.Gender ->
-                            GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
-                        DetailGroup.Body -> {
-                            HeightFields(state)
-                            AppTextField(
-                                state.weight,
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = state.loaded,
-                                label = state.weightLabel.string(),
-                                isError = !state.weightValid,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                            )
-                        }
-                        DetailGroup.Training -> Unit
+        AppStripCard(DetailGroup.profile) { _, group ->
+            DetailStrip(
+                group,
+                state,
+                // An invalid group stays open so its error shows, since Save waits on it.
+                isOpen = open == group.name || !state.groupValid(group),
+                onToggle = { open = if (open == group.name) null else group.name },
+            ) {
+                when (group) {
+                    DetailGroup.Location -> {
+                        DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
+                        DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
+                        CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
                     }
+                    DetailGroup.BirthDate ->
+                        BirthDateField(
+                            state.birthDate,
+                            EditProfileTexts.birthDate(state)?.string().orEmpty(),
+                            { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
+                            enabled = state.loaded,
+                        )
+                    DetailGroup.Gender ->
+                        GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
+                    DetailGroup.Body -> {
+                        HeightFields(state)
+                        AppTextField(
+                            state.weight,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = state.loaded,
+                            label = state.weightLabel.string(),
+                            isError = !state.weightValid,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                        )
+                    }
+                    DetailGroup.Training -> Unit
                 }
             }
         }
