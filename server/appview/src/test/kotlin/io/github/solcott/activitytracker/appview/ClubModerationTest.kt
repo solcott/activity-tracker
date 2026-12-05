@@ -90,19 +90,18 @@ class ClubModerationTest : ClubFixture() {
     }
 
     /** The club's label [value] at [rkey] in [space] about [subject]; false when the AppView refused it as outside the club. */
-    private fun clubLabel(space: SpaceUri, rkey: String, subject: String, value: String): Boolean =
-        runCatching {
-                transaction(db) {
-                    upsertClubRecord(
-                        space,
-                        Nsid.LABEL_RECORD,
-                        rkey,
-                        json("""{"${'$'}type":"${Nsid.LABEL_RECORD}","uri":"$subject","val":"$value","cts":"2026-10-14T09:00:00Z"}"""),
-                        now,
-                    )
-                }
-            }
-            .isSuccess
+    private fun clubLabel(space: SpaceUri, rkey: String, subject: String, value: String): Boolean = runCatching {
+        transaction(db) {
+            upsertClubRecord(
+                space,
+                Nsid.LABEL_RECORD,
+                rkey,
+                json("""{"${'$'}type":"${Nsid.LABEL_RECORD}","uri":"$subject","val":"$value","cts":"2026-10-14T09:00:00Z"}"""),
+                now,
+            )
+        }
+    }
+        .isSuccess
 
     /** The space URI of [author]'s record [collection]/[rkey] in [space]. */
     private fun inSpace(space: SpaceUri, author: String, collection: String, rkey: String) =
@@ -241,8 +240,7 @@ class ClubModerationTest : ClubFixture() {
         clubLabel(events, "3l1", inSpace(events, CLUB, Nsid.CALENDAR_EVENT, "3e1"), "!takedown")
         clubLabel(events, "3l2", inSpace(events, CLUB, Nsid.CALENDAR_EVENT, "3e2"), "!hide")
 
-        val listed =
-            decode(client.query(Nsid.CLUB_GET_EVENTS, "club=$CLUB", alice).bodyAsText(), GetEvents.Output.serializer()).events
+        val listed = decode(client.query(Nsid.CLUB_GET_EVENTS, "club=$CLUB", alice).bodyAsText(), GetEvents.Output.serializer()).events
         assertEquals(listOf("3e2"), listed.map { it.rkey })
         assertEquals(listOf("!hide"), listed.single().labels?.map { it.value })
         val one = client.query(Nsid.CLUB_GET_EVENT, "uri=${"at://$CLUB/${Nsid.CALENDAR_EVENT}/3e1".encodeURLParameter()}", alice)

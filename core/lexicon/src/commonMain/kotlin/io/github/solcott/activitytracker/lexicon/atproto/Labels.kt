@@ -6,8 +6,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * `com.atproto.label.record`: a label published as a record in a space, as a group labels what's in its own spaces
- * (clubs/club-moderation). [uri] is the subject: a record's URI (`at:space/…` inside a space, or `at://…`) or an account's DID.
+ * `com.atproto.label.record`: a label published as a record in a space, as a group labels what's in its own spaces (clubs/club-moderation).
+ * [uri] is the subject: a record's URI (`at:space/…` inside a space, or `at://…`) or an account's DID.
  */
 @Serializable
 data class LabelRecord(

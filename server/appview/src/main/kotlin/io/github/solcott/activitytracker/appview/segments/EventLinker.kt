@@ -263,9 +263,7 @@ internal fun linkable(): Op<Boolean> =
         (ClubRsvps.status inList EventLinker.ATTENDING) and
         exists(
             ClubMembers.select(ClubMembers.memberDid).where {
-                (ClubMembers.clubDid eq ClubEvents.clubDid) and
-                    (ClubMembers.memberDid eq ClubRsvps.authorDid) and
-                    confirmedMember()
+                (ClubMembers.clubDid eq ClubEvents.clubDid) and (ClubMembers.memberDid eq ClubRsvps.authorDid) and confirmedMember()
             },
         ) and
         exists(Clubs.select(Clubs.did).where { (Clubs.did eq ClubEvents.clubDid) and (Clubs.access eq ClubAccess.FULL) })

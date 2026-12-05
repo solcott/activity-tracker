@@ -114,7 +114,10 @@ private fun spacePattern(type: String): String = "%/$type/%"
 internal fun eventLabelled(event: Expression<String>, value: String, type: String): Op<Boolean> =
     exists(
         ClubLabels.select(ClubLabels.rkey).where {
-            (ClubLabels.subjectUri eq event) and (ClubLabels.subjectSpace like spacePattern(type)) and (ClubLabels.value eq value) and unexpired()
+            (ClubLabels.subjectUri eq event) and
+                (ClubLabels.subjectSpace like spacePattern(type)) and
+                (ClubLabels.value eq value) and
+                unexpired()
         },
     )
 
@@ -143,16 +146,13 @@ internal fun eventNotTakenDown(): Op<Boolean> = not(eventLabelled(ClubEvents.uri
 internal fun JdbcTransaction.bannedAccounts(club: String): List<String> =
     ClubLabels.select(ClubLabels.subjectUri)
         .where {
-            (ClubLabels.clubDid eq club) and
-                ClubLabels.subjectSpace.isNull() and
-                (ClubLabels.value eq BANNED_LABEL) and
-                unexpired()
+            (ClubLabels.clubDid eq club) and ClubLabels.subjectSpace.isNull() and (ClubLabels.value eq BANNED_LABEL) and unexpired()
         }
         .map { it[ClubLabels.subjectUri] }
 
 /**
- * Whether the club in [club] labeled the account in [member] `banned` and the label hasn't expired, correlated to the outer query. Read live,
- * so a ban by label holds with no membership and ends when the label expires (clubs/club-moderation).
+ * Whether the club in [club] labeled the account in [member] `banned` and the label hasn't expired, correlated to the outer query. Read
+ * live, so a ban by label holds with no membership and ends when the label expires (clubs/club-moderation).
  */
 internal fun bannedByLabel(club: Expression<String>, member: Expression<String>): Op<Boolean> =
     exists(

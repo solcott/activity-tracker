@@ -21,7 +21,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
@@ -88,8 +87,8 @@ internal fun JdbcTransaction.clubLabelDefinitions(club: String): List<LabelValue
         .orEmpty()
 
 /**
- * Sets [member]'s [ClubMembers.banned] in [club]: their membership holds [ClubRole.BANNED]. A `banned` account label counts too, but is read
- * live (`bannedByLabel` in the views), so it applies with no membership row and stops when it expires.
+ * Sets [member]'s [ClubMembers.banned] in [club]: their membership holds [ClubRole.BANNED]. A `banned` account label counts too, but is
+ * read live (`bannedByLabel` in the views), so it applies with no membership row and stops when it expires.
  */
 internal fun JdbcTransaction.refreshBanned(club: Did, member: Did) {
     val row = (ClubMembers.clubDid eq club.value) and (ClubMembers.memberDid eq member.value)
@@ -98,8 +97,9 @@ internal fun JdbcTransaction.refreshBanned(club: Did, member: Did) {
 }
 
 /**
- * What a label in [space] names, as the AppView keys it: a record in that same space as its repo-style URI and the space, or, from the club's
- * members space, an account's DID with no space. Null for anything else: a record in another space or repo, or an account from elsewhere.
+ * What a label in [space] names, as the AppView keys it: a record in that same space as its repo-style URI and the space, or, from the
+ * club's members space, an account's DID with no space. Null for anything else: a record in another space or repo, or an account from
+ * elsewhere.
  */
 private fun labelSubject(space: SpaceUri, uri: String): Pair<String, SpaceUri?>? =
     when {

@@ -279,8 +279,7 @@ object QuerySubjectHistory {
         val cid: String? = null,
     )
 
-    @Serializable
-    data class Output(val events: List<ModEventView>, val cursor: String? = null, val record: ModRecordView? = null)
+    @Serializable data class Output(val events: List<ModEventView>, val cursor: String? = null, val record: ModRecordView? = null)
 
     val method = XrpcQuery(Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY, Params.serializer(), Output.serializer())
 }

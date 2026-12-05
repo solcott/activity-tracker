@@ -132,9 +132,7 @@ class ClubDiscussionViews(
             // A thread the club took down keeps its place for members, with nothing of what it said; its author still sees it whole.
             val blanked = author != viewer.value && labels[uri].orEmpty().any { it.value == LabelValues.TAKEDOWN }
             val text =
-                row[ClubThreads.text]
-                    ?.takeUnless { blanked }
-                    ?.let { if (whole) it else ActivityRecord.clampText(it, LIST_TEXT_GRAPHEMES) }
+                row[ClubThreads.text]?.takeUnless { blanked }?.let { if (whole) it else ActivityRecord.clampText(it, LIST_TEXT_GRAPHEMES) }
             ClubThreadView(
                 uri = AtUri(uri),
                 cid = Cid(row[ClubThreads.cid]),

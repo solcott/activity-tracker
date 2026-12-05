@@ -15,10 +15,10 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.likeContains
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.decodeStringList
-import io.github.solcott.activitytracker.appview.index.clubLabelDefinitions
 import io.github.solcott.activitytracker.appview.index.ClubSearchText
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
+import io.github.solcott.activitytracker.appview.index.clubLabelDefinitions
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -58,9 +58,9 @@ import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.notInSubQuery
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -270,9 +270,11 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             throw XrpcError(HttpStatusCode.Forbidden.value, "NotAllowed", "Only the club's moderators see who's banned")
         }
         val byRole =
-            ClubMembers.select(ClubMembers.memberDid).where { (ClubMembers.clubDid eq club) and (ClubMembers.banned eq true) }.map {
-                it[ClubMembers.memberDid]
-            }
+            ClubMembers.select(ClubMembers.memberDid)
+                .where { (ClubMembers.clubDid eq club) and (ClubMembers.banned eq true) }
+                .map {
+                    it[ClubMembers.memberDid]
+                }
         val byLabel = bannedAccounts(club)
         val dids = (byRole + byLabel).distinct().sorted()
         val page = offsetPage(dids, params.limit, params.cursor)
@@ -327,9 +329,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             cover = imageOf(row, row[Clubs.coverCid]),
             homeArea = areaOf(row),
             labelValueDefinitions =
-                viewer
-                    ?.takeIf { isConfirmedMember(row[Clubs.did], it) }
-                    ?.let { clubLabelDefinitions(row[Clubs.did]).ifEmpty { null } },
+                viewer?.takeIf { isConfirmedMember(row[Clubs.did], it) }?.let { clubLabelDefinitions(row[Clubs.did]).ifEmpty { null } },
         )
     }
 

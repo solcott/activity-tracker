@@ -24,14 +24,14 @@ import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
 import io.github.solcott.activitytracker.appview.db.ClubEventActivities
 import io.github.solcott.activitytracker.appview.db.ClubEventWriters
 import io.github.solcott.activitytracker.appview.db.ClubEvents
+import io.github.solcott.activitytracker.appview.db.ClubLabelers
+import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPins
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
-import io.github.solcott.activitytracker.appview.db.ClubLabelers
-import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides

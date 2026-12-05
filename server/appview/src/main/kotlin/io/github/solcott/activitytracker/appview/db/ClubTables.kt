@@ -304,9 +304,9 @@ object ClubEventWriters : Table("club_event_writers") {
 }
 
 /**
- * A club's labels (clubs/club-moderation): `com.atproto.label.record`s from the club's own copy of one of its spaces, keyed by that record's
- * space and key. [subjectUri] is a record's repo-style URI in [subjectSpace], the same space, or an account's DID ([subjectSpace] null, from
- * the members space only). Honoured only inside the club ([io.github.solcott.activitytracker.appview.api.clubLabelsOf]).
+ * A club's labels (clubs/club-moderation): `com.atproto.label.record`s from the club's own copy of one of its spaces, keyed by that
+ * record's space and key. [subjectUri] is a record's repo-style URI in [subjectSpace], the same space, or an account's DID ([subjectSpace]
+ * null, from the members space only). Honoured only inside the club ([io.github.solcott.activitytracker.appview.api.clubLabelsOf]).
  */
 object ClubLabels : Table("club_labels") {
     val spaceUri = varchar("space_uri", 512)

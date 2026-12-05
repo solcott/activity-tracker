@@ -84,7 +84,9 @@ class ClubModerationRepository(
     /** Whether the athlete holds a session as [club], through which they review its reports. */
     suspend fun canReview(club: Did): Boolean = sessions.has(club)
 
-    /** The clubs the athlete holds a session as, each with its open reports; those with none are left out. Fails only if every club fails. */
+    /**
+     * The clubs the athlete holds a session as, each with its open reports; those with none are left out. Fails only if every club fails.
+     */
     fun waitingOutcome(): Flow<Outcome<List<ClubReportsWaiting>>> = outcomeFlow { waiting() }
 
     /** [waitingOutcome], once. */
@@ -151,7 +153,8 @@ class ClubModerationRepository(
         val space = spaceOfSubject(club, subject)
         if (space.type != Nsid.ATGRP_MEMBERS) {
             val scope = sessions.scope(club)
-            if (scope == null || !SpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD)) throw ClubModerationScopeMissingException(club)
+            if (scope == null || !SpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD))
+                throw ClubModerationScopeMissingException(club)
         }
         val record = AtJson.encodeToJsonElement(LabelRecord.serializer(), LabelRecord(subject, value, clock.now()))
         sessions.asClub(club) { it.putRecord(space, Nsid.LABEL_RECORD, Tid.next(clock), record) }
@@ -159,13 +162,12 @@ class ClubModerationRepository(
 
     /** The reasons [club] accepts reports for, from its labeler declaration: every known one when it declares none or can't be read. */
     suspend fun reasons(club: Did): List<String> {
-        val declared =
-            runSuspendCatching {
-                    (clients.spaces.getRecord(membersOf(club), club, Nsid.ATGRP_LABELER, SELF) as? SpaceRead.Found)?.value?.value?.let {
-                        AtJson.decodeFromJsonElement(LabelerRecord.serializer(), it).reasonTypes
-                    }
-                }
-                .getOrNull()
+        val declared = runSuspendCatching {
+            (clients.spaces.getRecord(membersOf(club), club, Nsid.ATGRP_LABELER, SELF) as? SpaceRead.Found)?.value?.value?.let {
+                AtJson.decodeFromJsonElement(LabelerRecord.serializer(), it).reasonTypes
+            }
+        }
+            .getOrNull()
         return declared?.filter { it in ModReasonType.ALL }?.ifEmpty { null } ?: ModReasonType.ALL
     }
 
@@ -202,16 +204,19 @@ class ClubModerationRepository(
 
         /** A thread's or comment's (repo-style [uri], as the AppView serves it) subject in [club]: its URI in the discussion space. */
         fun discussionSubject(club: Did, uri: AtUri): String =
-            SpaceUri.of(club, Nsid.SPACE_CLUB_DISCUSSION, SELF).record(Did(uri.authority), checkNotNull(uri.collection), checkNotNull(uri.rkey)).value
+            SpaceUri.of(club, Nsid.SPACE_CLUB_DISCUSSION, SELF)
+                .record(Did(uri.authority), checkNotNull(uri.collection), checkNotNull(uri.rkey))
+                .value
 
         /** An event's (repo-style [uri]) subject: its URI in [club]'s events space. */
         fun eventSubject(club: Did, uri: AtUri): String =
-            SpaceUri.of(club, Nsid.SPACE_CLUB_EVENTS, SELF).record(Did(uri.authority), checkNotNull(uri.collection), checkNotNull(uri.rkey)).value
+            SpaceUri.of(club, Nsid.SPACE_CLUB_EVENTS, SELF)
+                .record(Did(uri.authority), checkNotNull(uri.collection), checkNotNull(uri.rkey))
+                .value
 
         /** The repo-style URI the AppView serves for the space record [subject], or null for an account. */
         fun appViewUri(subject: String): AtUri? =
-            if (subject.startsWith("did:")) null
-            else SpaceRecordUri(subject).let { AtUri.of(it.repo, it.collection, it.rkey) }
+            if (subject.startsWith("did:")) null else SpaceRecordUri(subject).let { AtUri.of(it.repo, it.collection, it.rkey) }
 
         /** Who a report on [subject] is about: the record's author, or the account itself. */
         fun authorOf(subject: String): Did = if (subject.startsWith("did:")) Did(subject) else SpaceRecordUri(subject).repo
