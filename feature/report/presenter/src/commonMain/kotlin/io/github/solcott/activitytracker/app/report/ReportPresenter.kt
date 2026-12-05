@@ -28,6 +28,7 @@ class ReportPresenter(
     private val reports: ReportRepository,
     private val clubModeration: ClubModerationRepository,
 ) : SubPresenter<ReportOuterEvent, ReportState> {
+    @Suppress("CyclomaticComplexMethod") // One sheet: its steps are a few branches on the same retained state.
     @Composable
     override fun present(outerEventSink: (ReportOuterEvent) -> Unit): ReportState {
         var reason by rememberRetained { mutableStateOf<ReportReason?>(null) }

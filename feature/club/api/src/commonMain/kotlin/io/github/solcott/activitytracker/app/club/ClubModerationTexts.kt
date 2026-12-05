@@ -58,11 +58,9 @@ enum class ClubThreadShown {
 
 /** The club's own labels on what's said inside it, read the one way both UIs and the presenters do. */
 object ClubLabels {
-    private val NOTICE_VALUES = setOf(LabelValue.TAKEDOWN, LabelValue.HIDE)
-
     /** The club's `!takedown` or `!hide` on [thread], whichever it wrote, or null. */
     fun noticeValue(thread: ClubThreadView): String? =
-        thread.labels?.firstOrNull { it.src == thread.club && it.value in NOTICE_VALUES }?.value
+        thread.labels?.firstOrNull { it.src == thread.club && (it.value == LabelValue.TAKEDOWN || it.value == LabelValue.HIDE) }?.value
 
     /** How [thread] shows to [viewer]: its author sees their own whole, with the notice over it. */
     fun shown(thread: ClubThreadView, viewer: String): ClubThreadShown =
@@ -75,6 +73,7 @@ object ClubLabels {
 }
 
 /** What club moderation says, chosen here for the shared and the native UI (dev/shared-display-text). */
+@Suppress("TooManyFunctions") // One per thing the review, the banner, the notice and the rules sheet say, so both UIs ask the same.
 object ClubModerationTexts {
     /** The waiting banner and the Inbox card: "3 reports to review". */
     fun toReview(count: Int): AppText = AppText.count("club_reports_to_review", count)

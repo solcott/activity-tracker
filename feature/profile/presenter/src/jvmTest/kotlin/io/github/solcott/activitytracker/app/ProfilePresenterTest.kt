@@ -88,6 +88,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Alice views Bob's profile. The AppView never catches up with her follow, as when Jetstream lags. */
+@Suppress("LargeClass") // One test per part of the profile, over the same fake PDS and AppView.
 class ProfilePresenterTest {
     private val alice = Did("did:plc:alice")
     private var bob = """{"did":"did:plc:bob","handle":"bob.test","followersCount":3}"""

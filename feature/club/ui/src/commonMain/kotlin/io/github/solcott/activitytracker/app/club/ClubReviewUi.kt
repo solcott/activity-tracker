@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The review page, its answer bar, its sheets and its side pane.
+
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.background
@@ -135,25 +137,28 @@ private fun LazyListScope.review(state: ClubReviewState) {
             }
         }
     }
-    if (!state.canReview) {
-        item(key = "signIn") {
-            AppNotice(
-                ClubModerationTexts.review.string(),
-                ClubSettingsTexts.signIn(state.signingIn).string(),
-                action = {
-                    AppButton(onClick = { send(ClubReviewEvent.SignInAsClub) }, enabled = !state.signingIn) {
-                        Text(ClubSettingsTexts.signIn(state.signingIn).string())
-                    }
-                },
-            )
+    when {
+        !state.canReview -> {
+            item(key = "signIn") {
+                AppNotice(
+                    ClubModerationTexts.review.string(),
+                    ClubSettingsTexts.signIn(state.signingIn).string(),
+                    action = {
+                        AppButton(onClick = { send(ClubReviewEvent.SignInAsClub) }, enabled = !state.signingIn) {
+                            Text(ClubSettingsTexts.signIn(state.signingIn).string())
+                        }
+                    },
+                )
+            }
         }
-        return
+        state.done -> item(key = "done") { Done(state) }
+        else -> state.current?.let { current(state, it) }
     }
-    if (state.done) {
-        item(key = "done") { Done(state) }
-        return
-    }
-    val report = state.current ?: return
+}
+
+/** The report under review: where and when it was reported, then its detail once loaded. */
+private fun LazyListScope.current(state: ClubReviewState, report: OpenReport) {
+    val send = state.eventSink
     item(key = "line:${report.subject}") {
         Text(
             ClubModerationTexts.reportedIn(state.clubName, report.firstReportedAt, LocalClock.current.now()).string(),

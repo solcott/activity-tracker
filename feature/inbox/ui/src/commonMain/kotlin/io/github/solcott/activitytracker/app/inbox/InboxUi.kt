@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The Inbox and one small function per section and card it draws.
+
 package io.github.solcott.activitytracker.app.inbox
 
 import androidx.compose.foundation.layout.Arrangement

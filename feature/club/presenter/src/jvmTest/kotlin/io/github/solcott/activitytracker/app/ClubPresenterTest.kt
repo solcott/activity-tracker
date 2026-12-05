@@ -2619,8 +2619,11 @@ class ClubPresenterTest {
             """"reportCount":$count${author?.let { ""","actor":{"did":"$it"}""" }.orEmpty()}}"""
 
     private fun reportEvent(id: String, subject: String, reasonType: String, rule: String? = null, reason: String? = null) =
-        """{"eventId":"$id","createdAt":"2026-12-01T10:0$id:00Z","subject":"$subject","event":{"${'$'}type":"org.atgrp.mod.defs#reportEvent",""" +
-            """"reasonType":"$reasonType"${rule?.let { ""","rule":"$it"""" }.orEmpty()}${reason?.let { ""","reason":"$it"""" }.orEmpty()}}}"""
+        """{"eventId":"$id","createdAt":"2026-12-01T10:0$id:00Z","subject":"$subject",""" +
+            """"event":{"${'$'}type":"org.atgrp.mod.defs#reportEvent","reasonType":"$reasonType"""" +
+            rule?.let { ""","rule":"$it"""" }.orEmpty() +
+            reason?.let { ""","reason":"$it"""" }.orEmpty() +
+            "}}"
 
     /** Dave's thread selling a bike, reported twice for breaking "Lights after dusk" and once as spam, then Bob's comment. */
     private fun twoReports() {

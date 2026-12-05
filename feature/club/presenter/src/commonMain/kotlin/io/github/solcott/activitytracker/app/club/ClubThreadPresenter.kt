@@ -128,7 +128,7 @@ fun ClubThreadPresenter(
             reports,
             clubOf = { target ->
                 val did = clubDid ?: return@rememberReporting null
-                val name = club?.basic?.displayName ?: did.value
+                val name = club.basic.displayName
                 when (target) {
                     is ReportTarget.ClubThread ->
                         ClubReportPlace(did, name, ClubModerationRepository.discussionSubject(did, target.uri), target.cid.value)

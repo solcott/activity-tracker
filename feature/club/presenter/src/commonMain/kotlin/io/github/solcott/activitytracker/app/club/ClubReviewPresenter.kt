@@ -303,27 +303,30 @@ internal object ReviewDetails {
 
     private fun ModEventView.isResolution(): Boolean = (event as? ModEvent.Status)?.status == ModStatus.RESOLVED
 
-    private suspend fun subjectOf(report: OpenReport, value: JsonElement?, profileOf: suspend (Did) -> ProfileViewBasic?): ReviewSubject {
-        val author = report.author?.let { profileOf(Did(it)) }
-        if (report.kind == ReviewSubjectKind.Member) return ReviewSubject.Member(profileOf(Did(report.subject)), report.subject)
-        if (value == null) return ReviewSubject.Unavailable(report.kind)
-        return runCatching {
-            when (report.kind) {
-                ReviewSubjectKind.Thread ->
-                    AtJson.decodeFromJsonElement(ClubThreadRecord.serializer(), value).let {
-                        ReviewSubject.Thread(author, it.title, it.text)
-                    }
-                ReviewSubjectKind.Comment ->
-                    AtJson.decodeFromJsonElement(CommentRecord.serializer(), value).let { ReviewSubject.Comment(author, it.text, null) }
-                ReviewSubjectKind.Event ->
-                    AtJson.decodeFromJsonElement(CalendarEventRecord.serializer(), value).let { event ->
-                        ReviewSubject.Event(event.name, event.startsAt, event.locations.orEmpty().firstNotNullOfOrNull(::placeName))
-                    }
-                else -> ReviewSubject.Unavailable(report.kind)
-            }
+    private suspend fun subjectOf(report: OpenReport, value: JsonElement?, profileOf: suspend (Did) -> ProfileViewBasic?): ReviewSubject =
+        when {
+            report.kind == ReviewSubjectKind.Member -> ReviewSubject.Member(profileOf(Did(report.subject)), report.subject)
+            value == null -> ReviewSubject.Unavailable(report.kind)
+            else -> decodedSubject(report.kind, report.author?.let { profileOf(Did(it)) }, value)
         }
-            .getOrElse { ReviewSubject.Unavailable(report.kind) }
+
+    /** A post's record [value] as the review draws it, or unavailable when it doesn't decode as its [kind]. */
+    private fun decodedSubject(kind: ReviewSubjectKind, author: ProfileViewBasic?, value: JsonElement): ReviewSubject = runCatching {
+        when (kind) {
+            ReviewSubjectKind.Thread ->
+                AtJson.decodeFromJsonElement(ClubThreadRecord.serializer(), value).let {
+                    ReviewSubject.Thread(author, it.title, it.text)
+                }
+            ReviewSubjectKind.Comment ->
+                AtJson.decodeFromJsonElement(CommentRecord.serializer(), value).let { ReviewSubject.Comment(author, it.text, null) }
+            ReviewSubjectKind.Event ->
+                AtJson.decodeFromJsonElement(CalendarEventRecord.serializer(), value).let { event ->
+                    ReviewSubject.Event(event.name, event.startsAt, event.locations.orEmpty().firstNotNullOfOrNull(::placeName))
+                }
+            else -> ReviewSubject.Unavailable(kind)
+        }
     }
+        .getOrElse { ReviewSubject.Unavailable(kind) }
 
     private fun placeName(location: CalendarLocation): String? =
         when (location) {

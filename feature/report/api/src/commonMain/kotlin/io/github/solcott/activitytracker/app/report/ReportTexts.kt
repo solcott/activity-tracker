@@ -25,6 +25,7 @@ data class ReportReasonChoice(val reason: ReportReason) {
  * What the report sheet (`moderation/reports`) and its host's Block confirmation say, chosen once for the shared and the native sheets
  * (dev/shared-display-text).
  */
+@Suppress("TooManyFunctions") // One per thing the report sheet says, so both UIs ask the same.
 object ReportTexts {
     /** "Report Bob". */
     fun title(authorName: String): AppText = AppText.named("report_title", AppText.written(authorName))

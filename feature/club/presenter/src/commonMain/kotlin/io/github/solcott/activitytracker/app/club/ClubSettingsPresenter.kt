@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -75,7 +76,7 @@ fun ClubSettingsPresenter(
     var choosingHandOver by rememberRetained { mutableStateOf(false) }
     var errorArea by rememberRetained { mutableStateOf<ClubSettingsArea?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
-    var reportsWaiting by rememberRetained { mutableStateOf(0) }
+    var reportsWaiting by rememberRetained { mutableIntStateOf(0) }
     var banned by rememberRetained { mutableStateOf(emptySet<String>()) }
     var members by rememberRetained { mutableStateOf(emptyList<ClubMemberView>()) }
     var unconfirmed by rememberRetained { mutableStateOf(emptyList<String>()) }
