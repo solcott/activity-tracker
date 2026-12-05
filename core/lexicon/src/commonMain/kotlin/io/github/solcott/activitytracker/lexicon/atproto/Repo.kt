@@ -49,11 +49,22 @@ object PutRecord {
         val record: JsonElement,
         /** Our lexicons are unknown to most PDSes; `false` skips schema validation there. */
         val validate: Boolean? = false,
+        /**
+         * Compare and swap: the CID the record must have now for the write to apply, refused with [RepoErrors.INVALID_SWAP] otherwise. Left
+         * out, the write applies whatever is there.
+         */
+        val swapRecord: Cid? = null,
     )
 
     @Serializable data class Output(val uri: AtUri, val cid: Cid)
 
     val method = XrpcProcedure("com.atproto.repo.putRecord", Input.serializer(), Output.serializer())
+}
+
+/** Error names of `com.atproto.repo` writes. */
+object RepoErrors {
+    /** A write's `swapRecord` (or `swapCommit`) didn't match what the repo holds: someone else wrote it meanwhile. */
+    const val INVALID_SWAP = "InvalidSwap"
 }
 
 object DeleteRecord {
