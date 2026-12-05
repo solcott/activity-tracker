@@ -26,3 +26,19 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: choosing in the bar is the decision; the page closes and the duplicate's card shows the new choice. Motion grammar: the platform's own push and pop; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/dup-questions.html` (chosen), `dup-combined.html`, `dup-diff.html`.
+
+## Finish review (2026-12-05)
+
+Reviewed against this contract, DESIGN.md and the change's spec; `dup-questions.html` wasn't on disk, so the build was judged against the contract's text. Evidence: the Compose screenshots (`DuplicateCompareScreenshots`) and the iOS snapshots (`DuplicateCompareSnapshotTests`, `ImportSnapshotTests`), phone, wide and large text.
+
+Verdict: ship. Fixed from the review:
+- At large text, Compose's choice bar becomes a menu chip; at accessibility sizes, iOS's becomes a menu, and its figures and streams stack, each recording's value under its name.
+- With no route, both legends name the lanes.
+- On iOS, the reason and the Combine line are muted lines, not cards, and the grids' value columns share the card's width.
+- iOS has an iPad side-pane snapshot. A wide batch no longer pushes Compare before the width is known.
+
+Kept: the Compose page as drawn. iOS adapts it in its own idiom: section headers outside the cards, and a segmented picker with no tick.
+
+Open:
+- iOS question headings take the system header grey that every `SectionHeader` in the app uses. DESIGN.md "Section headings" asks for the plain text colour, which is an app-wide `SectionHeader` change, not this page's.
+- FORM's `seed:` holds the roll's raw key, not its 16-hex reference. Replace it with the reference the roll printed.
