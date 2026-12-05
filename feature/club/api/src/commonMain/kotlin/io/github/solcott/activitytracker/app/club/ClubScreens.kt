@@ -547,6 +547,9 @@ data class ClubState(
     val canPost: Boolean
         get() = isMember && discussionsOn == true
 
+    /** How [thread]'s row shows in the list (clubs/club-moderation): taken down as a placeholder, hidden collapsed. */
+    fun threadShown(thread: ClubThreadView): ClubThreadShown = ClubLabels.shown(thread, viewerDid)
+
     /** The threads loaded, a copy Swift can read. */
     val threadItems: List<ClubThreadView>
         get() = threads.items.toList()

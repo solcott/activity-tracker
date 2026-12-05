@@ -54,7 +54,6 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.CommentView
-import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -148,7 +147,7 @@ fun ClubThreadPresenter(
         }
 
     // What the club did about the viewer's own thread, and where their appeal stands (clubs/club-moderation).
-    val clubLabel = clubDid?.let { did -> thread?.labels?.firstOrNull { it.src == did && it.value in NOTICE_VALUES }?.value }
+    val clubLabel = thread?.let(ClubLabels::noticeValue)
     val ownThread = thread?.author?.did == profiles.did
     val appealNote = rememberTextFieldState()
     var appealing by rememberRetained { mutableStateOf(false) }
@@ -310,7 +309,6 @@ fun ClubThreadPresenter(
 }
 
 /** The club labels the author is told about. */
-private val NOTICE_VALUES = setOf(LabelValue.TAKEDOWN, LabelValue.HIDE)
 
 /** What a non-member may still do in the comments: read them, page through them, and block or mute their authors. */
 private fun CommentEvent.isReading(): Boolean =

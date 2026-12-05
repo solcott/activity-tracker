@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -42,6 +43,35 @@ data class ModerationNotice(
     /** Whether Appeal is offered. */
     val offersAppeal: Boolean
         get() = appeal == AppealState.None
+}
+
+/** How a thread shows inside its club (clubs/club-moderation). */
+enum class ClubThreadShown {
+    Whole,
+
+    /** The club took it down: members see "Taken down by …" in its place; its author still sees it whole, with the notice. */
+    TakenDown,
+
+    /** The club hid it: collapsed behind "Hidden by the club's moderators · Show". */
+    Hidden,
+}
+
+/** The club's own labels on what's said inside it, read the one way both UIs and the presenters do. */
+object ClubLabels {
+    private val NOTICE_VALUES = setOf(LabelValue.TAKEDOWN, LabelValue.HIDE)
+
+    /** The club's `!takedown` or `!hide` on [thread], whichever it wrote, or null. */
+    fun noticeValue(thread: ClubThreadView): String? =
+        thread.labels?.firstOrNull { it.src == thread.club && it.value in NOTICE_VALUES }?.value
+
+    /** How [thread] shows to [viewer]: its author sees their own whole, with the notice over it. */
+    fun shown(thread: ClubThreadView, viewer: String): ClubThreadShown =
+        when {
+            thread.author.did.value == viewer -> ClubThreadShown.Whole
+            noticeValue(thread) == LabelValue.TAKEDOWN -> ClubThreadShown.TakenDown
+            noticeValue(thread) == LabelValue.HIDE -> ClubThreadShown.Hidden
+            else -> ClubThreadShown.Whole
+        }
 }
 
 /** What club moderation says, chosen here for the shared and the native UI (dev/shared-display-text). */

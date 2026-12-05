@@ -426,6 +426,10 @@ data class ClubThreadPage(
     val isOwn: Boolean
         get() = thread.author.did == viewerDid
 
+    /** How the thread shows: a hidden one stays collapsed until the viewer opens it here. */
+    val shown: ClubThreadShown
+        get() = ClubLabels.shown(thread, viewerDid.value).takeUnless { it == ClubThreadShown.Hidden && revealed } ?: ClubThreadShown.Whole
+
     /** The menu's items, in order; empty for no menu. */
     val menu: List<ClubThreadMenuItem>
         get() = ClubDiscussionTexts.menu(this)
