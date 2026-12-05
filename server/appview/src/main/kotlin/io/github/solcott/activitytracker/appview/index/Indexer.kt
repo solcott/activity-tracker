@@ -757,7 +757,7 @@ class Indexer(
         val now = clock.now().toEpochMilliseconds()
         db.tx {
             Actors.update({ Actors.did eq did.value }) { it[handleCheckDueAt] = now }
-            markClubHandleDue(did)
+            markClubHandleDue(did, at = now)
         }
     }
 
