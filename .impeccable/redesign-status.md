@@ -37,7 +37,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `archive/2026-12-02-signin-safety-redesign` | done | Ownership first, with Create an account (`surfaces/cott-activitytracker-app-login-loginui-kt-e9d22228.md`) |
 | 10 | Clubs home & search | `ClubsHomeScreen`, `ClubSearchScreen` | `redesign-clubs-home` | done | Your clubs / Discover on a segmented control; invites in the Inbox tint; one club row |
 | 11 | Club page | `ClubScreen` (header, Feed, Discussions, Stats, About), `ClubThreadScreen` | `redesign-club-page` | not started | |
-| 12 | Club management | `CreateClubScreen`, `EditClubProfileScreen`, `ClubSettingsScreen`, `ClubInvitePeopleScreen`, `ClubsSettingsScreen` | `redesign-club-management` | not started | |
+| 12 | Club management | `CreateClubScreen`, `EditClubProfileScreen`, `ClubSettingsScreen`, `ClubInvitePeopleScreen`, `ClubsSettingsScreen` | `redesign-club-management` | done | Manage club as People and Club on a segmented control, requests as the Inbox's decision cards, every change saved at once; Create and Edit profile one form with the save bar; Invite people in relationship sections |
 
 Split from group 1, building on its layouts (new behaviour, not layout):
 

@@ -19,9 +19,7 @@ Creating and running a club happens on stock forms: Create club, Manage club, Ed
 - None expected.
 
 ### Modified Capabilities
-- `clubs/club-page`: the "Creating a club", "Managing a club" and "Owners also manage admins and owners" requirements' layouts.
-- `clubs/club-invites`: the Invite people screen.
-- `clubs/club-feed` and `clubs/club-stats`: the Settings → Clubs page.
+- `clubs/club-page`: Manage club's People and Club views, join requests on decision cards, and members with their role and menu. Create club, Edit profile, Invite people and Settings → Clubs change only in layout (design D5–D7), so their requirements stand.
 
 ## Impact
 
