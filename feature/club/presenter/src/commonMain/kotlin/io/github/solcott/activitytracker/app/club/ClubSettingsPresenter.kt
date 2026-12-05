@@ -9,8 +9,10 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.popUntil
+import io.github.solcott.activitytracker.app.OptimisticSetting
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.rememberOptimisticSetting
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
@@ -33,6 +35,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
+import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.uistate.circuit.produceRetainedContentState
@@ -62,8 +65,6 @@ fun ClubSettingsPresenter(
     val memberFilter = rememberTextFieldState()
     val ruleTitle = rememberTextFieldState()
     val ruleText = rememberTextFieldState()
-    var joinPolicy by rememberRetained { mutableStateOf<String?>(null) }
-    var visibility by rememberRetained { mutableStateOf<String?>(null) }
     var part by rememberRetained { mutableStateOf(ClubSettingsPart.People) }
     var editingRule by rememberRetained { mutableStateOf<String?>(null) }
     var ruleSheetOpen by rememberRetained { mutableStateOf(false) }
@@ -71,8 +72,6 @@ fun ClubSettingsPresenter(
     var discussionsOn by rememberRetained { mutableStateOf<Boolean?>(null) }
     var choosingHandOver by rememberRetained { mutableStateOf(false) }
     var errorArea by rememberRetained { mutableStateOf<ClubSettingsArea?>(null) }
-    var membersShown by rememberRetained { mutableStateOf<Boolean?>(null) }
-    var appAccess by rememberRetained { mutableStateOf<Boolean?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
     var members by rememberRetained { mutableStateOf(emptyList<ClubMemberView>()) }
     var unconfirmed by rememberRetained { mutableStateOf(emptyList<String>()) }
@@ -83,6 +82,12 @@ fun ClubSettingsPresenter(
     var confirmingAppAccessOff by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
+    // The access choices, saved one at a time between them (one key), each showing what it saved: the AppView's club catches up only when
+    // it's read again.
+    val policySetting = rememberOptimisticSetting<String>(flights, SAVE, keepSaved = true)
+    val visibilitySetting = rememberOptimisticSetting<String>(flights, SAVE, keepSaved = true)
+    val membersShownSetting = rememberOptimisticSetting<Boolean>(flights, SAVE, keepSaved = true)
+    val appAccessSetting = rememberOptimisticSetting<Boolean>(flights, SAVE, keepSaved = true)
     val clubSignIn =
         rememberClubSignInFlow(
             club?.basic?.did,
@@ -119,11 +124,23 @@ fun ClubSettingsPresenter(
         }
     }
 
-    val shownPolicy = joinPolicy ?: club?.basic?.joinPolicy.orEmpty()
-    val shownVisibility = visibility ?: club?.basic?.visibility ?: ClubVisibility.PUBLIC
-    val shownMembersShown = membersShown ?: (club?.memberListVisibility == ClubMemberListVisibility.ANYONE)
-    val shownAppAccess = appAccess ?: (club?.basic?.access != ClubAccess.UNAVAILABLE)
+    val shownPolicy = policySetting.shown(club?.basic?.joinPolicy).orEmpty()
+    val shownVisibility = visibilitySetting.shown(club?.basic?.visibility) ?: ClubVisibility.PUBLIC
+    // A Private club never shows its members, so going Private shows the switch off at once, and back again if that save fails.
+    val shownMembersShown =
+        shownVisibility != ClubVisibility.PRIVATE &&
+            membersShownSetting.shown(club?.memberListVisibility == ClubMemberListVisibility.ANYONE) == true
+    val shownAppAccess = appAccessSetting.shown(club?.basic?.access != ClubAccess.UNAVAILABLE) ?: true
     val shownRules = rules ?: club?.rules.orEmpty()
+
+    /** Says [it] under [area]. */
+    fun failed(area: ClubSettingsArea, it: UiError) {
+        error = it
+        errorArea = area
+        // The host refused the session for good (a revoked grant, or no role left that acts as the club): it's dropped, so the page says
+        // where Manage club can be done instead of offering controls that can't save.
+        if (it.kind == UiError.Kind.ClubSessionMissing) canAct = false
+    }
 
     /** Saves under [key] with [kind] for its failure, said under [area], running [undo] first when it fails. */
     fun save(key: Any, kind: UiError.Kind, area: ClubSettingsArea, undo: () -> Unit = {}, block: suspend (Did) -> Unit) {
@@ -134,15 +151,18 @@ fun ClubSettingsPresenter(
             kind,
             {
                 undo()
-                error = it
-                errorArea = area
-                // The host refused the session for good (a revoked grant, or no role left that acts as the club): it's dropped, so the
-                // page says where Manage club can be done instead of offering controls that can't save.
-                if (it.kind == UiError.Kind.ClubSessionMissing) canAct = false
+                failed(area, it)
             },
         ) {
             block(did)
         }
+    }
+
+    /** Shows [value] in [setting] and saves it with [write]; a failure puts the earlier value back and says why under Access. */
+    fun <T : Any> saveAccess(setting: OptimisticSetting<T>, value: T, write: suspend (Did) -> Unit) {
+        val did = club?.basic?.did ?: return
+        error = null
+        setting.save(value, UiError.Kind.SaveClub, { failed(ClubSettingsArea.Access, it) }) { write(did) }
     }
 
     fun saveRules(next: List<ClubRuleView>, deleted: ClubRuleView? = null) {
@@ -180,6 +200,14 @@ fun ClubSettingsPresenter(
                     }
                 }
         }
+    }
+
+    /** Closes the rule sheet and empties its fields. */
+    fun closeRuleSheet() {
+        editingRule = null
+        ruleSheetOpen = false
+        ruleTitle.clearText()
+        ruleText.clearText()
     }
 
     val memberQuery = memberFilter.text.toString()
@@ -221,56 +249,26 @@ fun ClubSettingsPresenter(
             ClubSettingsEvent.Back -> navigator.pop()
             ClubSettingsEvent.Retry -> reload.retry()
             is ClubSettingsEvent.ViewChosen -> part = event.part
-            is ClubSettingsEvent.JoinPolicyChanged -> {
-                val before = joinPolicy
-                joinPolicy = event.policy
-                save(SAVE, UiError.Kind.SaveClub, ClubSettingsArea.Access, { joinPolicy = before }) { did ->
-                    clubs.saveJoinPolicy(did, event.policy)
-                }
-            }
-            is ClubSettingsEvent.VisibilityChanged -> {
-                val before = visibility
-                val shownBefore = membersShown
-                visibility = event.visibility
-                // A Private club stops showing its members (ClubRepository.saveVisibility).
-                if (event.visibility == ClubVisibility.PRIVATE) membersShown = false
-                save(
-                    SAVE,
-                    UiError.Kind.SaveClub,
-                    ClubSettingsArea.Access,
-                    {
-                        visibility = before
-                        membersShown = shownBefore
-                    },
-                ) { did ->
+            is ClubSettingsEvent.JoinPolicyChanged ->
+                saveAccess(policySetting, event.policy) { did -> clubs.saveJoinPolicy(did, event.policy) }
+            is ClubSettingsEvent.VisibilityChanged ->
+                saveAccess(visibilitySetting, event.visibility) { did ->
                     clubs.saveVisibility(did, event.visibility)
+                    // A Private club stops showing its members (ClubRepository.saveVisibility), so they stay hidden if it goes back.
+                    if (event.visibility == ClubVisibility.PRIVATE) membersShownSetting.savedElsewhere(false)
                 }
-            }
-            is ClubSettingsEvent.MembersShownChanged -> {
-                val before = membersShown
-                membersShown = event.shown
-                save(SAVE, UiError.Kind.SaveClub, ClubSettingsArea.Access, { membersShown = before }) { did ->
-                    clubs.saveMembersShown(did, event.shown)
-                }
-            }
+            is ClubSettingsEvent.MembersShownChanged ->
+                saveAccess(membersShownSetting, event.shown) { did -> clubs.saveMembersShown(did, event.shown) }
             ClubSettingsEvent.EditProfile -> club?.let { navigator.goTo(EditClubProfileScreen(it.basic.did.value)) }
             is ClubSettingsEvent.AppAccessChanged ->
                 if (event.on) {
-                    val before = appAccess
-                    appAccess = true
-                    save(SAVE, UiError.Kind.SaveClub, ClubSettingsArea.Access, { appAccess = before }) { did ->
-                        clubs.saveAppAccess(did, true, shownPolicy)
-                    }
+                    saveAccess(appAccessSetting, true) { did -> clubs.saveAppAccess(did, true, shownPolicy) }
                 } else {
                     confirmingAppAccessOff = true
                 }
             ClubSettingsEvent.ConfirmAppAccessOff -> {
                 confirmingAppAccessOff = false
-                val before = appAccess
-                appAccess = false
-                save(SAVE, UiError.Kind.SaveClub, ClubSettingsArea.Access, { appAccess = before }) { did ->
-                    clubs.saveAppAccess(did, false, shownPolicy)
-                }
+                saveAccess(appAccessSetting, false) { did -> clubs.saveAppAccess(did, false, shownPolicy) }
             }
             ClubSettingsEvent.CancelAppAccessOff -> confirmingAppAccessOff = false
             is ClubSettingsEvent.Approve -> {
@@ -314,19 +312,14 @@ fun ClubSettingsPresenter(
                 }
             }
             ClubSettingsEvent.NewRule -> {
-                editingRule = null
-                ruleTitle.setTextAndPlaceCursorAtEnd("")
-                ruleText.setTextAndPlaceCursorAtEnd("")
+                closeRuleSheet()
                 ruleSheetOpen = true
             }
             ClubSettingsEvent.SaveRule -> {
                 if (ruleTitle.text.isBlank() || ruleText.text.isBlank()) return@ClubSettingsState
                 val typed = ClubRuleView(editingRule.orEmpty(), ruleTitle.text.toString().trim(), ruleText.text.toString().trim())
                 val editing = editingRule?.let { uri -> shownRules.indexOfFirst { it.uri == uri } }?.takeIf { it >= 0 }
-                ruleTitle.setTextAndPlaceCursorAtEnd("")
-                ruleText.setTextAndPlaceCursorAtEnd("")
-                editingRule = null
-                ruleSheetOpen = false
+                closeRuleSheet()
                 // An edited rule keeps its place and rkey; a new one goes last.
                 saveRules(if (editing != null) shownRules.toMutableList().apply { set(editing, typed) } else shownRules + typed)
             }
@@ -337,12 +330,7 @@ fun ClubSettingsPresenter(
                 ruleText.setTextAndPlaceCursorAtEnd(rule.text)
                 ruleSheetOpen = true
             }
-            ClubSettingsEvent.CancelRuleEdit -> {
-                editingRule = null
-                ruleSheetOpen = false
-                ruleTitle.setTextAndPlaceCursorAtEnd("")
-                ruleText.setTextAndPlaceCursorAtEnd("")
-            }
+            ClubSettingsEvent.CancelRuleEdit -> closeRuleSheet()
             is ClubSettingsEvent.DeleteRule -> {
                 val rule = shownRules.firstOrNull { it.uri == event.uri } ?: return@ClubSettingsState
                 saveRules(shownRules - rule, deleted = rule)
@@ -398,7 +386,7 @@ private fun rolesAfter(change: ClubRoleChange): List<String> =
 
 private const val MEMBERS_LISTED = 100
 
-/** An access or app-access save. */
+/** An access or app-access save, one at a time between them. */
 private object SAVE
 
 /** Turning discussions on. */
