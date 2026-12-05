@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -42,6 +43,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.DuplicateOf
+import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
 import io.github.solcott.activitytracker.data.activity.matchSpan
 import io.github.solcott.activitytracker.data.activity.trim.ActivityTrimmer
@@ -133,6 +136,9 @@ fun ImportActivityPresenter(
     var batchSaved by rememberRetained { mutableStateOf<BatchSaved?>(null) }
     // Which of the activities import, what to do with duplicates, and the athlete's changes to a batch's activities.
     var selection by rememberRetained { mutableStateOf(BatchSelection()) }
+    // The duplicate (or recording being added) compared with what it repeats (feed/duplicate-compare), by index; a retry reads it again.
+    var comparing by rememberRetained { mutableStateOf<Int?>(null) }
+    var compareAttempt by rememberRetained { mutableIntStateOf(0) }
     val typeChoice = typeChoices.produce(ActivityType(Sport.OTHER))
     val type = typeChoice.selected
     val openedType = typeChoices.produce(ActivityType(Sport.OTHER))
@@ -302,6 +308,69 @@ fun ImportActivityPresenter(
         )
     }
 
+    // One of a batch's activities, by index, read again from its file and placed in its file's zone.
+    suspend fun readItem(index: Int): ImportedActivity {
+        val scan = checkNotNull(scanned)
+        val item = scan.items[index]
+        val batchFile = scan.files[item.file]
+        val read = reader.readFile(checkNotNull(batchFiles).read(batchFile.ref).bytes).activities[item.entry]
+        return if (batchFile.zoneless) read.inZone(zoneOf(item.file)) else read
+    }
+
+    // The athlete's activity as Compare's other side: its streams once sent, else what its record sums up.
+    suspend fun ownSide(own: OwnActivity, zone: TimeZone): CompareSide =
+        own.compareSide(zone, own.cid?.let { feed.streams(own.uri)?.data })
+
+    val compareTarget =
+        comparing?.let { index ->
+            val scan = scanned
+            if (scan == null) {
+                val single = placed?.activity ?: return@let null
+                val fileZone = single.localZone(zone)
+                val target = adding.target
+                val duplicate = preview?.duplicate
+                val own = target ?: (matches.firstOrNull()?.of as? DuplicateOf.Existing)?.activity ?: return@let null
+                CompareTarget(
+                    index = 0,
+                    type = type,
+                    duplicate = duplicate.takeIf { target == null },
+                    otherWhere = CompareWhere.Log,
+                    otherTitle = own.record.title,
+                    otherDefaultTitle = null,
+                    key = listOf(single, fileZone, own.uri),
+                    readFile = { single.compareSide(CompareWhere.File, zone) },
+                    readOther = { ownSide(own, fileZone) },
+                )
+            } else {
+                val row = rows?.getOrNull(index) ?: return@let null
+                val duplicate = row.duplicate ?: return@let null
+                val fileZone = zoneOf(scan.items[index].file)
+                val of = matches.getOrNull(index)?.of
+                val earlier = (of as? DuplicateOf.InBatch)?.index?.let { rows.getOrNull(it) }
+                val own = (of as? DuplicateOf.Existing)?.activity
+                CompareTarget(
+                    index = index,
+                    type = row.type,
+                    duplicate = duplicate,
+                    otherWhere = if (earlier != null) CompareWhere.Batch else CompareWhere.Log,
+                    otherTitle = earlier?.title ?: own?.record?.title,
+                    otherDefaultTitle = earlier?.defaultTitle,
+                    key = listOf(index, scan, fileZones, earlier?.index, own?.uri),
+                    readFile = { readItem(index).compareSide(CompareWhere.File, fileZone) },
+                    readOther = {
+                        when {
+                            earlier != null -> {
+                                val earlierZone = zoneOf(scan.items[earlier.index].file)
+                                readItem(earlier.index).compareSide(CompareWhere.Batch, earlierZone, fileName = earlier.fileName)
+                            }
+                            else -> ownSide(checkNotNull(own), readItem(index).localZone(fileZone))
+                        }
+                    },
+                )
+            }
+        }
+    val compare = rememberDuplicateCompare(compareTarget, compareAttempt)
+
     // The save this screen started ended: show what it saved, then what's left to offer. A failed one stays to save again.
     LaunchedEffect(savingBatch, savesRunning, saveCounts) {
         val id = savingBatch ?: return@LaunchedEffect
@@ -351,6 +420,7 @@ fun ImportActivityPresenter(
         gridMonth = null
         opened = null
         openedActivity = null
+        comparing = null
         selection = BatchSelection()
         zoneId = null
         error = null
@@ -483,6 +553,7 @@ fun ImportActivityPresenter(
                 .map { StoppedImport(it.batchId, it.done, it.total) }
                 .toImmutableList(),
         textsFit = textsFit,
+        compare = compare,
     ) { event ->
         when (event) {
             is ImportActivityEvent.FilePicked -> pick(listOf(ByteArrayImportSource(event.name, event.bytes.toByteArray())))
@@ -532,7 +603,18 @@ fun ImportActivityPresenter(
 
             ImportActivityEvent.ItemClosed -> closeOpened()
 
-            ImportActivityEvent.Back,
+            is ImportActivityEvent.OpenCompare -> {
+                closeOpened()
+                comparing = event.index
+            }
+
+            ImportActivityEvent.CloseCompare -> comparing = null
+
+            ImportActivityEvent.RetryCompare -> compareAttempt++
+
+            // Back from Compare goes back to the import.
+            ImportActivityEvent.Back -> if (comparing != null) comparing = null else navigator.leave(event)
+
             is ImportActivityEvent.Saved -> navigator.leave(event)
 
             ImportActivityEvent.After.Done -> flights.launch(ImportActivityEvent.After.Done) { leave?.invoke() ?: navigator.pop() }
@@ -564,7 +646,11 @@ fun ImportActivityPresenter(
                         duplicates = filter == BatchFilter.Duplicates,
                     )
 
-            is ImportActivityEvent.DuplicateActionChanged -> selection = selection.withAction(event.index, event.action)
+            // Chosen on Compare, the choice closes it (feed/duplicate-compare).
+            is ImportActivityEvent.DuplicateActionChanged -> {
+                selection = selection.withAction(event.index, event.action)
+                if (comparing == event.index) comparing = null
+            }
 
             is ImportActivityEvent.ShownDuplicatesAction ->
                 selection = selection.withShownAction(event.action, batch?.shown?.map { it.index }.orEmpty(), matches::getOrNull)
