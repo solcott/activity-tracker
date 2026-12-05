@@ -40,6 +40,15 @@ class ClubSerializationTest {
     }
 
     @Test
+    fun membersShownIsOmittedUntilSet() {
+        assertFalse("membersShown" in AtJson.encodeToJsonElement(ClubProfileRecord.serializer(), profile).jsonObject)
+        val shown = profile.copy(membersShown = true)
+        val json = AtJson.encodeToJsonElement(ClubProfileRecord.serializer(), shown).jsonObject
+        assertEquals("true", json["membersShown"]?.jsonPrimitive?.content)
+        assertEquals(shown, AtJson.decodeFromJsonElement(ClubProfileRecord.serializer(), json))
+    }
+
+    @Test
     fun missingOrUnknownKindReadsAsClub() {
         val json = """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],"createdAt":"2026-12-01T10:00:00Z","kind":"guild"}"""
         val read = AtJson.decodeFromString(ClubProfileRecord.serializer(), json)

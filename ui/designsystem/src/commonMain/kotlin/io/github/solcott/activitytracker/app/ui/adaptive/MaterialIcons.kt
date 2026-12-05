@@ -22,6 +22,20 @@ internal object MaterialIcons {
             )
         }
 
+    /** A push pin (Material's PushPin), leading a pinned club thread. */
+    val PushPin: ImageVector =
+        materialIcon("Filled.PushPin") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M16,9V4l1,0c0.55,0 1,-0.45 1,-1v0c0,-0.55 -0.45,-1 -1,-1H7C6.45,2 6,2.45 6,3v0c0,0.55 0.45,1 1,1l1,0v5" +
+                            "c0,1.66 -1.34,3 -3,3h0v2h5.97v7l1,1l1,-1v-7H19v-2h0C17.34,12 16,10.66 16,9z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     /** Scissors (Material's ContentCut), for trimming an activity's start or end. */
     val ContentCut: ImageVector =
         materialIcon("Filled.ContentCut") {

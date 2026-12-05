@@ -19,10 +19,13 @@ import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
+import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
 import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubPins
 import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
+import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -95,6 +98,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
@@ -356,6 +360,30 @@ class Indexer(
         if (collection !in spaceCollections(space.skey)) return
         val uri = AtUri.of(space.authority, collection, rkey)
         lockedOn(uri) { db.tx { delete(collection, uri, Placement.of(space)) } }
+    }
+
+    /**
+     * A comment or like [writer] put in their copy of [space], a club's discussion space (clubs/club-discussions), indexed with the space
+     * as its origin while the space is still synced. A comment must name a `club.thread`, a like a thread or a comment; anything else, and
+     * any other collection, isn't indexed (an earlier version from the space is dropped, so an edit can't keep it).
+     */
+    @Suppress("LongParameterList") // The record, and where it's from.
+    suspend fun discussionWrite(space: SpaceUri, writer: Did, collection: String, rkey: String, cid: String, record: JsonObject) {
+        if (collection != Nsid.FEED_COMMENT && collection != Nsid.FEED_LIKE) return
+        val subject = runCatching { record["subject"]?.jsonObject?.get("uri")?.jsonPrimitive?.content?.let(::AtUri) }.getOrNull()
+        val allowed = if (collection == Nsid.FEED_COMMENT) DISCUSSION_COMMENT_SUBJECTS else DISCUSSION_LIKE_SUBJECTS
+        if (subject?.collection !in allowed) {
+            discussionDelete(space, writer, collection, rkey)
+            return
+        }
+        index(writer, collection, AtUri.of(writer, collection, rkey), cid, record, Placement.of(space), syncedSpace = space)
+    }
+
+    /** A delete of [writer]'s comment or like [rkey] in their copy of [space], a club's discussion space: only that origin's row goes. */
+    suspend fun discussionDelete(space: SpaceUri, writer: Did, collection: String, rkey: String) {
+        if (collection != Nsid.FEED_COMMENT && collection != Nsid.FEED_LIKE) return
+        val uri = AtUri.of(writer, collection, rkey)
+        lockedOn(uri) { db.tx { deleteRecord(collection, uri, Placement.of(space)) } }
     }
 
     /**
@@ -853,7 +881,14 @@ class Indexer(
                 ClubMembers to "deleteClubRowsOf",
                 ClubRoles to "deleteClubRowsOf",
                 ClubRules to "deleteClubRowsOf",
+                ClubThreads to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
+                ClubPins to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
+                ClubDiscussionWriters to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
             )
+
+        /** What a comment and a like in a club's discussion space may name. */
+        private val DISCUSSION_COMMENT_SUBJECTS = setOf(Nsid.CLUB_THREAD)
+        private val DISCUSSION_LIKE_SUBJECTS = setOf(Nsid.CLUB_THREAD, Nsid.FEED_COMMENT)
 
         /** Blocks (the app's and Bluesky's) and mutes, which all go through [upsertBlockOrMute] and [deleteBlockOrMute]. */
         private val BLOCKS_AND_MUTES = setOf(Nsid.GRAPH_BLOCK, Nsid.BSKY_GRAPH_BLOCK, Nsid.GRAPH_MUTE)

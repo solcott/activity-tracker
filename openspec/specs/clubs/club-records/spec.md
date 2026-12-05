@@ -14,16 +14,21 @@ A club SHALL be an Atmosphere group. Its name, description, avatar and website S
 - **THEN** it shows the club's name, description, avatar and join policy
 
 ### Requirement: The club profile holds the app's own details
-A club's sports, home location, home area, cover photo and kind SHALL be one `app.activitytracker.club.profile` record, keyed `self`, in the club's `app.activitytracker.space.club` space:
+A club's sports, home location, home area, cover photo, kind and whether it shows its members SHALL be one `app.activitytracker.club.profile` record, keyed `self`, in the club's `app.activitytracker.space.club` space:
 - `sports`: one or more sport groups, an open enum.
 - `homeLocation`: a point rounded to about 1 km, plus a place name.
 - `homeArea`: an optional bounding box.
 - `cover`: an optional image of at most 2 MB.
 - `kind`: `club` or `organization`, an open enum.
+- `membersShown`: whether non-members may see the members who chose to be listed (clubs/club-membership); absent means not shown.
 
 #### Scenario: Profile follows meta's audience
 - **WHEN** a Private club's profile is read by someone who isn't a member
 - **THEN** the host refuses the read, as it refuses that reader the club's `meta`
+
+#### Scenario: Members shown is the profile's
+- **WHEN** an owner turns on Show members to anyone
+- **THEN** the club's profile record carries `membersShown`, and the club's `members` space policy is unchanged
 
 ### Requirement: A club without a profile still shows
 A club without the club profile record SHALL show with no sports, place or cover.
@@ -53,7 +58,7 @@ A club profile with no `kind`, or with a value the reader doesn't know, SHALL re
 - **THEN** nothing is synced
 
 ### Requirement: The AppView syncs a club's meta and members spaces
-The AppView SHALL sync a club's `meta`, `members` and club spaces as it syncs athletes' spaces (spaces/appview-syncer). It SHALL read with the `app` role where it holds it, and otherwise only what the space's policy lets anyone read. A club whose `meta` can't be read SHALL be served as unavailable.
+The AppView SHALL sync a club's `meta`, `members`, club and discussion spaces as it syncs athletes' spaces (spaces/appview-syncer). It SHALL read with the `app` role where it holds it, and otherwise only what the space's policy lets anyone read. A club whose `meta` can't be read SHALL be served as unavailable.
 
 #### Scenario: Limited club
 - **WHEN** a club on another host gives the AppView no role but its `meta` is publicly readable
@@ -63,16 +68,31 @@ The AppView SHALL sync a club's `meta`, `members` and club spaces as it syncs at
 - **WHEN** neither space of a club can be read
 - **THEN** opening its link shows that the club is unavailable in Activity Tracker
 
+#### Scenario: Discussion space synced
+- **WHEN** a member writes a thread into their copy of a club's discussion space
+- **THEN** the AppView indexes it once notified, as it does for athletes' spaces
+
 ### Requirement: Only club records are indexed
-From a club's `meta`, `members` and club spaces, the AppView SHALL index only `org.atgrp.about`, `config`, `rule`, `role`, `membership` and `confirmation`, and `app.activitytracker.club.profile` from the club space.
+From a club's `meta`, `members` and club spaces, the AppView SHALL index only `org.atgrp.about`, `config`, `rule`, `role`, `membership` and `confirmation`, and `app.activitytracker.club.profile` from the club space. From its discussion space it SHALL index only `club.thread`, `feed.comment` and `feed.like` written by members, and `club.pin` written by the club.
 
 #### Scenario: Other collection
 - **WHEN** a club's `meta` space holds a record of another collection
 - **THEN** the AppView doesn't index it
 
+#### Scenario: Activity in the discussion space
+- **WHEN** a member writes a `feed.activity` into a club's discussion space
+- **THEN** the AppView doesn't index or serve it
+
 ### Requirement: What the AppView keeps and drops
-The AppView SHALL store a club's about, config, profile, rules, roles and memberships, and nothing else from its spaces; a lone membership or confirmation is kept only to pair them, and only confirmed members are served. It SHALL NOT store join requests or invites. When it stops being able to read a club's `members` space, for any reason, it SHALL keep serving the last synced club for at most 24 hours, then drop its members.
+The AppView SHALL store a club's about, config, profile, rules, roles and memberships, and its discussions as below, and nothing else from its spaces; a lone membership or confirmation is kept only to pair them, and only confirmed members are served. It SHALL NOT store join requests or invites. When it stops being able to read a club's `members` space, for any reason, it SHALL keep serving the last synced club for at most 24 hours, then drop its members.
 
 #### Scenario: Access removed
 - **WHEN** an owner removes the AppView's `app` membership
 - **THEN** within 24 hours the AppView no longer holds or serves that club's member list
+
+### Requirement: What the AppView keeps from discussions
+From a club's discussion space the AppView SHALL store only its threads, pins, and the comments and likes there. When it stops being able to read that space, for any reason, it SHALL keep serving them for at most 24 hours, then drop them.
+
+#### Scenario: Access removed
+- **WHEN** an owner removes the AppView's `app` membership
+- **THEN** within 24 hours the AppView no longer holds or serves that club's threads or their comments and likes

@@ -1,0 +1,25 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.pin",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A thread pinned by the club (clubs/club-discussions), written as the club by an owner or admin with its group session into the club's own copy of its app.activitytracker.space.clubDiscussion space. Pinned threads lead the club's Discussions. The AppView indexes it only from the club's own copy, and counts only the latest pin per subject; unpinning deletes it.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["subject", "kind", "createdAt"],
+        "properties": {
+          "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.club.thread pinned." },
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "knownValues": ["pin", "announcement"],
+            "description": "pin leads the list; announcement also wears an Announcement badge. An unknown value reads as pin."
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

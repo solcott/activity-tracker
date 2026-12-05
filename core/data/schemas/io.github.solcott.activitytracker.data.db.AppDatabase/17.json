@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 17,
-    "identityHash": "3ccdb4ee35b0eb49e8e249c3e11bdff8",
+    "identityHash": "2cefdc3d965c594e4549b4e06171f916",
     "entities": [
       {
         "tableName": "key_value",
@@ -316,7 +316,7 @@
       },
       {
         "tableName": "recording",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `did` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `sport` TEXT, `subSport` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `did` TEXT NOT NULL, `startedAt` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -335,16 +335,6 @@
             "columnName": "startedAt",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "sport",
-            "columnName": "sport",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "subSport",
-            "columnName": "subSport",
-            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1215,6 +1205,37 @@
         }
       },
       {
+        "tableName": "club_discussion_seen",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`account` TEXT NOT NULL, `club` TEXT NOT NULL, `lastOpened` INTEGER NOT NULL, PRIMARY KEY(`account`, `club`))",
+        "fields": [
+          {
+            "fieldPath": "account",
+            "columnName": "account",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "club",
+            "columnName": "club",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastOpened",
+            "columnName": "lastOpened",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "account",
+            "club"
+          ]
+        }
+      },
+      {
         "tableName": "recording_sensor",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`recordingId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `identifier` TEXT NOT NULL, `seq` INTEGER NOT NULL, `name` TEXT, `manufacturer` TEXT, `model` TEXT, `serialNumber` TEXT, `firmware` TEXT, `batteryPercent` INTEGER, PRIMARY KEY(`recordingId`, `kind`, `identifier`))",
         "fields": [
@@ -1345,7 +1366,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3ccdb4ee35b0eb49e8e249c3e11bdff8')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2cefdc3d965c594e4549b4e06171f916')"
     ]
   }
 }

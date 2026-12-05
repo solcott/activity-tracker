@@ -291,10 +291,12 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
      * The ops after `since`, values and all unless `excludeValues`, and the head as the commit, with its MAC headers under [macMode]; null
      * for a repo never written.
      */
+    @Suppress("ReturnCount") // A writer's head, a repo never written, or the authority's ops.
     private suspend fun listRepoOps(params: Parameters, accept: String): Pair<JsonObject, Map<String, String>?>? {
         val space = SpaceUri(params["space"]!!)
         val repo = Did(params["repo"]!!)
         val since = params["since"]
+        if (repo != space.authority) return writerHead(space, repo, accept)
         val held = repo(space)
         val head = held.head ?: return null
         val data = if (space in wrongData) MessageDigest.getInstance("SHA-256").digest(head.toByteArray()) else held.hash.digest()
@@ -326,6 +328,26 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
                         }
                 },
             )
+            put("commit", AtJson.encodeToJsonElement(Space.ListRepoOps.Commit.serializer(), commit))
+        } to mac
+    }
+
+    /**
+     * The head of [repo]'s own copy of [space], a writer other than its authority: its latest writer-set revision, and `data` folded from
+     * its records there; null once it holds none. No ops: the AppView reads a writer's records with `listRecords`.
+     */
+    private suspend fun writerHead(space: SpaceUri, repo: Did, accept: String): Pair<JsonObject, Map<String, String>?>? {
+        val records = writerRecords.filterKeys { it.first == space && it.second == repo }
+        if (records.isEmpty()) return null
+        val rev = writerLog[space].orEmpty().last { it.first == repo && it.second != null }.second!!
+        val hash = LtHash()
+        records.forEach { (key, record) ->
+            hash.add(LtHash.element(key.third.substringBeforeLast('/'), key.third.substringAfterLast('/'), record.cid))
+        }
+        val commit = Space.ListRepoOps.Commit(ver = 1, repo = repo, space = space, rev = rev, data = LexBytes.of(hash.digest()))
+        val mac = SpaceMacHost.commitMacHeaders(kem(repo.value), accept, commit)
+        return buildJsonObject {
+            put("ops", buildJsonArray {})
             put("commit", AtJson.encodeToJsonElement(Space.ListRepoOps.Commit.serializer(), commit))
         } to mac
     }
@@ -363,7 +385,14 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
     private fun listRecords(params: Parameters): JsonObject {
         val space = SpaceUri(params["space"]!!)
         val collection = params["collection"]
-        val current = repo(space).records.filterKeys { collection == null || it.substringBeforeLast('/') == collection }
+        val writer = params["repo"]?.let(::Did)
+        val current =
+            if (writer != null && writer != space.authority) {
+                    writerRecords.filterKeys { it.first == space && it.second == writer }.mapKeys { it.key.third }.toSortedMap()
+                } else {
+                    repo(space).records
+                }
+                .filterKeys { collection == null || it.substringBeforeLast('/') == collection }
         return buildJsonObject {
             put(
                 "records",

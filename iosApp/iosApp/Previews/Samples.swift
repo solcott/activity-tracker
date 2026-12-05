@@ -71,6 +71,11 @@
         static var createClub: [String: CreateClubState] { ClubPackage.CreateClubSamples.shared.all }
         static var clubSearch: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.all }
         static var clubSearchVariants: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.variants }
+        /// Club discussions (clubs/club-discussions): the Discussions tab in each loading state and beyond, and a thread's page.
+        static var clubDiscussions: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.discussions }
+        static var clubDiscussionsVariants: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.variants }
+        static var clubThread: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.all }
+        static var clubThreadVariants: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.variants }
 
         /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }

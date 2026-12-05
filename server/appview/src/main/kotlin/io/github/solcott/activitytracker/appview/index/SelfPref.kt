@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.ClubPrefsListed
 import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
@@ -80,7 +81,11 @@ internal val SELF_PREFS: List<SelfPref> =
             ClubPrefsRecord.RKEY,
             ClubPrefs.did,
             childRows =
-                listOf(AccountRows(ClubPrefsHidden, ClubPrefsHidden.did), AccountRows(ClubPrefsStatsHidden, ClubPrefsStatsHidden.did)),
+                listOf(
+                    AccountRows(ClubPrefsHidden, ClubPrefsHidden.did),
+                    AccountRows(ClubPrefsStatsHidden, ClubPrefsStatsHidden.did),
+                    AccountRows(ClubPrefsListed, ClubPrefsListed.did),
+                ),
             upsert = { json, author, uri, _, _ ->
                 upsertClubPrefs(AtJson.decodeFromJsonElement(ClubPrefsRecord.serializer(), json), author, uri)
             },

@@ -169,8 +169,7 @@ private fun CommentRow(
         modifier = modifier,
         onReport = { reporting.eventSink(reporting.reportComment(comment, name)) },
         decision = ModerationDecision.of(comment.labels, comment.author.labels, isOwn = comment.author.did == state.viewerDid),
-        likes =
-            CommentLikes(comment.likeCount ?: 0, liked = comment.viewer?.like != null, CommentsTexts.offersLike(comment, state.viewerDid)),
+        likes = CommentLikes(comment.likeCount ?: 0, liked = comment.viewer?.like != null, CommentsTexts.offersLike(comment, state)),
     )
 }
 

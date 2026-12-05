@@ -60,6 +60,7 @@ extension ScreenRegistry {
         registry.register(EditClubProfileScreen.self, CreateClubState.self) { state in CreateClubView(state: state) }
         registry.register(ClubInvitePeopleScreen.self, ClubInvitePeopleState.self) { state in ClubInvitePeopleView(state: state) }
         registry.register(ClubSettingsScreen.self, ClubSettingsState.self) { state in ClubSettingsView(state: state) }
+        registry.register(ClubThreadScreen.self, ClubThreadState.self) { state in ClubThreadPageView(state: state) }
         registry.register(AddPeopleScreen.self, AddPeopleState.self) { state in AddPeopleView(state: state) }
         registry.register(AccountScreen.self, AccountState.self) { state in AccountView(state: state) }
         registry.register(LeaveScreen.self, LeaveState.self) { state in LeaveView(state: state) }

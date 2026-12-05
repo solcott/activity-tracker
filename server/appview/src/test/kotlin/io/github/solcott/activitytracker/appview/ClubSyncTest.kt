@@ -43,7 +43,7 @@ class ClubSyncTest : SpaceSyncFixture() {
     private val members = SpaceUri.of(club, Nsid.ATGRP_MEMBERS, "self")
     private val clubSpace = SpaceUri.of(club, Nsid.SPACE_CLUB, "self")
     private val member = SpaceMember(credentials, pds.client)
-    private val clubSyncer = SpaceSyncer(db, indexer, member, clock, clubs = ClubSpaces(db, member, clock))
+    private val clubSyncer = SpaceSyncer(db, indexer, member, clock, clubs = ClubSpaces(db, member, indexer, clock))
     private val joiner =
         ClubJoiner(
             pds.client,
@@ -61,7 +61,7 @@ class ClubSyncTest : SpaceSyncFixture() {
     private fun syncClubs() = runBlocking { clubSyncer.runDue(this) }
 
     /** A club with about, config, public policies, a profile, roles, a rule, and alice (owner) and carol (invited) as memberships. */
-    private fun seedClub(membersPublic: Boolean = false) {
+    private fun seedClub() {
         pds.put(
             meta,
             Nsid.ATGRP_ABOUT,
@@ -70,7 +70,7 @@ class ClubSyncTest : SpaceSyncFixture() {
         )
         pds.put(meta, Nsid.ATGRP_CONFIG, "self", """{"${'$'}type":"org.atgrp.config","joinPolicy":"approval"}""")
         pds.put(meta, POLICY, "self", policy(public = true))
-        pds.put(members, POLICY, "self", policy(public = membersPublic))
+        pds.put(members, POLICY, "self", policy(public = false))
         pds.put(
             members,
             Nsid.ATGRP_ROLE,
@@ -86,7 +86,7 @@ class ClubSyncTest : SpaceSyncFixture() {
             Nsid.CLUB_PROFILE,
             "self",
             """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride","run"],"createdAt":"2026-10-14T07:00:00Z",""" +
-                """"homeLocation":{"lat":405200000,"lng":-1118600000,"name":"Draper, Utah"},"kind":"club"}""",
+                """"homeLocation":{"lat":405200000,"lng":-1118600000,"name":"Draper, Utah"},"kind":"club","membersShown":true}""",
         )
         pds.putWriter(members, Did(alice), Nsid.ATGRP_CONFIRMATION, "self", CONFIRMATION)
         pds.putWriter(members, Did(dave), Nsid.ATGRP_CONFIRMATION, "self", CONFIRMATION)
@@ -124,7 +124,7 @@ class ClubSyncTest : SpaceSyncFixture() {
         assertEquals("lone peak riders lonepeak.clubs.test", row[Clubs.searchName], "folded for search")
         assertEquals("approval", row[Clubs.joinPolicy])
         assertTrue(row[Clubs.metaPublic])
-        assertFalse(row[Clubs.membersPublic])
+        assertTrue(row[Clubs.membersShown], "from the club profile")
         assertEquals("Draper, Utah", row[Clubs.homeName])
         assertEquals(ClubAccess.FULL, row[Clubs.access])
         assertEquals(setOf("ride", "run"), transaction(db) { ClubSports.selectAll().map { it[ClubSports.sport] }.toSet() })
@@ -251,12 +251,12 @@ class ClubSyncTest : SpaceSyncFixture() {
         syncClubs()
         assertEquals(ClubAccess.FULL, clubRow()!![Clubs.access])
 
-        // A repeated notice is harmless: the same three spaces, still one club, and no new request, so a member's notice never undoes an
+        // A repeated notice is harmless: the same four spaces, still one club, and no new request, so a member's notice never undoes an
         // owner turning the app's access off.
         val asked = pds.joinRequests.size
         assertTrue(runBlocking { discovery.notified(club, Did(bob)) })
         syncClubs()
-        assertEquals(3, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
+        assertEquals(4, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
         assertEquals(1, transaction(db) { Clubs.selectAll().count() })
         assertEquals(asked, pds.joinRequests.size)
 

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -65,27 +66,21 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
-    fun showingMembersToAnyoneKeepsTheMembersSpacesGrants() = runTest {
-        val repository = repository()
-        repository.create("https://host.test", draft)
-        calls.clear()
-        repository.saveMembersPublic(club, true)
-        val update = AtJson.parseToJsonElement(calls.single { it.second == "com.atproto.space.updateSpace" }.third).jsonObject
-        assertTrue(Nsid.ATGRP_MEMBERS in update.str("space"))
-        val policy = update.getValue("policy").jsonObject
-        assertEquals("true", policy.getValue("publicRead").toString())
-        assertEquals(1, policy.getValue("grants").jsonArray.size, "the host's grants kept, not replaced")
+    fun creatingAClubNeverChangesTheMembersSpacesPolicy() = runTest {
+        repository().create("https://host.test", draft)
+        val updates = calls.filter { it.second == "com.atproto.space.updateSpace" }.map { AtJson.parseToJsonElement(it.third).jsonObject }
+        assertTrue(updates.none { Nsid.ATGRP_MEMBERS in it.str("space") }, "the host keeps the members space to members")
     }
 
     @Test
-    fun goingPrivateClosesBothSpacesAndKeepsTheirGrants() = runTest {
+    fun goingPrivateClosesMetaAndTheClubSpaceAndKeepsTheirGrants() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)
         calls.clear()
         repository.saveVisibility(club, ClubVisibility.PRIVATE)
         val updates = calls.filter { it.second == "com.atproto.space.updateSpace" }.map { AtJson.parseToJsonElement(it.third).jsonObject }
-        assertEquals(3, updates.size, "meta, the club space and the members space")
-        assertTrue(Nsid.ATGRP_MEMBERS in updates.last().str("space"), "members shown to no one outside")
+        assertEquals(2, updates.size, "meta and the club space; the members space is always members only")
+        assertTrue(updates.none { Nsid.ATGRP_MEMBERS in it.str("space") })
         updates.forEach { update ->
             val policy = update.getValue("policy").jsonObject
             assertNull(policy["publicRead"], "no longer read by anyone")
@@ -94,6 +89,65 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
         val profile = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
         assertFalse("\"unlisted\":true" in profile)
         assertTrue(calls.any { it.second == Nsid.CLUB_NOTIFY_CLUB })
+    }
+
+    @Test
+    fun showingMembersIsWrittenOnTheProfileNeverTheMembersSpace() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft.copy(profile = draft.profile.copy(membersShown = true)))
+        val created = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertTrue("\"membersShown\":true" in created)
+        calls.clear()
+
+        repository.saveMembersShown(club, shown = false)
+        val off = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertFalse("membersShown" in off)
+        assertTrue("bafkreicover" in off, "the rest of the profile kept")
+        repository.saveMembersShown(club, shown = true)
+        val on = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertTrue("\"membersShown\":true" in on)
+        assertTrue(calls.none { it.second == "com.atproto.space.updateSpace" }, "no space's policy changes")
+        assertTrue(calls.any { it.second == Nsid.CLUB_NOTIFY_CLUB })
+    }
+
+    @Test
+    fun theClubsOwnRecordsAreReadAtItsHostAsTheAthlete() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        calls.clear()
+        repository.saveMembersShown(club, shown = true)
+        val read = calls.first { it.second == Nsid.ATGRP_LIST_SPACE_RECORDS }
+        assertEquals("host.test", read.first)
+        assertTrue("group=${club.value.replace(":", "%3A")}" in read.third, read.third)
+        val minted = calls.indexOfFirst { it.second == "com.atproto.server.getServiceAuth" && Nsid.ATGRP_LIST_SPACE_RECORDS in it.third }
+        assertTrue(minted in 0..<calls.indexOf(read), "with the athlete's service auth for the host")
+        assertTrue(calls.none { it.second == "com.atproto.space.getRecord" }, "the host's getRecord wants a space credential")
+    }
+
+    @Test
+    fun aPrivateClubNeverShowsItsMembers() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft.copy(metaPublic = false, profile = draft.profile.copy(membersShown = true)))
+        val created = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertFalse("membersShown" in created, "not at creation")
+
+        profileMembersShown = true
+        calls.clear()
+        repository.saveVisibility(club, ClubVisibility.PRIVATE)
+        val private = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertFalse("membersShown" in private, "going Private turns it off")
+        calls.clear()
+        repository.saveVisibility(club, ClubVisibility.PUBLIC)
+        val public = calls.last { it.second == "com.atproto.space.putRecord" && Nsid.CLUB_PROFILE in it.third }.third
+        assertTrue("\"membersShown\":true" in public, "the stored choice stays while the club stays public")
+    }
+
+    @Test
+    fun theHostKeepingTheMembersListToMembersIsSaidSo() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        failingWith["com.atproto.space.updateSpace" to ""] = "MembersSpaceFixed"
+        assertFailsWith<ClubMembersPrivateException> { repository.saveVisibility(club, ClubVisibility.PUBLIC) }
     }
 
     @Test

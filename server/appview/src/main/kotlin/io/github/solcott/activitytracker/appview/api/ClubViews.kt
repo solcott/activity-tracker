@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
+import io.github.solcott.activitytracker.appview.db.ClubPrefsListed
 import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
@@ -51,6 +52,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.like
@@ -142,12 +144,21 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     /**
      * The members whose activities [club]'s feed holds for [viewer] (clubs/club-feed): its confirmed people, less the AppView and app
-     * halves. Refused for a club unknown, taken down or in a block with the viewer, one the AppView can't fully read, or a viewer its
-     * members space doesn't admit ([requireClubShownTo]); [members] alone keeps serving a club the AppView reads only in part.
+     * halves, and to a non-member of a club that shows its members only those listed there (clubs/club-membership), so the feed reveals no
+     * membership the member list doesn't. Refused for a club unknown, taken down or in a block with the viewer, one the AppView can't fully
+     * read, or a viewer who is neither a member nor shown its listed members ([requireClubShownTo]); [members] alone keeps serving a club
+     * the AppView reads only in part.
      */
     internal fun JdbcTransaction.feedAuthors(club: Did, viewer: Did): Op<Boolean> {
-        requireClubShownTo(club.value, viewer, needFullAccess = true, refusal = "This club's feed isn't shown to you")
-        val people = clubPeople(club.value)
+        val (_, audience) =
+            requireClubShownTo(
+                club.value,
+                viewer,
+                needFullAccess = true,
+                refusal = "This club's feed isn't shown to you",
+                listedMayRead = true,
+            )
+        val people = clubPeople(club.value) and listedOnly(club.value, audience)
         val appReaders =
             ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
                 .where { people and (ClubMembers.roles like "%${ClubRole.APP}%") }
@@ -160,11 +171,18 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     /**
      * Who [club]'s stats count for [viewer] (clubs/club-stats): its confirmed people less the AppView and app halves, whose accounts are
-     * served and who haven't left club stats or this club's. Refused exactly as [feedAuthors] is. [viewerMember] says whether the viewer is
-     * one of the club's confirmed people, listed or not.
+     * served and who haven't left club stats or this club's. Served to its confirmed members only, whether or not it shows its members to
+     * others, and refused as [feedAuthors] is otherwise. [viewerMember] says whether the viewer is one of the club's confirmed people,
+     * listed or not.
      */
     internal fun JdbcTransaction.statsScope(club: Did, viewer: Did): StatsScope {
-        requireClubShownTo(club.value, viewer, needFullAccess = true, refusal = "This club's stats aren't shown to you")
+        requireClubShownTo(
+            club.value,
+            viewer,
+            needFullAccess = true,
+            refusal = "This club's stats aren't shown to you",
+            listedMayRead = false,
+        )
         val people =
             ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
                 .where { clubPeople(club.value) }
@@ -196,11 +214,19 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
     }
 
     /**
-     * A club's confirmed members, owners first, to a viewer its members space admits. Served while the AppView reads the club only in part
-     * too: it keeps the last synced members for at most 24 hours, then drops them (clubs/club-records).
+     * A club's confirmed members, owners first: all of them to its confirmed members, and to a non-member of a club that shows its members
+     * only those listed there (clubs/club-membership). Served to members while the AppView reads the club only in part too: it keeps the
+     * last synced members for at most 24 hours, then drops them (clubs/club-records).
      */
     suspend fun members(viewer: Did?, params: GetMembers.Params): GetMembers.Output = db.tx {
-        requireClubShownTo(params.club.value, viewer, needFullAccess = false, refusal = "Members aren't shown to you")
+        val (_, audience) =
+            requireClubShownTo(
+                params.club.value,
+                viewer,
+                needFullAccess = false,
+                refusal = "Members aren't shown to you",
+                listedMayRead = true,
+            )
         val actors = params.actors?.map { it.value }
         if (actors != null && actors.size > GetMembers.MAX_ACTORS) {
             throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "At most ${GetMembers.MAX_ACTORS} actors")
@@ -209,6 +235,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             ClubMembers.selectAll()
                 .where {
                     clubPeople(params.club.value) and
+                        listedOnly(params.club.value, audience) and
                         (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
                         notBlocked(viewer, ClubMembers.memberDid)
                 }
@@ -224,36 +251,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES })
             }
         GetMembers.Output(members, page.cursor)
-    }
-
-    /** The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. */
-    private fun JdbcTransaction.clubRow(identifier: String): ResultRow? =
-        Clubs.selectAll()
-            .where {
-                val named =
-                    if (identifier.startsWith("did:")) Clubs.did eq identifier else Clubs.handle eq identifier.removePrefix("@").lowercase()
-                named and notTakenDown()
-            }
-            .singleOrNull()
-
-    /**
-     * The club [identifier] names as [viewer] may find it: null when unknown or taken down, or in a block with them (its account or an
-     * owner), which hides it from them everywhere, as from search and invites.
-     */
-    private fun JdbcTransaction.shownClubRow(identifier: String, viewer: Did?): ResultRow? =
-        clubRow(identifier)?.takeUnless { viewer != null && it[Clubs.did] in clubsInBlockWith(viewer, listOf(it)) }
-
-    /**
-     * The club [identifier] names, refused to [viewer] unless they may read what it holds: not found exactly as [club] says it
-     * ([shownClubRow], so a viewer in a block can't tell it exists), then forbidden with [refusal] when [needFullAccess] and the AppView
-     * reads it only in part, or when its members space doesn't admit them.
-     */
-    private fun JdbcTransaction.requireClubShownTo(identifier: String, viewer: Did?, needFullAccess: Boolean, refusal: String): ResultRow {
-        val row = shownClubRow(identifier, viewer) ?: throw clubNotFound(identifier)
-        if ((needFullAccess && row[Clubs.access] != ClubAccess.FULL) || !readsMembers(row, viewer)) {
-            throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, refusal)
-        }
-        return row
     }
 
     /** [club]'s confirmed people: both halves of a membership, less the AppView's own; callers leave app halves out ([isAppReader]). */
@@ -338,9 +335,13 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             access = if (seen) row[Clubs.access] else ClubAccess.UNAVAILABLE,
             avatar = if (seen) imageOf(row, row[Clubs.avatarCid]) else null,
             homeLocation = if (seen) placeOf(row) else null,
+            membersShown = membersShownTo(row, seen),
             viewer = state,
         )
     }
+
+    /** True when [row]'s club, Public or Unlisted, shows members who chose it to non-members; null otherwise, as the field is left out. */
+    private fun membersShownTo(row: ResultRow, seen: Boolean) = (seen && row[Clubs.membersShown] && row[Clubs.metaPublic]).takeIf { it }
 
     /** [row]'s kind, or a club's to a reader who can't see it. */
     private fun kindShown(row: ResultRow, seen: Boolean) = if (seen) ClubKind.of(row[Clubs.kind]) else ClubKind.CLUB
@@ -364,10 +365,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     private fun JdbcTransaction.seesClub(row: ResultRow, viewer: Did?) = row[Clubs.metaPublic] || hasMembership(row, viewer)
 
-    /** Whether the club's members space admits [viewer]: anyone when public, else confirmed members. */
-    private fun JdbcTransaction.readsMembers(row: ResultRow, viewer: Did?): Boolean =
-        row[Clubs.membersPublic] || (viewer != null && isConfirmedMember(row[Clubs.did], viewer))
-
     private fun JdbcTransaction.hasMembership(row: ResultRow, viewer: Did?): Boolean =
         viewer != null &&
             !ClubMembers.select(ClubMembers.memberDid)
@@ -377,11 +374,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                         (ClubMembers.hasMembership eq true)
                 }
                 .empty()
-
-    private fun JdbcTransaction.isConfirmedMember(club: String, viewer: Did): Boolean =
-        !ClubMembers.select(ClubMembers.memberDid)
-            .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
-            .empty()
 
     private fun JdbcTransaction.memberCounts(clubs: List<String>): Map<String, Int> =
         if (clubs.isEmpty()) emptyMap()
@@ -406,22 +398,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         return clubsInBlockWith(viewer, rows) + own
     }
 
-    /**
-     * Those of [rows] in a block with [viewer], either way (clubs/club-search, clubs/club-invites): a block with the club's own account, or
-     * with an owner, hides the club.
-     */
-    private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>): Set<String> {
-        if (rows.isEmpty()) return emptySet()
-        val clubs = rows.map { it[Clubs.did] }
-        val owners =
-            ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid, ClubMembers.roles)
-                .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) }
-                .filter { ClubRole.OWNER in rolesOf(it) }
-                .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] } + clubs.map { it to it }
-        val blocking = blockedAmong(viewer.value, owners.map { it.second })
-        return owners.filter { it.second in blocking }.map { it.first }.toSet()
-    }
-
     private fun JdbcTransaction.sportsOf(club: String): List<String> =
         ClubSports.select(ClubSports.sport).where { ClubSports.clubDid eq club }.map { it[ClubSports.sport] }.sorted()
 
@@ -429,8 +405,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         cid?.takeIf { row[Clubs.metaPublic] }?.let { images.url(row[Clubs.did], it) }
 
     private companion object {
-        const val NOT_FOUND = "ClubNotFound"
-        const val NOT_ALLOWED = "NotAllowed"
         const val SEARCH_CANDIDATES = 2_000
         const val MAX_SPORT_FILTERS = 10
         val SHOWN_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
@@ -442,18 +416,6 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
          */
         fun isAppReader(roles: List<String>) = ClubRole.APP in roles && roles.all { it == ClubRole.APP || it == ClubRole.MEMBER }
 
-        fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
-
-        /**
-         * The answer to a club that's unknown, taken down or in a block with the viewer: one answer, so none of those can be told apart.
-         */
-        fun clubNotFound(club: String) = XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")
-
-        /** Both halves of a membership. */
-        fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
-
-        fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
-
         /** Owners first, then admins, moderators and members. */
         fun rank(roles: List<String>): Int = RANKED.indexOfFirst { it in roles }.let { if (it < 0) RANKED.size else it }
 
@@ -461,8 +423,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         fun joinPolicyOf(row: ResultRow): String =
             row[Clubs.joinPolicy]?.takeIf { it in setOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL, JoinPolicy.INVITE) } ?: JoinPolicy.INVITE
 
+        /** Anyone when the club shows its members, which a Private club's profile can't make it do. */
         fun memberListVisibilityOf(row: ResultRow) =
-            if (row[Clubs.membersPublic]) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS
+            if (row[Clubs.membersShown] && row[Clubs.metaPublic]) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS
 
         fun placeOf(row: ResultRow): ClubPlace? {
             val lat = row[Clubs.homeLat]
@@ -512,3 +475,134 @@ internal data class StatsScope(
     val viewerListed: Boolean,
     val clubSports: List<String>,
 )
+
+/** The club [identifier] names, or null; a club a label takes down (`!takedown`) is served nowhere, as if unknown. */
+private fun JdbcTransaction.clubRow(identifier: String): ResultRow? =
+    Clubs.selectAll()
+        .where {
+            val named =
+                if (identifier.startsWith("did:")) Clubs.did eq identifier else Clubs.handle eq identifier.removePrefix("@").lowercase()
+            named and notTakenDown()
+        }
+        .singleOrNull()
+
+/**
+ * The club [identifier] names as [viewer] may find it: null when unknown or taken down, or in a block with them (its account or an owner),
+ * which hides it from them everywhere, as from search and invites.
+ */
+private fun JdbcTransaction.shownClubRow(identifier: String, viewer: Did?): ResultRow? =
+    clubRow(identifier)?.takeUnless { viewer != null && it[Clubs.did] in clubsInBlockWith(viewer, listOf(it)) }
+
+/**
+ * The club [identifier] names, refused to [viewer] unless they may read what it holds: not found exactly as [club] says it ([shownClubRow],
+ * so a viewer in a block can't tell it exists), then forbidden with [refusal] when [needFullAccess] and the AppView reads it only in part,
+ * or when they're no confirmed member and, where [listedMayRead], aren't shown its listed members either ([showsListed]). Returns the row
+ * and which of the two admitted them.
+ */
+private fun JdbcTransaction.requireClubShownTo(
+    identifier: String,
+    viewer: Did?,
+    needFullAccess: Boolean,
+    refusal: String,
+    listedMayRead: Boolean = false,
+): Pair<ResultRow, ClubAudience> {
+    val row = shownClubRow(identifier, viewer) ?: throw clubNotFound(identifier)
+    val audience =
+        when {
+            needFullAccess && row[Clubs.access] != ClubAccess.FULL -> null
+            readsMembers(row, viewer) -> ClubAudience.MEMBERS
+            listedMayRead && showsListed(row, viewer) -> ClubAudience.LISTED
+            else -> null
+        } ?: throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, refusal)
+    return row to audience
+}
+
+/**
+ * Whether [viewer] reads the club's members, rules, feed, stats and discussions as a member: its `members` space admits only confirmed
+ * members (Atmosphere Groups' `MembersSpaceFixed`).
+ */
+private fun JdbcTransaction.readsMembers(row: ResultRow, viewer: Did?): Boolean =
+    viewer != null && isConfirmedMember(row[Clubs.did], viewer)
+
+/**
+ * Whether signed-in [viewer] is shown the club's listed members and their feed (clubs/club-membership): the club shows its members
+ * ([Clubs.membersShown]) and isn't Private, so anyone may see it.
+ */
+private fun showsListed(row: ResultRow, viewer: Did?): Boolean = viewer != null && row[Clubs.membersShown] && row[Clubs.metaPublic]
+
+/** Which members [audience] may see of [club]: every confirmed one, or only those listed there. */
+private fun listedOnly(club: String, audience: ClubAudience): Op<Boolean> =
+    when (audience) {
+        ClubAudience.MEMBERS -> Op.TRUE
+        ClubAudience.LISTED ->
+            ClubMembers.memberDid inSubQuery ClubPrefsListed.select(ClubPrefsListed.did).where { ClubPrefsListed.clubDid eq club }
+    }
+
+private fun JdbcTransaction.isConfirmedMember(club: String, viewer: Did): Boolean =
+    !ClubMembers.select(ClubMembers.memberDid)
+        .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
+        .empty()
+
+/**
+ * Those of [rows] in a block with [viewer], either way (clubs/club-search, clubs/club-invites): a block with the club's own account, or
+ * with an owner, hides the club.
+ */
+private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>): Set<String> {
+    if (rows.isEmpty()) return emptySet()
+    val clubs = rows.map { it[Clubs.did] }
+    val owners =
+        ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid, ClubMembers.roles)
+            .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) }
+            .filter { ClubRole.OWNER in rolesOf(it) }
+            .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] } + clubs.map { it to it }
+    val blocking = blockedAmong(viewer.value, owners.map { it.second })
+    return owners.filter { it.second in blocking }.map { it.first }.toSet()
+}
+
+private const val NOT_FOUND = "ClubNotFound"
+
+private const val NOT_ALLOWED = "NotAllowed"
+
+private fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
+
+/** The answer to a club that's unknown, taken down or in a block with the viewer: one answer, so none of those can be told apart. */
+private fun clubNotFound(club: String) = XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")
+
+/** Both halves of a membership. */
+private fun confirmedMember() = (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
+
+private fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
+
+/**
+ * [club] as [viewer] may read its discussions (clubs/club-discussions), refused exactly as its feed is (clubs/club-feed): not found when
+ * unknown, taken down or in a block with them, else `NotAllowed` while the AppView reads it only in part or they're no confirmed member.
+ */
+internal fun JdbcTransaction.requireDiscussionReader(club: String, viewer: Did?): ResultRow =
+    requireClubShownTo(club, viewer, needFullAccess = true, refusal = "This club's discussions aren't shown to you").first
+
+/** Whether [viewer] may read [club]'s discussions: [requireDiscussionReader] without the refusal. */
+internal fun JdbcTransaction.readsDiscussion(club: String, viewer: Did?): Boolean =
+    shownClubRow(club, viewer)?.let { it[Clubs.access] == ClubAccess.FULL && readsMembers(it, viewer) } ?: false
+
+/**
+ * [readsDiscussion] for a [reader] that varies per row, such as a like's giver, of the club in [club]: the AppView reads it in full, and
+ * they're a confirmed member, as its members space admits only them.
+ */
+internal fun discussionReader(reader: Expression<String>, club: Expression<String>): Op<Boolean> =
+    exists(
+        Clubs.select(Clubs.did).where {
+            (Clubs.did eq club) and
+                (Clubs.access eq ClubAccess.FULL) and
+                exists(
+                    ClubMembers.select(ClubMembers.memberDid).where {
+                        (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq reader) and confirmedMember()
+                    },
+                )
+        },
+    )
+
+/** Who a club admitted to a read: a confirmed member, or a non-member shown its listed members (clubs/club-membership). */
+internal enum class ClubAudience {
+    MEMBERS,
+    LISTED,
+}

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -11,27 +12,36 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
 
 // What likes and comments are on, and the like side of the rules every interaction query shares (comments: `CommentQueries.kt`). One set of
-// rules serves activities and posts (feed/posts): each query names its [Subject] and is judged by that subject's columns.
+// rules serves activities and posts (feed/posts): each query names its [Subject] and is judged by that subject's columns. Club discussion
+// threads (clubs/club-discussions) are judged by their club's admission instead of a tier and audience.
 
 /**
- * What a like or comment names: an activity, or a post (feed/posts). Its columns are what the giver and audience checks judge against: the
- * subject's tier, its author (whose relationships admit viewers to a comment's audience, and whose hide counts), and its URI and CID
- * (labels on the subject).
+ * What a like or comment names: an activity, a post (feed/posts) or a club discussion thread (clubs/club-discussions). Its columns are what
+ * the giver and audience checks judge against: the subject's tier (none for a thread), its author (whose relationships admit viewers to a
+ * comment's audience, and whose hide counts), and its URI and CID (labels on the subject).
  */
 internal enum class Subject(
     val table: Table,
     val uri: Column<String>,
     val cid: Column<String>,
     val author: Column<String>,
-    val visibility: Column<String>,
+    val visibility: Column<String>?,
 ) {
     ACTIVITY(Activities, Activities.uri, Activities.cid, Activities.authorDid, Activities.visibility),
-    POST(Posts, Posts.uri, Posts.cid, Posts.authorDid, Posts.visibility);
+    POST(Posts, Posts.uri, Posts.cid, Posts.authorDid, Posts.visibility),
+    /** A thread has no tier: whoever may read its club's discussions may read it ([discussionReader]). */
+    THREAD(ClubThreads, ClubThreads.uri, ClubThreads.cid, ClubThreads.authorDid, null);
 
-    /** Rows of the subject [author] — a column of the outer query, such as a like's giver — may see at the subject's current tier. */
-    fun visibleTo(author: Column<String>): Op<Boolean> = visibleTo(author, visibility, this.author, uri, cid)
+    /**
+     * Rows of the subject [author] — a column of the outer query, such as a like's giver — may see at the subject's current tier, or for a
+     * thread while they may read its club's discussions.
+     */
+    fun visibleTo(author: Column<String>): Op<Boolean> =
+        if (this == THREAD) discussionReader(author, ClubThreads.clubDid)
+        else visibleTo(author, checkNotNull(visibility), this.author, uri, cid)
 
     companion object {
         /** The kind of subject [uri] names, by its collection; null for anything else, which has no likes or comments to serve. */
@@ -39,6 +49,7 @@ internal enum class Subject(
             when (uri.collection) {
                 Nsid.FEED_ACTIVITY -> ACTIVITY
                 Nsid.FEED_POST -> POST
+                Nsid.CLUB_THREAD -> THREAD
                 else -> null
             }
     }
@@ -55,4 +66,8 @@ internal fun admittedLikes(subject: Subject) = Likes.join(subject.table, JoinTyp
  * viewer nor hidden from them. Every like count and list uses it, so a count never includes a like the list leaves out.
  */
 internal fun likesShownTo(viewer: Did?, subject: Subject): Op<Boolean> =
-    subject.visibleTo(Likes.authorDid) and accountShownTo(viewer, Likes.authorDid)
+    subject.visibleTo(Likes.authorDid) and accountShownTo(viewer, Likes.authorDid) and fromThreadSpace(subject, Likes.origin)
+
+/** For a [Subject.THREAD], rows from the thread's own discussion space only ([origin] is theirs); anything else passes. */
+internal fun fromThreadSpace(subject: Subject, origin: Column<String>): Op<Boolean> =
+    if (subject == Subject.THREAD) origin eq ClubThreads.origin else Op.TRUE

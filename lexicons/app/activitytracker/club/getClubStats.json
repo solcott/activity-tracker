@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A club's totals for one club sport and period (clubs/club-stats): its listed confirmed members' Public, Followers and Mutuals activities, primary recordings only, not taken down and within the sport's speed cap. Served to the viewers the club's feed is (club.getClubFeed): anyone when the club shows members to anyone, else its confirmed members. Requires auth.",
+      "description": "A club's totals for one club sport and period (clubs/club-stats): its listed confirmed members' Public, Followers and Mutuals activities, primary recordings only, not taken down and within the sport's speed cap. Served to its confirmed members only. Requires auth.",
       "parameters": {
         "type": "params",
         "required": [

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A club's confirmed members, to a viewer its members space admits: anyone when the club shows members to anyone, else its confirmed members. Owners first, then admins, moderators and members. Leaves out athletes in a block with the viewer, and the AppView. Requires auth.",
+      "description": "A club's confirmed members (clubs/club-membership): all of them to its confirmed members; to a non-member who may see a club that shows its members (club.profile membersShown), only those who chose to be listed there (actor.clubPrefs listedClubs); refused to anyone else. Owners first, then admins, moderators and members. Leaves out athletes in a block with the viewer, and the AppView. Requires auth.",
       "parameters": {
         "type": "params",
         "properties": {

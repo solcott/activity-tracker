@@ -49,7 +49,8 @@ struct ClubsSettingsView: View {
         }
     }
 
-    /// One club: its name over both choices, opening to its Feed switch and its Stats switch, dimmed with why while stats list no one.
+    /// One club: its name over both choices, opening to its Feed switch and its Stats switch, dimmed with why while stats list no one,
+    /// and, for a club that shows its members, Show me to non-members.
     private func strip(_ club: ClubFeedChoiceRow) -> some View {
         let texts = ClubsSettingsTexts.shared
         return DisclosureGroup(isExpanded: .strip(club.did, of: $open)) {
@@ -74,6 +75,17 @@ struct ClubsSettingsView: View {
             }
             .tint(.accentColor)
             .disabled(!state.canChangeClubStats)
+            // Only for a club that shows its members.
+            if state.offersNonMembers(row: club) {
+                Toggle(
+                    isOn: Binding(
+                        get: { club.toNonMembers }, set: { send(ClubsSettingsEvent.ClubNonMembersChanged(club: club.did, shown: $0)) })
+                ) {
+                    Text(texts.nonMembersSwitch)
+                }
+                .tint(.accentColor)
+                .disabled(!state.canChangeClubs)
+            }
         } label: {
             StripLabel(Text(verbatim: club.name), summary: Text(texts.clubSummary(state: state, row: club)))
         }

@@ -2586,6 +2586,39 @@
         }
       }
     },
+    "club_discussions_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discussions aren't on for this club yet"
+          }
+        }
+      }
+    },
+    "club_discussions_turn_on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on discussions"
+          }
+        }
+      }
+    },
+    "club_discussions_turn_on_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give members a place to talk: threads only members can write, read by whoever can see the club's members."
+          }
+        }
+      }
+    },
     "club_edit_profile" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2927,6 +2960,50 @@
         }
       }
     },
+    "club_listing_ask_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ shows its members to people who aren't in it. If you say yes, they'll see you in its member list, and your activities they can already see in its feed. You can change this in Settings → Clubs."
+          }
+        }
+      }
+    },
+    "club_listing_ask_not_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "club_listing_ask_show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me"
+          }
+        }
+      }
+    },
+    "club_listing_ask_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show you to non-members?"
+          }
+        }
+      }
+    },
     "club_make_admin" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3026,24 +3103,24 @@
         }
       }
     },
-    "club_members_anyone_line" : {
+    "club_members_shown" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anyone who can see the club sees who's in it."
+            "value" : "Show members to anyone"
           }
         }
       }
     },
-    "club_members_only_line" : {
+    "club_members_shown_line" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only members see who's in it."
+            "value" : "People who aren't members see the members who choose to be listed, and those members' activities they can already see."
           }
         }
       }
@@ -3598,6 +3675,17 @@
         }
       }
     },
+    "club_show_me_to_non_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me to non-members"
+          }
+        }
+      }
+    },
     "club_show_mine_here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3961,6 +4049,28 @@
         }
       }
     },
+    "club_tab_discussions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discussions"
+          }
+        }
+      }
+    },
+    "club_tab_discussions_unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discussions · %1$@"
+          }
+        }
+      }
+    },
     "club_tab_feed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3979,6 +4089,369 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stats"
+          }
+        }
+      }
+    },
+    "club_thread_announcement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Announcement"
+          }
+        }
+      }
+    },
+    "club_thread_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete thread"
+          }
+        }
+      }
+    },
+    "club_thread_delete_detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It and its comments leave the club's discussions for everyone."
+          }
+        }
+      }
+    },
+    "club_thread_delete_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this thread?"
+          }
+        }
+      }
+    },
+    "club_thread_embed_activities" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recent activities"
+          }
+        }
+      }
+    },
+    "club_thread_embed_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        }
+      }
+    },
+    "club_thread_embed_dive_site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive site"
+          }
+        }
+      }
+    },
+    "club_thread_embed_dive_sites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sites of your recent dives"
+          }
+        }
+      }
+    },
+    "club_thread_embed_segment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segment"
+          }
+        }
+      }
+    },
+    "club_thread_embed_segments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your starred segments"
+          }
+        }
+      }
+    },
+    "club_thread_embed_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        }
+      }
+    },
+    "club_thread_like" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like thread"
+          }
+        }
+      }
+    },
+    "club_thread_mark_announcement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark as announcement"
+          }
+        }
+      }
+    },
+    "club_thread_menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thread options"
+          }
+        }
+      }
+    },
+    "club_thread_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        }
+      }
+    },
+    "club_thread_new_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New thread"
+          }
+        }
+      }
+    },
+    "club_thread_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "club_thread_not_found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This thread isn't here any more"
+          }
+        }
+      }
+    },
+    "club_thread_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "club_thread_pin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        }
+      }
+    },
+    "club_thread_pin_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in as the club again to pin threads"
+          }
+        }
+      }
+    },
+    "club_thread_pinned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "club_thread_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post"
+          }
+        }
+      }
+    },
+    "club_thread_replies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ reply"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ replies"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "club_thread_share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "club_thread_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "club_thread_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
+    "club_thread_unlike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlike thread"
+          }
+        }
+      }
+    },
+    "club_thread_unpin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        }
+      }
+    },
+    "club_threads_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No threads yet"
+          }
+        }
+      }
+    },
+    "club_threads_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threads"
           }
         }
       }
@@ -4704,7 +5177,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@ · %3$@"
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -4936,39 +5409,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Who can join"
-          }
-        }
-      }
-    },
-    "create_club_members" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Who can see members"
-          }
-        }
-      }
-    },
-    "create_club_members_anyone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anyone"
-          }
-        }
-      }
-    },
-    "create_club_members_only" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Members only"
           }
         }
       }
@@ -9406,6 +9846,17 @@
         }
       }
     },
+    "error_club_members_private" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a club's members can see who's in it, so its members list can't be shown to anyone else"
+          }
+        }
+      }
+    },
     "error_club_session_missing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9468,6 +9919,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't delete the club"
+          }
+        }
+      }
+    },
+    "error_delete_club_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the thread"
           }
         }
       }
@@ -9820,6 +10282,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load the club's stats"
+          }
+        }
+      }
+    },
+    "error_load_club_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the thread"
+          }
+        }
+      }
+    },
+    "error_load_club_threads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the discussions"
           }
         }
       }
@@ -10352,6 +10836,28 @@
         }
       }
     },
+    "error_pin_club_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't change the thread's pin"
+          }
+        }
+      }
+    },
+    "error_post_club_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't post the thread"
+          }
+        }
+      }
+    },
     "error_post_trail_report" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10524,6 +11030,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save where your activities show"
+          }
+        }
+      }
+    },
+    "error_save_club_listing_choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save whether non-members see you in this club"
           }
         }
       }
@@ -10876,6 +11393,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can keep up to 10 privacy zones"
+          }
+        }
+      }
+    },
+    "error_turn_on_discussions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't turn on discussions"
           }
         }
       }
@@ -27200,6 +27728,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In stats"
+          }
+        }
+      }
+    },
+    "settings_clubs_listing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show me to non-members"
           }
         }
       }

@@ -161,6 +161,22 @@ class TimelineRepostsTest : PostTestBase() {
     }
 
     @Test
+    fun aRepostPastSeveralNewerHiddenOnesStillFillsTheFirstPage() {
+        aliceShares()
+        follow(carol, bob)
+        // Newer than Bob's, more than the first batch of a 1-item page holds, and all muted.
+        val muted = (1..4).map { "did:plc:muted$it" }
+        muted.forEachIndexed { i, did ->
+            follow(carol, did)
+            mute(carol, did)
+            repost(did, "3km$i", now - (10 - i).minutes)
+        }
+        val at = now - 30.minutes
+        repost(bob, "3kr1", at)
+        assertEquals(listOf("repost:bob+0@${at.toEpochMilliseconds()}"), items(carol, GetTimeline.Params(limit = 1)))
+    }
+
+    @Test
     fun pagingShowsTheRepostedPostOnExactlyOnePage() {
         aliceShares()
         follow(carol, alice)

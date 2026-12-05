@@ -21,9 +21,12 @@ import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
+import io.github.solcott.activitytracker.data.clubs.ClubListingAsks
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStats
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -31,6 +34,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
+import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
@@ -41,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import kotlin.time.Clock
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
@@ -66,6 +71,11 @@ fun ClubPresenter(
     activities: ActivityRepository,
     prefs: ClubPrefsRepository,
     statsRepo: ClubStatsRepository,
+    discussionsRepo: ClubDiscussionRepository,
+    signIn: ClubSignIn,
+    embedSources: ClubThreadEmbedSources,
+    clock: Clock,
+    listingAsks: ClubListingAsks,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -85,6 +95,9 @@ fun ClubPresenter(
     var statsPeriod by rememberRetained { mutableStateOf(ClubStatsPeriod.THIS_WEEK) }
     var chosenRankBy by rememberRetained { mutableStateOf<String?>(null) }
     val listedSetting = rememberOptimisticSetting<Boolean>(flights, ListedHereSave)
+    // Show me to non-members, as switched here or answered in the question, ahead of the save.
+    val nonMembersSetting = rememberOptimisticSetting<Boolean>(flights, NonMembersSave)
+    var askingListing by rememberRetained { mutableStateOf(false) }
     val statsReload = rememberReload()
 
     // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
@@ -142,9 +155,36 @@ fun ClubPresenter(
                 }
             }
         }
+    // Discussions (clubs/club-discussions) load whenever the viewer, a member, may read them, so the control counts what's new from any
+    // tab.
+    val discussions =
+        rememberClubDiscussions(
+            screen,
+            club?.basic?.did?.takeIf { shell.canReadDiscussions },
+            shown = shell.tab == ClubTab.Discussions,
+            reloadKey = reload.key,
+            navigator = navigator,
+            discussions = discussionsRepo,
+            clubs = clubs,
+            signIn = signIn,
+            embedSources = embedSources,
+            auth = auth,
+            clock = clock,
+            flights = flights,
+        ) {
+            error = it
+        }
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
+    val showsMembers = club?.memberListVisibility == ClubMemberListVisibility.ANYONE
+    // Asked once per club on this device, the first time the viewer is a member of it while it shows its members (clubs/club-membership).
+    LaunchedEffect(club?.basic?.did, shell.isMember, showsMembers) {
+        val did = club?.basic?.did ?: return@LaunchedEffect
+        if (!shell.isMember || !showsMembers || !prefs.canUse) return@LaunchedEffect
+        val loaded = runSuspendCatching { prefs.load() }.getOrNull() ?: return@LaunchedEffect
+        if (!loaded.shownToNonMembers(did) && !listingAsks.asked(clubs.athlete, did)) askingListing = true
+    }
     val shownHere = club?.basic?.did?.takeIf { shell.isMember && prefs.canUse }?.let { did -> shownSetting.shown(choices?.shownIn(did)) }
     val listedHere =
         club
@@ -154,6 +194,20 @@ fun ClubPresenter(
             ?.let { did ->
                 listedSetting.shown(choices?.let { did !in it.statsHiddenClubs })
             }
+
+    val shownToNonMembers =
+        club
+            ?.basic
+            ?.did
+            ?.takeIf { shell.isMember && showsMembers && prefs.canUse }
+            ?.let { did ->
+                nonMembersSetting.shown(choices?.shownToNonMembers(did))
+            }
+
+    fun saveListing(did: Did, show: Boolean) {
+        error = null
+        nonMembersSetting.save(show, UiError.Kind.SaveClubListingChoice, { error = it }) { prefs.setListedIn(did, show) }
+    }
 
     fun act(kind: UiError.Kind, block: suspend (Did) -> Unit) {
         val did = club?.basic?.did ?: return
@@ -182,7 +236,19 @@ fun ClubPresenter(
         chosenRankBy = chosenRankBy,
         listedHere = listedHere,
         statsHiddenEverywhere = choices?.statsHidden == true,
+        threads = discussions.threads,
+        discussionsOn = discussions.discussionsOn,
+        canWriteDiscussions = discussions.canWrite,
+        unread = discussions.unread,
+        newThreads = discussions.newThreads,
+        turningOn = discussions.turningOn,
+        turnOnNeedsClubSignIn = discussions.turnOnNeedsClubSignIn,
+        signingInAsClub = discussions.signingInAsClub,
+        compose = discussions.compose,
+        shownToNonMembers = shownToNonMembers,
+        askingListing = askingListing && shownToNonMembers != null,
     ) { event ->
+        if (discussions.on(event)) return@ClubState
         when (event) {
             ClubEvent.Back -> navigator.pop()
             ClubEvent.Retry -> reload.retry()
@@ -248,6 +314,18 @@ fun ClubPresenter(
             ClubEvent.LoadMoreBoard -> board.loadMore()
             ClubEvent.RetryStats -> statsReload.retry()
             ClubEvent.RetryBoard -> board.retry()
+            is ClubEvent.SetShownToNonMembers -> {
+                val did = club?.basic?.did
+                if (did != null && shownToNonMembers != null && !nonMembersSetting.saving) saveListing(did, event.shown)
+            }
+            is ClubEvent.AnswerListing -> {
+                val did = club?.basic?.did
+                askingListing = false
+                if (did != null) {
+                    flights.launch(AskedMark) { runSuspendCatching { listingAsks.markAsked(clubs.athlete, did) } }
+                    if (event.show && !nonMembersSetting.saving) saveListing(did, true)
+                }
+            }
             is ClubEvent.SetListedHere -> {
                 val did = club?.basic?.did
                 if (did != null && listedHere != null && !listedSetting.saving) {
@@ -259,6 +337,12 @@ fun ClubPresenter(
                     }
                 }
             }
+            ClubEvent.LoadMoreThreads,
+            ClubEvent.RetryThreads,
+            is ClubEvent.OpenThread,
+            ClubEvent.NewThread,
+            ClubEvent.TurnOnDiscussions,
+            ClubEvent.SignInAsClub -> Unit
         }
     }
 }
@@ -274,5 +358,11 @@ private object ShownHereSave
 
 /** The List me in this club's stats save in flight. */
 private object ListedHereSave
+
+/** The Show me to non-members save in flight. */
+private object NonMembersSave
+
+/** Remembering that the listing question was answered. */
+private object AskedMark
 
 private fun ClubStats.toContent() = ClubStatsContent(sport, period, total, sports.toImmutableList(), everCounted)

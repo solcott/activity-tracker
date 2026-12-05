@@ -281,6 +281,31 @@ object LeaveGroup {
     val method = XrpcProcedure(Nsid.ATGRP_LEAVE_GROUP, Input.serializer(), JsonObject.serializer())
 }
 
+/**
+ * group-host's own `org.atgrp.internal.listSpaceRecords`, with the caller's service auth: [group]'s records in [space] that the space's
+ * policy lets the caller read. The host's `com.atproto.space.getRecord` wants a space credential instead, which a group's own session
+ * doesn't hold, so this is how a club's admins read its records back.
+ */
+object ListSpaceRecords {
+    const val MAX_LIMIT = 100
+
+    @Serializable
+    data class Params(
+        val group: Did,
+        val space: SpaceUri,
+        val collection: String? = null,
+        val limit: Int? = null,
+        val cursor: String? = null,
+    )
+
+    /** One record: [uri] is its `SpaceRecordUri`, as text. */
+    @Serializable data class Record(val uri: String, val repo: Did, val value: JsonObject)
+
+    @Serializable data class Output(val records: List<Record>, val cursor: String? = null)
+
+    val method = XrpcQuery(Nsid.ATGRP_LIST_SPACE_RECORDS, Params.serializer(), Output.serializer())
+}
+
 /** `org.atgrp.listJoinRequests`, as the group. Approve one by writing the requester's [MembershipRecord]. */
 object ListJoinRequests {
     const val MAX_LIMIT = 100

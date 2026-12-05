@@ -199,11 +199,18 @@ struct CreateClubView: View {
                 selection: Binding(get: { state.joinPolicy }, set: { send(CreateClubEvent.JoinPolicyChanged(joinPolicy: $0)) }),
                 options: texts.joinPolicies.elements(as: String.self)
             ) { AppStrings.string(texts.joinPolicy(joinPolicy: $0)) }
-            AppPickerRow(
-                String(localized: .createClubMembers),
-                selection: Binding(get: { state.membersPublic }, set: { send(CreateClubEvent.MembersPublicChanged(public: $0)) }),
-                options: [false, true]
-            ) { AppStrings.string(texts.members(public: $0)) }
+            // For a Public or Unlisted club only: a Private one never shows its members.
+            if state.offersMembersShown {
+                Toggle(
+                    isOn: Binding(get: { state.membersShown }, set: { send(CreateClubEvent.MembersShownChanged(shown: $0)) })
+                ) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(texts.membersShown)
+                        Text(texts.membersShownLine).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .tint(.accentColor)
+            }
         } header: {
             SectionHeader(.createClubAccess)
         } footer: {

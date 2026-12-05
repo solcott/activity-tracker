@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // One redirect per blob kind, and one origin lookup per record that may hold a photo.
+
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
@@ -6,14 +8,18 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.ModerationAccess
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.likeContains
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.IMAGES
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -41,6 +47,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -247,6 +254,20 @@ private fun JdbcTransaction.visibleMediaOrigin(did: String, cid: String, viewer:
             }
             .firstOrNull()
             ?.get(GearItems.origin)
+        ?: threadPhotoOrigin(did, cid, viewer)
+
+/**
+ * The discussion space holding a photo [cid] on one of [did]'s club threads (clubs/club-discussions), if [viewer] may read that club's
+ * discussions and is shown the thread. One route for every discussion space, publicly readable or not.
+ */
+private fun JdbcTransaction.threadPhotoOrigin(did: String, cid: String, viewer: Did): String? =
+    ClubThreads.select(ClubThreads.clubDid, ClubThreads.images, ClubThreads.origin)
+        .where { (ClubThreads.authorDid eq did) and (ClubThreads.images like likeContains(cid)) and threadsListedTo(viewer) }
+        .firstOrNull { row ->
+            val images = row[ClubThreads.images]?.let { AtJson.decodeFromString(IMAGES, it) }.orEmpty()
+            images.any { it.image.ref.link == cid } && readsDiscussion(row[ClubThreads.clubDid], viewer)
+        }
+        ?.get(ClubThreads.origin)
 
 /**
  * [viewer] is a moderator who opened the activity through `moderation.getSubject` within a signed URL's lifetime: the audit log

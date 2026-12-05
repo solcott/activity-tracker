@@ -583,6 +583,7 @@ private fun JdbcTransaction.requireInteractable(uri: AtUri, viewer: Did?): Inter
         Subject.ACTIVITY ->
             Interactable(Subject.ACTIVITY, requireVisibleActivity(uri.value, viewer), interactionSubjects(uri.value, viewer))
         Subject.POST -> Interactable(Subject.POST, requireVisiblePost(uri.value, viewer), listOf(uri.value))
+        Subject.THREAD -> Interactable(Subject.THREAD, requireVisibleThread(uri.value, viewer), listOf(uri.value))
         null -> throw notFound()
     }
 

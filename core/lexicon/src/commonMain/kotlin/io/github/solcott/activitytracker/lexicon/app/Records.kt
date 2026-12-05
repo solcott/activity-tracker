@@ -1018,9 +1018,9 @@ data class GroupPrefsRecord(
 }
 
 /**
- * `app.activitytracker.actor.clubPrefs`: whether the athlete's activities show in club feeds (clubs/club-feed) and whether they're listed
- * in club stats (clubs/club-stats). It lives only in their [AthleteSpace.SELF] space; no record means every club's feed shows them and
- * every club's stats list them.
+ * `app.activitytracker.actor.clubPrefs`: whether the athlete's activities show in club feeds (clubs/club-feed), whether they're listed in
+ * club stats (clubs/club-stats), and in which clubs non-members see them (clubs/club-membership). It lives only in their
+ * [AthleteSpace.SELF] space; no record means every club's feed shows them, every club's stats list them, and no non-member sees them.
  */
 @Serializable
 data class ClubPrefsRecord(
@@ -1033,6 +1033,11 @@ data class ClubPrefsRecord(
     val statsHidden: Boolean? = null,
     /** Clubs whose stats leave the athlete out, past and future. At most [MAX_HIDDEN_CLUBS]. */
     val statsHiddenClubs: List<Did>? = null,
+    /**
+     * Clubs in which non-members see the athlete in the member list, while they're a confirmed member and the club shows its members
+     * ([ClubProfileRecord.membersShown]). At most [MAX_HIDDEN_CLUBS].
+     */
+    val listedClubs: List<Did>? = null,
     @SerialName($$"$type") val type: String = Nsid.ACTOR_CLUB_PREFS,
 ) {
     companion object {

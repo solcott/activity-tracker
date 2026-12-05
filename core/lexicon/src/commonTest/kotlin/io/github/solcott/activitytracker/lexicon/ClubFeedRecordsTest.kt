@@ -19,6 +19,7 @@ class ClubFeedRecordsTest {
                 updatedAt = Instant.parse("2026-12-03T12:00:00Z"),
                 hideByDefault = true,
                 hiddenClubs = listOf(Did("did:plc:lonepeak")),
+                listedClubs = listOf(Did("did:plc:draperdirt")),
             )
         val json = AtJson.encodeToJsonElement(ClubPrefsRecord.serializer(), prefs).jsonObject
         assertEquals(Nsid.ACTOR_CLUB_PREFS, json["\$type"]?.jsonPrimitive?.content)
@@ -32,6 +33,7 @@ class ClubFeedRecordsTest {
                 .jsonObject
         assertFalse("hideByDefault" in json)
         assertFalse("hiddenClubs" in json)
+        assertFalse("listedClubs" in json, "listed in no club until chosen")
     }
 
     @Test

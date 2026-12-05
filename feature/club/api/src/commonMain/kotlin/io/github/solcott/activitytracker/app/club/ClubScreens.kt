@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
@@ -134,11 +135,12 @@ enum class ClubAction {
 }
 
 /**
- * The club page's views (clubs/club-feed, clubs/club-stats): its members' activities, the club's totals and leaderboard, and About with its
- * rules and members.
+ * The club page's views (clubs/club-feed, clubs/club-discussions, clubs/club-stats): its members' activities, its members' threads, the
+ * club's totals and leaderboard, and About with its rules and members.
  */
 enum class ClubTab {
     Feed,
+    Discussions,
     Stats,
     About,
 }
@@ -149,11 +151,16 @@ object ClubPageTexts {
     fun ruleHeading(index: Int, title: String): AppText =
         AppText.named("club_rule_heading", AppText.whole(index + 1), AppText.written(title))
 
+    /** A tab's label on the control, Discussions with how many threads are new to the viewer: "Discussions · 2". */
+    fun tab(tab: ClubTab, unread: Int): AppText =
+        if (tab == ClubTab.Discussions && unread > 0) AppText.named("club_tab_discussions_unread", AppText.whole(unread)) else tab(tab)
+
     /** A tab's label on the Feed and About control. */
     fun tab(tab: ClubTab): AppText =
         AppText.named(
             when (tab) {
                 ClubTab.Feed -> "club_tab_feed"
+                ClubTab.Discussions -> "club_tab_discussions"
                 ClubTab.Stats -> "club_tab_stats"
                 ClubTab.About -> "club_tab_about"
             },
@@ -170,6 +177,18 @@ object ClubPageTexts {
 
     /** The Member menu's switch for this club's feed. */
     val showMineHere: AppText = AppText.named("club_show_mine_here")
+
+    /** The Member menu's switch for this club's member list, offered where the club shows its members. */
+    val showMeToNonMembers: AppText = AppText.named("club_show_me_to_non_members")
+
+    /** The question asked once on joining a club that shows its members, and its answers. */
+    val listingAskTitle: AppText = AppText.named("club_listing_ask_title")
+
+    fun listingAskBody(state: ClubState): AppText =
+        AppText.named("club_listing_ask_body", AppText.written(state.view?.basic?.displayName.orEmpty()))
+
+    val listingAskShow: AppText = AppText.named("club_listing_ask_show")
+    val listingAskNotNow: AppText = AppText.named("club_listing_ask_not_now")
 }
 
 /** A club's totals for one club sport and period, as loaded (clubs/club-stats). */
@@ -231,6 +250,37 @@ data class ClubState(
     val listedHere: Boolean? = null,
     /** Whether the viewer left every club's stats, so this club's choice can't list them. */
     val statsHiddenEverywhere: Boolean = false,
+    /**
+     * The club's threads (clubs/club-discussions), pinned first, then by last activity; loaded while discussions are on and the viewer may
+     * read them, on any tab, since the Discussions control counts what's new.
+     */
+    val threads: PagedState<ClubThreadView, Unit> = pagedStateOf(),
+    /** Whether the club has its discussion space, or null until known. */
+    val discussionsOn: Boolean? = null,
+    /** Whether the session may write into discussion spaces; else New thread asks the athlete to sign in again. */
+    val canWriteDiscussions: Boolean = true,
+    /** How many of the first page's threads have moved since the viewer last opened Discussions on this device; 0 once they open them. */
+    val unread: Int = 0,
+    /** The listed threads whose rows are marked new: moved since the visit before this one, by URI. */
+    val newThreads: ImmutableList<String> = persistentListOf(),
+    /** Whether Turn on discussions is on its way. */
+    val turningOn: Boolean = false,
+    /**
+     * Whether turning discussions on waits for the admin to sign in as the club again: their session as it predates discussions, or there
+     * is none on this device. It turns them on once they have.
+     */
+    val turnOnNeedsClubSignIn: Boolean = false,
+    /** Whether the sign-in as the club is on its way. */
+    val signingInAsClub: Boolean = false,
+    /** The New thread sheet, or null while it's closed. */
+    val compose: ClubThreadDraft? = null,
+    /**
+     * Whether non-members see the viewer in this club's member list (the Member menu's Show me to non-members), or null when it isn't
+     * offered: not a member, the club doesn't show its members, or their choices can't be read or written now.
+     */
+    val shownToNonMembers: Boolean? = null,
+    /** The one question asked on first being a member of a club that shows its members: may non-members see you? */
+    val askingListing: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -316,16 +366,62 @@ data class ClubState(
             return club.basic.access == ClubAccess.FULL && (isMember || club.memberListVisibility == ClubMemberListVisibility.ANYONE)
         }
 
-    /** The Feed, Stats and About choice, or empty when Feed and Stats aren't offered and the page is About alone. */
+    /**
+     * Whether the viewer may read the club's discussions (clubs/club-discussions): the AppView reads the club in full and they're a
+     * confirmed member, since a non-member shown its listed members reads its feed alone.
+     */
+    val canReadDiscussions: Boolean
+        get() = isMember && content.data?.basic?.access == ClubAccess.FULL
+
+    /** The control's label for [tab], Discussions with its [unread] count. */
+    fun tabLabel(tab: ClubTab): AppText = ClubPageTexts.tab(tab, unread)
+
+    /** Whether the viewer is an owner or admin, who turn discussions on and pin threads. */
+    val isOwnerOrAdmin: Boolean
+        get() = isMember && content.data?.basic?.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
+
+    /** Whether Discussions offers "Turn on discussions": the club has no discussion space, to its owners and admins. */
+    val canTurnOn: Boolean
+        get() = discussionsOn == false && isOwnerOrAdmin
+
+    /** Whether Discussions offers New thread: to members, once discussions are on. */
+    val canPost: Boolean
+        get() = isMember && discussionsOn == true
+
+    /** The threads loaded, a copy Swift can read. */
+    val threadItems: List<ClubThreadView>
+        get() = threads.items.toList()
+
+    /** Whether [thread]'s row is marked new. */
+    fun isNew(thread: ClubThreadView): Boolean = thread.uri.value in newThreads
+
+    /** What Discussions says in place of its threads, or null while it lists them (clubs/club-discussions). */
+    val discussionsNote: AppText?
+        get() =
+            when {
+                discussionsOn != false -> null
+                canTurnOn -> ClubDiscussionTexts.turnOnNote
+                else -> ClubDiscussionTexts.off
+            }
+
+    /**
+     * The Feed, Discussions, Stats and About choice: all four for members, Feed and About for a non-member of a club that shows its members
+     * (discussions and stats stay members-only), or empty when the page is About alone.
+     */
     val tabs: ImmutableList<ClubTab>
-        get() = if (canReadFeed) ClubTab.entries.toImmutableList() else persistentListOf()
+        get() =
+            when {
+                !canReadFeed -> persistentListOf()
+                isMember -> ClubTab.entries.toImmutableList()
+                else -> persistentListOf(ClubTab.Feed, ClubTab.About)
+            }
 
     /** The tab shown: About until the club loads and whenever Feed isn't offered. */
     val tab: ClubTab
         get() =
             when {
                 !canReadFeed -> ClubTab.About
-                else -> chosenTab ?: if (isMember) ClubTab.Feed else ClubTab.About
+                else -> chosenTab?.takeIf { it in tabs } ?: if (isMember) ClubTab.Feed else ClubTab.About
             }
 
     /** The feed's loaded activities, a copy Swift can read. */
@@ -386,6 +482,7 @@ data class ClubState(
         get() =
             when (tab) {
                 ClubTab.Feed -> feed.canLoadMore
+                ClubTab.Discussions -> discussionsOn == true && threads.canLoadMore
                 ClubTab.Stats -> statsContent?.everCounted == true && board.canLoadMore
                 ClubTab.About -> false
             }
@@ -462,4 +559,28 @@ sealed interface ClubEvent {
 
     /** List me in this club's stats, turned on or off from the Member menu or the board's List me; saved at once. */
     data class SetListedHere(val listed: Boolean) : ClubEvent
+
+    /** Loads the next page of threads; ignored while a page loads, after a failed page, or at the end. */
+    data object LoadMoreThreads : ClubEvent
+
+    /** Loads again what failed in the threads: their first page, or the page that failed. */
+    data object RetryThreads : ClubEvent
+
+    /** Opens the thread [uri]'s page. */
+    data class OpenThread(val uri: String) : ClubEvent
+
+    /** Opens the New thread sheet, or asks to sign in again when the session can't write threads. */
+    data object NewThread : ClubEvent
+
+    /** Turns discussions on for a club without them, for its owners and admins. */
+    data object TurnOnDiscussions : ClubEvent
+
+    /** Signs in as the club again, so discussions can be turned on. */
+    data object SignInAsClub : ClubEvent
+
+    /** The Member menu's Show me to non-members, saved at once. */
+    data class SetShownToNonMembers(val shown: Boolean) : ClubEvent
+
+    /** Answers the listing question: Show me, or Not now (which saves nothing). Either way it isn't asked again here. */
+    data class AnswerListing(val show: Boolean) : ClubEvent
 }

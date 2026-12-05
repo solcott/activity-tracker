@@ -190,9 +190,22 @@ class MigrationTest {
     }
 
     @Test
-    fun version15KeepsItsRecordingAndGainsSensors() = runTest {
+    fun version15GainsAnEmptyClubDiscussionSeenTable() = runTest {
         val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
         createVersion(file, 15)
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("3kold"), db.outbox().pending("did:plc:alice").map { it.rkey })
+        assertEquals(null, db.clubDiscussionSeen().get("did:plc:alice", "did:plc:club"))
+        db.clubDiscussionSeen().put(ClubDiscussionSeenEntity("did:plc:alice", "did:plc:club", 5))
+        assertEquals(5, db.clubDiscussionSeen().get("did:plc:alice", "did:plc:club"))
+        db.close()
+    }
+
+    @Test
+    fun version16KeepsItsRecordingAndGainsSensors() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 16)
         BundledSQLiteDriver().open(file.path).let { connection ->
             connection.execSQL("INSERT INTO recording (id, did, startedAt) VALUES (1, 'did:plc:alice', 0)")
             connection.execSQL(
@@ -212,9 +225,9 @@ class MigrationTest {
     }
 
     @Test
-    fun version16KeepsItsRecordingWithNoSport() = runTest {
+    fun version17KeepsItsRecordingWithNoSport() = runTest {
         val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
-        createVersion(file, 16)
+        createVersion(file, 17)
         BundledSQLiteDriver().open(file.path).let { connection ->
             connection.execSQL("INSERT INTO recording (id, did, startedAt) VALUES (1, 'did:plc:alice', 0)")
             connection.close()

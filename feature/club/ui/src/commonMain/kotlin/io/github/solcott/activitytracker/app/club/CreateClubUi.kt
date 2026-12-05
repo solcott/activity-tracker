@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -79,7 +80,6 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_home_s
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_use_pin
 import io.github.solcott.activitytracker.composeApp.resources.create_club_host_unavailable
 import io.github.solcott.activitytracker.composeApp.resources.create_club_join
-import io.github.solcott.activitytracker.composeApp.resources.create_club_members
 import io.github.solcott.activitytracker.composeApp.resources.create_club_name
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_pick
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_remove
@@ -338,19 +338,15 @@ private fun ColumnScope.AccessFields(state: CreateClubState) {
                 .toImmutableList(),
         modifier = Modifier.fillMaxWidth(),
     )
-    MenuField(
-        shown = CreateClubTexts.members(state.membersPublic).string(),
-        label = stringResource(Res.string.create_club_members),
-        items =
-            listOf(false, true)
-                .map { public ->
-                    AppMenuItem(CreateClubTexts.members(public).string(), checked = public == state.membersPublic) {
-                        state.eventSink(CreateClubEvent.MembersPublicChanged(public))
-                    }
-                }
-                .toImmutableList(),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    if (state.offersMembersShown) {
+        AppSwitchRow(
+            CreateClubTexts.membersShown.string(),
+            state.membersShown,
+            { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
+            summary = CreateClubTexts.membersShownLine.string(),
+            placement = HighlightPlacement.Fill,
+        )
+    }
 }
 
 private const val NAME = "name"

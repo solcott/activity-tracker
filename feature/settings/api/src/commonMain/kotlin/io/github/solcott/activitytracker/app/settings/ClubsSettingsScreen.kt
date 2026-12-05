@@ -18,9 +18,20 @@ import kotlinx.collections.immutable.persistentListOf
  */
 @CircuitSerializable(SessionScope::class) data object ClubsSettingsScreen : SettingsPage
 
-/** One of the athlete's clubs: whether its feed shows their activities, and whether its stats list them (when stats list them at all). */
+/**
+ * One of the athlete's clubs: whether its feed shows their activities, whether its stats list them (when stats list them at all), and, for
+ * a club that shows its members ([membersShown]), whether non-members see them in its member list ([toNonMembers]).
+ */
 @Immutable
-data class ClubFeedChoiceRow(val did: String, val name: String, val avatar: String?, val shown: Boolean, val listed: Boolean = true)
+data class ClubFeedChoiceRow(
+    val did: String,
+    val name: String,
+    val avatar: String?,
+    val shown: Boolean,
+    val listed: Boolean = true,
+    val membersShown: Boolean = false,
+    val toNonMembers: Boolean = false,
+)
 
 @Immutable
 data class ClubsSettingsState(
@@ -70,6 +81,9 @@ data class ClubsSettingsState(
 
     /** Whether [row]'s club stats list the athlete, counting the default: what its Stats switch and summary show. */
     fun listedIn(row: ClubFeedChoiceRow): Boolean = listedInStats != false && row.listed
+
+    /** Whether [row]'s strip offers Show me to non-members: only for a club that shows its members. */
+    fun offersNonMembers(row: ClubFeedChoiceRow): Boolean = row.membersShown
 }
 
 sealed interface ClubsSettingsEvent {
@@ -86,6 +100,9 @@ sealed interface ClubsSettingsEvent {
 
     /** Lists the athlete in [club]'s totals and leaderboard, or leaves them out of both. */
     data class ClubListedChanged(val club: String, val listed: Boolean) : ClubsSettingsEvent
+
+    /** Shows the athlete to non-members in [club]'s member list, or doesn't. */
+    data class ClubNonMembersChanged(val club: String, val shown: Boolean) : ClubsSettingsEvent
 
     /** Loads the clubs again after a failed load. */
     data object Retry : ClubsSettingsEvent
@@ -105,6 +122,7 @@ object ClubsSettingsTexts {
     /** A club strip's switches. */
     val feedSwitch: AppText = AppText.named("settings_clubs_feed")
     val statsSwitch: AppText = AppText.named("settings_clubs_stats")
+    val nonMembersSwitch: AppText = AppText.named("settings_clubs_listing")
 
     /** Under a club's Stats switch while stats list the athlete nowhere. */
     val statsOffEverywhere: AppText = AppText.named("settings_clubs_stats_off_everywhere")

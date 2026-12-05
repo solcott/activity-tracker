@@ -256,14 +256,16 @@ class ActivityRepository(
      */
     suspend fun toggleLike(subject: InteractionSubject) {
         if (subject.author == clients.did) return
-        val place = clients.interactionPlaceOf(subject.visibility)
+        val club = subject.club
+        val place = if (club != null) clubDiscussionSpace(club) else clients.interactionPlaceOf(subject.visibility)
         likeMutex.withLock {
             val current = localLikes.current(subject)
             if (current == null) {
                 val rkey = Tid.next(clock)
                 val like = AtUri.of(clients.did, Nsid.FEED_LIKE, rkey)
                 // Refused before anything changes, so a like is never shown that can't be written.
-                clients.requireSpacesFor(subject.visibility, Nsid.FEED_LIKE)
+                if (club != null) clients.requireClubDiscussionsFor(Nsid.FEED_LIKE)
+                else clients.requireSpacesFor(subject.visibility, Nsid.FEED_LIKE)
                 feed.updateCachedCounts(subject.uri, likes = 1, like = CachedLike.Set(like))
                 writer.put(
                     Nsid.FEED_LIKE,
@@ -276,11 +278,17 @@ class ActivityRepository(
             } else {
                 feed.updateCachedCounts(subject.uri, likes = -1, like = CachedLike.Set(null))
                 val rkey = requireNotNull(current.rkey)
-                writer.delete(Nsid.FEED_LIKE, rkey)
-                // Without the scope this session can't reach the space, and the PDS would refuse the delete and hold up the outbox; another
-                // session's like there stays until one with it unlikes.
-                if (clients.canWriteToSpaces(Nsid.FEED_LIKE))
-                    writer.delete(Nsid.FEED_LIKE, rkey, clients.tiers.uri(AthleteSpace.INTERACTIONS))
+                if (club != null) {
+                    // A like in a club's discussions is only ever in the athlete's copy of its space.
+                    clients.requireClubDiscussionsFor(Nsid.FEED_LIKE)
+                    writer.delete(Nsid.FEED_LIKE, rkey, place)
+                } else {
+                    writer.delete(Nsid.FEED_LIKE, rkey)
+                    // Without the scope this session can't reach the space, and the PDS would refuse the delete and hold up the outbox;
+                    // another session's like there stays until one with it unlikes.
+                    if (clients.canWriteToSpaces(Nsid.FEED_LIKE))
+                        writer.delete(Nsid.FEED_LIKE, rkey, clients.tiers.uri(AthleteSpace.INTERACTIONS))
+                }
                 localLikes.set(subject.uri, null)
             }
         }
@@ -337,11 +345,17 @@ class ActivityRepository(
     suspend fun comment(activity: ActivityView, text: String, replyTo: CommentView? = null): AtUri =
         comment(activity.asSubject(), text, replyTo)
 
-    /** [comment] on any [subject], an activity's or a post's (feed/posts), its audience from the visibility its view showed. */
+    /**
+     * [comment] on any [subject], an activity's or a post's (feed/posts), its audience from the visibility its view showed. On a club
+     * discussion thread ([InteractionSubject.club]) it goes into the athlete's copy of the club's discussion space with no audience: the
+     * club's read rule decides who sees it (clubs/club-discussions).
+     */
     suspend fun comment(subject: InteractionSubject, text: String, replyTo: CommentView? = null): AtUri {
-        val audience = commentAudience(subject.visibility, replyTo)
+        val club = subject.club
+        val audience = if (club != null) Visibility.PUBLIC else commentAudience(subject.visibility, replyTo)
         // Refused before anything changes, so a comment is never counted that can't be written.
-        clients.requireSpacesFor(audience, Nsid.FEED_COMMENT)
+        if (club != null) clients.requireClubDiscussionsFor(Nsid.FEED_COMMENT) else clients.requireSpacesFor(audience, Nsid.FEED_COMMENT)
+        val place = if (club != null) clubDiscussionSpace(club) else clients.interactionPlaceOf(audience)
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.FEED_COMMENT, rkey)
         val createdAt = clock.now()
@@ -357,7 +371,7 @@ class ActivityRepository(
         val sent = SentComment(uri, ProfileViewBasic(clients.did, clients.handle), record.text, createdAt, root = reply?.root?.uri)
         feed.localComments.send(subject.uri, sent)
         undoingOnFailure({ feed.localComments.restore(uri, null) }) {
-            writer.put(Nsid.FEED_COMMENT, rkey, CommentRecord.serializer(), record, space = clients.interactionPlaceOf(audience))
+            writer.put(Nsid.FEED_COMMENT, rkey, CommentRecord.serializer(), record, space = place)
         }
         feed.updateCachedCounts(subject.uri, comments = 1)
         outbox.drain()
@@ -377,11 +391,18 @@ class ActivityRepository(
     suspend fun deleteComment(subject: InteractionSubject, uri: AtUri, hidden: Boolean = false) {
         if (uri.authority != clients.did.value) return
         val rkey = requireNotNull(uri.rkey)
+        val club = subject.club
+        if (club != null) clients.requireClubDiscussionsFor(Nsid.FEED_COMMENT)
         val previous = feed.localComments.change(subject.uri, uri, LocalComments.Want.Gone, listedHidden = hidden)
         undoingOnFailure({ feed.localComments.restore(uri, previous) }) {
-            writer.delete(Nsid.FEED_COMMENT, rkey)
-            if (clients.canWriteToSpaces(Nsid.FEED_COMMENT))
-                writer.delete(Nsid.FEED_COMMENT, rkey, clients.tiers.uri(AthleteSpace.INTERACTIONS))
+            if (club != null) {
+                // A comment on a thread is only ever in the athlete's copy of the club's discussion space.
+                writer.delete(Nsid.FEED_COMMENT, rkey, clubDiscussionSpace(club))
+            } else {
+                writer.delete(Nsid.FEED_COMMENT, rkey)
+                if (clients.canWriteToSpaces(Nsid.FEED_COMMENT))
+                    writer.delete(Nsid.FEED_COMMENT, rkey, clients.tiers.uri(AthleteSpace.INTERACTIONS))
+            }
         }
         // A hidden comment was never counted.
         if (!hidden) feed.updateCachedCounts(subject.uri, comments = -1)
@@ -404,7 +425,8 @@ class ActivityRepository(
      * [setCommentHidden] on any [subject] of the viewer's own, an activity or a post (feed/posts): the hide goes where their like would.
      */
     suspend fun setCommentHidden(subject: InteractionSubject, comment: CommentView, hidden: Boolean): Boolean {
-        if (subject.author != clients.did || comment.author.did == clients.did) return false
+        // Hiding others' comments in club discussions is moderation's (add-club-moderation), not the thread author's.
+        if (subject.club != null || subject.author != clients.did || comment.author.did == clients.did) return false
         val visibility = subject.visibility
         val rkey = commentHideRkey(comment.uri)
         val local = feed.localComments

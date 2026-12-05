@@ -58,6 +58,11 @@
             ],
             "description": "organization is a trail organization or other local group. Absent or unknown reads as club."
           },
+          "membersShown": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set when non-members who may see the club may also see the members who chose to be listed in it (actor.clubPrefs listedClubs), served by the AppView. The club's org.atgrp.members space stays members-only whatever this says. Ignored for a club whose meta isn't public."
+          },
           "unlisted": {
             "type": "boolean",
             "default": false,

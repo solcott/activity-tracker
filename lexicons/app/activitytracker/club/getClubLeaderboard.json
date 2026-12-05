@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A club's leaderboard for one club sport and period (clubs/club-stats): its listed confirmed members with counted activity, ranked by one total, highest first, ties by DID. Leaves out members blocked either way with the viewer or hidden by label, and ranks without them. Served to the viewers the club's feed is (club.getClubFeed): anyone when the club shows members to anyone, else its confirmed members. Requires auth.",
+      "description": "A club's leaderboard for one club sport and period (clubs/club-stats): its listed confirmed members with counted activity, ranked by one total, highest first, ties by DID. Leaves out members blocked either way with the viewer or hidden by label, and ranks without them. Served to its confirmed members only. Requires auth.",
       "parameters": {
         "type": "params",
         "required": [

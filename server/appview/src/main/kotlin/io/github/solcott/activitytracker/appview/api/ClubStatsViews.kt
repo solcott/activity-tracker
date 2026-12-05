@@ -40,7 +40,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 /**
  * A club's stats (clubs/club-stats): its listed members' totals per club sport and period, and its leaderboard. Built from each athlete's
  * day and month totals (`index/ClubStatTotals.kt`) with membership, the stats choices and takedowns applied here, when read; served only to
- * the viewers the club's feed is ([ClubViews.statsScope]), and never an activity, its start or its own figures.
+ * the club's confirmed members ([ClubViews.statsScope]), even where its feed is shown to non-members, and never an activity, its start or
+ * its own figures.
  */
 class ClubStatsViews(
     private val db: Database,

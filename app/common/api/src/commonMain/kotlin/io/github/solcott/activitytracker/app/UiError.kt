@@ -125,6 +125,7 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         /** Show my activities here, or a club's switch in Settings → Clubs (clubs/club-feed). */
         SaveClubFeedChoice,
         SaveClubStatsChoice,
+        SaveClubListingChoice,
         LoadJoinRequests,
         AnswerJoinRequest,
         ChangeClubRole,
@@ -140,11 +141,22 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         /** The club host creates clubs only for people it has admitted, and this athlete isn't one. */
         ClubHostClosed,
 
+        /** The club host keeps every club's members list to its members (Atmosphere Groups' `MembersSpaceFixed`). */
+        ClubMembersPrivate,
+
         /** This account holds no session as the club, so it can't write as it here. */
         ClubSessionMissing,
 
         /** Signing in as the club at its host didn't start or didn't finish. */
         SignInAsClub,
+
+        /** A club's discussions (clubs/club-discussions): its threads, one thread, posting, deleting, pinning and turning them on. */
+        LoadClubThreads,
+        LoadClubThread,
+        PostClubThread,
+        DeleteClubThread,
+        PinClubThread,
+        TurnOnDiscussions,
         LoadActivityInvite,
         AnswerActivityInvite,
         LoadInvitees,

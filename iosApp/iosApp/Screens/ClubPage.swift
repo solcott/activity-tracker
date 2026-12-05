@@ -1,10 +1,12 @@
 import SwiftUI
+import UIKit
 
 /// A club's page (clubs/club-page, clubs/club-feed), drawn from the states `ClubPresenter` publishes, as the shared page lays it out
 /// (design D9). About: its cover and home-area mosaic, then its avatar, name, sports and place, member count with faces and how to join,
 /// then About, Rules and Members as cards. Feed, where members land: the header folded into one identity row, the Feed and About picker
 /// under it (pinning under the bar once scrolled away), and the members' activities the viewer may see as native cards a page at a
-/// time. A club the AppView reads only in part says so. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`, `ClubState.accessNote`).
+/// time. Discussions lists the members' threads (`ClubDiscussions.swift`). A club the AppView reads only in part says so. What it says is
+/// Kotlin's (`ClubTexts`, `ClubPageTexts`, `ClubDiscussionTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
     let state: ClubState
     @Environment(\.stats) private var shownStats
@@ -37,6 +39,7 @@ struct ClubPage: View {
         }
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
+        .clubThreadSheet(state.compose)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .alert(Text(.clubLeaveTitle(state.view?.basic.displayName ?? "")), isPresented: $confirmingLeave) {
@@ -52,6 +55,24 @@ struct ClubPage: View {
         } message: {
             Text(.clubLeaveBody)
         }
+        // Asked once, on first being a member of a club that shows its members; each answer closes it.
+        .alert(
+            Text(ClubPageTexts.shared.listingAskTitle),
+            isPresented: Binding(get: { state.askingListing }, set: { _ in })
+        ) {
+            Button {
+                send(ClubEvent.AnswerListing(show: true))
+            } label: {
+                Text(ClubPageTexts.shared.listingAskShow)
+            }
+            Button(role: .cancel) {
+                send(ClubEvent.AnswerListing(show: false))
+            } label: {
+                Text(ClubPageTexts.shared.listingAskNotNow)
+            }
+        } message: {
+            Text(ClubPageTexts.shared.listingAskBody(state: state))
+        }
     }
 
     /// The bar's title: empty while the header card shows the name, the name once it has scrolled away, and Club before it loads.
@@ -60,7 +81,7 @@ struct ClubPage: View {
         return headerGone ? name : ""
     }
 
-    /// Feed and Stats: a list under the folded header, the picker pinned under the bar; on a wide window the full identity stays in a
+    /// Feed, Discussions and Stats: a list under the folded header, the picker pinned under the bar; on a wide window the full identity stays in a
     /// 400-point pane beside it, as on About.
     @ViewBuilder
     private func listPage(_ club: ClubView) -> some View {
@@ -82,6 +103,8 @@ struct ClubPage: View {
         Group {
             if state.tab == .Stats {
                 statsList(compact: compact)
+            } else if state.tab == .Discussions {
+                discussionsList(compact: compact)
             } else {
                 feedList(compact: compact)
             }
@@ -102,7 +125,7 @@ struct ClubPage: View {
 
     /// The rows over either list: folded, the identity row, the picker, the main action, what failed and the access note.
     @ViewBuilder
-    private func topRows(compact: Bool) -> some View {
+    func topRows(compact: Bool) -> some View {
         if compact {
             compactHeader.listStatusRow()
             tabPicker
@@ -172,18 +195,15 @@ struct ClubPage: View {
         .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
     }
 
-    /// The Feed, Stats and About choice, a segmented picker as the profile's; none when Feed isn't offered.
+    /// The Feed, Discussions, Stats and About choice, the system's segmented control as the profile's, Discussions counting what's new;
+    /// none when Feed isn't offered.
     @ViewBuilder
     private var tabPicker: some View {
         if state.canReadFeed {
-            Picker(selection: Binding(get: { state.tab }, set: { send(ClubEvent.SelectTab(tab: $0)) })) {
-                ForEach([ClubTab.Feed, ClubTab.Stats, ClubTab.About], id: \.self) { tab in
-                    Text(ClubPageTexts.shared.tab(tab: tab)).tag(tab)
-                }
-            } label: {
-                EmptyView()
-            }
-            .pickerStyle(.segmented)
+            let tabs = [ClubTab.Feed, ClubTab.Discussions, ClubTab.Stats, ClubTab.About]
+            ClubTabControl(
+                titles: tabs.map { AppStrings.string(state.tabLabel(tab: $0)) }, selected: tabs.firstIndex(of: state.tab) ?? 0
+            ) { send(ClubEvent.SelectTab(tab: tabs[$0])) }
         }
     }
 
@@ -334,6 +354,12 @@ struct ClubPage: View {
                         Text(ClubStatsTexts.shared.listMeHere)
                     }
                 }
+                // Whether non-members see the member in the list of a club that shows its members (clubs/club-membership).
+                if let shown = state.shownToNonMembers {
+                    Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownToNonMembers(shown: $0)) })) {
+                        Text(ClubPageTexts.shared.showMeToNonMembers)
+                    }
+                }
                 Button(role: .destructive) {
                     confirmingLeave = true
                 } label: {
@@ -410,7 +436,7 @@ struct ClubPage: View {
     private static let avatarSize: CGFloat = 64
     private static let compactAvatarSize: CGFloat = 40
 
-    private func send(_ event: any ClubEvent) {
+    func send(_ event: any ClubEvent) {
         state.eventSink(event)
     }
 }
@@ -547,7 +573,63 @@ extension ClubPage {
         .environment(\.clock, Samples.clock)
     }
 
+    #Preview("Discussions") {
+        SamplePages(Samples.clubDiscussions.merging(Samples.clubDiscussionsVariants) { a, _ in a }) { state in
+            NavigationStack { ClubPage(state: state) }
+        }
+        .environment(\.clock, Samples.clock)
+    }
+
     #Preview("Limited and private") {
         SamplePages(Samples.clubVariants) { state in NavigationStack { ClubPage(state: state) } }
     }
 #endif
+
+/// The club page's view choice: the system's segmented control with each segment as wide as its title, so "Discussions · 2" isn't cut
+/// short on a phone beside Feed, Stats and About, as a SwiftUI segmented picker, which shares its width equally, would cut it. It fills
+/// the width it is offered.
+private struct ClubTabControl: UIViewRepresentable {
+    let titles: [String]
+    let selected: Int
+    let onSelect: (Int) -> Void
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl()
+        control.apportionsSegmentWidthsByContent = true
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.onSelect = onSelect
+        let shown = (0..<control.numberOfSegments).map { control.titleForSegment(at: $0) ?? "" }
+        if shown != titles {
+            control.removeAllSegments()
+            for (index, title) in titles.enumerated() {
+                control.insertSegment(withTitle: title, at: index, animated: false)
+            }
+        }
+        control.selectedSegmentIndex = selected
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView control: UISegmentedControl, context: Context) -> CGSize? {
+        let natural = control.intrinsicContentSize
+        return CGSize(width: proposal.width ?? natural.width, height: natural.height)
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onSelect: onSelect)
+    }
+
+    final class Coordinator: NSObject {
+        var onSelect: (Int) -> Void
+
+        init(onSelect: @escaping (Int) -> Void) {
+            self.onSelect = onSelect
+        }
+
+        @objc func changed(_ control: UISegmentedControl) {
+            onSelect(control.selectedSegmentIndex)
+        }
+    }
+}

@@ -42,6 +42,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_14_15,
         MIGRATION_15_16,
         MIGRATION_16_17,
+        MIGRATION_17_18,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -221,12 +222,21 @@ private val MIGRATION_14_15 =
         )
     }
 
-/**
- * 15 → 16 (record/sensors): a recording's sensor readings (`reading` events with a channel and value) and the sensors that gave them, and
- * the sensors paired on this phone.
- */
+/** 15 → 16: when each club's Discussions were last opened, per account, on this device only (clubs/club-discussions). */
 private val MIGRATION_15_16 =
     Migration(15, 16) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `club_discussion_seen` (`account` TEXT NOT NULL, `club` TEXT NOT NULL, " +
+                "`lastOpened` INTEGER NOT NULL, PRIMARY KEY(`account`, `club`))",
+        )
+    }
+
+/**
+ * 16 → 17 (record/sensors): a recording's sensor readings (`reading` events with a channel and value) and the sensors that gave them, and
+ * the sensors paired on this phone.
+ */
+private val MIGRATION_16_17 =
+    Migration(16, 17) {
         it.runSql("ALTER TABLE recording_event ADD COLUMN channel TEXT")
         it.runSql("ALTER TABLE recording_event ADD COLUMN value INTEGER")
         it.runSql(
@@ -241,9 +251,9 @@ private val MIGRATION_15_16 =
         )
     }
 
-/** 16 → 17 (record/gps-recording): the sport a recording is of, so a recovered one keeps it. */
-private val MIGRATION_16_17 =
-    Migration(16, 17) {
+/** 17 → 18 (record/gps-recording): the sport a recording is of, so a recovered one keeps it. */
+private val MIGRATION_17_18 =
+    Migration(17, 18) {
         it.runSql("ALTER TABLE recording ADD COLUMN sport TEXT")
         it.runSql("ALTER TABLE recording ADD COLUMN subSport TEXT")
     }
@@ -271,13 +281,15 @@ private val MIGRATION_16_17 =
             RecentSearchEntity::class,
             LiveSegmentTileEntity::class,
             LiveSegmentEntity::class,
+            ClubDiscussionSeenEntity::class,
             RecordingSensorEntity::class,
             PairedSensorEntity::class,
         ],
-    version = 17,
+    version = 18,
 )
+// One accessor per DAO, which Room needs on the database class.
+@Suppress("TooManyFunctions")
 @ConstructedBy(AppDatabaseConstructor::class)
-@Suppress("TooManyFunctions") // One DAO per table group.
 abstract class AppDatabase : RoomDatabase() {
     abstract fun keyValue(): KeyValueDao
 
@@ -300,6 +312,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recentSearches(): RecentSearchDao
 
     abstract fun liveSegments(): LiveSegmentDao
+
+    abstract fun clubDiscussionSeen(): ClubDiscussionSeenDao
 
     abstract fun pairedSensors(): PairedSensorDao
 }
@@ -568,7 +582,7 @@ data class RecordingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val did: String,
     val startedAt: Long,
-    /** The sport it's of, with [subSport]; null for a recording kept before sports were (version 16 and earlier). */
+    /** The sport it's of, with [subSport]; null for a recording kept before sports were (version 17 and earlier). */
     val sport: String? = null,
     val subSport: String? = null,
 )

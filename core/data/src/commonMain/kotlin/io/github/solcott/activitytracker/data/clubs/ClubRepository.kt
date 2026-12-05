@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
@@ -30,9 +31,6 @@ import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.ClubAccess
-import io.github.solcott.activitytracker.lexicon.app.ClubKind
-import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
@@ -61,16 +59,17 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinRequest
 import io.github.solcott.activitytracker.lexicon.atgrp.LeaveGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atgrp.ListSpaceRecords
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ProvisionGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
-import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy as GroupPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
 import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
@@ -86,7 +85,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** A rule to write in its place: under [rkey], or a new one when null. */
@@ -102,8 +100,7 @@ data class ClubDraft(
     val joinPolicy: String,
     /** Whether the club's meta is public (Public or Unlisted); [ClubProfileRecord.unlisted] tells the two apart. */
     val metaPublic: Boolean,
-    /** Whether the club shows its members to anyone. */
-    val membersPublic: Boolean,
+    /** Written as the club at creation; its [ClubProfileRecord.membersShown] is the owner's "Show members to anyone". */
     val profile: ClubProfileRecord,
     /** The club's picture as a JPEG, uploaded as the club; null for none. */
     val avatar: ByteArray? = null,
@@ -117,8 +114,20 @@ data class ClubProfileEdit(val about: AboutRecord, val profile: ClubProfileRecor
 /** The host refused [handle] for a new club: another account has it, or a group kept it as its address. Nothing was made. */
 class ClubHandleTakenException(val handle: String) : Exception("$handle is taken")
 
+/**
+ * The athlete's session as [club] was granted before club discussions, so it can't create the club's discussion space or pin threads
+ * (clubs/club-discussions): nothing was written, and they sign in as the club again.
+ */
+class ClubDiscussionScopeMissingException(val club: Did) : Exception("Sign in as $club again to manage its discussions")
+
 /** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */
 class ClubHostClosedException : Exception("The club host creates clubs only for people it has admitted")
+
+/**
+ * The club host refused a change to the members space's policy (`MembersSpaceFixed`): on Atmosphere Groups `member` always reads and writes
+ * there and nobody else reads it, so a club's members list is never shown to anyone outside it.
+ */
+class ClubMembersPrivateException(cause: Throwable) : Exception("The club host keeps the members list to members", cause)
 
 /**
  * The athlete's club writes (clubs/club-hosting, clubs/club-membership, clubs/club-invites), never through the AppView:
@@ -360,20 +369,23 @@ class ClubRepository(
         clients.appView.query(SearchPlaces.method, SearchPlaces.Params(query.trim().take(SearchPlaces.MAX_QUERY_LENGTH)))
 
     /**
-     * Creates a club at [hostUrl] (design D2): provisions it with this app's session, writes the owner tier, its club space and profile,
-     * has the AppView admitted as reader, then takes [ClubDraft.joinPolicy] and confirms the creator's membership. Returns the club's DID.
+     * Creates a club at [hostUrl] (design D2): provisions it with this app's session, writes the owner tier, its club space, its discussion
+     * space (clubs/club-discussions) and profile, has the AppView admitted as reader, then takes [ClubDraft.joinPolicy] and confirms the
+     * creator's membership. Returns the club's DID. Every step after provisioning can run again, so a retry finishes the same club.
      */
     suspend fun create(hostUrl: String, draft: ClubDraft): Did {
         val club = pendingCreate(draft.handle) ?: provision(hostUrl, draft)
         writeRoles(club)
         createClubSpace(club, draft)
+        createDiscussionSpace(club)
         // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
         val avatar = draft.avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
         if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
         val cover = draft.cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
-        val profile = draft.profile.copy(cover = cover ?: draft.profile.cover)
+        // A Private club never shows its members to non-members.
+        val profile =
+            draft.profile.copy(cover = cover ?: draft.profile.cover, membersShown = draft.profile.membersShown?.takeIf { draft.metaPublic })
         putAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, SELF, ClubProfileRecord.serializer(), profile)
-        if (draft.membersPublic) setMembersPublic(club, true)
         admitAppView(club)
         if (draft.joinPolicy != JoinPolicy.APPROVAL) setConfig(club, ConfigRecord(draft.joinPolicy))
         confirm(club)
@@ -616,8 +628,8 @@ class ClubRepository(
 
     /**
      * Takes [visibility] (a [ClubVisibility] value; design D7): Public and Unlisted have `meta` and the club space read by anyone, Private
-     * by the club's roles only, with its members space closed to outsiders too, and the profile's `unlisted` tells Public from Unlisted.
-     * Each space keeps its other grants.
+     * by the club's roles only, and the profile's `unlisted` tells Public from Unlisted. Each space keeps its other grants. The members
+     * space is never touched: the host keeps it to members whatever the club's visibility (`MembersSpaceFixed`).
      */
     suspend fun saveVisibility(club: Did, visibility: String) {
         val public = visibility != ClubVisibility.PRIVATE
@@ -627,21 +639,48 @@ class ClubRepository(
         require(profile != null || visibility != ClubVisibility.UNLISTED) { "$club has no profile to mark Unlisted" }
         setPublicRead(club, spaceOf(club, Nsid.ATGRP_META), public)
         setPublicRead(club, spaceOf(club, Nsid.SPACE_CLUB), public)
-        // A Private club shows no one outside it who its members are: its members space closes too (Show members to anyone goes off).
-        if (!public) setMembersPublic(club, false)
-        if (profile != null) setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }))
+        // Going Private also turns off showing members, so a club made public again doesn't reopen its list unasked.
+        val shown = profile?.membersShown?.takeIf { public }
+        if (profile != null)
+            setProfile(club, profile.copy(unlisted = (visibility == ClubVisibility.UNLISTED).takeIf { it }, membersShown = shown))
         notifyAppView(club)
     }
+
+    /**
+     * Turns the club's "Show members to anyone" on or off (clubs/club-membership): the profile's `membersShown`, by which the AppView lists
+     * to signed-in non-members the members who chose to be listed. The members space itself stays members-only. Needs a profile.
+     */
+    suspend fun saveMembersShown(club: Did, shown: Boolean) {
+        val profile =
+            checkNotNull(getAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, ClubProfileRecord.serializer())) {
+                "$club has no profile to show members on"
+            }
+        setProfile(club, profile.copy(membersShown = shown.takeIf { it }))
+        notifyAppView(club)
+    }
+
+    /**
+     * Turns discussions on for [club], created before them (clubs/club-discussions "Admins turn discussions on for an existing club"):
+     * makes its discussion space, read only by its roles, and has the club tell the AppView, which starts syncing it at once. A club
+     * session granted before discussions is refused first ([ClubDiscussionScopeMissingException]), creating nothing: the admin signs in as
+     * the club again. Running it again on a club that has the space changes nothing.
+     */
+    suspend fun turnOnDiscussions(club: Did) {
+        requireDiscussionScope(club)
+        createDiscussionSpace(club)
+        notifyAsClub(club)
+    }
+
+    /**
+     * Whether the athlete's session as [club] may create its discussion space (the widened club scope): false for one granted before
+     * discussions, or when they hold none, when turning discussions on asks them to sign in as the club again.
+     */
+    suspend fun canTurnOnDiscussions(club: Did): Boolean =
+        sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_DISCUSSION) } ?: false
 
     /** Takes [policy] (open, approval or invite) as the club's join policy. */
     suspend fun saveJoinPolicy(club: Did, policy: String) {
         setConfig(club, ConfigRecord(policy))
-        notifyAppView(club)
-    }
-
-    /** Shows the members to anyone, or to members only. */
-    suspend fun saveMembersPublic(club: Did, public: Boolean) {
-        setMembersPublic(club, public)
         notifyAppView(club)
     }
 
@@ -779,24 +818,33 @@ class ClubRepository(
 
     /** The club space (design D7), read as meta is: by anyone when meta is public, else by every role; owners and admins write it. */
     private suspend fun createClubSpace(club: Did, draft: ClubDraft) {
-        val write = listOf("space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}")
-        val policy =
-            GroupPolicy(
-                grants =
-                    listOf(
-                        GroupPolicy.Grant(ClubRole.OWNER, read = true, permissions = write),
-                        GroupPolicy.Grant(ClubRole.ADMIN, read = true, permissions = write),
-                        GroupPolicy.Grant(ClubRole.MODERATOR, read = true),
-                        GroupPolicy.Grant(ClubRole.MEMBER, read = true),
-                        GroupPolicy.Grant(ClubRole.APP, read = true),
-                    ),
-                publicRead = draft.metaPublic.takeIf { it },
-            )
-        asClub(club) { it.createSpace(Nsid.SPACE_CLUB, SELF, policyOf(policy)) }
+        asClub(club) { it.createSpace(Nsid.SPACE_CLUB, SELF, clubSpacePolicy(draft.metaPublic)) }
     }
 
-    /** Shows the members space to anyone or to its roles only, keeping every grant the host or an owner gave it. */
-    private suspend fun setMembersPublic(club: Did, public: Boolean) = setPublicRead(club, spaceOf(club, Nsid.ATGRP_MEMBERS), public)
+    /**
+     * The club's discussion space (clubs/club-discussions): members and moderators read it and write their threads, comments and likes in
+     * their own copies; owners and admins too, and write the club's pins as the club; the AppView only reads. Never read by anyone else, as
+     * the members space isn't (the host's `MembersSpaceFixed`). Refused first for a club session granted before discussions; one that
+     * exists already is kept.
+     */
+    private suspend fun createDiscussionSpace(club: Did) {
+        requireDiscussionScope(club)
+        asClub(club) { it.createSpace(Nsid.SPACE_CLUB_DISCUSSION, SELF, discussionSpacePolicy(publicRead = false)) }
+    }
+
+    /** Refuses, before anything is written, a session as [club] that can't create its discussion space ([canTurnOnDiscussions]). */
+    private suspend fun requireDiscussionScope(club: Did) {
+        if (!canTurnOnDiscussions(club)) throw ClubDiscussionScopeMissingException(club)
+    }
+
+    /** The club telling the AppView about itself with its own service auth, which has it look at the club's spaces again at once. */
+    private suspend fun notifyAsClub(club: Did) {
+        val serviceAuth =
+            sessions.call(club) {
+                it.query(GetServiceAuth.method, GetServiceAuth.Params(clients.appViewDid, lxm = NotifyClub.method.nsid)).token
+            }
+        clients.appViewAs(serviceAuth).procedure(NotifyClub.method, NotifyClub.Input(club))
+    }
 
     /**
      * Has the AppView ask to join [club] as reader (design D2), then admits that request with `app` and `member`: at creation, and when its
@@ -817,25 +865,6 @@ class ClubRepository(
         clients.appView.procedure(NotifyClub.method, NotifyClub.Input(club))
     }
 
-    /** What the page shows of a club the AppView can't read (clubs/club-page): its handle, and nothing it would have to read. */
-    private fun unavailableClub(did: Did, handle: Handle): ClubView =
-        ClubView(
-            basic =
-                ClubViewBasic(
-                    did = did,
-                    handle = handle,
-                    displayName = handle.value,
-                    sports = emptyList(),
-                    kind = ClubKind.CLUB,
-                    joinPolicy = JoinPolicy.INVITE,
-                    visibility = ClubVisibility.PRIVATE,
-                    memberCount = 0,
-                    access = ClubAccess.UNAVAILABLE,
-                ),
-            memberListVisibility = ClubMemberListVisibility.MEMBERS,
-            rules = emptyList(),
-        )
-
     // Calls.
 
     @Suppress("LongParameterList") // A space record's address, and its value with how to write it.
@@ -844,22 +873,28 @@ class ClubRepository(
         asClub(club) { it.putRecord(space, collection, rkey, record) }
     }
 
-    /** [club]'s own `self` record in [collection] of [space], read through its session; null when there is none. */
+    /**
+     * [club]'s own `self` record in [collection] of [space]; null when there is none. Read at the host as the athlete ([ListSpaceRecords]):
+     * the host's `getRecord` wants a space credential, which the club's own session doesn't hold. Every caller writes the record back as
+     * the club, so without a session as the club here it's refused first ([GroupSessionRefusedException]).
+     */
     private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
-        val record = asClub(club) { it.getRecord(space, collection, SELF) } ?: return null
+        if (!sessions.has(club)) throw GroupSessionRefusedException(club)
+        val params = ListSpaceRecords.Params(club, space, collection, ListSpaceRecords.MAX_LIMIT)
+        val records = asMember(club) { it.query(ListSpaceRecords.method, params) }.records
+        val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == SELF } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)
     }
 
-    /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
+    /**
+     * Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. The host refuses this for the members
+     * space ([ClubMembersPrivateException]).
+     */
     private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) {
-        asClub(club) { spaces ->
-            val current = spaces.getSpace(space)?.policy
-            val json = (current as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
-            val updated = buildJsonObject {
-                json.forEach { (key, value) -> if (key != PUBLIC_READ) put(key, value) }
-                if (public) put(PUBLIC_READ, true)
-            }
-            spaces.updateSpace(space, SpacePolicy.Unknown(updated))
+        try {
+            asClub(club) { it.setPublicRead(space, public) }
+        } catch (e: XrpcException) {
+            throw if (e.error == MEMBERS_SPACE_FIXED) ClubMembersPrivateException(e) else e
         }
     }
 
@@ -891,6 +926,9 @@ class ClubRepository(
 
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
         const val NOT_ALLOWED = "NotAllowed"
+
+        /** The host's refusal of a members-space policy that opens it to anyone or takes `member`'s reads or writes. */
+        const val MEMBERS_SPACE_FIXED = "MembersSpaceFixed"
         const val NOT_FOUND = 404
         const val PROVISION_GROUP = "org.atgrp.internal.provisionGroup"
         const val PROVISION_DESCRIPTION_CHARS = 3000
@@ -907,16 +945,5 @@ class ClubRepository(
             )
 
         fun spaceOf(authority: Did, type: String) = SpaceUri.of(authority, type, SELF)
-
-        private const val PUBLIC_READ = "publicRead"
-
-        /** An `org.atgrp.policy`, carried as a space policy of a type this app doesn't model. */
-        fun policyOf(policy: GroupPolicy): SpacePolicy =
-            SpacePolicy.Unknown(
-                buildJsonObject {
-                    put("\$type", "org.atgrp.policy")
-                    AtJson.encodeToJsonElement(GroupPolicy.serializer(), policy).jsonObject.forEach { (k, v) -> put(k, v) }
-                },
-            )
     }
 }

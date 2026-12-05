@@ -72,6 +72,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
+import io.github.solcott.activitytracker.lexicon.app.GetThread
+import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
@@ -154,7 +156,13 @@ fun Route.xrpcRoutes(
 }
 
 /** Clubs ([ClubViews], clubs/club-page, clubs/club-search). */
-fun Route.clubRoutes(clubs: ClubViews, stats: ClubStatsViews, views: Views, verifier: ServiceAuthVerifier) {
+fun Route.clubRoutes(
+    clubs: ClubViews,
+    stats: ClubStatsViews,
+    views: Views,
+    discussions: ClubDiscussionViews,
+    verifier: ServiceAuthVerifier,
+) {
     xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
     xrpcViewerQuery(GetClubs.method, verifier) { params, viewer -> clubs.clubs(viewer, params) }
     xrpcViewerQuery(GetClubViews.method, verifier) { params, viewer -> clubs.named(viewer, params) }
@@ -165,6 +173,8 @@ fun Route.clubRoutes(clubs: ClubViews, stats: ClubStatsViews, views: Views, veri
     }
     xrpcViewerQuery(GetClubStats.method, verifier) { params, viewer -> stats.stats(viewer, params) }
     xrpcViewerQuery(GetClubLeaderboard.method, verifier) { params, viewer -> stats.leaderboard(viewer, params) }
+    xrpcViewerQuery(GetThreads.method, verifier) { params, viewer -> discussions.threads(viewer, params) }
+    xrpcViewerQuery(GetThread.method, verifier) { params, viewer -> discussions.thread(viewer, params) }
 }
 
 /** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */

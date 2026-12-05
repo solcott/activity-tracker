@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.data.di.SpacesSupport
 import io.github.solcott.activitytracker.data.di.SpacesUnsupportedException
 import io.github.solcott.activitytracker.data.readPages
 import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -61,6 +63,20 @@ internal fun SessionClients.requireSpacesFor(visibility: String, collection: Str
  */
 internal fun SessionClients.requireInteractionsFor(collection: String, scopeMessage: String = "Sign in again to block or mute accounts") {
     if (!canWriteToSpaces(collection)) throw spacesRefused(scopeMessage)
+}
+
+/**
+ * [club]'s discussion space (clubs/club-discussions), key `self`: a thread, and a comment or like on one, goes into the athlete's own copy
+ * of it, never their repo or `interactions` space.
+ */
+fun clubDiscussionSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_DISCUSSION, CLUB_DISCUSSION_KEY)
+
+/**
+ * Refuses a write of [collection] to a club's discussion space for a session whose `space:` grant doesn't cover it
+ * ([SessionClients.canWriteToClubDiscussions]), before anything is queued or shown: sign in again, or no Spaces on the PDS.
+ */
+internal fun SessionClients.requireClubDiscussionsFor(collection: String) {
+    if (!canWriteToClubDiscussions(collection)) throw spacesRefused("Sign in again to take part in club discussions")
 }
 
 /** Why this session can't write to its spaces: no Spaces on its PDS, or else a grant from before the scope ([scopeMessage]). */
@@ -138,5 +154,6 @@ internal suspend fun SessionClients.listOwn(collection: String, place: SpaceUri?
 }
 
 private const val LIST_PAGE = 100
+private const val CLUB_DISCUSSION_KEY = "self"
 private const val RECORD_NOT_FOUND = "RecordNotFound"
 private const val SCOPE_MISSING_STATUS = 403

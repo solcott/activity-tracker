@@ -304,7 +304,7 @@ object ClubSamples {
 
     /**
      * What [stats] and [board] don't show: an Other board ranked by time, a week nobody counted in, a club that has never counted any
-     * activity, a member who left this club's stats (and one who left every club's), and a non-member.
+     * activity, and a member who left this club's stats (and one who left every club's). A non-member never sees Stats.
      */
     val statsVariants: Map<String, ClubState>
         get() =
@@ -330,14 +330,6 @@ object ClubSamples {
                         board = PagedStates.loaded(leaders, ClubOwnPlace(listed = false)),
                         listedHere = false,
                         statsHiddenEverywhere = true,
-                    ),
-                "nonMember" to
-                    onStats(
-                        board = PagedStates.loaded<ClubLeaderEntry, ClubOwnPlace?>(leaders, null),
-                        club =
-                            fakeClubView(fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null))
-                                .copy(memberListVisibility = ClubMemberListVisibility.ANYONE),
-                        listedHere = null,
                     ),
             )
 
@@ -367,6 +359,21 @@ object ClubSamples {
                         ContentStates.loaded(fakeClubView(fakeClub(roles = listOf(ClubRole.MEMBER)))),
                         members,
                         chosenTab = ClubTab.About,
+                    ),
+                // A member of a club that shows its members, asked once whether non-members may see them.
+                "askListing" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(fakeClub(roles = listOf(ClubRole.MEMBER)))
+                                .copy(memberListVisibility = ClubMemberListVisibility.ANYONE),
+                        ),
+                        members,
+                        chosenTab = ClubTab.About,
+                        shownHere = true,
+                        listedHere = true,
+                        shownToNonMembers = false,
+                        askingListing = true,
                     ),
                 // A non-member of a club that lists its members to anyone: Feed is offered, and they land on About.
                 "outsiderOpenFeed" to
@@ -521,6 +528,8 @@ object CreateClubSamples {
                     ),
                 "noPlaceSearch" to
                     filled.copy(placeSearchUnavailable = true, homeMode = HomeMode.Pin, home = null, places = persistentListOf()),
+                // Show members to anyone on, under the Access strip's choices.
+                "membersShown" to filled.copy(membersShown = true),
                 "creating" to filled.copy(creating = true),
                 "failed" to filled.copy(error = UiError(UiError.Kind.CreateClub, DataError.Network)),
                 "noHost" to form("Lone Peak Riders", "lone-peak-riders").copy(domain = null, hostUnavailable = true),
@@ -625,6 +634,9 @@ object ClubSettingsSamples {
                 "saveFailed" to state(owner) { ContentStates.loaded(it) }.copy(error = UiError(UiError.Kind.SaveClub, DataError.Network)),
                 "noSession" to state(owner) { ContentStates.loaded(it) }.copy(canAct = false),
                 "handOver" to state(owner) { ContentStates.loaded(it) }.let { it.copy(handOverTo = it.members[2]) },
+                // Show members to anyone on; a Private club doesn't offer it.
+                "membersShown" to state(owner) { ContentStates.loaded(it) }.copy(membersShown = true),
+                "private" to state(owner) { ContentStates.loaded(it) }.copy(visibility = ClubVisibility.PRIVATE),
             )
 }
 

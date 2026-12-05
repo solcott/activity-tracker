@@ -1,0 +1,261 @@
+package io.github.solcott.activitytracker.app.club
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.interactionErrorOf
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
+import io.github.solcott.activitytracker.app.interactions.CommentActions
+import io.github.solcott.activitytracker.app.interactions.CommentEvent
+import io.github.solcott.activitytracker.app.interactions.CommentsState
+import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
+import io.github.solcott.activitytracker.app.interactions.rememberComments
+import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.report.blockReported
+import io.github.solcott.activitytracker.app.report.rememberReporting
+import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.uiErrorOf
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
+import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.withLikeOverrides
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.asSubject
+import io.github.solcott.activitytracker.data.moderation.ReportRepository
+import io.github.solcott.activitytracker.data.moderation.ReportTarget
+import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.LoadStatus
+import io.github.solcott.uistate.circuit.produceRetainedContentState
+import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import io.github.solcott.uistate.hasLoaded
+import kotlinx.coroutines.flow.flow
+
+/**
+ * A club thread's page (clubs/club-discussions "The thread page"): the thread as the viewer left it (their like and comment changes laid
+ * over it), then its comments with the shared comments block and field, which only members write in; the menu's Delete for its author and
+ * Pin, Unpin and Mark as announcement for owners and admins, as the club (signing in as it again first when their session predates
+ * discussions); and the club's thread list, which a wide window keeps beside it.
+ */
+@CircuitInject(ClubThreadScreen::class, SessionScope::class)
+@Composable
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // Metro injects each repository; one event each.
+fun ClubThreadPresenter(
+    screen: ClubThreadScreen,
+    navigator: Navigator,
+    clubs: ClubRepository,
+    discussions: ClubDiscussionRepository,
+    feed: FeedRepository,
+    activities: ActivityRepository,
+    profiles: ProfileRepository,
+    blocks: BlockRepository,
+    reports: ReportRepository,
+    signIn: ClubSignIn,
+): ClubThreadState {
+    val uri = AtUri(screen.thread)
+    val reload = rememberReload()
+    var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    var confirmDelete by rememberRetained { mutableStateOf(false) }
+    // The pin chosen while the session as the club predated discussions, made once the viewer signs in as it again.
+    var pendingPin by rememberRetained { mutableStateOf<ClubThreadMenuItem?>(null) }
+    val flights = rememberSingleFlight()
+    val draft = rememberTextFieldState()
+    val replyingTo = remember { mutableStateOf<CommentView?>(null) }
+
+    val clubContent = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
+    val club = clubContent.data
+    val clubDid = club?.basic?.did
+    val changes by discussions.changes.collectAsState()
+    val clubChanges = clubDid?.let { changes[it.value] }
+    val content = produceRetainedContentState<ClubThreadView?>(null, reload.key, clubChanges) { discussions.threadOutcome(uri) }
+    val loaded = content.data
+    val moved = rememberCommentCountMoved(uri, loaded, feed.commentMoves)
+    val likeOverrides by feed.likeOverrides.collectAsState()
+    val thread =
+        remember(loaded, moved, likeOverrides) {
+            loaded?.withLikeOverrides(likeOverrides)?.let { view ->
+                if (moved == 0) view else view.copy(replyCount = (view.replyCount + moved).coerceAtLeast(0))
+            }
+        }
+    val threads =
+        rememberRetainedPaging(
+            screen.club,
+            clubDid,
+            reload.key,
+            clubChanges,
+            idOf = { view: ClubThreadView -> view.uri.value },
+            enabled = clubDid != null,
+        ) { cursor ->
+            flow { clubDid?.let { emit(discussions.threadsPage(it, cursor)) } }
+        }
+
+    val comments = rememberComments(uri, profiles.did, reload.key, feed)
+    val actions =
+        CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }) { by -> feed.commentMoves.move(uri, by) }
+    val reporting =
+        rememberReporting(reports) { author, target ->
+            val current = thread
+            if (target is ReportTarget.Comment && current != null) {
+                actions.on(CommentEvent.BlockAuthor(target.uri), current.asSubject())
+            } else {
+                flights.blockReported(author, blocks) { error = it }
+            }
+        }
+
+    val viewer = club?.basic?.viewer
+    val canInteract = viewer?.member == true
+    val canPin = canInteract && viewer.roles.any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
+
+    fun pin(item: ClubThreadMenuItem) {
+        val current = thread ?: return
+        val did = clubDid ?: return
+        error = null
+        flights.launch(ACTING) {
+            runSuspendCatching {
+                when (item) {
+                    ClubThreadMenuItem.Pin -> discussions.pin(did, StrongRef(current.uri, current.cid), ClubPinKind.PIN)
+                    ClubThreadMenuItem.MarkAnnouncement ->
+                        discussions.pin(did, StrongRef(current.uri, current.cid), ClubPinKind.ANNOUNCEMENT)
+                    ClubThreadMenuItem.Unpin -> discussions.unpin(did, current.uri)
+                    ClubThreadMenuItem.Delete -> Unit
+                }
+            }
+                .onSuccess { pendingPin = null }
+                .onFailure { e ->
+                    if (e is ClubDiscussionScopeMissingException) pendingPin = item else error = uiErrorOf(UiError.Kind.PinClubThread, e)
+                }
+        }
+    }
+    val signInFlow = rememberClubSignInFlow(clubDid, signIn, flights, onSignedIn = { pendingPin?.let(::pin) }) { error = it }
+
+    val sink: (ClubThreadEvent) -> Unit = { event ->
+        when (event) {
+            ClubThreadEvent.Back -> navigator.pop()
+            ClubThreadEvent.Retry -> reload.retry()
+            ClubThreadEvent.Like ->
+                thread
+                    ?.takeIf { canInteract && it.author.did != profiles.did }
+                    ?.let { current ->
+                        flights.launch(ClubThreadEvent.Like) {
+                            runSuspendCatching { activities.toggleLike(current.asSubject()) }
+                                .onFailure { e -> interactionErrorOf(e)?.let { error = it } }
+                        }
+                    }
+            is ClubThreadEvent.Menu ->
+                when (event.item) {
+                    ClubThreadMenuItem.Delete -> confirmDelete = true
+                    else -> if (canPin) pin(event.item)
+                }
+            ClubThreadEvent.ConfirmDelete -> {
+                confirmDelete = false
+                thread?.let { current ->
+                    error = null
+                    flights.launch(ACTING) {
+                        runSuspendCatching { discussions.deleteThread(current) }
+                            .onSuccess { navigator.pop() }
+                            .onFailure { error = uiErrorOf(UiError.Kind.DeleteClubThread, it) }
+                    }
+                }
+            }
+            ClubThreadEvent.DismissDelete -> confirmDelete = false
+            ClubThreadEvent.DismissError -> error = null
+            ClubThreadEvent.SignInAsClub -> signInFlow.start()
+            is ClubThreadEvent.OpenProfile -> navigator.goTo(ProfileScreen(event.did))
+            ClubThreadEvent.OpenEmbed ->
+                when (val embed = thread?.embed) {
+                    is ClubThreadEmbedView.Activity -> navigator.goTo(ActivityDetailScreen(embed.activity.uri.value))
+                    is ClubThreadEmbedView.Segment -> navigator.goTo(SegmentScreen(embed.segment.uri.value))
+                    is ClubThreadEmbedView.DiveSite -> navigator.goTo(DiveSiteScreen(embed.diveSite.uri.value))
+                    else -> Unit
+                }
+            is ClubThreadEvent.OpenThread ->
+                if (event.uri != screen.thread) {
+                    navigator.pop()
+                    navigator.goTo(ClubThreadScreen(screen.club, event.uri))
+                }
+            ClubThreadEvent.LoadMoreThreads -> threads.loadMore()
+            ClubThreadEvent.RetryThreads -> threads.retry()
+        }
+    }
+
+    val page = thread?.let { current ->
+        ClubThreadPage(
+            thread = current,
+            comments =
+                CommentsState(
+                    paging = comments.paging,
+                    sent = comments.sent,
+                    draft = draft,
+                    replyingTo = replyingTo.value,
+                    viewerDid = profiles.did,
+                    author = current.author,
+                    // Hiding comments is for an activity's owner; a thread's comments are the club's to moderate.
+                    isOwn = false,
+                    count = current.replyCount,
+                    error = error,
+                    // A non-member reads only: no field, Reply or like (clubs/club-discussions).
+                    readOnly = !canInteract,
+                    eventSink = { e -> if (canInteract || e.isReading()) actions.on(e, current.asSubject()) },
+                ),
+            viewerDid = profiles.did,
+            canInteract = canInteract,
+            canPin = canPin,
+            confirmDelete = confirmDelete,
+            acting = flights.isRunning(ACTING),
+            error = error,
+            pinNeedsClubSignIn = pendingPin != null,
+            signingInAsClub = signInFlow.signingIn,
+        )
+    }
+    val failure = (content.status as? LoadStatus.Failed)?.error
+    return ClubThreadState(
+        club = screen.club,
+        content = content.mapContent { page },
+        notFound = !content.hasLoaded && failure is DataError.Api && failure.code == NOT_FOUND,
+        threads = threads.state,
+        reporting = reporting,
+        eventSink = sink,
+    )
+}
+
+/** What a non-member may still do in the comments: read them, page through them, and block or mute their authors. */
+private fun CommentEvent.isReading(): Boolean =
+    when (this) {
+        CommentEvent.LoadMore,
+        CommentEvent.Retry,
+        is CommentEvent.LoadMoreReplies,
+        is CommentEvent.BlockAuthor,
+        is CommentEvent.MuteAuthor,
+        is CommentEvent.Delete -> true
+        else -> false
+    }
+
+/** A pin, unpin or delete in flight. */
+private object ACTING
+
+private const val NOT_FOUND = "NotFound"

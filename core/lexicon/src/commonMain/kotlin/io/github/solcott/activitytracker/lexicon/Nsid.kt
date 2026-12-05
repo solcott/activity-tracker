@@ -224,6 +224,9 @@ object Nsid {
      */
     const val BSKY_GRAPH_BLOCK = "app.bsky.graph.block"
 
+    /** Bluesky's rich text facet, which a club thread's text uses for links and tags. Not ours: its features keep Bluesky's names. */
+    const val BSKY_RICHTEXT_FACET = "app.bsky.richtext.facet"
+
     /**
      * The space type holding an athlete's permissioned data (`lexicons/.../space/athlete.json`). Not a record collection, so it's never
      * indexed; the local PDS resolves its declaration from the lexicon authority account (`docker/scripts/publish-lexicons.sh`).
@@ -250,6 +253,26 @@ object Nsid {
     const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */
     const val SPACE_CLUB = "$NAMESPACE.space.club"
+
+    /**
+     * A thread in a club's discussions (clubs/club-discussions), written by a member into their copy of the club's [SPACE_CLUB_DISCUSSION]
+     * space and indexed only from there, so it isn't in [indexedCollections].
+     */
+    const val CLUB_THREAD = "$NAMESPACE.club.thread"
+
+    /** A thread the club pinned, written as the club into its [SPACE_CLUB_DISCUSSION] space and indexed only from there. */
+    const val CLUB_PIN = "$NAMESPACE.club.pin"
+
+    /** Not a record or a query: the club views' definitions, named in a union member's `$type`. */
+    const val CLUB_DEFS = "$NAMESPACE.club.defs"
+    const val CLUB_GET_THREADS = "$NAMESPACE.club.getThreads"
+    const val CLUB_GET_THREAD = "$NAMESPACE.club.getThread"
+
+    /**
+     * Space type: a club's discussions ([CLUB_THREAD], [FEED_COMMENT], [FEED_LIKE] and [CLUB_PIN]), key `self`. Created by the club;
+     * members write into their own copies of it.
+     */
+    const val SPACE_CLUB_DISCUSSION = "$NAMESPACE.space.clubDiscussion"
 
     /*
      * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names
@@ -284,6 +307,9 @@ object Nsid {
 
     /** group-host's own (0.10.0): redeem an invite code to become one of the founders it starts groups for (`atgrp.RedeemInviteCode`). */
     const val ATGRP_REDEEM_INVITE_CODE = "org.atgrp.internal.redeemInviteCode"
+
+    /** group-host's own: a group space's records, for a signed-in caller its policy lets read (`atgrp.ListSpaceRecords`). */
+    const val ATGRP_LIST_SPACE_RECORDS = "org.atgrp.internal.listSpaceRecords"
     const val ATGRP_LIST_JOIN_REQUESTS = "org.atgrp.listJoinRequests"
     const val ATGRP_DENY_JOIN_REQUEST = "org.atgrp.denyJoinRequest"
     const val ATGRP_AUTH_PARTICIPATE = "org.atgrp.authParticipate"

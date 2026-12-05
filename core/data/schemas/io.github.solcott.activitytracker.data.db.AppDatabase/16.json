@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 16,
-    "identityHash": "8089ffebd10dc9fbe9fc14274db48be2",
+    "identityHash": "78061cc66ea215e8c00956370aa9c1e0",
     "entities": [
       {
         "tableName": "key_value",
@@ -346,7 +346,7 @@
       },
       {
         "tableName": "recording_event",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`recordingId` INTEGER NOT NULL, `seq` INTEGER NOT NULL, `kind` TEXT NOT NULL, `at` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `altitude` REAL, `speed` REAL, `accuracy` REAL, `channel` TEXT, `value` INTEGER, PRIMARY KEY(`recordingId`, `seq`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`recordingId` INTEGER NOT NULL, `seq` INTEGER NOT NULL, `kind` TEXT NOT NULL, `at` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `altitude` REAL, `speed` REAL, `accuracy` REAL, PRIMARY KEY(`recordingId`, `seq`))",
         "fields": [
           {
             "fieldPath": "recordingId",
@@ -396,16 +396,6 @@
             "fieldPath": "accuracy",
             "columnName": "accuracy",
             "affinity": "REAL"
-          },
-          {
-            "fieldPath": "channel",
-            "columnName": "channel",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "value",
-            "columnName": "value",
-            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -1205,122 +1195,24 @@
         }
       },
       {
-        "tableName": "recording_sensor",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`recordingId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `identifier` TEXT NOT NULL, `seq` INTEGER NOT NULL, `name` TEXT, `manufacturer` TEXT, `model` TEXT, `serialNumber` TEXT, `firmware` TEXT, `batteryPercent` INTEGER, PRIMARY KEY(`recordingId`, `kind`, `identifier`))",
+        "tableName": "club_discussion_seen",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`account` TEXT NOT NULL, `club` TEXT NOT NULL, `lastOpened` INTEGER NOT NULL, PRIMARY KEY(`account`, `club`))",
         "fields": [
           {
-            "fieldPath": "recordingId",
-            "columnName": "recordingId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "kind",
-            "columnName": "kind",
+            "fieldPath": "account",
+            "columnName": "account",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "identifier",
-            "columnName": "identifier",
+            "fieldPath": "club",
+            "columnName": "club",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "seq",
-            "columnName": "seq",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "manufacturer",
-            "columnName": "manufacturer",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "model",
-            "columnName": "model",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "serialNumber",
-            "columnName": "serialNumber",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "firmware",
-            "columnName": "firmware",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "batteryPercent",
-            "columnName": "batteryPercent",
-            "affinity": "INTEGER"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "recordingId",
-            "kind",
-            "identifier"
-          ]
-        }
-      },
-      {
-        "tableName": "paired_sensor",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kind` TEXT NOT NULL, `identifier` TEXT NOT NULL, `name` TEXT, `manufacturer` TEXT, `model` TEXT, `serialNumber` TEXT, `firmware` TEXT, `batteryPercent` INTEGER, `pairedAt` INTEGER NOT NULL, PRIMARY KEY(`kind`))",
-        "fields": [
-          {
-            "fieldPath": "kind",
-            "columnName": "kind",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "identifier",
-            "columnName": "identifier",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "manufacturer",
-            "columnName": "manufacturer",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "model",
-            "columnName": "model",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "serialNumber",
-            "columnName": "serialNumber",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "firmware",
-            "columnName": "firmware",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "batteryPercent",
-            "columnName": "batteryPercent",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "pairedAt",
-            "columnName": "pairedAt",
+            "fieldPath": "lastOpened",
+            "columnName": "lastOpened",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -1328,14 +1220,15 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "kind"
+            "account",
+            "club"
           ]
         }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8089ffebd10dc9fbe9fc14274db48be2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '78061cc66ea215e8c00956370aa9c1e0')"
     ]
   }
 }

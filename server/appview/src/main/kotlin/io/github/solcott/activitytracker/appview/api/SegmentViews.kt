@@ -118,6 +118,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.VarCharColumnType
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.compoundOr
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
@@ -909,11 +910,11 @@ class SegmentViews(
                 .groupBy { it.segment.uri to it.eBike }
                 .values
                 .mapNotNull { onBoard -> onBoard.minByOrNull { it.elapsed } }
-                .mapTo(mutableSetOf()) { effortId(it) }
+        val ranks = topRanks(viewer, params.activity.authority, candidates, sport)
         GetActivitySegments.Output(
             efforts.map { effort ->
                 effort.copy(
-                    rank = if (effortId(effort) in candidates) topRank(viewer, params.activity.authority, effort, sport) else null,
+                    rank = ranks[effortId(effort)],
                     notRanked = reasons[effortId(effort)].takeIf { ranked(effort) },
                 )
             },
@@ -1091,17 +1092,18 @@ class SegmentViews(
         until: String? = null,
         viewerSets: Boolean = false,
     ): Op<Boolean> {
-        val type =
-            if (board == SegmentBoard.E_BIKE) SegmentEfforts.eBike eq true
-            else (SegmentEfforts.eBike eq false) and (Activities.sport eq board)
         return (SegmentEfforts.segmentUri eq segment) and
-            type and
+            boardType(board) and
             SegmentPlace.usesVisibleTo(viewer, viewerSets) and
             rankable() and
             (since?.let { SegmentEfforts.startedOn greaterEq it } ?: Op.TRUE) and
             (until?.let { SegmentEfforts.startedOn less it } ?: Op.TRUE) and
             followedOrOwn(SegmentEfforts.authorDid, viewer, following)
     }
+
+    /** Efforts of [board]'s type (a [SegmentBoard] type): e-bike ones on the e-bike board, else others of its sport. */
+    private fun boardType(board: String): Op<Boolean> =
+        if (board == SegmentBoard.E_BIKE) SegmentEfforts.eBike eq true else (SegmentEfforts.eBike eq false) and (Activities.sport eq board)
 
     /**
      * The board to serve on [segment] and the types to list: [requested], or else the listed type with the most efforts; and the types
@@ -1110,12 +1112,16 @@ class SegmentViews(
      */
     private fun JdbcTransaction.boardsOf(viewer: Did?, segment: String, requested: String?): Pair<String?, List<String>> {
         val count = SegmentEfforts.id.count()
-        val listed =
+        // Planned for its own parameters, as [placesOn]' board: its generic plan took 3 times as long (docs/perf, problem 3).
+        val counts = customPlanned {
             rankedEfforts()
                 .select(SegmentEfforts.eBike, Activities.sport, count)
                 .where { (SegmentEfforts.segmentUri eq segment) and SegmentPlace.usesVisibleTo(viewer) and rankable() }
                 .groupBy(SegmentEfforts.eBike, Activities.sport)
                 .map { (if (it[SegmentEfforts.eBike]) SegmentBoard.E_BIKE else it[Activities.sport]) to it[count] }
+        }
+        val listed =
+            counts
                 .filter { (type, _) -> type in SegmentBoard.all }
                 .groupBy({ it.first }, { it.second })
                 .mapValues { (_, counts) -> counts.sum() }
@@ -1131,13 +1137,6 @@ class SegmentViews(
         if (board != null && board !in SegmentBoard.all) invalidRequest("Unknown board $board")
         return board
     }
-
-    /** Each athlete's best time on [board], as `author_did` and [BEST], filtered by [having]. */
-    private fun bests(board: Op<Boolean>, having: Op<Boolean>) =
-        rankedEfforts().select(SegmentEfforts.authorDid, BEST).where { board }.groupBy(SegmentEfforts.authorDid).having { having }
-
-    /** How many athletes on [board] are ahead of a best time of [best]: one less than its rank. */
-    private fun JdbcTransaction.ahead(board: Op<Boolean>, best: Long): Long = bests(board, BEST less best).count()
 
     /**
      * One pass over [board]: each athlete's best with its competition rank over the whole board (`RANK()` over the grouped bests, so ranks
@@ -1174,9 +1173,10 @@ class SegmentViews(
     /**
      * [read], planned for its own parameters on PostgreSQL. Once a prepared statement has run 5 times Postgres may switch it to one generic
      * plan for every parameter, and the generic plan for [placesOn]' windowed board took 1.4 s where a custom one takes 0.2 s
-     * (docs/perf/appview-read-path.md, problem 3). Forcing custom plans on every statement would replan each of a page's statements, so
-     * only this one is: `SET LOCAL` lasts to the end of the transaction, and the setting goes back to its default right after. A failed
-     * read aborts the transaction, which ends the setting with it, so only a read that succeeds resets it.
+     * (docs/perf/appview-read-path.md, problem 3); the board list's ([boardsOf]) took 3 times its custom plan's time, and [topRanks]'
+     * windowed boards have the same shape. Forcing custom plans on every statement would replan each of a page's statements, so only these
+     * are: `SET LOCAL` lasts to the end of the transaction, and the setting goes back to its default right after. A failed read aborts the
+     * transaction, which ends the setting with it, so only a read that succeeds resets it.
      */
     private fun <T> JdbcTransaction.customPlanned(read: () -> T): T {
         if (db.dialect !is PostgreSQLDialect) return read()
@@ -1217,16 +1217,65 @@ class SegmentViews(
     }
 
     /**
-     * [effort]'s rank on its segment's all-time, everyone board of its own type (its activity's [sport], or [SegmentBoard.E_BIKE]) as
-     * [viewer] sees it, when it is [author]'s entry there (their fastest [rankable] effort the viewer may see, which needn't be their PR: a
-     * faster one may be excluded) and in the top [TOP_RANKS]; else null.
+     * The ranks of [candidates] (efforts of [author]'s activity of [sport], at most one per segment and e-bike or not) by effort ID: each
+     * one's rank on its segment's all-time, everyone board of its own type (the activity's [sport], or [SegmentBoard.E_BIKE]) as [viewer]
+     * sees it, when it is [author]'s entry there (their fastest [rankable] effort the viewer may see, which needn't be their PR: a faster
+     * one may be excluded) and in the top [TOP_RANKS]. Two statements whatever the count: which candidates are on their boards, and
+     * [author]'s best and `RANK()` on every board at once, partitioned by segment and type.
      */
-    private fun JdbcTransaction.topRank(viewer: Did?, author: String, effort: EffortView, sport: String): Int? {
-        val type = if (effort.eBike == true) SegmentBoard.E_BIKE else sport
-        val board = boardOf(viewer, effort.segment.uri.value, type, since = null, following = false)
-        val ranked = !rankedEfforts().select(SegmentEfforts.id).where { board and (SegmentEfforts.id eq effortId(effort)) }.empty()
-        val entry = ranked && bests(board and (SegmentEfforts.authorDid eq author), Op.TRUE).firstOrNull()?.get(BEST) == effort.elapsed
-        return if (entry) (ahead(board, effort.elapsed).toInt() + 1).takeIf { it <= TOP_RANKS } else null
+    private fun JdbcTransaction.topRanks(viewer: Did?, author: String, candidates: List<EffortView>, sport: String): Map<String, Int> {
+        if (candidates.isEmpty()) return emptyMap()
+        val visible = SegmentPlace.usesVisibleTo(viewer) and rankable()
+        // A candidate is on its own board exactly when it is visible and rankable: its segment and type are its board's.
+        val onBoards =
+            rankedEfforts()
+                .select(SegmentEfforts.id)
+                .where { (SegmentEfforts.id inList candidates.map(::effortId)) and visible }
+                .mapTo(mutableSetOf()) { it[SegmentEfforts.id] }
+        val listed = candidates.filter { effortId(it) in onBoards }
+        val places = placesOnBoards(listed, visible, author, sport)
+        return listed
+            .mapNotNull { effort ->
+                val (best, place) = places[effort.segment.uri.value to (effort.eBike == true)] ?: return@mapNotNull null
+                (effortId(effort) to place.toInt()).takeIf { best == effort.elapsed && place <= TOP_RANKS }
+            }
+            .toMap()
+    }
+
+    /**
+     * [author]'s best and `RANK()` on the board of each of [efforts] (of an activity of [sport]) over the [visible] efforts, by segment URI
+     * and e-bike or not: one statement for every board.
+     */
+    private fun JdbcTransaction.placesOnBoards(
+        efforts: List<EffortView>,
+        visible: Op<Boolean>,
+        author: String,
+        sport: String,
+    ): Map<Pair<String, Boolean>, Pair<Long?, Long>> {
+        if (efforts.isEmpty()) return emptyMap()
+        // Each board is one segment and type; within the read, a segment's non-e-bike efforts are all of [sport], so (segment, e-bike)
+        // partitions the boards exactly.
+        val boards =
+            efforts
+                .map {
+                    (SegmentEfforts.segmentUri eq it.segment.uri.value) and boardType(if (it.eBike == true) SegmentBoard.E_BIKE else sport)
+                }
+                .compoundOr()
+        val ranked =
+            rankedEfforts()
+                .select(SegmentEfforts.segmentUri, SegmentEfforts.eBike, SegmentEfforts.authorDid, BEST_TIME, BOARD_PLACE)
+                .where { boards and visible }
+                .groupBy(SegmentEfforts.segmentUri, SegmentEfforts.eBike, SegmentEfforts.authorDid)
+                .alias("boards")
+        return customPlanned {
+            ranked
+                .select(ranked[SegmentEfforts.segmentUri], ranked[SegmentEfforts.eBike], ranked[BEST_TIME], ranked[BOARD_PLACE])
+                .where { ranked[SegmentEfforts.authorDid] eq author }
+                .associate {
+                    (it[ranked[SegmentEfforts.segmentUri]] to it[ranked[SegmentEfforts.eBike]]) to
+                        (it[ranked[BEST_TIME]] to it[ranked[BOARD_PLACE]])
+                }
+        }
     }
 
     /**
@@ -1374,6 +1423,10 @@ class SegmentViews(
 
         /** An athlete's competition rank on a board: 1 for the fastest, equal times sharing a rank and the next one skipping. */
         private val PLACE = rank().over().orderBy(BEST, SortOrder.ASC).alias("place")
+
+        /** [PLACE] on each of several boards read at once: partitioned by segment and e-bike or not (see [topRanks]). */
+        private val BOARD_PLACE =
+            rank().over().partitionBy(SegmentEfforts.segmentUri, SegmentEfforts.eBike).orderBy(BEST, SortOrder.ASC).alias("place")
 
         /** How many of an athlete's efforts a Mayors board counts. */
         private val EFFORTS = SegmentEfforts.id.count()

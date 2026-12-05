@@ -62,9 +62,15 @@ internal val Roots = Comments.alias("roots")
  * them, is never shown to them, and a comment taken down, or by an account that isn't served, only to its commenter.
  */
 internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
-    subject.visibleTo(Comments.authorDid) and
-        commentAudienceAdmits(viewer, subject) and
-        recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
+    if (subject == Subject.THREAD) {
+        // A thread's comments come only from its discussion space, carry no audience, and stay after their commenter leaves the club: the
+        // caller has checked the viewer may read the club's discussions (clubs/club-discussions).
+        fromThreadSpace(subject, Comments.origin) and recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
+    } else {
+        subject.visibleTo(Comments.authorDid) and
+            commentAudienceAdmits(viewer, subject) and
+            recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
+    }
 
 /**
  * [commentsVisibleTo]'s reading rule for a [reader] that varies per row, a column of the outer query such as a comment like's giver: the
@@ -74,25 +80,33 @@ internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
  * third party may read it.
  */
 internal fun commentsVisibleTo(reader: Column<String>, subject: Subject): Op<Boolean> =
-    subject.visibleTo(reader) and commentAudienceAdmits(reader, subject) and not(blocked(reader, Comments.authorDid))
+    if (subject == Subject.THREAD) {
+        subject.visibleTo(reader) and fromThreadSpace(subject, Comments.origin) and not(blocked(reader, Comments.authorDid))
+    } else {
+        subject.visibleTo(reader) and commentAudienceAdmits(reader, subject) and not(blocked(reader, Comments.authorDid))
+    }
 
 /**
  * The tier a [row] of [admittedComments] is served at, as [commentsVisibleTo] admits it: the narrowest of its [subject]'s visibility, its
  * audience and, for a reply, its thread's root's audience while the root is indexed on the same subject ([commentAudienceAdmits]).
  */
 internal fun commentTier(row: ResultRow, subject: Subject): String =
-    listOfNotNull(row[subject.visibility], row[Comments.audience], row.getOrNull(Roots[Comments.audience])).reduce(Visibility::narrower)
+    listOfNotNull(row[checkNotNull(subject.visibility)], row[Comments.audience], row.getOrNull(Roots[Comments.audience]))
+        .reduce(Visibility::narrower)
 
 /**
  * The subject's author hid the comment (`feed.commentHide`), from their repo or their interactions space. Checked here rather than at index
  * time, so a hide indexed before its comment counts, and a hide by anyone else changes nothing.
  */
 internal fun hiddenByAthlete(subject: Subject): Op<Boolean> =
-    exists(
-        CommentHides.select(CommentHides.uri).where {
-            (CommentHides.commentUri eq Comments.uri) and (CommentHides.authorDid eq subject.author)
-        },
-    )
+    // Hiding others' comments on a thread belongs to club moderation, not its author.
+    if (subject == Subject.THREAD) Op.FALSE
+    else
+        exists(
+            CommentHides.select(CommentHides.uri).where {
+                (CommentHides.commentUri eq Comments.uri) and (CommentHides.authorDid eq subject.author)
+            },
+        )
 
 /**
  * The comments listed for [viewer]: [commentsVisibleTo], and a hidden one ([hiddenByAthlete]) only for the subject's author and its
@@ -122,10 +136,12 @@ internal fun JdbcTransaction.commentViews(
     val viewerLikes = viewer?.let { viewerLikes(it, uris) }
     val authors = basicProfiles(rows.map { it[Comments.authorDid] }, avatars)
     val hidden =
-        CommentHides.select(CommentHides.commentUri)
-            .where { (CommentHides.commentUri inList rows.map { it[Comments.uri] }) and (CommentHides.authorDid eq athlete) }
-            .map { it[CommentHides.commentUri] }
-            .toSet()
+        if (subject == Subject.THREAD) emptySet()
+        else
+            CommentHides.select(CommentHides.commentUri)
+                .where { (CommentHides.commentUri inList rows.map { it[Comments.uri] }) and (CommentHides.authorDid eq athlete) }
+                .map { it[CommentHides.commentUri] }
+                .toSet()
     val labels = labelViews(rows.associate { it[Comments.uri] to it[Comments.cid] })
     return rows.map { c ->
         CommentView(

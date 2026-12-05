@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
@@ -55,8 +54,8 @@ data class ClubSettingsState(
     val joinPolicy: String = JoinPolicy.APPROVAL,
     /** A [ClubVisibility] value, as shown: the saved one, or the one being saved. */
     val visibility: String = ClubVisibility.PUBLIC,
-    /** Whether anyone may see the members, as shown. */
-    val membersPublic: Boolean = false,
+    /** "Show members to anyone", as shown: the saved one, or the one being saved. */
+    val membersShown: Boolean = false,
     /** Whether the AppView may read the club ("Show this club in Activity Tracker"), as shown. */
     val appAccess: Boolean = true,
     /** Pending join requests, read live from the host; empty until loaded. */
@@ -152,6 +151,10 @@ data class ClubSettingsState(
     val canAddRule: Boolean
         get() = !saving && ruleTitle.text.isNotBlank() && ruleText.text.isNotBlank()
 
+    /** Show members to anyone is offered to owners of a Public or Unlisted club; a Private club never shows its members. */
+    val offersMembersShown: Boolean
+        get() = isOwner && visibility != ClubVisibility.PRIVATE
+
     /** The visibilities, in the order the picker offers them. */
     val visibilities: ImmutableList<String>
         get() = CreateClubTexts.visibilities
@@ -204,13 +207,6 @@ data class ClubSettingsState(
                 .filter { it.actor.did.value != viewer && ClubRole.OWNER !in it.roles && it.actor.did.value !in unconfirmed }
                 .toImmutableList()
 
-    /** Whether the members list is shown to anyone, as its picker names it. */
-    val membersPublicValue: String
-        get() = if (membersPublic) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS
-
-    /** What choosing [key], one of [ClubSettingsTexts.membersOptions], sends. */
-    fun membersChosen(key: String): ClubSettingsEvent = ClubSettingsEvent.MembersPublicChanged(key == ClubMemberListVisibility.ANYONE)
-
     companion object {
         /** At most three owners (design D2), so a club never has more than a handful who can delete it. */
         const val MAX_OWNERS = 3
@@ -240,7 +236,8 @@ sealed interface ClubSettingsEvent {
     /** Opens Edit profile: sports, home and photos, with the name and description. */
     data object EditProfile : ClubSettingsEvent
 
-    data class MembersPublicChanged(val public: Boolean) : ClubSettingsEvent
+    /** Turns Show members to anyone on or off, for owners. */
+    data class MembersShownChanged(val shown: Boolean) : ClubSettingsEvent
 
     /** Turns app access on at once; turning it off first asks, with the warning. */
     data class AppAccessChanged(val on: Boolean) : ClubSettingsEvent
@@ -337,16 +334,6 @@ object ClubSettingsTexts {
             }
             .toImmutableList()
 
-    /**
-     * Who can see the members, each with what it means: keyed by a [ClubMemberListVisibility] value, as
-     * [ClubSettingsState.membersPublicValue].
-     */
-    val membersOptions: ImmutableList<ChoiceOption> =
-        persistentListOf(
-            ChoiceOption(ClubMemberListVisibility.MEMBERS, membersVisibility(false), AppText.named("club_members_only_line")),
-            ChoiceOption(ClubMemberListVisibility.ANYONE, membersVisibility(true), AppText.named("club_members_anyone_line")),
-        )
-
     fun joinPolicy(policy: String): AppText =
         AppText.named(
             when (policy) {
@@ -355,9 +342,6 @@ object ClubSettingsTexts {
                 else -> "club_join_invite"
             },
         )
-
-    fun membersVisibility(public: Boolean): AppText =
-        AppText.named(if (public) "create_club_members_anyone" else "create_club_members_only")
 
     fun roleChange(change: ClubRoleChange): AppText =
         AppText.named(

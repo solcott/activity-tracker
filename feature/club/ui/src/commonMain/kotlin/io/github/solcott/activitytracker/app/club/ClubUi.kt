@@ -153,12 +153,19 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                         }
                     }
                     LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {
-                        state.eventSink(if (state.tab == ClubTab.Stats) ClubEvent.LoadMoreBoard else ClubEvent.LoadMoreFeed)
+                        state.eventSink(
+                            when (state.tab) {
+                                ClubTab.Stats -> ClubEvent.LoadMoreBoard
+                                ClubTab.Discussions -> ClubEvent.LoadMoreThreads
+                                else -> ClubEvent.LoadMoreFeed
+                            },
+                        )
                     }
                 }
             }
         }
     }
+    state.compose?.let { ClubThreadSheet(it) }
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
         AppConfirmDialog(
@@ -171,6 +178,17 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                 state.eventSink(ClubEvent.Leave)
             },
             onDismiss = { confirmingLeave = false },
+        )
+    }
+    if (state.askingListing) {
+        AppConfirmDialog(
+            title = ClubPageTexts.listingAskTitle.string(),
+            message = ClubPageTexts.listingAskBody(state).string(),
+            confirmLabel = ClubPageTexts.listingAskShow.string(),
+            destructive = false,
+            onConfirm = { state.eventSink(ClubEvent.AnswerListing(show = true)) },
+            onDismiss = { state.eventSink(ClubEvent.AnswerListing(show = false)) },
+            cancelLabel = ClubPageTexts.listingAskNotNow.string(),
         )
     }
 }
@@ -320,6 +338,13 @@ internal fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
                         add(
                             AppMenuItem(ClubStatsTexts.listMeHere.string(), checked = listed) {
                                 state.eventSink(ClubEvent.SetListedHere(!listed))
+                            },
+                        )
+                    }
+                    state.shownToNonMembers?.let { shown ->
+                        add(
+                            AppMenuItem(ClubPageTexts.showMeToNonMembers.string(), checked = shown) {
+                                state.eventSink(ClubEvent.SetShownToNonMembers(!shown))
                             },
                         )
                     }

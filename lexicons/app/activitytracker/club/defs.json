@@ -40,6 +40,7 @@
         "memberCount": { "type": "integer", "minimum": 0, "description": "Confirmed members, the AppView never among them." },
         "access": { "type": "string", "knownValues": ["full", "limited", "unavailable"], "description": "How much of the club the AppView may read: full with its app role, limited to a publicly readable meta, or nothing." },
         "distance": { "type": "integer", "minimum": 0, "description": "Meters from the point searched near, when results are ranked by distance." },
+        "membersShown": { "type": "boolean", "description": "Whether the club shows its members to signed-in non-members (its profile's membersShown, and not Private): they see only the members who chose to be listed. Absent means no." },
         "viewer": { "type": "ref", "ref": "#viewerState" }
       }
     },
@@ -53,7 +54,7 @@
         "website": { "type": "string", "format": "uri" },
         "cover": { "type": "string", "format": "uri" },
         "homeArea": { "type": "ref", "ref": "#area" },
-        "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"] },
+        "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"], "description": "anyone when the club shows its members (club.profile membersShown): non-members who may see it see the members listed there; members always see every member." },
         "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." }
       }
     },
@@ -117,6 +118,82 @@
         "listed": { "type": "boolean" },
         "entry": { "type": "ref", "ref": "#leaderEntry", "description": "Absent when not listed, or listed with no counted activity in the period." }
       }
+    },
+    "threadView": {
+      "type": "object",
+      "description": "A club discussion thread (app.activitytracker.club.thread) as the viewer may see it (clubs/club-discussions).",
+      "required": ["uri", "cid", "club", "author", "title", "createdAt", "indexedAt", "lastActivity"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "Repo-style, though the record is in the author's copy of the club's discussion space." },
+        "cid": { "type": "string", "format": "cid" },
+        "club": { "type": "string", "format": "did" },
+        "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "title": { "type": "string", "maxLength": 1200, "maxGraphemes": 120 },
+        "text": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000, "description": "In app.activitytracker.club.getThread, the whole text; in app.activitytracker.club.getThreads, only its start. Absent when the thread has none." },
+        "facets": {
+          "type": "array",
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The record's facets that fall within text as served."
+        },
+        "images": {
+          "type": "array",
+          "maxLength": 4,
+          "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#imageView" },
+          "description": "Through the AppView's space media route, signed and short-lived when the space isn't publicly readable. Absent when there are none."
+        },
+        "embed": {
+          "type": "union",
+          "refs": ["#threadActivityEmbed", "#threadSegmentEmbed", "#threadDiveSiteEmbed", "#threadEmbedUnavailable"],
+          "description": "What the thread shares, as the viewer may see it now, or unavailable. Absent when it shares nothing. An open union: later AppViews may add other kinds, which older clients show as unavailable."
+        },
+        "replyCount": { "type": "integer", "minimum": 0, "default": 0, "description": "Comments and replies the viewer is shown: what app.activitytracker.feed.getComments lists for them." },
+        "likeCount": { "type": "integer", "minimum": 0, "default": 0, "description": "Likes the viewer is shown: from givers who may read the club's discussions, with no block between giver and viewer." },
+        "viewer": { "type": "ref", "ref": "#threadViewerState" },
+        "lastActivity": { "type": "string", "format": "datetime", "description": "The later of indexedAt and the newest comment the viewer is shown." },
+        "pin": {
+          "type": "string",
+          "knownValues": ["pin", "announcement"],
+          "description": "The club's latest app.activitytracker.club.pin on the thread: its kind, which a client reads as pin when unknown. Absent when not pinned."
+        },
+        "createdAt": { "type": "string", "format": "datetime", "description": "As the record gives it, capped at indexedAt." },
+        "indexedAt": { "type": "string", "format": "datetime" }
+      }
+    },
+    "threadViewerState": {
+      "type": "object",
+      "description": "The signed-in viewer's relation to a thread.",
+      "properties": {
+        "like": { "type": "string", "format": "at-uri", "description": "URI of the viewer's like on the thread, if any: repo-style, though it is stored in their copy of the club's discussion space." }
+      }
+    },
+    "threadActivityEmbed": {
+      "type": "object",
+      "description": "A shared activity the viewer may see.",
+      "required": ["activity"],
+      "properties": {
+        "activity": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityView" }
+      }
+    },
+    "threadSegmentEmbed": {
+      "type": "object",
+      "description": "A shared segment the viewer may see.",
+      "required": ["segment"],
+      "properties": {
+        "segment": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentViewBasic" }
+      }
+    },
+    "threadDiveSiteEmbed": {
+      "type": "object",
+      "description": "A shared dive site the viewer may see.",
+      "required": ["diveSite"],
+      "properties": {
+        "diveSite": { "type": "ref", "ref": "app.activitytracker.feed.defs#diveSiteViewBasic" }
+      }
+    },
+    "threadEmbedUnavailable": {
+      "type": "object",
+      "description": "The thread shares something the viewer may not see, or that is served to no one. Says nothing of what it was.",
+      "properties": {}
     }
   }
 }

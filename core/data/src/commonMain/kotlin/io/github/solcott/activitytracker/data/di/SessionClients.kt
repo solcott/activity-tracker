@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.di
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
+import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
@@ -221,6 +222,15 @@ class SessionClients(
     val hasClubScopes: Boolean
         get() =
             (sessionManager.session.value?.scope ?: session.scope).split(' ').any { it == AtgrpScopes.PARTICIPATE || "org.atgrp." in it }
+
+    /**
+     * Whether this session may write [collection] into its own copy of clubs' discussion spaces (clubs/club-discussions): its `space:`
+     * grant for [Nsid.SPACE_CLUB_DISCUSSION] covers it ([SpaceScopes.canWrite]). A session signed in before discussions has none, and is
+     * refused before anything is written. Never on a PDS without Spaces.
+     */
+    fun canWriteToClubDiscussions(collection: String): Boolean =
+        spacesSupport.value != SpacesSupport.Unsupported &&
+            SpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_DISCUSSION, collection)
 
     /** Whether the grant lets the athlete delete their own spaces (the scope's `manage=delete`), which leaving needs (auth/leaving). */
     val canDeleteSpaces: Boolean

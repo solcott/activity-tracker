@@ -63,7 +63,12 @@ internal fun JdbcTransaction.commentLikeCounts(subject: Subject, uris: List<Stri
     return admittedComments(subject)
         .join(Likes, JoinType.INNER, Comments.uri, Likes.subjectUri)
         .select(Comments.uri, giver)
-        .where { (Comments.uri inList uris) and commentsVisibleTo(giver, subject) and accountShownTo(viewer, giver) }
+        .where {
+            (Comments.uri inList uris) and
+                commentsVisibleTo(giver, subject) and
+                accountShownTo(viewer, giver) and
+                fromThreadSpace(subject, Likes.origin)
+        }
         .withDistinct()
         .toList()
         .groupBy({ it[Comments.uri] }) { it[giver] }

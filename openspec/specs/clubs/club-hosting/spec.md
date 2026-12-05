@@ -33,7 +33,7 @@ Every club the app creates SHALL have these roles:
 - `admin`: manages profile, memberships and moderation, and assigns `moderator`, `member` and `app`.
 - `moderator`: manages memberships and assigns `member`.
 - `member`: the default for those who join.
-- `app`: reads `meta`, `members` and the club space only.
+- `app`: reads the club's spaces only.
 
 The app SHALL offer only the role changes the member's `canAssign` allows.
 
@@ -44,6 +44,10 @@ The app SHALL offer only the role changes the member's `canAssign` allows.
 #### Scenario: Admin removes an owner
 - **WHEN** an admin tries to remove an owner, or take away another admin's role
 - **THEN** the app doesn't offer it, and the host would refuse it
+
+#### Scenario: App role and discussions
+- **WHEN** the AppView holds only `app` and `member` in a club
+- **THEN** it may read the club's discussion space, and the app never writes threads, comments or likes as the AppView
 
 ### Requirement: A club has one to three owners
 A club the app created SHALL always have at least one owner and at most three. Only an owner SHALL be able to make or remove owners and admins, or delete the club. The app SHALL NOT let the last owner give up `owner`, be removed or leave. While a club has one owner, club settings SHALL say so and offer to hand the club over.
@@ -116,3 +120,14 @@ The app SHALL keep each club's session in secure storage, tied to the signed-in 
 #### Scenario: Role removed
 - **WHEN** Bob's admin role is removed and he next tries to edit the club
 - **THEN** the host refuses the session, the app drops it, and Manage club is no longer offered
+
+### Requirement: Clubs are created with a discussion space
+Creating a club SHALL also create its `app.activitytracker.space.clubDiscussion` space with the policy clubs/club-discussions gives it, as part of the same create, so a failed create is retried as `A failed create is retried, never duplicated` says.
+
+#### Scenario: Created with discussions
+- **WHEN** Alice creates a club
+- **THEN** the club has a discussion space its members may write to, and its Discussions tab shows "No threads yet" rather than "Turn on discussions"
+
+#### Scenario: Discussion space fails
+- **WHEN** provisioning succeeds but creating the discussion space fails
+- **THEN** the app reports the failure, and retrying finishes the same club with its discussion space
