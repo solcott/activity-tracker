@@ -48,6 +48,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -189,6 +194,7 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
                 DuplicateCompareTexts.lanes(compare)?.let { lanes ->
                     val spoken = listOfNotNull(other, file).map { DuplicateCompareTexts.lanesLabel(compare, it).string() }.joinToString(". ")
                     CombineLaneBar(lanes, Modifier.clearAndSetSemantics { contentDescription = spoken })
+                    Legend(compare, lanes = true)
                 }
                 DuplicateCompareTexts.lanesOverlap(compare)?.let {
                     Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -212,13 +218,16 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
     }
 }
 
-/** One line per side under the map, a swatch of its line before where it is and what recorded it. */
+/**
+ * One line per side under the map, a swatch of its line before where it is and what recorded it; under the time [lanes], a swatch of
+ * its lane, for the eye only (the lanes are read aloud with the same names).
+ */
 @Composable
-private fun Legend(compare: DuplicateCompare) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Legend(compare: DuplicateCompare, lanes: Boolean = false) {
+    Column(Modifier.then(if (lanes) Modifier.clearAndSetSemantics {} else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         DuplicateCompareTexts.legend(compare).forEach { entry ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LineSwatch(entry.dashed)
+                if (lanes) LaneSwatch(entry.dashed) else LineSwatch(entry.dashed)
                 Text(entry.text.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -241,6 +250,16 @@ private fun LineSwatch(dashed: Boolean) {
             drawLine(Color.White, Offset(0f, y), Offset(size.width, y), 6.dp.toPx(), cap = StrokeCap.Round)
             drawLine(violet, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), cap = StrokeCap.Round)
         }
+    }
+}
+
+/** A lane's swatch, as `CombineLaneBar` draws it: the file's in muted ink, the other's in violet. */
+@Composable
+private fun LaneSwatch(file: Boolean) {
+    val color = if (file) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(width = 24.dp, height = 8.dp)) {
+        val lane = 5.dp.toPx()
+        drawRoundRect(color, Offset(0f, (size.height - lane) / 2), Size(size.width, lane), CornerRadius(lane / 2))
     }
 }
 
@@ -362,12 +381,19 @@ private fun ChoiceBar(compare: DuplicateCompare, eventSink: (ImportActivityEvent
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(line.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            AppSegmentedControl(
-                choices.map { actionLabel(it.action) }.toImmutableList(),
-                selected = choices.indexOfFirst { it.action == duplicate.action },
-                onSelect = { eventSink(ImportActivityEvent.DuplicateActionChanged(compare.index, choices[it].action)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            val labels = choices.map { actionLabel(it.action) }.toImmutableList()
+            val chosen = choices.indexOfFirst { it.action == duplicate.action }.coerceAtLeast(0)
+            val pick: (Int) -> Unit = { eventSink(ImportActivityEvent.DuplicateActionChanged(compare.index, choices[it].action)) }
+            // Large text: three labels don't fit one row, so the choice is a menu, as on the batch's duplicate cards.
+            if (LocalDensity.current.fontScale >= LARGE_TEXT) {
+                AppMenuChip(
+                    labels[chosen],
+                    selected = true,
+                    items = labels.mapIndexed { i, label -> AppMenuItem(label, checked = i == chosen) { pick(i) } }.toImmutableList(),
+                )
+            } else {
+                AppSegmentedControl(labels, chosen, pick, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }
