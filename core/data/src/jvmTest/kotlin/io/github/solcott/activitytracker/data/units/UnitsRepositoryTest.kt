@@ -17,11 +17,21 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
+import java.nio.channels.UnresolvedAddressException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -33,6 +43,9 @@ class UnitsRepositoryTest {
     /** The profile record in Alice's repo, or null for none. */
     private var profile: String? = null
     private var failWrites = false
+
+    /** While true, reads fail as they would with no network (no DNS). */
+    private var offline = false
     private val putBodies = mutableListOf<String>()
 
     private val http =
@@ -41,6 +54,7 @@ class UnitsRepositoryTest {
                 val json = headersOf("Content-Type", "application/json")
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.repo.getRecord" -> {
+                        if (offline) throw UnresolvedAddressException()
                         val record = profile
                         if (record == null) {
                             respond("""{"error":"RecordNotFound","message":"no record"}""", HttpStatusCode.BadRequest, json)
@@ -136,5 +150,58 @@ class UnitsRepositoryTest {
         failWrites = false
         assertEquals(0, profiles.send())
         assertEquals("imperial", putRecord()["units"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun refreshThatStartsOfflineLoadsPreferenceOnceThePdsAnswers() = runTest {
+        profile = """{"${'$'}type":"app.activitytracker.actor.profile","units":"metric"}"""
+        offline = true
+        val repo = repository(default = UnitSystem.Imperial)
+
+        val refresh = launch { repo.refresh() }
+        advanceTimeBy(10.minutes)
+        // Still offline: the region default stays, and the read keeps trying.
+        assertEquals(UnitSystem.Imperial, repo.units.value)
+        assertFalse(refresh.isCompleted)
+
+        offline = false
+        refresh.join()
+        assertEquals(UnitSystem.Metric, repo.units.value)
+    }
+
+    @Test
+    fun refreshStillTryingDoesNotOverwriteALaterSet() = runTest {
+        profile = """{"${'$'}type":"app.activitytracker.actor.profile","units":"metric"}"""
+        offline = true
+        val repo = repository(default = UnitSystem.Metric)
+
+        val refresh = launch { repo.refresh() }
+        advanceTimeBy(1.minutes)
+        // The athlete picks imperial while the read is still trying; it's queued, not sent.
+        repo.set(UnitSystem.Imperial)
+        offline = false
+        refresh.join()
+        assertEquals(UnitSystem.Imperial, repo.units.value)
+    }
+
+    @Test
+    @Suppress("InjectDispatcher") // Waits in real time: Room answers the queue read on its own dispatcher.
+    fun aQueuedChoiceShowsAfterAnOfflineRestart() = runTest {
+        profile = """{"${'$'}type":"app.activitytracker.actor.profile","units":"imperial"}"""
+        failWrites = true
+        repository(default = UnitSystem.Imperial).set(UnitSystem.Metric)
+        assertEquals(1, profiles.send(), "queued until the PDS takes it")
+
+        // A new session over the same queue (the app restarted) with no network.
+        offline = true
+        val restarted = UnitsRepository(profiles, logger, UnitSystem.Imperial)
+        val refresh = launch { restarted.refresh() }
+        // Shown from the queue while the read of the record is still failing (Room answers on a real dispatcher, so wait in real time).
+        withContext(Dispatchers.Default) { withTimeout(5.seconds) { restarted.units.first { it == UnitSystem.Metric } } }
+        assertFalse(refresh.isCompleted)
+
+        offline = false
+        refresh.join()
+        assertEquals(UnitSystem.Metric, restarted.units.value)
     }
 }

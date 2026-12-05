@@ -187,6 +187,12 @@ class ProfileRepository(
     suspend fun ownProfileRecord(): ProfileRecord? = clients.ownProfileRecord().withQueued(saves.queued(), clock)
 
     /**
+     * The fields the athlete's queued saves set, laid over an empty record, read from this device alone, so it answers while the PDS can't
+     * be reached; null when no save is queued.
+     */
+    suspend fun queuedProfileRecord(): ProfileRecord? = null.withQueued(saves.queued(), clock)
+
+    /**
      * The signed-in athlete's profile for editing: the record from their PDS (the AppView may lag) and their non-public details from their
      * tier spaces. A session signed in before the `space:` scope can't read those, so it gets the public details and
      * [OwnProfile.needsSignIn].
