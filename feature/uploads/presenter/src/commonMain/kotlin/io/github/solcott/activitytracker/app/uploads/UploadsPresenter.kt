@@ -46,7 +46,7 @@ fun UploadsPresenter(navigator: Navigator, uploads: UploadQueue, locationTracker
         listOfNotNull(view?.current?.uri?.rkey) +
             view?.own.orEmpty().mapNotNull { it.uri?.rkey } +
             view?.imports.orEmpty().flatMap { group -> group.live.mapNotNull { it.uri?.rkey } } +
-            view?.refusedOther.orEmpty().map { it.rkey } +
+            view?.refusedOther.orEmpty().map { it.holdKey } +
             view?.imports.orEmpty().map { it.id }
     val busy = rkeys.filter { flights.isRunning(it) }.toImmutableList()
 

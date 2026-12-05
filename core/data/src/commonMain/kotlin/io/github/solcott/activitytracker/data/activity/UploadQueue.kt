@@ -206,7 +206,7 @@ class UploadQueue(
         combine(
                 db.uploads().items(did),
                 db.uploads().otherChanges(did),
-                rejected.changes.map { changes -> changes.distinctBy { it.rkey }.size },
+                rejected.changes.map { changes -> changes.distinctBy { it.holdKey }.size },
                 pacing.importsPaused,
                 pacing.shownPause,
             ) { items, other, refused, paused, pause ->

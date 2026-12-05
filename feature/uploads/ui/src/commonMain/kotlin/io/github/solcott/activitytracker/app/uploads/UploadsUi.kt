@@ -115,7 +115,7 @@ private fun LazyListScope.queueItems(state: UploadsState, view: UploadQueueView)
     }
     if (view.refusedOther.isNotEmpty()) {
         header("refusedOther", Res.string.uploads_refused_other)
-        items(view.refusedOther, key = { "refused:${it.rkey}" }) { change -> RefusedChangeRow(change, state) }
+        items(view.refusedOther, key = { "refused:${it.holdKey}" }) { change -> RefusedChangeRow(change, state) }
     }
     if (view.isEmpty) {
         item(key = "empty") { EmptyListText(stringResource(Res.string.uploads_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
