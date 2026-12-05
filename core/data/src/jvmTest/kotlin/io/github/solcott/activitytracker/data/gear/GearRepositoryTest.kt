@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.MountProblem
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -194,6 +195,27 @@ class GearRepositoryTest {
                 pds.stored.getValue(pds.repo).getValue("${Nsid.GEAR_ITEM}/${item.rkey}"),
             )
         assertEquals(cid, stored.photo?.image?.ref?.link)
+    }
+
+    @Test
+    fun aMoveDoesNotTakeAnOlderPhotoLeftWhereItGoes() = runTest {
+        val repo = gear()
+        val item = repo.save(null, bike, Visibility.SELF, GearPhotoEdit.Replace(photo))
+        send()
+        val kept = assertNotNull(item.record.photo)
+        // An earlier move that stopped partway left a Public copy with the photo the item had then.
+        val older = kept.copy(image = kept.image.copy(ref = BlobRef.Link("bafyblobolder")))
+        store(pds.repo, item.rkey, bike.copy(photo = older))
+
+        repo.save(repo.items().single(), bike, Visibility.PUBLIC)
+        send()
+
+        val stored =
+            AtJson.decodeFromJsonElement(
+                GearItemRecord.serializer(),
+                pds.stored.getValue(pds.repo).getValue("${Nsid.GEAR_ITEM}/${item.rkey}"),
+            )
+        assertEquals(kept.image.ref.link, stored.photo?.image?.ref?.link, "the item keeps its own photo")
     }
 
     @Test

@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -79,15 +80,18 @@ class GearSaves(
     }
 
     /**
-     * [record] with its kept photo uploaded where the item goes, when it moves: the photo an earlier attempt already put there, else the
-     * bytes held this session or read from where it was. Kept as it is when neither can be read.
+     * [record] with its kept photo uploaded where the item goes, when it moves: the same photo an earlier attempt already put there, else
+     * the bytes held this session or read from where it was. Kept as it is when neither can be read.
      */
     private suspend fun withPhoto(record: JsonObject, payload: GearSavePayload, there: JsonObject?): JsonObject {
         val from = payload.photoFrom
         val item = from?.let { AtJson.decodeFromJsonElement(GearItemRecord.serializer(), record) }
         val moved =
             item?.photo?.let { photo ->
-                there?.let { AtJson.decodeFromJsonElement(GearItemRecord.serializer(), it).photo } ?: upload(photo, requireNotNull(from))
+                // Only the same photo an earlier attempt uploaded there: a copy left by another save may hold an older one.
+                there
+                    ?.let { AtJson.decodeOrNull(GearItemRecord.serializer(), it)?.photo }
+                    ?.takeIf { it.image.ref.link == photo.image.ref.link } ?: upload(photo, requireNotNull(from))
             }
         return if (item == null || moved == null) record
         else AtJson.encodeToJsonElement(GearItemRecord.serializer(), item.copy(photo = moved)) as JsonObject
