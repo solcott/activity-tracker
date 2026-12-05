@@ -9,7 +9,7 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ClubSnapshotTests {
     nonisolated private static let homeSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let homeVariants = ["threeInvites", "newOnYours", "requestOnly", "discover", "signInAgain"]
+    nonisolated private static let homeVariants = ["comingUp", "threeInvites", "newOnYours", "requestOnly", "discover", "signInAgain"]
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
         "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",

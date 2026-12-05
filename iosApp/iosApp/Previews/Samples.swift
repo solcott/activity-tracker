@@ -81,6 +81,11 @@
         static var clubDiscussionsVariants: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.variants }
         static var clubThread: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.all }
         static var clubThreadVariants: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.variants }
+        static var clubEvents: [String: ClubState] { ClubPackage.ClubEventSamples.shared.events }
+        static var clubEventsVariants: [String: ClubState] { ClubPackage.ClubEventSamples.shared.variants }
+        static var clubEvent: [String: ClubEventState] { ClubPackage.ClubEventSamples.shared.event }
+        static var clubEventVariants: [String: ClubEventState] { ClubPackage.ClubEventSamples.shared.eventVariants }
+        static var clubEventEdit: [String: ClubEventEditState] { ClubPackage.ClubEventSamples.shared.edit }
 
         /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }

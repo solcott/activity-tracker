@@ -611,6 +611,26 @@ private struct ActivityHeader: View {
                 .font(.subheadline.weight(.semibold))
                 MarkBadge(text: card.badge(), description: card.badgeDescription())
             }
+            // The club event it was linked to (clubs/club-events): the club and the event, each opening its page.
+            if let linked = activity.clubEvent {
+                HStack(spacing: 4) {
+                    Button {
+                        send(ActivityDetailEvent.OpenClubOfEvent.shared)
+                    } label: {
+                        Text(verbatim: linked.clubName)
+                    }
+                    Text(verbatim: "·").accessibilityHidden(true)
+                    Button {
+                        send(ActivityDetailEvent.OpenClubEvent.shared)
+                    } label: {
+                        Text(verbatim: linked.name)
+                    }
+                }
+                .buttonStyle(.plain)
+                .lineLimit(1)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
+            }
             if let start = page.page.start {
                 HStack(spacing: 8) {
                     Text(verbatim: FigureValueText.string(start.value, units: stats.units, clock: clock)).font(.footnote).foregroundStyle(

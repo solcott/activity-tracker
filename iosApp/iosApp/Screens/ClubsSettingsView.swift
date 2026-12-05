@@ -86,6 +86,7 @@ struct ClubsSettingsView: View {
                 .tint(.accentColor)
                 .disabled(!state.canChangeClubs)
             }
+            CalendarFeedRows(feeds: state.calendarFeeds, club: club.did)
         } label: {
             StripLabel(Text(verbatim: club.name), summary: Text(texts.clubSummary(state: state, row: club)))
         }
