@@ -17,9 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ContentShown
@@ -27,6 +24,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubRowKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubRow
+import io.github.solcott.activitytracker.app.ui.DecisionCard
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -35,9 +33,7 @@ import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
+import io.github.solcott.activitytracker.app.ui.WaitingBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -45,7 +41,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -145,32 +140,14 @@ private fun LazyListScope.kinds(state: InboxState) {
     }
 }
 
-/**
- * The count of what's waiting, leading the page (DESIGN.md, Decisions lead): the numeral at title size over a quiet lilac (a low-chroma
- * tint of the primary, so the cards' filled action stays the loudest violet), read aloud as one phrase.
- */
+/** The count of what's waiting, leading the page (DESIGN.md, Decisions lead), read aloud as one phrase. */
 @Composable
 private fun WaitingBanner(state: InboxState) {
-    val spoken = InboxTexts.waiting(state.waiting).string()
-    val number = InboxTexts.waitingNumber(state.waiting)?.string()
-    AppTintedRow(
-        contentModifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (number != null) {
-            Text(
-                number,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.alignByBaseline(),
-            )
-        }
-        Text(
-            InboxTexts.waitingLabel(state.waiting).string(),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.alignByBaseline(),
-        )
-    }
+    WaitingBanner(
+        number = InboxTexts.waitingNumber(state.waiting)?.string(),
+        label = InboxTexts.waitingLabel(state.waiting).string(),
+        spoken = InboxTexts.waiting(state.waiting).string(),
+    )
 }
 
 /**
@@ -275,11 +252,7 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
     )
 }
 
-/**
- * The card every request and invite is drawn as (DESIGN.md, Inbox): who asks ([lead], a person's or a club's row), what they ask (then the
- * [message] they wrote and a [detail] line), then Decline outlined (left out when [decline] is null: a session that can't decline) and
- * [primary] filled (left out when null), both held while [enabled] is false.
- */
+/** [DecisionCard] with the Inbox's Decline and [primary]. */
 @Composable
 @Suppress("LongParameterList") // Who asks, what they ask, and the card's two actions.
 private fun DecisionCard(
@@ -292,22 +265,17 @@ private fun DecisionCard(
     detail: String? = null,
     message: String? = null,
 ) {
-    AppCard {
-        Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal).padding(bottom = 16.dp)) {
-            lead()
-            Text(asks, style = MaterialTheme.typography.bodyLarge)
-            message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                decline?.let { AppSecondaryButton(onClick = it, enabled = enabled) { Text(InboxTexts.decline.string()) } }
-                primary?.let { AppButton(onClick = onPrimary, enabled = enabled) { Text(it.string()) } }
-            }
-        }
-    }
+    DecisionCard(
+        lead = lead,
+        asks = asks,
+        enabled = enabled,
+        declineLabel = InboxTexts.decline.string(),
+        onDecline = decline,
+        primary = primary?.string(),
+        onPrimary = onPrimary,
+        detail = detail,
+        message = message,
+    )
 }
 
 /**
