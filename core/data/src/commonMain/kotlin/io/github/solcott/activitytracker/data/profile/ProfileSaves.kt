@@ -1,8 +1,14 @@
 package io.github.solcott.activitytracker.data.profile
 
 import co.touchlab.kermit.Logger
+import com.github.michaelbull.retry.policy.RetryPolicy
+import com.github.michaelbull.retry.policy.continueIf
+import com.github.michaelbull.retry.policy.plus
+import com.github.michaelbull.retry.policy.stopAtAttempts
+import com.github.michaelbull.retry.retry
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.FieldChange
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
@@ -148,15 +154,11 @@ class ProfileSaves(
     override suspend fun apply(row: OutboxEntity) {
         val payload = decode(requireNotNull(row.payload))
         // Another device's write between this read and the put: read again and merge onto it.
-        repeat(SWAP_ATTEMPTS - 1) {
-            try {
-                return applyOnce(row, payload)
-            } catch (e: XrpcException) {
-                if (e.error != RepoErrors.INVALID_SWAP) throw e
-                log.i { "The profile changed while saving; merging again" }
-            }
+        retry(swapPolicy) {
+            runSuspendCatching { applyOnce(row, payload) }
+                .onFailure { if (it.isInvalidSwap()) log.i { "The profile changed while saving; merging again" } }
+                .getOrThrow()
         }
-        applyOnce(row, payload)
     }
 
     private suspend fun applyOnce(row: OutboxEntity, payload: ProfileSavePayload) {
@@ -287,6 +289,12 @@ class ProfileSaves(
     companion object {
         const val KIND = "saveProfile"
         private const val SWAP_ATTEMPTS = 3
+
+        /** Tries a save up to [SWAP_ATTEMPTS] times while it meets another device's write, at once each time. */
+        private val swapPolicy: RetryPolicy<Throwable> =
+            stopAtAttempts<Throwable>(SWAP_ATTEMPTS) + continueIf { it.failure.isInvalidSwap() }
+
+        private fun Throwable.isInvalidSwap() = this is XrpcException && error == RepoErrors.INVALID_SWAP
         private const val RECORD_NOT_FOUND = "RecordNotFound"
     }
 }
