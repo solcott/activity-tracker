@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
 import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.RejectedChange
+import io.github.solcott.activitytracker.data.activity.SettingCache
 import io.github.solcott.activitytracker.data.activity.readSelfRecord
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.writeSelfRecord
@@ -31,11 +32,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
 /**
@@ -69,7 +66,8 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Gear
 
-    private val mutex = Mutex()
+    /** The record read once per session, with the changes still queued laid over, and every change made since: kept as [current]. */
+    private val cache = SettingCache({ read()?.let { withQueued(it) } }) { current.value = it }
 
     /** The record as last read this session with the changes still queued laid over, or as last changed; null until it has been read. */
     val current: StateFlow<GearAutoAssignRecord?>
@@ -86,16 +84,14 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
         get() = clients.canWriteToSpaces(Nsid.GEAR_AUTO_ASSIGN)
 
     /** The record, read once per session (again after a failed read); empty when there's none or it can't be read now. */
-    suspend fun load(): GearAutoAssignRecord = mutex.withLock {
-        current.value ?: read()?.let { withQueued(it) }?.also { current.value = it } ?: withQueued(empty())
-    }
+    suspend fun load(): GearAutoAssignRecord = cache.load() ?: withQueued(empty())
 
     /**
      * The record read afresh, as a stream (`ui/content-loading`): loading, then the record (empty when there's none) with the queued
      * changes laid over, or why it couldn't be read. Keeps it as [current].
      */
     fun recordOutcome(): Flow<Outcome<GearAutoAssignRecord>> = outcomeFlow {
-        mutex.withLock { withQueued(readOrThrow()).also { current.value = it } }
+        cache.locked { withQueued(readOrThrow()).also(::show) }
     }
 
     /** The gear a new activity of [type] starts with, from [items], the athlete's gear ([forType]). */
@@ -120,13 +116,13 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
     suspend fun editLinks(edit: GearLinkEdit): GearAutoAssignRecord = update(GearDefaultsChange(links = edit))
 
     /** Lays [change] over the record read afresh (else as last shown), and queues it when it changes anything. */
-    private suspend fun update(change: GearDefaultsChange): GearAutoAssignRecord = mutex.withLock {
+    private suspend fun update(change: GearDefaultsChange): GearAutoAssignRecord = cache.locked {
         clients.requireSpacesFor(Visibility.SELF, Nsid.GEAR_AUTO_ASSIGN)
-        val before = read()?.let { withQueued(it) } ?: current.value ?: withQueued(empty())
+        val before = read() ?: known ?: withQueued(empty())
         val changed = change.applyTo(before)
         val record = changed.copy(updatedAt = clock.now())
         if (changed != before) queue(change)
-        current.value = record
+        show(record)
         record
     }
 
@@ -145,6 +141,7 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
 
     /** The athlete gave up a change: the next read shows the record as stored, with what's still queued. */
     override suspend fun discarded(row: OutboxEntity): List<AtUri> {
+        cache.forget()
         current.value = null
         return emptyList()
     }

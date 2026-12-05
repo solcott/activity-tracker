@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.data.activity.SettingCache
 import io.github.solcott.activitytracker.data.activity.readSelfSetting
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.writeSelfRecord
@@ -15,8 +16,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** The athlete's grouping choice as read (feed/group-activities): never chosen (no record), off, or with whom. */
 enum class GroupChoice(val mode: String?) {
@@ -45,7 +44,7 @@ enum class GroupChoice(val mode: String?) {
 @SingleIn(SessionScope::class)
 @Inject
 class GroupPrefsRepository(private val clients: SessionClients, private val clock: Clock) {
-    private val mutex = Mutex()
+    private val cache = SettingCache(::read) { current.value = it }
 
     /** The choice as last read or saved this session; null until it has been read. */
     val current: StateFlow<GroupChoice?>
@@ -60,7 +59,7 @@ class GroupPrefsRepository(private val clients: SessionClients, private val cloc
         get() = clients.canWriteToSpaces(Nsid.ACTOR_GROUP_PREFS) && clients.canWriteToSpaces(Nsid.FEED_SEGMENT_TRACK)
 
     /** The choice, read once per session; null when it can't be read now (or this session can't use it). */
-    suspend fun load(): GroupChoice? = mutex.withLock { current.value ?: read()?.also { current.value = it } }
+    suspend fun load(): GroupChoice? = cache.load()
 
     /**
      * Whether to ask the athlete once which choice they want: this session can use it, they've never chosen (no record, as read, not just
@@ -72,19 +71,19 @@ class GroupPrefsRepository(private val clients: SessionClients, private val cloc
     }
 
     /** The choice read again, as Settings shows it on opening: another device may have changed it. Null when it can't be read now. */
-    suspend fun refresh(): GroupChoice? = mutex.withLock { read()?.also { current.value = it } ?: current.value }
+    suspend fun refresh(): GroupChoice? = cache.refresh()
 
     /**
      * Saves [choice] (never [GroupChoice.NEVER_ASKED]) and returns it. Throws if the PDS can't be reached, keeping the choice saved before,
      * and refuses a session that can't write it. Each save sets [saved], after which [SegmentTrackSweeper.sweep] writes or deletes the
      * segment tracks.
      */
-    suspend fun save(choice: GroupChoice): GroupChoice = mutex.withLock {
+    suspend fun save(choice: GroupChoice): GroupChoice = cache.locked {
         val mode = requireNotNull(choice.mode) { "Never asked isn't a choice" }
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_GROUP_PREFS)
         val record = GroupPrefsRecord(mode = mode, updatedAt = clock.now())
         clients.writeSelfRecord(Nsid.ACTOR_GROUP_PREFS, GroupPrefsRecord.RKEY, GroupPrefsRecord.serializer(), record)
-        current.value = choice
+        show(choice)
         saved.value = record.updatedAt
         choice
     }
