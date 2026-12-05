@@ -32,6 +32,6 @@ When an import repeats an activity, the athlete has to choose what to do with it
 - **Comparison content:** built in shared code (`ImportActivityTexts` or a new `-api` texts object), so Compose and SwiftUI draw the same thing.
 - **The logged activity's data:** read from the AppView, or from the device for one still uploading; the import's comes from the parsed file.
 - **The route map:** draws two routes (`RouteMap` and the Compose map) with a second line style.
-- **The rest:** a new screen in `feature/record` (`-api`, `-presenter`, `-ui`), its native iOS view, links (`app/links`), fixtures, screenshots and snapshots.
+- **The rest:** a page of the import screen in `feature/record` (`-api`, `-presenter`, `-ui`; a state of the import presenter rather than a screen of its own, design D2), its native iOS view, fixtures, screenshots and snapshots.
 
 Depends on the batch layout from `record-import-redesign`.

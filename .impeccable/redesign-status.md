@@ -45,6 +45,6 @@ Split from group 1, building on its layouts (new behaviour, not layout):
 |---|---|---|
 | `archive/2026-12-04-record-heart-rate-sensors` | Bluetooth heart rate on Record: status pill, tile, zone bar, saved stream | done |
 | `archive/2026-12-04-record-live-segments` | Segments matched on the phone while recording: ahead, on it, done | done |
-| `import-duplicate-compare` | Compare a duplicate with what it repeats (map, figures, devices, streams) before choosing | not started |
+| `import-duplicate-compare` | Compare a duplicate with what it repeats (map, figures, devices, streams) before choosing | direction chosen: Three questions, then choose (Same ground?, Which is longer?, What does each add?, each answered in its heading) over a pinned choice bar; a page of the import, in the batch's side pane on wide windows (`surfaces/ytracker-app-record-duplicatecompareui-kt-62ade38b.md`) |
 
 Each change's proposal names the iOS views for its screens.
