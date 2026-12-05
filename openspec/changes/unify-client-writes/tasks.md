@@ -60,7 +60,7 @@
 
 ## 10. Integration
 
-- [ ] 10.1 Run `./gradlew check` and the iOS build and snapshot suites on an iOS 26.0 simulator; verify both pass
+- [x] 10.1 Run `./gradlew check` and the iOS build and snapshot suites on an iOS 26.0 simulator; verify both pass
 - [x] 10.2 On the local stack (`scripts/dev.sh`), change an activity's visibility, save the profile and change a default with the network off, kill the app, reopen online, and confirm on the PDS that each change finished and nothing was ever wider than chosen
 
 ## Workflow follow-up
