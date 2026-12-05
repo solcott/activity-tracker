@@ -232,6 +232,15 @@ class SessionClients(
         spacesSupport.value != SpacesSupport.Unsupported &&
             SpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_DISCUSSION, collection)
 
+    /**
+     * Whether this session may write [collection] into its own copy of clubs' events spaces (clubs/club-events): an RSVP and its pace
+     * group. A session signed in before events has no grant for [Nsid.SPACE_CLUB_EVENTS], and is refused before anything is written. Never
+     * on a PDS without Spaces.
+     */
+    fun canWriteToClubEvents(collection: String): Boolean =
+        spacesSupport.value != SpacesSupport.Unsupported &&
+            SpaceScopes.canWrite(sessionManager.session.value?.scope ?: session.scope, Nsid.SPACE_CLUB_EVENTS, collection)
+
     /** Whether the grant lets the athlete delete their own spaces (the scope's `manage=delete`), which leaving needs (auth/leaving). */
     val canDeleteSpaces: Boolean
         get() = athleteSpaceScopes.any { "delete" in scopeParams(it, "manage") }
