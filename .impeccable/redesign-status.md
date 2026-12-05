@@ -36,7 +36,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `archive/2026-12-01-people-redesign` | done | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`); finish review: ship with fixes, fixed |
 | 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `archive/2026-12-02-signin-safety-redesign` | done | Ownership first, with Create an account (`surfaces/cott-activitytracker-app-login-loginui-kt-e9d22228.md`) |
 | 10 | Clubs home & search | `ClubsHomeScreen`, `ClubSearchScreen` | `redesign-clubs-home` | done | Your clubs / Discover on a segmented control; invites in the Inbox tint; one club row |
-| 11 | Club page | `ClubScreen` (header, Feed, Discussions, Stats, About), `ClubThreadScreen` | `redesign-club-page` | not started | |
+| 11 | Club page | `ClubScreen` (header, Feed, Discussions, Stats, About), `ClubThreadScreen` | `redesign-club-page` | direction chosen | This week at the club: members get an identity row and a This week card (next ride, the week's event days, the week's totals) above the scrolling view row; outsiders the full header with the main action; a thread is a post card with reply rows. Open question: marking days members rode needs a per-day count that reveals no activity |
 | 12 | Club management | `CreateClubScreen`, `EditClubProfileScreen`, `ClubSettingsScreen`, `ClubInvitePeopleScreen`, `ClubsSettingsScreen` | `redesign-club-management` | not started | |
 
 Split from group 1, building on its layouts (new behaviour, not layout):
