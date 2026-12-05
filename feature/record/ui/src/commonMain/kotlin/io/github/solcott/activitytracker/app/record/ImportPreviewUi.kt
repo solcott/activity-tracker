@@ -47,7 +47,10 @@ internal fun PreviewContent(state: ImportActivityState, preview: ImportPreview) 
             TimeZoneNotice(clock, { state.eventSink(ImportActivityEvent.TimeZoneChanged(it)) }, enabled = !state.saving)
         }
         PreviewDuplicate(state, preview)
-        state.addingTo?.let { AddingTo(it, tooFar = state.tooFarFromTarget) }
+        state.addingTo?.let {
+            AddingTo(it, tooFar = state.tooFarFromTarget)
+            CompareStrip(DuplicateCompareTexts.compareWith(it), { state.eventSink(ImportActivityEvent.OpenCompare(0)) })
+        }
         state.trim?.let { TrimOfferRow(it, onClick = { state.eventSink(ImportActivityEvent.Trim) }, enabled = !state.saving) }
     }
 }

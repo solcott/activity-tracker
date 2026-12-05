@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityVisibilityForm
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -53,8 +52,6 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.import_batch_visibility_heading
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Several activities to import, on the calendar (feed/batch-import; DESIGN.md "Month grid", "Decisions lead"): what was read; a banner
@@ -95,10 +92,16 @@ internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, paddin
             }
         }
         if (wide) {
-            Column(
-                Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
-            ) {
-                BatchGrid(state, batch, enabled)
+            // Compare opens here in the grid's place (D9); closing it or choosing puts the grid back.
+            val compare = state.compare
+            if (compare != null) {
+                DuplicateComparePane(compare, state.eventSink, padding, Modifier.width(SIDE_PANE))
+            } else {
+                Column(
+                    Modifier.width(SIDE_PANE).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
+                ) {
+                    BatchGrid(state, batch, enabled)
+                }
             }
         }
     }
@@ -288,7 +291,9 @@ private fun ItemSheet(item: ImportItemPreview, row: ImportRow?, enabled: Boolean
             item.error?.let { ErrorText(it) }
             val matched = item.matched
             val duplicate = row?.duplicate
-            if (row != null && matched != null && duplicate != null) Comparison(row, matched, duplicate)
+            if (row != null && matched != null && duplicate != null) {
+                CompareStrip(DuplicateCompareTexts.compareWith(matched), { eventSink(ImportActivityEvent.OpenCompare(row.index)) })
+            }
             val preview = item.preview
             when {
                 preview != null -> {
@@ -297,37 +302,6 @@ private fun ItemSheet(item: ImportItemPreview, row: ImportRow?, enabled: Boolean
                 }
                 item.error == null -> AppProgressIndicator()
             }
-        }
-    }
-}
-
-/** A duplicate beside what it repeats: sport, start, length, distance and device, one column each, and whether it's an exact copy. */
-@Composable
-private fun Comparison(row: ImportRow, matched: ExistingActivityPreview, duplicate: DuplicateInfo) {
-    val units = LocalUnitSystem.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (duplicate.exactCopy) Text(ImportActivityTexts.compareExact.string(), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            CompareColumn(
-                ImportActivityTexts.compareThis,
-                ImportActivityTexts.compareRow(row, units).toImmutableList(),
-                Modifier.weight(1f),
-            )
-            CompareColumn(
-                ImportActivityTexts.compareOther(duplicate),
-                ImportActivityTexts.compareMatched(matched, units).toImmutableList(),
-                Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun CompareColumn(heading: AppText, values: ImmutableList<AppText>, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(heading.string(), style = MaterialTheme.typography.labelLarge)
-        values.forEach { value ->
-            Text(value.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

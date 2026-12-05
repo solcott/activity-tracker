@@ -32,6 +32,7 @@ internal fun DuplicateWarning(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     inFileNumber: Int? = info.inBatchIndex?.plus(1),
+    onCompare: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // A status, not a failure (The Status Is Ink Rule): ink muted after an icon.
@@ -39,9 +40,11 @@ internal fun DuplicateWarning(
             PlatformIcon(AppIcon.Info, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 ImportActivityTexts.duplicateWarning(info, inFileNumber).string(),
+                Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            onCompare?.let { CompareLink(it, enabled = enabled) }
         }
         val actions = ImportActivityTexts.duplicateChoices(info).map { it.action }
         AppSegmentedControl(
@@ -67,7 +70,13 @@ internal fun PreviewDuplicate(state: ImportActivityState, preview: ImportPreview
         onRetry = { state.eventSink(ImportActivityEvent.RetryDuplicateCheck) },
     )
     preview.duplicate?.let { duplicate ->
-        DuplicateWarning(duplicate, { state.eventSink(ImportActivityEvent.DuplicateActionChanged(0, it)) }, !state.saving, modifier)
+        DuplicateWarning(
+            duplicate,
+            { state.eventSink(ImportActivityEvent.DuplicateActionChanged(0, it)) },
+            !state.saving,
+            modifier,
+            onCompare = { state.eventSink(ImportActivityEvent.OpenCompare(0)) },
+        )
     }
 }
 

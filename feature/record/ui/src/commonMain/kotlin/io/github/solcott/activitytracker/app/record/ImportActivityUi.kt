@@ -22,7 +22,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
@@ -77,8 +79,12 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
         val wide = width == WindowWidth.Expanded
         // Once saved, the after-save panel replaces the form, and Save with it.
         val pinnedSave = state.showsSave && !wide
+        // Compare is a page over the import (D2), except in a wide batch, whose side pane holds it (D9). The import stays composed under
+        // it, hidden, so closing Compare comes back to the same scroll, open strips and fields.
+        val compare = state.compare?.takeUnless { wide && state.panel == ImportPanel.Batch }
+        val covered = if (compare != null) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
         AppScaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).then(covered),
             topBar = {
                 AppTopBar(
                     title = ImportActivityTexts.title(state.addsRecording).string(),
@@ -103,6 +109,7 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
                 ImportPanel.Pick -> NarrowContent(state, padding, width, pick::launch, layout)
             }
         }
+        compare?.let { DuplicateComparePage(it, state.eventSink) }
     }
 }
 

@@ -89,7 +89,10 @@ internal fun DecisionCard(
     val units = LocalUnitSystem.current
     AppCard(modifier.fillMaxWidth().testTag(ImportBatchTags.decision(row.index))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(BatchCalendar.reason(duplicate).string(), style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(BatchCalendar.reason(duplicate).string(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                CompareLink({ eventSink(ImportActivityEvent.OpenCompare(row.index)) })
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(
