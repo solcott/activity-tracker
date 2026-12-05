@@ -77,6 +77,37 @@ class RecordTextNamesTest {
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
 
+    @Test
+    fun everyNameCompareChoosesHasItsString() {
+        val t = DuplicateCompareTexts
+        val texts =
+            listOf(t.title, t.compare, t.sameGround, t.whichLonger, t.whatAdds, t.retry, t.close) +
+                CompareChannel.all.map(t::channelLabel) +
+                DuplicateCompareSamples.all.values.mapNotNull { it.compare }.flatMap { c ->
+                    UnitSystem.entries.flatMap { units ->
+                        t.figures(c, units).flatMap { listOfNotNull(it.label, it.other, it.file, it.difference, it.description) } +
+                            listOfNotNull(t.longerAnswer(c, units))
+                    } +
+                        listOfNotNull(
+                            t.compareWith(c),
+                            t.reason(c),
+                            t.otherHeading(c),
+                            t.fileHeading(c),
+                            t.loadFailed(c),
+                            t.sameGroundAnswer(c),
+                            t.lanesOverlap(c),
+                            t.addsAnswer(c),
+                            t.combineLine(c),
+                            t.barLine(c),
+                        ) +
+                        t.legend(c).map { it.text } +
+                        t.streams(c).flatMap { listOf(it.label, it.description) } +
+                        listOfNotNull(c.file, c.other).map { t.lanesLabel(c, it) }
+                }
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources.keys || it in Res.allPluralStringResources.keys }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
     private fun stateTexts(state: ImportActivityState, units: UnitSystem): List<AppText> {
         val t = ImportActivityTexts
         val batch = state.batch
