@@ -1,5 +1,8 @@
 package io.github.solcott.activitytracker.app.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -97,5 +100,23 @@ class ClubsSettingsUiTest {
     fun aFailedSaveSaysWhy() = runComposeUiTest {
         setContent { AppPreview { ClubsSettingsUi(ClubsSettingsSamples.variants.getValue("saveFailed")) } }
         onNodeWithText("Couldn't save where your activities show", substring = true).assertExists()
+    }
+
+    @Test
+    fun aClubsCalendarFeedOpensToItsUrlAndAsksBeforeResetting() = runComposeUiTest {
+        val feedEvents = mutableListOf<CalendarFeedEvent>()
+        var feeds by mutableStateOf(CalendarFeedFields(eventSink = { feedEvents += it }))
+        setContent { AppPreview { ClubsSettingsUi(ClubsSettingsSamples.all.getValue(SampleKind.LOADED).copy(calendarFeeds = feeds)) } }
+        onNodeWithText("Lone Peak Runners").performScrollTo().performClick()
+        onNodeWithText("Calendar feed").performScrollTo().performClick()
+        assertEquals(CalendarFeedEvent.Toggle("did:plc:lonepeak"), feedEvents.last())
+        feeds = feeds.copy(open = "did:plc:lonepeak", url = "https://appview.test/calendar/feed1.ics")
+        onNodeWithText("https://appview.test/calendar/feed1.ics").performScrollTo().assertExists()
+        onNodeWithText("Copy").performScrollTo().performClick()
+        onNodeWithText("Link copied").assertExists()
+        onNodeWithText("Reset").performScrollTo().performClick()
+        assertEquals(CalendarFeedEvent.AskReset, feedEvents.last())
+        feeds = feeds.copy(confirmingReset = true)
+        onNodeWithText("Reset the calendar feed?").assertExists()
     }
 }

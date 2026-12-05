@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberOptimisticSetting
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubFeedChoices
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
@@ -30,7 +31,12 @@ private const val SAVE = "save"
 
 @CircuitInject(ClubsSettingsScreen::class, SessionScope::class)
 @Composable
-fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: ClubPrefsRepository): ClubsSettingsState {
+fun ClubsSettingsPresenter(
+    navigator: Navigator,
+    clubs: ClubRepository,
+    prefs: ClubPrefsRepository,
+    events: ClubEventRepository,
+): ClubsSettingsState {
     var error by remember { mutableStateOf<UiError?>(null) }
     val reload = rememberReload()
     val flights = rememberSingleFlight()
@@ -85,6 +91,7 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
         canUse = prefs.canUse,
         saving = setting.saving,
         error = error,
+        calendarFeeds = rememberCalendarFeeds(events),
     ) { event ->
         when (event) {
             ClubsSettingsEvent.Back -> navigator.pop()

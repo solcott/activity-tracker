@@ -3,9 +3,11 @@ plugins { id("activitytracker.feature.presenter") }
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // Screens the activity opens: its comments, editing, gear, adding people, the route map and gallery, profiles, adding a
+            // Screens the activity opens: its club event, its comments, editing, gear, adding people, the route map and gallery, profiles,
+            // adding a
             // recording, segments
             // and training zones.
+            implementation(projects.featureClubApi)
             implementation(projects.featureCommentsApi)
             implementation(projects.featureDivesiteApi)
             implementation(projects.featureEditApi)

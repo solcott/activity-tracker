@@ -47,6 +47,8 @@ data class ClubsSettingsState(
     val saving: Boolean = false,
     /** Why the last save failed; the switch it was about is back at its earlier value. */
     val error: UiError? = null,
+    /** Each club's Calendar feed (clubs/club-events). */
+    val calendarFeeds: CalendarFeedFields = CalendarFeedFields(),
     val eventSink: (ClubsSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /**
