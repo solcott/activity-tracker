@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
 import com.slack.circuit.subcircuit.test.test
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.club.AppealState
 import io.github.solcott.activitytracker.app.club.ClubAction
 import io.github.solcott.activitytracker.app.club.ClubDiscoverEvent
 import io.github.solcott.activitytracker.app.club.ClubDiscoverOuterEvent
@@ -24,7 +25,11 @@ import io.github.solcott.activitytracker.app.club.ClubInviteAction
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleEvent
 import io.github.solcott.activitytracker.app.club.ClubInvitePeoplePresenter
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
+import io.github.solcott.activitytracker.app.club.ClubModerationTexts
 import io.github.solcott.activitytracker.app.club.ClubPresenter
+import io.github.solcott.activitytracker.app.club.ClubReviewEvent
+import io.github.solcott.activitytracker.app.club.ClubReviewPresenter
+import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchEvent
 import io.github.solcott.activitytracker.app.club.ClubSearchPresenter
@@ -44,6 +49,7 @@ import io.github.solcott.activitytracker.app.club.ClubThreadEvent
 import io.github.solcott.activitytracker.app.club.ClubThreadMenuItem
 import io.github.solcott.activitytracker.app.club.ClubThreadPresenter
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
+import io.github.solcott.activitytracker.app.club.ClubThreadShown
 import io.github.solcott.activitytracker.app.club.ClubsHomeEvent
 import io.github.solcott.activitytracker.app.club.ClubsHomePresenter
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
@@ -53,6 +59,10 @@ import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
+import io.github.solcott.activitytracker.app.club.ReviewConfirm
+import io.github.solcott.activitytracker.app.club.ReviewReason
+import io.github.solcott.activitytracker.app.club.ReviewSubject
+import io.github.solcott.activitytracker.app.club.ReviewSubjectKind
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
@@ -71,11 +81,13 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubListingAsks
+import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.clubs.GroupSessions
+import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
@@ -135,6 +147,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
@@ -144,6 +157,14 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
+import io.github.solcott.activitytracker.lexicon.atgrp.QuerySelfHistory
+import io.github.solcott.activitytracker.lexicon.atgrp.QuerySubjectHistory
+import io.github.solcott.activitytracker.lexicon.atgrp.QuerySubjects
+import io.github.solcott.activitytracker.lexicon.atgrp.SubmitAppeal
+import io.github.solcott.activitytracker.lexicon.atgrp.SubmitReport
+import io.github.solcott.activitytracker.lexicon.atgrp.UpdateSubject
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
@@ -177,6 +198,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The Clubs tab and a club's page, loaded from the AppView (clubs/club-page). */
 @Suppress("LargeClass") // One test per part of the Clubs tab and a club's page, over the same fake PDS and AppView.
@@ -353,6 +375,19 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    path.endsWith(GetMembers.method.nsid) && request.url.parameters["banned"] == "true" ->
+                        respond(
+                            AtJson.encodeToString(
+                                GetMembers.Output.serializer(),
+                                GetMembers.Output(
+                                    bannedDids.map {
+                                        ClubMemberView(ProfileViewBasic(Did(it), Handle("${it.substringAfterLast(':')}.test")), emptyList())
+                                    },
+                                ),
+                            ),
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     path.endsWith(GetMembers.method.nsid) ->
                         respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(members)), HttpStatusCode.OK, json)
                     request.url.host == "plc.test" ->
@@ -413,12 +448,54 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    // The club's own moderation (clubs/club-moderation): as the club, its queue, a subject's history and answers; as
+                    // the athlete, reports, appeals and their own history.
+                    request.url.host == "host.test" && path.endsWith(QuerySubjects.method.nsid) -> {
+                        subjectQueries += request.url.encodedQuery
+                        respond("""{"subjects":[${openSubjects.joinToString(",")}]}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith(QuerySubjectHistory.method.nsid) ->
+                        respond(
+                            subjectHistories[request.url.parameters["subject"]] ?: """{"events":[]}""",
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    request.url.host == "host.test" && path.endsWith(UpdateSubject.method.nsid) -> {
+                        updateGate?.await()
+                        val update = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                        if (failingUpdate) respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                        else {
+                            subjectUpdates += update
+                            respond(
+                                """{"subject":"x","status":"resolved","createdAt":"2026-12-01T10:00:00Z",""" +
+                                    """"updatedAt":"2026-12-01T10:00:00Z"}""",
+                                HttpStatusCode.OK,
+                                json,
+                            )
+                        }
+                    }
+                    request.url.host == "host.test" && path.endsWith(SubmitReport.method.nsid) -> {
+                        clubReports += (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                        respond("""{"eventId":"7","createdAt":"2026-12-02T10:00:00Z"}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith(SubmitAppeal.method.nsid) -> {
+                        val appeal = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                        appeals += appeal
+                        selfEvents +=
+                            """{"eventId":"a${appeals.size}","createdAt":"2026-12-03T10:00:00Z","subject":"x",""" +
+                                """"event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent"}}"""
+                        respond("""{"eventId":"9","createdAt":"2026-12-03T10:00:00Z"}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith(QuerySelfHistory.method.nsid) ->
+                        respond("""{"events":[${selfEvents.joinToString(",")}]}""", HttpStatusCode.OK, json)
                     request.url.host == "host.test" && path.endsWith("org.atgrp.denyJoinRequest") -> {
                         hostCalls += "denyJoinRequest"
                         respond("{}", HttpStatusCode.OK, json)
                     }
                     request.url.host == "host.test" && path.endsWith("com.atproto.space.putRecord") -> {
                         hostCalls += "putRecord"
+                        val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                        if (Nsid.LABEL_RECORD in put) labelPuts += put
                         respond(
                             """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
                             HttpStatusCode.OK,
@@ -511,8 +588,39 @@ class ClubPresenterTest {
     /** The signed-in session's database; built with [clubs]. */
     private lateinit var database: AppDatabase
 
-    /** Holds a session as the club, so writes as it reach the fake host. */
-    private suspend fun actAsClub() {
+    /** The open reports the club's host serves its session (clubs/club-moderation), as `subjectView` JSON, in the host's order. */
+    private var openSubjects = emptyList<String>()
+
+    /** Each `querySubjects` query string. */
+    private val subjectQueries = CopyOnWriteArrayList<String>()
+
+    /** What `querySubjectHistory` serves, by subject; no events and no record for any other. */
+    private val subjectHistories = mutableMapOf<String, String>()
+
+    /** Every `updateSubject` body the host answered. */
+    private val subjectUpdates = CopyOnWriteArrayList<String>()
+
+    /** Every label record written as the club, as the `space.putRecord` body. */
+    private val labelPuts = CopyOnWriteArrayList<String>()
+
+    /** While set, the host holds its answer to `updateSubject` until it completes. */
+    private var updateGate: CompletableDeferred<Unit>? = null
+
+    /** Whether the host fails `updateSubject`. */
+    private var failingUpdate = false
+
+    /** The athlete's own moderation history at the host, as event JSON, oldest first; an appeal adds one. */
+    private val selfEvents = CopyOnWriteArrayList<String>()
+
+    /** Every `submitAppeal` and `submitReport` body. */
+    private val appeals = CopyOnWriteArrayList<String>()
+    private val clubReports = CopyOnWriteArrayList<String>()
+
+    /** Who `getMembers` lists as banned. */
+    private var bannedDids = emptyList<String>()
+
+    /** Holds a session as the club, so writes as it reach the fake host; [scope] is what the host granted it. */
+    private suspend fun actAsClub(scope: String = "atproto") {
         val club = Did("did:plc:lonepeak")
         groupSessions.save(
             club,
@@ -525,7 +633,7 @@ class ClubPresenterTest {
                 accessToken = "at",
                 refreshToken = "rt",
                 expiresAt = Clock.System.now() + 1.hours,
-                scope = "atproto",
+                scope = scope,
                 dpopKey = DpopKey.generate().serialize(),
             ),
         )
@@ -593,6 +701,9 @@ class ClubPresenterTest {
 
     /** Completes once a search for runs reaches the AppView. */
     private val searchedRun = CompletableDeferred<Unit>()
+
+    /** The club's own moderation at its host (clubs/club-moderation); built with [clubs]. */
+    private lateinit var moderation: ClubModerationRepository
 
     /** Signs the account out to sign in again; built with [clubs]. */
     private lateinit var auth: AuthRepository
@@ -667,7 +778,9 @@ class ClubPresenterTest {
         blocks = BlockRepository(test.clients, zones.writer, zones.outbox, feed, Clock.System)
         reports = ReportRepository(test.clients)
         wireDiscussions(test.clients, test.db, sessions, zones)
-        return ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System, config)
+        val repository = ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System, config)
+        moderation = ClubModerationRepository(test.clients, sessions, repository, Clock.System)
+        return repository
     }
 
     @Test
@@ -1026,7 +1139,8 @@ class ClubPresenterTest {
 
     @Test
     fun anOpenClubJoinsAtOnce() = runTest {
-        club = fakeClubView(policy = "open")
+        // Without rules, so Join joins at once rather than opening the rules sheet (clubs/club-moderation).
+        club = fakeClubView(policy = "open").copy(rules = emptyList())
         joinAnswer = "admitted"
         val repository = clubs()
         presenterTestOf({
@@ -1060,6 +1174,8 @@ class ClubPresenterTest {
 
     @Test
     fun anApprovalClubIsRequestedUntilCancelled() = runTest {
+        // Without rules, so Join joins at once rather than opening the rules sheet (clubs/club-moderation).
+        club = fakeClubView().copy(rules = emptyList())
         val repository = clubs()
         presenterTestOf({
             ClubPresenter(
@@ -1095,6 +1211,8 @@ class ClubPresenterTest {
 
     @Test
     fun aRequestOutlivesThePage() = runTest {
+        // Without rules, so Join joins at once rather than opening the rules sheet (clubs/club-moderation).
+        club = fakeClubView().copy(rules = emptyList())
         val repository = clubs()
         presenterTestOf({
             ClubPresenter(
@@ -1204,7 +1322,8 @@ class ClubPresenterTest {
 
     @Test
     fun aFailedJoinSaysSoAndKeepsTheAction() = runTest {
-        club = fakeClubView(policy = "open")
+        // Without rules, so Join joins at once rather than opening the rules sheet (clubs/club-moderation).
+        club = fakeClubView(policy = "open").copy(rules = emptyList())
         failingHost = true
         val repository = clubs()
         presenterTestOf({
@@ -1293,7 +1412,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             assertEquals("approval", loaded.joinPolicy)
             loaded.eventSink(ClubSettingsEvent.JoinPolicyChanged("open"))
@@ -1309,7 +1428,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             loaded.eventSink(ClubSettingsEvent.AppAccessChanged(false))
             val warned = awaitUntil { it.confirmingAppAccessOff }
@@ -1332,7 +1451,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             awaitUntil { it.view != null }.eventSink(ClubSettingsEvent.EditRule("r2"))
             val editing = awaitUntil { it.editingRule == "r2" }
             assertEquals("Lights after dusk", editing.ruleTitle.text.toString())
@@ -1351,7 +1470,7 @@ class ClubPresenterTest {
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             val before = loaded.visibility
             val other = loaded.visibilities.first { it != before }
@@ -1369,7 +1488,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"), showsMembers = true)
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             assertTrue(loaded.offersMembersShown)
             assertTrue(loaded.membersShown, "as the AppView serves it")
@@ -1382,13 +1501,13 @@ class ClubPresenterTest {
         }
         club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(visibility = ClubVisibility.PRIVATE)) }
         val private = clubs()
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), private, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), private, discussions, moderation, signIn) }) {
             assertFalse(awaitUntil { it.view != null }.offersMembersShown, "a Private club never shows its members")
             cancelAndIgnoreRemainingEvents()
         }
         club = fakeClubView(roles = listOf("admin", "member"), showsMembers = true)
         val asAdmin = clubs()
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), asAdmin, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), asAdmin, discussions, moderation, signIn) }) {
             assertFalse(awaitUntil { it.view != null }.offersMembersShown, "owners only")
             cancelAndIgnoreRemainingEvents()
         }
@@ -1415,7 +1534,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(sports = emptyList())) }
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val options = awaitUntil { it.view != null }.visibilityOptions
             assertEquals(ClubSettingsTexts.unlistedNeedsProfile, options.single { it.key == ClubVisibility.UNLISTED }.unavailable)
             assertTrue(options.filter { it.key != ClubVisibility.UNLISTED }.all { it.unavailable == null })
@@ -1428,7 +1547,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("admin", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null && !it.canAct }
             loaded.eventSink(ClubSettingsEvent.SignInAsClub)
             assertTrue(awaitUntil { it.signingIn && opened.isNotEmpty() }.signingIn, "waits on the browser")
@@ -1443,7 +1562,7 @@ class ClubPresenterTest {
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
         val navigator = FakeNavigator(ClubsHomeScreen, ClubScreen("did:plc:lonepeak"), screen)
-        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             assertTrue(loaded.canDelete, "an owner may delete without a session as the club")
             loaded.eventSink(ClubSettingsEvent.AskDelete)
@@ -1460,7 +1579,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             assertTrue(loaded.offersParts)
             assertEquals(ClubSettingsPart.People, loaded.shownPart, "opens on People")
@@ -1470,7 +1589,7 @@ class ClubPresenterTest {
         }
         club = fakeClubView(roles = listOf("moderator", "member"))
         val asModerator = clubs()
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), asModerator, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), asModerator, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             assertFalse(loaded.offersParts, "no control above People")
             loaded.eventSink(ClubSettingsEvent.ViewChosen(ClubSettingsPart.Club))
@@ -1485,7 +1604,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             loaded.eventSink(ClubSettingsEvent.JoinPolicyChanged("open"))
             val failed = awaitUntil { it.error != null }
@@ -1503,7 +1622,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             awaitUntil { it.view != null }.eventSink(ClubSettingsEvent.NewRule)
             val open = awaitUntil { it.ruleSheetOpen }
             assertNull(open.editingRule)
@@ -1526,7 +1645,7 @@ class ClubPresenterTest {
         val repository = clubs()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.view != null }
             loaded.eventSink(ClubSettingsEvent.InvitePeople)
             assertEquals(ClubInvitePeopleScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
@@ -1544,7 +1663,7 @@ class ClubPresenterTest {
         val repository = clubs()
         actAsClub()
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.canAct && it.requests.isNotEmpty() }
             assertEquals(listOf("did:plc:dana"), loaded.requests.map { it.requester.did.value })
             loaded.eventSink(ClubSettingsEvent.Deny("did:plc:dana"))
@@ -1552,7 +1671,7 @@ class ClubPresenterTest {
             assertEquals(listOf("denyJoinRequest"), hostCalls.filter { it == "denyJoinRequest" })
             cancelAndIgnoreRemainingEvents()
         }
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.canAct && it.requests.isNotEmpty() }
             loaded.eventSink(ClubSettingsEvent.Approve("did:plc:dana"))
             assertTrue(awaitUntil { it.requests.isEmpty() }.requests.isEmpty(), "the card goes once approved")
@@ -1576,7 +1695,7 @@ class ClubPresenterTest {
                 ),
             )
         val screen = ClubSettingsScreen("did:plc:lonepeak")
-        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, signIn) }) {
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
             val loaded = awaitUntil { it.invites.isNotEmpty() }
             loaded.eventSink(ClubSettingsEvent.Revoke("did:plc:frank"))
             val revoked = awaitUntil { it.invites.isEmpty() }
@@ -2249,6 +2368,7 @@ class ClubPresenterTest {
             profiles,
             blocks,
             reports,
+            moderation,
             signIn,
         )
 
@@ -2262,7 +2382,7 @@ class ClubPresenterTest {
             assertEquals("Thread 3ka", page.thread.title)
             assertTrue(page.canInteract)
             assertFalse(page.canPin)
-            assertTrue(page.menu.isEmpty(), "a member's menu on someone else's thread is empty")
+            assertEquals(listOf(ClubThreadMenuItem.Report), page.menu, "a member may only report someone else's thread")
             assertTrue(page.offersLike)
             cancelAndIgnoreRemainingEvents()
         }
@@ -2274,7 +2394,7 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("admin", "member"))
         presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
             val page = awaitUntil { it.page?.canPin == true }.page!!
-            assertEquals(listOf(ClubThreadMenuItem.Pin, ClubThreadMenuItem.MarkAnnouncement), page.menu)
+            assertEquals(listOf(ClubThreadMenuItem.Pin, ClubThreadMenuItem.MarkAnnouncement, ClubThreadMenuItem.Report), page.menu)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2460,6 +2580,337 @@ class ClubPresenterTest {
             assertEquals(ClubTab.Feed, awaitUntil { it.tab == ClubTab.Feed }.tab)
             assertTrue(queries.none { GetClubStats.method.nsid in it }, "stats are members-only")
             assertTrue(queries.none { Nsid.CLUB_GET_THREADS in it }, "and so are discussions")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // Club moderation (clubs/club-moderation): the review, the reports banner, rules on joining, bans, and the author's notice.
+
+    private val lonePeak = "did:plc:lonepeak"
+    private val discussionUri = "at:space/$lonePeak/${Nsid.SPACE_CLUB_DISCUSSION}/self"
+    private val sellThread = "$discussionUri/did:plc:dave/${Nsid.CLUB_THREAD}/3ksell"
+    private val rudeComment = "$discussionUri/did:plc:bob/${Nsid.FEED_COMMENT}/3kc1"
+
+    private fun subjectJson(subject: String, count: Int = 1, author: String? = null) =
+        """{"subject":"$subject","status":"open","createdAt":"2026-12-01T10:00:00Z","updatedAt":"2026-12-01T10:00:00Z",""" +
+            """"reportCount":$count${author?.let { ""","actor":{"did":"$it"}""" }.orEmpty()}}"""
+
+    private fun reportEvent(id: String, subject: String, reasonType: String, rule: String? = null, reason: String? = null) =
+        """{"eventId":"$id","createdAt":"2026-12-01T10:0$id:00Z","subject":"$subject","event":{"${'$'}type":"org.atgrp.mod.defs#reportEvent",""" +
+            """"reasonType":"$reasonType"${rule?.let { ""","rule":"$it"""" }.orEmpty()}${reason?.let { ""","reason":"$it"""" }.orEmpty()}}}"""
+
+    /** Dave's thread selling a bike, reported twice for breaking "Lights after dusk" and once as spam, then Bob's comment. */
+    private fun twoReports() {
+        openSubjects = listOf(subjectJson(sellThread, 3, "did:plc:dave"), subjectJson(rudeComment, 1, "did:plc:bob"))
+        subjectHistories[sellThread] =
+            """{"events":[${reportEvent("1", sellThread, ModReasonType.VIOLATION, rule = "r2")},""" +
+                """${reportEvent("2", sellThread, ModReasonType.SPAM, reason = "Third sale post")},""" +
+                """${reportEvent("3", sellThread, ModReasonType.VIOLATION, rule = "r2")}],""" +
+                """"record":{"uri":"$sellThread","cid":"bafy","createdAt":"2026-12-01T09:00:00Z","takenDown":false,""" +
+                """"value":{"${'$'}type":"${Nsid.CLUB_THREAD}","title":"Selling my Stumpjumper","createdAt":"2026-12-01T09:00:00Z"}}}"""
+    }
+
+    @Composable
+    private fun review(repository: ClubRepository, subject: String? = null, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
+        ClubReviewPresenter(ClubReviewScreen(lonePeak, subject), navigator, repository, moderation, profiles, signIn)
+
+    @Test
+    fun theReviewShowsTheOldestReportFirstAndKeepMovesToTheNext() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository) }) {
+            val first = awaitUntil { it.shownDetail != null }
+            assertTrue(subjectQueries.single().let { "status=open" in it && "sort=oldest" in it }, "oldest open first")
+            assertEquals(listOf(sellThread, rudeComment), first.reports.map { it.subject })
+            assertEquals(ReviewSubjectKind.Thread, first.current?.kind)
+            assertEquals(ClubModerationTexts.position(1, 2), first.position)
+            val detail = first.shownDetail!!
+            assertEquals("Selling my Stumpjumper", (detail.subject as ReviewSubject.Thread).title)
+            assertEquals(listOf(ReviewReason(ModReasonType.VIOLATION, 2), ReviewReason(ModReasonType.SPAM, 1)), detail.reasons)
+            assertEquals(listOf("Third sale post"), detail.notes.map { it.text })
+            assertEquals("Lights after dusk", detail.citedRule)
+            assertTrue(first.canAnswer)
+            assertTrue(first.offersLabels && first.offersMemberActions)
+
+            first.eventSink(ClubReviewEvent.Answer(ReviewAnswer.KEEP))
+            val second = awaitUntil { it.index == 1 }
+            assertEquals(1, second.answered)
+            assertEquals(rudeComment, second.current?.subject)
+            val update = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject
+            assertEquals(sellThread, update.getValue("subject").jsonPrimitive.content)
+            assertEquals("resolved", update.getValue("status").jsonPrimitive.content)
+            assertEquals("keep", update.getValue("note").jsonPrimitive.content)
+            assertTrue(labelPuts.isEmpty(), "Keep labels nothing")
+
+            awaitUntil { it.index == 1 && it.shownDetail != null }.eventSink(ClubReviewEvent.Skip)
+            val done = awaitUntil { it.done }
+            assertEquals(1, done.answered)
+            assertEquals(1, done.skipped)
+            assertNull(done.position)
+            assertNull(done.current)
+            assertEquals(1, subjectUpdates.size, "Skip leaves the report open")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun takeDownAsksWhichRuleFirstAndADoubleConfirmWritesOnce() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        twoReports()
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository) }) {
+            awaitUntil { it.canAnswer }.eventSink(ClubReviewEvent.Answer(ReviewAnswer.TAKE_DOWN))
+            val confirming = awaitUntil { it.confirming != null }
+            assertEquals(ReviewConfirm(ReviewAnswer.TAKE_DOWN, "r2"), confirming.confirming, "the rule reporters cited, chosen")
+            assertTrue(subjectUpdates.isEmpty() && labelPuts.isEmpty(), "nothing sent before Confirm")
+            confirming.eventSink(ClubReviewEvent.PickRule("r1"))
+            val picked = awaitUntil { it.confirming?.rule == "r1" }
+
+            updateGate = CompletableDeferred()
+            picked.eventSink(ClubReviewEvent.Confirm)
+            picked.eventSink(ClubReviewEvent.Confirm)
+            val answering = awaitUntil { it.answering }
+            assertFalse(answering.canAnswer)
+            updateGate?.complete(Unit)
+            val next = awaitUntil { it.index == 1 && !it.answering }
+            assertNull(next.confirming)
+            assertEquals(1, labelPuts.size, "labelled once")
+            assertEquals(1, subjectUpdates.size, "resolved once")
+            val label = AtJson.parseToJsonElement(labelPuts.single()).jsonObject
+            assertEquals(discussionUri, label.getValue("space").jsonPrimitive.content)
+            assertEquals(LabelValue.TAKEDOWN, label.getValue("record").jsonObject.getValue("val").jsonPrimitive.content)
+            val note = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject.getValue("note").jsonPrimitive.content
+            assertEquals("take_down; rule: No drop", note)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun cancellingAConfirmationSendsNothing() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        twoReports()
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository) }) {
+            awaitUntil { it.canAnswer }.eventSink(ClubReviewEvent.Answer(ReviewAnswer.BAN))
+            val confirming = awaitUntil { it.confirming != null }
+            assertEquals(ReviewConfirm(ReviewAnswer.BAN), confirming.confirming)
+            confirming.eventSink(ClubReviewEvent.CancelConfirm)
+            val cancelled = awaitUntil { it.confirming == null }
+            assertEquals(0, cancelled.index)
+            assertTrue(subjectUpdates.isEmpty() && labelPuts.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aReviewOpenedOnOneReportStartsThere() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository, subject = rudeComment) }) {
+            val opened = awaitUntil { it.reports.isNotEmpty() && it.current?.subject == rudeComment }
+            assertEquals(1, opened.index)
+            assertEquals(ReviewSubjectKind.Comment, opened.current?.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSessionAsTheClubFromBeforeModerationAsksToSignInAsItAgain() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        twoReports()
+        val repository = clubs()
+        actAsClub()
+        presenterTestOf({ review(repository) }) {
+            val loaded = awaitUntil { it.canAnswer }
+            loaded.eventSink(ClubReviewEvent.Answer(ReviewAnswer.HIDE))
+            val asked = awaitUntil { !it.canReview }
+            assertFalse(asked.canAnswer)
+            assertEquals(0, asked.index, "still on the report")
+            assertNull(asked.error)
+            assertTrue(labelPuts.isEmpty() && subjectUpdates.isEmpty(), "nothing labelled or resolved")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withoutASessionAsTheClubTheReviewOffersSigningInAsIt() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        val repository = clubs()
+        presenterTestOf({ review(repository) }) {
+            val signIn = awaitUntil { !it.canReview && it.clubName != null }
+            assertFalse(signIn.canAnswer)
+            assertTrue(subjectQueries.isEmpty(), "the queue isn't asked for")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedAnswerSaysWhyAndStaysOnTheReport() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        failingUpdate = true
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository) }) {
+            awaitUntil { it.canAnswer }.eventSink(ClubReviewEvent.Answer(ReviewAnswer.KEEP))
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.AnswerClubReport, failed.error?.kind)
+            assertEquals(0, failed.index)
+            assertEquals(0, failed.answered)
+            failed.eventSink(ClubReviewEvent.DismissError)
+            assertNull(awaitUntil { it.error == null }.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun moderatorsSeeTheReportsBannerAndBannedRequestsAreMarked() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        twoReports()
+        bannedDids = listOf("did:plc:dana")
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        val screen = ClubSettingsScreen(lonePeak)
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ ClubSettingsPresenter(screen, navigator, repository, discussions, moderation, signIn) }) {
+            val loaded = awaitUntil { it.reportsWaiting == 2 && it.requests.isNotEmpty() && it.banned.isNotEmpty() }
+            assertTrue(loaded.showsReportsBanner)
+            assertTrue(loaded.isBanned(loaded.requests.single { it.requester.did.value == "did:plc:dana" }))
+            loaded.eventSink(ClubSettingsEvent.Review)
+            assertEquals(ClubReviewScreen(lonePeak), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withNothingToReviewThereIsNoBanner() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        val screen = ClubSettingsScreen(lonePeak)
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
+            val loaded = awaitUntil { it.canAct && it.requests.isNotEmpty() }
+            awaitSettled { subjectQueries.isNotEmpty() }
+            testScheduler.runCurrent()
+            val settled = mostRecentItemOr(loaded)
+            assertEquals(0, settled.reportsWaiting)
+            assertFalse(settled.showsReportsBanner)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun joiningAClubWithRulesAsksToAgreeToThemFirst() = runTest {
+        club = fakeClubView(policy = "open")
+        joinAnswer = "admitted"
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val loaded = awaitUntil { it.view != null }
+            assertEquals(ClubAction.Join, loaded.action)
+            loaded.eventSink(ClubEvent.Join)
+            val asked = awaitUntil { it.rulesOpen }
+            assertTrue(hostCalls.isEmpty(), "nothing sent before agreeing")
+            asked.eventSink(ClubEvent.CloseRules)
+            awaitUntil { !it.rulesOpen }.eventSink(ClubEvent.Join)
+            awaitUntil { it.rulesOpen }.eventSink(ClubEvent.AgreeAndJoin)
+            val joined = awaitUntil { it.action == ClubAction.Member }
+            assertFalse(joined.rulesOpen)
+            assertEquals(listOf("requestJoin"), hostCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubWithoutRulesJoinsAtOnce() = runTest {
+        club = fakeClubView(policy = "open").copy(rules = emptyList())
+        joinAnswer = "admitted"
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
+            val joined = awaitUntil { it.action == ClubAction.Member }
+            assertFalse(joined.rulesOpen)
+            assertEquals(listOf("requestJoin"), hostCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aBannedViewerIsOfferedNeitherJoinNorLeave() = runTest {
+        club =
+            fakeClubView(policy = "open").let {
+                it.copy(basic = it.basic.copy(viewer = ClubViewerState(member = false, roles = emptyList(), banned = true)))
+            }
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            assertEquals(ClubAction.Banned, awaitUntil { it.view != null }.action)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun labelled(thread: ClubThreadView, value: String) = thread.copy(labels = listOf(LabelView(Did(lonePeak), value)))
+
+    @Test
+    fun theAuthorSeesTheClubsTakedownAndAppealsIt() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(labelled(thread("3kown", author = "did:plc:alice"), LabelValue.TAKEDOWN))
+        selfEvents +=
+            """{"eventId":"l1","createdAt":"2026-12-02T10:00:00Z","subject":"x",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#labelEvent","uri":"at:space/x","val":"!takedown"}}"""
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val loaded = awaitUntil { it.page?.notice != null }
+            val page = loaded.page!!
+            val notice = page.notice!!
+            assertTrue(notice.takenDown)
+            assertEquals(AppealState.None, notice.appeal)
+            assertTrue(notice.offersAppeal)
+            assertEquals(ClubThreadShown.Whole, page.shown, "its author still sees it whole")
+            assertFalse(page.canReport, "no reporting one's own thread")
+
+            loaded.eventSink(ClubThreadEvent.Appeal)
+            val appealing = awaitUntil { it.page?.appealing == true }
+            appealing.appealNote.setTextAndPlaceCursorAtEnd("It was a joke")
+            appealing.eventSink(ClubThreadEvent.SendAppeal)
+            val waiting = awaitUntil { it.page?.notice?.appeal == AppealState.Waiting }
+            val waitingPage = waiting.page!!
+            assertFalse(waitingPage.appealing)
+            assertFalse(waitingPage.notice!!.offersAppeal)
+            val appeal = AtJson.parseToJsonElement(appeals.single()).jsonObject
+            assertEquals(lonePeak, appeal.getValue("group").jsonPrimitive.content)
+            assertEquals("$discussionUri/did:plc:alice/${Nsid.CLUB_THREAD}/3kown", appeal.getValue("subject").jsonPrimitive.content)
+            assertEquals("It was a joke", appeal.getValue("note").jsonPrimitive.content)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aHiddenThreadStaysCollapsedUntilShownAndOthersGetNoNotice() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(labelled(thread("3ka"), LabelValue.HIDE), labelled(thread("3kb"), LabelValue.TAKEDOWN))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val loaded = awaitUntil { it.page != null }
+            val hidden = loaded.page!!
+            assertEquals(ClubThreadShown.Hidden, hidden.shown)
+            assertNull(hidden.notice, "only its author is told")
+            loaded.eventSink(ClubThreadEvent.ShowHidden)
+            assertEquals(ClubThreadShown.Whole, awaitUntil { it.page?.revealed == true }.page!!.shown)
+            cancelAndIgnoreRemainingEvents()
+        }
+        presenterTestOf({ threadPage(repository, threads[1].uri.value) }) {
+            val loaded = awaitUntil { it.page != null }
+            assertEquals(ClubThreadShown.TakenDown, loaded.page!!.shown)
+            loaded.eventSink(ClubThreadEvent.ShowHidden)
+            testScheduler.runCurrent()
+            assertEquals(ClubThreadShown.TakenDown, mostRecentItemOr(loaded).page!!.shown, "a takedown can't be shown")
+            assertTrue(selfEvents.isEmpty() && appeals.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }

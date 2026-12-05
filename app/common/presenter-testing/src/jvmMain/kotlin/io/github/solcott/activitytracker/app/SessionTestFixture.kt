@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.atproto.crypto.DpopKey
+import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDevicesStore
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
@@ -22,6 +24,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
 import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
@@ -56,6 +59,7 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -78,12 +82,15 @@ import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
@@ -257,6 +264,49 @@ class SessionTestFixture {
     /** Reads of her privacy zones fail, as offline. */
     var failZoneReads = false
 
+    /**
+     * The open reports the group host at `host.test` serves a session as Lone Peak Runners ([actAsClub]; clubs/club-moderation), as
+     * `org.atgrp.mod.defs#subjectView` JSON.
+     */
+    var clubOpenReports: List<String> = emptyList()
+
+    /** Whether the group host fails `querySubjects`. */
+    var failClubReports = false
+
+    /** The club sessions [repos] share among the club repositories; set by [repos]. */
+    lateinit var clubSessions: GroupSessionStore
+        private set
+
+    /** Alice holds a session as [club] at `host.test`, with [scope], so its moderation queue reaches the fake host. */
+    suspend fun actAsClub(club: Did = CLUB, scope: String = OAuthClientConfig.CLUB_SCOPE) =
+        clubSessions.save(
+            did,
+            club,
+            OAuthSession(
+                did = club,
+                handle = Handle("lonepeak.clubs.test"),
+                pdsUrl = "http://host.test",
+                issuer = "http://host.test",
+                tokenEndpoint = "http://host.test/oauth/token",
+                accessToken = "club-at",
+                refreshToken = "club-rt",
+                expiresAt = Clock.System.now() + 1.hours,
+                scope = scope,
+                dpopKey = DpopKey.generate().serialize(),
+            ),
+        )
+
+    /** The group host's answers as Lone Peak Runners: its open reports. Null for any other call, which the engine answers itself. */
+    private fun MockRequestHandleScope.groupHostAnswer(request: HttpRequestData): HttpResponseData? {
+        if (request.url.host != "host.test") return null
+        val json = headersOf("Content-Type", "application/json")
+        return when {
+            !request.url.encodedPath.endsWith(Nsid.ATGRP_MOD_QUERY_SUBJECTS) -> null
+            failClubReports -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+            else -> respond("""{"subjects":[${clubOpenReports.joinToString(",")}]}""", headers = json)
+        }
+    }
+
     /** Each successful put to a tier space of anything but private details (activities, streams, defaults), as (tier, record), in order. */
     val spacePuts: List<Pair<String, JsonObject>>
         get() = otherSpacePuts.toList()
@@ -287,6 +337,9 @@ class SessionTestFixture {
                     return@MockEngine respond("""{"error":"ScopeMissingError"}""", HttpStatusCode.Forbidden, json)
                 }
                 sharedTestRoute(request.url.encodedPath)?.let {
+                    return@MockEngine it
+                }
+                groupHostAnswer(request)?.let {
                     return@MockEngine it
                 }
                 spacesProbeAnswer(request, spacesSupported)?.let {
@@ -768,7 +821,8 @@ class SessionTestFixture {
     suspend fun repos(defaultUnits: UnitSystem = UnitSystem.Metric, suggestionClock: Clock = Clock.System): Repos {
         val session = signedInTestSession(http, did = did, scope = scope)
         val (db, manager, clients) = session
-        val clubs = testClubRepository(session, http)
+        clubSessions = testClubSessions(db)
+        val clubs = testClubRepository(session, http, sessions = clubSessions)
         clients.resolveSpacesSupport()
         val saves = testImportSaves(db)
         val exportFiles = InMemoryExportFiles()
@@ -867,9 +921,14 @@ class SessionTestFixture {
             RecordFigureTiles(db),
             clubs,
             clubPrefs,
-            testClubEventRepository(session, http),
+            testClubEventRepository(session, http, sessions = clubSessions),
             FollowRequestsRepository(clients, zones.writer, Clock.System),
-            testClubModerationRepository(session, http, clubs = clubs),
+            testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
         )
+    }
+
+    companion object {
+        /** The club whose session [actAsClub] holds: the AppView's Lone Peak Runners. */
+        val CLUB = Did("did:plc:lonepeak")
     }
 }
