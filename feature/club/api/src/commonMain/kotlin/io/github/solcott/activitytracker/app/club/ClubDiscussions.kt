@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.interactions.CommentsState
@@ -53,6 +54,9 @@ object ClubDiscussionTexts {
 
     /** "3 replies" under a row. */
     fun replies(thread: ClubThreadView): AppText = AppText.count("club_thread_replies", thread.replyCount)
+
+    /** A row's last line: its [byline] and its [replies], "Alice · 5 minutes ago · 3 replies". */
+    fun meta(thread: ClubThreadView, now: Instant, zone: TimeZone): AppText = AppText.dotted(byline(thread, now, zone), replies(thread))
 
     /** The neutral badge on an announcement, or null for any other thread. */
     fun badge(thread: ClubThreadView): AppText? = announcement.takeIf { thread.pin == ClubPinKind.ANNOUNCEMENT }
@@ -159,7 +163,7 @@ object ClubDiscussionTexts {
     const val NO_EMBED: String = ""
 
     /** "2 likes" beside the thread's like, or null with none. */
-    fun likes(thread: ClubThreadView): AppText? = thread.likeCount.takeIf { it > 0 }?.let { AppText.count("like_count", it) }
+    fun likes(thread: ClubThreadView): AppText? = thread.likeCount.takeIf { it > 0 }?.let(CommentsTexts::likeCount)
 
     /** The thread's like button's name: Like thread, or Unlike thread once [liked]. */
     fun likeLabel(liked: Boolean): AppText = AppText.named(if (liked) "club_thread_unlike" else "club_thread_like")
@@ -289,9 +293,9 @@ data class ClubThreadDraft(
     val canPost: Boolean
         get() = titleLength > 0 && titleFits && textFits && !posting
 
-    /** Whether the failure needs the athlete to sign in again (a session from before discussions). */
-    val needsSignIn: Boolean
-        get() = error?.kind == UiError.Kind.SignInAgain
+    /** Why the last post failed, as a notice: signing in again (a session from before discussions) with Sign in again; null for none. */
+    val signInNotice: SignInAgainNotice?
+        get() = SignInAgainNotice.of(error, needsSignIn = false)
 
     /** The embed choices, a copy Swift can read. */
     val embedChoiceItems: List<ClubThreadEmbedChoice>
@@ -329,6 +333,22 @@ enum class ClubThreadMenuItem {
     Unpin,
     MarkAnnouncement,
     Delete,
+}
+
+/**
+ * One item of a thread's menu as both UIs draw it, in [ClubThreadPage.menuOptions]' order: its [label], whether it reads as [destructive]
+ * (Delete), and the [event] choosing it sends. A class, since a list of enums can't reach Swift.
+ */
+@Immutable
+data class ClubThreadMenuOption(val item: ClubThreadMenuItem) {
+    val label: AppText
+        get() = ClubDiscussionTexts.menuLabel(item)
+
+    val destructive: Boolean
+        get() = item == ClubThreadMenuItem.Delete
+
+    val event: ClubThreadEvent
+        get() = ClubThreadEvent.Menu(item)
 }
 
 /** A club discussion thread's page. [club] is the club's DID or handle, [thread] the `club.thread`'s AT-URI. */
@@ -391,8 +411,9 @@ data class ClubThreadPage(
     val menu: List<ClubThreadMenuItem>
         get() = ClubDiscussionTexts.menu(this)
 
-    /** Whether the menu offers [item], asked per item by the native menu, since a list of enums can't reach Swift. */
-    fun offers(item: ClubThreadMenuItem): Boolean = item in menu
+    /** The menu's items as both UIs draw them, in order; empty for no menu. */
+    val menuOptions: ImmutableList<ClubThreadMenuOption>
+        get() = menu.map(::ClubThreadMenuOption).toImmutableList()
 
     /** Whether the like button takes a tap: a member's, on someone else's thread. */
     val offersLike: Boolean

@@ -23,6 +23,7 @@ class ClubDiscussionTextNamesTest {
                 ClubDiscussionTexts.byline(thread, Fixed.NOW, TimeZone.UTC),
                 ClubDiscussionTexts.posted(thread, Fixed.NOW, TimeZone.UTC),
                 ClubDiscussionTexts.replies(thread),
+                ClubDiscussionTexts.meta(thread, Fixed.NOW, TimeZone.UTC),
                 ClubDiscussionTexts.badge(thread),
                 ClubDiscussionTexts.pinned,
                 ClubDiscussionTexts.newMark,

@@ -56,17 +56,13 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_delete
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_delete_detail
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_delete_question
-import io.github.solcott.activitytracker.composeApp.resources.club_thread_like
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_menu
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_not_found
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_pin_sign_in
-import io.github.solcott.activitytracker.composeApp.resources.club_thread_unlike
 import io.github.solcott.activitytracker.composeApp.resources.club_threads_heading
-import io.github.solcott.activitytracker.composeApp.resources.like_count
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -117,17 +113,11 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
 /** The bar's "…" menu, when the viewer may do anything to the thread. */
 @Composable
 private fun ThreadMenu(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
-    val menu = page.menu
+    val menu = page.menuOptions
     if (menu.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     val items =
-        menu
-            .map { item ->
-                AppMenuItem(ClubDiscussionTexts.menuLabel(item).string(), destructive = item == ClubThreadMenuItem.Delete) {
-                    send(ClubThreadEvent.Menu(item))
-                }
-            }
-            .toImmutableList()
+        menu.map { option -> AppMenuItem(option.label.string(), destructive = option.destructive) { send(option.event) } }.toImmutableList()
     Box {
         AppIconButton(AppIcon.More, stringResource(Res.string.club_thread_menu), onClick = { open = true }, enabled = !page.acting)
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
@@ -207,18 +197,13 @@ private fun Embed(embed: ClubThreadEmbedView, send: (ClubThreadEvent) -> Unit) {
 
 @Composable
 private fun Likes(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
-    val count = page.thread.likeCount
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (page.offersLike) {
-            LikeButton(
-                page.liked,
-                stringResource(if (page.liked) Res.string.club_thread_unlike else Res.string.club_thread_like),
-                onClick = { send(ClubThreadEvent.Like) },
-            )
+            LikeButton(page.liked, ClubDiscussionTexts.likeLabel(page.liked).string(), onClick = { send(ClubThreadEvent.Like) })
         }
-        if (count > 0) {
+        ClubDiscussionTexts.likes(page.thread)?.let { likes ->
             Text(
-                pluralStringResource(Res.plurals.like_count, count.toInt(), count.toInt()),
+                likes.string(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

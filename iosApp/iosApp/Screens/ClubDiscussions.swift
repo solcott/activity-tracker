@@ -91,19 +91,16 @@ struct ClubThreadRow: View {
                 if let text = thread.text {
                     Text(verbatim: text).foregroundStyle(.secondary).lineLimit(2)
                 }
-                Text(
-                    verbatim:
-                        "\(clock.string(texts.byline(thread: thread, now: clock.now, zone: clock.kotlinZone)))  ·  \(AppStrings.string(texts.replies(thread: thread)))"
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text(verbatim: clock.string(texts.meta(thread: thread, now: clock.now, zone: clock.kotlinZone)))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowBackground(selected ? Color(.tertiarySystemFill) : nil)
+        .listRowBackground(selected ? Color.selectedRow : nil)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -148,12 +145,9 @@ struct ClubThreadSheet: View {
         let texts = ClubDiscussionTexts.shared
         NavigationStack {
             Form {
-                if let error = draft.error {
+                if let notice = draft.signInNotice {
                     Section {
-                        ErrorMessage(error, layout: .row)
-                        if draft.needsSignIn {
-                            AppTextButton(.actionSignInAgain) { send(ClubThreadDraftEvent.SignInAgain.shared) }
-                        }
+                        SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ClubThreadDraftEvent.SignInAgain.shared) }
                     }
                 }
                 Section {

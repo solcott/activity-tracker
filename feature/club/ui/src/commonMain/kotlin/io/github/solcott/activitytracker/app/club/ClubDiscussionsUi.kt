@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.RemovablePhotoTile
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -51,7 +52,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -61,7 +61,6 @@ import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
-import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_photos
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_post
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_share
@@ -170,7 +169,7 @@ internal fun ClubThreadRow(
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                ClubDiscussionTexts.byline(thread, now, zone).string() + "  ·  " + ClubDiscussionTexts.replies(thread).string(),
+                ClubDiscussionTexts.meta(thread, now, zone).string(),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 maxLines = 1,
@@ -201,14 +200,7 @@ internal fun ClubThreadSheet(draft: ClubThreadDraft) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            draft.error?.let { error ->
-                ErrorText(error)
-                if (draft.needsSignIn) {
-                    AppTextButton(onClick = { send(ClubThreadDraftEvent.SignInAgain) }) {
-                        Text(stringResource(Res.string.action_sign_in_again))
-                    }
-                }
-            }
+            draft.signInNotice?.let { notice -> SignInAgainNoticeUi(notice, { send(ClubThreadDraftEvent.SignInAgain) }) }
             AppTextField(
                 draft.title,
                 label = stringResource(Res.string.club_thread_title),

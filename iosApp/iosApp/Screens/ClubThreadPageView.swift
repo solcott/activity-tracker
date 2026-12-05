@@ -208,18 +208,15 @@ private struct ClubThreadMenu: View {
     let page: ClubThreadPage
     let send: (any ClubThreadEvent) -> Void
 
-    /// Every item, in the menu's order; the page says which it offers.
-    private static let items: [ClubThreadMenuItem] = [.Pin, .MarkAnnouncement, .Unpin, .Delete]
-
     var body: some View {
-        let offered = Self.items.filter { page.offers(item: $0) }
-        if !offered.isEmpty {
+        let options = page.menuOptions.elements(as: ClubThreadMenuOption.self)
+        if !options.isEmpty {
             Menu {
-                ForEach(offered, id: \.self) { item in
-                    Button(role: item == .Delete ? .destructive : nil) {
-                        send(ClubThreadEvent.Menu(item: item))
+                ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                    Button(role: option.destructive ? .destructive : nil) {
+                        send(option.event)
                     } label: {
-                        Text(ClubDiscussionTexts.shared.menuLabel(item: item))
+                        Text(option.label)
                     }
                 }
             } label: {
