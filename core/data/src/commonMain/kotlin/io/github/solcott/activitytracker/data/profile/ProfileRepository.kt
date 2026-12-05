@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.FieldChange
+import io.github.solcott.activitytracker.data.activity.RecordMerge
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -37,7 +38,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 @SingleIn(SessionScope::class)
@@ -248,25 +250,31 @@ class ProfileRepository(
      */
     suspend fun save(edit: ProfileEdit) {
         val details = queuedDetails(edit.groups, edit.details, edit.visibility)
-        val base = edit.base
-        val changes = buildList {
-            fun set(field: String, now: JsonElement?, was: JsonElement?) {
-                if (base == null || now != was) add(FieldChange(listOf(field), now))
-            }
-            set("displayName", edit.displayName.trim().ifEmpty { null }?.let(::JsonPrimitive), base?.displayName?.let(::JsonPrimitive))
-            set("description", edit.description.trim().ifEmpty { null }?.let(::JsonPrimitive), base?.description?.let(::JsonPrimitive))
-            edit.sports?.let(ProfileSports::clean)?.let { sports ->
-                set("sports", JsonArray(sports.map(::JsonPrimitive)), base?.sports?.let { JsonArray(it.map(::JsonPrimitive)) })
-            }
-            edit.followPolicy?.let { policy ->
-                set(
-                    "followPolicy",
-                    policy.takeIf { it == FollowPolicy.APPROVE }?.let(::JsonPrimitive),
-                    base?.followPolicy?.takeIf { it == FollowPolicy.APPROVE }?.let(::JsonPrimitive),
-                )
-            }
-            if (edit.avatar == AvatarEdit.Remove) add(FieldChange(AVATAR, null))
-        }
+        val sports = edit.sports?.let(ProfileSports::clean)
+        // The record's fields this edit owns: Sports and who may follow only when it sets them.
+        val owned =
+            listOfNotNull(
+                "displayName",
+                "description",
+                "sports".takeIf { sports != null },
+                "followPolicy".takeIf { edit.followPolicy != null },
+            )
+        fun fields(displayName: String?, description: String?, sports: List<String>?, policy: String?) =
+            JsonObject(
+                buildMap {
+                    displayName?.let { put("displayName", JsonPrimitive(it)) }
+                    description?.let { put("description", JsonPrimitive(it)) }
+                    sports?.let { put("sports", JsonArray(it.map(::JsonPrimitive))) }
+                    policy?.takeIf { it == FollowPolicy.APPROVE }?.let { put("followPolicy", JsonPrimitive(it)) }
+                }
+                    .filterKeys { it in owned },
+            )
+        val mine = fields(edit.displayName.trim().ifEmpty { null }, edit.description.trim().ifEmpty { null }, sports, edit.followPolicy)
+        // Without a base every field it owns is sent, set or removed: each reads as differing from an unknown value.
+        val was =
+            edit.base?.let { fields(it.displayName, it.description, it.sports, it.followPolicy) }
+                ?: JsonObject(owned.associateWith { JsonNull })
+        val changes = RecordMerge.diff(was, mine) + listOfNotNull(FieldChange(AVATAR, null).takeIf { edit.avatar == AvatarEdit.Remove })
         val replace = edit.avatar as? AvatarEdit.Replace
         val avatar = replace?.let { QueuedAvatar(saves.newAvatarKey(), it.mimeType) }
         saves.queue(ProfileSavePayload(changes, details, avatar), replace?.bytes)
