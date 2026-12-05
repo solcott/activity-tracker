@@ -314,6 +314,9 @@ struct ClubPage: View {
             }
         case .InviteOnly:
             Text(.clubInviteOnlyNote).foregroundStyle(.secondary)
+        case .Banned:
+            // Banned by the club (clubs/club-moderation): a muted note, and neither Join nor Leave.
+            Text(ClubModerationTexts.shared.banned).foregroundStyle(.secondary)
         case .Invited:
             HStack(spacing: 8) {
                 AppButton(.clubAcceptInvite, wide: true) { send(ClubEvent.AcceptInvite.shared) }

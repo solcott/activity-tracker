@@ -210,6 +210,17 @@ class ClubRepository(
             emptyList()
         }
 
+    /** The DIDs [club] banned, for its owners, admins and moderators (clubs/club-moderation); none for anyone else. */
+    suspend fun bannedMembers(club: Did): Set<Did> =
+        try {
+            clients.appView.query(GetMembers.method, GetMembers.Params(club, BANNED_LISTED, banned = true)).members.mapTo(mutableSetOf()) {
+                it.actor.did
+            }
+        } catch (e: XrpcException) {
+            if (e.error != NOT_ALLOWED) throw e
+            emptySet()
+        }
+
     /** The athlete's pending invite from [club], or null ([invites]). */
     suspend fun inviteFrom(club: Did): ClubInvite? = invites().firstOrNull { it.club.did == club }
 
@@ -956,6 +967,9 @@ class ClubRepository(
 
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
         const val NOT_ALLOWED = "NotAllowed"
+
+        /** How many banned members Manage club reads, to mark their join requests: the lexicon's page size. */
+        private const val BANNED_LISTED = 100
 
         /** The host's refusal of a members-space policy that opens it to anyone or takes `member`'s reads or writes. */
         const val MEMBERS_SPACE_FIXED = "MembersSpaceFixed"

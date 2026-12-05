@@ -212,6 +212,9 @@ enum class ClubAction {
 
     /** A member: the Member menu with Leave, and Manage club for owners, admins and moderators. */
     Member,
+
+    /** Banned by the club (clubs/club-moderation): a muted note, and neither Join nor Leave. */
+    Banned,
 }
 
 /**
@@ -384,6 +387,8 @@ data class ClubState(
     val shownToNonMembers: Boolean? = null,
     /** The one question asked on first being a member of a club that shows its members: may non-members see you? */
     val askingListing: Boolean = false,
+    /** Whether the club's rules are up before joining, with Agree and join (clubs/club-moderation). */
+    val rulesOpen: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -415,6 +420,7 @@ data class ClubState(
         get() {
             val club = content.data?.basic ?: return null
             return when {
+                club.viewer?.banned == true && joined != true -> ClubAction.Banned
                 isMember -> ClubAction.Member
                 needsSignIn && (invite != null || club.joinPolicy == JoinPolicy.OPEN || club.joinPolicy == JoinPolicy.APPROVAL) ->
                     ClubAction.SignInAgain
@@ -663,6 +669,12 @@ sealed interface ClubEvent {
     data object AcceptInvite : ClubEvent
 
     data object DeclineInvite : ClubEvent
+
+    /** Closes the rules sheet without joining. */
+    data object CloseRules : ClubEvent
+
+    /** Agrees to the club's rules and joins, or asks to. */
+    data object AgreeAndJoin : ClubEvent
 
     /** Leaves the club, once the viewer confirmed it. */
     data object Leave : ClubEvent
