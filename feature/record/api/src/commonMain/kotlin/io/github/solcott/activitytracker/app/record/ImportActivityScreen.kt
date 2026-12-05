@@ -118,6 +118,8 @@ data class ImportActivityState(
     val trim: TrimOffer? = null,
     /** The kept part of the preview's route once a trim is applied (an encoded polyline), which its map draws over the cut. */
     val trimKept: String? = null,
+    /** A duplicate, or the recording being added, opened beside what it repeats (feed/duplicate-compare); null when none is. */
+    val compare: DuplicateCompare? = null,
     val eventSink: (ImportActivityEvent) -> Unit,
 ) : CircuitUiState {
     /** Files have been read: the screen offers Choose other files, and errors are saving's. */
@@ -518,7 +520,19 @@ sealed interface ImportActivityEvent {
         constructor(defaultTitles: Map<Int, String>) : this(defaultTitles.toImmutableMap())
     }
 
-    /** What to do with a duplicate: an [ImportRow.index], or 0 for a single [ImportPreview]. */
+    /**
+     * Opens Compare (feed/duplicate-compare) for a duplicate: an [ImportRow.index], or 0 for a single [ImportPreview] or the recording being
+     * added.
+     */
+    data class OpenCompare(val index: Int) : ImportActivityEvent
+
+    /** Closes Compare, choosing nothing. */
+    data object CloseCompare : ImportActivityEvent
+
+    /** Reads Compare's sides again after they couldn't be. */
+    data object RetryCompare : ImportActivityEvent
+
+    /** What to do with a duplicate: an [ImportRow.index], or 0 for a single [ImportPreview]. Chosen on Compare, it also closes it. */
     data class DuplicateActionChanged(val index: Int, val action: DuplicateAction) : ImportActivityEvent
 
     /** Selects or clears one of an [ImportBatch]'s activities, by [ImportRow.index]; a duplicate's [DuplicateAction] follows. */
