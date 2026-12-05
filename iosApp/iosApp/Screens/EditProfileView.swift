@@ -81,12 +81,7 @@ struct EditProfileView: View {
                 }
             }
             // A save made earlier returns at once; until it's sent, say so.
-            if state.saveWaiting {
-                Section {
-                    Text(EditProfileTexts.shared.saveWaiting)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            SaveWaitingSection(waiting: state.saveWaiting, text: EditProfileTexts.shared.saveWaiting)
             Section {
                 identity
                 AppTextField(

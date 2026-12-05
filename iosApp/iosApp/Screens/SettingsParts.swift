@@ -125,15 +125,16 @@ struct SettingNote: View {
     }
 }
 
-/// That the page's last change is still waiting to upload (`SettingsTexts.saveWaiting`, data/outbox), in a section of its own at the top
-/// as the shared pages put it; nothing while none is.
+/// That the page's last change is still waiting to upload (`text`, by default `SettingsTexts.saveWaiting`; data/outbox), in a section of
+/// its own at the top as the shared pages put it; nothing while none is.
 struct SaveWaitingSection: View {
     let waiting: Bool
+    var text: any AppText = SettingsTexts.shared.saveWaiting
 
     var body: some View {
         if waiting {
             Section {
-                Text(SettingsTexts.shared.saveWaiting).foregroundStyle(.secondary)
+                Text(text).foregroundStyle(.secondary)
             }
         }
     }
