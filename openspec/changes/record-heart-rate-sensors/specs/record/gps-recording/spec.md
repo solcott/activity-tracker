@@ -35,3 +35,14 @@ When a recording has heart rate readings, the Save step's Who sees it SHALL offe
 #### Scenario: Nothing to offer
 - **WHEN** alice reaches the Save step of a ride recorded without a sensor
 - **THEN** Who sees it doesn't offer Heart rate
+
+### Requirement: A recovered recording keeps its sport
+A recording SHALL be kept on the device with the sport it was started as, or last changed to while recording, so a recording offered back after the app was killed comes back as that sport. A recording kept before sports were kept SHALL come back as Record's usual choice.
+
+#### Scenario: A ride recovered after a crash
+- **WHEN** the athlete starts a Ride and the app is killed mid-ride
+- **THEN** reopening Record offers the recording back as a Ride, and it's saved as a Ride
+
+#### Scenario: Changed mid-recording
+- **WHEN** the athlete starts a Run, changes it to a Ride while recording, and the app is killed
+- **THEN** the recording is offered back as a Ride

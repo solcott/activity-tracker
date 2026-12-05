@@ -34,6 +34,7 @@
 - [x] 5.3 Design system: `AppHeartStatus` (`ui/adaptive`) and `HeartStatus` (`iosApp/iosApp/Design`) in four states, the pill as one button with its combined accessible name; the iOS design gallery and screenshot suite entries. Verify: screenshot references and the gallery snapshot.
 - [x] 5.4 Compose `RecordUi`/`RecordSheet`: the heart in the pill opening the Sensors sheet (modal bottom sheet), the heart rate tiles, the Heart rate zones card (`ZoneStrip`), the lost notice. Verify: `./gradlew :feature-record-ui:jvmTest` and Android screenshots for the new samples, light, dark and large text (`updateDebugScreenshotTestDefaultTestSuite`, then look at them).
 - [x] 5.5 SwiftUI `RecordView`: the same, with the sheet as `.sheet` with medium and large detents and `ZoneStripBar`. Verify: iOS 26.0 snapshots and `RecordTextTests`.
+- [x] 5.6 A recovered recording keeps its sport: the recording's sport and sub-sport kept on the device (Room 17, `RecordingJournal.useSport`), set at Start and on a change while recording, and Record showing a recovered recording as that sport rather than the athlete's last one. Verify: migration, journal, recorder and presenter tests, and a killed Ride on the Pixel coming back as a Ride.
 
 ## 6. Platforms
 
