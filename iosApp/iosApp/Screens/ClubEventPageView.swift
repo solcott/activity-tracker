@@ -15,7 +15,6 @@ struct ClubEventPageView: View {
     @Environment(\.stats) private var shownStats
     @Environment(\.openURL) private var openURL
     @State private var sharing = false
-    @State private var lastActivityShown = false
 
     var body: some View {
         Group {
@@ -237,16 +236,15 @@ struct ClubEventPageView: View {
                         send(ClubEventEvent.Activity(event: $0))
                     }
                 }
-                .onAppear { if activity.uri.value == activities.last?.uri.value { lastActivityShown = true } }
-                .onDisappear { if activity.uri.value == activities.last?.uri.value { lastActivityShown = false } }
+                .onAppear {
+                    if activity.uri.value == activities.last?.uri.value && state.activities.canLoadMore {
+                        send(ClubEventEvent.LoadMoreActivities.shared)
+                    }
+                }
             }
             if let below = shown.below {
                 PagedStatusRow(status: below, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
             }
-            Color.clear.frame(height: 0).listStatusRow()
-                .onChange(of: lastActivityShown && state.activities.canLoadMore, initial: true) { _, wants in
-                    if wants { send(ClubEventEvent.LoadMoreActivities.shared) }
-                }
         }
     }
 
