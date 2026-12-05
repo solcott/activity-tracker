@@ -71,7 +71,8 @@ struct ClubDiscoverView<Top: View>: View {
         return FlowRow(spacing: 8) {
             AppMenuChip(
                 nil, filled: state.sport != nil,
-                selection: Binding(get: { state.sport }, set: chooseSport),
+                // A closure, not the method itself: Swift 6.3's IR generation crashes on the method's reabstraction thunk.
+                selection: Binding(get: { state.sport }, set: { chooseSport($0) }),
                 options: sports
             ) { sport in
                 AppStrings.string(ClubSearchTexts.shared.sportChoice(sport: sport))
