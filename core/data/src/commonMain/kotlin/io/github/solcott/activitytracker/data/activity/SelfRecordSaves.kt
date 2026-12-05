@@ -23,18 +23,17 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * One queued change to a one-record setting in the athlete's `self` space (data/outbox): the fields it [set] and those it [unset], the
- * members it [added] to and [removed] from list fields, or the record's [delete]. A field holding an object merges into the stored one key
- * by key, so a change to one detail category's default keeps another device's change to another. A top-level list is a set of choices (the
- * clubs whose feeds leave the athlete out): only the members this save added or removed change, so a club another device hid stays hidden,
- * and a list left empty is dropped. Any other value replaces the stored one.
+ * One queued change to a one-record setting in the athlete's `self` space (data/outbox): the fields it [changed] at any depth, set or
+ * removed ([RecordMerge]), the members it [added] to and [removed] from top-level list fields, or the record's [delete]. Changes merge into
+ * the stored record field by field, so a change to one detail category's default keeps another device's change to another, and a field
+ * removed inside an object (a cleared bracket) is removed. A top-level list is a set of choices (the clubs whose feeds leave the athlete
+ * out): only the members this save added or removed change, so a club another device hid stays hidden, and a list left empty is dropped.
  */
 @Serializable
 internal data class SelfRecordChange(
     val collection: String,
     val rkey: String,
-    val set: JsonObject = JsonObject(emptyMap()),
-    val unset: List<String> = emptyList(),
+    val changed: List<FieldChange> = emptyList(),
     val added: Map<String, JsonArray> = emptyMap(),
     val removed: Map<String, JsonArray> = emptyMap(),
     val delete: Boolean = false,
@@ -44,8 +43,7 @@ internal data class SelfRecordChange(
     /** [record] (null: none stored) with this change made; null when the record is deleted. */
     fun applyTo(record: JsonObject?): JsonObject? {
         if (delete) return null
-        val merged = merge(record ?: whole ?: JsonObject(emptyMap()), set).toMutableMap()
-        unset.forEach(merged::remove)
+        val merged = RecordMerge.apply(record ?: whole, changed).toMutableMap()
         for (field in added.keys + removed.keys) {
             val members = ((merged[field] as? JsonArray).orEmpty() - removed[field].orEmpty().toSet() + added[field].orEmpty()).distinct()
             if (members.isEmpty()) merged.remove(field) else merged[field] = JsonArray(members)
@@ -61,17 +59,15 @@ internal data class SelfRecordChange(
         fun of(collection: String, rkey: String, before: JsonObject?, after: JsonObject): SelfRecordChange? {
             val old = before ?: JsonObject(emptyMap())
             val lists = (old.keys + after.keys).filter { old[it] is JsonArray || after[it] is JsonArray }.toSet()
-            val changed = diff(JsonObject(old - lists), JsonObject(after - lists))
-            val unset = old.keys.filter { it !in after && it !in lists }
+            val changed = RecordMerge.diff(JsonObject(old - lists), JsonObject(after - lists))
             val added = lists.associateWith { members(after, it) - members(old, it).toSet() }.filterValues { it.isNotEmpty() }
             val removed = lists.associateWith { members(old, it) - members(after, it).toSet() }.filterValues { it.isNotEmpty() }
-            if (changed.isEmpty() && unset.isEmpty() && (added + removed).isEmpty()) return null
-            val set = JsonObject(changed + after.filterKeys { it in ALWAYS })
+            if (changed.isEmpty() && (added + removed).isEmpty()) return null
+            val always = ALWAYS.filter { key -> key in after && changed.none { it.path == listOf(key) } }
             return SelfRecordChange(
                 collection,
                 rkey,
-                set,
-                unset,
+                changed + always.map { FieldChange(listOf(it), after.getValue(it)) },
                 added.mapValues { JsonArray(it.value) },
                 removed.mapValues { JsonArray(it.value) },
                 whole = after,
@@ -85,27 +81,6 @@ internal data class SelfRecordChange(
         fun deleting(collection: String, rkey: String) = SelfRecordChange(collection, rkey, delete = true)
 
         private fun members(record: JsonObject, field: String): List<JsonElement> = (record[field] as? JsonArray).orEmpty()
-
-        private fun diff(before: JsonObject, after: JsonObject): JsonObject =
-            JsonObject(
-                after
-                    .mapNotNull { (key, value) ->
-                        val old = before[key]
-                        when {
-                            old == value -> null
-                            old is JsonObject && value is JsonObject -> key to diff(old, value)
-                            else -> key to value
-                        }
-                    }
-                    .toMap(),
-            )
-
-        private fun merge(into: JsonObject, change: JsonObject): Map<String, JsonElement> =
-            into +
-                change.mapValues { (key, value) ->
-                    val old = into[key]
-                    if (old is JsonObject && value is JsonObject) JsonObject(merge(old, value)) else value
-                }
     }
 }
 
