@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.writeOwn
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
+import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -86,7 +87,7 @@ internal data class AppliedCollections(val collections: List<GearCollection>, va
 @SingleIn(SessionScope::class)
 @Inject
 @Suppress("TooManyFunctions") // The reads and writes, and membership from the item's side.
-class GearCollections(db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+class GearCollections(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
     private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, GearCollectionChange.serializer())
 
     override val kind = KIND
@@ -164,10 +165,23 @@ class GearCollections(db: AppDatabase, private val clients: SessionClients, priv
     /** Makes [row]'s change to the collections as stored now, writing only the ones it changes. */
     override suspend fun apply(row: OutboxEntity) {
         val change = payloads.of(row)
-        val changed = change.applyTo(read()).changed
+        val stored = read()
+        checkJoinsSaved(change, stored)
+        val changed = change.applyTo(stored).changed
         for ((rkey, record) in changed) {
             if (record == null) clients.deleteOwn(Nsid.GEAR_COLLECTION, rkey, self()) else write(rkey, record)
         }
+    }
+
+    /**
+     * Refuses a membership change that joins a collection not stored yet whose own save is still in the outbox (refused, so held): applied
+     * now, it would find no such collection and be lost. Refused too, it waits beside that save until the athlete retries both.
+     */
+    private suspend fun checkJoinsSaved(change: GearCollectionChange, stored: List<GearCollection>) {
+        val missing = change.members.orEmpty() - stored.map { it.rkey }.toSet()
+        if (missing.isEmpty()) return
+        val saves = missing.map { OutboxHold.of(Nsid.GEAR_COLLECTION, it) }
+        check(!db.outbox().anyHeld(clients.did.value, saves)) { "A collection this item joins isn't saved yet" }
     }
 
     override suspend fun discarded(row: OutboxEntity): List<AtUri> {

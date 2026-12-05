@@ -13,6 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 /** The athlete's gear collections (`gear/gear-collections`): `gear.collection` records in `self` only. */
@@ -128,5 +129,21 @@ class GearCollectionsTest {
             collections().all(items).single().items,
             "the laptop's helmet is kept",
         )
+    }
+
+    @Test
+    fun joiningACollectionWhoseSaveWasRefusedWaitsBesideItAndIsNotLost() = runTest {
+        val session = pds.session()
+        val repo = session.gearCollections
+        pds.failPutsOf = Nsid.GEAR_COLLECTION
+        val kit = repo.save(null, GearCollectionRecord("Race kit", created))
+        repo.setMembership(raceShoes.uri(did), setOf(kit.rkey))
+        session.outbox.drain()
+        assertEquals(2, session.rejected.changes.first().size, "the join is refused with the save it needs, not sent and dropped")
+
+        pds.failPutsOf = null
+        for (change in session.rejected.changes.first()) session.rejected.retry(change)
+
+        assertEquals(listOf(raceShoes.uri(did)), pds.session().gearCollections.all(items).single().items)
     }
 }
