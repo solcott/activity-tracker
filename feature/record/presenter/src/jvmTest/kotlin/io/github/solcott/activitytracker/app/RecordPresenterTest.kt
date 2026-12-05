@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.GearEvent
 import io.github.solcott.activitytracker.app.record.RecordAction
 import io.github.solcott.activitytracker.app.record.RecordEvent
@@ -16,15 +17,18 @@ import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.data.segments.LiveSegmentSource
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearType
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.InMemoryRecordingJournal
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.LocationTracker
+import io.github.solcott.activitytracker.location.RecordedSport
 import io.github.solcott.activitytracker.location.RecordingJournal
 import io.github.solcott.activitytracker.location.RecordingState
 import kotlin.test.Test
@@ -36,6 +40,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -407,6 +412,42 @@ class RecordPresenterTest {
             assertTrue(offered.distanceMeters > 300)
             offered.eventSink(RecordEvent.Resume)
             assertFalse(awaitUntil { it.status == RecordingState.Status.Recording }.recovered)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theChosenSportIsKeptWithTheRecording() = runTest {
+        val repos = fixture.repos()
+        val journal = InMemoryRecordingJournal()
+        val recorder = recorder(journal, samples = emptyList())
+        presenterTestOf(presenter(recorder, repos)) {
+            awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
+            awaitUntil { it.type.selected.sport == Sport.RIDE }.eventSink(RecordEvent.StartWithoutGps)
+            awaitUntil { it.status == RecordingState.Status.Recording }
+            // The clock ticks while recording, so the scheduler never idles: the recorder keeps the sport once the journal has it.
+            recorder.sport.first { it != null }
+            assertEquals(RecordedSport(Sport.RIDE), journal.saved.single().sport)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRecoveredRecordingComesBackAsItsSport() = runTest {
+        val repos = fixture.repos()
+        val journal = InMemoryRecordingJournal()
+        val before = recorder(journal)
+        before.start(fixture.did.value, RecordedSport(Sport.RIDE))
+        testScheduler.advanceUntilIdle()
+        // The app is killed: a new recorder over the same journal, and Record opens as a run, its default.
+        val recorder = recorder(journal, samples = emptyList())
+        recorder.recover(fixture.did.value)
+        presenterTestOf(presenter(recorder, repos)) {
+            val offered = awaitUntil { it.recovered && it.type.selected.sport == Sport.RIDE }
+            offered.eventSink(RecordEvent.Resume)
+            assertEquals(Sport.RIDE, awaitUntil { it.status == RecordingState.Status.Recording }.type.selected.sport)
+            testScheduler.runCurrent()
+            assertEquals(RecordedSport(Sport.RIDE), journal.saved.single().sport, "still a ride if it's killed again")
             cancelAndIgnoreRemainingEvents()
         }
     }

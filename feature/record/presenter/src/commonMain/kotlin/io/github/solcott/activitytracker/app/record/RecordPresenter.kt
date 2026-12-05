@@ -105,6 +105,7 @@ fun RecordPresenter(
     val saving = flights.isRunning(RecordEvent.Save)
     // GPS recording: indoor types are for manual entry and import.
     val type = typeChoices.produce(ActivityType(Sport.RUN), outdoorOnly = true)
+    KeepRecordingSport(recorder, recording, type)
     // The sensors the recording used choose their linked gear, as an import's devices do (gear/gear-sensors).
     val gearSources =
         remember(usedSensors, recording.startedAt) {
@@ -170,7 +171,7 @@ fun RecordPresenter(
             startOnFix = false
         } else if (!signal.searching) {
             startOnFix = false
-            recorder.start(did.value)
+            recorder.start(did.value, type.selected.recorded)
         }
     }
 
@@ -283,17 +284,17 @@ fun RecordPresenter(
                 hasPermission = event.granted
                 // The start that asked goes ahead: without GPS now, Start once there's a fix.
                 if (event.granted) {
-                    if (event.withoutGps) recorder.start(did.value) else startOnFix = true
+                    if (event.withoutGps) recorder.start(did.value, type.selected.recorded) else startOnFix = true
                 }
             }
 
             RecordEvent.Start -> {
                 // Held while searching: Start without GPS is the way past it.
-                if (!signal.searching) recorder.start(did.value)
+                if (!signal.searching) recorder.start(did.value, type.selected.recorded)
             }
 
             RecordEvent.StartWithoutGps -> {
-                recorder.start(did.value)
+                recorder.start(did.value, type.selected.recorded)
             }
 
             RecordEvent.Pause -> {
