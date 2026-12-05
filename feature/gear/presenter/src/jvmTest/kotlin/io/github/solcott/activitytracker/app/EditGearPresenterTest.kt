@@ -152,8 +152,9 @@ class EditGearPresenterTest {
             form.name.setTextAndPlaceCursorAtEnd("Skis")
             val gate = CompletableDeferred<Unit>()
             fixture.gate = gate
+            // A save only queues (the outbox sends it), so `saving` may come and go between two states: tap again before the first runs.
             form.eventSink(EditGearEvent.Save)
-            awaitUntil { it.saving }.eventSink(EditGearEvent.Save)
+            form.eventSink(EditGearEvent.Save)
             gate.complete(Unit)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
