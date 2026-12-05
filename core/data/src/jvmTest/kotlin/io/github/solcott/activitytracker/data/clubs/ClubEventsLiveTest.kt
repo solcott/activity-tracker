@@ -419,7 +419,7 @@ class ClubEventsLiveTest {
                 val writer = OutboxWriter(db, clients, Clock.System)
                 val likes = LocalLikes()
                 val feed = FeedRepository(db, clients, likes, Logger)
-                val zones = ActivityZonesStore(db, writer, outbox, clients, Clock.System, Logger)
+                val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
                 val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
                 val privacy = PrivacyZones(clients, Clock.System, Logger)
                 val segments = testSegments(db, clients, writer, outbox, privacy, tracks)

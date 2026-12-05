@@ -35,7 +35,9 @@ class ClubEventSpaceTest : ClubRepositoryFixture() {
         val policy = eventsCreates().single().getValue("policy").jsonObject
         assertEquals("org.atgrp.policy", policy.str("\$type"))
         val grants = policy.getValue("grants").jsonArray.map { it.jsonObject }.associateBy { it.str("role") }
-        val events = "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}"
+        val events =
+            "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
+                "&collection=${Nsid.LABEL_RECORD}"
         listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR).forEach { role ->
             assertEquals(listOf(events), grants.getValue(role).getValue("permissions").jsonArray.map { it.jsonPrimitive.content }, role)
         }
