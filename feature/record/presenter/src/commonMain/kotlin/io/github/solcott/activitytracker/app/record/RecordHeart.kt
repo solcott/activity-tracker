@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.location.HeartTotals
 import io.github.solcott.activitytracker.location.RecordingState
 import io.github.solcott.activitytracker.location.SensorKind
+import io.github.solcott.activitytracker.location.zoneIndex
 import io.github.solcott.activitytracker.sensors.SensorSession
 import io.github.solcott.activitytracker.sensors.SensorStatus
 import kotlin.time.Instant
@@ -107,7 +108,7 @@ private fun liveZones(snapshot: ZoneSnapshot, millis: List<Long>, bpm: Int?): Li
     }
     return LiveZonesField(
         rows = ZoneRows.of(times, DetailSection.HeartRate).toImmutableList(),
-        current = bpm?.let { HeartTotals.zoneIndex(it, snapshot.lows) },
+        current = bpm?.let { zoneIndex(it, snapshot.lows) },
     )
 }
 

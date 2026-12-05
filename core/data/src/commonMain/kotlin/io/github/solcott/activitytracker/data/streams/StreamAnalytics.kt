@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.streams
 import io.github.solcott.activitytracker.activityfile.PerSecond
 import io.github.solcott.activitytracker.activityfile.TimedValue
 import io.github.solcott.activitytracker.data.activity.CombinedRoute
+import io.github.solcott.activitytracker.location.zoneIndex
 import kotlin.math.roundToInt
 
 /** What the activity detail charts show, worked out from an activity's streams (`ActivityStreamData`). */
@@ -26,7 +27,7 @@ object StreamAnalytics {
     fun timeInZones(time: List<Int>, values: List<Int?>, lows: List<Int>): List<Int> {
         val seconds = IntArray(lows.size)
         if (lows.isEmpty()) return emptyList()
-        for (value in perSecond(time, values)) seconds[(lows.indexOfLast { value >= it }).coerceAtLeast(0)]++
+        for (value in perSecond(time, values)) seconds[zoneIndex(value, lows)]++
         return seconds.toList()
     }
 

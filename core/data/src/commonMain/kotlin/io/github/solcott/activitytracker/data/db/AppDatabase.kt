@@ -620,16 +620,16 @@ data class RecordingEventEntity(
 @Suppress("LongParameterList") // One column per field of the sensor.
 class RecordingSensorEntity(
     val recordingId: Long,
-    val kind: String,
-    val identifier: String,
+    override val kind: String,
+    override val identifier: String,
     val seq: Int,
-    val name: String? = null,
-    val manufacturer: String? = null,
-    val model: String? = null,
-    val serialNumber: String? = null,
-    val firmware: String? = null,
-    val batteryPercent: Int? = null,
-) {
+    override val name: String? = null,
+    override val manufacturer: String? = null,
+    override val model: String? = null,
+    override val serialNumber: String? = null,
+    override val firmware: String? = null,
+    override val batteryPercent: Int? = null,
+) : SensorRow {
     fun withSeq(seq: Int) =
         RecordingSensorEntity(recordingId, kind, identifier, seq, name, manufacturer, model, serialNumber, firmware, batteryPercent)
 }
@@ -638,16 +638,28 @@ class RecordingSensorEntity(
 @Entity(tableName = "paired_sensor")
 @Suppress("LongParameterList") // One column per field of the sensor.
 class PairedSensorEntity(
-    @PrimaryKey val kind: String,
-    val identifier: String,
-    val name: String? = null,
-    val manufacturer: String? = null,
-    val model: String? = null,
-    val serialNumber: String? = null,
-    val firmware: String? = null,
-    val batteryPercent: Int? = null,
+    @PrimaryKey override val kind: String,
+    override val identifier: String,
+    override val name: String? = null,
+    override val manufacturer: String? = null,
+    override val model: String? = null,
+    override val serialNumber: String? = null,
+    override val firmware: String? = null,
+    override val batteryPercent: Int? = null,
     val pairedAt: Long,
-)
+) : SensorRow
+
+/** The columns every sensor table shares: one per field of a `SensorDevice`, its kind by name. */
+interface SensorRow {
+    val kind: String
+    val identifier: String
+    val name: String?
+    val manufacturer: String?
+    val model: String?
+    val serialNumber: String?
+    val firmware: String?
+    val batteryPercent: Int?
+}
 
 @Dao
 interface PairedSensorDao {

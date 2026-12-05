@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.location
 
+import androidx.compose.runtime.Immutable
 import kotlin.math.abs
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** What happens to a recording, in order: what [RecordingState.apply] folds and the journal keeps. */
@@ -35,6 +35,7 @@ sealed interface RecordingEvent {
  * recording and the current lap, and the time spent at each rate ([millisByBpm]), from which any zones' times follow ([millisInZones]).
  * Folded from the recording's events, so a recovered recording has them all.
  */
+@Immutable
 data class HeartTotals(
     val latest: Int? = null,
     val latestAt: Instant? = null,
@@ -44,8 +45,8 @@ data class HeartTotals(
     val lapSum: Long = 0,
     val lapCount: Int = 0,
     /**
-     * Milliseconds spent at each rate: a reading counts for the time until the next, at most [STALE], so a gap adds nothing, and never
-     * across a pause.
+     * Milliseconds spent at each rate: a reading counts for the time until the next, at most [SensorReadings.STALE], so a gap adds nothing,
+     * and never across a pause.
      */
     val millisByBpm: Map<Int, Long> = emptyMap(),
     /** When the [latest] reading's time started counting; null before the first and after a pause, so the next reading starts afresh. */
@@ -57,8 +58,8 @@ data class HeartTotals(
     val lapAverage: Int?
         get() = if (lapCount > 0) ((lapSum + lapCount / 2) / lapCount).toInt() else null
 
-    /** The latest reading if it came within [STALE] of [now], else null: an old reading counts as none (record/sensors). */
-    fun current(now: Instant): Int? = latest?.takeIf { latestAt != null && now - latestAt <= STALE }
+    /** The latest reading if it came within [SensorReadings.STALE] of [now], else null: an old reading counts as none (record/sensors). */
+    fun current(now: Instant): Int? = SensorReadings.freshOrNull(latest, latestAt, now)
 
     /** The time in each zone, by zone, of zones starting at [lows] (ascending): a rate below them all counts in the first. */
     fun millisInZones(lows: List<Int>): List<Long> {
@@ -83,24 +84,18 @@ data class HeartTotals(
 
     internal fun newLap() = copy(lapSum = 0, lapCount = 0)
 
-    /** Paused [at]: the latest reading counts until then, at most [STALE], and the time until the next reading isn't counted. */
+    /**
+     * Paused [at]: the latest reading counts until then, at most [SensorReadings.STALE], and the time until the next reading isn't counted.
+     */
     internal fun paused(at: Instant) = copy(millisByBpm = counted(at), countingFrom = null)
 
-    /** [millisByBpm] with the time from [countingFrom] to [at], at most [STALE], added to the [latest] rate. */
+    /** [millisByBpm] with the time from [countingFrom] to [at], at most [SensorReadings.STALE], added to the [latest] rate. */
     private fun counted(at: Instant): Map<Int, Long> {
-        val from = countingFrom ?: return millisByBpm
-        val bpm = latest ?: return millisByBpm
-        if (at <= from) return millisByBpm
-        val span = minOf(at - from, STALE).inWholeMilliseconds
+        val from = countingFrom
+        val bpm = latest
+        if (from == null || bpm == null || at <= from) return millisByBpm
+        val span = minOf(at - from, SensorReadings.STALE).inWholeMilliseconds
         return millisByBpm + (bpm to (millisByBpm[bpm] ?: 0L) + span)
-    }
-
-    companion object {
-        /** How old a reading may be and still count. */
-        val STALE: Duration = 5.seconds
-
-        /** The zone [bpm] falls in, of zones starting at [lows]: the last whose low it reaches, the first below them all. */
-        fun zoneIndex(bpm: Int, lows: List<Int>): Int = lows.indexOfLast { bpm >= it }.coerceAtLeast(0)
     }
 }
 

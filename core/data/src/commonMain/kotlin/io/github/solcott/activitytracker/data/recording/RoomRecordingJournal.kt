@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.RecordingEntity
 import io.github.solcott.activitytracker.data.db.RecordingEventEntity
 import io.github.solcott.activitytracker.data.db.RecordingPhotoEntity
-import io.github.solcott.activitytracker.data.db.RecordingSensorEntity
 import io.github.solcott.activitytracker.location.JournaledRecording
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.ReadingChannel
@@ -16,7 +15,6 @@ import io.github.solcott.activitytracker.location.RecordingEvent
 import io.github.solcott.activitytracker.location.RecordingJournal
 import io.github.solcott.activitytracker.location.RecordingPhoto
 import io.github.solcott.activitytracker.location.SensorDevice
-import io.github.solcott.activitytracker.location.SensorKind
 import io.github.solcott.activitytracker.location.SensorReading
 import kotlin.time.Instant
 
@@ -54,22 +52,7 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
             )
     }
 
-    override suspend fun useSensor(id: Long, device: SensorDevice) =
-        db.recordings()
-            .useSensor(
-                RecordingSensorEntity(
-                    recordingId = id,
-                    kind = device.kind.name,
-                    identifier = device.identifier,
-                    seq = 0,
-                    name = device.name,
-                    manufacturer = device.manufacturer,
-                    model = device.model,
-                    serialNumber = device.serialNumber,
-                    firmware = device.firmware,
-                    batteryPercent = device.batteryPercent,
-                ),
-            )
+    override suspend fun useSensor(id: Long, device: SensorDevice) = db.recordings().useSensor(device.toRecordingRow(id))
 
     override suspend fun useSport(id: Long, sport: RecordedSport) = db.recordings().useSport(id, sport.sport, sport.subSport)
 
@@ -89,20 +72,7 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                     it.id,
                 )
             }
-        val sensors =
-            db.recordings().sensors(recording.id).mapNotNull { row ->
-                val kind = SensorKind.entries.firstOrNull { it.name == row.kind } ?: return@mapNotNull null
-                SensorDevice(
-                    kind,
-                    row.identifier,
-                    row.name,
-                    row.manufacturer,
-                    row.model,
-                    row.serialNumber,
-                    row.firmware,
-                    row.batteryPercent,
-                )
-            }
+        val sensors = db.recordings().sensors(recording.id).mapNotNull { it.toDevice() }
         return JournaledRecording(
             recording.id,
             recording.did,

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.location.SensorDevice
 import io.github.solcott.activitytracker.location.SensorFeed
 import io.github.solcott.activitytracker.location.SensorKind
 import io.github.solcott.activitytracker.location.SensorReading
+import io.github.solcott.activitytracker.location.SensorReadings
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -47,7 +48,7 @@ sealed interface SensorStatus {
     /** Connected, with its [latest] reading and when it came, or null before the first. */
     data class Connected(override val device: SensorDevice, val latest: Int? = null, val at: Instant? = null) : SensorStatus {
         /** The latest reading if it's at most [stale] old at [now], else null: an old reading counts as none. */
-        fun current(now: Instant, stale: Duration = STALE): Int? = latest?.takeIf { at != null && now - at <= stale }
+        fun current(now: Instant, stale: Duration = SensorReadings.STALE): Int? = SensorReadings.freshOrNull(latest, at, now, stale)
     }
 
     /** Paired, and not connected because nothing holds the session (record/sensors, Sensors connect only for recording). */
@@ -55,10 +56,6 @@ sealed interface SensorStatus {
 
     /** It stopped answering, and the session keeps trying until it's back or released. */
     data class Lost(override val device: SensorDevice) : SensorStatus
-
-    companion object {
-        val STALE: Duration = 5.seconds
-    }
 }
 
 /**

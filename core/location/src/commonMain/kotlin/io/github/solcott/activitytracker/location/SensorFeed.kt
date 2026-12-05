@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.location
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -20,6 +22,17 @@ enum class ReadingChannel {
 
 /** One integer reading from a sensor, on [channel], taken at [at]. */
 data class SensorReading(val at: Instant, val channel: ReadingChannel, val value: Int)
+
+/** How old a sensor's latest reading may be and still count as current (record/sensors). */
+object SensorReadings {
+    /** How old a reading may be and still count. */
+    val STALE: Duration = 5.seconds
+
+    /** [latest], taken [at], if it's at most [stale] old at [now], else null: an old reading counts as none. */
+    fun freshOrNull(latest: Int?, at: Instant?, now: Instant, stale: Duration = STALE): Int? = latest?.takeIf {
+        at != null && now - at <= stale
+    }
+}
 
 /**
  * A sensor as it describes itself: its [kind], the platform's [identifier] (an Android MAC address, an iOS peripheral UUID; meaningful only
