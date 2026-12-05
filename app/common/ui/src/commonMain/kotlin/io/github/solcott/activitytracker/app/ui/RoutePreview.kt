@@ -30,7 +30,11 @@ import kotlinx.collections.immutable.ImmutableList
  * stand-in: under a feed card's map image until it's drawn or when it can't be (`RouteMapTile`), and in previews and tests.
  */
 @Composable
-@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // The route, its markers and breaks, a highlight, a trim's cut, a second route.
+@Suppress(
+    "CyclomaticComplexMethod",
+    "LongMethod",
+    "LongParameterList",
+) // The route, its markers and breaks, a highlight, a trim's cut, a second route.
 fun RoutePreview(
     polyline: String,
     modifier: Modifier = Modifier,
@@ -43,7 +47,9 @@ fun RoutePreview(
     second: String? = null,
     secondGaps: ImmutableList<Int>? = null,
 ) {
-    val map = remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) } ?: return
+    val map =
+        remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) }
+            ?: return
     val points =
         remember(polyline, second) {
             TrackMath.decodePolylineOrNull(polyline).orEmpty() + second?.let(TrackMath::decodePolylineOrNull).orEmpty()

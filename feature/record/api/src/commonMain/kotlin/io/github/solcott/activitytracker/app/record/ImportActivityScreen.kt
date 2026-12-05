@@ -521,8 +521,8 @@ sealed interface ImportActivityEvent {
     }
 
     /**
-     * Opens Compare (feed/duplicate-compare) for a duplicate: an [ImportRow.index], or 0 for a single [ImportPreview] or the recording being
-     * added.
+     * Opens Compare (feed/duplicate-compare) for a duplicate: an [ImportRow.index], or 0 for a single [ImportPreview] or the recording
+     * being added.
      */
     data class OpenCompare(val index: Int) : ImportActivityEvent
 

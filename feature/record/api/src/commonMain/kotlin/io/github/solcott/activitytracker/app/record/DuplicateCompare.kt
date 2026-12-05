@@ -8,8 +8,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * A duplicate beside what it repeats, or a recording beside the activity it's added to (feed/duplicate-compare): a page of the import,
- * opened by [ImportActivityEvent.OpenCompare] and closed by [ImportActivityEvent.CloseCompare]. What it says is
- * [DuplicateCompareTexts]'.
+ * opened by [ImportActivityEvent.OpenCompare] and closed by [ImportActivityEvent.CloseCompare]. What it says is [DuplicateCompareTexts]'.
  */
 @Immutable
 data class DuplicateCompare(

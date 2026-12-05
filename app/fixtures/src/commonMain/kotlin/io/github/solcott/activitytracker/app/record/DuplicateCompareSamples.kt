@@ -20,13 +20,16 @@ object DuplicateCompareSamples {
     private fun loop(from: Double = 0.0, to: Double = 1.0, northMeters: Double = 0.0): String {
         val steps = 48
         val points =
-            (0..steps).map { it.toDouble() / steps }.filter { it in from..to }.map { f ->
-                val angle = 2 * PI * f
-                GeoPoint(
-                    lat = 47.6400 + 0.0085 * sin(angle) + northMeters / METERS_PER_DEGREE,
-                    lng = -122.3000 + 0.0125 * cos(angle) + 0.002 * sin(3 * angle),
-                )
-            }
+            (0..steps)
+                .map { it.toDouble() / steps }
+                .filter { it in from..to }
+                .map { f ->
+                    val angle = 2 * PI * f
+                    GeoPoint(
+                        lat = 47.6400 + 0.0085 * sin(angle) + northMeters / METERS_PER_DEGREE,
+                        lng = -122.3000 + 0.0125 * cos(angle) + 0.002 * sin(3 * angle),
+                    )
+                }
         return TrackMath.encodePoints(points)
     }
 
@@ -44,8 +47,7 @@ object DuplicateCompareSamples {
             movingSeconds = 3_300,
             climbMeters = 412.0,
             avgHeartRate = 141,
-            channels =
-                persistentListOf(CompareChannel.HEART_RATE, CompareChannel.POWER, CompareChannel.CADENCE, CompareChannel.ALTITUDE),
+            channels = persistentListOf(CompareChannel.HEART_RATE, CompareChannel.POWER, CompareChannel.CADENCE, CompareChannel.ALTITUDE),
         )
 
     /** The watch's ride in the log: it stopped a little early, a few meters off the Edge's line. */
@@ -107,7 +109,8 @@ object DuplicateCompareSamples {
                     batch(
                         compare(
                             other = edge.copy(where = CompareWhere.Batch, fileName = "ride.fit"),
-                            duplicate = duplicate.copy(existing = null, inBatchIndex = 1, exactCopy = true, action = DuplicateAction.Ignore),
+                            duplicate =
+                                duplicate.copy(existing = null, inBatchIndex = 1, exactCopy = true, action = DuplicateAction.Ignore),
                             overlap = 100,
                             index = 2,
                             title = null,

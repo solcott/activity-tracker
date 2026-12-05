@@ -6,12 +6,11 @@ import io.github.solcott.activitytracker.app.detail.CombineLane
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
-import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.sport.RateKind
+import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Instant
@@ -19,7 +18,9 @@ import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toLocalDateTime
 
-/** One line of a comparison's figures: its [label], each side's value (null where a side hasn't loaded), the file's difference, read as one. */
+/**
+ * One line of a comparison's figures: its [label], each side's value (null where a side hasn't loaded), the file's difference, read as one.
+ */
 @Immutable
 data class CompareFigureRow(
     val label: AppText,
@@ -32,8 +33,7 @@ data class CompareFigureRow(
 )
 
 /** One data channel either side holds: its [label], whether each side has it, and the row read as one ("Power: Edge 840 only"). */
-@Immutable
-data class CompareStreamRow(val label: AppText, val other: Boolean, val file: Boolean, val spoken: AppText)
+@Immutable data class CompareStreamRow(val label: AppText, val other: Boolean, val file: Boolean, val spoken: AppText)
 
 /** One line of the map's legend: where the route is and what recorded it, and whether it's the dashed one (the file's). */
 @Immutable data class CompareLegendEntry(val text: AppText, val dashed: Boolean)
@@ -78,8 +78,7 @@ object DuplicateCompareTexts {
                 duplicate.exactCopy && duplicate.existing != null -> AppText.named("compare_reason_exact_log")
                 duplicate.exactCopy -> AppText.named("compare_reason_exact_batch")
                 duplicate.inBatchIndex != null -> AppText.named("import_reason_twice_in_batch")
-                duplicate.hoursApart != 0 ->
-                    AppText.count("compare_reason_hours_apart", abs(duplicate.hoursApart))
+                duplicate.hoursApart != 0 -> AppText.count("compare_reason_hours_apart", abs(duplicate.hoursApart))
                 else -> AppText.named("import_reason_other_device")
             }
         val start = compare.file?.start ?: return why
@@ -117,7 +116,8 @@ object DuplicateCompareTexts {
         if (compare.duplicate?.exactCopy == true) return AppText.named("compare_same_route")
         val percent = compare.overlapPercent
         return when {
-            compare.noRoute -> lanes(compare)?.let { if (it.overlaps) AppText.named("compare_same_time") else AppText.named("compare_other_time") }
+            compare.noRoute ->
+                lanes(compare)?.let { if (it.overlaps) AppText.named("compare_same_time") else AppText.named("compare_other_time") }
             percent == null -> null
             percent < DIFFERENT_BELOW -> AppText.named("compare_different_routes")
             else -> AppText.named("compare_overlap", AppText.named("unit_percent", AppText.whole(percent)))
@@ -189,7 +189,11 @@ object DuplicateCompareTexts {
         if (fileMeters != null && otherMeters != null) {
             val apart = fileMeters - otherMeters
             if (abs(apart) < SAME_METERS) return AppText.named("compare_identical")
-            return AppText.named("compare_longer_by", heading(if (apart > 0) file else other, if (apart > 0) other else file), StatText.distance(abs(apart), units))
+            return AppText.named(
+                "compare_longer_by",
+                heading(if (apart > 0) file else other, if (apart > 0) other else file),
+                StatText.distance(abs(apart), units),
+            )
         }
         val fileSeconds = file.movingSeconds ?: file.elapsedSeconds
         val otherSeconds = other.movingSeconds ?: other.elapsedSeconds
@@ -267,7 +271,9 @@ object DuplicateCompareTexts {
             val otherMeters = other.distanceMeters ?: return null
             return when (kind) {
                 RateKind.Speed -> {
-                    val apart = (UnitConversions.averageSpeed(fileMeters, file.moving) ?: 0) - (UnitConversions.averageSpeed(otherMeters, other.moving) ?: 0)
+                    val apart =
+                        (UnitConversions.averageSpeed(fileMeters, file.moving) ?: 0) -
+                            (UnitConversions.averageSpeed(otherMeters, other.moving) ?: 0)
                     signed(apart.toDouble(), SAME_SPEED_MM) { StatText.speed(it.roundToLong(), units) }
                 }
                 RateKind.Pace -> {
@@ -308,16 +314,23 @@ object DuplicateCompareTexts {
     fun streams(compare: DuplicateCompare): List<CompareStreamRow> {
         val file = compare.file?.channels.orEmpty()
         val other = compare.other?.channels.orEmpty()
-        return CompareChannel.all.filter { it in file || it in other }.map { channel ->
-            val label = channelLabel(channel)
-            val holder =
-                when {
-                    channel in file && channel in other -> AppText.named("compare_both")
-                    channel in file -> AppText.named("compare_only", fileHeading(compare))
-                    else -> AppText.named("compare_only", otherHeading(compare))
-                }
-            CompareStreamRow(label, other = channel in other, file = channel in file, AppText.named("compare_row_description", label, holder))
-        }
+        return CompareChannel.all
+            .filter { it in file || it in other }
+            .map { channel ->
+                val label = channelLabel(channel)
+                val holder =
+                    when {
+                        channel in file && channel in other -> AppText.named("compare_both")
+                        channel in file -> AppText.named("compare_only", fileHeading(compare))
+                        else -> AppText.named("compare_only", otherHeading(compare))
+                    }
+                CompareStreamRow(
+                    label,
+                    other = channel in other,
+                    file = channel in file,
+                    AppText.named("compare_row_description", label, holder),
+                )
+            }
     }
 
     /** A channel's name: Heart rate, Power, Cadence, Altitude, Temperature, Depth, Water temperature. */

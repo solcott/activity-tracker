@@ -61,7 +61,10 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
  * map files, so its churn stays here.
  */
 @Composable
-@Suppress("CyclomaticComplexMethod", "LongParameterList") // The route, its markers, a highlight, a trim's cut or a second route, and how it moves.
+@Suppress(
+    "CyclomaticComplexMethod",
+    "LongParameterList",
+) // The route, its markers, a highlight, a trim's cut or a second route, and how it moves.
 fun ActivityMap(
     polyline: String,
     modifier: Modifier = Modifier,
@@ -84,7 +87,9 @@ fun ActivityMap(
     }
     // What the map draws is RouteMap's (dev/shared-display-text): curves through the stored points (feed/route-line-detail), with markers
     // and framing at the points themselves. A second route is drawn beside it to compare them (DESIGN.md "Two routes on one map").
-    val map = remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) } ?: return
+    val map =
+        remember(polyline, gaps, ends, second, secondGaps) { RouteMap.of(polyline, gaps, ends, second = second, secondGaps = secondGaps) }
+            ?: return
     val route = remember(map) { lineGeoJson(map.pieces.map { it.points }) }
     val secondRoute = remember(map) { map.second.takeIf { it.isNotEmpty() }?.let { lines -> lineGeoJson(lines.map { it.points }) } }
     // A cut's markers sit at the kept stretch's ends.

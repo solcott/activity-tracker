@@ -170,14 +170,15 @@ private constructor(
     /** The route as the line preview draws it on a tile [width] by [height] with [pad] kept clear, with this map's markers. */
     fun sketch(width: Double, height: Double, pad: Double): RouteShape? =
         if (secondLine != null) comparedSketch(width, height, pad)
-        else RouteShape.of(polyline, gaps, width, height, pad)?.let { shape ->
-            val fit = TileFit.of(allPoints(), width, height, pad) ?: return@let shape
-            shape.copy(
-                start = start?.let(fit::place),
-                end = end?.let(fit::place),
-                highlight = highlight?.let { line -> RoutePiece(line.points.map(fit::place).toImmutableList()) },
-            )
-        }
+        else
+            RouteShape.of(polyline, gaps, width, height, pad)?.let { shape ->
+                val fit = TileFit.of(allPoints(), width, height, pad) ?: return@let shape
+                shape.copy(
+                    start = start?.let(fit::place),
+                    end = end?.let(fit::place),
+                    highlight = highlight?.let { line -> RoutePiece(line.points.map(fit::place).toImmutableList()) },
+                )
+            }
 
     private fun allPoints(): List<GeoPoint> =
         TrackMath.decodePolylineOrNull(polyline).orEmpty() + secondLine?.let(TrackMath::decodePolylineOrNull).orEmpty()

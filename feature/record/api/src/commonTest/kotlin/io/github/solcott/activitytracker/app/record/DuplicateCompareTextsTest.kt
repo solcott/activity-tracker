@@ -87,7 +87,9 @@ class DuplicateCompareTextsTest {
             otherTitle = "Morning Ride",
             duplicate = duplicate,
             overlapPercent = overlap,
-            error = if (error) io.github.solcott.activitytracker.app.UiError(io.github.solcott.activitytracker.app.UiError.Kind.LoadActivity) else null,
+            error =
+                if (error) io.github.solcott.activitytracker.app.UiError(io.github.solcott.activitytracker.app.UiError.Kind.LoadActivity)
+                else null,
         )
 
     @Test
@@ -149,7 +151,11 @@ class DuplicateCompareTextsTest {
         val c = compare(file, overlapping)
         assertEquals(AppText.named("compare_same_time"), DuplicateCompareTexts.sameGroundAnswer(c))
         assertEquals(
-            AppText.named("combine_overlaps", AppText.Time(overlapping.start.epochSeconds, 0), AppText.Time(file.start.epochSeconds + 3_600, 0)),
+            AppText.named(
+                "combine_overlaps",
+                AppText.Time(overlapping.start.epochSeconds, 0),
+                AppText.Time(file.start.epochSeconds + 3_600, 0),
+            ),
             DuplicateCompareTexts.lanesOverlap(c),
         )
         val lanes = assertNotNull(DuplicateCompareTexts.lanes(c))
@@ -183,7 +189,10 @@ class DuplicateCompareTextsTest {
             DuplicateCompareTexts.longerAnswer(longer, metric),
         )
         val noDistance =
-            compare(side(CompareWhere.File, "Edge 840", meters = null, moving = 3_600), side(CompareWhere.Log, "Apple Watch", meters = null))
+            compare(
+                side(CompareWhere.File, "Edge 840", meters = null, moving = 3_600),
+                side(CompareWhere.Log, "Apple Watch", meters = null),
+            )
         assertEquals(
             AppText.named("compare_longer_by", AppText.written("Edge 840"), AppText.written(StatText.duration(100))),
             DuplicateCompareTexts.longerAnswer(noDistance, metric),
@@ -228,7 +237,8 @@ class DuplicateCompareTextsTest {
 
     @Test
     fun streamsListEveryChannelEitherHas() {
-        val file = side(CompareWhere.File, "Edge 840", channels = listOf(CompareChannel.HEART_RATE, CompareChannel.POWER, CompareChannel.CADENCE))
+        val file =
+            side(CompareWhere.File, "Edge 840", channels = listOf(CompareChannel.HEART_RATE, CompareChannel.POWER, CompareChannel.CADENCE))
         val c = compare(file = file)
         val rows = DuplicateCompareTexts.streams(c)
         assertEquals(
@@ -236,7 +246,11 @@ class DuplicateCompareTextsTest {
             rows.map { (it.label as AppText.Named).name },
         )
         assertEquals(
-            AppText.named("compare_row_description", AppText.named("compare_channel_power"), AppText.named("compare_only", AppText.written("Edge 840"))),
+            AppText.named(
+                "compare_row_description",
+                AppText.named("compare_channel_power"),
+                AppText.named("compare_only", AppText.written("Edge 840")),
+            ),
             rows[1].spoken,
         )
         assertEquals(
@@ -244,7 +258,10 @@ class DuplicateCompareTextsTest {
             DuplicateCompareTexts.addsAnswer(c),
         )
         assertEquals(AppText.named("compare_nothing_new"), DuplicateCompareTexts.addsAnswer(compare()))
-        assertEquals("compare_channel_water_temperature", (DuplicateCompareTexts.channelLabel(CompareChannel.WATER_TEMPERATURE) as AppText.Named).name)
+        assertEquals(
+            "compare_channel_water_temperature",
+            (DuplicateCompareTexts.channelLabel(CompareChannel.WATER_TEMPERATURE) as AppText.Named).name,
+        )
     }
 
     @Test

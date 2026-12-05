@@ -24,10 +24,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,14 +48,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -74,8 +74,8 @@ object DuplicateCompareTags {
 
 /**
  * Compare as a page over the import (feed/duplicate-compare; DESIGN.md "Two routes on one map"): back and Compare in the bar, the reason,
- * the three cards whose headings answer Same ground?, Which is longer? and What does each add?, what Combine keeps when it's chosen, and the
- * choice bar pinned at the bottom (none when adding a recording). Choosing sets the duplicate's choice and closes the page.
+ * the three cards whose headings answer Same ground?, Which is longer? and What does each add?, what Combine keeps when it's chosen, and
+ * the choice bar pinned at the bottom (none when adding a recording). Choosing sets the duplicate's choice and closes the page.
  */
 @Composable
 internal fun DuplicateComparePage(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -192,7 +192,8 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
         when {
             compare.noRoute -> {
                 DuplicateCompareTexts.lanes(compare)?.let { lanes ->
-                    val spoken = listOfNotNull(other, file).map { DuplicateCompareTexts.lanesLabel(compare, it).string() }.joinToString(". ")
+                    val spoken =
+                        listOfNotNull(other, file).map { DuplicateCompareTexts.lanesLabel(compare, it).string() }.joinToString(". ")
                     CombineLaneBar(lanes, Modifier.clearAndSetSemantics { contentDescription = spoken })
                     Legend(compare, lanes = true)
                 }
@@ -219,8 +220,8 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
 }
 
 /**
- * One line per side under the map, a swatch of its line before where it is and what recorded it; under the time [lanes], a swatch of
- * its lane, for the eye only (the lanes are read aloud with the same names).
+ * One line per side under the map, a swatch of its line before where it is and what recorded it; under the time [lanes], a swatch of its
+ * lane, for the eye only (the lanes are read aloud with the same names).
  */
 @Composable
 private fun Legend(compare: DuplicateCompare, lanes: Boolean = false) {
@@ -334,7 +335,10 @@ private fun AddsCard(compare: DuplicateCompare, eventSink: (ImportActivityEvent)
         ColumnsHeading(compare)
         DuplicateCompareTexts.streams(compare).forEach { row ->
             val description = row.spoken.string()
-            Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     row.label.string(),
                     Modifier.weight(LABEL_WEIGHT),

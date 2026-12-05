@@ -318,57 +318,55 @@ fun ImportActivityPresenter(
     }
 
     // The athlete's activity as Compare's other side: its streams once sent, else what its record sums up.
-    suspend fun ownSide(own: OwnActivity, zone: TimeZone): CompareSide =
-        own.compareSide(zone, own.cid?.let { feed.streams(own.uri)?.data })
+    suspend fun ownSide(own: OwnActivity, zone: TimeZone): CompareSide = own.compareSide(zone, own.cid?.let { feed.streams(own.uri)?.data })
 
-    val compareTarget =
-        comparing?.let { index ->
-            val scan = scanned
-            if (scan == null) {
-                val single = placed?.activity ?: return@let null
-                val fileZone = single.localZone(zone)
-                val target = adding.target
-                val duplicate = preview?.duplicate
-                val own = target ?: (matches.firstOrNull()?.of as? DuplicateOf.Existing)?.activity ?: return@let null
-                CompareTarget(
-                    index = 0,
-                    type = type,
-                    duplicate = duplicate.takeIf { target == null },
-                    otherWhere = CompareWhere.Log,
-                    otherTitle = own.record.title,
-                    otherDefaultTitle = null,
-                    key = listOf(single, fileZone, own.uri),
-                    readFile = { single.compareSide(CompareWhere.File, zone) },
-                    readOther = { ownSide(own, fileZone) },
-                )
-            } else {
-                val row = rows?.getOrNull(index) ?: return@let null
-                val duplicate = row.duplicate ?: return@let null
-                val fileZone = zoneOf(scan.items[index].file)
-                val of = matches.getOrNull(index)?.of
-                val earlier = (of as? DuplicateOf.InBatch)?.index?.let { rows.getOrNull(it) }
-                val own = (of as? DuplicateOf.Existing)?.activity
-                CompareTarget(
-                    index = index,
-                    type = row.type,
-                    duplicate = duplicate,
-                    otherWhere = if (earlier != null) CompareWhere.Batch else CompareWhere.Log,
-                    otherTitle = earlier?.title ?: own?.record?.title,
-                    otherDefaultTitle = earlier?.defaultTitle,
-                    key = listOf(index, scan, fileZones, earlier?.index, own?.uri),
-                    readFile = { readItem(index).compareSide(CompareWhere.File, fileZone) },
-                    readOther = {
-                        when {
-                            earlier != null -> {
-                                val earlierZone = zoneOf(scan.items[earlier.index].file)
-                                readItem(earlier.index).compareSide(CompareWhere.Batch, earlierZone, fileName = earlier.fileName)
-                            }
-                            else -> ownSide(checkNotNull(own), readItem(index).localZone(fileZone))
+    val compareTarget = comparing?.let { index ->
+        val scan = scanned
+        if (scan == null) {
+            val single = placed?.activity ?: return@let null
+            val fileZone = single.localZone(zone)
+            val target = adding.target
+            val duplicate = preview?.duplicate
+            val own = target ?: (matches.firstOrNull()?.of as? DuplicateOf.Existing)?.activity ?: return@let null
+            CompareTarget(
+                index = 0,
+                type = type,
+                duplicate = duplicate.takeIf { target == null },
+                otherWhere = CompareWhere.Log,
+                otherTitle = own.record.title,
+                otherDefaultTitle = null,
+                key = listOf(single, fileZone, own.uri),
+                readFile = { single.compareSide(CompareWhere.File, zone) },
+                readOther = { ownSide(own, fileZone) },
+            )
+        } else {
+            val row = rows?.getOrNull(index) ?: return@let null
+            val duplicate = row.duplicate ?: return@let null
+            val fileZone = zoneOf(scan.items[index].file)
+            val of = matches.getOrNull(index)?.of
+            val earlier = (of as? DuplicateOf.InBatch)?.index?.let { rows.getOrNull(it) }
+            val own = (of as? DuplicateOf.Existing)?.activity
+            CompareTarget(
+                index = index,
+                type = row.type,
+                duplicate = duplicate,
+                otherWhere = if (earlier != null) CompareWhere.Batch else CompareWhere.Log,
+                otherTitle = earlier?.title ?: own?.record?.title,
+                otherDefaultTitle = earlier?.defaultTitle,
+                key = listOf(index, scan, fileZones, earlier?.index, own?.uri),
+                readFile = { readItem(index).compareSide(CompareWhere.File, fileZone) },
+                readOther = {
+                    when {
+                        earlier != null -> {
+                            val earlierZone = zoneOf(scan.items[earlier.index].file)
+                            readItem(earlier.index).compareSide(CompareWhere.Batch, earlierZone, fileName = earlier.fileName)
                         }
-                    },
-                )
-            }
+                        else -> ownSide(checkNotNull(own), readItem(index).localZone(fileZone))
+                    }
+                },
+            )
         }
+    }
     val compare = rememberDuplicateCompare(compareTarget, compareAttempt)
 
     // The save this screen started ended: show what it saved, then what's left to offer. A failed one stays to save again.

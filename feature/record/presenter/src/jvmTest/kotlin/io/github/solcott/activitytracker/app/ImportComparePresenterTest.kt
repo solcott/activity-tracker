@@ -3,12 +3,12 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.ActivityFileReader
+import io.github.solcott.activitytracker.activityfile.ByteArrayImportSource
 import io.github.solcott.activitytracker.activityfile.DecodedActivity
 import io.github.solcott.activitytracker.activityfile.DecodedSample
 import io.github.solcott.activitytracker.activityfile.DecodedSource
 import io.github.solcott.activitytracker.activityfile.DecodedSummary
 import io.github.solcott.activitytracker.app.record.BatchSaveRunner
-import io.github.solcott.activitytracker.activityfile.ByteArrayImportSource
 import io.github.solcott.activitytracker.app.record.CompareChannel
 import io.github.solcott.activitytracker.app.record.CompareWhere
 import io.github.solcott.activitytracker.app.record.DuplicateAction
@@ -52,12 +52,38 @@ class ImportComparePresenterTest {
             fileId = DecodedSource("activity", "garmin", "edge840", start.toEpochMilliseconds()),
             sessions =
                 listOf(
-                    DecodedSummary("cycling", null, start.toEpochMilliseconds(), 1800.0, 1750.0, 15000.0, 30.0, null, 8.0, 140, 171, null, null, null),
+                    DecodedSummary(
+                        "cycling",
+                        null,
+                        start.toEpochMilliseconds(),
+                        1800.0,
+                        1750.0,
+                        15000.0,
+                        30.0,
+                        null,
+                        8.0,
+                        140,
+                        171,
+                        null,
+                        null,
+                        null,
+                    ),
                 ),
             laps = emptyList(),
             records =
                 (0L..2L).map { i ->
-                    DecodedSample((start + (i * 60).seconds).toEpochMilliseconds(), 47.6 + i * 0.001, -122.3, null, 140, null, null, null, null, null)
+                    DecodedSample(
+                        (start + (i * 60).seconds).toEpochMilliseconds(),
+                        47.6 + i * 0.001,
+                        -122.3,
+                        null,
+                        140,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                    )
                 },
         )
 
@@ -155,7 +181,8 @@ class ImportComparePresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Ride.FIT", bytes))
-            awaitUntil { it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done }.eventSink(ImportActivityEvent.OpenCompare(0))
+            awaitUntil { it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done }
+                .eventSink(ImportActivityEvent.OpenCompare(0))
             awaitUntil { it.compare != null }.eventSink(ImportActivityEvent.Back)
             val closed = awaitUntil { it.compare == null }
             assertNotNull(closed.preview, "still on the import")
@@ -173,7 +200,8 @@ class ImportComparePresenterTest {
         fixture.failActivityStreams = true
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Ride.FIT", bytes))
-            awaitUntil { it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done }.eventSink(ImportActivityEvent.OpenCompare(0))
+            awaitUntil { it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done }
+                .eventSink(ImportActivityEvent.OpenCompare(0))
             val failed = awaitUntil { it.compare?.error != null }
             val compare = assertNotNull(failed.compare)
             assertEquals(UiError.Kind.LoadActivity, compare.error?.kind)
@@ -260,12 +288,12 @@ class ImportComparePresenterTest {
     private fun gpx(start: String, minutes: Int): ByteArray {
         val begin = Instant.parse(start)
         return buildString {
-                append("""<gpx creator="Test" version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><type>cycling</type><trkseg>""")
-                repeat(minutes * 6 + 1) { i ->
-                    append("""<trkpt lat="${47.6 + i * 0.0001}" lon="-122.3"><time>${begin + (i * 10).seconds}</time></trkpt>""")
-                }
-                append("</trkseg></trk></gpx>")
+            append("""<gpx creator="Test" version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><type>cycling</type><trkseg>""")
+            repeat(minutes * 6 + 1) { i ->
+                append("""<trkpt lat="${47.6 + i * 0.0001}" lon="-122.3"><time>${begin + (i * 10).seconds}</time></trkpt>""")
             }
+            append("</trkseg></trk></gpx>")
+        }
             .encodeToByteArray()
     }
 }
