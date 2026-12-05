@@ -44,7 +44,7 @@ fun AppListSectionTitle(text: String, modifier: Modifier = Modifier) {
  * One row of a list: a [title] with an optional [summary] of its current value. With [onClick] it opens something. [trailing] holds a
  * control or the chevron of a row that opens a page. [selected] marks the row whose page shows beside the list. [placement] is `Gutter` in
  * a list spanning the window, `Fill` for a row spanning a card (DESIGN.md "Card rows") and `Bleed` for one inside a card's body. A row
- * holding a switch is [AppSwitchRow].
+ * holding a switch is [AppSwitchRow]. A [destructive] row (Delete club) sets its title in the error colour.
  */
 @Composable
 fun AppListRow(
@@ -55,6 +55,7 @@ fun AppListRow(
     selected: Boolean = false,
     enabled: Boolean = true,
     placement: HighlightPlacement = HighlightPlacement.Gutter,
+    destructive: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     ListRowLayout(
@@ -68,6 +69,7 @@ fun AppListRow(
             .highlight(selected = selected, placement = placement)
             .semantics { this.selected = selected }
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier),
+        destructive = destructive,
     ) {
         trailing?.invoke()
     }
@@ -114,6 +116,7 @@ private fun ListRowLayout(
     clickable: Boolean,
     placement: HighlightPlacement,
     modifier: Modifier = Modifier,
+    destructive: Boolean = false,
     trailing: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -126,7 +129,7 @@ private fun ListRowLayout(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = colors.onSurface, style = MaterialTheme.typography.bodyLarge)
+            Text(title, color = if (destructive) colors.error else colors.onSurface, style = MaterialTheme.typography.bodyLarge)
             summary?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         }
         trailing()

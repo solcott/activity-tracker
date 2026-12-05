@@ -36,16 +36,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
-import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.MenuField
+import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -58,13 +60,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.compressAvatar
+import io.github.solcott.activitytracker.app.ui.errorText
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.create_club_about
 import io.github.solcott.activitytracker.composeApp.resources.create_club_access
 import io.github.solcott.activitytracker.composeApp.resources.create_club_avatar
 import io.github.solcott.activitytracker.composeApp.resources.create_club_cover
-import io.github.solcott.activitytracker.composeApp.resources.create_club_description
 import io.github.solcott.activitytracker.composeApp.resources.create_club_find
 import io.github.solcott.activitytracker.composeApp.resources.create_club_handle
 import io.github.solcott.activitytracker.composeApp.resources.create_club_handle_help
@@ -81,30 +84,29 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_home_u
 import io.github.solcott.activitytracker.composeApp.resources.create_club_host_unavailable
 import io.github.solcott.activitytracker.composeApp.resources.create_club_join
 import io.github.solcott.activitytracker.composeApp.resources.create_club_name
-import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_pick
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_remove
-import io.github.solcott.activitytracker.composeApp.resources.create_club_photos
 import io.github.solcott.activitytracker.composeApp.resources.create_club_sports
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Create club (clubs/club-page, design D9): one card of summary strips (Name, Sports, Home, Description, Access), each opening in place,
- * one at a time, and Create club, the page's one primary button, under them. A strip whose field is wrong opens itself.
+ * Create club (clubs/club-page, redesign-club-management D5): built like Edit profile, the cover and avatar picker at the top, then a card
+ * of summary strips (Name, Sports, Home, About), each opening in place, one at a time, then the Access strips, and the Save and publish
+ * bar's one filled Create club, unavailable with why on its line. A strip whose field is wrong opens itself; a failed create keeps
+ * everything and says why in a banner over the bar.
  */
 @CircuitInject(CreateClubScreen::class, SessionScope::class)
 @Composable
 @NonRestartableComposable
 fun CreateClubUi(state: CreateClubState, modifier: Modifier = Modifier) = ClubForm(state, modifier)
 
-/** Edit profile (clubs/club-page "Managing a club"): Create club's strips with no handle or Access strip, and Save. */
+/** Edit profile (clubs/club-page "Managing a club"): Create club's form with no handle or Access, and Save in the bar. */
 @CircuitInject(EditClubProfileScreen::class, SessionScope::class)
 @Composable
 @NonRestartableComposable
@@ -128,11 +130,10 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
                 scrollBehavior = scrollBehavior,
             )
         },
+        bottomBar = { SubmitBar(state) },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (state.hostUnavailable)
-                Text(stringResource(Res.string.create_club_host_unavailable), color = MaterialTheme.colorScheme.error)
-            state.error?.let { ErrorText(it) }
+            ClubPhotos(state)
             AppStripCard {
                 AppSummaryStrip(stringResource(Res.string.create_club_name), state.name.text.toString(), open == NAME, { toggle(NAME) }) {
                     NameFields(state, handleWrong)
@@ -170,43 +171,46 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
                 }
                 AppStripDivider()
                 AppSummaryStrip(
-                    stringResource(Res.string.create_club_description),
-                    state.about.text.toString(),
-                    open == DESCRIPTION,
-                    { toggle(DESCRIPTION) },
+                    stringResource(Res.string.create_club_about),
+                    CreateClubTexts.about(state).string(),
+                    open == ABOUT,
+                    { toggle(ABOUT) },
                 ) {
                     AppTextField(state.about, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3))
                 }
-                AppStripDivider()
-                AppSummaryStrip(
-                    stringResource(Res.string.create_club_photos),
-                    CreateClubTexts.photos(state).string(),
-                    open == PHOTOS,
-                    { toggle(PHOTOS) },
-                ) {
-                    PhotoFields(state)
-                }
-                // Edit profile leaves the access choices to Manage club.
-                if (!state.editing) {
-                    AppStripDivider()
-                    AppSummaryStrip(
-                        stringResource(Res.string.create_club_access),
-                        CreateClubTexts.access(state).string(),
-                        open == ACCESS,
-                        { toggle(ACCESS) },
-                    ) {
-                        AccessFields(state)
-                    }
-                }
             }
-            AppButton(
-                onClick = { state.eventSink(CreateClubEvent.Create) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.canSubmit,
-            ) {
-                Text(CreateClubTexts.submit(state.editing).string())
+            // Edit profile leaves the access choices to Manage club.
+            if (!state.editing) {
+                Column {
+                    AppSectionHeader(stringResource(Res.string.create_club_access))
+                    AppStripCard { AccessStrips(state, open, toggle) }
+                }
             }
         }
+    }
+}
+
+/**
+ * The Save and publish bar (DESIGN.md "Save bar"): what it does over why it can't yet or what it makes, and Create club (Save in Edit
+ * profile), with progress while it runs; a failed create or a host that didn't answer says so in a banner over it.
+ */
+@Composable
+private fun SubmitBar(state: CreateClubState) {
+    Column {
+        val error = state.error
+        if (error != null || state.hostUnavailable) {
+            AppBanner(AppBannerTone.Error, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(error?.let { errorText(it) } ?: stringResource(Res.string.create_club_host_unavailable))
+            }
+        }
+        AppSaveBar(
+            title = CreateClubTexts.barTitle(state.editing).string(),
+            line = CreateClubTexts.barLine(state).string(),
+            saveLabel = CreateClubTexts.submit(state.editing).string(),
+            onSave = { state.eventSink(CreateClubEvent.Create) },
+            enabled = state.canSubmit,
+            busy = state.creating,
+        )
     }
 }
 
@@ -303,42 +307,36 @@ private fun ColumnScope.PinPicker(state: CreateClubState) {
     }
 }
 
+/** Who can find it and who can join, each a strip opening to its choices and what each means, then Show members to anyone (design D3). */
 @Composable
-private fun ColumnScope.AccessFields(state: CreateClubState) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MenuField(
-            shown = CreateClubTexts.visibility(state.visibility).string(),
-            label = stringResource(Res.string.create_club_find),
-            items =
-                CreateClubTexts.visibilities
-                    .map { value ->
-                        AppMenuItem(CreateClubTexts.visibility(value).string(), checked = value == state.visibility) {
-                            state.eventSink(CreateClubEvent.VisibilityChanged(value))
-                        }
-                    }
-                    .toImmutableList(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            CreateClubTexts.visibilityHelp(state.visibility).string(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun AccessStrips(state: CreateClubState, open: String?, toggle: (String) -> Unit) {
+    AppSummaryStrip(
+        stringResource(Res.string.create_club_find),
+        CreateClubTexts.visibility(state.visibility).string(),
+        open == FIND,
+        { toggle(FIND) },
+    ) {
+        ChoiceOptions(
+            ClubSettingsTexts.visibilityOptions,
+            state.visibility,
+            onSelect = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
         )
     }
-    MenuField(
-        shown = CreateClubTexts.joinPolicy(state.joinPolicy).string(),
-        label = stringResource(Res.string.create_club_join),
-        items =
-            CreateClubTexts.joinPolicies
-                .map { value ->
-                    AppMenuItem(CreateClubTexts.joinPolicy(value).string(), checked = value == state.joinPolicy) {
-                        state.eventSink(CreateClubEvent.JoinPolicyChanged(value))
-                    }
-                }
-                .toImmutableList(),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    AppStripDivider()
+    AppSummaryStrip(
+        stringResource(Res.string.create_club_join),
+        CreateClubTexts.joinPolicy(state.joinPolicy).string(),
+        open == JOIN_POLICY,
+        { toggle(JOIN_POLICY) },
+    ) {
+        ChoiceOptions(
+            ClubSettingsTexts.joinOptions,
+            state.joinPolicy,
+            onSelect = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
+        )
+    }
     if (state.offersMembersShown) {
+        AppStripDivider()
         AppSwitchRow(
             CreateClubTexts.membersShown.string(),
             state.membersShown,
@@ -352,38 +350,71 @@ private fun ColumnScope.AccessFields(state: CreateClubState) {
 private const val NAME = "name"
 private const val SPORTS = "sports"
 private const val HOME = "home"
-private const val DESCRIPTION = "description"
-private const val ACCESS = "access"
-private const val PHOTOS = "photos"
+private const val ABOUT = "about"
+private const val FIND = "find"
+private const val JOIN_POLICY = "joinPolicy"
 
 private val PIN_MAP_HEIGHT = 240.dp
 
-/** The avatar and the cover, each picked from the device, made small here, and shown before the club is created. */
+/**
+ * The cover and avatar picker at the top, as Edit profile's photo (design D5): the cover filling the card's width, then a row for it and a
+ * row for the avatar beside its preview in the club's rounded square, each with Add or Change and, once there is one, Remove.
+ */
 @Composable
-private fun PhotoFields(state: CreateClubState) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PhotoField(
-            stringResource(Res.string.create_club_avatar),
-            state.avatar,
-            state.keptAvatar,
-            CreateClubLimits.avatarPixels,
-            onPick = { state.eventSink(CreateClubEvent.AvatarPicked(it)) },
-            onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
-        )
-        PhotoField(
-            stringResource(Res.string.create_club_cover),
-            state.cover,
-            state.keptCover,
-            CreateClubLimits.coverPixels,
-            onPick = { state.eventSink(CreateClubEvent.CoverPicked(it)) },
-            onRemove = { state.eventSink(CreateClubEvent.RemoveCover) },
-        )
+private fun ClubPhotos(state: CreateClubState) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(COVER_HEIGHT)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                PhotoImage(state.cover, state.savedCover.takeIf { state.keptCover })
+            }
+            PhotoRow(
+                stringResource(Res.string.create_club_cover),
+                has = state.hasCover,
+                pixels = CreateClubLimits.coverPixels,
+                onPick = { state.eventSink(CreateClubEvent.CoverPicked(it)) },
+                onRemove = { state.eventSink(CreateClubEvent.RemoveCover) },
+            )
+            AppStripDivider()
+            PhotoRow(
+                stringResource(Res.string.create_club_avatar),
+                has = state.hasAvatar,
+                pixels = CreateClubLimits.avatarPixels,
+                onPick = { state.eventSink(CreateClubEvent.AvatarPicked(it)) },
+                onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
+            ) {
+                Box(Modifier.size(AVATAR_SIZE).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    PhotoImage(state.avatar, state.savedAvatar.takeIf { state.keptAvatar })
+                }
+            }
+        }
     }
 }
 
+/** A picked photo's bytes, else the saved one's URL, cropped to fill; nothing for neither. */
 @Composable
-@Suppress("LongParameterList") // A photo's label, the picked and the kept one, its size, and picking or removing it.
-private fun PhotoField(label: String, photo: ByteString?, kept: Boolean, pixels: Int, onPick: (ByteString) -> Unit, onRemove: () -> Unit) {
+private fun PhotoImage(picked: ByteString?, saved: String?) {
+    val model: Any? = picked?.let { remember(it) { it.toByteArray() } } ?: saved
+    if (model != null) AsyncImage(model, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+}
+
+/**
+ * One photo's row: [leading] (the avatar's preview), its name, Remove once it has one, and Add or Change, which picks and makes it small.
+ */
+@Composable
+@Suppress("LongParameterList") // A photo's label, whether it has one, its size, picking or removing it, and its preview.
+private fun PhotoRow(
+    label: String,
+    has: Boolean,
+    pixels: Int,
+    onPick: (ByteString) -> Unit,
+    onRemove: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
+) {
     val scope = rememberCoroutineScope()
     val pick =
         rememberFilePickerLauncher(type = FileKitType.Image) { file ->
@@ -394,18 +425,14 @@ private fun PhotoField(label: String, photo: ByteString?, kept: Boolean, pixels:
             }
         }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(PHOTO_SIZE).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-            if (photo != null) {
-                val bytes = remember(photo) { photo.toByteArray() }
-                AsyncImage(bytes, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-        }
+        leading?.invoke()
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        if (photo != null || kept) {
+        if (has) {
             AppTextButton(onClick = onRemove) { Text(stringResource(Res.string.create_club_photo_remove)) }
         }
-        AppSecondaryButton(onClick = { pick.launch() }) { Text(stringResource(Res.string.create_club_photo_pick)) }
+        AppSecondaryButton(onClick = { pick.launch() }) { Text(CreateClubTexts.photoAction(has).string()) }
     }
 }
 
-private val PHOTO_SIZE = 56.dp
+private val COVER_HEIGHT = 140.dp
+private val AVATAR_SIZE = 56.dp

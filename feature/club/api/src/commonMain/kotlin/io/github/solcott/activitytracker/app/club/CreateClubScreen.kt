@@ -88,6 +88,9 @@ data class CreateClubState(
     /** The club's avatar and cover as saved, kept until removed or replaced, in Edit profile. */
     val keptAvatar: Boolean = false,
     val keptCover: Boolean = false,
+    /** Where the kept avatar and cover show from, as the AppView serves them; null while unknown, when the picker shows a placeholder. */
+    val savedAvatar: String? = null,
+    val savedCover: String? = null,
     val eventSink: (CreateClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** Every sport group a club may ride, in the app's order. */
@@ -244,24 +247,29 @@ object CreateClubTexts {
     /** The Home strip's summary: the place's name, or "None". */
     fun home(state: CreateClubState): AppText = state.home?.name?.let(AppText::written) ?: AppText.named("create_club_home_none")
 
-    /** The Photos strip's summary: "Avatar and cover", "Avatar", "Cover" or "None". */
-    fun photos(state: CreateClubState): AppText =
-        AppText.named(
-            when {
-                state.hasAvatar && state.hasCover -> "create_club_photos_both"
-                state.hasAvatar -> "create_club_photos_avatar"
-                state.hasCover -> "create_club_photos_cover"
-                else -> "create_club_photos_none"
-            },
-        )
+    /** The About strip's summary: what the club says, or "None". */
+    fun about(state: CreateClubState): AppText =
+        state.about.text.toString().trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: AppText.named("create_club_home_none")
 
-    /** The Access strip's summary: "Public · Approve requests". */
-    fun access(state: CreateClubState): AppText =
-        AppText.named(
-            "create_club_access_summary",
-            visibility(state.visibility),
-            joinPolicy(state.joinPolicy),
-        )
+    /** The Save and publish bar's title (design D5): what pressing it does. */
+    fun barTitle(editing: Boolean): AppText = AppText.named(if (editing) "create_club_bar_save" else "create_club_bar_create")
+
+    /**
+     * The bar's line: why it can't yet (no host, no name, no sport, a handle the host won't take) or, once it can, what it makes: the
+     * club's handle and how it's found and joined, or, editing, who sees the profile.
+     */
+    fun barLine(state: CreateClubState): AppText =
+        when {
+            !state.editing && state.domain == null -> AppText.named("create_club_host_unavailable")
+            !state.nameValid -> AppText.named("create_club_bar_needs_name")
+            state.sports.isEmpty() -> AppText.named("create_club_bar_needs_sport")
+            !state.editing && (!state.handleValid || state.handleTaken) -> AppText.named("create_club_bar_needs_handle")
+            state.editing -> AppText.named("create_club_bar_save_line")
+            else -> AppText.dotted(AppText.written(state.fullHandle.orEmpty()), visibility(state.visibility), joinPolicy(state.joinPolicy))
+        }
+
+    /** The cover and avatar picker's actions and names (design D5). */
+    fun photoAction(has: Boolean): AppText = AppText.named(if (has) "create_club_photo_change" else "create_club_photo_add")
 
     /** Public, Unlisted or Private. */
     fun visibility(visibility: String): AppText = AppText.named("create_club_visibility_$visibility")

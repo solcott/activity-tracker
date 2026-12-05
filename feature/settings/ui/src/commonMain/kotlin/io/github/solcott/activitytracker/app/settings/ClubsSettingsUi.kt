@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.CLUB_AVATAR
+import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -88,7 +90,14 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen: Boolean, onToggle: () -> Unit) {
-    AppSummaryStrip(club.name, ClubsSettingsTexts.clubSummary(state, club).string(), isOpen, onToggle) {
+    AppSummaryStrip(
+        club.name,
+        ClubsSettingsTexts.clubSummary(state, club).string(),
+        isOpen,
+        onToggle,
+        // The club's avatar leads its strip, as it leads the club's row on Clubs (redesign-club-management D7).
+        leading = club.club?.let { basic -> { ClubAvatar(basic, CLUB_AVATAR) } },
+    ) {
         AppSwitchRow(
             ClubsSettingsTexts.feedSwitch.string(),
             club.shown,

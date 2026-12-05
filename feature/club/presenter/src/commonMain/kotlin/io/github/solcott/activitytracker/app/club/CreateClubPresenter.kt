@@ -142,8 +142,11 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     var edited by rememberRetained { mutableStateOf<ClubProfileEdit?>(null) }
     var keptAvatar by rememberRetained { mutableStateOf(false) }
     var keptCover by rememberRetained { mutableStateOf(false) }
+    var saved by rememberRetained { mutableStateOf<Pair<String?, String?>?>(null) }
     LaunchedEffect(editing) {
         if (editing == null || edited != null) return@LaunchedEffect
+        // The photos as the AppView serves them, for the picker to show; the records alone hold only their blobs.
+        runSuspendCatching { clubs.club(editing.value) }.onSuccess { saved = it.basic.avatar to it.cover }
         runSuspendCatching { clubs.editableProfile(editing) }
             .onSuccess { read ->
                 name.setTextAndPlaceCursorAtEnd(read.about.displayName)
@@ -187,6 +190,8 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             loaded = editing == null || edited != null,
             keptAvatar = keptAvatar,
             keptCover = keptCover,
+            savedAvatar = saved?.first,
+            savedCover = saved?.second,
         )
     return state.copy { event ->
         when (event) {

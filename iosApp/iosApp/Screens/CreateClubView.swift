@@ -3,11 +3,12 @@ import OrgJetbrainsKotlinxKotlinxIoBytestring
 import PhotosUI
 import SwiftUI
 
-/// Create club (clubs/club-page, design D9), a grouped form over the states `CreateClubPresenter` publishes: the name and its handle, the
-/// sports, a home found by name or pinned on the native map (design D10), a description and the three access choices, with Create in the
-/// bar, as iOS places a form's main action. A host that doesn't answer and a failed create show at the top, and nothing entered is lost.
-/// What it says is Kotlin's (`CreateClubTexts`), shared with the Compose form. Edit profile (`EditClubProfilePresenter`) draws the same
-/// form without the handle or the access choices, with Save in Create's place.
+/// Create club (clubs/club-page, redesign-club-management D5), a grouped form over the states `CreateClubPresenter` publishes, laid out
+/// as Edit profile is: the cover and avatar first, the name and its handle, the sports, a home found by name or pinned on the native map,
+/// About and, for a new club, the access choices, with the Save and publish bar at the bottom saying what pressing it does or why it
+/// can't yet. A host that doesn't answer and a failed create show at the top, and nothing entered is lost. What it says is Kotlin's
+/// (`CreateClubTexts`), shared with the Compose form. Edit profile (`EditClubProfilePresenter`) draws the same form without the handle
+/// or the access choices, showing the saved photos, with Save in Create's place.
 struct CreateClubView: View {
     let state: CreateClubState
     @State private var name: TextFieldModel
@@ -37,23 +38,27 @@ struct CreateClubView: View {
                 FormErrorSection(.createClubHostUnavailable)
             }
             FormErrorSection(state.error)
+            photos
             identity
             sports
             home
             Section {
-                AppTextField(label: .createClubDescription, model: about, state: state.about, layout: .multiline)
+                AppTextField(label: .createClubAbout, model: about, state: state.about, layout: .multiline)
             }
-            photos
             if !state.editing {
                 access
             }
         }
-        .pageTitle(Text(CreateClubTexts.shared.title(editing: state.editing))) {
-            AppBarAction(CreateClubTexts.shared.submit(editing: state.editing, inBar: true), busy: state.creating, enabled: state.canSubmit)
-            {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            let texts = CreateClubTexts.shared
+            SaveBar(
+                title: Text(texts.barTitle(editing: state.editing)), line: Text(texts.barLine(state: state)),
+                saveLabel: texts.submit(editing: state.editing, inBar: true), enabled: state.canSubmit, busy: state.creating
+            ) {
                 send(CreateClubEvent.Create.shared)
             }
         }
+        .pageTitle(Text(CreateClubTexts.shared.title(editing: state.editing)))
     }
 
     private var identity: some View {
@@ -145,43 +150,49 @@ struct CreateClubView: View {
             .disabled(!state.canUsePin)
     }
 
-    /// The avatar and the cover, each picked from the library and made small by Kotlin (`IosApp.compressClubPhoto`).
+    /// The cover and the avatar, each picked from the library and made small by Kotlin (`IosApp.compressClubPhoto`): a new pick shows
+    /// itself, a saved one (Edit profile) its served image.
     private var photos: some View {
         Section {
-            photoRow(.createClubAvatar, photo: state.avatar, kept: state.keptAvatar, item: $avatarItem) {
-                send(CreateClubEvent.RemoveAvatar.shared)
-            }
-            photoRow(.createClubCover, photo: state.cover, kept: state.keptCover, item: $coverItem) {
+            photoRow(
+                .createClubCover, photo: state.cover, saved: state.keptCover ? state.savedCover : nil, kept: state.keptCover,
+                item: $coverItem, wide: true
+            ) {
                 send(CreateClubEvent.RemoveCover.shared)
             }
-        } header: {
-            SectionHeader(.createClubPhotos)
+            photoRow(
+                .createClubAvatar, photo: state.avatar, saved: state.keptAvatar ? state.savedAvatar : nil, kept: state.keptAvatar,
+                item: $avatarItem, wide: false
+            ) {
+                send(CreateClubEvent.RemoveAvatar.shared)
+            }
         }
         .photoPicked($avatarItem, with: .clubPhoto(cover: false)) { send(CreateClubEvent.AvatarPicked(jpeg: $0)) }
         .photoPicked($coverItem, with: .clubPhoto(cover: true)) { send(CreateClubEvent.CoverPicked(jpeg: $0)) }
     }
 
+    // swiftlint:disable:next function_parameter_count
     private func photoRow(
-        _ label: LocalizedStringResource, photo: KotlinByteString?, kept: Bool, item: Binding<PhotosPickerItem?>,
-        remove: @escaping () -> Void
+        _ label: LocalizedStringResource, photo: KotlinByteString?, saved: String?, kept: Bool, item: Binding<PhotosPickerItem?>,
+        wide: Bool, remove: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 12) {
             Group {
                 if let photo {
                     PickedPhotoThumbnail(bytes: photo, size: 44) { Color(.secondarySystemFill) }
                 } else {
-                    Color(.secondarySystemFill)
+                    RemoteImage(saved) { Color(.secondarySystemFill) }
                 }
             }
-            .frame(width: 44, height: 44)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(width: wide ? 72 : 44, height: 44)
+            .clipShape(RoundedRectangle(cornerRadius: wide ? 8 : 13, style: .continuous))
             Text(label)
             Spacer()
             if photo != nil || kept {
                 AppTextButton(.createClubPhotoRemove, action: remove)
             }
             PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .compatible) {
-                Text(.createClubPhotoPick)
+                Text(CreateClubTexts.shared.photoAction(has: photo != nil || kept))
             }
         }
     }

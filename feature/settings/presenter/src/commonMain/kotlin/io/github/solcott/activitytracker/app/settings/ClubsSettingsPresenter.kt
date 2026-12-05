@@ -51,6 +51,7 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
                                 it.avatar,
                                 shown = true,
                                 membersShown = it.membersShown == true,
+                                club = it,
                             )
                         }
                         .toImmutableList()

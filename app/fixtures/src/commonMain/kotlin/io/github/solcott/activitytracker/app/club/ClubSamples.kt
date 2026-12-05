@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
@@ -44,6 +45,7 @@ import io.github.solcott.uistate.PagedState
 import kotlin.time.Duration.Companion.days
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 // Clubs (clubs/club-page): Lone Peak Riders, which Alice runs, and two clubs she's in.
@@ -571,55 +573,56 @@ object CreateClubSamples {
             )
 }
 
-/** Invite people (clubs/club-invites): a search for "da" finding Dana, and two invites sent. */
+/**
+ * Invite people (clubs/club-invites, redesign-club-management D6): Alice's follows with nothing typed, a search for "da", and each reason a
+ * row can't be invited: a member, invited already, no inbox.
+ */
 object ClubInvitePeopleSamples {
+    private const val VIEWER = "did:plc:alice"
+    private const val CLUB_NAME = "Lone Peak Riders"
+
+    private fun state(query: String, results: PagedState<ProfileViewBasic, Unit>, message: String = "") =
+        ClubInvitePeopleState(textFieldStateOf(query), textFieldStateOf(message), results, clubName = CLUB_NAME, viewer = VIEWER)
+
     /** The results through ui/content-loading's states, for a typed name. */
     val paged: Map<String, ClubInvitePeopleState>
-        get() = pagedSamples(listOf(dana), Unit) { ClubInvitePeopleState(textFieldStateOf("da"), textFieldStateOf(""), it) }
-
-    private val sent: ImmutableList<SentClubInvite>
-        get() =
-            persistentListOf(
-                SentClubInvite(fakeProfileBasic(Did("did:plc:erin")), "3linv1", Fixed.NOW),
-                SentClubInvite(fakeProfileBasic(Did("did:plc:frank")), "3linv2", Fixed.NOW),
-            )
+        get() = pagedSamples(listOf(dana), Unit) { state("da", it) }
 
     private val dana = fakeProfileBasic(Did("did:plc:dana"))
+
+    /** Alice's follows: Bob (mutual, a member), Dave (followed, invited), Erin (followed). */
+    private val follows: List<ProfileViewBasic>
+        get() = listOf(People.mutual, People.followed, People.requested)
+
+    private val invited: ImmutableList<SentClubInvite>
+        get() = persistentListOf(SentClubInvite(People.followed, "3linv1", Fixed.NOW))
 
     val all: Map<String, ClubInvitePeopleState>
         get() =
             mapOf(
-                // Nothing typed: the search is off, so the results are an empty answer, as the presenter gives.
-                "blank" to ClubInvitePeopleState(textFieldStateOf(""), textFieldStateOf(""), PagedStates.end(emptyList(), Unit)),
+                // Nothing typed: the people Alice follows, in their sections, one a member and one invited already.
+                "follows" to state("", PagedStates.end(follows, Unit)).copy(members = persistentSetOf(Fixed.BOB.value), sent = invited),
                 SampleKind.LOADED to
-                    ClubInvitePeopleState(
-                        textFieldStateOf("da"),
-                        textFieldStateOf("Come ride with us on Saturday."),
-                        results = PagedStates.end(listOf(dana), Unit),
-                        sent = sent,
-                    ),
-                "none" to
-                    ClubInvitePeopleState(textFieldStateOf("zz"), textFieldStateOf(""), PagedStates.end(emptyList(), Unit), sent = sent),
-                "noInbox" to
-                    ClubInvitePeopleState(
-                        textFieldStateOf("da"),
-                        textFieldStateOf(""),
-                        results = PagedStates.end(listOf(dana), Unit),
-                        error = UiError(UiError.Kind.ClubInboxMissing),
-                    ),
-                "noSession" to
-                    ClubInvitePeopleState(
-                        textFieldStateOf(""),
-                        textFieldStateOf(""),
-                        PagedStates.end(emptyList(), Unit),
-                        canInvite = false,
-                    ),
+                    state("da", PagedStates.end(listOf(People.followed, dana), Unit), "Come ride with us on Saturday.")
+                        .copy(sent = invited),
+                "noFollows" to state("", PagedStates.end(emptyList(), Unit)),
+                "none" to state("zz", PagedStates.end(emptyList(), Unit)),
+                // Dana has no club inbox yet: her row says so in the action's place.
+                "noInbox" to state("da", PagedStates.end(listOf(dana), Unit)).copy(noInbox = persistentSetOf(dana.did.value)),
+                "inviting" to state("da", PagedStates.end(listOf(dana), Unit)).copy(busy = persistentSetOf(dana.did.value)),
+                "failed" to
+                    state("da", PagedStates.end(listOf(dana), Unit)).copy(error = UiError(UiError.Kind.InviteToClub, DataError.Network)),
+                "noSession" to state("", PagedStates.end(emptyList(), Unit)).copy(canInvite = false, clubName = null),
             )
 }
 
-/** Manage club (clubs/club-page): Alice's club as its owner sees it, an admin's and a moderator's view, and the hand-over sheet. */
+/**
+ * Manage club (clubs/club-page, redesign-club-management): Alice's club as its owner sees it on People and on Club, an admin's and a
+ * moderator's views, a failed save under its area, a long member list with its filter, the rule sheet and the hand-over picker.
+ */
 object ClubSettingsSamples {
     private const val VIEWER = "did:plc:alice"
+    private const val MANY = 24
 
     private fun club(roles: List<String>) = fakeClubView(fakeClub(roles = roles))
 
@@ -631,18 +634,35 @@ object ClubSettingsSamples {
                 ClubJoinRequest(fakeProfileBasic(Did("did:plc:erin")), null, Fixed.NOW),
             )
 
-    private fun state(roles: List<String>, content: (ClubView) -> ContentState<ClubView?>) =
+    private val invites: ImmutableList<SentClubInvite>
+        get() =
+            persistentListOf(
+                SentClubInvite(fakeProfileBasic(Did("did:plc:frank")), "3linv1", Fixed.NOW),
+                SentClubInvite(fakeProfileBasic(Did("did:plc:gina")), "3linv2", Fixed.NOW),
+            )
+
+    /** Enough members for the filter field (from 20). */
+    private val many: ImmutableList<ClubMemberView>
+        get() =
+            (ClubSamples.members +
+                    (1..MANY).map {
+                        ClubMemberView(fakeProfileBasic(Did("did:plc:rider$it"), displayName = "Rider $it"), listOf(ClubRole.MEMBER))
+                    })
+                .toImmutableList()
+
+    private fun state(roles: List<String>, content: (ClubView) -> ContentState<ClubView?> = { ContentStates.loaded(it) }) =
         club(roles).let { view ->
             ClubSettingsState(
                 content = content(view),
-                name = textFieldStateOf(view.basic.displayName),
-                about = textFieldStateOf(view.description.orEmpty()),
                 joinPolicy = view.basic.joinPolicy,
                 requests = requests,
                 members = ClubSamples.members,
+                invites = invites,
+                memberFilter = textFieldStateOf(""),
                 rules = view.rules.toImmutableList(),
                 ruleTitle = textFieldStateOf(""),
                 ruleText = textFieldStateOf(""),
+                discussionsOn = false.takeIf { ClubRole.MODERATOR !in roles },
                 viewer = VIEWER,
             )
         }
@@ -650,28 +670,57 @@ object ClubSettingsSamples {
     private val owner: List<String>
         get() = listOf(ClubRole.OWNER, ClubRole.MEMBER)
 
+    private val admin: List<String>
+        get() = listOf(ClubRole.ADMIN, ClubRole.MEMBER)
+
     val all: Map<String, ClubSettingsState>
         get() =
             mapOf(
                 SampleKind.LOADING to state(owner) { ContentStates.loading(null) },
                 SampleKind.FAILED to state(owner) { ContentStates.failed(null) },
-                SampleKind.LOADED to state(owner) { ContentStates.loaded(it) },
+                SampleKind.LOADED to state(owner),
                 SampleKind.REFRESHING to state(owner) { ContentStates.refreshing(it) },
                 SampleKind.REFRESH_FAILED to state(owner) { ContentStates.refreshFailed(it) },
             )
 
-    /** The views by role, a failed save, no session as the club, and the hand-over sheet. */
+    /** The views by role and part, failures, no session as the club, the sheets and the hand-over. */
     val variants: Map<String, ClubSettingsState>
         get() =
             mapOf(
-                "admin" to state(listOf(ClubRole.ADMIN, ClubRole.MEMBER)) { ContentStates.loaded(it) },
-                "moderator" to state(listOf(ClubRole.MODERATOR, ClubRole.MEMBER)) { ContentStates.loaded(it) },
-                "saveFailed" to state(owner) { ContentStates.loaded(it) }.copy(error = UiError(UiError.Kind.SaveClub, DataError.Network)),
-                "noSession" to state(owner) { ContentStates.loaded(it) }.copy(canAct = false),
-                "handOver" to state(owner) { ContentStates.loaded(it) }.let { it.copy(handOverTo = it.members[2]) },
+                // Club: the profile row, Access, Rules, Features and Ownership.
+                "club" to state(owner).copy(part = ClubSettingsPart.Club),
+                // An admin's Club view: no Access or Ownership.
+                "adminClub" to state(admin).copy(part = ClubSettingsPart.Club),
+                "admin" to state(admin),
+                // A moderator sees People alone, with no control above it, and no member menus.
+                "moderator" to state(listOf(ClubRole.MODERATOR, ClubRole.MEMBER)),
+                "noRequests" to state(owner).copy(requests = persistentListOf(), invites = persistentListOf()),
+                "revoking" to state(owner).copy(revoking = persistentSetOf("did:plc:frank")),
+                "manyMembers" to state(owner).copy(members = many),
+                "filtered" to state(owner).copy(members = many, memberFilter = textFieldStateOf("rider 1"), memberQuery = "rider 1"),
+                // A failed save says why under its area, with the earlier value shown.
+                "saveFailed" to
+                    state(owner)
+                        .copy(
+                            part = ClubSettingsPart.Club,
+                            error = UiError(UiError.Kind.SaveClub, DataError.Network),
+                            errorArea = ClubSettingsArea.Access,
+                        ),
+                "noSession" to state(owner).copy(canAct = false),
+                "ruleSheet" to
+                    state(owner)
+                        .copy(
+                            part = ClubSettingsPart.Club,
+                            ruleSheetOpen = true,
+                            ruleTitle = textFieldStateOf("Ride on the right"),
+                            ruleText = textFieldStateOf("Pass on the left and call it out."),
+                        ),
+                "choosingHandOver" to state(owner).copy(part = ClubSettingsPart.Club, choosingHandOver = true),
+                "handOver" to state(owner).copy(part = ClubSettingsPart.Club).let { it.copy(handOverTo = it.members[2]) },
+                "discussionsOn" to state(owner).copy(part = ClubSettingsPart.Club, discussionsOn = true),
                 // Show members to anyone on; a Private club doesn't offer it.
-                "membersShown" to state(owner) { ContentStates.loaded(it) }.copy(membersShown = true),
-                "private" to state(owner) { ContentStates.loaded(it) }.copy(visibility = ClubVisibility.PRIVATE),
+                "membersShown" to state(owner).copy(part = ClubSettingsPart.Club, membersShown = true),
+                "private" to state(owner).copy(part = ClubSettingsPart.Club, visibility = ClubVisibility.PRIVATE),
             )
 }
 

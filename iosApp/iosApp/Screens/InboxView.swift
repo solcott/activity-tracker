@@ -43,15 +43,10 @@ struct InboxView: View {
             }
             Section {
                 // The numeral leads at title size (DESIGN.md, Decisions lead), read aloud as one phrase.
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if let number = InboxTexts.shared.waitingNumber(count: state.waiting) {
-                        Text(number).font(.title2.weight(.semibold))
-                    }
-                    Text(InboxTexts.shared.waitingLabel(count: state.waiting)).font(.body)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(InboxTexts.shared.waiting(count: state.waiting)))
-                .listRowBackground(Color.accentColor.opacity(0.12))
+                WaitingBannerRow(
+                    number: InboxTexts.shared.waitingNumber(count: state.waiting),
+                    label: InboxTexts.shared.waitingLabel(count: state.waiting),
+                    spoken: InboxTexts.shared.waiting(count: state.waiting))
             }
             if state.showsRequests {
                 requests
@@ -232,16 +227,9 @@ struct InboxView: View {
         enabled: Bool, primary: (any AppText)?, offersDecline: Bool? = nil, onDecline: @escaping () -> Void,
         onPrimary: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: 8) {
-            Spacer()
-            if offersDecline ?? state.offersDecline {
-                AppSecondaryButton(InboxTexts.shared.decline, small: true, action: onDecline)
-            }
-            if let primary {
-                AppButton(primary, small: true, action: onPrimary)
-            }
-        }
-        .disabled(!enabled)
+        DecisionAnswers(
+            enabled: enabled, decline: (offersDecline ?? state.offersDecline) ? InboxTexts.shared.decline : nil, primary: primary,
+            onDecline: onDecline, onPrimary: onPrimary)
     }
 
     /// Every kind's declined ones, folded with how many it holds: a declined request with Approve, a declined invite with View, a declined
